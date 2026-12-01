@@ -31,6 +31,7 @@ describe("App", () => {
     const projets = screen.getAllByRole("link", { name: "Projets" })[0];
     expect(projets?.getAttribute("href")).toBe("/projets");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
+    expect(screen.getAllByRole("link", { name: "Recherche" })[0]?.getAttribute("href")).toBe("/recherche");
   });
 
   it("dit quand une page n'existe pas", () => {
