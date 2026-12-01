@@ -1,0 +1,9 @@
+<% content_for :title, t("playbook.nouvelle_page") %>
+<%= render layout: "playbook/mise_en_page", locals: { courant: @chapitre } do %>
+  <div class="max-w-3xl">
+    <%= link_to @chapitre.title, playbook_chapter_path(@chapitre), class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
+    <h1 class="mt-1 mb-6 text-3xl font-semibold text-loam-900"><%= t("playbook.nouvelle_page") %></h1>
+    <%= render "playbook_pages/form", page: PlaybookPage.new, titre: nil, membres: @membres,
+          url: playbook_chapter_playbook_pages_path(@chapitre), method: :post, annuler: playbook_chapter_path(@chapitre) %>
+  </div>
+<% end %>

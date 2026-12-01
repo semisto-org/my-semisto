@@ -1,0 +1,36 @@
+<%# ISC-1567 — le formulaire d'un lien utile : le même pour l'ajout (bas de page)
+    et pour la correction (la ligne elle-même). Une adresse refusée revient ici
+    avec son message et ce qu'on avait tapé.
+    locals : link, url, method, submit, cancel (lien « Annuler » vers la liste). %>
+<%= form_with model: link, scope: :meeting_type_link, url: url, method: method,
+      class: "flex flex-col gap-3", data: { testid: "meeting-type-link-form" } do |f| %>
+  <% if link.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" role="alert" data-testid="meeting-type-link-errors">
+      <%= link.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+  <div class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <label class="flex min-w-0 flex-col gap-1 text-sm font-medium text-loam-700">
+      <%= t("meeting_type_links.admin.libelle") %>
+      <%= f.text_field :label, required: true, maxlength: MeetingTypeLink::LABEL_MAX,
+            placeholder: t("meeting_type_links.admin.libelle_ph"), class: "input-sm w-full",
+            "aria-invalid": link.errors[:label].any? || nil, data: { testid: "meeting-type-link-label" } %>
+    </label>
+    <label class="flex min-w-0 flex-col gap-1 text-sm font-medium text-loam-700">
+      <%= t("meeting_type_links.admin.adresse") %>
+      <%# `text_field`, pas `url_field` : le navigateur refuserait le chemin
+          interne « /projects/12 », que le modèle accepte. %>
+      <%= f.text_field :url, required: true, maxlength: MeetingTypeLink::URL_MAX, inputmode: "url", autocapitalize: "off", spellcheck: false,
+            placeholder: t("meeting_type_links.admin.adresse_ph"), class: "input-sm w-full",
+            "aria-invalid": link.errors[:url].any? || nil, data: { testid: "meeting-type-link-url-input" } %>
+    </label>
+  </div>
+  <p class="text-xs text-loam-400"><%= t("meeting_type_links.admin.adresse_aide") %></p>
+  <div class="flex items-center gap-2">
+    <%= f.submit submit, class: "btn btn-primary btn-sm", data: { testid: "meeting-type-link-submit" } %>
+    <% if cancel %>
+      <%= link_to t("meeting_type_links.admin.annuler"), hub_settings_meeting_type_path(link.meeting_type),
+            class: "btn btn-ghost btn-sm" %>
+    <% end %>
+  </div>
+<% end %>

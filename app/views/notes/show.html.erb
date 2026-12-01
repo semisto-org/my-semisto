@@ -1,0 +1,12 @@
+<%# La page pleine du pad — le repli du raccourci ⇧N quand la barre n'est pas
+    rendue, et une adresse stable (/my/notes). Même objet que le panneau ancré :
+    le partial fait tout, la page ne fait que tenir la hauteur. %>
+<% content_for :title, t("my_bar.notes") %>
+<% content_for :fill_height, true %>
+
+<h1 class="text-2xl font-bold tracking-tight"><%= t("my_bar.notes") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("ui.pad_hint", hub: current_hub.name) %></p>
+
+<div class="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-loam-200 bg-white">
+  <%= render "notes/pad" %>
+</div>

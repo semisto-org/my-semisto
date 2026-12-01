@@ -1,0 +1,37 @@
+<%# Audit comptable 2026-10-20 (priorité 2) — les EXERCICES d'une structure, du
+    plus récent au plus ancien : chiffres de l'exercice (figés s'il est clôturé)
+    et son état. Une rangée ouvre le bilan et ses contrôles avant clôture. %>
+<% content_for :title, t("administratio.fiscal_years.title") %>
+
+<%= render "administratio/header", current: :fiscal_years,
+      title: t("administratio.fiscal_years.title"),
+      subtitle: t("administratio.fiscal_years.subtitle", structure: @structure.name) %>
+
+<div class="mt-7 overflow-hidden rounded-2xl border border-loam-200/70 bg-white" data-testid="fiscal-years">
+  <div class="hidden grid-cols-12 gap-3 border-b border-loam-100 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-loam-400 sm:grid">
+    <span class="col-span-3"><%= t("administratio.fiscal_years.columns.year") %></span>
+    <span class="col-span-2 text-right"><%= t("administratio.fiscal_years.columns.revenues") %></span>
+    <span class="col-span-2 text-right"><%= t("administratio.fiscal_years.columns.expenses") %></span>
+    <span class="col-span-2 text-right"><%= t("administratio.fiscal_years.columns.result") %></span>
+    <span class="col-span-3 text-right"><%= t("administratio.fiscal_years.columns.status") %></span>
+  </div>
+  <% @fiscal_years.each do |fiscal_year| %>
+    <% figures = fiscal_year.closed? ? fiscal_year.closing : (r = fiscal_year.report; { "revenues_cents" => r.revenues_cents, "expenses_cents" => r.expenses_cents, "result_cents" => r.result_cents }) %>
+    <%= link_to administratio_fiscal_year_path(fiscal_year),
+          class: "link-plain grid grid-cols-2 items-center gap-3 border-b border-loam-50 px-4 py-3 text-sm last:border-0 hover:bg-loam-50/60 sm:grid-cols-12",
+          data: { testid: "fiscal-year-row" } do %>
+      <span class="col-span-1 sm:col-span-3">
+        <span class="block font-semibold text-loam-900"><%= t("administratio.fiscal_years.year_title", label: fiscal_year.label) %></span>
+        <span class="block text-xs text-loam-400"><%= t("administratio.fiscal_years.period", from: l(fiscal_year.starts_on, format: :long), to: l(fiscal_year.ends_on, format: :long)) %></span>
+      </span>
+      <span class="col-span-1 text-right sm:hidden"><%= render "administratio/fiscal_years/status", fiscal_year: fiscal_year %></span>
+      <span class="hidden text-right tabular-nums text-loam-700 sm:col-span-2 sm:block"><%= eur_cents(figures["revenues_cents"]) %></span>
+      <span class="hidden text-right tabular-nums text-loam-700 sm:col-span-2 sm:block"><%= eur_cents(figures["expenses_cents"]) %></span>
+      <span class="col-span-2 text-right font-semibold tabular-nums sm:col-span-2 <%= figures["result_cents"].to_i.negative? ? "text-danger-600" : "text-loam-900" %>">
+        <span class="text-xs font-normal text-loam-400 sm:hidden"><%= t("administratio.fiscal_years.columns.result") %> · </span><%= eur_cents(figures["result_cents"]) %>
+      </span>
+      <span class="hidden text-right sm:col-span-3 sm:block"><%= render "administratio/fiscal_years/status", fiscal_year: fiscal_year %></span>
+    <% end %>
+  <% end %>
+</div>
+<p class="mt-3 text-xs text-loam-400"><%= t("administratio.fiscal_years.index_hint") %></p>

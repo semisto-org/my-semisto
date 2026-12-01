@@ -1,0 +1,66 @@
+<%# 2026-10-23 — Carnets, phase 2 : les sujets que les membres demandent, les
+    plus votés d'abord. Les admins y lisent quoi chercher, et marquent une
+    demande réalisée par un carnet en ligne, ou la closent. %>
+<%= link_to t("carnets.admin.back"), hub_settings_carnets_path, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("carnets.admin.requests.title") %></h1>
+<p class="mt-2 max-w-2xl text-sm text-loam-500"><%= t("carnets.admin.requests.intro") %></p>
+
+<% if @open_requests.empty? %>
+  <p class="mt-8 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-400" data-testid="admin-carnet-requests-empty">
+    <%= t("carnets.admin.requests.empty") %>
+  </p>
+<% else %>
+  <ul class="mt-6 flex list-none flex-col gap-2" data-testid="admin-carnet-requests">
+    <% @open_requests.each do |demande| %>
+      <li class="rounded-lg border border-loam-200 px-4 py-3" data-testid="admin-carnet-request" data-request-id="<%= demande.id %>">
+        <div class="flex flex-wrap items-start gap-3">
+          <span class="flex w-12 flex-none flex-col items-center rounded-lg bg-brand-50 py-1 text-brand-700" data-testid="admin-carnet-request-votes">
+            <span class="text-lg font-bold leading-tight"><%= demande.votes_count %></span>
+            <span class="text-xs uppercase tracking-wide"><%= t("carnets.admin.requests.votes", count: demande.votes_count) %></span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-loam-800"><%= demande.title %></p>
+            <p class="mt-0.5 text-xs text-loam-500">
+              <%= t("carnets.requests.asked_by", name: demande.member&.display_name || t("carnets.requests.former_member"), date: l(demande.created_at.to_date, format: :long)) %>
+            </p>
+            <% if demande.description.present? %>
+              <p class="mt-1 line-clamp-3 text-sm text-loam-600"><%= demande.description.to_plain_text %></p>
+            <% end %>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <% if @published_carnets.any? %>
+                <%= form_with url: fulfill_hub_settings_carnet_request_path(demande), method: :patch, class: "flex items-center gap-2", data: { testid: "admin-carnet-request-fulfill" } do %>
+                  <%= select_tag :carnet_id, options_from_collection_for_select(@published_carnets, :id, :title),
+                        include_blank: t("carnets.admin.requests.choose_carnet"), class: "input-sm w-56" %>
+                  <%= button_tag t("carnets.admin.requests.fulfill"), type: "submit", class: "text-sm font-medium text-brand-600 hover:underline" %>
+                <% end %>
+              <% end %>
+              <%= button_to t("carnets.admin.requests.close"), close_hub_settings_carnet_request_path(demande), method: :patch,
+                    class: "text-sm font-medium text-loam-500 hover:text-loam-800", form: { data: { testid: "admin-carnet-request-close" } } %>
+              <%= button_to t("ui.supprimer"), hub_settings_carnet_request_path(demande), method: :delete,
+                    class: "text-sm font-medium text-loam-500 hover:text-danger-700",
+                    form: { data: { testid: "admin-carnet-request-delete", turbo_confirm: t("carnets.admin.requests.delete_confirm", title: demande.title) } } %>
+            </div>
+          </div>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @resolved.any? %>
+  <section class="mt-10" data-testid="admin-carnet-requests-resolved">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-500"><%= t("carnets.admin.requests.resolved") %></h2>
+    <ul class="mt-2 flex list-none flex-col gap-1">
+      <% @resolved.each do |demande| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 px-1 py-1 text-sm text-loam-600">
+          <span>
+            <span class="font-medium text-loam-800"><%= demande.title %></span>
+            · <% if demande.fulfilled? && demande.carnet %><%= t("carnets.admin.requests.state_fulfilled", title: demande.carnet.title) %><% else %><%= t("carnets.admin.requests.state_closed") %><% end %>
+          </span>
+          <%= button_to t("carnets.admin.requests.reopen"), reopen_hub_settings_carnet_request_path(demande), method: :patch,
+                class: "text-sm font-medium text-brand-600 hover:underline" %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

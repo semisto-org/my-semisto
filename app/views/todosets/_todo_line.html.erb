@@ -1,0 +1,249 @@
+<%# UNE ligne de tâche. Extraite de `todosets/show` parce qu'elle se rend
+    désormais à deux endroits — les tâches en cours, et les accomplies sous le
+    pli — et qu'une seconde copie du balisage aurait fatalement dérivé de la
+    première : la densité mesurée serait alors vraie d'un côté et fausse de
+    l'autre.
+
+    Leur ligne fait **28 px** (`padding: 2px 0`, texte 16/24, AUCUN séparateur
+    entre deux tâches — c'est la hauteur constante qui fait la grille). La
+    nôtre en faisait 39 avant T-a, soit trois tâches de moins à l'écran sur une
+    liste de dix.
+
+    Le survol, mesuré le 2026-08-03 (VISUAL-SPEC §15) : un aplat **pleine
+    largeur de la voie, gouttière du grip comprise**, sans bordure, sans relief
+    et sans décalage. Le nôtre était un `rounded px-1.5` en retrait, qui
+    laissait la gouttière hors de l'aplat — le grip s'y serait allumé sur un
+    fond qui ne le suivait pas. D'où `pl-5` (la gouttière EST dans la boîte, et
+    prend donc le fond) et plus de rayon ni de retrait.
+
+    L'ÉDITION (T-d, VISUAL-SPEC §17) : chez eux, « Edit » remplace le `li.todo`
+    par un `li.todos-form` — le même formulaire que la création, pré-rempli.
+    Même mécanique serveur que `?nouvelle_tache` : le paramètre `?edition=<id>`
+    rend le formulaire À LA PLACE de la ligne, sans une ligne de JavaScript.
+
+    locals : todo (le Recording de la tâche) %>
+<%# TF-a (boucle Turbo Frames, décision Michael 2026-08-05) — la ligne et TOUS
+    ses états (édition, insertion, déplacement, copie, corbeille) vivent dans
+    UN cadre : cliquer un geste du menu remplace le contenu du cadre, sans
+    navigation — leur remote. Sans JS, les liens restent des liens : la page
+    `?edition=…` se charge en entier, le repli est l'ancien comportement.
+    `class="contents"` : le cadre ne prend aucune boîte dans le <ul>. Un
+    élément custom entre <ul> et <li> n'est PAS re-parenté par le parseur
+    (seuls les tableaux foster-parentent — le piège <dialog>-dans-<p> ne
+    s'applique pas ici). %>
+<turbo-frame id="todo_line_<%= todo.id %>" class="contents">
+<%# #1204 — LA PORTE DE LA VUE, pour TOUTES les lignes de tâche à la fois : la
+    case à cocher, le grip ···, la case de sélection multiple et les panneaux
+    dépliés par un paramètre. Cette ligne se rend sur l'écran To-dos, sur celui
+    d'une liste et dans le tiroir des sous-tâches — la poser ici les couvre les
+    trois, et le prochain écran qui la montera en héritera sans y penser. %>
+<% lecture = lecture_seule?(todo) %>
+<% if !lecture && params[:edition].to_s == todo.id.to_s %>
+<%# `scroll-mt-24` : l'ancre du lien « Modifier » fait défiler jusqu'ici, et
+    sans cette marge le haut du formulaire (case + titre) glisserait SOUS les
+    barres collantes (en-tête + barre projet ≈ 90 px). %>
+<li id="edition-<%= todo.id %>" data-testid="todo-edit" class="scroll-mt-24">
+  <%= render "todosets/todo_form", url: todo_path(todo), http_method: :patch,
+        todo: todo, prefix: "todo-edit", submit_label: t("ui.enregistrer"),
+        cancel_url: todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+        contexte: { contexte: "todoset", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+</li>
+<% else %>
+<% tr = todo.recordable %>
+<%# T-i (VISUAL-SPEC §18) — la ligne est [case] [titre] puis les PASTILLES dans
+    le flux, collées au titre : commentaires (le nombre), notes (icône),
+    assignés (avatar + « Prénom I. »), échéance (icône calendrier + date).
+    La voie droite reste vide. Les sous-tâches se disent « ✔ fait/total »
+    (§19, mesuré sur leur Cursus — T-i les avait retirées sur une inférence
+    d'absence). Une accomplie se dit par sa case et sa teinte — PAS de
+    line-through (mesuré : text-decoration none). %>
+<%# `todo-line` : le crochet de la règle `:has` (application.css, hors @layer)
+    qui TIENT l'aplat tant que le menu de la ligne est ouvert — leur `selected`
+    (§17). Le survol utilitaire s'éteint dès que la souris quitte la ligne. %>
+<%# ISC-613 — la ligne ENTIÈRE se saisit (relevé chez eux le 2026-08-19 : leur
+    `li.todo` n'a ni poignée ni curseur dédié — le rang se prend tel quel).
+    Une accomplie ne se déplace pas : sous le pli, l'ordre est celui du fait. %>
+<%# 2026-08-28 — GLISSER POUR IMBRIQUER. Deux attributs disent à l'écran ce que
+    le modèle décidera de toute façon (`Recording#nest_under_todo!`), pour qu'une
+    cible ne s'allume jamais si elle doit refuser ensuite — un contenant qui
+    refuse après coup est pire qu'un contenant qui n'a jamais brillé.
+
+    · `todo-host`     : cette ligne peut ACCUEILLIR (c'est une tâche de liste).
+    · `todo-nestable` : cette ligne peut ÊTRE imbriquée — ni série, ni
+      occurrence, et surtout sans sous-tâches à elle, qui tomberaient au
+      deuxième cran par la bande. Le compte vient du décompte GROUPÉ déjà en
+      main : le lire par ligne ferait un N+1 sur un écran qui en affiche cent. %>
+<% compte_st = @subtask_counts&.dig(todo.id) %>
+<% peut_accueillir = Recording::TODO_CONTAINER_TYPES.include?(todo.parent&.recordable_type) %>
+<% imbricable = peut_accueillir && !tr.series? && !tr.instance? && compte_st.to_h[:total].to_i.zero? %>
+<li class="todo-line group relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50 <%= "tn-landed" if @landed == todo.id %>"
+    data-todo-host="<%= peut_accueillir %>" data-todo-nestable="<%= imbricable %>"
+    <% unless tr.completed? %>draggable="true" data-todo-drag-id="<%= todo.id %>"
+    data-action="dragstart->todo-drag#dragStart dragend->todo-drag#dragEnd dragover->todo-drag#dragOver drop->todo-drag#drop"<% end %>>
+  <%= render "todosets/todo_line_menu", todo: todo, imbricable: imbricable unless lecture %>
+  <%# #791 — la sélection multiple. Une tâche accomplie ou une SÉRIE n'entre pas
+      dans un lot : la première est du travail fini, la seconde est un planning
+      dont les gestes groupés (décaler, assigner) n'ont pas le même sens. %>
+  <% if lecture || tr.completed? || tr.series? %>
+<%# #882 B — LA GOUTTIÈRE DE SÉLECTION, RÉSERVÉE.
+      Une ligne active porte `todo_select_box` (14 px) avant sa case, dans le
+      `gap-2` de la rangée. Une ligne accomplie, une série et le formulaire
+      d'ajout ne la portent pas : leur case remonte donc de 22 px vers la
+      gauche, et rien ne s'aligne. C'est ce que montrait la capture de Michael.
+      Ce vide occupe exactement la place de la case absente. %>
+  <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true" data-testid="todo-select-gutter"></span>
+  <% else %><%= render "todosets/todo_select_box", todo: todo %><% end %>
+  <%# #601 — une SÉRIE (🔄) ne se coche pas : c'est le planning, pas le travail.
+      À la place de la case, l'insigne ↻ — comme chez eux, où l'occurrence porte
+      la case et la série porte l'icône de récurrence (art. 1077). %>
+  <% if tr.series? %>
+    <span class="flex h-5 w-5 shrink-0 items-center justify-center text-brand-600" data-testid="todo-series-badge" title="<%= tr.recurrence_label %>" aria-label="<%= tr.recurrence_label %>">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h12.8M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H4.2"/></svg>
+    </span>
+  <% else %>
+  <%# print-keep (#31) — la case (état coché) reste visible à l'impression.
+      #1204 — en lecture, la case reste DESSINÉE (elle porte l'information « fait
+      / pas fait », qui est de la lecture) mais cesse d'être un bouton : cocher
+      est une écriture sur le projet, et le modèle la refuse. %>
+  <% boite = capture do %>
+    <span class="flex h-5 w-5 items-center justify-center rounded border-2 transition <%= tr.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 group-hover:border-loam-400" %>"><% if tr.completed? %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %></span>
+  <% end %>
+  <% if lecture %>
+    <span class="shrink-0" data-testid="todo-box-lecture" aria-label="<%= tr.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>"><%= boite %></span>
+  <% else %>
+    <%= button_to todo_path(todo), method: :patch, class: "shrink-0", form: { class: "inline print-keep" } do %><%= boite %><% end %>
+  <% end %>
+  <% end %>
+  <%= link_to todo.title, todo_path(todo), class: "min-w-0 truncate #{tr.completed? ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}", data: { turbo_frame: "_top" } %>
+  <%# Une OCCURRENCE porte un ↻ discret qui renvoie à sa série : depuis la liste,
+      on doit pouvoir remonter au planning sans le chercher. %>
+  <% if tr.instance? && (serie = tr.series_parent&.recording) %>
+    <%= link_to todo_path(serie), class: "flex-none text-loam-300 transition hover:text-brand-600", data: { testid: "todo-instance-badge", turbo_frame: "_top" }, title: t("ui.voir_la_serie") do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h12.8M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H4.2"/></svg>
+    <% end %>
+  <% end %>
+  <%# #891 — les badges viennent du partial PARTAGÉ : « La totale » rend ses
+      tâches avec exactement le même traitement des avatars, des échéances et
+      des états. Deux copies de ce balisage divergeaient au premier changement. %>
+  <%# La pastille des sous-tâches est ici la POIGNÉE du tiroir (2026-08-28) :
+      elle déplie les sous-tâches sous la ligne, où elles se cochent. %>
+  <%= render "todosets/todo_badges", todo: todo,
+        compte_commentaires: @comment_counts&.fetch(todo.id, 0),
+        compte_sous_taches: compte_st,
+        toggle_url: (toggle_subtasks_path(todo) if compte_st && compte_st[:total].to_i.positive?),
+        deplie: subtasks_unfolded?(todo) %>
+</li>
+<%# LE TIROIR — déplié, il vient juste sous la ligne, qui RESTE (comme
+    l'insertion, contrairement à l'édition qui la remplace). %>
+<% if subtasks_unfolded?(todo) %>
+  <%= render "todosets/todo_subtasks_drawer", todo: todo %>
+<% end %>
+<%# T-f — « Insérer une tâche » (VISUAL-SPEC §17) : le formulaire de création
+    apparaît juste SOUS la ligne, qui RESTE (contrairement à l'édition, qui la
+    remplace). Le champ caché `apres` dit au contrôleur après qui naître. %>
+<% if !lecture && params[:insertion].to_s == todo.id.to_s %>
+<li id="insertion-<%= todo.id %>" data-testid="todo-insert" class="scroll-mt-32">
+  <%= render "todosets/todo_form", url: todolist_todos_path(todo.parent), http_method: :post,
+        todo: nil, prefix: "todo-insert", submit_label: t("ui.ajouter_cette_tache"), form_target: "todolist_#{todo.parent.id}",
+        cancel_url: todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+        contexte: { apres: todo.id, q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+</li>
+<% end %>
+<%# Finitions 2026-08-05 — la CORBEILLE confirme (règle Michael : toute
+    suppression exige une confirmation). La carte suit la doctrine de
+    `_confirm_delete` : elle annonce la DESTINATION — récupérable — au lieu
+    d'un « es-tu sûr ? », et vit en place comme les six gestes, sans JS. %>
+<% if !lecture && params[:corbeille].to_s == todo.id.to_s %>
+<li id="corbeille-<%= todo.id %>" data-testid="todo-trash-card" class="scroll-mt-32">
+  <div class="pb-2 pl-5 pt-1">
+    <div class="text-sm font-bold text-loam-700"><%= t("ui.corbeille") %></div>
+    <p class="mt-1 text-sm text-loam-600"><%= t("ui.corbeille_annonce", title: todo.title) %></p>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <%= form_with url: trash_recording_path(todo), method: :patch, class: "inline" do %>
+        <%= hidden_field_tag "retour", "todoset", id: nil %>
+        <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+        <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+        <%= submit_tag t("ui.envoyer_a_la_corbeille"), class: "btn btn-danger-solid btn-sm", data: { testid: "todo-trash-submit" } %>
+      <% end %>
+      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+            class: "btn btn-secondary btn-sm", data: { testid: "todo-trash-cancel" } %>
+    </div>
+  </div>
+</li>
+<% end %>
+<%# 2026-08-28 — « Ranger sous une tâche… » : la carte du geste, en place sous
+    la ligne, au dessin des six autres. C'est le chemin SANS glisser — au doigt,
+    au clavier, et sans JavaScript. Même service que le drag : c'est
+    `Recording#nest_under_todo!` qui décide, ici comme là. %>
+<% if params[:imbrication].to_s == todo.id.to_s %>
+<li id="imbrication-<%= todo.id %>" data-testid="todo-nest-card" class="scroll-mt-32">
+  <%= form_with url: nest_todo_path(todo), method: :patch, class: "pb-2 pl-5 pt-1",
+        data: { testid: "todo-nest-form", turbo_frame: "_top" } do %>
+    <div class="text-sm font-bold text-loam-700"><%= t("ui.ranger_sous_une_tache") %></div>
+    <p class="mt-1 text-sm text-loam-600"><%= t("ui.ranger_sous_une_tache_annonce") %></p>
+    <%= select_tag "host_id", options_for_select(nest_hosts_for(todo)),
+          prompt: t("ui.choisir_une_tache"), required: true,
+          class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.ranger_sous_une_tache") %>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <%= submit_tag t("ui.ranger_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-nest-submit" } %>
+      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+            class: "btn btn-secondary btn-sm", data: { testid: "todo-nest-cancel" } %>
+    </div>
+  <% end %>
+</li>
+<% end %>
+<%# T-g — « Déplacer » (VISUAL-SPEC §17, « Move this to-do »). Chez eux : un
+    modal remote à deux selects. Chez nous, le geste s'ouvre EN PLACE sous la
+    ligne — le dessin des six gestes, sans JavaScript — avec UN select à
+    optgroups par projet. Même service : l'autre PROJET est offert, la liste
+    COURANTE est exclue (mesuré), le navigateur refuse un envoi sans choix
+    (`required` — l'équivalent natif de leur submit désactivé). %>
+<% if params[:deplacement].to_s == todo.id.to_s %>
+<li id="deplacement-<%= todo.id %>" data-testid="todo-move" class="scroll-mt-32">
+  <%= form_with url: move_recording_path(todo), method: :patch, class: "pb-2 pl-5 pt-1",
+        data: { testid: "todo-move-form", turbo_frame: "_top" } do %>
+    <%= hidden_field_tag "retour", "todoset", id: nil %>
+    <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+    <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+    <div class="text-sm font-bold text-loam-700"><%= t("ui.deplacer_cette_tache") %></div>
+    <%= select_tag "destination_parent_id",
+          grouped_options_for_select(move_destinations_for(todo)),
+          prompt: t("ui.choisir_une_liste"), required: true,
+          class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.deplacer_cette_tache") %>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <%= submit_tag t("ui.deplacer_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-move-submit" } %>
+      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+            class: "btn btn-secondary btn-sm", data: { testid: "todo-move-cancel" } %>
+    </div>
+  <% end %>
+</li>
+<% end %>
+<%# T-h — « Copier » (VISUAL-SPEC §17, « Copy this to-do »). Les deux
+    différences mesurées avec Move : la liste COURANTE est offerte, et la case
+    « Inclure les commentaires », décochée par défaut. %>
+<% if params[:copie].to_s == todo.id.to_s %>
+<li id="copie-<%= todo.id %>" data-testid="todo-copy-card" class="scroll-mt-32">
+  <%= form_with url: copy_recording_path(todo), method: :patch, class: "pb-2 pl-5 pt-1",
+        data: { testid: "todo-copy-form", turbo_frame: "_top" } do %>
+    <%= hidden_field_tag "retour", "todoset", id: nil %>
+    <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+    <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+    <div class="text-sm font-bold text-loam-700"><%= t("ui.copier_cette_tache") %></div>
+    <%= select_tag "destination_parent_id",
+          grouped_options_for_select(copy_destinations_for(todo)),
+          prompt: t("ui.choisir_une_liste"), required: true,
+          class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.copier_cette_tache") %>
+    <label class="mt-2 flex items-center gap-2 text-sm text-loam-600">
+      <%= check_box_tag "include_comments", "1", false, id: nil, class: "rounded border-loam-300 text-brand-600" %>
+      <%= t("ui.inclure_commentaires") %>
+    </label>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <%= submit_tag t("ui.copier_ici"), class: "btn btn-primary btn-sm", data: { testid: "todo-copy-submit" } %>
+      <%= link_to t("ui.annuler"), todo_screen_path(sous_taches: subtasks_unfolded_ids.presence),
+            class: "btn btn-secondary btn-sm", data: { testid: "todo-copy-cancel" } %>
+    </div>
+  <% end %>
+</li>
+<% end %>
+<% end %>
+</turbo-frame>

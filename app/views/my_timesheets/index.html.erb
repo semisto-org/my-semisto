@@ -1,0 +1,43 @@
+<%# 1163 — export CSV (parité Basecamp), désormais borné à la plage choisie. %>
+<% timesheets_actions = capture do %>
+  <% if @recordings.any? %>
+    <%= link_to t("ui.export_csv"),
+          my_timesheets_path(format: :csv, from: @from, to: @to, preset: @preset),
+          class: "btn btn-secondary btn-sm", data: { testid: "timesheets-csv" } %>
+  <% end %>
+<% end %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("my_bar.timesheets"), actions: timesheets_actions %>
+
+<%# #747 — la PLAGE de dates. Presets d'abord (on veut « ce mois-ci » en un clic),
+    champs libres ensuite pour tout le reste. L'URL porte la plage : l'écran est
+    partageable et se recharge tel quel — c'est aussi ce qui permet à l'export CSV
+    de suivre exactement ce qu'on a sous les yeux. %>
+<div class="mt-4 flex flex-wrap items-end gap-2" data-testid="timesheet-range">
+  <div class="inline-flex overflow-hidden rounded-full border border-loam-200">
+    <% MyTimesheetsController::PRESETS.each_key do |cle| %>
+      <%= link_to t("ui.ratio_periode_#{{ "month" => "mois", "quarter" => "trimestre", "year" => "annee", "all" => "tout" }[cle]}"),
+            my_timesheets_path(preset: cle),
+            class: "px-3 py-1.5 text-sm font-medium transition #{@preset == cle ? "bg-brand-600 text-white" : "text-loam-500 hover:bg-white hover:text-brand-700"}",
+            "aria-current": (@preset == cle ? "page" : nil),
+            data: { testid: "range-preset-#{cle}" } %>
+    <% end %>
+  </div>
+  <%= form_with url: my_timesheets_path, method: :get, class: "flex flex-wrap items-end gap-2" do %>
+    <label class="text-xs text-loam-500">
+      <span class="block"><%= t("ui.ratio_du") %></span>
+      <%= date_field_tag :from, @from, class: "input-sm", data: { testid: "range-from" } %>
+    </label>
+    <label class="text-xs text-loam-500">
+      <span class="block"><%= t("ui.ratio_au") %></span>
+      <%= date_field_tag :to, @to, class: "input-sm", data: { testid: "range-to" } %>
+    </label>
+    <%= submit_tag t("ui.afficher"), class: "btn btn-secondary btn-sm", data: { testid: "range-submit" } %>
+  <% end %>
+</div>
+
+<%= render "my_timesheets/resume" %>
+
+<%= render "my_timesheets/detail" %>
+
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>

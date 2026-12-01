@@ -1,0 +1,3 @@
+<% content_for :title, t("marketplace.form.edit_title") %>
+<%= render "my_semisto/marketplace/form", title: t("marketplace.form.edit_title"), url: my_semisto_path("/marketplace/#{@listing.id}"),
+      method: :patch, submit: t("marketplace.form.submit_edit") %>

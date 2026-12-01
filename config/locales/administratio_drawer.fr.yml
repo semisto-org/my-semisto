@@ -1,0 +1,8 @@
+# Administratif (2026-11-01, Michael) — modifier une donnée dans le panneau
+# latéral (Administratio::DrawerEditing).
+fr:
+  administratio:
+    drawer:
+      back_to_record: "Fiche"
+      saved: "Modifications enregistrées."
+      saved_badge: "Enregistré"

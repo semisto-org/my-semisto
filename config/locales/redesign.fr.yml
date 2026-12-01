@@ -1,0 +1,15 @@
+fr:
+  redesign:
+    onglets: "Sections"
+    poles:
+      design: "Design"
+      academy: "Academy"
+      nursery: "Pépinière"
+      heroes: "Heroes"
+      espace: "Mon espace"
+    avatar_group:
+      et_autres:
+        one: "et 1 autre"
+        other: "et %{count} autres"
+    toast:
+      annuler: "Annuler"

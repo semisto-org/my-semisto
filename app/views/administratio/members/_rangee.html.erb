@@ -1,0 +1,68 @@
+<%# 2026-11-01 (Michael) — un membre du tableau « façon Airtable » : cellules dans
+    l'ordre choisi (`table_columns`), la ligne ouvre la fiche dans le panneau.
+    La date d'adhésion et le domicile se corrigent en ligne ; le type (journalisé),
+    la cotisation et la sortie se gèrent depuis la fiche.
+    Locals : enrollment, account (le membre a un compte), courante, enregistre / erreur. %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% member = enrollment.member %>
+<% edition = { piece: enrollment, url: champ_administratio_member_path(enrollment), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% date = ->(d) { d ? l(d, format: "%-d %b %Y") : vide } %>
+<% type_cls, type_label = membership_type_badge(enrollment.membership_type) %>
+<% fee_cls, fee_label = fee_status_badge(enrollment) %>
+<% pending_fee = enrollment.membership_fees.find { |f| f.status == "pending" } %>
+<% last_paid = enrollment.membership_fees.select { |f| f.status == "paid" && f.source.start_with?("paid") && f.paid_at }.max_by(&:paid_at) %>
+<% cells = {} %>
+<% nom = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="block truncate font-medium text-loam-900"><%= member.name.presence || member.email %></span>
+    <%= link_to administratio_member_path(enrollment), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink",
+          title: t("administratio.members.tableau.ouvrir"), aria: { label: t("administratio.members.tableau.ouvrir") },
+          data: { turbo_frame: "document_modal", testid: "member-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+  <% if (autres = member.secondary_emails.select(&:confirmed?)).any? %>
+    <span class="block text-xs text-loam-400" data-testid="member-secondary-emails" title="<%= autres.map(&:email).join(", ") %>"><%= t("adresses_secondaires.ui.others", count: autres.size) %></span>
+  <% end %>
+<% end %>
+<% cells["member"] = tag.td(nom, class: "#{td} max-w-64", data: { col: "member" }) %>
+<% cells["email"] = tag.td(tag.span(member.email, class: "block truncate"), class: "#{td} max-w-60 text-loam-600", data: { col: "email" }) %>
+<% cells["type"] = tag.td(tag.span(type_label, class: "rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset #{type_cls}", data: { testid: "member-type" }), class: "#{td} whitespace-nowrap", data: { col: "type" }) %>
+<% cells["joined_on"] = render("administratio/cellule_editable", **edition, field: "joined_on", kind: :date, col: "joined_on",
+     td_class: "#{td} whitespace-nowrap text-loam-600", valeur: enrollment.joined_on&.iso8601, testid: "member-cell-joined_on", affichage: date.call(enrollment.joined_on)) %>
+<% cells["effectif_since"] = tag.td(date.call(enrollment.effectif_since), class: "#{td} whitespace-nowrap text-loam-600", data: { col: "effectif_since" }) %>
+<% cotisation = capture do %>
+  <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= fee_cls %>" data-testid="member-fee-status"><%= fee_label %></span>
+  <%# Suivi : « demande envoyée le X » UNIQUEMENT si l'email est vraiment parti ;
+      sinon « payée le X » (dernier paiement réel). %>
+  <% if pending_fee&.requested_at %>
+    <span class="ml-1 whitespace-nowrap text-xs text-loam-400" data-testid="fee-requested-on"><%= t("administratio.members.fee_requested_on", date: l(pending_fee.requested_at.to_date, format: "%-d %b %Y")) %></span>
+  <% elsif last_paid %>
+    <span class="ml-1 whitespace-nowrap text-xs text-loam-400" data-testid="fee-paid-on"><%= t("administratio.members.fee_paid_on", date: l(last_paid.paid_at.to_date, format: "%-d %b %Y")) %></span>
+  <% end %>
+  <% if pending_fee&.reminded_at %>
+    <span class="ml-1 whitespace-nowrap text-xs text-loam-400" data-testid="fee-reminded-on"><%= t("administratio.members.fee_reminded_on", date: l(pending_fee.reminded_at.to_date, format: "%-d %b %Y")) %></span>
+  <% end %>
+<% end %>
+<% cells["fee"] = tag.td(cotisation, class: "#{td} whitespace-nowrap", data: { col: "fee" }) %>
+<% cells["fee_due"] = tag.td((pending_fee ? eur_cents(pending_fee.amount_cents) : vide), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "fee_due" }) %>
+<% compte = if account
+     tag.span(safe_join([ dash_icon("user", size: 13), t("administratio.members.account_yes") ]), class: "inline-flex items-center gap-1 text-xs font-medium text-success-700", data: { testid: "member-has-account" })
+   else
+     tag.span(t("administratio.members.account_no"), class: "text-xs text-loam-400")
+   end %>
+<% cells["account"] = tag.td(compte, class: "#{td} whitespace-nowrap", data: { col: "account" }) %>
+<% adresse = member.address.to_s %>
+<% affichage_adresse = adresse.present? ? tag.span(adresse.squish, class: "block truncate", title: adresse) : vide %>
+<% cells["address"] = if adresse.include?("\n")
+     tag.td(affichage_adresse, class: "#{td} max-w-64 text-loam-600", title: t("administratio.members.tableau.adresse_fiche"), data: { col: "address", testid: "member-cell-address" })
+   else
+     render("administratio/cellule_editable", **edition, field: "address", kind: :texte, col: "address",
+            td_class: "#{td} max-w-64 text-loam-600", valeur: adresse, testid: "member-cell-address", affichage: affichage_adresse)
+   end %>
+<% cells["left_on"] = tag.td(date.call(enrollment.left_on), class: "#{td} whitespace-nowrap text-loam-600", data: { col: "left_on" }) %>
+<tr id="<%= dom_id(enrollment, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="member-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_member_path(enrollment) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_member_path(enrollment), td) %>
+  <%= table_columns_cells(:members, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

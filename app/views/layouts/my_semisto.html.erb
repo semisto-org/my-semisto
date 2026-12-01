@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("my_semisto.title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#2D6A4F">
+
+    <%# #730 — l'éditeur riche du portail est Lexxy (commentaires de la base de
+        données) : sa feuille vit dans le gem, le layout applicatif la charge
+        déjà, celui-ci ne l'avait jamais reçue. AVANT les nôtres, comme dans le
+        layout applicatif (carnets, 2026-10-23) : posée après, son
+        `svg { fill: currentColor }` gagnait sur `rich_editor.css` et les
+        icônes au trait de la barre devenaient des taches. %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="my-shell min-h-screen text-loam-700 antialiased" data-controller="my-semisto-menu<%= " cadre-tiroir" if cadre_actif? %>">
+    <div class="lg:flex lg:min-h-screen">
+      <%# ── Sidebar desktop (256px) ──────────────────────────────────────── %>
+      <%# Refonte, étape 3 — la barre du cadre est celle de tout My Semisto. La
+          barre du portail ne sert plus qu'à qui n'a pas de compte dans l'app
+          (membre sans compte, hôte dédié). %>
+      <%= render(cadre_actif? ? "cadre/barre" : "my_semisto/shared/sidebar") %>
+
+      <%# ── Header mobile fixe ───────────────────────────────────────────── %>
+      <%= render "my_semisto/shared/mobile_header" %>
+
+      <%# ── Contenu ──────────────────────────────────────────────────────── %>
+      <%# `min-w-0` : sans lui, un enfant large (l'inventaire botanique et ses
+          douze colonnes) élargit la colonne flex au-delà de l'écran et pousse le
+          reste de l'interface hors champ. La règle par défaut d'un item flex est
+          `min-width: auto`, c'est-à-dire « au moins la largeur de mon contenu ». %>
+      <div class="min-w-0 flex-1 lg:pl-0">
+        <%# 2026-11-04 — refonte « forêt comestible » : une page peut poser une
+            SCÈNE pleine largeur au-dessus de sa colonne de lecture (l'accueil
+            vivant). Elle passe sous le header fixe du téléphone (pt-14). %>
+        <% if content_for?(:scene) %>
+          <div class="pt-14 lg:pt-0"><%= yield :scene %></div>
+        <% end %>
+        <%# La colonne de lecture est bornée par défaut — c'est ce qu'il faut pour
+            un fil d'activité ou une fiche. Une page qui présente un INVENTAIRE
+            (la base botanique) demande la pleine largeur avec `content_for :wide`
+            plutôt que de déborder par la marge, ce qui la ferait passer sous la
+            barre latérale. %>
+        <main class="mx-auto w-full px-4 pb-16 <%= content_for?(:scene) ? "pt-8 lg:pt-10" : "pt-20 lg:pt-10" %> lg:px-8 <%= content_for?(:wide) ? "max-w-none" : (content_for?(:scene) ? "max-w-5xl" : "max-w-4xl") %>">
+          <%= render "my_semisto/shared/flash" %>
+          <%# P.2 — toast panier : DESKTOP seulement (sur mobile, la barre sticky EST la
+              confirmation — pas de double signal, cf. CDO). %>
+          <div id="nursery-cart-flash" class="fixed bottom-4 right-4 z-50 hidden print:hidden lg:block"></div>
+          <%# Région live discrète : annonce l'état du panier / le cap au stock (a11y). %>
+          <div id="nursery-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+          <%= yield %>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

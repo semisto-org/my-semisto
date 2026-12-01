@@ -1,0 +1,7 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("missions.mailer.#{@key}.heading", **@vars) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.#{@key}.intro", **@vars) %></p>
+<% if @note.present? %>
+  <p style="<%= tn_mail(:intro) %>font-style:italic;"><%= simple_format(@note) %></p>
+<% end %>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.#{@key}.next", **@vars) %></p>
+<p style="margin:20px 0;"><%= link_to t("missions.mailer.#{@key}.button"), @url, style: tn_mail(:bouton) %></p>

@@ -1,0 +1,16 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# ISC-1557 — L'ÉCRAN DU LIEN NE CONSOMME RIEN. Les scanners de messagerie
+    (Outlook Safe Links, passerelles antivirus) suivent chaque GET d'un email :
+    si ce GET connectait, le jeton mourrait avant que la personne ne clique.
+    Il montre donc un bouton, et c'est le POST de ce bouton qui connecte. %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("ui.login_code.link_title"),
+                     subtitle: t("ui.login_code.link_subtitle"),
+                     back: false } do %>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("ui.login_code.link_body_html", email: @login_code.user.email_address) %></p>
+
+  <%= button_to t("ui.login_code.link_action"), redeem_login_code_path,
+                params: { token: params[:token] },
+                class: "btn btn-primary w-full",
+                data: { testid: "login-code-redeem" } %>
+<% end %>

@@ -1,0 +1,238 @@
+<%# Une ligne de l'ordre du jour — point ou pause (D10 : la pause se distingue
+    au premier regard : fond loam, tasse, italique, chip en tirets, jamais de
+    porteur). L'unité déplacée au drag est le <li> ; le <turbo-frame> intérieur
+    porte l'édition inline (le cadre se rejoue, la page ne bouge pas).
+
+    T3 (ISC-828) — PENDANT la réunion, la ligne dit où on en est : point courant marqué
+    (fond brand, « en cours », temps passé, « Terminer ce point »), et
+    « Passer à ce point » sur les autres. Les gestes sont des `agenda-outil`
+    (révélés aux seuls organisateurs) et POSTent via le contrôleur
+    `agenda-current` de la section — jamais un `button_to` : ce HTML est aussi
+    rendu par DIFFUSION, hors session, où un jeton CSRF embarqué serait faux.
+
+    ISC-1062 (#1168) — en TÊTE de ligne, la case à cocher ronde « traité » :
+    marquer traité un point qu'on n'a pas abordé ne déplace pas le curseur (la
+    règle vit au modèle, `AgendaItem#cover!`). Un point traité garde sa place,
+    porte un titre barré et une encre atténuée. Le point courant prime.
+
+    User-agnostique (rendu aussi par diffusion) : la poignée, « Modifier », la
+    case à cocher et les gestes d'avancement sont `.agenda-outil`, révélés par le
+    wrapper `[data-agenda-editable]` ; leur pendant en lecture seule est
+    `.agenda-lecture`, révélé exactement à l'inverse.
+
+    locals : item (AgendaItem) · recording (Recording de l'événement)
+             · entry (ScheduleEntry — optionnel, retrouvé au besoin). %>
+<% entry = local_assigns[:entry] || item.schedule_entry %>
+<% running = entry.meeting_running? %>
+<% current = running && entry.current_agenda_item_id == item.id %>
+<%# ISC-1062 (#1168) — « traité » n'est PLUS dérivé de la position face au
+    curseur : c'est un état du point (`covered_at`). Un point qu'on a sauté
+    n'est pas un point traité, et un point réglé au café est traité sans que le
+    curseur y soit jamais passé. %>
+<% covered = item.point? && item.covered? %>
+<li id="<%= dom_id(item, :row) %>" data-agenda-id="<%= item.id %>" draggable="true"
+    data-agenda-reorder-target="row"
+    data-action="dragstart->agenda-reorder#dragStart dragover->agenda-reorder#dragOver drop->agenda-reorder#drop dragend->agenda-reorder#dragEnd"
+    data-testid="<%= item.pause? ? "agenda-pause" : "agenda-point" %>"
+    <% if current %>data-agenda-current="true"<% end %>
+    class="group/agenda border-b border-loam-100 <%= "bg-loam-50" if item.pause? %> <%= "bg-brand-50" if current %>">
+  <%= turbo_frame_tag dom_id(item) do %>
+    <%# Retouche Michael (2026-09-21) : l'INTITULÉ d'un point se lit en entier,
+        sur sa ligne — plus de `truncate`, plus de gestes qui le compressent.
+        Durée, notes, « Passer à ce point » et « Modifier » descendent sur une
+        seconde ligne (`agenda-item-tools`), alignée sous le titre. La pause,
+        courte par nature, garde sa ligne unique. %>
+    <%# Retouche Michael (2026-09-21, 16 h 20) : le descriptif, « Notes du point »
+        et la ligne du point courant s\x27alignent sur le LIBELLÉ. Le libellé
+        commence après la marge (8 px), la poignée (14 px), la coche (17 px) et
+        deux écarts (14 px) : 67 px — 66 sur une pause, dont l\x27icône fait 16 px.
+        `retrait` est ce décalage, posé sur chaque ligne secondaire. %>
+    <% retrait = "pl-[67px]" %>
+    <div class="flex items-start gap-3.5 <%= item.pause? ? "px-2 py-2.5" : "px-2 pt-2.5 pb-0.5" %>">
+      <%# ISC-1589→1592 — la poignée est aussi celle du DOIGT (retour iPad, 29/09).
+          Le dessin reste 14 px, mais la cible fait 44 × 44 : `-m-[15px]` rend
+          au flux exactement ce que `p-[15px]` ajoute, si bien que le retrait de
+          67 px ci-dessus reste juste. `touch-none` : un doigt posé ici déplace
+          le point, il ne fait plus défiler la page. %>
+      <span class="agenda-outil -m-[15px] flex-none cursor-grab touch-none select-none p-[15px] text-loam-400 transition hover:text-loam-700 active:cursor-grabbing"
+            title="<%= t("agenda.glisser") %>"
+            data-testid="agenda-drag-handle"
+            data-action="pointerdown->agenda-reorder#pointerStart"><svg class="block h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg></span>
+      <% if item.point? %>
+        <% if current %>
+          <%# Le point COURANT garde son habit et prime sur « traité » : c'est là
+              qu'on en est, même s'il avait déjà été soldé une fois. %>
+          <svg class="h-[17px] w-[17px] flex-none text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" data-testid="agenda-status-current"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>
+        <% else %>
+          <%# LA CASE À COCHER, en tête de ligne — le geste de #1168. Réservée aux
+              organisateurs : `.agenda-outil` la retire sous
+              `[data-agenda-editable="false"]`, et la vraie garde est au modèle.
+              Le POST part par le contrôleur `agenda-current` de la section, avec
+              le jeton CSRF DE LA PAGE : ce HTML est aussi rendu par diffusion,
+              hors session, où un jeton embarqué serait faux. %>
+          <button type="button" data-action="agenda-current#cover"
+                  data-agenda-current-url-param="<%= cover_schedule_entry_agenda_item_path(recording, item) %>"
+                  data-agenda-current-covered-param="<%= covered %>"
+                  aria-pressed="<%= covered %>"
+                  aria-label="<%= covered ? t("agenda.marquer_a_traiter") : t("agenda.marquer_traite") %>"
+                  title="<%= covered ? t("agenda.marquer_a_traiter") : t("agenda.marquer_traite") %>"
+                  class="agenda-outil flex-none rounded-full transition <%= covered ? "text-feuille-500 hover:text-feuille-600" : "text-loam-300 hover:text-feuille-500" %>"
+                  data-testid="agenda-item-cover" data-covered="<%= covered %>">
+            <% if covered %>
+              <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.4l2.6 2.6L16 9.6" fill="none" stroke="currentColor" class="text-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <% else %>
+              <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+            <% end %>
+          </button>
+          <%# Le même état, en LECTURE, pour qui n'organise pas : l'ODJ se lit
+              d'un coup d'œil par tout le monde, seul le geste est réservé. Rendu
+              hors réunion uniquement s'il dit quelque chose (un point traité). %>
+          <% if covered %>
+            <svg class="agenda-lecture h-[17px] w-[17px] flex-none text-feuille-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-testid="agenda-status-done"><circle cx="12" cy="12" r="10"/><path d="M8 12.4l2.6 2.6L16 9.6" fill="none" stroke="currentColor" class="text-white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <% elsif running %>
+            <svg class="agenda-lecture h-[17px] w-[17px] flex-none text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" data-testid="agenda-status-upcoming"><circle cx="12" cy="12" r="9"/></svg>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if item.pause? %>
+        <svg class="h-[17px] w-[17px] flex-none text-loam-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 9h1a3 3 0 0 1 0 6h-1"/><path d="M3 9h14v5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M7 4v2M11 4v2"/></svg>
+<%# Michael, 2026-11-10 : l'HEURE PRÉVUE du point, en tête du libellé
+    (calculée par `ScheduleEntry#agenda_start_times`, passée par le stream).
+    Sur une pause, elle vient APRÈS la tasse, qui tient la place de la coche :
+    les heures restent alignées en colonne. %>
+<% if local_assigns[:starts_at] %>
+  <time datetime="<%= starts_at.iso8601 %>" class="flex-none pt-px text-xs font-medium tabular-nums <%= covered ? "text-loam-300" : "text-loam-500" %>"
+        data-testid="agenda-item-start"><%= l(starts_at, format: :heure) %></time>
+<% end %>
+        <span class="min-w-0 flex-1 truncate text-sm italic text-loam-500" data-testid="agenda-item-title"><%= item.display_title %></span>
+      <% else %>
+        <%# Un point traité se lit d'un coup d'œil : titre BARRÉ, encre atténuée.
+            Il reste à sa place — l'ordre du jour raconte l'ordre prévu, on ne
+            réordonne pas ce qui est fait. %>
+<%# Michael, 2026-11-10 : l'HEURE PRÉVUE du point, en tête du libellé
+    (calculée par `ScheduleEntry#agenda_start_times`, passée par le stream).
+    Sur une pause, elle vient APRÈS la tasse, qui tient la place de la coche :
+    les heures restent alignées en colonne. %>
+<% if local_assigns[:starts_at] %>
+  <time datetime="<%= starts_at.iso8601 %>" class="flex-none pt-px text-xs font-medium tabular-nums <%= covered ? "text-loam-300" : "text-loam-500" %>"
+        data-testid="agenda-item-start"><%= l(starts_at, format: :heure) %></time>
+<% end %>
+        <span class="min-w-0 flex-1 break-words text-sm leading-snug <%= current ? "font-semibold text-brand-700" : covered ? "font-medium text-loam-400 line-through" : "font-medium text-loam-700" %>" data-testid="agenda-item-title"><%= item.title %></span>
+        <% if item.owner %>
+          <span class="flex flex-none items-center gap-2 text-xs text-loam-500" data-testid="agenda-item-owner">
+            <%= render "shared/avatar", user: item.owner, size: "h-[22px] w-[22px] text-glyph" %>
+            <%= item.owner.display_name.split(" ").first %>
+          </span>
+        <% end %>
+      <% end %>
+      <%# Retouche Michael (2026-09-21) : la DURÉE et le crayon « Modifier »
+          restent à droite du libellé, sur sa ligne ; les gestes (« Notes du
+          point », « Passer à ce point ») descendent dessous. %>
+<%# Retouche Michael (2026-09-21, 16 h) : « Passer à ce point » est une pilule
+    « lecture », de la même famille que « Terminer », posée AVANT la durée :
+    la ligne du titre finit par la durée. %>
+<% if running && !current %>
+  <button type="button" data-action="agenda-current#move" data-agenda-current-item-param="<%= item.id %>"
+          class="agenda-outil tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-0.5 text-xs font-semibold transition px-2"
+          aria-label="<%= t("agenda.passer_au_point") %>" title="<%= t("agenda.passer_au_point") %>"
+          data-testid="agenda-item-make-current">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+  </button>
+<% end %>
+<%# Retouche Michael (2026-09-21, 15 h 10) : sur le POINT EN COURS, la
+    pilule de durée VIT — « 35 min / 25 min » (passé / prévu), tenue par
+    meeting-clock ; orange (humus) à cinq minutes de la fin, rouge au
+    dépassement. Ailleurs, la durée prévue, comme avant. %>
+<% if current && entry.current_agenda_item_since.present? %>
+  <span class="flex-none rounded-full border border-loam-200 px-3 py-0.5 text-xs font-medium text-loam-500 <%= agenda_point_tone(entry, item) %>"
+        data-testid="agenda-item-duration" data-live="true"
+        data-controller="meeting-clock"
+        data-meeting-clock-since-value="<%= entry.current_agenda_item_since.iso8601 %>"
+        data-meeting-clock-label-value="<%= item.duration_minutes.present? ? t("agenda.point_temps", elapsed: "{duration}", planned: agenda_minutes(item.duration_minutes)) : "{duration}" %>"
+        data-meeting-clock-limit-minutes-value="<%= item.duration_minutes.to_i %>"
+        data-meeting-clock-warn-minutes-value="<%= [ item.duration_minutes.to_i - 5, 0 ].max %>"
+        data-meeting-clock-over-class-value="agenda-depassement"
+        data-meeting-clock-warn-class-value="agenda-alerte"><%= agenda_current_elapsed(entry, item) %></span>
+<% elsif item.duration_minutes.present? %>
+  <span class="flex-none rounded-full border <%= item.pause? ? "border-dashed" : "" %> <%= covered ? "border-loam-100 text-loam-300" : "border-loam-200 text-loam-500" %> px-3 py-0.5 text-xs font-medium" data-testid="agenda-item-duration"><%= agenda_minutes(item.duration_minutes) %></span>
+<% end %>
+    </div>
+    <%# Retouche Michael (2026-09-21) : la pause a le même habit — « Modifier » en texte,
+        droite, « Passer à ce point » sur la seconde ligne. %>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 <%= retrait %>" data-testid="agenda-item-tools">
+      <%# ISC-1065 (#1169) — LA PORTE DES NOTES DU POINT. Un lien, pas un bouton :
+          il charge la modale dans la frame PAR UTILISATEUR de la section (ce
+          HTML est aussi rendu par diffusion, où un jeton CSRF embarqué serait
+          faux — un `button_to` ne peut pas vivre ici).
+          Jamais sur une pause : on ne documente pas un café.
+          Sur un point DÉJÀ documenté, l'habit change (icône pleine, ton feuille,
+          pastille) — c'est ce qui se voit d'un coup d'œil sur la liste. %>
+      <% if item.point? %>
+        <% documente = item.note? %>
+        <%= link_to schedule_entry_agenda_item_note_path(recording, item),
+              class: "flex flex-none items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium transition #{documente ? "text-feuille-600 hover:bg-feuille-50" : "text-loam-400 hover:bg-loam-100 hover:text-loam-600"}",
+              aria: { label: t("agenda_notes.ouvrir_aria") }, title: t("agenda_notes.ouvrir_aria"),
+              data: { turbo_frame: dom_id(entry, :agenda_note_modal),
+                      testid: documente ? "agenda-item-has-notes" : "agenda-item-notes",
+                      has_notes: documente } do %>
+          <% if documente %>
+            <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h8l6 6v14H6z" opacity=".9"/><path d="M9 12h7M9 16h5" stroke="white" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+            <span data-testid="agenda-item-notes-badge"><%= t("agenda_notes.lien") %></span>
+          <% else %>
+            <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6v20h12V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+            <span><%= t("agenda_notes.lien") %></span>
+          <% end %>
+        <% end %>
+      <% end %>
+<%# Retouche Michael (2026-09-21, 16 h) : « Modifier » vit ici, en texte
+    humus — la ligne du titre finit par la durée. Pour une pause, c'est le
+    seul outil de la ligne. %>
+<%= link_to edit_schedule_entry_agenda_item_path(recording, item),
+      class: "agenda-outil tn-orga-link flex flex-none items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition",
+      data: { testid: "agenda-item-edit" } do %>
+  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><%= t("ui.modifier") %>
+<% end %>
+<%# Michael, 2026-11-10 : des FLÈCHES pour monter et descendre un point, comme
+    dans la liste des tâches. Le geste vit dans `agenda-reorder` (même
+    persistance que le glisser) ; la flèche du premier et du dernier s'efface
+    par CSS (`group-first/agenda`), donc juste même après un déplacement local. %>
+<span class="agenda-outil ml-auto flex flex-none items-center gap-0.5" data-testid="agenda-item-move">
+  <button type="button" data-action="agenda-reorder#moveUp"
+          class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700 group-first/agenda:invisible"
+          aria-label="<%= t("agenda.monter", titre: item.display_title) %>" title="<%= t("agenda.monter_court") %>"
+          data-testid="agenda-item-up">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+  <button type="button" data-action="agenda-reorder#moveDown"
+          class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700 group-last/agenda:invisible"
+          aria-label="<%= t("agenda.descendre", titre: item.display_title) %>" title="<%= t("agenda.descendre_court") %>"
+          data-testid="agenda-item-down">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+  </button>
+</span>
+    </div>
+    <%# #1254 — LE DESCRIPTIF, sous la ligne du titre : le « de quoi on va
+        parler », écrit à la préparation et lu SANS RIEN OUVRIR. Du CONTENU,
+        jamais une affordance — donc PAS de `.agenda-outil` : il se lit par tout
+        le monde, y compris qui n'organise pas. Il précède l'extrait de note
+        (le contexte du point d'abord, ce qui s'y est dit ensuite), et rien
+        n'est rendu quand il n'y a rien à lire. `trix-content` : la typographie
+        du projet, la même qu'à la saisie. %>
+    <% if item.description? %>
+      <div class="-mt-1 px-2 pb-2.5 <%= retrait %> text-xs text-loam-500 trix-content"
+           data-testid="agenda-item-description"><%= item.description %></div>
+    <% end %>
+    <%# Retouche Michael (2026-09-21) : plus d'extrait de note sous le point —
+        le lien « Notes du point » (plein quand la note existe) suffit, et la
+        note se lit dans la colonne de droite. %>
+    <% if current %>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2 pb-3 <%= retrait %>" data-testid="agenda-current-row">
+        <button type="button" data-action="agenda-current#finish"
+                class="agenda-outil tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-0.5 text-xs font-semibold transition"
+                data-testid="agenda-current-finish"><%= t("agenda.terminer_le_point") %>
+          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    <% end %>
+  <% end %>
+</li>

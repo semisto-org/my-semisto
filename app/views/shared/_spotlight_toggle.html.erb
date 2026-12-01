@@ -1,0 +1,25 @@
+<%# #1062 (ISC-960) — L'ENTRÉE « Mettre en avant » du ··· de la spine.
+
+    Écrite UNE fois, ici, et rendue par `shared/_recording_management` — donc par
+    les 51 écrans qui montent ce menu, mode `compact: true` (ligne de liste)
+    compris. Écrite outil par outil, la même entrée serait douze fois le travail
+    et onze occasions d'oublier un type.
+
+    Le libellé BASCULE selon l'état. Le porteur a un id stable : c'est la cible du
+    `turbo_stream.replace` de la réponse — le menu ne se ferme pas sur une
+    navigation, il change de mot sur place.
+
+    Ne pas confondre avec « Épingler » (juste au-dessus, réservé aux messages) :
+    épingler range un message en tête de SON tableau, mettre en avant hisse
+    n'importe quel élément sur la page DU PROJET. %>
+<span id="<%= dom_id(recording, :spotlight_toggle) %>" class="block">
+  <% if recording.spotlighted? && recording.spotlight_manageable_by?(Current.user) %>
+    <%= button_to t("ui.spotlight_remove"), unspotlight_recording_path(recording), method: :patch,
+          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+          data: { testid: "spine-unspotlight" } %>
+  <% elsif recording.spotlightable_by?(Current.user) %>
+    <%= button_to t("ui.spotlight_add"), spotlight_recording_path(recording), method: :patch,
+          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+          data: { testid: "spine-spotlight" } %>
+  <% end %>
+</span>

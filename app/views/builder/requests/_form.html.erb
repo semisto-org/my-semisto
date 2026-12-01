@@ -1,0 +1,104 @@
+<%# Le formulaire de dépôt. MULTIPART — la description est un rich text
+    ActionText, et on y dépose une capture d'écran (c'est même le premier geste
+    de qui signale un bug). Sans `multipart`, la pièce jointe partirait dans le
+    vide, sans erreur.
+
+    UN SEUL formulaire pour la lentille ET la modale (ISC-1140) : le local
+    `modal` ne change que l'habillage et l'adresse d'envoi. Deux gabarits
+    auraient divergé au premier champ ajouté.
+
+    locals : recording (nil à la création) · url · method · bouton · demande
+             modal (optionnel) %>
+<% creation = local_assigns[:recording].nil? %>
+<%= form_with model: demande, scope: :builder_request, url: url, method: method,
+      html: { multipart: true, class: "space-y-6", data: {
+        testid: "builder-form",
+        controller: ("builder-context builder-similar" if creation),
+        "builder-similar-url-value": (similar_builder_requests_path if creation) }.compact } do |f| %>
+  <% if @errors.present? %>
+    <div class="rounded-xl border border-danger-100 bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="builder-errors">
+      <ul class="list-inside list-disc">
+        <% @errors.each { |message| %><li><%= message %></li><% } %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%# ISC-1141 — LE CONTEXTE, CAPTÉ SANS RIEN DEMANDER.
+      Quatre champs cachés que personne ne remplit : le contrôleur Stimulus
+      `builder-context` les pose à la connexion, en lisant la page RÉELLE
+      (`location.href` — pas l'URL du rendu, que Turbo Drive a pu quitter), la
+      route et la lentille déposées sur le <body> par le shell, et la taille de
+      la fenêtre. Les deux autres — `user_agent` et `origin_hub` — sont posés
+      par le SERVEUR : il les sait mieux que le client ne pourrait les déclarer.
+      Rendus à la CRÉATION seulement : les six champs sont `attr_readonly`, et
+      les envoyer à l'édition serait proposer de retoucher un constat. %>
+  <% if creation %>
+    <%= f.hidden_field :page_url, data: { "builder-context-target": "pageUrl" } %>
+    <%= f.hidden_field :route, data: { "builder-context-target": "route" } %>
+    <%= f.hidden_field :interface, data: { "builder-context-target": "interface" } %>
+    <%= f.hidden_field :viewport, data: { "builder-context-target": "viewport" } %>
+  <% end %>
+
+  <div>
+    <%= f.label :title, t("builder.form.title"), class: "block text-sm font-semibold text-loam-700" %>
+    <%= f.text_field :title, value: local_assigns[:recording]&.title, required: true,
+          maxlength: Recording::BUILDER_TITLE_MAX, class: "input mt-1 w-full",
+          placeholder: t("builder.form.title_placeholder"),
+          data: { testid: "builder-title" }.merge(creation ? {
+            "builder-similar-target": "input", action: "input->builder-similar#search" } : {}) %>
+    <p class="mt-1 text-xs text-loam-500"><%= t("builder.form.title_help") %></p>
+    <%# ISC-1143 — « Ça ressemble à… » s'écrit ICI, sous le champ, pendant qu'on
+        tape : c'est le seul moment où l'on peut encore décider d'aller ajouter
+        son grain de sel ailleurs plutôt que d'ouvrir un doublon. Vide au rendu —
+        aucune requête tant qu'on n'a pas écrit quatre caractères. %>
+    <% if creation %>
+      <div data-builder-similar-target="results" class="mt-3"></div>
+    <% end %>
+  </div>
+
+  <%# Le TYPE ne se choisit qu'au dépôt (il oriente le triage) : à l'édition, on
+      le rappelle sans le proposer. %>
+  <% if creation %>
+    <fieldset>
+      <legend class="block text-sm font-semibold text-loam-700"><%= t("builder.form.kind") %></legend>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2" data-testid="builder-kinds">
+        <% BuilderRequest::KINDS.each do |kind| %>
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-loam-200 p-3 transition hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+            <%= f.radio_button :kind, kind, checked: (demande.kind.presence || BuilderRequest::KINDS.first) == kind,
+                  class: "mt-1", data: { testid: "builder-kind-#{kind}" } %>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-loam-800">
+                <span aria-hidden="true"><%= builder_kind_emoji(kind) %></span> <%= builder_kind_label(kind) %>
+              </span>
+              <span class="mt-0.5 block text-xs text-loam-500"><%= builder_kind_help(kind) %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+  <% else %>
+    <p class="text-sm text-loam-600"><%= t("builder.form.kind") %> : <%= builder_kind_badge(demande.kind) %></p>
+  <% end %>
+
+  <div>
+    <%= f.label :body, t("builder.form.body"), class: "block text-sm font-semibold text-loam-700" %>
+    <p class="mt-0.5 text-xs text-loam-500"><%= t("builder.form.body_help") %></p>
+    <%= render "shared/rich_editor", form: f, method: :body, container_class: "mt-2",
+          placeholder: t("builder.form.body_placeholder"), testid: "builder-body-editor" %>
+  </div>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit bouton, class: "btn btn-primary", data: { testid: "builder-submit" } %>
+    <% if local_assigns[:modal] %>
+      <%# Dans la modale, « Annuler » ne navigue nulle part : il referme la
+          fenêtre. Le contrôleur `modal` vit sur le lanceur, deux crans au-dessus
+          du frame — Stimulus remonte les ancêtres pour trouver l'action, on n'a
+          donc pas un second mécanisme de fermeture à écrire ici. %>
+      <button type="button" class="text-sm text-loam-500 transition hover:text-loam-700"
+              data-action="modal#close" data-testid="builder-cancel"><%= t("ui.annuler") %></button>
+    <% else %>
+      <%= link_to t("ui.annuler"), (local_assigns[:recording] ? builder_request_path(recording) : builder_requests_path),
+            class: "text-sm text-loam-500 hover:text-loam-700" %>
+    <% end %>
+  </div>
+<% end %>

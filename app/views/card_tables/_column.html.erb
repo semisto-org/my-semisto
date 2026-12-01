@@ -1,0 +1,208 @@
+<%# locals: col; horizontal (bool, default false) — Triage renders as a full-width lane. %>
+<% horizontal = local_assigns.fetch(:horizontal, false) %>
+<%# #1204 — LA PORTE DE LA VUE pour la colonne entière : renommage en place,
+    poignée de réordonnancement, repli, ••• et invitations d'ajout. %>
+<% lecture = lecture_seule?(col) %>
+<% column = col.recordable %>
+<%# ISC-134 — les cartes viennent DÉJÀ filtrées et groupées par le contrôleur : une
+    seule requête, et la mise en page lit le même résultat que la colonne. %>
+<% cards = @cards_by_column[col.id] || [] %>
+<% collapsed = column.collapsible? && col.collapsed_by?(Current.user) %>
+<%# ISC-131.2 — la couleur choisie TEINTE le fond (colonne et cartes), en plus du
+    liseré supérieur : `color-mix` dérive la teinte du hex sans classe dynamique
+    que Tailwind purgerait. ISC-131.2 — plus d'arrondis (parité Basecamp).
+    ISC-131.4 — repliée, la colonne devient VERTICALE, comme les rails.
+    ISC-362 — une colonne de travail est saisissable par sa poignée d'en-tête.
+    Toute la colonne reste une zone de dépôt de carte (ISC-128/129). %>
+<%# CORRECTION du 2026-08-03 (Michael, réponse à #578). Ma première mesure
+    disait « colonne transparente » : elle ne lisait que `background-color`, qui
+    vaut effectivement `rgba(0,0,0,0)`. Le fond est un **`background-image`** —
+    un seul `linear-gradient` qui fait le liseré de **4 px** PUIS le fond
+    teinté. La règle et sa matrice (triage nu · normal coloré ou gris neutre ·
+    Pas maintenant gris fixe · Terminé vert fixe) vivent dans
+    `ApplicationHelper#card_column_surface`.
+
+    Ce qui reste retiré de la colonne : la **bordure** et l'**ombre**, qui
+    n'appartiennent à aucune décision écrite et que Basecamp n'a pas. %>
+<% tint = card_column_hex(column.color) %>
+<% styles = [] %>
+<% if (surface = card_column_surface(column)) %><% styles << surface %><% end %>
+<div class="<%= horizontal ? "w-full" : "#{collapsed ? "w-14" : "w-64"} shrink-0" %> rounded p-3<%= " pt-2" unless column.triage? %>"
+     style="<%= styles.join(";").html_safe %>"
+     data-testid="card-column"
+     data-card-drag-target="column" data-column-id="<%= col.id %>"
+     <% if column.normal? && !lecture %>data-column-reorder-target="column"<% end %>
+     <% unless lecture %>data-action="dragover->card-drag#over dragleave->card-drag#leave drop->card-drag#drop<%= " dragover->column-reorder#dragOver drop->column-reorder#drop" if column.normal? %>"<% end %>>
+  <div class="flex h-10 items-center justify-between gap-2 <%= "h-auto flex-col" if collapsed %>">
+    <%# Leur en-tête de colonne fait 40 px et tient le titre, son compteur entre
+        parenthèses, puis les gestes. Le compteur suit le TITRE — c'est une
+        propriété du titre, pas un contrôle de plus à droite. %>
+    <% if collapsed %>
+      <%# Repliée : le nom seul, tourné — même registre que les rails Pas maintenant / Terminé. %>
+      <h2 class="order-2 my-2 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-loam-600"
+          style="writing-mode: vertical-rl; transform: rotate(180deg);" data-testid="column-vertical-title"><%= column.display_name %></h2>
+    <% elsif column.renamable? && !lecture %>
+      <%= form_with url: card_column_path(col), method: :patch, class: "min-w-0" do %>
+        <%# Mesuré sur leur `h2.kanban-column__header` : **14 px, poids 600,
+            casse normale**, `letter-spacing -0,1px`, et le compteur **entre
+            parenthèses dans le titre** — « Scheduled (2) ». Le nôtre criait en
+            MAJUSCULES interlettrées, avec un compteur séparé en `font-stencil`
+            à l'autre bout de l'en-tête : deux traitements pour une seule
+            information. (Première lecture corrigée : j'avais relevé 16 px/400
+            sur le conteneur `header`, pas sur le `h2` qui porte le titre.) %>
+        <%# `field-sizing: content` : le champ épouse son texte, pour que le
+            compteur suive le titre au lieu de flotter à l'autre bout. %>
+        <%= text_field_tag "card_column[title]", col.title, onblur: "this.form.requestSubmit()",
+              class: "max-w-full border-0 bg-transparent p-0 font-sans text-sm font-semibold tracking-tight text-loam-700 [field-sizing:content] focus:ring-0" %>
+      <% end %>
+    <% else %>
+      <h2 class="min-w-0 truncate font-sans text-sm font-semibold tracking-tight <%= column.done? ? "text-feuille-700" : (column.not_now? ? "text-loam-500" : "text-loam-700") %>"><%= column.display_name %></h2>
+    <% end %>
+    <% unless collapsed %>
+      <span class="mr-auto shrink-0 text-sm font-semibold text-loam-400" data-testid="column-count">(<%= cards.size %>)</span>
+    <% end %>
+    <div class="flex shrink-0 items-center gap-1 <%= "order-1 flex-col" if collapsed %>">
+      <% if column.normal? && !collapsed && !lecture %>
+        <%# ISC-362 — poignée de réordonnancement : seule elle est saisissable, pour
+            que glisser une CARTE reste distinct de glisser la COLONNE. %>
+        <span class="cursor-grab px-0.5 text-loam-300 transition hover:text-loam-600" draggable="true"
+              title="<%= t("ui.reorder_column") %>" aria-label="<%= t("ui.reorder_column") %>"
+              data-column-reorder-target="handle" data-key="<%= col.id %>"
+              data-action="dragstart->column-reorder#dragStart dragend->column-reorder#dragEnd"
+              data-testid="column-handle">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        </span>
+      <% end %>
+      <% if column.collapsible? && !lecture %>
+        <%# ISC-131.4 — repli persistant par utilisateur, déclenché par des FLÈCHES
+            CONVERGENTES (replier) / divergentes (déployer) — plus de « – » / « + ». %>
+        <%= button_to collapse_card_column_path(col), method: :post,
+              class: "px-0.5 text-loam-400 transition hover:text-loam-600", form: { class: "inline" },
+              title: (collapsed ? t("ui.expand") : t("ui.collapse")),
+              aria: { label: (collapsed ? t("ui.expand") : t("ui.collapse")) },
+              data: { testid: "column-collapse" } do %>
+          <% if collapsed %>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-testid="icon-expand"><path d="M9 4 4 9m0-5v5h5"/><path d="m15 20 5-5m0 5v-5h-5"/></svg>
+          <% else %>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-testid="icon-collapse"><path d="m4 9 5-5M9 9H4V4"/><path d="m20 15-5 5m0-5h5v5"/></svg>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%# ••• column menu — Add card + colour palette + archive/trash/on-hold/watch %>
+      <%# #1204 — ce menu est fait de gestes d'écriture, du premier au dernier. %>
+      <% unless lecture %>
+      <details class="relative" data-controller="popover">
+        <summary class="cursor-pointer list-none px-1 text-loam-400 hover:text-loam-600" title="<%= t("ui.menu_colonne") %>">•••</summary>
+        <div class="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-loam-200 bg-white p-2 shadow-panel">
+          <%# ISC-123 — deuxième chemin d'ajout : même modale que les deux autres. %>
+          <%= link_to t("ui.add_card"), new_card_column_card_path(col),
+                class: "mb-2 block w-full rounded px-1 py-1 text-left text-xs font-medium text-loam-700 hover:bg-loam-50",
+                data: { turbo_frame: "card_modal", testid: "menu-add-card" } %>
+          <% if column.renamable? %>
+            <%# ISC-131.1 — « Renommer » manquait au menu (le renommage au clic sur le
+                nom reste, en plus) : même endpoint, deux affordances. %>
+            <details class="mb-2" data-testid="column-rename">
+              <summary class="cursor-pointer list-none rounded px-1 py-1 text-left text-xs font-medium text-loam-700 hover:bg-loam-50 [&::-webkit-details-marker]:hidden"><%= t("ui.renommer") %></summary>
+              <%= form_with url: card_column_path(col), method: :patch, class: "mt-1 flex items-center gap-1" do %>
+                <%= text_field_tag "card_column[title]", col.title, class: "input-sm min-w-0 flex-1",
+                      aria: { label: t("ui.titre_colonne_label") }, data: { testid: "column-rename-field" } %>
+                <%= submit_tag "→", class: "btn btn-sm btn-primary" %>
+              <% end %>
+            </details>
+          <% end %>
+          <div class="mb-1 px-1 text-xs uppercase tracking-wide text-loam-400"><%= t("ui.couleur") %></div>
+          <div class="flex flex-wrap gap-1 px-1">
+            <% (CardColumn::COLORS + [ nil ]).each do |c| %>
+              <%= button_to card_column_path(col), method: :patch, params: { card_column: { color: c } },
+                    class: "flex h-5 w-5 items-center justify-center rounded-full border border-loam-200 text-glyph text-loam-400",
+                    style: (card_column_hex(c) ? "background-color:#{card_column_hex(c)}" : nil),
+                    title: (c || t("ui.aucune_couleur")) do %><%= "✕" unless c %><% end %>
+            <% end %>
+          </div>
+          <% if column.removable? %>
+            <div class="mt-2 border-t border-loam-100 pt-2">
+              <%= button_to t("ui.archiver"), archive_card_column_path(col), method: :post,
+                    class: "block w-full rounded px-1 py-1 text-left text-xs text-loam-600 hover:bg-loam-50" %>
+              <%= button_to card_column_path(col), method: :delete,
+                    class: "flex w-full items-center gap-1 rounded px-1 py-1 text-left text-xs text-red-600 hover:bg-red-50",
+                    form: { data: { turbo_confirm: t("ui.supprimer_la_colonne") } } do %><%= nav_icon("trash", size: 13) %><%= t("ui.corbeille") %><% end %>
+            </div>
+          <% end %>
+          <% if column.holdable? %>
+            <%# ISC-129 — Enable/disable the On Hold zone (work columns only) %>
+            <div class="mt-2 border-t border-loam-100 pt-2">
+              <%= button_to (column.on_hold_enabled ? t("ui.disable_on_hold") : t("ui.enable_on_hold")),
+                    card_column_path(col), method: :patch, params: { card_column: { on_hold_enabled: !column.on_hold_enabled } },
+                    class: "block w-full rounded px-1 py-1 text-left text-xs text-loam-600 hover:bg-loam-50" %>
+            </div>
+          <% end %>
+          <%# ISC-130 — Watch this column (subscribe to the column recording) %>
+          <div class="mt-2 border-t border-loam-100 pt-2">
+            <%= button_to (col.subscribed?(Current.user) ? t("ui.stop_watching") : t("ui.watch_column")),
+                  subscriptions_path(recording_id: col.id), method: :post, form: { data: { preserve_scroll: true } },
+                  class: "block w-full rounded px-1 py-1 text-left text-xs text-loam-600 hover:bg-loam-50" %>
+          </div>
+        </div>
+      </details>
+      <% end %>
+    </div>
+  </div>
+  <% unless collapsed %>
+    <%# ISC-130 — watchers at the top of the column %>
+    <% watchers = col.subscriptions.map(&:user) %>
+    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-loam-400">
+      <% if watchers.any? %>
+        <%# ISC-130 — les surveillants s'affichent avec leur PHOTO : l'initiale était
+            écrite à la main ici, sans passer par `shared/_avatar` qui sait pourtant
+            rendre l'image uploadée. Précédés de leur libellé, comme Basecamp. %>
+        <span data-testid="watching-label"><%= t("ui.watching_label") %></span>
+        <div class="flex flex-wrap gap-1" data-testid="watchers">
+          <% watchers.each do |w| %>
+            <%= render "shared/avatar", user: w, size: "h-6 w-6 text-glyph" %>
+          <% end %>
+        </div>
+      <% else %>
+        <%# Chez eux, rien ici. Mais c'est ISC-130 — « les surveillants en tête
+            de colonne », état vide compris — et une décision écrite ne se
+            retire pas au fil d'une passe de composition. Consigné au registre,
+            question posée en issue. %>
+        <%= t("ui.nobody_watching") %>
+      <% end %>
+    </div>
+    <% normal_cards = cards.reject { |c| c.recordable.on_hold? } %>
+    <% held_cards = cards.select { |c| c.recordable.on_hold? } %>
+    <%# Cartes actives = celles AU-DESSUS du séparateur ; le conteneur borne le calcul
+        de position au glisser (une carte en pause garde son propre ordre). %>
+    <div class="mt-3 <%= horizontal ? "flex flex-wrap gap-2" : "min-h-[2rem] space-y-2" %>" data-card-drag-cards>
+      <% normal_cards.each do |card| %>
+        <% if horizontal %>
+          <div class="w-64 shrink-0"><%= render "card_tables/card", card: card, done: column.done?, tint: tint %></div>
+        <% else %>
+          <%= render "card_tables/card", card: card, done: column.done?, tint: tint %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if column.on_hold_enabled %>
+      <%# ISC-129 — la pause n'est PAS un bloc posé à côté : c'est un filet pointillé
+          titré DANS la colonne. Les cartes glissées sous le filet passent en pause
+          sans quitter la colonne ; au-dessus du filet, elles en sortent. %>
+      <div class="mt-3" data-card-drag-hold>
+        <div class="border-t border-dashed border-loam-300 pt-2" data-card-drag-separator>
+          <span class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.on_hold_zone") %></span>
+        </div>
+        <% if held_cards.any? %>
+          <div class="mt-2 <%= horizontal ? "flex flex-wrap gap-2" : "space-y-2" %>"><% held_cards.each do |card| %><%= render "card_tables/card", card: card, done: column.done?, tint: tint %><% end %></div>
+        <% else %>
+          <div class="mt-2 min-h-[1.5rem] text-sm text-loam-400"><%= t("ui.nothing_on_hold") %></div>
+        <% end %>
+      </div>
+    <% end %>
+    <%# ISC-123 entrée (a) — l'ajout PAR COLONNE, conservé tel quel (demande de
+        Michael : c'est un ajout apprécié, pas un doublon à retirer). %>
+    <% unless lecture %>
+    <%= link_to t("ui.ajouter_une_carte"), new_card_column_card_path(col),
+          class: "mt-3 block rounded-lg border border-dashed border-loam-300 px-3 py-2 text-center text-sm text-loam-500 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+          data: { turbo_frame: "card_modal", testid: "column-add-card" } %>
+    <% end %>
+  <% end %>
+</div>

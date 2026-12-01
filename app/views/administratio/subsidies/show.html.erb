@@ -1,0 +1,51 @@
+<%# Audit comptable (priorité 6, partie 2) — la FICHE d'un subside : accordé,
+    reçu, à recevoir, justifié ; l'échéance du rapport ; les tranches et les
+    dépenses reliées. %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — le subside dans le PANNEAU LATÉRAL du tableau ; il s'y
+      modifie (Administratio::DrawerEditing). Relier une pièce ouvre la page. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "subsidy-drawer-title", testid: "subsidy-drawer", piece_id: @subsidy.id, url: administratio_subsidy_path(@subsidy) } do %>
+    <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div class="flex items-center gap-2 text-xs text-loam-600">
+        <%= render "administratio/subsidies/status", subsidy: @subsidy %>
+        <span class="min-w-0 truncate"><%= [ @subsidy.funder_label, @subsidy.reference.presence ].compact.join(" · ") %></span>
+        <span class="ml-auto flex flex-none items-center gap-1">
+          <%= link_to administratio_subsidy_path(@subsidy), title: t("administratio.subsidies.tableau.page_complete"),
+                class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+                aria: { label: t("administratio.subsidies.tableau.page_complete") }, data: { turbo_frame: "_top", testid: "subsidy-drawer-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 id="subsidy-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= @subsidy.title %></h2>
+      <div class="mt-3">
+        <%= link_to t("administratio.subsidies.edit"), edit_administratio_subsidy_path(@subsidy),
+              class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "subsidy-drawer-edit" } %>
+      </div>
+    </header>
+    <div class="px-6 py-5">
+      <% if @drawer_saved %>
+        <p class="mb-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="subsidy-drawer-saved">
+          <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+        </p>
+      <% end %>
+      <div data-turbo-frame="_top"><%= render "fiche", drawer: true %></div>
+    </div>
+  <% end %>
+<% else %>
+<% s = @subsidy %>
+<% content_for :title, s.title %>
+<% actions = capture do %>
+  <%= render "administratio/subsidies/status", subsidy: s %>
+  <%= link_to t("administratio.subsidies.edit"), edit_administratio_subsidy_path(s), class: "btn", data: { testid: "subsidy-edit" } %>
+  <%= link_to t("administratio.subsidies.back"), administratio_subsidies_path(structure_id: s.structure_id),
+        class: "rounded-full border border-loam-200/70 bg-white px-3.5 py-1.5 text-sm font-semibold text-loam-600 hover:text-brand-700" %>
+<% end %>
+<%= render "administratio/header", current: :subsidies, title: s.title,
+      subtitle: [ s.funder_label, s.reference.presence, s.structure.name ].compact.join(" · "), actions: actions %>
+
+<%= render "fiche" %>
+<% end %>

@@ -1,0 +1,73 @@
+<% content_for :title, @page.title %>
+<% page = @page.recordable %>
+<% editable = page.editable_by?(Current.user) %>
+<%= render layout: "playbook/mise_en_page", locals: { courant: @page } do %>
+  <article class="max-w-3xl" data-testid="playbook-page">
+    <header>
+      <nav class="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400" aria-label="<%= t("playbook.fil") %>">
+        <%= link_to t("playbook.titre"), playbook_path, class: "hover:text-brand-700" %>
+        <span aria-hidden="true">/</span>
+        <%= link_to @chapitre.title, playbook_chapter_path(@chapitre), class: "hover:text-brand-700" %>
+      </nav>
+      <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <h1 class="text-3xl font-semibold leading-tight text-loam-900"><%= @page.title %></h1>
+        <% if editable %>
+          <%= link_to t("playbook.modifier"), edit_playbook_page_path(@page), class: "btn btn-secondary btn-sm", data: { testid: "playbook-modifier" } %>
+        <% end %>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-loam-200 pb-5">
+        <%= render "playbook/auteurs", page: page %>
+        <span class="text-sm text-loam-400">
+          <%= t("playbook.mis_a_jour", date: l(page.updated_at.to_date, format: :long)) %>
+          <% if page.versions.any? %>· <%= link_to t("playbook.historique_lien", count: page.versions.size), historique_playbook_page_path(@page), class: "underline decoration-loam-300 underline-offset-2 hover:text-brand-700" %><% end %>
+        </span>
+        <% unless page.published? %><%= render "playbook/statut", page: page %><% end %>
+        <% if editable && page.review_on %>
+          <span class="text-sm <%= page.review_on <= Date.current ? "font-medium text-amber-700" : "text-loam-400" %>"><%= t("playbook.revision_le", date: l(page.review_on, format: :long)) %></span>
+        <% end %>
+      </div>
+    </header>
+
+    <div class="trix-content playbook-lecture mt-6"><%= playbook_corps(page) %></div>
+
+    <% if page.key_page && page.published? %>
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3" data-testid="playbook-lu">
+        <% if page.read_by?(Current.user) %>
+          <p class="text-sm text-amber-900">✓ <%= t("playbook.lu_le", date: l(page.reads.find_by(user: Current.user).created_at.to_date, format: :long)) %></p>
+        <% else %>
+          <p class="text-sm text-amber-900"><%= t("playbook.page_cle_invite") %></p>
+          <%= button_to t("playbook.j_ai_lu"), lu_playbook_page_path(@page), class: "btn btn-primary btn-sm" %>
+        <% end %>
+      </div>
+      <% if playbook_manager? %>
+        <details class="mt-2 text-sm text-loam-500">
+          <summary class="cursor-pointer"><%= t("playbook.lecteurs", count: page.reads.count) %></summary>
+          <p class="mt-1"><%= page.reads.includes(:user).order(:created_at).map { |r| r.user.display_name }.to_sentence.presence || "—" %></p>
+        </details>
+      <% end %>
+    <% end %>
+
+    <nav class="mt-10 grid gap-3 sm:grid-cols-2" aria-label="<%= t("playbook.pagination") %>">
+      <% if @precedente %>
+        <%= link_to playbook_page_path(@precedente), class: "rounded-xl border border-loam-200 bg-white px-4 py-3 hover:border-brand-300" do %>
+          <span class="block text-xs text-loam-400">← <%= t("playbook.precedente") %></span>
+          <span class="block text-sm font-medium text-loam-800"><%= @precedente.title %></span>
+        <% end %>
+      <% else %><span></span><% end %>
+      <% if @suivante %>
+        <%= link_to playbook_page_path(@suivante), class: "rounded-xl border border-loam-200 bg-white px-4 py-3 text-right hover:border-brand-300" do %>
+          <span class="block text-xs text-loam-400"><%= t("playbook.suivante") %> →</span>
+          <span class="block text-sm font-medium text-loam-800"><%= @suivante.title %></span>
+        <% end %>
+      <% end %>
+    </nav>
+
+    <section class="mt-10" aria-labelledby="playbook-discussion">
+      <h2 id="playbook-discussion" class="text-lg font-semibold text-loam-900"><%= t("playbook.discussion") %></h2>
+      <p class="mt-1 text-sm text-loam-500" data-testid="playbook-invite-commentaire"><%= t("playbook.invite_commentaire") %></p>
+      <div class="mt-3 print:hidden"><%= render "shared/subscribers", recording: @page %></div>
+      <span id="comment-thread-anchor"></span>
+      <%= render "shared/comment_thread", comments: @comments, url: playbook_page_comments_path(@page), recording: @page %>
+    </section>
+  </article>
+<% end %>

@@ -1,0 +1,65 @@
+<%# L'en-tête du projet et ses onglets (Michael, 2026-10-28) — le MÊME bloc sur
+    la page du projet (onglet « Activité ») et en tête de chaque outil : en
+    passant d'un onglet à l'autre, le titre ne bouge pas, seul le contenu sous
+    les onglets change.
+
+    locals : project · current (l'outil dont on regarde la page, nil sur la
+             page du projet) · read_only (le projet ne se fait que lire) %>
+<% current = local_assigns[:current] %>
+<% read_only = local_assigns.fetch(:read_only, false) %>
+<% page_projet = current.nil? %>
+<% starred = ProjectMembership.find_by(user: Current.user, project: project)&.starred || false %>
+<div class="<%= page_projet ? "" : "-mt-2 mb-8" %>" data-testid="project-header">
+  <div class="mb-1.5 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 rounded-full" style="background: <%= pole_color(project) %>"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400" data-testid="project-header-pole"><%= pole_label(project) || enum_label(:project_kind, project.kind) %></span>
+  </div>
+  <%# H6 (1159) — l'étoile suit le titre, révélée au survol ou au focus,
+      toujours visible étoilée. FRÈRE du titre (un form dans un h1 est non
+      conforme). Sur la page d'un outil, le titre du projet n'est pas le h1
+      de l'écran — c'est celui de l'outil, plus bas — et il ramène au projet. %>
+  <div class="group/title flex items-center gap-1" data-testid="project-header-star">
+    <% if project.icon.attached? %>
+      <span class="mr-2 flex-none" data-testid="project-header-icon">
+        <%= render "shared/project_icon", project: project, size: "h-10 w-10 text-lg font-bold lg:h-12 lg:w-12" %>
+      </span>
+    <% end %>
+    <% if page_projet %>
+      <h1 class="<%= screen_title_class %> min-w-0"><%= project.name %></h1>
+    <% else %>
+      <%= link_to project.name, project_path(project), class: "#{screen_title_class} link-plain min-w-0 hover:text-brand-700", data: { testid: "project-header-title" } %>
+    <% end %>
+    <%= render "shared/demo_badge", project: project, size: :md %>
+    <% unless read_only %>
+      <%= button_to star_project_path(project), method: :patch,
+            class: "flex h-8 w-8 flex-none items-center justify-center rounded-full transition lg:h-10 lg:w-10 #{starred ? "text-humus-400 opacity-100" : "text-loam-300 opacity-0 focus-visible:opacity-100 max-md:opacity-100 group-hover/title:opacity-100 hover:bg-loam-100"}",
+            title: starred ? t("ui.retirer_des_favoris") : t("ui.ajouter_aux_favoris"),
+            aria: { label: starred ? t("ui.retirer_des_favoris") : t("ui.ajouter_aux_favoris") } do %>
+        <svg viewBox="0 0 24 24" class="h-5 w-5 lg:h-8 lg:w-8" fill="<%= starred ? "currentColor" : "none" %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      <% end %>
+    <% end %>
+  </div>
+  <% if page_projet && project.description.present? %>
+    <div class="prose-sm mt-2 max-w-2xl text-loam-600"><%= project.description %></div>
+  <% end %>
+  <% if page_projet && project.status == "archived" %>
+    <%# 2026-10-28 (Michael) — archiver laisse sur le projet : le bandeau dit
+        l'état ET offre la sortie, sans passer par le ···. %>
+    <div class="mt-3 flex flex-wrap items-center gap-3" data-testid="project-archived-banner">
+      <span class="inline-flex items-center gap-2 rounded-full bg-danger-50 px-3.5 py-1.5 text-sm font-semibold text-danger-700">
+        <%= nav_icon("trash", size: 14) %><%= t("ui.projet_archive") %>
+      </span>
+      <% unless project_read_only?(project) %>
+        <%= button_to t("ui.desarchiver"), project_path(project), method: :patch, params: { project: { status: "active" } },
+              class: "btn btn-secondary btn-sm", form: { class: "inline" }, data: { testid: "project-archived-banner-unarchive" } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mt-5" data-testid="project-tabs">
+    <%= render "shared/section_tabs", tabs: project_tabs(project, current: current),
+          color: pole_color(project), label: t("ui.projet_onglets_aria") %>
+  </div>
+</div>

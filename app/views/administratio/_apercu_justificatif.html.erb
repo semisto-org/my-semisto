@@ -1,0 +1,40 @@
+<%# L'aperçu du justificatif à côté du formulaire d'édition (dépense, recette) :
+    la première pièce par défaut, un sélecteur dès deux (?preview=<id>, sans JS).
+    locals : attachments, previewed, chemin (->(attachment_id) { url }), testid. %>
+<aside class="lg:col-span-2" data-testid="<%= testid %>">
+  <div class="lg:sticky lg:top-6 overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <div class="flex items-center justify-between gap-2 border-b border-loam-100 px-4 py-2.5">
+      <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-loam-700">
+        <span class="text-lichen-600"><%= dash_icon("file-text", size: 15) %></span>
+        <span class="truncate"><%= previewed.filename %></span>
+      </span>
+      <%= link_to t("administratio.expenses.document_open"), rails_blob_path(previewed, disposition: "inline"),
+            target: "_blank", rel: "noopener", class: "shrink-0 text-xs font-semibold text-brand-700 hover:underline" %>
+    </div>
+
+    <%# Navigation entre pièces — n'apparaît qu'à partir de deux. %>
+    <% if attachments.size > 1 %>
+      <div class="flex flex-wrap gap-1.5 border-b border-loam-100 px-4 py-2" data-testid="document-preview-switcher">
+        <% attachments.each_with_index do |attachment, index| %>
+          <% current = attachment.id == previewed.id %>
+          <%= link_to chemin.call(attachment.id),
+                class: "max-w-[12rem] truncate rounded-full px-2.5 py-1 text-xs font-medium transition #{current ? 'bg-brand-600 text-white' : 'border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700'}",
+                title: attachment.filename.to_s,
+                data: { testid: "document-preview-tab", current: current } do %>
+            <%= t("administratio.documents.piece_index", index: index + 1) %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if previewed.image? %>
+      <%= image_tag rails_blob_path(previewed, disposition: "inline"), alt: previewed.filename.to_s,
+            class: "max-h-[75vh] w-full bg-loam-50 object-contain" %>
+    <% elsif previewed.content_type == "application/pdf" %>
+      <iframe src="<%= rails_blob_path(previewed, disposition: "inline") %>" title="<%= previewed.filename %>"
+              class="h-[75vh] w-full bg-loam-50"></iframe>
+    <% else %>
+      <div class="px-4 py-8 text-center text-sm text-loam-400"><%= t("administratio.expenses.document_no_preview") %></div>
+    <% end %>
+  </div>
+</aside>

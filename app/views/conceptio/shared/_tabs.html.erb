@@ -1,0 +1,27 @@
+<%# La navigation du Design Labs Dashboard.
+    2026-10-28 (Michael) — le commutateur Demandes / Projets / Stagiaires
+    devient une barre d'ONGLETS du même style que la lentille Academy
+    (`.tn-onglet`, soulignés à l'encre du pôle design), et gagne « Reporting »
+    (ex-Finances › Design Lab) avant « Stagiaires ». Les compteurs restent :
+    ils disent d'un coup d'œil où est la charge.
+    locals : active (clé de `ConceptioHelper::CONCEPTIO_TABS`), et
+    optionnellement requests_count, projects_count, interns_count — sinon
+    comptés ici. %>
+<% counts = %i[requests projects interns].index_with { |key| local_assigns[:"#{key}_count"] || conceptio_tab_count(key) } %>
+<nav class="mt-6 flex items-end gap-1.5 border-b border-line" aria-label="<%= t("conceptio.tabs.label") %>"
+     data-controller="section-tabs" data-testid="conceptio-tabs" style="--onglet: <%= section_tabs_couleur(:design) %>">
+  <div class="-ml-4 flex min-w-0 flex-1 gap-0.5 overflow-x-auto pl-4 sm:ml-0 sm:pl-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <% ConceptioHelper::CONCEPTIO_TABS.each do |key, spec| %>
+      <% is_active = active == key %>
+      <%= link_to public_send(spec[:path]),
+            class: "tn-onglet link-plain flex-none",
+            data: { testid: "conceptio-tab-#{key}", action: "click->section-tabs#remember" }, "aria-current": (is_active ? "page" : nil) do %>
+        <span class="<%= is_active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(spec[:icon], size: 15) %></span>
+        <%= t("conceptio.tabs.#{key}") %>
+        <% if counts.key?(key) %>
+          <span class="tn-onglet-compte"><%= counts[key] %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</nav>

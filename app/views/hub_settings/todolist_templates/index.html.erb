@@ -1,0 +1,48 @@
+<%# « To-do List Templates » — le second onglet de leur bibliothèque, relevé le
+    2026-08-02 : « Save yourself time by creating to-do templates you can drop
+    into any project. Everyone on your account can edit and create their own
+    lists from these templates. »
+
+    Chez Semisto, chaque plantation de jardin-forêt et chaque formation refont la
+    même vingtaine d'étapes. Les retaper à chaque fois, c'est le travail que ces
+    modèles suppriment. %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
+<h1 class="font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.todolist_templates_title") %></h1>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("ui.todolist_templates_subtitle") %></p>
+
+<%# Les deux onglets de leur bibliothèque : projets / listes. %>
+<nav class="mt-4 flex flex-wrap gap-1" data-testid="template-tabs">
+  <%= link_to t("ui.templates_titre"), hub_settings_templates_path,
+        class: "rounded-full px-3.5 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-white hover:text-brand-700" %>
+  <%= link_to t("ui.todolist_templates_title"), hub_settings_todolist_templates_path,
+        class: "rounded-full bg-brand-600 px-3.5 py-1.5 text-sm font-medium text-white", "aria-current": "page" %>
+</nav>
+
+<div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <% @templates.each do |modele| %>
+    <%= link_to hub_settings_todolist_template_path(modele),
+          class: "block rounded-2xl border border-loam-200/70 bg-white p-5 transition hover:border-brand-200 hover:shadow-sm",
+          data: { testid: "todolist-template-card" } do %>
+      <div class="font-semibold text-loam-900"><%= modele.name %></div>
+      <div class="mt-1 text-xs text-loam-400"><%= t("ui.todolist_template_count", count: modele.items.size) %></div>
+      <% if modele.description.present? %>
+        <p class="mt-2 line-clamp-3 text-sm text-loam-500"><%= modele.description %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# « + New Template » — leur carte pointillée. %>
+  <%= form_with url: hub_settings_todolist_templates_path, class: "contents" do %>
+    <div class="rounded-2xl border-2 border-dashed border-loam-200 p-5">
+      <%= text_field_tag "todolist_template[name]", nil, placeholder: t("ui.todolist_template_name_ph"),
+            required: true, class: "input-sm w-full", data: { testid: "new-todolist-template-name" } %>
+      <%= text_area_tag "todolist_template[description]", nil, rows: 2, placeholder: t("ui.todolist_template_desc_ph"),
+            class: "input-sm mt-2 w-full resize-y" %>
+      <%= submit_tag t("ui.todolist_template_new"), class: "btn btn-primary btn-sm mt-2", data: { testid: "new-todolist-template" } %>
+    </div>
+  <% end %>
+</div>
+
+<% if @templates.empty? %>
+  <p class="mt-4 text-sm text-loam-400" data-testid="todolist-templates-blank"><%= t("ui.todolist_templates_blank") %></p>
+<% end %>

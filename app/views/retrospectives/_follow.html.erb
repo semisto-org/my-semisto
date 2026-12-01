@@ -1,0 +1,26 @@
+<%= render layout: "retrospectives/section", locals: { anchor: "suivi", title: t("retrospectives.show.follow.heading"),
+      intro: t("retrospectives.show.follow.intro") } do %>
+  <%= form_with url: retrospective_path(recording), method: :patch, scope: :retrospective, data: autosave, class: "mt-3 space-y-2" do |f| %>
+    <% Retrospective::CHECKLIST_ITEMS.each do |item| %>
+      <label class="flex items-start gap-2 text-sm text-loam-800">
+        <%= hidden_field_tag "retrospective[checklist][#{item}]", "0", id: nil %>
+        <%= check_box_tag "retrospective[checklist][#{item}]", "1", retro.checked?(item), disabled: ro, class: "checkbox mt-0.5",
+              id: "retro_checklist_#{item}", data: { testid: "retro-check-#{item}" } %>
+        <span><%= t("retrospectives.show.follow.checklist.#{item}") %></span>
+      </label>
+    <% end %>
+    <label class="field mt-4 max-w-xs">
+      <span class="field-label"><%= t("retrospectives.show.follow.follow_up_on") %></span>
+      <%= f.date_field :follow_up_on, value: retro.follow_up_on, class: "input", disabled: ro %>
+    </label>
+  <% end %>
+  <p class="mt-4 text-sm font-semibold text-loam-800"><%= t("retrospectives.show.follow.observe_heading") %></p>
+  <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-loam-700">
+    <% t("retrospectives.show.follow.observe").each do |o| %><li><%= o %></li><% end %>
+  </ul>
+  <p class="mt-2 text-sm text-loam-500"><%= t("retrospectives.show.follow.observe_outro") %></p>
+  <% unless ro || retro.follow_up? %>
+    <%= button_to t("retrospectives.show.follow.start_follow_up"), follow_up_retrospective_path(recording),
+          class: "btn btn-secondary mt-3", data: { testid: "retro-start-follow-up" } %>
+  <% end %>
+<% end %>

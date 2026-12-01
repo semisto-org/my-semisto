@@ -1,0 +1,25 @@
+<%# 2026-10-21 — la colonne « Pièce » des listes Dépenses / Recettes : le
+    justificatif présent (icône verte, nombre s'il y en a plusieurs), « Manquant »
+    en rouge s'il en faut un, « Interne » quand l'app est elle-même la pièce
+    (comptoir, inscription, cotisation). Locals : piece, prefix (« expense »,
+    « revenue »), path (la fiche, ouverte dans le panneau). %>
+<% if piece.documents.attached? %>
+  <% first_doc = piece.documents.attachments.first %>
+  <%= link_to rails_blob_path(first_doc, disposition: "inline"), target: "_blank", rel: "noopener",
+        class: "link-plain inline-flex items-center text-lichen-600 transition hover:text-lichen-700",
+        title: t("administratio.expenses.document_present"), data: { testid: "#{prefix}-document-yes" } do %>
+    <%= dash_icon("file-text", size: 15) %>
+    <% if piece.documents.attachments.size > 1 %><span class="ml-0.5 text-xs font-semibold" data-testid="<%= prefix %>-document-count"><%= piece.documents.attachments.size %></span><% end %>
+  <% end %>
+<% elsif piece.justificatif_requis? %><%# numérotée, rien de joint %>
+  <%= link_to path, class: "link-plain inline-flex items-center gap-1 rounded-md bg-danger-50 px-1.5 text-xs font-medium leading-5 text-danger-700 ring-1 ring-inset ring-danger-500/30 hover:bg-danger-100",
+        title: t("administratio.liste.justificatif.manquant_titre"), data: { turbo_frame: "document_modal", testid: "#{prefix}-document-no" } do %>
+    <%= dash_icon("paperclip", size: 12) %><%= t("administratio.liste.justificatif.manquant") %>
+  <% end %>
+<% elsif piece.try(:origine_interne).present? %>
+  <span class="inline-flex rounded-md bg-loam-50 px-1.5 text-xs font-medium leading-5 text-loam-600 ring-1 ring-inset ring-loam-200"
+        title="<%= t("administratio.liste.justificatif.interne_titre.#{piece.origine_interne}") %>" data-testid="<%= prefix %>-document-interne"><%= t("administratio.liste.justificatif.interne") %></span>
+<% else %>
+  <%# Pas encore dans les comptes (brouillon, dépense planifiée) : rien n'est dû. %>
+  <span class="inline-flex text-loam-200" title="<%= t("administratio.expenses.document_missing") %>" data-testid="<%= prefix %>-document-attendu"><%= dash_icon("file-text", size: 15) %></span>
+<% end %>

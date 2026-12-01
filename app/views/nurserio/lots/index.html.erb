@@ -1,0 +1,74 @@
+<%# Nurserio — gestion de stock minimale v1 : la table des LOTS du hub. Statut
+    changeable en ligne ; création/édition par formulaire simple. %>
+<% content_for :title, t("nurserio.lots.title") %>
+<% actions = capture do %>
+  <%= link_to new_nurserio_lot_path, class: "btn btn-primary", data: { testid: "new-lot" } do %>
+    <%= dash_icon("plus", size: 16) %><%= t("nurserio.lots.new") %>
+  <% end %>
+<% end %>
+<%= render "nurserio/header", current: :lots,
+      title: t("nurserio.lots.title"), subtitle: t("nurserio.lots.subtitle"), actions: actions %>
+
+<%# Filtre par statut (compteurs) %>
+<div class="mt-7 flex flex-wrap items-center gap-1.5" data-testid="lot-status-filter">
+  <%= link_to nurserio_lots_path(site_id: @site_id), class: "rounded-full px-3 py-1 text-sm font-medium transition #{@status.blank? ? "bg-brand-600 text-white" : "border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700"}" do %>
+    <%= t("nurserio.lots.all_statuses") %> <span class="opacity-60 tabular-nums"><%= @counts.values.sum %></span>
+  <% end %>
+  <% Nursery::StockBatch::STATUSES.each do |s| %>
+    <%= link_to nurserio_lots_path(status: s, site_id: @site_id), class: "rounded-full px-3 py-1 text-sm font-medium transition #{@status == s ? "bg-brand-600 text-white" : "border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700"}" do %>
+      <%= t("nurserio.lot_statuses.#{s}") %><% if @counts[s].to_i.positive? %> <span class="opacity-60 tabular-nums"><%= @counts[s] %></span><% end %>
+    <% end %>
+  <% end %>
+</div>
+
+<%= render "shared/section_header", label: t("nurserio.lots.list"), count: @total_count, icon: "sprout", accent: NurserioHelper::ACCENT %>
+<% if @lots.any? %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="lots-table">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("nurserio.lots.plant") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.lots.container") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.lots.site") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("nurserio.lots.stock") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("nurserio.lots.price") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.lots.availability") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.lots.status") %></th>
+          <th class="w-12 px-4 py-2.5"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @lots.each do |lot| %>
+          <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="lot-row">
+            <td class="px-4 py-2.5">
+              <div class="font-medium text-loam-800"><%= lot.display_name || "—" %></div>
+              <% if lot.variety && lot.species %><div class="text-xs italic text-loam-400"><%= lot.species.latin_name %></div><% end %>
+            </td>
+            <td class="px-4 py-2.5 text-loam-600"><%= lot.container&.display_name || "—" %></td>
+            <td class="px-4 py-2.5 text-loam-500"><%= lot.site.name %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-700"><%= t("nurserio.lots.stock_value", available: lot.available_quantity, reserved: lot.reserved_quantity) %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= lot.price_cents ? eur_cents(lot.price_cents) : "—" %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= lot.expected_availability_on ? l(lot.expected_availability_on, format: "%-d %b %Y") : lot.availability_label.presence || "—" %></td>
+            <td class="px-4 py-2.5">
+              <%= form_with url: status_nurserio_lot_path(lot), method: :patch, data: { testid: "lot-status-form" } do %>
+                <%= select_tag :status,
+                      options_for_select(Nursery::StockBatch::STATUSES.map { |s| [ t("nurserio.lot_statuses.#{s}"), s ] }, lot.status),
+                      class: "select-sm", onchange: "this.form.requestSubmit()", data: { testid: "lot-status-select" } %>
+              <% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right">
+              <%= link_to edit_nurserio_lot_path(lot), class: "text-loam-400 transition hover:text-brand-700", title: t("ui.modifier"), data: { testid: "edit-lot" } do %>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", page: @page, pages: @pages %>
+<% else %>
+  <div class="rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("nurserio.lots.empty_heading"), body: t("nurserio.lots.empty_body") %>
+  </div>
+<% end %>

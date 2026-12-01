@@ -1,0 +1,83 @@
+<%# ISC-513 — la trame méthodologique Semisto : 6 étapes, cochables point par
+    point. La trame est du CODE (`DesignMethodology`, checklist v. 01/12/2025) —
+    seul l'état coché vit en base, un nœud par projet. %>
+<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+  <p class="text-sm text-loam-500"><%= t("conceptio.analysis.methodology.intro") %></p>
+  <% total = DesignMethodology.countable_node_keys.size %>
+  <% done = @done_by_step.values.sum %>
+  <span class="flex-none rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700" data-testid="methodology-progress"><%= t("conceptio.analysis.methodology.overall", count: done, total: total) %></span>
+</div>
+
+<div class="mt-4 grid gap-6 lg:grid-cols-3">
+  <nav class="flex flex-col gap-0.5 lg:col-span-1" data-testid="methodology-steps">
+    <% DesignMethodology.tree.each do |step| %>
+      <%= link_to project_analysis_path(@design, tab: "methodology", step: step[:key]),
+                  class: class_names("flex items-center justify-between rounded-lg px-3 py-2 text-sm",
+                                     "bg-brand-50 font-semibold text-brand-800" => @open_step == step[:key],
+                                     "text-loam-600 hover:bg-loam-50" => @open_step != step[:key]),
+                  data: { testid: "methodology-step-#{step[:key]}" } do %>
+        <span><%= step[:label] %></span>
+        <span class="<%= @done_by_step[step[:key]].zero? ? "text-loam-300" : "text-brand-600" %> text-xs font-mono"><%= @done_by_step[step[:key]] %>/<%= DesignMethodology.leaf_counts_by_step[step[:key]] %></span>
+      <% end %>
+    <% end %>
+    <p class="mt-3 px-3 text-xs text-loam-400"><%= t("conceptio.analysis.methodology.version", version: DesignMethodology::VERSION) %></p>
+  </nav>
+
+  <section class="lg:col-span-2">
+    <% step = DesignMethodology.tree.find { |s| s[:key] == @open_step } %>
+    <h2 class="text-lg text-loam-800"><%= step[:label] %></h2>
+
+    <div class="mt-3 flex flex-col gap-5">
+      <% Array(step[:sub_sections]).each do |sub| %>
+        <div>
+          <h3 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= sub[:label] %></h3>
+          <%# T2 (ISC-517) — les formulaires d'analyse du legacy sont attachés à
+              LEUR sous-section : ils se lisent ici, avec leur point de méthode. %>
+          <% sub_item = @items_by_node["#{step[:key]}/#{sub[:key]}"] %>
+          <% if sub_item&.recordable&.data.present? %>
+            <dl class="mt-2 rounded-lg bg-loam-50 px-3 py-2 text-sm" data-testid="methodology-data-<%= step[:key] %>/<%= sub[:key] %>">
+              <% sub_item.recordable.data.each do |key, value| %>
+                <div class="flex flex-wrap gap-2 py-0.5">
+                  <%# Les clés des formulaires legacy sont, le plus souvent, les
+                      clés d'items de LEUR sous-section : on rend le libellé de la
+                      trame (accents compris) et on ne retombe sur `humanize`
+                      que pour les clés qu'elle ne connaît pas. %>
+                  <% node = "#{step[:key]}/#{sub[:key]}/#{key}" %>
+                  <% label = DesignMethodology.valid_node_key?(node) ? DesignMethodology.label_for(node) : key.to_s.humanize %>
+                  <dt class="font-semibold text-loam-600"><%= label %></dt>
+                  <dd class="min-w-0 flex-1 text-loam-700"><%= value.is_a?(Array) || value.is_a?(Hash) ? value.to_json : value %></dd>
+                </div>
+              <% end %>
+            </dl>
+          <% end %>
+          <ul class="mt-2 flex flex-col gap-1">
+            <% Array(sub[:items]).each do |item| %>
+              <% node_key = "#{step[:key]}/#{sub[:key]}/#{item[:key]}" %>
+              <% recording = @items_by_node[node_key] %>
+              <% done = recording&.recordable&.done? %>
+              <li class="rounded-lg <%= done ? "bg-brand-50" : "hover:bg-loam-50" %>" data-testid="methodology-node-<%= node_key %>">
+                <%= button_to project_methodology_items_path(@design, node_key: node_key),
+                              method: :post, form_class: "w-full",
+                              class: "flex w-full items-start gap-3 px-3 py-2 text-left text-sm",
+                              data: { testid: "methodology-toggle-#{node_key}" } do %>
+                  <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border <%= done ? "border-brand-600 bg-brand-600 text-white" : "border-loam-300 text-transparent" %>" aria-hidden="true">✓</span>
+                  <span class="<%= done ? "font-semibold text-brand-900" : "text-loam-700" %>"><%= item[:label] %></span>
+                <% end %>
+                <% if recording %>
+                  <%= form_with url: project_methodology_item_path(@design, recording), method: :patch,
+                                data: { controller: "field-autosave", action: "change->field-autosave#save" },
+                                class: "px-3 pb-2" do %>
+                    <%= text_field_tag :notes, recording.recordable.notes,
+                                       placeholder: t("conceptio.analysis.methodology.notes_placeholder"),
+                                       "aria-label": t("conceptio.analysis.methodology.notes_label"),
+                                       class: "w-full rounded border border-loam-200 bg-white px-2 py-1 text-xs text-loam-700 focus:border-brand-400 focus:outline-none" %>
+                  <% end %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

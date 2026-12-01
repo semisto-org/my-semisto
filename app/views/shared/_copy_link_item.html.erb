@@ -1,0 +1,18 @@
+<%# « Copier le lien » — entrée de menu ···, relevée sur le Basecamp de Michael le
+    2026-07-31 (le ··· du calendrier la porte, sous les entrées d'abonnement).
+
+    Le geste existait déjà, mais recopié à la main dans onze vues : même balisage,
+    même contrôleur Stimulus, onze fois. Il vit ici désormais — une seule
+    implémentation, donc une seule chose à corriger le jour où le libellé ou le
+    comportement change.
+
+    locals : url (requis) · testid (optionnel, pour distinguer plusieurs entrées
+    sur un même écran). %>
+<% testid = local_assigns.fetch(:testid, "copy-link") %>
+<span data-controller="clipboard" data-testid="<%= testid %>">
+  <input type="hidden" data-clipboard-target="source" value="<%= url %>">
+  <button type="button" data-action="clipboard#copy" role="menuitem"
+          class="<%= overflow_menu_item_class %>" data-testid="<%= testid %>-btn">
+    <span data-clipboard-target="label"><%= t("ui.copy_link") %></span>
+  </button>
+</span>

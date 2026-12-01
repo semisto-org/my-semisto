@@ -1,0 +1,15 @@
+<%# Administratif façon Stripe, PR 3 — les onglets de statut d'une liste, avec
+    leur compte DANS les filtres courants. locals : path (lambda params → url),
+    current, onglets ([valeur ou nil, libellé, compte]), keep (filtres à
+    reporter), testid. %>
+<% testid = local_assigns.fetch(:testid, "status-filter") %>
+<nav class="mt-6 -mb-px flex gap-6 overflow-x-auto border-b border-loam-100" data-testid="<%= testid %>" aria-label="<%= t("administratio.liste.onglets_aria") %>">
+  <% onglets.each do |valeur, libelle, compte| %>
+    <%= link_to path.call(keep.merge(status: valeur).compact),
+          class: "link-plain -mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1 text-sm font-medium text-loam-500 transition hover:text-loam-900 aria-[current=page]:border-adm aria-[current=page]:font-semibold aria-[current=page]:text-adm-ink",
+          aria: { current: (current.to_s == valeur.to_s ? "page" : nil) },
+          data: { testid: "#{testid}-#{valeur || "tous"}" } do %>
+      <%= libelle %><span class="text-xs font-normal tabular-nums text-loam-400"><%= compte.to_i %></span>
+    <% end %>
+  <% end %>
+</nav>

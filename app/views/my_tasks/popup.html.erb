@@ -1,0 +1,47 @@
+<%# #784 — LA POPUP « Mes tâches ». Chez eux, l'onglet de la barre du bas
+    n'ouvre pas un panneau de 320 px qui montre six lignes : il ouvre un overlay
+    large qui contient l'ÉCRAN COMPLET. Tout geste réel — cocher, filtrer,
+    changer d'onglet, régler l'email — se fait sans quitter la page de fond.
+
+    Deux frames imbriquées, et c'est délibéré : la frame EXTÉRIEURE porte le
+    <dialog> (l'onglet de la barre la charge paresseusement), l'INTÉRIEURE porte
+    le contenu. Les onglets, le filtre, la flèche ↑ et le dépli des terminées
+    visent l'intérieure : la modale reste ouverte pendant qu'on travaille
+    dedans. Un seul frame aurait re-créé le <dialog> à chaque geste.
+
+    2026-10-30 (Michael) — `frame-scroll` sur le <dialog>, qui est la boîte qui
+    défile : recharger la frame intérieure ne fait plus remonter la liste. %>
+<%= turbo_frame_tag "my-tasks-popup" do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal tn-modal--wide" data-modal-target="dialog"
+            data-controller="frame-scroll" data-action="click->modal#backdropClose"
+            aria-labelledby="my-tasks-popup-title" data-testid="my-tasks-popup">
+      <div class="tn-modal-box">
+        <turbo-frame id="my-tasks-popup-content" class="block">
+          <div class="flex items-start justify-between gap-3">
+            <h1 id="my-tasks-popup-title" class="<%= screen_title_class %>"><%= t("my_bar.tasks") %></h1>
+            <div class="flex items-center gap-3">
+              <%= render "my_tasks/weekly_toggle", popup: true, q: @q, tab: params[:tab], completed: params[:completed] %>
+              <%# Le ✕ ferme sans naviguer : `formmethod` n'a rien à faire ici,
+                  c'est un geste d'interface, pas une écriture. %>
+              <button type="button" class="rounded p-1 text-loam-400 transition hover:text-loam-800"
+                      data-action="modal#close" aria-label="<%= t("ui.fermer") %>"
+                      data-testid="my-tasks-popup-close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <%= render "my_tasks/tabs", courant: @onglet, q: @q, popup: true,
+                completed: params[:completed] %>
+
+          <% if @onglet == :assigned %>
+            <%= render "my_tasks/assigned_content", popup: true %>
+          <% else %>
+            <%= render "my_tasks/content", popup: true %>
+          <% end %>
+        </turbo-frame>
+      </div>
+    </dialog>
+  </div>
+<% end %>

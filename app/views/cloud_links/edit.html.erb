@@ -1,0 +1,14 @@
+<%# #817 — l'édition d'un lien cloud. Sans cet écran, une URL fautive était
+    définitive : il fallait mettre le lien à la corbeille et le recréer, en
+    perdant au passage ses commentaires, ses boosts et son fil d'activité. %>
+<% perma_toolbar crumbs: recording_crumbs(@cloud_link), recording: @cloud_link, link_url: cloud_link_url(@cloud_link) %>
+<h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.cloud_link_edit") %></h1>
+
+<%= form_with url: cloud_link_path(@cloud_link), method: :patch, class: "mt-6 max-w-2xl space-y-4",
+      data: { testid: "cloud-link-form" } do %>
+  <%= render "cloud_links/form_fields", link: @cloud_link.recordable %>
+  <div class="flex items-center gap-3">
+    <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary", data: { testid: "cloud-link-submit" } %>
+    <%= link_to t("ui.annuler"), cloud_link_path(@cloud_link), class: "text-sm text-loam-500 hover:underline" %>
+  </div>
+<% end %>

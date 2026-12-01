@@ -1,0 +1,23 @@
+<%# Barre panier sticky — MOBILE seulement (desktop = badge sidebar + bouton en-tête,
+    cf. CDO). Apparaît dès le 1er ajout, masquée si vide. Cible Turbo Stream stable
+    (#nursery-cart-bar) : le nombre + le total se rafraîchissent à chaque pas. La
+    barre EST la confirmation sur mobile (le toast est réservé au desktop). %>
+<div id="nursery-cart-bar">
+  <% count = cart.plant_count %>
+  <% if count.positive? %>
+    <div class="my-cart-bar lg:hidden" data-testid="nursery-cart-bar">
+      <%= link_to my_semisto_nursery_cart_path, class: "my-cart-bar-inner",
+            data: { testid: "nursery-cart-bar-link" } do %>
+        <span class="my-cart-bar-icon"><%= my_semisto_icon(:backpack, size: 20) %></span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold leading-tight"><%= t("my_semisto.nursery.cart.bar.cta") %></span>
+          <span class="block text-sm text-white/80" data-testid="nursery-cart-bar-summary">
+            <%= t("my_semisto.nursery.cart.bar.summary", count: count, total: nursery_euros(cart.total_cents)) %>
+            <span class="text-white/55">· <%= t("my_semisto.nursery.cart.bar.on_site") %></span>
+          </span>
+        </span>
+        <span class="flex-none text-white/90"><%= my_semisto_icon(:arrow_right, size: 18) %></span>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,52 @@
+<%# ISC-1437→1442 (2026-09-21) — L'ÉDITEUR CO-ÉDITÉ d'une note de point : la
+    barre, le champ ProseMirror lié au document Yjs du point, la ligne d'état.
+    Rendu PAR UTILISATEUR (il porte son id et son prénom pour le curseur) — il
+    n'est jamais diffusé. Deux surfaces l'appellent : la modale (`show`) et la
+    colonne de notes de la réunion en cours (`_panel`).
+
+    locals : item (AgendaItem, un POINT) · recording (Recording de l'événement)
+             · note (AgendaNote ou nil) · testid (préfixe, défaut « agenda-note »). %>
+<% prefixe = local_assigns[:testid].presence || "agenda-note" %>
+<% boutons = [
+     [ "gras", t("collab_editor.gras"), "M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" ],
+     [ "italique", t("collab_editor.italique"), "M10 4h8M6 20h8M14 4l-4 16" ],
+     [ "titre", t("collab_editor.titre"), "M5 5v14M13 5v14M5 12h8M17 12h3v7" ],
+     [ "liste", t("collab_editor.liste"), "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" ],
+     [ "numerotee", t("collab_editor.numerotee"), "M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 17h2l-2 2h2M4 11h2l-2 2h2" ]
+   ] %>
+<div class="tn-collab" data-controller="collab-note"
+     data-collab-note-subject-type-value="AgendaItem"
+     data-collab-note-subject-id-value="<%= item.id %>"
+     data-collab-note-url-value="<%= schedule_entry_agenda_item_note_path(recording, item) %>"
+     data-collab-note-me-value="<%= Current.user&.id %>"
+     data-collab-note-name-value="<%= Current.user&.display_name.to_s.split(" ").first %>"
+     data-collab-note-saved-label-value="<%= t("agenda_notes.enregistre") %>"
+     data-collab-note-connecting-label-value="<%= t("collab_editor.connexion") %>"
+     data-collab-note-offline-label-value="<%= t("collab_editor.hors_ligne") %>"
+     data-collab-note-readonly-label-value="<%= t("collab_editor.lecture_seule") %>"
+     data-testid="<%= prefixe %>-collab">
+  <div class="tn-collab-toolbar" role="toolbar" aria-label="<%= t("collab_editor.barre") %>">
+    <% boutons.each do |nom, libelle, trace| %>
+      <button type="button" class="tn-collab-btn" title="<%= libelle %>" aria-label="<%= libelle %>" aria-pressed="false"
+              data-action="mousedown->collab-note#command" data-collab-note-command-param="<%= nom %>"
+              data-collab-note-target="button" data-testid="<%= prefixe %>-<%= nom %>">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= trace %>"/></svg>
+      </button>
+    <% end %>
+  </div>
+  <%# Le champ : ProseMirror se monte DEDANS (import dynamique). Tant qu'il
+      n'est pas monté, la note existante se lit déjà — le texte n'attend pas
+      le réseau. %>
+  <div class="tn-collab-field" data-collab-note-target="editor" data-testid="<%= prefixe %>-editor"
+       data-placeholder="<%= t("agenda_notes.placeholder") %>">
+    <div class="trix-content tn-collab-static" data-testid="<%= prefixe %>-static"><%= note&.content? ? note.body : "" %></div>
+  </div>
+  <div class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-loam-400">
+    <span data-collab-note-target="status" data-state="connecting" data-testid="<%= prefixe %>-status"><%=
+      note&.persisted? ? t("agenda_notes.enregistre_il_y_a", delay: time_ago_in_words(note.updated_at)) : t("agenda_notes.autosave_hint")
+    %></span>
+    <span><%= t("collab_editor.ensemble") %></span>
+  </div>
+  <p data-collab-note-target="error" hidden role="alert" data-testid="<%= prefixe %>-error"
+     class="mt-1 text-sm text-red-700"><%= t("agenda_notes.save_error") %></p>
+</div>

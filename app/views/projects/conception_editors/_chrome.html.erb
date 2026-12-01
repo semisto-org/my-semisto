@@ -1,0 +1,99 @@
+<%# Chrome commun de l'éditeur (PRD §6.1) : header + onglets. `Concept` et
+    `Patches` sont réels (T2/T3) ; `Palette` arrive à la prochaine tranche. %>
+<header class="z-20 flex flex-none items-center gap-4 border-b border-loam-200/80 bg-white px-5 py-2.5 shadow-sm">
+  <%# ISC-848 — LA SORTIE REVIENT À LA PAGE DE L'OUTIL, directement. Elle passait
+      par la porte `project_conception_path`, qui n'existe que pour poser la
+      racine à la demande et rebondit d'un 302 ; l'éditeur, lui, tient déjà la
+      scène sous la main — il n'a personne à qui la redemander. %>
+  <%= link_to concept_path(@concept), class: "flex items-center gap-1 text-sm font-semibold text-brand-400 transition hover:text-brand-700", data: { testid: "editor-back" } do %>
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    <%= t("conceptio.editor.back_to_tool") %>
+  <% end %>
+  <div class="h-6 w-px bg-loam-200"></div>
+  <div class="flex min-w-0 items-baseline gap-2.5">
+    <span class="text-xl text-brand-700"><%= t("conceptio.editor.title") %></span>
+    <span class="text-loam-300">·</span>
+    <span class="truncate text-sm font-semibold text-loam-800" data-testid="editor-project"><%= @design.name %></span>
+    <% if (badge = design_area_badge(@design.design_area_m2)) %>
+      <span class="flex-none rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-600" data-testid="editor-area"><%= badge %></span>
+    <% end %>
+  </div>
+  <div class="flex-1"></div>
+  <%# T7d (ISC-502) — présence : les avatars des connectés (peuplés en live). %>
+  <% if active_tab == "concept" %>
+    <span class="flex items-center -space-x-1.5" data-concept-canvas-target="presenceBar" data-testid="presence-bar"></span>
+  <% end %>
+  <%# T7c (ISC-504) — versions : sauvegarder + timeline (drawer frame, onglet Concept). %>
+  <% if active_tab == "concept" %>
+    <button type="button" class="hidden rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700 md:block"
+            data-action="concept-canvas#openVersionComposer" data-testid="save-version-button"
+            title="<%= t('conceptio.editor.versions.save') %>"><%= t("conceptio.editor.versions.save") %></button>
+    <button type="button" class="hidden rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700 sm:block"
+            data-action="concept-canvas#openVersionsPanel" data-testid="versions-button"
+            data-concept-canvas-versions-url-param="<%= conception_versions_path(design_id: @design.id) %>">🕘</button>
+    <%# ISC-1394 (#1326) — LE PONT VERS LA CARTE PUBLIQUE. Publié, l'indicateur
+        est un lien vers la carte telle que le monde la voit ; sinon, il ouvre
+        la timeline, d'où part la publication. %>
+    <% if (publication = conception_active_publication(@concept)) %>
+      <%= link_to publication.public_url, target: "_blank", rel: "noopener",
+                  class: "hidden rounded-full border border-success-200 bg-success-50 px-3 py-1 text-xs font-bold text-success-700 transition hover:border-success-400 sm:block",
+                  title: publication.public_url,
+                  data: { testid: "editor-published" } do %>
+        <%= t("conceptio.editor.publication.editor_published") %>
+      <% end %>
+    <% else %>
+      <button type="button" class="hidden rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700 sm:block"
+              data-action="concept-canvas#openVersionsPanel" data-testid="editor-publish"
+              data-concept-canvas-versions-url-param="<%= conception_versions_path(design_id: @design.id) %>"><%= t("conceptio.editor.publication.editor_publish") %></button>
+    <% end %>
+  <% end %>
+  <%# T7b (ISC-503) — le rôle de session : Éditeur / Lecteur (descriptions canoniques). %>
+  <% reader = reader_mode?(@design.id) %>
+  <details class="relative hidden sm:block" data-controller="popover" data-testid="role-switch">
+    <summary class="cursor-pointer list-none rounded-full border px-3 py-1 text-xs font-bold transition <%= reader ? "border-amber-300 bg-amber-50 text-amber-700" : "border-loam-200 bg-white text-loam-600 hover:border-brand-400" %>">
+      <%= t("conceptio.editor.roles.badge", role: reader ? t("conceptio.editor.roles.reader") : t("conceptio.editor.roles.editor")) %>
+    </summary>
+    <div class="absolute right-0 z-30 mt-2 flex w-80 flex-col gap-2 rounded-2xl border border-loam-200 bg-white p-3 shadow-xl">
+      <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.roles.title") %></span>
+      <% [ [ "editor", t("conceptio.editor.roles.editor"), t("conceptio.editor.roles.editor_hint"), !reader ],
+           [ "reader", t("conceptio.editor.roles.reader"), t("conceptio.editor.roles.reader_hint"), reader ] ].each do |role, label, hint, active| %>
+        <%= form_with url: conception_role_path, method: :patch, class: "flex" do %>
+          <%= hidden_field_tag :design_id, @design.id, id: nil %>
+          <%= hidden_field_tag :role, role, id: nil %>
+          <button type="submit" data-testid="role-<%= role %>"
+                  class="w-full rounded-xl border p-2.5 text-left transition <%= active ? "border-brand-600 bg-brand-50" : "border-loam-200 hover:border-brand-300" %>">
+            <span class="block text-sm font-bold text-loam-800"><%= label %> <%= "✓" if active %></span>
+            <span class="mt-0.5 block text-xs text-loam-500"><%= hint %></span>
+          </button>
+        <% end %>
+      <% end %>
+    </div>
+  </details>
+  <div class="flex items-center gap-1.5 text-xs text-loam-400" data-testid="save-state">
+    <svg class="h-4 w-4 text-success-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-.4-9A6 6 0 1 0 5.6 13"/><path d="m9 15 2 2 4-4"/></svg>
+    <span data-concept-canvas-target="saveState" data-saving-text="<%= t('conceptio.editor.saving') %>"><%= t("conceptio.editor.saved") %></span>
+  </div>
+</header>
+
+<nav class="z-10 flex flex-none items-center gap-0.5 overflow-x-auto border-b border-loam-200/80 bg-white px-5">
+  <% tab_classes = { true => "border-b-2 border-brand-700 text-brand-700", false => "text-loam-500 transition hover:text-brand-700" } %>
+  <%= link_to t("conceptio.editor.tabs.palette"), project_conception_editor_path(@design, tab: "palette"),
+              class: "flex flex-none items-center gap-2 px-4 py-2.5 text-sm font-semibold #{tab_classes[active_tab == 'palette']}", data: { testid: "tab-palette" } %>
+  <%= link_to t("conceptio.editor.tabs.patches"), project_conception_editor_path(@design, tab: "patches"),
+              class: "flex flex-none items-center gap-2 px-4 py-2.5 text-sm font-semibold #{tab_classes[active_tab == 'patches']}", data: { testid: "tab-patches" } %>
+  <%= link_to t("conceptio.editor.tabs.concept"), project_conception_editor_path(@design),
+              class: "flex flex-none items-center gap-2 px-4 py-2.5 text-sm font-semibold #{tab_classes[active_tab == 'concept']}", data: { testid: "tab-concept" } %>
+  <%# T6 (ISC-525) — la vue Temporelle : le jardin dans le temps. Offerte
+      SEULEMENT si une plante du jardin porte une donnée de croissance mesurée
+      (décision 14, cf. PlantGrowth.measured?) — sinon elle simulerait l'avenir
+      sur des défauts de strate, et l'onglet disparaît. %>
+  <% if @temporal_available %>
+  <%= link_to project_conception_editor_path(@design, tab: "temporal"),
+              class: "flex flex-none items-center gap-2 px-4 py-2.5 text-sm font-semibold #{tab_classes[active_tab == 'temporal']}", data: { testid: "tab-temporal" } do %>
+    <span><%= t("conceptio.editor.tabs.temporal") %></span>
+    <span class="hidden rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-bold uppercase text-brand-700 sm:inline"><%= t("conceptio.editor.tabs.new_badge") %></span>
+  <% end %>
+  <% end %>
+  <div class="flex-1"></div>
+  <span class="hidden text-xs italic text-loam-300 sm:inline"><%= t("conceptio.editor.motto") %></span>
+</nav>

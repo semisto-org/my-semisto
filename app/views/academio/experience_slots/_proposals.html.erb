@@ -1,0 +1,99 @@
+<%# Semisto Experience — les propositions reçues sur une date. La coordination
+    en RETIENT une (ce qui crée la session et décline les autres) ou décline.
+    L'adhésion à l'ASBL est affichée mais ne bloque pas (2026-10-12).
+    locals : slot, proposals. %>
+<section class="mt-6 max-w-3xl" data-testid="experience-proposals">
+  <h2 class="text-xl font-semibold text-loam-900"><%= t("academio.experience.proposals.title") %></h2>
+  <% if slot.assigned? && slot.project %>
+    <p class="mt-1.5 text-sm text-loam-600" data-testid="experience-assigned-project">
+      <%= t("academio.experience.proposals.assigned_to") %>
+      <%= link_to slot.project.name, project_path(slot.project), class: "font-semibold text-brand-700 hover:underline" %>
+    </p>
+    <%# Convention v2 (2026-10-12) : sous le minimum, la coordination décide
+        d'annuler ; rien ne s'annule tout seul. %>
+    <% chosen = proposals.find(&:selected?) %>
+    <% if chosen&.cancelled? %>
+      <p class="mt-2 text-sm font-medium text-danger-700" data-testid="experience-session-cancelled"><%= t("academio.experience.proposals.cancelled_on", date: l(chosen.cancelled_at.to_date, format: :long)) %></p>
+    <% elsif chosen&.cancellable? %>
+      <% count = chosen.registered_count %>
+      <div class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-loam-200/70 bg-white px-4 py-3" data-testid="experience-session-fill">
+        <span class="text-sm tabular-nums <%= chosen.below_min? ? "text-amber-800" : "text-loam-700" %>"><%= t("academio.experience.proposals.fill", count: count, min: chosen.min_participants) %></span>
+        <%= button_to t("academio.experience.proposals.cancel"), cancel_academio_experience_proposal_path(chosen),
+              class: "btn btn-secondary btn-sm", form: { data: { turbo_confirm: t("academio.experience.proposals.cancel_confirm", count: count) } },
+              data: { testid: "cancel-session" } %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if proposals.empty? %>
+    <p class="mt-3 rounded-2xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500"><%= t("academio.experience.proposals.empty") %></p>
+  <% else %>
+    <div class="mt-3 space-y-3">
+      <% proposals.each do |proposal| %>
+        <% trainer = proposal.experience_trainer %>
+        <% member = trainer.membership_state %>
+        <article class="rounded-2xl border border-loam-200/70 bg-white p-5 <%= "opacity-60" if proposal.status.in?(%w[declined withdrawn]) %>" data-testid="experience-proposal">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-lg font-semibold text-loam-900"><%= proposal.title %></h3>
+              <p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-loam-500">
+                <span><%= trainer.name %></span>
+                <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= member == :member ? "bg-success-50 text-success-700 ring-success-100" : "bg-amber-50 text-amber-800 ring-amber-200" %>" data-testid="proposal-member"><%= t("academio.experience.trainers.#{member == :none ? "not_member" : member}") %></span>
+              </p>
+            </div>
+            <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs font-semibold text-loam-600" data-testid="proposal-status"><%= t("academio.experience.proposals.statuses.#{proposal.status}") %></span>
+          </div>
+
+          <p class="mt-3 whitespace-pre-line text-sm text-loam-700"><%= proposal.summary %></p>
+
+          <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+            <div><dt class="text-loam-400"><%= t("academio.experience.proposals.group") %></dt><dd class="font-medium tabular-nums text-loam-800"><%= t("academio.experience.proposals.group_range", min: proposal.min_participants, max: proposal.max_participants) %></dd>
+              <% if proposal.status.in?(%w[submitted declined selected]) && !proposal.cancelled? %>
+                <%# Le minimum est fixé par Semisto (convention v2) : la coordination l'ajuste ici. %>
+                <%= form_with model: proposal, url: academio_experience_proposal_path(proposal), method: :patch, scope: :experience_proposal,
+                      class: "mt-1.5 flex items-center gap-2", data: { testid: "proposal-min-form" } do |f| %>
+                  <label class="text-xs text-loam-500" for="min-<%= proposal.id %>"><%= t("academio.experience.proposals.min_label") %></label>
+                  <%= f.number_field :min_participants, id: "min-#{proposal.id}", min: 1, class: "input w-16 py-1 text-sm", data: { testid: "proposal-min" } %>
+                  <%= f.submit t("academio.experience.save"), class: "text-xs font-semibold text-brand-700 hover:underline" %>
+                <% end %>
+              <% end %>
+            </div>
+            <div><dt class="text-loam-400"><%= t("academio.experience.proposals.price") %></dt><dd class="font-medium tabular-nums text-loam-800"><%= eur_cents(proposal.price_cents) %></dd></div>
+            <div><dt class="text-loam-400"><%= t("academio.experience.proposals.costs") %></dt><dd class="font-medium tabular-nums text-loam-800"><%= eur_cents(proposal.planned_costs_cents) %></dd></div>
+          </dl>
+
+          <details class="mt-3 text-sm">
+            <summary class="cursor-pointer font-medium text-brand-700"><%= t("academio.experience.proposals.details") %></summary>
+            <div class="mt-3 space-y-3 text-loam-700">
+              <% %i[program audience what_to_bring].each do |field| %>
+                <% next if proposal.public_send(field).blank? %>
+                <div><p class="text-loam-400"><%= ExperienceProposal.human_attribute_name(field) %></p><p class="whitespace-pre-line"><%= proposal.public_send(field) %></p></div>
+              <% end %>
+              <% if proposal.planned_costs.any? %>
+                <div>
+                  <p class="text-loam-400"><%= t("academio.experience.proposals.costs") %></p>
+                  <ul><% proposal.planned_costs.each do |c| %><li><%= c["label"].presence || "—" %> · <span class="tabular-nums"><%= eur_cents(c["amount_cents"]) %></span></li><% end %></ul>
+                </div>
+              <% end %>
+              <p><span class="text-loam-400"><%= t("academio.experience.proposals.billing") %></span> <%= t("academio.experience.proposals.billing_modes.#{proposal.billing_mode}") %> · <%= proposal.billing_name %><% if proposal.billing_number.present? %> · <%= proposal.billing_number %><% end %></p>
+              <p><span class="text-loam-400"><%= t("academio.experience.proposals.contact") %></span>
+                <%= proposal.show_email? ? trainer.email : t("academio.experience.proposals.email_hidden") %><% if proposal.public_phone.present? %> · <%= proposal.public_phone %><% end %></p>
+              <p class="text-loam-400"><%= t("academio.experience.proposals.agreement", version: proposal.experience_agreement.version, date: l(proposal.agreement_accepted_at, format: :short)) %></p>
+            </div>
+          </details>
+
+          <% if (proposal.submitted? || proposal.declined?) && !slot.assigned? %>
+            <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-loam-100 pt-4">
+              <%= button_to t("academio.experience.proposals.select"), select_academio_experience_proposal_path(proposal),
+                    class: "btn btn-primary btn-sm", form: { data: { turbo_confirm: t("academio.experience.proposals.select_confirm") } }, data: { testid: "select-proposal" } %>
+              <% if proposal.submitted? %>
+                <%= button_to t("academio.experience.proposals.decline"), decline_academio_experience_proposal_path(proposal),
+                      class: "btn btn-secondary btn-sm", data: { testid: "decline-proposal" } %>
+              <% end %>
+            </div>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+</section>

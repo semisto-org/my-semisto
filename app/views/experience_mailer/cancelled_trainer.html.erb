@@ -1,0 +1,5 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.cancelled_trainer.title"),
+      paragraphs: [ t("mailers.experience.cancelled_trainer.body", activity: @activity.name, date: I18n.l(@slot.date, format: :long),
+                      count: @proposal.registered_count, min: @proposal.min_participants),
+                    t("mailers.experience.cancelled_trainer.expenses") ],
+      url: @url, cta: t("mailers.experience.cancelled_trainer.cta") %>

@@ -1,0 +1,178 @@
+/*
+ * This is a manifest file that'll be compiled into application.css.
+ *
+ * With Propshaft, assets are served efficiently without preprocessing steps. You can still include
+ * application-wide styles in this file, but keep in mind that CSS precedence will follow the standard
+ * cascading order, meaning styles declared later in the document or manifest will override earlier ones,
+ * depending on specificity.
+ *
+ * Consider organizing styles into separate files for maintainability.
+ */
+
+/* Le menu ··· d'une ligne de chat ne se montre qu'au survol de la ligne
+   (`sm:opacity-0` + `sm:group-hover:opacity-100`). Ouvert AU CLAVIER — par la
+   flèche haut du composer, ou par tabulation — il restait invisible : le curseur
+   se posait dans un champ qu'on ne voyait pas.
+
+   La règle vit ici, hors de toute `@layer`, et pas en variante Tailwind
+   `sm:open:` : celle-ci est bien émise, l'élément matche bien `[open]`, et elle
+   perd quand même — mesuré, `opacity` reste à 0. Une couche qui perd est un
+   piège déjà rencontré sur ce projet ; on écrit la règle d'état là où elle
+   gagne. */
+[data-testid="campfire-line-menu"][open],
+[data-testid="campfire-line-menu"]:focus-within,
+[data-testid="ping-message-menu"][open],
+[data-testid="ping-message-menu"]:focus-within {
+  opacity: 1;
+}
+
+/* #739 — même règle pour le ··· d'un commentaire, qui suit le même dessin :
+   caché jusqu'au survol de la ligne. Le porteur n'est pas un `<details>` mais un
+   panneau piloté par le contrôleur `overflow-menu`, qui pose `aria-expanded` sur
+   son déclencheur — c'est donc lui qu'on lit, plus `:focus-within` pour l'ouverture
+   au clavier. Sans cette règle, un menu ouvert à la tabulation reste invisible :
+   le curseur se pose dans un panneau qu'on ne voit pas. */
+[data-testid="comment-gestures"]:focus-within,
+[data-testid="comment-gestures"]:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+/* La barre d'outils de Trix SE REPLIE — elle ne défile plus. #604.
+
+   Trix pose sa rangée de boutons en `flex-wrap: nowrap` + `overflow-x: auto`
+   (`actiontext.css`, règle `.trix-button-row`). Dès que la colonne est plus
+   étroite que la barre, les derniers boutons sortent de la boîte et sont
+   tranchés net par son bord. Relevé AVANT correction, dans la colonne valeur
+   d'une rangée libellé/valeur (`todos/_field_row`) :
+
+     page tâche,        1440 px, commentaire : 622 px pour 655 px — `redo` coupé
+     page tâche,         390 px, notes       : 316 px pour 378 px — 3 boutons coupés
+     page tâche,         390 px, commentaire : 268 px pour 378 px — 4 boutons coupés
+     ajout d'une tâche,  390 px, notes       : 296 px pour 378 px — 3 boutons coupés
+
+   Le débordement est INTERNE à la colonne : il ne pousse pas le document, donc
+   les trois oracles de `script/visual_capture.rb` restent verts. C'est ce qui
+   lui a permis de survivre si longtemps.
+
+   On REPLIE plutôt que de défiler. `overflow-x: auto` donne bien un
+   défilement — mais macOS masque ses barres jusqu'au geste : à l'écran il ne
+   reste qu'un bouton tranché, sans le moindre signe qu'il y a une suite. Rendre
+   ce défilement lisible demanderait une affordance de plus à dessiner et à
+   maintenir (dégradé de bord, ombre) ; le repli n'en demande aucune — chaque
+   bouton reste entier et atteignable, à tous les viewports.
+
+   Le `.trix-button-group-spacer` RESTE en place. Le navigateur découpe les
+   lignes sur la taille hypothétique des éléments, pas sur leur taille après
+   croissance : ce `span` vide y pèse zéro, et n'absorbe l'espace libre qu'une
+   fois les lignes formées. Une barre qui tient sur une ligne garde donc son
+   groupe d'historique poussé à droite, exactement comme avant.
+
+   `overflow-x: visible` n'est pas décoratif. Garder `auto` en filet de secours
+   rétablirait, le jour où il se déclencherait, le défaut même qu'on ferme ici :
+   un défilement que rien n'annonce. Cette barre se replie, elle ne défile pas.
+
+   L'écart entre groupes reste le `margin-left: 1.5vw` de Trix, et ne passe PAS
+   en `column-gap` — essayé, mesuré, écarté : un `column-gap` s'applique aussi
+   de part et d'autre du spacer, soit quatre écarts au lieu de trois. Les 21 px
+   gagnés suffisaient à faire basculer la barre des notes (670 px) sur deux
+   rangées à 1440 px, là où elle tenait sur une. Le prix payé à la place est
+   qu'un groupe qui OUVRE une rangée repliée garde sa marche de 1,5 vw ; c'est
+   moins cher qu'une rangée de plus sur le cas le plus courant.
+
+   Épinglé par `test/integration/trix_toolbar_repli_lint_test.rb`. */
+trix-toolbar .trix-button-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  overflow-x: visible;
+}
+
+/* … sauf dans le panneau de l'éditeur Conception, où la marche de 1,5 vw coûte
+   plus qu'elle ne rend.
+   Le commentaire ci-dessus assume ce prix : « un groupe qui OUVRE une rangée
+   repliée garde sa marche de 1,5 vw ». L'arbitrage a été mesuré sur des éditeurs
+   à la largeur d'une page (barre de 670 px à 1440 px de viewport) — pas sur le
+   fil d'un commentaire ancré, large de 319 px. Là, 1,5 vw ≈ 20 px poussent le
+   groupe 10 px au-delà du bord et le dernier bouton se lit tranché.
+   La règle du repli n'est pas touchée (`flex-wrap` reste `wrap`, cf.
+   `test/integration/trix_toolbar_repli_lint_test.rb`) : seul l'écart change, et
+   seulement ici. */
+turbo-frame#cn-selection trix-toolbar .trix-button-group:not(:first-child) {
+  margin-left: 0;
+}
+
+turbo-frame#cn-selection trix-toolbar .trix-button-row {
+  gap: 0.375rem;
+}
+
+/* ISC-811 (T2 Réunions) — les affordances d'ORGANISATEUR de l'ordre du jour
+   (poignée de drag, « Modifier »). Les lignes de l'ODJ sont diffusées par
+   Turbo Streams en UN SEUL HTML pour tous les abonnés (rendu hors requête,
+   sans Current.user) : le HTML est donc user-agnostique, et c'est le wrapper
+   de section — rendu PAR UTILISATEUR, jamais diffusé — qui décide via
+   `data-agenda-editable`. La vraie garde est au modèle (AgendaItem, D2) :
+   cette règle ne fait que ne pas MONTRER un geste qui finirait en 403.
+   Hors de toute `@layer`, là où la règle gagne (piège Tailwind v4 du projet). */
+[data-agenda-editable="false"] .agenda-outil {
+  display: none;
+}
+
+/* ISC-1062 (#1168) — le PENDANT exact de la règle du dessus. La case à cocher
+   « traité » est un geste (donc `.agenda-outil`, réservée aux organisateurs),
+   mais l'ÉTAT qu'elle porte doit rester lisible par tout le monde : le même
+   rond, en lecture seule, prend le relais là où la case ne se rend pas. Une
+   seule des deux est visible à la fois, jamais les deux.
+   Hors de toute @layer, comme sa jumelle (piège Tailwind v4 du projet). */
+[data-agenda-editable="true"] .agenda-lecture {
+  display: none;
+}
+
+/* ISC-1574→1588 — les gestes des PROPOSITIONS de points. Même mécanique que
+   `.agenda-outil` : les lignes sont diffusées en UN HTML pour tous, et c'est le
+   wrapper rendu PAR UTILISATEUR (`data-proposals-organizer`) qui décide.
+   « Retirer » n'appartient qu'à l'auteur (`.is-mine`, posé par le contrôleur
+   `agenda-proposals`), et s'efface devant « Supprimer » chez un organisateur —
+   jamais deux gestes pour la même chose. La vraie garde est au modèle.
+   Hors de toute @layer, comme leurs jumelles (piège Tailwind v4 du projet). */
+[data-proposals-organizer="false"] .proposition-orga {
+  display: none;
+}
+.proposition-auteur {
+  display: none;
+}
+.is-mine .proposition-auteur {
+  display: inline-flex;
+}
+[data-proposals-organizer="true"] .proposition-auteur {
+  display: none;
+}
+/* La section d'un simple LECTEUR, sans rien à lire : elle reste dans le DOM,
+   abonnée au flux, pour qu'une première proposition arrivant en direct la
+   révèle — mais elle ne montre pas un titre au-dessus du vide.
+   Sauf le temps d'un AVIS : reporter la dernière proposition d'une réunion
+   terminée vide la section sous les yeux de l'organisateur, et « Reporté à
+   « … » » partait avec elle — le geste réussissait sans le dire. L'avis
+   s'efface seul (auto-dismiss), et la section avec lui. */
+[data-proposals-can-propose="false"]:not(:has([data-testid="proposal"])):not(:has([data-testid="proposal-notice"])) {
+  display: none;
+}
+
+/* T3 (ISC-828) — le TON du dépassement du point courant : ambre dès que le
+   temps passé excède le prévu. Posée/retirée par meeting-clock au tick, rendue
+   par le serveur à l'état initial. Hors de toute @layer : cet état doit battre
+   l'utilitaire de couleur posé sur le même élément (piège Tailwind v4). */
+.agenda-depassement {
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+/* Retouche Michael (2026-09-21) : à cinq minutes de la fin, l'orange (humus). */
+.agenda-alerte {
+  color: var(--color-humus-600);
+  border-color: var(--color-humus-300);
+}
+/* Michael, 2026-11-10 : la ligne qu'une flèche vient de déplacer s'éclaire un
+   instant, pour que l'œil la retrouve à sa nouvelle place. */
+@keyframes agenda-deplace {
+  from { background-color: var(--color-humus-50); }
+  to { background-color: transparent; }
+}
+.agenda-deplace { animation: agenda-deplace 0.6s ease-out; }

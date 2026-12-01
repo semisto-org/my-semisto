@@ -1,0 +1,46 @@
+<%# Le composer d'un fil de discussion (#1444) — le même que celui du canal,
+    moins la barre de mise en forme : son `id` est unique dans la page, et le
+    composer du canal reste ouvert à côté. Le clavier garde tout (⌘B, ⌘I, les
+    raccourcis markdown de Lexxy).
+
+    La case « Envoyer aussi dans le canal » est COCHÉE par défaut (décision de
+    Michael, 2026-10-05) : une réponse ne se cache pas dans un fil à moins
+    qu'on le décide.
+
+    locals : url · champ ("campfire_line" | "ping_message") · racine ·
+             mentions (src du sélecteur @) · fichiers (nom du champ fichiers) ·
+             canal (nom du canal, pour la case) %>
+<%= form_with url: url, html: { multipart: true, class: "relative rounded-lg border-2 border-loam-200 bg-white transition focus-within:border-brand-300", data: { testid: "fil-composer", controller: "emoji-picker chat-composer attachment-preview", chat_composer_list_id_value: "fil_reponses_#{racine.id}", chat_composer_draft_key_value: messaging_draft_key("thread-#{champ}", racine), action: "click@window->emoji-picker#close keydown@window->emoji-picker#closeOnEscape turbo:submit-start->chat-composer#depart turbo:submit-end->chat-composer#reset turbo:submit-end->attachment-preview#reset", attachment_preview_remove_label_value: t("ui.attachment_preview_remove") } } do %>
+  <%= render "shared/ligne_en_attente", ping: champ == "ping_message" %>
+  <%= hidden_field_tag "#{champ}[thread_parent_id]", racine.id, id: nil %>
+
+  <div class="empty:hidden flex flex-wrap gap-2 px-3 pt-2" data-attachment-preview-target="list"></div>
+
+  <%= lexxy_rich_text_area_tag "#{champ}[rich_body]", nil,
+        id: "fil_editeur_#{racine.id}", rows: 1, attachments: "false", toolbar: "false", placeholder: t("messagerie.fil.repondre"),
+        class: "lexxy-content tn-chat-editor tn-chat-editor--stacked block w-full",
+        data: { testid: "fil-composer-field", "emoji-picker-target": "field", "chat-composer-target": "field", action: "keydown->chat-composer#submitOnEnter:capture keydown->chat-composer#editLastLine lexxy:change->chat-composer#memorize input->chat-composer#memorize" } do %>
+    <%= render "mentions/prompt", src: mentions %>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-x-2 border-t border-loam-100 py-1 pl-3 pr-2">
+    <label class="flex min-w-0 flex-1 items-center gap-2 text-sm leading-tight text-loam-600" data-testid="fil-aussi-dans-le-canal">
+      <%= hidden_field_tag "#{champ}[also_in_channel]", "0", id: nil %>
+      <%= check_box_tag "#{champ}[also_in_channel]", "1", true, id: "fil_aussi_#{racine.id}", class: "rounded border-loam-300 text-brand-600" %>
+      <span class="min-w-0 break-words"><%= t("messagerie.fil.aussi_dans_le_canal", canal: canal) %></span>
+    </label>
+    <div class="flex flex-none items-center" data-chat-composer-target="controls">
+      <%= render "shared/emoji_picker", compact: true %>
+      <%= render "shared/voice_recorder", field: "#{champ}[voice_note]", compact: true %>
+      <label class="flex h-8 w-8 cursor-pointer items-center justify-center rounded text-loam-500 transition hover:bg-loam-100" title="<%= t("ui.chat_attach") %>">
+        <%= nav_icon("paperclip", size: 16) %>
+        <span class="sr-only"><%= t("ui.chat_attach") %></span>
+        <%= file_field_tag fichiers, multiple: true, class: "sr-only", id: nil,
+              data: { "attachment-preview-target": "input", action: "change->attachment-preview#update change->chat-composer#refreshSend" } %>
+      </label>
+      <%= submit_tag t("ui.envoyer"),
+            class: "ml-1 flex h-8 cursor-pointer items-center justify-center rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40",
+            data: { "chat-composer-target": "send", testid: "fil-send" } %>
+    </div>
+  </div>
+<% end %>

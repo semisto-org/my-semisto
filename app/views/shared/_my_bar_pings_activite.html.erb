@@ -1,0 +1,20 @@
+<%# ── L'activité sur le bouton Pings : quelqu'un écrit ────────────────────────
+    Michael, 2026-10-05 : « si quelqu'un est en train d'écrire, voir sur l'icône
+    qu'il y a de l'activité en cours ». Rendu vide au chargement ; quand
+    quelqu'un tape dans un salon ou une conversation où l'on est, la diffusion
+    (`MessagerieController#ecrit`) REMPLACE cet élément par sa version allumée,
+    et `activite_controller` l'éteint seul quelques secondes plus tard — sans
+    signal de fin à attendre, qu'un onglet fermé n'enverrait jamais.
+
+    locals : qui (le nom de qui écrit, ou nil pour la version éteinte) %>
+<% qui = local_assigns[:qui] %>
+<% if qui %>
+  <span id="my_bar_pings_activite" class="tn-ecrit" role="status"
+        data-controller="activite" data-testid="my-bar-pings-activite"
+        title="<%= t("messagerie.ecrit", nom: qui) %>">
+    <span class="sr-only"><%= t("messagerie.ecrit", nom: qui) %></span>
+    <span class="tn-ecrit-point" aria-hidden="true"></span><span class="tn-ecrit-point" aria-hidden="true"></span><span class="tn-ecrit-point" aria-hidden="true"></span>
+  </span>
+<% else %>
+  <span id="my_bar_pings_activite" hidden></span>
+<% end %>

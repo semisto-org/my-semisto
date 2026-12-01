@@ -1,0 +1,56 @@
+<%# Administratio — promouvoir des contacts du hub en membres adhérents (unitaire ou
+    en masse) : adhésion offerte jusqu'à fin 2026 + email de bienvenue optionnel. %>
+<% content_for :title, t("administratio.members.from_contacts_title") %>
+
+<%= link_to t("administratio.members.title"), administratio_members_path, class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #234766"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("interface.administratio") %></span>
+  </div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("administratio.members.from_contacts_title") %></h1>
+  <p class="mt-1 text-sm text-loam-500"><%= t("administratio.members.from_contacts_subtitle") %></p>
+</div>
+
+<% if @contacts.any? %>
+  <%= form_with url: promote_contacts_administratio_members_path, method: :post,
+        data: { testid: "promote-contacts-form", controller: "bulk-select" } do %>
+    <div class="mt-6 overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+      <table class="min-w-full border-collapse text-sm" data-testid="contacts-table">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="w-10 px-4 py-2.5">
+              <input type="checkbox" class="checkbox"
+                     data-bulk-select-target="selectAll" data-action="bulk-select#toggleAll"
+                     data-testid="select-all">
+            </th>
+            <th class="px-4 py-2.5"><%= t("administratio.members.contact") %></th>
+            <th class="px-4 py-2.5"><%= t("administratio.members.form.email") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @contacts.each do |contact| %>
+            <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="contact-row">
+              <td class="px-4 py-2.5"><%= check_box_tag "contact_ids[]", contact.id, false, id: "contact_#{contact.id}", class: "checkbox", data: { bulk_select_target: "checkbox", action: "bulk-select#toggle" } %></td>
+              <td class="px-4 py-2.5"><label for="contact_<%= contact.id %>" class="cursor-pointer font-medium text-loam-800"><%= contact.display_name %></label></td>
+              <td class="px-4 py-2.5 text-loam-500"><%= contact.email %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      <label class="inline-flex items-center gap-2 text-sm text-loam-600">
+        <%= check_box_tag :send_welcome, "1", true, class: "checkbox", data: { testid: "send-welcome" } %>
+        <%= t("administratio.members.send_welcome") %>
+      </label>
+      <span class="text-sm tabular-nums text-loam-400" data-testid="selected-count"><span data-bulk-select-target="count">0</span> <%= t("administratio.members.selected") %></span>
+      <%= submit_tag t("administratio.members.promote_submit"), class: "btn btn-primary cursor-pointer", data: { testid: "promote-submit" } %>
+    </div>
+    <p class="mt-2 text-xs text-loam-400"><%= t("administratio.members.promote_note") %></p>
+  <% end %>
+<% else %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("administratio.members.no_contacts_heading"), body: t("administratio.members.no_contacts_body") %>
+  </div>
+<% end %>

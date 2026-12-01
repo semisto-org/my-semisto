@@ -1,0 +1,147 @@
+<%# ISC-1055 (#1167) — LA MODALE « RANGER LA TÂCHE ».
+
+    Elle était « En faire un to-do » (ISC-814) : la tâche naissait ici. Depuis
+    le renversement du 2026-09-09, la tâche est DÉJÀ née avec l'action, dans la
+    liste « <Nom de la réunion> — <date> » du projet de la réunion — ce que
+    cette modale fait maintenant, c'est la DÉPLACER vers le bon projet, pendant
+    la réunion. Même sélecteur « Projet · Liste », même garde au modèle
+    (`cible_recevable` : ce que le déplaceur peut ouvrir, jamais ce que l'écran
+    a proposé), autre geste.
+
+    Un seul cas reste une naissance : un projet de réunion SANS outil To-dos,
+    où la tâche n'a pas pu être composée. La modale se comporte alors comme
+    avant — elle offre l'assigné et l'échéance, que le déplacement n'a pas à
+    redemander (ils sont déjà sur la tâche).
+
+    Chargée paresseusement dans la frame par utilisateur (patron popup « Mes
+    tâches » #784) : elle s'ouvre seule à l'arrivée, se VIDE à la fermeture. %>
+<% naissance = !@action.promoted? %>
+<%= turbo_frame_tag dom_id(@entry, :meeting_actions_promote) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="meeting-action-promote-title" data-testid="meeting-actions-promote-modal">
+      <div class="tn-modal-box">
+        <h3 id="meeting-action-promote-title" class="mb-3 font-sans text-lg font-semibold text-loam-900"><%= naissance ? t("meeting_actions.modal_titre") : t("meeting_actions.ranger_titre") %></h3>
+        <p class="mb-4 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-700" data-testid="promote-recap"><%= @action.body %></p>
+        <% if @action.todo_location %>
+          <p class="mb-4 text-sm text-loam-600" data-testid="promote-current-location"><%= t("meeting_actions.ranger_actuel", location: @action.todo_location) %></p>
+        <% end %>
+        <% if @groups.any? || @projets_pour_liste.any? %>
+          <%= form_with url: promote_schedule_entry_meeting_action_path(@recording, @action), method: :post,
+                data: { testid: "promote-form" } do |f| %>
+            <div class="flex flex-col gap-4">
+              <% if @groups.any? %>
+                <%# ISC-1453 (CA du 2026-09-21) — LE SÉLECTEUR SE CHERCHE. Michael :
+                    « ce dropdown devrait être dynamique pour pouvoir faire une
+                    recherche et être plus lisible ». Le <select> reste la source
+                    de vérité soumise, GROUPÉ PAR PROJET en <optgroup> — donc déjà
+                    lisible et groupé sans JavaScript (ISC-1456). `select-search`
+                    pose la recherche par-dessus en LISANT ce select, avec
+                    `group-search` pour que le nom du projet compte autant que
+                    celui de la liste. Même contrat que le tiroir d'heures et
+                    `shared/_project_field` ; un troisième moteur aurait été la
+                    copie de trop.
+
+                    PRÉ-CHOIX : la liste où la tâche vit AUJOURD'HUI, si elle est
+                    offerte. Avant, c'était la première de la liste — et « la
+                    première » n'est pas « la bonne », c'est juste la première
+                    (leçon du tiroir d'heures, 2026-09-06).
+
+                    Le panneau s'ouvre EN FLUX (il pousse le reste de la modale)
+                    et non en `absolute` : `.tn-modal` porte `overflow-y: auto`,
+                    et un panneau flottant y serait rogné ou ferait défiler la
+                    boîte — même mesure que le tiroir d'heures. %>
+                <div data-controller="select-search" data-select-search-group-search-value="true"
+                     data-testid="promote-project-picker">
+                  <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-project"><%= t("meeting_actions.modal_projet") %></label>
+                  <%= select_tag :todolist_recording_id,
+                        grouped_options_for_select(@groups.map { |projet, listes| [ projet.name, listes.map { |l| [ l.title, l.id ] } ] },
+                                                   @action.todo_recording&.parent_id),
+                        id: "promote-project", class: "select w-full",
+                        data: { testid: "promote-project", select_search_target: "select" } %>
+                  <button type="button" hidden class="select flex w-full items-center gap-2 text-left"
+                          aria-haspopup="listbox" aria-expanded="false"
+                          data-select-search-target="button" data-action="select-search#toggle"
+                          data-testid="promote-project-button">
+                    <span class="min-w-0 flex-1 truncate" data-select-search-target="label"></span>
+                  </button>
+                  <div hidden class="mt-1 rounded-lg border border-loam-200 bg-loam-50/60 p-1.5"
+                       data-select-search-target="panel" role="listbox">
+                    <%= search_field_tag "promote_project_q", nil, name: nil, id: "promote-project-search",
+                          class: "input-sm mb-1 w-full", autocomplete: "off",
+                          placeholder: t("meeting_actions.ranger_recherche"), "aria-label": t("meeting_actions.ranger_recherche"),
+                          data: { select_search_target: "input",
+                                  action: "input->select-search#filter keydown->select-search#keydown",
+                                  testid: "promote-project-search" } %>
+                    <div class="max-h-56 overflow-y-auto" data-select-search-target="list"
+                         data-testid="promote-project-list"></div>
+                    <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"
+                       data-testid="promote-project-empty"><%= t("meeting_actions.ranger_recherche_vide") %></p>
+                  </div>
+                  <p class="mt-1 text-xs text-loam-400"><%= t("meeting_actions.modal_projet_hint") %></p>
+                </div>
+              <% end %>
+              <% if @projets_pour_liste.any? %>
+                <%# ISC-1454 — CRÉER UNE LISTE DEPUIS LA MODALE. Un <details> natif :
+                    le pli marche sans JavaScript, et il n'y a rien à câbler. Ouvert
+                    d'office quand aucune liste n'existe encore — c'est alors le
+                    seul geste possible. Un nom renseigné PRIME sur le select du
+                    dessus (le contrôleur, puis le modèle, lisent le nom d'abord) ;
+                    vide, on range dans la liste choisie comme avant. %>
+                <details class="group" data-testid="promote-new-list" <%= "open" if @groups.empty? %>>
+                  <summary class="cursor-pointer list-none text-sm font-medium text-loam-700 underline decoration-loam-300 underline-offset-2 hover:text-loam-900"
+                           data-testid="promote-new-list-toggle"><%= t("meeting_actions.ranger_nouvelle_liste") %></summary>
+                  <div class="mt-3 flex flex-col gap-3 rounded-lg border border-loam-200 bg-loam-50/60 p-3">
+                    <div>
+                      <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-new-list-project"><%= t("meeting_actions.ranger_nouvelle_liste_projet") %></label>
+                      <%= select_tag "new_todolist[project_id]",
+                            options_from_collection_for_select(@projets_pour_liste, :id, :name, @action.todo_recording&.bucket_id),
+                            id: "promote-new-list-project", class: "select w-full",
+                            data: { testid: "promote-new-list-project" } %>
+                    </div>
+                    <div>
+                      <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-new-list-name"><%= t("meeting_actions.ranger_nouvelle_liste_nom") %></label>
+                      <%= text_field_tag "new_todolist[name]", nil, id: "promote-new-list-name", class: "input w-full",
+                            autocomplete: "off", placeholder: t("meeting_actions.ranger_nouvelle_liste_placeholder"),
+                            data: { testid: "promote-new-list-name" } %>
+                      <p class="mt-1 text-xs text-loam-400"><%= t("meeting_actions.ranger_nouvelle_liste_hint") %></p>
+                    </div>
+                  </div>
+                </details>
+              <% end %>
+              <%# L'assigné et l'échéance ne se redemandent PAS sur un
+                  déplacement : ils vivent déjà sur la tâche, et les réécrire
+                  ici les écraserait en silence à chaque rangement. %>
+              <% if naissance %>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-assignee"><%= t("meeting_actions.modal_assigne") %></label>
+                  <%= select_tag :assignee_id,
+                        options_for_select(@entry.designatable_people.map { |u| [ u.display_name, u.id ] }, @action.owner_id),
+                        include_blank: t("meeting_actions.modal_assigne_vide"), id: "promote-assignee",
+                        class: "select w-full", data: { testid: "promote-assignee" } %>
+                </div>
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-due"><%= t("meeting_actions.modal_pour_quand") %></label>
+                  <%# JAMAIS pré-rempli (retouche Michael) : une échéance inventée
+                      serait un mensonge de calendrier. %>
+                  <%= date_field_tag :due_on, nil, id: "promote-due", class: "input w-full", data: { testid: "promote-due" } %>
+                  <p class="mt-1 text-xs text-loam-400"><%= t("meeting_actions.modal_pour_quand_hint") %></p>
+                </div>
+              <% end %>
+            </div>
+            <div class="mt-5 flex items-center justify-end gap-3">
+              <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.annuler") %></button>
+              <%= f.submit naissance ? t("meeting_actions.modal_creer") : t("meeting_actions.ranger_confirmer"),
+                    class: "btn btn-primary", data: { testid: "promote-submit" } %>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="text-sm text-loam-500" data-testid="promote-no-project"><%= t("meeting_actions.modal_aucun_projet") %></p>
+          <div class="mt-5 flex justify-end">
+            <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.fermer") %></button>
+          </div>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

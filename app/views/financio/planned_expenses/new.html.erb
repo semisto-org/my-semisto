@@ -1,0 +1,42 @@
+<%# ISC-1546 — « Signaler une dépense prévue ». %>
+<%= render "financio/header", current: :decide, title: t(".title"), subtitle: t(".subtitle"), path: financio_decide_path %>
+
+<%= form_with model: @expense, url: financio_planned_expenses_path, scope: :expense, class: "mt-6 max-w-xl space-y-5 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6", data: { testid: "financio-planned-form" } do |f| %>
+  <% if @expense.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= @expense.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <div class="space-y-1.5">
+    <%= f.label :name, t(".name"), class: "block text-sm font-semibold text-loam-900" %>
+    <%= f.text_field :name, required: true, class: "input w-full", placeholder: t(".name_placeholder") %>
+  </div>
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="space-y-1.5">
+      <%= f.label :amount_excl_vat_euros, t(".amount"), class: "block text-sm font-semibold text-loam-900" %>
+      <%= f.number_field :amount_excl_vat_euros, required: true, min: 1, step: "0.01", class: "input w-full", inputmode: "decimal" %>
+      <p class="text-xs text-loam-500"><%= t(".amount_hint") %></p>
+    </div>
+    <div class="space-y-1.5">
+      <%= f.label :payment_date, t(".date"), class: "block text-sm font-semibold text-loam-900" %>
+      <%= f.date_field :payment_date, required: true, min: Date.current, class: "input w-full" %>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="space-y-1.5">
+      <%= f.label :pole_id, t(".pole"), class: "block text-sm font-semibold text-loam-900" %>
+      <%= f.select :pole_id, current_hub.poles.where(enabled: true).order(:position).map { [ _1.label, _1.id ] }, { include_blank: t(".no_pole") }, class: "input w-full" %>
+    </div>
+    <div class="space-y-1.5">
+      <%= f.label :structure_id, t(".structure"), class: "block text-sm font-semibold text-loam-900" %>
+      <%= f.select :structure_id, @structures.map { [ _1.name, _1.id ] }, {}, class: "input w-full" %>
+    </div>
+  </div>
+  <div class="space-y-1.5">
+    <%= f.label :category, t(".category"), class: "block text-sm font-semibold text-loam-900" %>
+    <%= f.select :category, current_hub.finance_categories.where(enabled: true, kind: %w[expense both]).order(:position).pluck(:label), { include_blank: t(".no_category") }, class: "input w-full" %>
+  </div>
+  <p class="text-sm leading-relaxed text-loam-600"><%= t(".explain") %></p>
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit t(".submit"), class: "btn btn-primary" %>
+    <%= link_to t(".cancel"), financio_decide_path(financio_link_params), class: "text-sm font-semibold text-loam-600 hover:text-loam-900" %>
+  </div>
+<% end %>

@@ -1,0 +1,25 @@
+<div style="font-family: Lato, Arial, sans-serif; color: #1b1712; max-width: 560px; margin: 0 auto;">
+  <h1 style="font-family: Georgia, serif; color: #5b5781; font-size: 24px; margin: 0 0 8px;"><%= t("mailers.academy.reminder.title") %></h1>
+  <p style="font-size: 16px; line-height: 1.5; color: #332d25;"><%= t("mailers.academy.reminder.hello", name: @contact.nom_civil) %></p>
+  <p style="font-size: 16px; line-height: 1.5; color: #332d25;"><%= t("mailers.academy.reminder.body", activity: @activity.name).html_safe %></p>
+
+  <div style="border: 1px solid #dbd3c9; border-radius: 12px; padding: 16px 20px; margin: 20px 0; background: #f7f5f2;">
+    <div style="font-size: 18px; font-weight: 600; color: #3c3956;">
+      <%= l(@session.starts_at, format: "%A %-d %B, %H:%M").capitalize if @session.starts_at %>
+    </div>
+    <% if @session.location.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;">📍 <%= @session.location %></div><% end %>
+    <% if @session.meeting_point.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.meeting") %> :</strong> <%= @session.meeting_point %></div><% end %>
+    <% if @session.accommodation_info.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.accommodation") %> :</strong> <%= @session.accommodation_info %></div><% end %>
+    <% if @session.meals_info.present? %><div style="font-size: 14px; color: #423a30; margin-top: 4px;"><strong><%= t("mailers.academy.reminder.meals") %> :</strong> <%= @session.meals_info %></div><% end %>
+    <% if @session.packing_list.present? %>
+      <div style="font-size: 14px; color: #423a30; margin-top: 8px;"><strong><%= t("mailers.academy.reminder.packing") %></strong></div>
+      <ul style="margin: 4px 0 0; padding-left: 18px; font-size: 14px; color: #423a30;">
+        <% @session.packing_list.each do |item| %><li><%= item %></li><% end %>
+      </ul>
+    <% end %>
+  </div>
+
+  <%= render "my_semisto_button" %>
+
+  <p style="font-size: 14px; color: #554c3f;"><%= t("mailers.academy.reminder.footer") %></p>
+</div>

@@ -1,0 +1,22 @@
+<%# ISC-1610 — ce que le contrôle nocturne des Semos a retenu, pour le groupe de
+    pilotage. Dans le gabarit partagé (`layouts/mailer`). %>
+<h1 style="<%= tn_mail(:titre) %>"><%= t("semos.flags.mailer.to_review.heading", count: @flags.size) %></h1>
+
+<p style="<%= tn_mail(:intro) %>"><%= t("semos.flags.mailer.to_review.intro", hub: @hub.name) %></p>
+
+<% @flags.each do |flag| %>
+  <div style="<%= tn_mail(:ligne) %>">
+    <% if flag.chain? %>
+      <strong><%= t("semos.flags.chain_title") %></strong><br>
+    <% else %>
+      <strong><%= flag.user&.full_name %></strong> · <%= flag.line_label %><br>
+    <% end %>
+    <span style="<%= tn_mail(:meta) %>"><%= flag.reason %></span>
+  </div>
+<% end %>
+
+<p style="margin:20px 0;">
+  <%= link_to t("semos.flags.mailer.to_review.button"), @url, style: tn_mail(:bouton) %>
+</p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("semos.flags.mailer.to_review.footer") %></p>

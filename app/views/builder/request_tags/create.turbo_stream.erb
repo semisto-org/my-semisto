@@ -1,0 +1,4 @@
+<%# ISC-1150 — les pastilles se rejouent en place, fiche et lignes de liste
+    comprises (même raison que pour le vote : une classe, pas un `dom_id`). %>
+<%= turbo_stream.replace_all ".builder-tags-#{@request.id}",
+      partial: "builder/requests/tags", locals: { recording: @request, compact: false } %>

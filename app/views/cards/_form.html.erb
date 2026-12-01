@@ -1,0 +1,70 @@
+<%# locals: card (Card recordable), title, url, method, members, allow_add_another,
+    cancel_url · modal (bool)
+    #252 — au système DS (TnFormBuilder) : labels .field-label, date de la charte
+    (plus de mm/dd/yyyy nu), sous-tâches labellisées.
+    ISC-124 — `modal` : le formulaire vit dans la modale du tableau. La soumission
+    doit alors SORTIR du Turbo Frame (sinon la réponse — le tableau — s'afficherait
+    dans la frame), et « Annuler » ferme la modale au lieu de naviguer. Même
+    convention que le composer du calendrier (`schedule_entries/_form`). %>
+<% modal = local_assigns.fetch(:modal, false) %>
+<%= tn_form_with model: card, url: url, method: method, class: "space-y-4",
+      data: (modal ? { turbo_frame: "_top" } : {}) do |f| %>
+  <div class="field">
+    <%= label_tag "card_title", t("ui.titre_carte"), class: "field-label" %>
+    <%= text_field_tag "card[title]", title, id: "card_title", required: true, autofocus: true, class: "input" %>
+  </div>
+  <%# LE sélecteur multi-membres à jetons (mandat Michael 2026-08-29) ; champ
+      caché vide pour pouvoir désassigner tout le monde à l'édition. %>
+  <div class="field">
+    <span class="field-label"><%= t("ui.assigner") %></span>
+    <%= hidden_field_tag "card[assignee_ids][]", "" %>
+    <%= render "shared/people_field", candidates: members, selected: card.assignees,
+          name: "card[assignee_ids][]", testid: "card-assignees",
+          placeholder: t("ui.assigner_des_personnes") %>
+  </div>
+  <%= f.date_row :due_on, label: t("ui.echeance") %>
+  <div class="field">
+    <%= label_tag "card_content", t("ui.notes"), class: "field-label" %>
+    <%= render "shared/rich_editor", form: f, method: :content, placeholder: t("ui.notes_placeholder") %>
+  </div>
+  <%# ISC-124/126 — subtasks at card creation (child Todo recordings, like the detail). %>
+  <% if card.new_record? %>
+    <div data-controller="subtask-rows">
+      <span class="field-label"><%= t("ui.sous_taches") %></span>
+      <div data-subtask-rows-target="list" class="space-y-2"></div>
+      <template data-subtask-rows-target="template">
+        <div data-subtask-rows-row class="flex flex-wrap items-end gap-2">
+          <div class="field">
+            <span class="field-label"><%= t("ui.titre") %></span>
+            <%= text_field_tag "subtasks[__INDEX__][title]", nil, placeholder: t("ui.ajouter_sous_tache"), class: "input-sm" %>
+          </div>
+          <div class="field">
+            <span class="field-label"><%= t("ui.echeance") %></span>
+            <%= date_field_tag "subtasks[__INDEX__][due_on]", nil, class: "input-sm" %>
+          </div>
+          <div class="field min-w-[14rem]">
+            <span class="field-label"><%= t("ui.assigner") %></span>
+            <%# Chaque ligne clonée remplace __INDEX__ partout (subtask_rows) :
+                le `name` du jeton ET le repère de test deviennent uniques. %>
+            <%= render "shared/people_field", candidates: members, selected: [],
+                  name: "subtasks[__INDEX__][assignee_ids][]", testid: "card-subtask-__INDEX__-assignees",
+                  placeholder: t("ui.assigner_des_personnes") %>
+          </div>
+          <button type="button" data-action="subtask-rows#remove" class="btn btn-sm btn-ghost text-danger-500" aria-label="<%= t("ui.corbeille") %>">×</button>
+        </div>
+      </template>
+      <button type="button" data-action="subtask-rows#add" class="btn btn-sm btn-secondary mt-2"><%= t("ui.ajouter_sous_tache") %></button>
+    </div>
+  <% end %>
+  <%= f.actions do %>
+    <%= f.submit t("ui.enregistrer_carte") %>
+    <% if allow_add_another %>
+      <%= button_tag t("ui.enregistrer_et_nouvelle"), name: "add_another", value: "1", class: "btn btn-secondary" %>
+    <% end %>
+    <% if modal %>
+      <button type="button" class="btn btn-tertiary" data-action="modal#close"><%= t("ui.annuler") %></button>
+    <% else %>
+      <%= link_to t("ui.annuler"), cancel_url, class: "btn btn-tertiary" %>
+    <% end %>
+  <% end %>
+<% end %>

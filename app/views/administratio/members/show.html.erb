@@ -1,0 +1,101 @@
+<%# 2026-11-01 (Michael) — la FICHE d'un membre, dans le panneau latéral du tableau :
+    adhésion, cotisations, registre, compte. Changer le type, marquer la
+    cotisation payée et tenir le registre s'y font sans quitter le tableau ; le
+    rappel, les adresses et le compte ouvrent la page. %>
+<% member = @enrollment.member %>
+<% type_cls, type_label = membership_type_badge(@enrollment.membership_type) %>
+<% fee_cls, fee_label = fee_status_badge(@enrollment) %>
+<% pending_fee = @enrollment.next_pending_fee %>
+<% account = User.exists?(member_id: @enrollment.member_id) %>
+<% date = ->(d) { d ? l(d, format: "%-d %B %Y") : "—" } %>
+<% bouton = "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40" %>
+<%= render layout: "administratio/tiroir_piece",
+      locals: { labelledby: "member-drawer-title", testid: "member-drawer", piece_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
+  <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div class="flex items-center gap-2 text-xs text-loam-600">
+      <span class="rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset <%= type_cls %>"><%= type_label %></span>
+      <span class="rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset <%= fee_cls %>"><%= fee_label %></span>
+      <span class="ml-auto flex flex-none items-center gap-1">
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </span>
+    </div>
+    <h2 id="member-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= member.name.presence || member.email %></h2>
+    <p class="text-sm text-loam-500"><%= member.email %></p>
+    <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="member-drawer-actions">
+      <% if pending_fee %>
+        <%= link_to t("administratio.members.mark_fee_paid"), edit_fee_administratio_member_path(@enrollment),
+              class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "mark-fee-paid" } %>
+      <% end %>
+      <%= link_to t("administratio.members.change_type"), edit_type_administratio_member_path(@enrollment), class: bouton, data: { testid: "change-type" } %>
+      <%= link_to t("administratio.members.edit_registry"), edit_registry_administratio_member_path(@enrollment), class: bouton, data: { testid: "edit-registry" } %>
+      <%= link_to t("adresses_secondaires.ui.title"), edit_emails_administratio_member_path(@enrollment), class: bouton, data: { turbo_frame: "_top", testid: "edit-emails" } %>
+      <% if pending_fee && pending_fee.amount_cents.to_i.positive? && member.email.present? %>
+        <% amount = eur_cents(pending_fee.amount_cents) %>
+        <% confirm = pending_fee.reminded_at ?
+             t("administratio.members.send_reminder_confirm_again", date: l(pending_fee.reminded_at.to_date, format: "%-d %b %Y"), email: member.email, amount: amount) :
+             t("administratio.members.send_reminder_confirm", email: member.email, amount: amount) %>
+        <%= button_to t("administratio.members.send_reminder"), send_fee_reminder_administratio_member_path(@enrollment), method: :post,
+              class: "#{bouton} cursor-pointer", form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: confirm } }, data: { testid: "send-fee-reminder" } %>
+      <% end %>
+      <% unless account %>
+        <%= button_to t("administratio.members.create_account"), create_user_account_administratio_member_path(@enrollment), method: :post,
+              class: "#{bouton} cursor-pointer",
+              form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: t("administratio.members.#{User.quiet_email_for?(member.email) ? 'confirm_create_account_quiet' : 'confirm_create_account'}", email: member.email) } },
+              data: { testid: "create-account" } %>
+      <% end %>
+    </div>
+  </header>
+  <div class="space-y-6 px-6 py-5">
+    <% if @drawer_saved %>
+      <p class="flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="member-drawer-saved">
+        <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+      </p>
+    <% end %>
+    <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2" data-testid="member-facts">
+      <% { since: date.call(@enrollment.joined_on), effectif_since: date.call(@enrollment.effectif_since),
+           account: t("administratio.members.account_#{account ? "yes" : "no"}"),
+           structure: @enrollment.structure&.name || "—" }.each do |key, value| %>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.members.tableau.fiche.#{key}") %></dt>
+          <dd class="mt-0.5 text-loam-800"><%= value %></dd>
+        </div>
+      <% end %>
+      <div class="sm:col-span-2">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.members.registry.address") %></dt>
+        <dd class="mt-0.5 whitespace-pre-line text-loam-800"><%= member.address.presence || "—" %></dd>
+      </div>
+      <% if @enrollment.left_on %>
+        <div class="sm:col-span-2">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.members.registry.left_on") %></dt>
+          <dd class="mt-0.5 text-loam-800">
+            <%= date.call(@enrollment.left_on) %>
+            <% if @enrollment.leave_reason %> · <%= t("administratio.governance.register_pdf.reasons.#{@enrollment.leave_reason}") %><% end %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+
+    <section>
+      <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.members.tableau.fiche.cotisations") %></h3>
+      <% fees = @enrollment.membership_fees.sort_by { |f| [ f.starts_on, f.id ] }.reverse %>
+      <% if fees.empty? %>
+        <p class="mt-2 text-sm text-loam-500"><%= t("administratio.members.tableau.fiche.aucune_cotisation") %></p>
+      <% else %>
+        <ul class="mt-2 divide-y divide-loam-100 text-sm" data-testid="member-fees">
+          <% fees.each do |fee| %>
+            <li class="flex items-center justify-between gap-3 py-2">
+              <span class="min-w-0 text-loam-700">
+                <%= l(fee.starts_on, format: "%-d %b %Y") %> · <%= l(fee.ends_on, format: "%-d %b %Y") %>
+                <span class="ml-1 text-xs text-loam-400"><%= t("administratio.members.tableau.fiche.statut.#{fee.offered? ? "offered" : fee.status}") %><% if fee.paid_at %> · <%= l(fee.paid_at.to_date, format: "%-d %b %Y") %><% end %></span>
+              </span>
+              <span class="flex-none tabular-nums text-loam-900"><%= eur_cents(fee.amount_cents) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  </div>
+<% end %>

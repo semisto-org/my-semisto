@@ -1,0 +1,98 @@
+# Audit comptable (priorité 8) — volontaires et barème kilométrique.
+fr:
+  administratio:
+    volunteers:
+      title: "Volontaires"
+      subtitle: "Liste nominative des défraiements %{year}, confrontée au barème légal"
+      csv: "Liste nominative (CSV)"
+      list_title: "Défraiements %{year}"
+      empty: "Aucun défraiement approuvé ou payé en %{year}."
+      payments:
+        one: "1 défraiement"
+        other: "%{count} défraiements"
+      over_year: "Forfaits au-delà du plafond annuel"
+      cumul_violation: "Forfait et plus de %{km} km de frais réels : hors barème"
+      forfait_total: "dont forfaits : %{amount}"
+      allowance:
+        new: "Enregistrer un défraiement forfaitaire"
+        hint: "Un forfait couvre des frais sans justificatif, dans les plafonds de l'année. Ce qui dépasse le barème est refusé : au-delà, tout ce que la personne a reçu dans l'année deviendrait imposable. La dépense « prête au paiement » est créée avec le défraiement, et se rapproche du virement."
+        member: "Membre"
+        other_person: "Autre personne (nom ci-contre)"
+        name: "Nom (si pas membre)"
+        email: "E-mail"
+        structure: "Structure"
+        "on": "Date"
+        days: "Jours"
+        amount: "Montant (€)"
+        purpose: "Pour quoi (chantier, animation…)"
+        special: "Catégorie spéciale (sport, garde de nuit, transport non urgent de malades) : plafond annuel majoré"
+        submit: "Enregistrer"
+        created: "Défraiement enregistré, sa dépense est prête au paiement."
+        deleted: "Défraiement retiré, avec sa dépense."
+        delete: "Retirer"
+        delete_confirm: "Retirer ce défraiement ? Sa dépense, pas encore payée, est supprimée avec motif au journal."
+        reference: "F-%{id}"
+        line:
+          one: "forfait, 1 jour"
+          other: "forfait, %{count} jours"
+        expense_name: "Défraiement volontaire — %{name} — %{date}"
+        deletion_reason: "Défraiement forfaitaire retiré depuis l'écran Volontaires"
+      payment_line: "%{km} km à %{rate} €"
+      over_rate: "Tarif au-dessus du plafond légal"
+      over_rate_short: "au-dessus du plafond"
+      over_km: "Plus de %{km} km : pas de forfait en plus cette année"
+      ok: "Dans le barème"
+      col:
+        person: "Personne"
+        payments: "Défraiements"
+        km: "Km"
+        amount: "Montant"
+        control: "Contrôle"
+      kpi:
+        people: "Personnes défrayées"
+        km: "Kilomètres remboursés"
+        amount: "Montant remboursé"
+      bareme:
+        title: "Barème légal"
+        km_voiture: "Plafond voiture (frais réels)"
+        per_km: "%{amount} € / km"
+        period: "du %{from} au %{to}"
+        unknown: "Barème à mettre à jour"
+        hub_rate: "Tarif du hub"
+        hub_rate_ok: "Sous le plafond"
+        hub_rate_over: "Au-dessus du plafond : l'excédent est imposable"
+        forfait: "Défraiement forfaitaire"
+        forfait_value: "%{day} par jour, %{year} par an"
+        forfait_special: "%{year} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)"
+        forfait_unknown: "Plafonds forfaitaires %{year} pas encore au barème."
+        velo: "Plafond vélo"
+        cumul: "Forfait et frais réels ne se cumulent pas, sauf des frais de déplacement réels jusqu'à %{km} km par an et par volontaire. Le plafond annuel du forfait vaut toutes organisations confondues."
+      obligations:
+        title: "Ce que la loi demande"
+        list: "Tenir chaque année la liste nominative des défraiements (nom, date, montant, régime) : c'est l'export CSV."
+        proof: "Garder la preuve de chaque déplacement (trajet, date, km) : le détail des notes de frais km."
+        inform: "Informer chaque volontaire, avant son engagement, du régime de défraiement et de tout changement."
+        no_slip: "Pas de fiche fiscale pour un volontaire resté dans le barème."
+  activerecord:
+    models:
+      volunteer_allowance: "Défraiement forfaitaire"
+    attributes:
+      volunteer_allowance:
+        "on": "La date"
+        days: "Le nombre de jours"
+        amount_cents: "Le montant"
+        user: "Le membre"
+        structure: "La structure"
+    errors:
+      models:
+        volunteer_allowance:
+          attributes:
+            "on":
+              bareme_unknown: "n'a pas de plafonds au barème pour %{year} (à mettre à jour dans BaremeVolontariat)"
+            amount_cents:
+              over_day: "dépasse le plafond journalier (%{max} pour ces jours)"
+              over_year: "porterait les forfaits de l'année à %{total}, au-delà du plafond de %{max}"
+            base:
+              volunteer_missing: "Choisis un membre ou écris le nom du volontaire."
+              over_km: "Cette personne a déjà %{km} km de frais réels cette année : au-delà de %{max} km, un forfait ne peut plus s'y ajouter."
+              paid: "Ce défraiement est payé ou rapproché : il ne se retire plus."

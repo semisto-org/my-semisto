@@ -1,0 +1,45 @@
+<%# LES PROJETS MIS EN AVANT — relevé Michael 2026-09-30 : « un projet par pôle :
+    Academy, Design Labs, Pépinière-école, Food Forest Heroes. Ces projets
+    doivent être affichés au-dessus des dossiers […] tout en haut le beau bloc
+    pour le HQ, puis les 4 projets de pôles, puis les dossiers ».
+
+    Sa forme : le PUÎNÉ du bandeau du QG, pas une carte de plus. Même anatomie
+    (filet de tranche gauche, sur-titre en capitales, nom, flèche), mais claire
+    là où le QG est sombre : le QG reste la seule surface prune de l'accueil, et
+    chaque pôle prend SA couleur sur le filet et le sur-titre — celle que la
+    grille, le calendrier et les badges lui donnent déjà (`pole_color`). Pas
+    d'étoile : comme le QG, un projet mis en avant ne descend pas dans la grille.
+
+    Une rangée de quatre sur grand écran, deux sur tablette, une colonne au
+    téléphone. Aucune couleur écrite en dur, aucun cran de taille inventé, et
+    UN trait de chrome (le fond blanc sur la crème) : ni bordure ni ombre en
+    plus — règle du trait unique, `trait_unique_lint_test`.
+
+    locals : projects (déjà filtrés par visibilité, non vides) %>
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="home-featured">
+  <% projects.each do |project| %>
+    <% color = pole_color(project) %>
+    <%= link_to project_path(project),
+          class: "tn-card group relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-white py-3.5 pl-5 pr-3.5",
+          data: { testid: "featured-project-#{project.id}" } do %>
+      <span class="pointer-events-none absolute inset-y-0 left-0 w-1" style="background: <%= color %>" aria-hidden="true"></span>
+
+      <%= render "shared/project_icon", project: project, size: "h-11 w-11 text-base font-bold" %>
+
+      <%# Le sur-titre dit « Pôle », pas LEQUEL : le projet d'un pôle porte déjà
+          son nom (« Academy » sous « ACADEMY », vu à la capture), et la couleur
+          du filet dit le reste. Le nom passe sur deux lignes plutôt que d'être
+          tronqué — quatre colonnes à 1280 px coupaient « Food Forest Her… ». %>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs font-bold uppercase tracking-[0.14em]" style="color: <%= color %>">
+          <%= project.pole ? t("ui.featured_eyebrow_pole") : t("ui.featured_eyebrow") %>
+        </span>
+        <span class="mt-0.5 line-clamp-2 text-base font-semibold leading-snug tracking-tight text-loam-900"><%= project.name %></span>
+      </div>
+
+      <span class="flex-none text-loam-300 transition group-hover:translate-x-0.5 group-hover:text-loam-600" aria-hidden="true">
+        <%= dash_icon("arrow-right", size: 16) %>
+      </span>
+    <% end %>
+  <% end %>
+</div>

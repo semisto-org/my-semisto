@@ -1,0 +1,14 @@
+<%# Administratif façon Stripe, PR 1 — la barre propre à Administratif, posée à
+    gauche par-dessus le flux comme celle du cadre (le corps se décale de
+    `--tn-cadre-w`). Sur téléphone, le même contenu vit dans le tiroir.
+    2026-11-01 (Michael : « du même style que la sidebar globale, avec juste
+    les icônes et tooltip ») : la barre prend l'habit du cadre : même largeur,
+    `tn-cadre-barre` cache les libellés (ils restent lus par un lecteur
+    d'écran) et `cadre-infobulle` nomme chaque icône au survol et au focus. Le
+    tiroir du téléphone, hors de `tn-cadre-barre`, garde ses libellés. %>
+<aside class="tn-cadre-barre adm-barre fixed inset-y-0 left-0 z-20 hidden border-r border-loam-100 lg:flex print:hidden" data-testid="cadre"
+       data-controller="cadre-infobulle"
+       data-action="mouseover->cadre-infobulle#montrer focusin->cadre-infobulle#montrer mouseout->cadre-infobulle#cacher focusout->cadre-infobulle#cacher click->cadre-infobulle#cacher">
+  <%= render "administratio/barre_contenu" %>
+  <div class="tn-cadre-infobulle" role="tooltip" hidden data-cadre-infobulle-target="bulle" data-testid="cadre-infobulle"></div>
+</aside>

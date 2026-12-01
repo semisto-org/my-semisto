@@ -1,0 +1,38 @@
+<%# Les emails automatiques DÉJÀ EN PLACE d'une phase (2026-10-28) : ils
+    gardent leur moteur et leurs règles ; ici on les voit à leur place dans le
+    déroulé, et on les allume ou les éteint d'un clic. Pas de panneau : leur
+    texte et leur moment ne se règlent pas.
+    locals : type, phase, replaces_reminder, selected_id. %>
+<% Academio::LifecycleEmails.for_phase(phase).each do |kind| %>
+  <% on = type.email_enabled?(kind) %>
+  <% replaced = kind == "reminder" && replaces_reminder %>
+  <div class="rounded-xl border border-dashed border-loam-300 bg-white/70 p-3.5 <%= "opacity-60" unless on %>"
+       data-testid="workflow-built-in-<%= kind %>">
+    <div class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-500"><%= t("academio.workflow.built_in.eyebrow") %></p>
+        <p class="mt-0.5 font-semibold text-loam-900"><%= t("training.emails.kinds.#{kind}") %></p>
+      </div>
+      <span class="flex-none rounded-full border border-loam-200 bg-loam-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-plum-ink"><%= t("academio.workflow.built_in.moments.#{kind}") %></span>
+    </div>
+    <p class="mt-1.5 text-sm text-loam-600"><%= t("academio.workflow.built_in.bodies.#{kind}") %></p>
+    <% if replaced && on %>
+      <p class="mt-1.5 text-sm text-humus-800" data-testid="workflow-built-in-replaced"><%= t("academio.workflow.built_in.replaced") %></p>
+    <% end %>
+    <div class="mt-2.5 flex items-center gap-2">
+      <span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs <%= workflow_chip_class("email") %>">
+        <%= workflow_kind_icon("email") %><span class="font-semibold"><%= t("academio.workflow.kinds.email") %></span>
+      </span>
+      <span class="flex-1"></span>
+      <%= button_to lifecycle_academio_type_workflow_path(type, kind: kind, enabled: on ? "0" : "1", step: selected_id), method: :patch,
+            form_class: "contents",
+            class: "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold #{on ? "border-success-200 bg-success-50 text-success-700 hover:border-success-400" : "border-loam-300 bg-white text-loam-500 hover:border-loam-500"}",
+            aria: { pressed: on.to_s, label: t("academio.workflow.built_in.toggle_label", name: t("training.emails.kinds.#{kind}")) },
+            data: { testid: "workflow-built-in-toggle-#{kind}" } do %>
+        <span class="h-2 w-2 rounded-full <%= on ? "bg-success-500" : "bg-loam-300" %>" aria-hidden="true"></span>
+        <%= on ? t("academio.workflow.built_in.on") : t("academio.workflow.built_in.off") %>
+      <% end %>
+    </div>
+  </div>
+  <%= render "academio/workflows/connector", type: type, phase: phase, after: nil, hide_link: true %>
+<% end %>

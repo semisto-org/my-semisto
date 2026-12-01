@@ -1,0 +1,19 @@
+<%# locals: card (Recording) — one wide row on the dedicated column page. %>
+<% rec = card.recordable %>
+<li>
+  <%= link_to card_path(card), class: "flex items-center gap-3 px-4 py-3 transition hover:bg-white" do %>
+    <div class="min-w-0 flex-1">
+      <div class="text-[15px] leading-snug text-brand-800"><%= card.title %></div>
+      <div class="mt-0.5 text-xs text-loam-400"><%= t("ui.ajoutee_par", name: card.creator.display_name) %><% if rec.due_on %> · <%= rec.due_on.strftime("%d/%m") %><% end %></div>
+    </div>
+    <% if rec.assignees.any? %>
+      <div class="flex shrink-0 -space-x-1">
+        <%# ISC-130 — même défaut qu'en en-tête de colonne : l'initiale était écrite
+            ici au lieu de passer par `shared/_avatar`, qui rend la photo. %>
+        <% rec.assignees.first(3).each do |u| %>
+          <span class="ring-2 ring-loam-50 rounded-full"><%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %></span>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</li>

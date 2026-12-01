@@ -1,0 +1,11 @@
+<%= t("mailers.login_code.hello", name: @user.display_name) %>
+
+<%= t("mailers.login_code.intro") %>
+<%= login_code_url(token: @token) %>
+
+<%= t("mailers.login_code.code_intro") %>
+<%= @code %>
+
+<%= t("mailers.login_code.expiry", duration: distance_of_time_in_words(0, @expires_in)) %>
+
+<%= t("mailers.login_code.not_you") %>

@@ -1,0 +1,12 @@
+<%# #802 — les LIGNES du rapport d'activité d'une personne, extraites pour être
+    rendues deux fois : la première tranche, puis chaque suivante ramenée par
+    curseur. locals : events %>
+<% events.each do |event| %>
+  <li class="flex flex-wrap items-baseline gap-2 px-4 py-2 text-sm" data-testid="activity-item">
+    <span class="text-loam-800"><%= link_to activity_summary(event), activity_item_path(event), class: "hover:underline" %></span>
+    <% if event.bucket %>
+      <%= link_to event.bucket.name, project_path(event.bucket), class: "text-xs text-loam-500 hover:underline" %>
+    <% end %>
+    <span class="ml-auto text-xs text-loam-400"><%= l event.created_at, format: :short %></span>
+  </li>
+<% end %>

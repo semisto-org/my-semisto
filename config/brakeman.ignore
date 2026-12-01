@@ -1,0 +1,407 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "0212270e6ce78afb6047597b059efdb6e28194b71a83cb1bedb4e15744548f9b",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/administratio_accueil.rb",
+      "line": 71,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "scope.where(\"#{date_sql} BETWEEN ? AND ?\", range.first, range.last)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "AdministratioAccueil",
+        "method": "serie_mensuelle"
+      },
+      "user_input": "date_sql",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `date_sql` n'est jamais une entrée : `serie_mensuelle` n'est appelée que par Administratio::OverviewController avec ses constantes REVENUE_DATE / EXPENSE_DATE (expressions SQL écrites dans le code). Les bornes de la période passent en paramètres liés (`?`)."
+    },
+    {
+      "fingerprint": "217339e3c97fb86ebc3f087bfd7a4cf15a774c533408ee0e93fbe432d5c4fe4a",
+      "check_name": "LinkToHref",
+      "message": "Potentially unsafe model attribute in `link_to` href",
+      "file": "app/views/projects/quotes/_document_terms.html.erb",
+      "line": 34,
+      "code": "link_to(t(\"conceptio.quotes.terms.read_terms\"), QuoteDocument.new(quote_recordings.find do\n (r.id == params[:id].to_i)\n end).terms_url, :target => \"_blank\", :rel => \"noopener\", :class => \"mt-2 inline-block text-xs font-semibold text-brand-600 underline hover:text-brand-800\", :data => ({ :testid => \"quote-terms-url\" }))",
+      "render_path": [
+        {
+          "type": "controller",
+          "class": "Projects::QuotesController",
+          "method": "show",
+          "line": 27,
+          "file": "app/controllers/projects/quotes_controller.rb",
+          "rendered": {
+            "name": "projects/quotes/show",
+            "file": "app/views/projects/quotes/show.html.erb"
+          }
+        },
+        {
+          "type": "template",
+          "name": "projects/quotes/show",
+          "line": 170,
+          "file": "app/views/projects/quotes/show.html.erb",
+          "rendered": {
+            "name": "projects/quotes/_document_terms",
+            "file": "app/views/projects/quotes/_document_terms.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "projects/quotes/_document_terms"
+      },
+      "user_input": "QuoteDocument.new(quote_recordings.find do\n (r.id == params[:id].to_i)\n end).terms_url",
+      "confidence": "Weak",
+      "cwe_id": [
+        79
+      ],
+      "note": "Lien SORTANT vers les conditions générales de vente de la structure émettrice, saisi par un admin du hub. Deux verrous : validation de format ancrée sur Structure (http/https seulement) ET refiltrage à la lecture (QuoteDocument#safe_url) pour les données antérieures à la validation. Un href javascript: ne peut donc pas s'écrire."
+    },
+    {
+      "fingerprint": "2a8f21ab406d061629fb50596faa7fc319eabadfe750687e444b6a64fe526262",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/public/payments_controller.rb",
+      "line": 52,
+      "note": "Sortie VOULUE du site : Stripe héberge la page de paiement, il n'y a pas de version interne de cette redirection. La destination n'est plus prise telle quelle — `stripe_checkout_url?` exige https ET un hôte de HOTES_STRIPE (égalité stricte, ou suffixe `.checkout.stripe.com` pour qu'un `checkout.stripe.com.attaquant.net` ne passe pas), et tout le reste retombe sur notre propre page d'erreur. Brakeman ne peut pas suivre cette garde parce que `session.url` n'est pas un littéral ; c'est la seule raison pour laquelle l'alerte survit. Le jour où la garde est retirée, `payments_stripe_redirect_test.rb` rougit — c'est LUI la protection, pas ce fichier."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "41fbf5edb97ba3d6e4a1a4dcbdc9a3274247b5bd0129c9bc34fc2e810d3ac337",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/helpers/administratio_barre_helper.rb",
+      "line": 138,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (exercice_periode(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((exercice_periode(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((exercice_periode(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((exercice_periode(:marquer => false) or nil).first.beginning_of_day..(exercice_periode(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{cle}\"\n end.join(\", \")))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "AdministratioBarreHelper",
+        "method": "administratio_compteurs"
+      },
+      "user_input": "Current.hub.billit_invoices",
+      "confidence": "High",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. La requête assemble les `to_sql` de relations ActiveRecord construites ici (valeurs déjà échappées par Arel) et des alias tirés des clés littérales du hash `requetes`. Aucun paramètre de requête n'y entre ; la période vient d'`exercice_periode`, qui rend des dates."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "509d9fe3106423fadcffc585170cd7fae15669181127cd2ad2758e8808f39eed",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/revenue.rb",
+      "line": 137,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "left_joins(:contact).where(\"revenues.name ILIKE :p OR revenues.category ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR CONCAT_WS(' ', contacts.first_name, contacts.last_name) ILIKE :p OR #{piece_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Revenue",
+        "method": "search"
+      },
+      "user_input": "piece_reference_sql",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `piece_reference_sql` (PiecePrefixed/PieceNumbered) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "5aed82b05cf690f41f40a1ec19ed9757fa595d1c6ffd6e506e51c2378904b337",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/administratio/board_mandates_controller.rb",
+      "line": 53,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.require(:board_mandate).permit(:structure_id, :member_id, :full_name, :role, :starts_on, :ends_on, :appointed_by_assembly_id, :published_on, :ended_on, :notes)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Administratio::BoardMandatesController",
+        "method": "mandate_params"
+      },
+      "user_input": ":role",
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Clés de rattachement vérifiées au modèle, pas au contrôleur : le mandat est créé par `current_hub.board_mandates` (hub imposé, réservé aux admins du hub), `structure_id` doit être une structure du même hub (BelongsToStructure#structure_in_hub), `appointed_by_assembly_id` une AG de la même structure, et `member_id` un membre inscrit dans le hub (BoardMandate#member_of_hub, test « un membre d'un autre hub ne peut pas être lié au mandat »)."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "805d4294ab8e6346c21c20d6ad8564c0ac98d12944d36afaa2645a7dbe92f076",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/board_mandate.rb",
+      "line": 37,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "Arel.sql(\"array_position(ARRAY[#{[\"president\", \"vice_president\", \"tresorier\", \"secretaire\", \"administrateur\", \"delegue_gestion_journaliere\"].map do\n connection.quote(:BRAKEMAN_SAFE_LITERAL)\n end.join(\", \")}]::varchar[], role)\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "BoardMandate",
+        "method": null
+      },
+      "user_input": "[\"president\", \"vice_president\", \"tresorier\", \"secretaire\", \"administrateur\", \"delegue_gestion_journaliere\"].map do\n connection.quote(:BRAKEMAN_SAFE_LITERAL)\n end.join(\", \")",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. Le tableau est construit à partir de la constante ROLES, chaque valeur passée par `connection.quote` ; aucune entrée utilisateur."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "8e6fc77536f5c08041855a1fdce9c3f68524f78d43d105763efa40167bb26c50",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/subsidy.rb",
+      "line": 68,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "hub.expenses.where(:structure_id => structure_id, :subsidy_id => nil).where.not(:status => \"planned\").where(\"#{Arel.sql(\"COALESCE(expenses.invoice_date, expenses.created_at::date)\")} >= ?\", period_starts_on)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Subsidy",
+        "method": "candidate_expenses"
+      },
+      "user_input": "Arel.sql(\"COALESCE(expenses.invoice_date, expenses.created_at::date)\")",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `date` est une expression SQL littérale du code (`COALESCE(expenses.invoice_date, expenses.created_at::date)`) ; les bornes de période passent en paramètres liés (`?`)."
+    },
+    {
+      "fingerprint": "ad6ae2d64a17b837464b897f1374494a9ee01769ba05a96b1f0ea03780f62183",
+      "check_name": "LinkToHref",
+      "message": "Potentially unsafe model attribute in `link_to` href",
+      "file": "app/views/my_semisto/designs/show.html.erb",
+      "line": 105,
+      "code": "link_to(t(\"my_semisto.designs.quote_read_terms\"), QuoteDocument.new(recording).terms_url, :target => \"_blank\", :rel => \"noopener\", :class => \"underline\")",
+      "render_path": [
+        {
+          "type": "controller",
+          "class": "MySemisto::DesignsController",
+          "method": "show",
+          "line": 23,
+          "file": "app/controllers/my_semisto/designs_controller.rb",
+          "rendered": {
+            "name": "my_semisto/designs/show",
+            "file": "app/views/my_semisto/designs/show.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "my_semisto/designs/show"
+      },
+      "user_input": "QuoteDocument.new(recording).terms_url",
+      "confidence": "Weak",
+      "cwe_id": [
+        79
+      ],
+      "note": "Lien SORTANT vers les conditions générales de vente de la structure émettrice, saisi par un admin du hub. Deux verrous : validation de format ancrée sur Structure (http/https seulement) ET refiltrage à la lecture (QuoteDocument#safe_url) pour les données antérieures à la validation. Un href javascript: ne peut donc pas s'écrire."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "d8b8bff3bfb8b34d2543a15b6a663af12a3b1dca09119eaae5eb0a2789c19572",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/subsidy.rb",
+      "line": 69,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "hub.expenses.where(:structure_id => structure_id, :subsidy_id => nil).where.not(:status => \"planned\").where(\"#{Arel.sql(\"COALESCE(expenses.invoice_date, expenses.created_at::date)\")} >= ?\", period_starts_on).where(\"#{Arel.sql(\"COALESCE(expenses.invoice_date, expenses.created_at::date)\")} <= ?\", period_ends_on)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Subsidy",
+        "method": "candidate_expenses"
+      },
+      "user_input": "Arel.sql(\"COALESCE(expenses.invoice_date, expenses.created_at::date)\")",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `date` est une expression SQL littérale du code (`COALESCE(expenses.invoice_date, expenses.created_at::date)`) ; les bornes de période passent en paramètres liés (`?`)."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 105,
+      "fingerprint": "da13a5e43914187406add24c1ddf972aa194c8028816587bc5d544dc5aefe5a3",
+      "check_name": "PermitAttributes",
+      "message": "Potentially dangerous key allowed for mass assignment",
+      "file": "app/controllers/api/v1/administratio/board_mandates_controller.rb",
+      "line": 40,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params.permit(:structure_id, :member_id, :full_name, :role, :starts_on, :ends_on, :appointed_by_assembly_id, :published_on, :ended_on, :notes)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::Administratio::BoardMandatesController",
+        "method": "mandate_params"
+      },
+      "user_input": ":role",
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Clés de rattachement vérifiées au modèle, pas au contrôleur : le mandat est créé par `current_hub.board_mandates` (hub imposé, écriture réservée aux admins via require_api_admin!), `structure_id` doit être une structure du même hub (BelongsToStructure#structure_in_hub), `appointed_by_assembly_id` une AG de la même structure, et `member_id` un membre inscrit dans le hub (BoardMandate#member_of_hub)."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "eb52e771313ce31b682712b49822b3c694407deca460e2e4d1841edc814da1f3",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/expense.rb",
+      "line": 205,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "left_joins(:supplier_contact).where(\"expenses.name ILIKE :p OR expenses.supplier ILIKE :p OR expenses.category ILIKE :p OR expenses.external_ref ILIKE :p OR contacts.first_name ILIKE :p OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p OR #{piece_reference_sql} ILIKE :p\", :p => (\"%#{sanitize_sql_like(q.strip)}%\"))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Expense",
+        "method": "search"
+      },
+      "user_input": "piece_reference_sql",
+      "confidence": "Weak",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `piece_reference_sql` (PieceNumbered) est une expression SQL fixe : préfixe tiré de la constante PREFIXES et passé par `connection.quote`, nom de table du modèle. Le texte cherché arrive en paramètre lié `:p`, échappé par `sanitize_sql_like`."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "e9d14ecc40db867c7f4fe9d5e7647c7a1eb7eaa8163aae51a72ee311ef4ae32b",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/academio/workflows_controller.rb",
+      "line": 21,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:roles].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Academio::WorkflowsController",
+        "method": "roles"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Faux positif. `permit!` ne sert qu'à lire le hash `roles` : `Academio::WorkflowRoles.sanitize` n'en garde que les clés de la liste fermée `WorkflowAction::ROLES`, et pour chacune un id entier d'un utilisateur du hub. Rien d'autre n'atteint le modèle."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "81117df6308ddc99338d332348e5c9b95d6606e991633b95cfe6cc5be4e1585d",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/participant_lists/workflows_controller.rb",
+      "line": 45,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:roles].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ParticipantLists::WorkflowsController",
+        "method": "roles"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Faux positif. `permit!` ne sert qu'à lire le hash `roles` : `Academio::WorkflowRoles.sanitize` n'en garde que les clés de la liste fermée `WorkflowAction::ROLES`, et pour chacune un id entier d'un utilisateur du hub. Rien d'autre n'atteint le modèle."
+    },
+    {
+      "warning_type": "Mass Assignment",
+      "warning_code": 70,
+      "fingerprint": "c33ab3fb074800525626a16e2a48a65f5d7a7858a4cc5e137e4a889efb7ed59e",
+      "check_name": "MassAssignment",
+      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
+      "file": "app/controllers/api/v1/participant_lists/workflows_controller.rb",
+      "line": 34,
+      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
+      "code": "params[:roles].permit!",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::V1::ParticipantLists::WorkflowsController",
+        "method": "roles"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        915
+      ],
+      "note": "Faux positif. `permit!` ne sert qu'à lire le hash `roles` : `Academio::WorkflowRoles.sanitize` n'en garde que les clés de la liste fermée `WorkflowAction::ROLES`, et pour chacune un id entier d'un utilisateur du hub. Rien d'autre n'atteint le modèle."
+    },
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "db879e621edef5d5d7e33515763f409d7df3eed00819526dd6f26f8675e1a550",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/models/email_delivery.rb",
+      "line": 48,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": "where(\"email_deliveries.recipient IN (#{hub_addresses_sql(hub)})\")",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "EmailDelivery",
+        "method": "for_hub"
+      },
+      "user_input": "hub_addresses_sql(hub)",
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "Faux positif. `hub_addresses_sql` n'interpole que `hub.id.to_i`, un entier : aucune donnée saisie n'entre dans la sous-requête."
+    },
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "08531530ed6c779cee84653244da9f7c53cb3bb0b444530b2ebedc70414b667c",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/my_semisto/marketplace_orders_controller.rb",
+      "line": 60,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).donation_payment!.start_checkout!(:method => ((:BRAKEMAN_SAFE_LITERAL or \"bancontact\")), :success_url => (\"#{MySemisto::Routing.marketplace_url(\"/orders/#{MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).id}\")}?paid=1\"), :cancel_url => MySemisto::Routing.marketplace_url(\"/orders/#{MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).id}\")).url, :allow_other_host => true)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "MySemisto::MarketplaceOrdersController",
+        "method": "pay"
+      },
+      "user_input": "MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).donation_payment!.start_checkout!(:method => ((:BRAKEMAN_SAFE_LITERAL or \"bancontact\")), :success_url => (\"#{MySemisto::Routing.marketplace_url(\"/orders/#{MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).id}\")}?paid=1\"), :cancel_url => MySemisto::Routing.marketplace_url(\"/orders/#{MarketplaceOrder.involving(current_member).find_by(:id => params[:id]).id}\")).url",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "Faux positif. L'URL est celle de la session Stripe Checkout que l'application vient de créer côté serveur (`Payment#start_checkout!`), jamais un paramètre de la requête ; `allow_other_host` est voulu pour quitter vers checkout.stripe.com. Le moyen de paiement est borné par `presence_in(%w[bancontact card])`."
+    }
+  ],
+  "brakeman_version": "8.0.5"
+}

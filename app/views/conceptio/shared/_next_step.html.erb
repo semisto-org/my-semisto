@@ -1,0 +1,15 @@
+<%# La « prochaine étape » d'un design, éditable EN PLACE — c'est la colonne que
+    l'équipe tenait dans Notion et qui manquait ici : qui fait quoi, maintenant.
+    Champ fantôme (bordure au survol), bouton d'envoi révélé au focus — le geste
+    coûte un clic, pas un aller-retour de fiche. locals : design, return_to. %>
+<%= form_with model: design, url: project_design_path(design, return_to: return_to),
+      method: :patch, class: "group flex min-w-0 flex-1 items-center gap-1.5",
+      data: { testid: "next-step-form" } do |f| %>
+  <%= f.text_field :design_next_step,
+        placeholder: t("conceptio.requests.next_step_placeholder"),
+        class: "w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-loam-700 transition placeholder:italic placeholder:text-loam-300 hover:border-loam-200 focus:border-brand-400 focus:bg-white focus:outline-none",
+        data: { testid: "next-step-input" } %>
+  <button type="submit"
+          class="rounded-md bg-brand-600 px-2.5 py-1 text-xs font-bold text-white opacity-0 transition group-focus-within:opacity-100 hover:bg-brand-700"
+          data-testid="next-step-save"><%= t("conceptio.requests.next_step_save") %></button>
+<% end %>

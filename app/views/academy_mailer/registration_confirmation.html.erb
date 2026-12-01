@@ -1,0 +1,46 @@
+<div style="font-family: Lato, Arial, sans-serif; color: #1b1712; max-width: 560px; margin: 0 auto;">
+  <h1 style="font-family: Georgia, serif; color: #5b5781; font-size: 26px; margin: 0 0 8px;"><%= t("mailers.academy.confirmation.title") %></h1>
+  <p style="font-size: 16px; line-height: 1.5; color: #332d25;">
+    <%= t("mailers.academy.confirmation.hello", name: @contact.nom_civil) %>
+  </p>
+  <p style="font-size: 16px; line-height: 1.5; color: #332d25;">
+    <%= t("mailers.academy.confirmation.body", activity: @activity.name).html_safe %>
+  </p>
+
+  <div style="border: 1px solid #dbd3c9; border-radius: 12px; padding: 16px 20px; margin: 20px 0; background: #f7f5f2;">
+    <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #6e6355; margin-bottom: 6px;"><%= t("mailers.academy.confirmation.recap") %></div>
+    <div style="font-size: 18px; font-weight: 600; color: #3c3956;"><%= @activity.name %></div>
+    <% if @covered_by.present? %>
+      <div style="font-size: 14px; color: #423a30; margin-top: 4px;"><%= t("mailers.academy.confirmation.covered", name: @covered_by) %></div>
+    <% elsif @category %>
+      <div style="font-size: 14px; color: #423a30; margin-top: 4px;"><%= @category.label %> — <%= eur_cents(@category.price_cents) %></div>
+    <% end %>
+    <% @packs.each do |rp| %>
+      <div style="font-size: 14px; color: #423a30; margin-top: 2px;"><%= rp.training_pack.name %> — <%= eur_cents(rp.subtotal_cents) %></div>
+    <% end %>
+
+    <% if @sessions.any? %>
+      <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #6e6355; margin: 14px 0 6px;"><%= t("mailers.academy.confirmation.sessions") %></div>
+      <% @sessions.each do |s| %>
+        <div style="font-size: 14px; color: #444;">
+          • <%= l(s.starts_at, format: "%A %-d %B, %H:%M").capitalize if s.starts_at %><% if s.location.present? %> — <%= s.location %><% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if @amount_due_cents.to_i.positive? %>
+      <div style="margin-top: 14px; font-size: 14px; color: #332d25;">
+        <%= t("mailers.academy.confirmation.due", amount: eur_cents(@amount_due_cents)) %>
+        <% if @pending_cents.to_i.positive? %><br><%= t("mailers.academy.confirmation.pending", amount: eur_cents(@pending_cents)) %><% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render "my_semisto_button" %>
+
+  <% if @experience_relay %>
+    <p style="font-size: 14px; color: #554c3f;"><%= t("mailers.experience.confirmation_relay", address: @experience_relay.address) %></p>
+  <% end %>
+
+  <p style="font-size: 14px; color: #554c3f;"><%= t("mailers.academy.confirmation.footer") %></p>
+</div>

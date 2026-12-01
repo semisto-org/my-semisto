@@ -1,0 +1,3 @@
+<% flash.each do |type, message| %>
+  <div class="mb-5 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+<% end %>

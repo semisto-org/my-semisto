@@ -1,0 +1,51 @@
+<%# ── ISC-884 (#1033) — LE POINTAGE DE LA JOURNÉE ─────────────────────────────
+    « Qui, et le nombre d'heures/personne + heures totales » (Michael,
+    2026-09-02). Rien d'autre : ni description, ni projet, ni kilomètres — c'est
+    un résumé, et le détail vit dans « Mes heures » et dans les rapports.
+
+    LE DESSIN, et pourquoi celui-là. Le fil est une colonne de listes à puces sur
+    fond crème ; y poser un tableau de chiffres aurait fait une pièce rapportée.
+    L'encart reprend donc le seul motif que cet écran utilise déjà pour dire
+    « voici des gens » — la pastille avatar + libellé, celle du jeton de projet
+    (`tn-project-pill`) et de la pile de visages de l'en-tête de journée — et il
+    la décline en pastille de personne : visage, prénom, heures. Une rangée qui
+    s'enroule, pas une grille.
+
+    LE TOTAL EST LE SEUL POINT FORT de l'encart : chiffre au cran `text-2xl`,
+    encre humus (la teinte du temps et de la matière dans le système, celle de
+    l'étoile et des boosts), posé à droite sur écran large et en tête de rangée
+    en étroit. Tout le reste est calme — c'est ce qui le rend lisible d'un coup
+    d'œil, ce que demandait le critère.
+
+    UN SEUL TRAIT DE CHROME (règle du trait unique, §14) : un filet humus sur un
+    aplat crème, aucune ombre. L'encart se pose DANS le fil, il n'en sort pas.
+
+    locals : pointage — un `Reports::TimesheetDaySummary::Jour`. %>
+<div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-humus-200/70 bg-humus-50/60 px-4 py-3"
+     data-testid="activity-pointage">
+  <%# L'ÉTIQUETTE — le mot qui dit ce que sont ces chiffres. Sans lui, une rangée
+      de « 3 h » à côté d'un fil d'activité pourrait être n'importe quoi. %>
+  <span class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-humus-700">
+    <%= dash_icon("clock", size: 14) %><%= t("ui.activity_pointage_label") %>
+  </span>
+
+  <span class="flex flex-wrap items-center gap-2" data-testid="activity-pointage-people">
+    <% pointage.lignes.each do |ligne| %>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 text-sm ring-1 ring-inset ring-humus-200/80"
+            title="<%= ligne.user.display_name %>" data-testid="activity-pointage-person">
+        <%= render "shared/avatar", user: ligne.user, size: "h-6 w-6 text-glyph" %>
+        <span class="font-medium text-loam-700"><%= dash_first_name(ligne.user) %></span>
+        <span class="font-bold text-humus-700" data-testid="activity-pointage-hours"><%= hours_label(ligne.hours) %></span>
+      </span>
+    <% end %>
+  </span>
+
+  <%# LE TOTAL — poussé au bout de la rangée quand la place le permet, replié en
+      dessous quand elle manque. `ml-auto` seulement à partir de `sm` : à 390 px
+      il pousserait le total tout seul sur sa ligne, contre le bord droit, loin
+      des pastilles qu'il additionne. %>
+  <span class="flex items-baseline gap-1.5 sm:ml-auto" data-testid="activity-pointage-total">
+    <span class="text-2xl font-bold leading-none text-humus-700"><%= hours_label(pointage.total) %></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.1em] text-loam-400"><%= t("ui.activity_pointage_total") %></span>
+  </span>
+</div>

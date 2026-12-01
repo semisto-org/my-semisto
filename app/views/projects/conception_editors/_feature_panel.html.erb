@@ -1,0 +1,54 @@
+<%# F2 (retour de Michael, 2026-08-12) — le panneau d'un ÉLÉMENT DE CALQUE.
+    « J'ai posé des éléments faune mais je ne sais rien spécifier à ce sujet. »
+    Un point de faune, une mare, un chemin : ce sont des observations de terrain,
+    et une observation muette ne sert à rien — ni au designer six mois plus tard,
+    ni au client qui lit le plan.
+
+    Deux champs, pas plus : le LIBELLÉ (qui s'écrit sur le plan, à côté de
+    l'épingle) et la NOTE (ce qui n'y tient pas). Ils s'enregistrent à la
+    frappe suivante, comme le nom d'un patch — même geste, même frame. %>
+<%= turbo_frame_tag "cn-selection" do %>
+  <% feature = recording.recordable %>
+  <div class="flex flex-col gap-4 p-4" data-testid="feature-panel" data-feature-panel-id="<%= recording.id %>">
+    <div class="flex items-center gap-2">
+      <span class="h-2.5 w-2.5 flex-none rounded-full <%= feature_chip_class(feature.kind) %>"></span>
+      <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= feature.kind_label %></span>
+    </div>
+
+    <%= form_with url: conception_canvas_feature_path(recording), method: :patch, class: "flex flex-col gap-1" do %>
+      <label class="text-xs font-bold uppercase tracking-wider text-loam-400" for="feature-name-<%= recording.id %>">
+        <%= t("conceptio.editor.feature_panel.name_label") %>
+      </label>
+      <%= text_field_tag "canvas_feature[name]", feature.name, id: "feature-name-#{recording.id}",
+            placeholder: t("conceptio.editor.feature_panel.name_placeholder"),
+            class: "w-full rounded-lg border border-loam-200 px-2 py-1.5 text-lg font-bold text-loam-800 transition focus:border-brand-500 focus:outline-none",
+            data: { testid: "feature-name" }, onchange: "this.form.requestSubmit()" %>
+      <% if feature.name.blank? %>
+        <span class="text-xs text-loam-400" data-testid="feature-unnamed-hint"><%= t("conceptio.editor.feature_panel.unnamed_hint") %></span>
+      <% end %>
+    <% end %>
+
+    <%= form_with url: conception_canvas_feature_path(recording), method: :patch, class: "flex flex-col gap-1" do %>
+      <label class="text-xs font-bold uppercase tracking-wider text-loam-400" for="feature-notes-<%= recording.id %>">
+        <%= t("conceptio.editor.feature_panel.notes_label") %>
+      </label>
+      <%= text_area_tag "canvas_feature[notes]", feature.notes, id: "feature-notes-#{recording.id}", rows: 4,
+            placeholder: t("conceptio.editor.feature_panel.notes_placeholder"),
+            class: "w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm text-loam-700 transition focus:border-brand-500 focus:outline-none",
+            data: { testid: "feature-notes" }, onchange: "this.form.requestSubmit()" %>
+      <span class="text-xs text-loam-400"><%= t("conceptio.editor.feature_panel.autosave_hint") %></span>
+    <% end %>
+
+    <%# ISC-931 (#1051) — les photos de chantier qui montrent CET élément. La mare
+        et le passage de blaireaux se photographient, eux aussi. %>
+    <%= render "projects/conception_editors/subject_photos", recording: recording %>
+
+    <%= form_with url: conception_canvas_feature_path(recording), method: :delete, class: "flex",
+                  data: { turbo_frame: "_top",
+                          turbo_confirm: t("conceptio.editor.feature_panel.remove_confirm", name: feature.display_label) } do %>
+      <button type="submit" class="text-xs font-semibold text-loam-500 underline transition hover:text-red-600" data-testid="feature-remove">
+        <%= t("conceptio.editor.feature_panel.remove") %>
+      </button>
+    <% end %>
+  </div>
+<% end %>

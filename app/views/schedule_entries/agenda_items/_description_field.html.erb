@@ -1,0 +1,42 @@
+<%# #1254 — LE CHAMP DESCRIPTIF d'un point d'ordre du jour, partagé par le
+    formulaire d'AJOUT (`_form`) et l'ÉDITION inline (`edit`) : même éditeur,
+    même repli, mêmes libellés. Un seul endroit, parce que deux copies auraient
+    divergé au premier ajustement — et parce que le cliquet de
+    `disclosure_panels_test` compte les panneaux du dépôt un par un.
+
+    REPLIÉ par défaut — la ligne du formulaire reste exactement ce qu'elle
+    était ; DÉPLIÉ d'emblée quand le point a déjà un descriptif (on vient le
+    corriger, pas le découvrir).
+
+    `focus-value="false"` : le premier champ saisissable du panneau n'est pas
+    l'éditeur mais un champ de la barre d'outils Lexxy — on ouvre le volet, on
+    ne saute pas dedans.
+
+    L'éditeur passe par `shared/_rich_editor` en voie FORM BUILDER (`form:` /
+    `method:`), jamais un `lexxy-editor` écrit à la main : ce partial est le seul
+    à composer la barre et l'éditeur dans le bon ordre, et il règle le piège de
+    capture du form builder (cf. son en-tête et `tn_form_builder_test`).
+
+    La cible Stimulus `agenda-form` est posée ICI, toujours : c'est par elle que
+    le formulaire d'AJOUT retire le champ quand on choisit « Pause » (on ne
+    décrit pas un café). À l'ÉDITION, la nature ne change plus et le champ n'est
+    tout simplement pas rendu sur une pause — la cible y est inoffensive.
+
+    locals : form (form builder) · item (AgendaItem) · bucket_id (portée des
+             @mentions — les gens du projet). %>
+<div class="w-full" data-controller="disclosure" data-agenda-form-target="description"
+     data-disclosure-open-value="<%= item.description? %>" data-disclosure-focus-value="false">
+  <button type="button" data-action="disclosure#toggle" data-testid="agenda-description-toggle"
+          class="inline-flex items-center gap-1.5 rounded px-1 py-1.5 text-xs font-medium text-brand-600 transition hover:text-brand-700">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <%= item.description? ? t("agenda.descriptif_label") : t("agenda.descriptif_ajouter") %>
+  </button>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <%= render "shared/rich_editor", form: form, method: :description,
+            placeholder: t("agenda.descriptif_placeholder"),
+            testid: "agenda-description-editor", mention_scope: bucket_id,
+            container_class: "mt-1" %>
+    </div>
+  </div>
+</div>

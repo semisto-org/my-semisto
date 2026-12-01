@@ -1,0 +1,31 @@
+<%# La modale de LECTURE d'une note (D7/D14) — LARGE, UNE colonne (~820 px,
+    jamais de colonnes de texte), fermable, par-dessus la réunion en cours.
+    User-agnostique : rendue par la page pour chaque note existante, et
+    APPENDUE par le modèle quand une note naît après le chargement. Seul le
+    CORPS (cible `modal_body`) est remplacé à chaque sauvegarde : une modale
+    ouverte se met à jour sous les yeux du lecteur sans se refermer.
+    <dialog> natif frère de tout <p> (piège connu), ouvert par le contrôleur
+    `meeting-notes` de la section via le contrôleur `modal` posé ici.
+
+    locals : note (MeetingNote). %>
+<div id="<%= dom_id(note, :modal) %>" data-controller="modal" data-note-user="<%= note.user_id %>">
+  <dialog class="tn-modal w-[min(92vw,52rem)]" data-modal-target="dialog" data-action="click->modal#backdropClose"
+          aria-labelledby="<%= dom_id(note, :modal_title) %>" data-testid="meeting-note-modal" data-note-modal="<%= note.id %>">
+    <div class="tn-modal-box overflow-hidden p-0">
+      <div class="flex items-center gap-2.5 border-b border-loam-100 px-5 py-3.5">
+        <%= render "shared/avatar", user: note.user, size: "h-7 w-7 text-xs" %>
+        <h3 id="<%= dom_id(note, :modal_title) %>" class="font-sans text-base font-semibold text-loam-900"><%= t("meeting_notes.by", name: note.author_first_name) %></h3>
+        <span class="ml-auto inline-flex flex-none items-center gap-1.5 text-xs text-feuille-700" data-testid="meeting-note-live">
+          <span class="inline-flex h-1.5 w-1.5 rounded-full bg-feuille-500" aria-hidden="true"></span><%= t("meeting_notes.live") %>
+        </span>
+        <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="meeting-note-modal-close">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="<%= dom_id(note, :modal_body) %>">
+        <%= render "schedule_entries/meeting_notes/modal_body", note: note %>
+      </div>
+    </div>
+  </dialog>
+</div>

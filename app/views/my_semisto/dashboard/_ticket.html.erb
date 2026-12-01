@@ -1,0 +1,40 @@
+<%# Un billet perforé : un rendez-vous à venir (ou en cours). Locals : `ticket`
+    (MySemisto::Home::Ticket), `lead` (le premier, plus grand), `index`. %>
+<% activity = ticket.activity %>
+<% day = (ticket.starts_at || activity.academy_first_day)&.to_date %>
+<% countdown = my_semisto_home_countdown(ticket) %>
+<%= link_to my_semisto_path("/academy/#{activity.id}"),
+      class: "mh-ticket mh-fade link-plain #{"mh-ticket--lead" if lead}", style: "--i:#{index}",
+      data: { testid: "accueil-billet" } do %>
+  <span class="mh-ticket__stub" aria-hidden="<%= day ? "true" : "false" %>">
+    <% if day %>
+      <span class="mh-ticket__day"><%= day.day %></span>
+      <span class="mh-ticket__month"><%= l(day, format: "%b").delete(".") %></span>
+      <span class="mh-ticket__weekday"><%= l(day, format: "%A") %></span>
+    <% else %>
+      <span class="mh-ticket__month"><%= t("my_semisto.home.tickets.no_date") %></span>
+    <% end %>
+  </span>
+  <span class="mh-ticket__body">
+    <span class="mh-ticket__pole"><%= t("my_semisto.home.tickets.pole_academy") %></span>
+    <span class="mh-ticket__title"><%= activity.name %></span>
+    <span class="mh-ticket__meta">
+      <% if day %><span class="sr-only"><%= l(day, format: "%A %-d %B") %>, </span><% end %>
+      <%= [ my_semisto_home_hours(ticket), ticket.place ].compact.join(" · ") %>
+    </span>
+    <span class="mh-ticket__foot">
+      <% if ticket.faces.any? || ticket.others.positive? %>
+        <span class="flex items-center gap-2">
+          <span class="mh-faces">
+            <% ticket.faces.each do |member| %><%= my_semisto_home_face(member) %><% end %>
+            <% if ticket.others.positive? %><span class="mh-face mh-face--more">+<%= ticket.others %></span><% end %>
+          </span>
+          <span class="sr-only"><%= t("my_semisto.home.tickets.people", count: ticket.faces.size + ticket.others) %></span>
+        </span>
+      <% else %>
+        <span></span>
+      <% end %>
+      <% if countdown %><span class="mh-countdown"><%= countdown %></span><% end %>
+    </span>
+  </span>
+<% end %>

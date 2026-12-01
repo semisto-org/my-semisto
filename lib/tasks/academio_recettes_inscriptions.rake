@@ -1,0 +1,48 @@
+# Bilan Academy (2026-10-07) — reprise du drapeau `registration_income` sur les
+# recettes qui matérialisent des inscriptions déjà comptées par leurs paiements.
+#
+#   bin/rails academio:recettes_inscriptions                          # SIMULATION — n'écrit rien
+#   bin/rails academio:recettes_inscriptions IDS=150,161,162          # + ces recettes (liste validée)
+#   CONFIRM=oui-marquer bin/rails academio:recettes_inscriptions IDS=…  # écrit
+#
+# Deux sources :
+#   • AUTOMATIQUE — les recettes créées par les gestes d'encaissement
+#     (`Transaction#reconcile_with_payment!`, `StripeLedger`) avant que ceux-ci ne
+#     posent le drapeau : catégorie « Formations », libellé « Inscription — … »
+#     (= `Payment#description`) ;
+#   • MANUELLE — `IDS`, la liste relue par Michael (factures legacy, recettes
+#     globales « N inscriptions via Punchpass »…) : rien d'heuristique là-dedans.
+# Le drapeau ne touche ni le montant ni la ventilation : seul le bilan Academy
+# le lit, pour ne pas compter ces inscriptions deux fois.
+namespace :academio do
+  desc "Marque les recettes d'inscriptions (simulation ; CONFIRM=oui-marquer pour écrire)"
+  task recettes_inscriptions: :environment do
+    ecrire = ENV["CONFIRM"] == "oui-marquer"
+    ids    = ENV["IDS"].to_s.split(",").map(&:strip).reject(&:empty?).map(&:to_i)
+
+    auto   = Revenue.where(registration_income: false, category: "Formations")
+                    .where("name LIKE ?", "Inscription — %")
+    manual = Revenue.where(id: ids)
+    abort("IDS inconnus : #{(ids - manual.pluck(:id)).join(', ')}") if manual.size != ids.uniq.size
+
+    cibles = (auto.to_a + manual.to_a).uniq.sort_by(&:id)
+    puts "[academio:recettes_inscriptions] #{ecrire ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
+    puts
+    cibles.each do |r|
+      source = ids.include?(r.id) ? "liste" : "auto "
+      projets = r.allocations.map(&:project_id).join(",").presence || "—"
+      deja = r.registration_income? ? " (déjà marquée)" : ""
+      puts format("  %s  R%-5d %s  %10.2f €  projet %-8s %s%s",
+                  source, r.id, r.date || "—", r.total_incl_vat_cents.to_i / 100.0, projets, r.name, deja)
+    end
+    puts
+    puts "#{cibles.size} recette(s), #{format('%.2f', cibles.sum { |r| r.total_incl_vat_cents.to_i } / 100.0)} € TTC"
+
+    if ecrire
+      Revenue.where(id: cibles.map(&:id)).update_all(registration_income: true, updated_at: Time.current)
+      puts "→ marquées."
+    else
+      puts "→ relire la liste, puis : CONFIRM=oui-marquer bin/rails academio:recettes_inscriptions IDS=…"
+    end
+  end
+end

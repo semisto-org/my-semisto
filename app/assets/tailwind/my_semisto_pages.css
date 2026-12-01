@@ -1,0 +1,44 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LES EN-TÊTES DES PAGES de l'Espace Membre · classes `mp-*` (2026-11-04)
+
+   Refonte « forêt comestible » v2 : un bandeau beige, un sur-titre, un grand
+   titre en serif, une phrase, des compteurs en pastilles, et une illustration
+   aquarelle du Design System qui déborde du coin. Partagé par l'herbier,
+   l'annuaire, et les autres pages au fil de la refonte.
+   UNLAYERED comme les autres feuilles de l'Espace Membre.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mp-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 28px 24px 26px;
+  background: radial-gradient(120% 120% at 100% 0%, #fbf6e9 0%, var(--mh-beige) 45%, var(--mh-beige-deep) 100%);
+  color: var(--mh-prune-ink);
+}
+@media (min-width: 768px) { .mp-hero { padding: 40px 44px 36px; } }
+.mp-hero__text { position: relative; z-index: 1; max-width: 34rem; }
+@media (min-width: 768px) { .mp-hero__text { max-width: calc(100% - 220px); } }
+.mp-hero .mh-eyebrow { color: var(--mh-prune); }
+.mp-hero__title.mp-hero__title { font-family: var(--font-display); font-weight: 500; font-size: 2.75rem; line-height: 1; letter-spacing: -.02em; margin: .875rem 0 .625rem; color: var(--mh-prune-ink); }
+@media (min-width: 768px) { .mp-hero__title.mp-hero__title { font-size: 3.5rem; } }
+.mp-hero__lead { margin: 0; font-family: var(--font-display); font-size: 1.25rem; line-height: 1.35; color: var(--mh-ink-70); }
+.mp-hero__pic { position: absolute; right: -10px; bottom: -18px; width: 150px; opacity: .2; pointer-events: none; }
+@media (min-width: 768px) { .mp-hero__pic { right: 28px; bottom: -22px; width: auto; height: 88%; max-height: 250px; opacity: .95; } }
+
+.mp-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.mp-stats li { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .78); border: 1px solid var(--mh-line); font-size: .875rem; color: var(--mh-ink-70); }
+.mp-stats b { font-family: var(--font-display); font-weight: 500; font-size: 1.125rem; color: var(--mh-prune-ink); }
+@media (max-width: 479px) { .mp-hero__title.mp-hero__title { font-size: 2.375rem; } }
+.mp-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 1.25rem; }
+/* Les boutons-pastilles des pages gardent leur forme, sur un fond blanc. */
+.mp-hero__actions a.rounded-full, .mp-hero__actions button.rounded-lg { background-color: rgba(255, 255, 255, .85); }
+.mp-hero__actions a.rounded-full.bg-brand-600 { background-color: var(--mh-prune); border-color: var(--mh-prune); color: #fff; }
+.mp-hero__actions a.rounded-full.bg-brand-600:hover { background-color: var(--mh-prune-ink); }
+/* Sur téléphone, les boutons de l'en-tête se resserrent pour tenir à deux
+   par ligne au lieu de s'empiler un par un (Missions, 2026-11-04). */
+@media (max-width: 479px) {
+  .mp-hero { padding: 24px 20px 22px; }
+  .mp-hero__actions { gap: 6px; }
+  .mp-hero__actions a.rounded-full, .mp-hero__actions .mh-btn-ghost, .mp-hero__actions button.rounded-lg { padding: 6px 11px; font-size: .8125rem; }
+}

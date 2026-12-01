@@ -1,0 +1,105 @@
+<%# Couche des bandeaux multi-jours d'UNE semaine (ISC-161/162).
+
+    Posée en absolu au-dessus des cases : c'est la seule façon qu'un objet
+    traverse les bordures des cases sans être découpé. Les cases, elles,
+    réservent `couloirs × BAND_LANE_HEIGHT` sous leur numéro — les deux nombres
+    viennent de la même constante, sinon les bandeaux recouvrent les pastilles.
+
+    La couche ne capte pas les clics (`pointer-events-none`) : sans ça, elle
+    couvrirait toute la largeur de la semaine et tuerait le clic « nouvel
+    événement » sur les jours que le bandeau ne touche pas. Seules les barres
+    elles-mêmes redeviennent cliquables.
+
+    locals : bands (requis) · top (optionnel, px)
+             bulle (optionnel, défaut false) — #1379 (ISC-1465) : le calendrier
+             du HUB le pose, et lui seul. Un clic sur un bandeau d'ÉVÉNEMENT
+             ouvre alors la bulle de détail au lieu de naviguer (sans JS, le
+             bandeau reste un lien). Le calendrier de projet ne le pose pas :
+             rien n'y change. Les bandeaux de TÂCHES n'ont jamais de bulle. %>
+<% top = local_assigns.fetch(:top, CalendarBands::BAND_TOP_OFFSET) %>
+<% bulle = local_assigns.fetch(:bulle, false) %>
+<%# gap (optionnel) — 2026-11-27 : le calendrier du hub sépare ses jours en
+    tuiles (`gap-2`) ; la couche des bandeaux reprend le même écart, sinon les
+    colonnes des bandeaux et celles des cases ne tombent plus l'une sur l'autre. %>
+<% gap = local_assigns[:gap] %>
+<%# doux (optionnel) — 2026-11-27, calendrier du hub : le bandeau passe en
+    ruban pâle teinté du pôle, encre du pôle assombrie, bouts arrondis
+    (maquette « Carnet de saison »). Sans lui, l'habit plein d'origine. %>
+<% doux = local_assigns.fetch(:doux, false) %>
+<div class="pointer-events-none absolute inset-x-0 grid grid-cols-7 gap-y-0.5 <%= gap %>"
+     style="top: <%= top %>px" data-testid="calendar-band-layer">
+  <% bands.each do |b| %>
+    <% ends = doux ? "#{'rounded-l-full' if b[:starts_here]} #{'rounded-r-full' if b[:ends_here]}" : "#{'rounded-l-md' if b[:starts_here]} #{'rounded-r-md' if b[:ends_here]}" %>
+    <% tache = b[:kind] == :todo %>
+    <%# ISC-1040 (#1161) — même règle que la puce : un multi-jours annulé reste
+        au calendrier, barré et à l'encre atténuée. La couleur de fond passe en
+        gris de bandeau annulé — la teinte du projet dirait « ça a lieu ». %>
+    <% annule = b[:cancelled] %>
+    <%# ISC-1078 (#1171) — mêmes trois états que la puce (voir
+        `shared/_calendar_cell_item`). Sur un bandeau, l'encre est déjà blanche
+        sur la couleur du projet : l'atténuation passe donc par l'opacité, et le
+        marqueur est une pastille BLANCHE — poser du prune sur un fond qui peut
+        être prune ne dirait rien. %>
+    <% mien = b[:mine] %>
+    <%# ISC-1337 (#1273) — « ce chantier est rangé ». Même mécanique que la puce :
+        le drapeau vient de `build_bands`, jamais d'un `project.archived?` en vue.
+        Sur un bandeau l'encre est déjà blanche sur la couleur du projet, donc
+        l'atténuation passe par l'opacité — et la pastille est BLANCHE, comme
+        celle de « ça me concerne ». %>
+    <% archive = b[:archived] %>
+    <%# ── ISC-1410 (#1331) — « ÇA CONTINUE LA SEMAINE PROCHAINE » ───────────
+        Michael, 2026-09-19 : « Hortifolies 2026 » s'arrêtait net au bord du
+        samedi 13 et reprenait lundi 14 — deux barres de couleur, qu'on peut
+        lire comme deux événements. L'information existait déjà (`starts_here`
+        / `ends_here`, qui ne pilotaient que les coins arrondis) ; elle se dit
+        maintenant à voix haute, par un chevron à la coupure et un chevron à la
+        reprise. Un bandeau contenu dans sa semaine n'en porte aucun.
+
+        Les chevrons sont `aria-hidden` — un lecteur d'écran lit le titre du
+        lien, et « chevron droit » n'y ajouterait rien —, et le titre reste dans
+        le lien. Le bandeau passe en `flex` pour que le chevron de droite soit
+        COLLÉ AU BORD plutôt que collé au titre : le titre tronque dans sa
+        propre boîte (`min-w-0 truncate`), les chevrons ne tronquent jamais. La
+        hauteur ne bouge pas — `leading-[18px]` tient toujours la ligne, et
+        `CalendarBands::BAND_LANE_HEIGHT` reste à 20. %>
+    <%= link_to (tache ? todo_path(b[:recording]) : (b.key?(:href) ? (b[:href] || "#") : schedule_entry_path(b[:recording]))),
+          class: "pointer-events-auto flex items-center overflow-hidden px-2 text-xs leading-[18px] #{doux ? "" : "text-white"} transition hover:brightness-110 #{"opacity-60" if archive} #{ends} #{mien ? "font-bold ring-1 ring-inset ring-white/70" : "font-medium"} #{"opacity-60" if mien == false} #{"line-through opacity-60" if annule}",
+          style: "grid-column: #{b[:col]} / span #{b[:span]}; grid-row: #{b[:lane]}; " +
+                 (doux ? (lambda { |c| "background-color: color-mix(in srgb, #{c} 14%, white); color: color-mix(in srgb, #{c} 80%, black);" }).call(annule ? "var(--color-loam-400)" : (b[:color] || "var(--color-brand-600)"))
+                       : "background-color: #{annule ? 'var(--color-loam-400)' : (b[:color] || 'var(--color-brand-600)')}"),
+          title: b[:recording]&.title,
+          data: { calendar_item: "", testid: tache ? "cal-band-todo" : "cal-event-span",
+                  mine: (bulle && !tache ? mien.to_s : nil),
+                  action: (bulle && !tache ? "calendar-bubble#open" : nil),
+                  calendar_bubble_id_param: (bulle && !tache ? b[:recording]&.id : nil) } do %>
+      <% unless b[:starts_here] %>
+        <span class="mr-0.5 flex-none" aria-hidden="true" data-testid="cal-band-reprend">‹</span>
+      <% end %>
+      <%# Le titre se réécrit à chaque retour à la ligne de la grille : un bandeau
+          qui reprend en haut de la semaine suivante sans son nom n'est qu'une
+          barre de couleur. %>
+      <span class="min-w-0 flex-1 truncate">
+        <% if mien %>
+          <span class="mr-1 inline-block h-1.5 w-1.5 flex-none rounded-full <%= doux ? "bg-current" : "bg-white" %> align-middle"
+                data-testid="cal-event-mine" title="<%= t("ui.cal_event_mine") %>"
+                aria-label="<%= t("ui.cal_event_mine") %>"></span>
+        <% end %>
+        <% if tache %><span aria-hidden="true">☑ </span><% end %><%= b[:recording]&.title %>
+        <% if annule %>
+          <span class="ml-1 align-middle text-xs font-semibold uppercase tracking-wide"
+                data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+        <% end %>
+        <% if archive %>
+          <span class="ml-1 rounded-full bg-white/25 px-1.5 align-middle text-xs font-semibold uppercase tracking-wide"
+                data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
+        <% end %>
+        <% if b[:entry].respond_to?(:documented?) && b[:entry].documented? %>
+          <span class="ml-1 align-middle" aria-hidden="true">✓</span>
+        <% end %>
+      </span>
+      <% unless b[:ends_here] %>
+        <span class="ml-0.5 flex-none" aria-hidden="true" data-testid="cal-band-continue">›</span>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

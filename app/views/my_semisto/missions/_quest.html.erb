@@ -1,0 +1,43 @@
+<%# Étape 3 — la quête du Welcome Day : trois pas, le badge « Semeur ». %>
+<% quest = WelcomeQuest.new(current_member) %>
+<% badge = quest.badge %>
+<% if badge.nil? %>
+  <section class="my-card my-fade-up mt-6 overflow-hidden" data-testid="welcome-quest">
+    <div class="flex items-center gap-3 bg-brand-50 px-5 py-4">
+      <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white text-brand-600 shadow-sm"><%= my_semisto_icon(:sprout, size: 22) %></span>
+      <div class="min-w-0">
+        <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.quest.title") %></h2>
+        <p class="text-sm text-loam-600"><%= t("missions.quest.intro", done: quest.done_count, total: WelcomeQuest::STEPS.size) %></p>
+      </div>
+    </div>
+    <ol class="divide-y divide-loam-100">
+      <% WelcomeQuest::STEPS.each_with_index do |step, i| %>
+        <% done = quest.done?(step) %>
+        <li class="flex items-center gap-3 px-5 py-3" data-testid="quest-step-<%= step %>">
+          <span class="flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-semibold <%= done ? "bg-brand-600 text-white" : "border border-loam-300 text-loam-500" %>">
+            <%= done ? my_semisto_icon(:check, size: 14, stroke_width: "3") : i + 1 %>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold <%= done ? "text-loam-500 line-through" : "text-loam-800" %>"><%= t("missions.quest.steps.#{step}.title") %></p>
+            <p class="text-xs text-loam-500"><%= t("missions.quest.steps.#{step}.hint") %></p>
+          </div>
+          <% unless done %>
+            <% link = { "profile" => "/profile", "interest" => "/missions" }[step] %>
+            <% if link %>
+              <%= link_to t("missions.quest.steps.#{step}.cta"), my_semisto_path(link), class: "flex-none text-sm font-semibold text-[var(--my-brand)] hover:underline" %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+<% elsif badge.awarded_at > 14.days.ago %>
+  <section class="my-card my-fade-up mt-6 flex items-center gap-4 p-5" data-testid="welcome-quest-done">
+    <span class="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brand-600 text-white shadow"><%= my_semisto_icon(:sprout, size: 28) %></span>
+    <div>
+      <p class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.quest.done_title") %></p>
+      <p class="text-sm text-loam-600"><%= t("missions.quest.done_text") %></p>
+      <%= link_to t("missions.journey.link"), my_semisto_path("/missions/journey"), class: "mt-1 inline-block text-sm font-semibold text-[var(--my-brand)] hover:underline" %>
+    </div>
+  </section>
+<% end %>

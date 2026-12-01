@@ -1,0 +1,31 @@
+<%# Administratif (2026-11-01, Michael) — l'habit d'un FORMULAIRE dans le panneau
+    latéral (Administratio::DrawerEditing) : en-tête collé (retour à la fiche,
+    titre, ×), puis le formulaire (le bloc). S'emploie EN LAYOUT, à l'intérieur
+    de `administratio/tiroir_piece` :
+
+      render layout: "administratio/drawer_form", locals: { ... } do
+        render "form", ..., drawer: true
+      end
+
+    Locals : title, title_id, back_path (la fiche, dans le panneau), meta
+    (optionnel : n° de pièce, montant…), testid. %>
+<header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="<%= testid %>-header">
+  <div class="flex items-center gap-2 text-xs text-loam-600">
+    <%= link_to back_path, class: "link-plain inline-flex items-center gap-1 rounded-lg px-1.5 py-1 -ml-1.5 font-medium text-loam-600 transition hover:bg-loam-100 hover:text-loam-900",
+          data: { testid: "drawer-form-back" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><%= t("administratio.drawer.back_to_record") %>
+    <% end %>
+    <% if local_assigns[:meta].present? %><span class="min-w-0 truncate font-mono text-loam-500"><%= meta %></span><% end %>
+    <span class="ml-auto flex flex-none items-center gap-1">
+      <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+              data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </span>
+  </div>
+  <h2 id="<%= title_id %>" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= title %></h2>
+</header>
+
+<div class="px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5" data-controller="drawer-form">
+  <%= yield %>
+</div>

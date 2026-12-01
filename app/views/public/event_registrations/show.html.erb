@@ -1,0 +1,59 @@
+<%# 2026-11-27 (Michael) — le formulaire PUBLIC d'inscription à un événement,
+    inspiré de Tally : un grand titre, le descriptif, ce qu'il faut savoir de
+    l'événement, puis les questions, une par bloc, sans cadre superflu. %>
+<% content_for :title, @form.display_title %>
+<% answers = params[:answers].respond_to?(:to_unsafe_h) ? params[:answers].to_unsafe_h : {} %>
+<div class="mx-auto max-w-xl py-4" data-testid="event-registration-page">
+  <p class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= t("public.event_registration.eyebrow") %></p>
+  <h1 class="mt-2 font-sans text-4xl font-semibold leading-tight tracking-tight text-brand-600" data-testid="event-registration-title"><%= @form.display_title %></h1>
+  <% if @form.description.present? %>
+    <div class="trix-content mt-4 text-loam-700" data-testid="event-registration-description"><%= @form.description %></div>
+  <% end %>
+
+  <%= render "public/event_registrations/event_facts", entry: @entry %>
+
+  <% flash.each do |type, message| %>
+    <div class="mt-6 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <%= form_with model: @registration, scope: :event_registration, url: public_event_registration_path(@form.token), method: :post,
+        class: "mt-8 space-y-7", data: { testid: "event-registration-form", turbo: false } do |f| %>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <%= f.label :first_name, "#{t("public.event_registration.first_name")} *", class: "form-label" %>
+        <%= f.text_field :first_name, required: true, autocomplete: "given-name", class: "input", data: { testid: "field-first-name" } %>
+      </div>
+      <div>
+        <%= f.label :last_name, "#{t("public.event_registration.last_name")} *", class: "form-label" %>
+        <%= f.text_field :last_name, required: true, autocomplete: "family-name", class: "input", data: { testid: "field-last-name" } %>
+      </div>
+    </div>
+    <div>
+      <%= f.label :email, "#{t("public.event_registration.email")} *", class: "form-label" %>
+      <%= f.email_field :email, required: true, autocomplete: "email", class: "input", data: { testid: "field-email" } %>
+    </div>
+    <% if @form.phone_shown? %>
+      <div>
+        <%= f.label :phone, class: "form-label" do %>
+          <%= t("public.event_registration.phone") %><%= @form.phone_required? ? " *" : "" %>
+          <% unless @form.phone_required? %><span class="ml-1 text-sm font-normal text-loam-400"><%= t("public.event_registration.optional") %></span><% end %>
+        <% end %>
+        <%= f.telephone_field :phone, required: @form.phone_required?, autocomplete: "tel", class: "input", data: { testid: "field-phone" } %>
+      </div>
+    <% end %>
+
+    <% @form.fields.each do |field| %>
+      <%= render "public/event_registrations/field", field: field, value: answers[field["id"]] %>
+    <% end %>
+
+    <%# Le pot de miel : invisible, un robot le remplit, un humain jamais. %>
+    <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+      <label><%= t("public.event_registration.honeypot") %> <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="pt-2">
+      <%= f.submit @form.submit_label.presence || t("public.event_registration.submit"),
+            class: "btn btn-primary w-full py-3 text-base sm:w-auto sm:px-8", data: { testid: "event-registration-submit", disable_with: t("public.event_registration.sending") } %>
+    </div>
+  <% end %>
+</div>

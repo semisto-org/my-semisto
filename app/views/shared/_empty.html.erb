@@ -1,0 +1,74 @@
+<%# LE REGISTRE DES ÉTATS VIDES — un seul, pour toute l'application.
+
+    Mesuré IN SITU sur leur `section.blank-slate` le 2026-08-03, écran Check-ins
+    vide, viewport 616×757, thème CLAIR (Reference/Basecamp/VISUAL-SPEC.md §14) :
+
+      480 × 155 · margin 0 52px (centré dans les 584 du panneau)
+      border 2px dashed rgb(255,232,139) · radius 8px · padding 16px
+      background rgb(255,255,255)
+      display flex · flex-direction ROW · align-items center · gap 8px
+      text-align START
+      enfants : 1) un svg de 24 px  2) div.blank-slate__content en 14 px / 400
+
+    Trois décisions contre-intuitives, toutes mesurées, et que ce partiel tient :
+    c'est une RANGÉE (icône à gauche, texte à droite) et non une pile centrée ;
+    le texte est aligné à GAUCHE ; le fond est BLANC — seul le filet en
+    pointillés porte la couleur. Nous l'avions à l'envers : pile centrée `py-16`,
+    pousse de 64 px, accroche sérif 20 px, corps centré `max-w-xs`, sans cadre.
+
+    Ce que nous gardons de NOUS, assumé :
+      — la pousse botanique, signature du design Semisto — elle ne disparaît
+        pas, elle passe à 24 px et se range à gauche ;
+      — la face sérif italique de l'accroche : §14 fixe l'ÉCHELLE (14/400), le
+        design Semisto fixe la FACE et les libellés FR (CLAUDE.md) ;
+      — l'ACTION : un état vide qui DÉCRIT la procédure au lieu de l'OFFRIR
+        laisse l'utilisateur exactement là où il était. Le cas limite à ne
+        jamais reproduire : « Note ICI tes idées » quand le formulaire est
+        ailleurs ;
+      — la couleur du filet : le jaune relevé (#ffe88b) se rend par notre token
+        chaud le plus proche, `humus-200` (#f3d98a), pas en verbatim.
+
+    Locaux :
+      heading      — l'accroche (obligatoire, sauf si `content` est donné)
+      body         — la phrase de contexte (optionnelle)
+      action_label + action_path → un LIEN
+      action_label + action_data → un BOUTON (déclenche un contrôleur Stimulus
+                     sur place, p. ex. `{ action: "disclosure#open" }`)
+      content      — un bloc DÉJÀ RENDU (`capture { … }`) qui remplace
+                     heading/body. C'est ce qui permet au chat de tenir SA copie
+                     — expliquer, puis nommer l'action en gras — dans CE cadre,
+                     au lieu d'un second registre écrit à côté.
+      testid       — défaut `empty-state`. À ne changer QUE pour un état déjà
+                     épinglé par un test existant (`chat-empty`,
+                     `vault-apercu-empty`) : la probe de complétude cherche
+                     `empty-state`, un testid inventé par écran la rendrait
+                     aveugle. %>
+<%
+  # Redesign 2026-10-24 (PR 3) — l'état vide n'est plus un cadre en pointillés
+  # sur blanc mais un moment calme sur le vert pâle de la charte (`bg-vertpale`,
+  # vert pâle du DS), rayon 14, sans bordure ; la pousse grandit à 40 px ; l'accroche
+  # passe en Lato grasse (fin de la serif italique, Michael 2026-10-24 : la
+  # serif ne sert plus qu'au grand titre). On garde la RANGÉE, l'alignement à
+  # gauche, `max-w-lg` et l'ACTION — les décisions mesurées plus haut.
+  empty_frame_class = "mx-auto my-6 flex max-w-lg items-center gap-4 rounded-xl bg-vertpale p-5"
+%>
+<section class="<%= empty_frame_class %>" data-testid="<%= local_assigns.fetch(:testid, "empty-state") %>">
+  <%= render "shared/pousse" %>
+  <div class="min-w-0 flex-1 text-sm font-normal text-loam-700">
+    <% if local_assigns[:content].present? %>
+      <%= content %>
+    <% else %>
+      <p class="text-base font-bold text-loam-900"><%= heading %></p>
+      <% if local_assigns[:body].present? %>
+        <p class="mt-1 leading-relaxed"><%= body %></p>
+      <% end %>
+      <% empty_action_classes = "mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700" %>
+      <% if local_assigns[:action_label].present? && local_assigns[:action_path].present? %>
+        <%= link_to action_label, action_path, class: empty_action_classes, data: { testid: "empty-action" } %>
+      <% elsif local_assigns[:action_label].present? && local_assigns[:action_data].present? %>
+        <%= button_tag action_label, type: "button", class: empty_action_classes,
+              data: action_data.merge(testid: "empty-action") %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

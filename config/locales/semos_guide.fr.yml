@@ -1,0 +1,184 @@
+# LE GUIDE SEMOS (epic #826, D32) — dans My Semisto, réservé aux membres (D33).
+#
+# Le texte stable vit ici ; toutes les VALEURS viennent des données
+# (`SemosGuide#values` : la règle en vigueur), jamais écrites à la main. Un
+# paragraphe marqué `soon:` décrit un mécanisme pas encore en service : le
+# guide l'affiche avec la mention « Pas encore en service » tant que
+# `SemosGuide::LIVE` ne l'a pas allumé. Le guide ne promet jamais ce que
+# le système ne fait pas encore.
+#
+# Les valeurs disponibles : %{initial_credit}, %{floor}, %{demurrage},
+# %{demurrage_year}, %{history_spread}, %{cutoff_on}, %{invoice_fee}, %{supplies_fee},
+# %{client_share}, %{pot_balance}, %{reference_rate}, %{example_balance}, %{example_month},
+# %{example_year}, %{starting_margin}, %{opened_on}.
+fr:
+  semos:
+    guide:
+      title: "Le guide des Semos"
+      subtitle: "Tout ce qu'il faut savoir pour gagner, dépenser et faire circuler les Semos. Les chiffres de ce guide sont ceux qui s'appliquent aujourd'hui : ils se mettent à jour d'eux-mêmes quand les règles changent."
+      contents: "Sommaire"
+      search_placeholder: "Chercher dans le guide"
+      search_button: "Chercher"
+      search_results:
+        zero: "Aucun chapitre ne parle de « %{query} »."
+        one: "Un chapitre parle de « %{query} »."
+        other: "%{count} chapitres parlent de « %{query} »."
+      search_clear: "Revenir au sommaire"
+      soon: "Pas encore en service"
+      previous: "Chapitre précédent"
+      next: "Chapitre suivant"
+      back: "Mes Semos"
+      open_guide: "Lire le guide des Semos"
+      chapter_number: "Chapitre %{number}"
+      personal:
+        title: "Pour toi"
+        next_demurrage: "À ton solde actuel, ta prochaine fonte serait d'environ %{amount} Semos."
+        no_demurrage: "Ton solde n'est pas positif : la fonte ne te touche pas en ce moment."
+        spendable: "Tu peux encore dépenser %{amount} Semos avant d'atteindre le plancher."
+        at_floor: "Tu as atteint le plancher : tu pourras dépenser à nouveau dès que tu auras redonné du temps."
+        no_wallet: "Ton portefeuille n'est pas encore ouvert."
+        activate: "Activer mon portefeuille"
+        cap_left_pole:
+          zero: "Tu as atteint cette année le plafond commun de %{pole}."
+          one: "Il te reste 1 achat cette année sur le plafond commun de %{pole}."
+          other: "Il te reste %{count} achats cette année sur le plafond commun de %{pole}."
+        cap_left:
+          zero: "Tu as atteint cette année ton plafond pour « %{title} »."
+          one: "Il te reste 1 « %{title} » en Semos cette année."
+          other: "Il te reste %{count} « %{title} » en Semos cette année."
+        history: "Tu as donné %{hours} h avant l'ouverture des Semos : %{granted} Semos reçus sur %{total}, environ %{monthly} par mois."
+        charter_accepted: "Tu as accepté la version %{version} de la charte le %{date}."
+        ledger_size:
+          zero: "Le registre ne compte encore aucun mouvement."
+          one: "Le registre de ton hub compte 1 mouvement."
+          other: "Le registre de ton hub compte %{count} mouvements."
+      outlets:
+        empty: "Aucun pôle ne propose encore de débouché en Semos : ce tableau se remplira dès qu'un pôle en ouvrira un."
+        outlet: "Débouché"
+        pole: "Pôle"
+        price: "Semos"
+        cap: "Plafond"
+        cap_own: "%{cap} par an"
+        cap_shared: "%{cap} par an, plafond commun du pôle"
+        stock:
+          zero: "épuisé"
+          one: "plus qu'un"
+          other: "plus que %{count}"
+        no_cap: "sans plafond"
+        spend: "Dépenser mes Semos dans la marketplace"
+      journal:
+        intro: "Chaque changement de règle est daté ici. Une règle ne se corrige jamais : on en pose une nouvelle, à une date annoncée."
+        opening: "Les Semos s'ouvrent : crédit d'activation de %{initial_credit} Semos, fonte de %{demurrage} par mois, découvert jusqu'à %{floor} Semos, historique étalé sur %{history_spread}."
+        change: "%{label} passe de %{from} à %{to}."
+        upcoming: "à venir"
+        charter: "Version %{version} de la charte."
+        empty: "Aucun changement pour l'instant."
+        labels:
+          demurrage_rate_bp: "La fonte mensuelle"
+          invoice_fee_rate_bp: "La part des factures versée au pot commun"
+          supplies_fee_rate_bp: "La part des fournitures versée au pot commun"
+          client_share_rate_bp: "La part offerte aux client·es"
+          initial_credit_cents: "Le crédit d'activation"
+          member_floor_cents: "Le plancher"
+          reference_hourly_rate_cents: "Le taux de référence"
+          history_spread_months: "L'étalement de l'historique"
+      chapters:
+        why:
+          title: "Pourquoi les Semos"
+          summary: "Reconnaître le temps donné et faire circuler l'entraide autour des plantes."
+          paragraphs:
+            - "Semisto vit en grande partie du temps que ses membres donnent : chantiers de plantation, coups de main en pépinière, organisation de formations, accueil. Ce temps-là n'apparaissait nulle part. Les Semos le rendent visible et lui donnent une suite."
+            - "Une heure donnée vaut 1 Semos. Ces Semos se dépensent ensuite auprès des pôles de Semisto (plants, places de formation, visites) ou entre membres, pour des services liés aux plantes."
+            - "Les Semos ne sont ni un salaire, ni un bon d'achat, ni une dette. Ils ne se convertissent jamais en euros. Ils servent à ce que le temps donné revienne, sous une autre forme, à celles et ceux qui le donnent."
+            - "Ils sont faits pour circuler, pas pour s'accumuler : c'est la raison de la fonte (chapitre 4)."
+        earn:
+          title: "Comment on en gagne"
+          summary: "Les heures « Semos » du pointage, le crédit d'activation, l'historique reconnu."
+          paragraphs:
+            - text: "Dans ton pointage My Semisto, choisis « Semos » pour une heure donnée à un projet. Elle est créditée sur ton portefeuille la nuit suivante, sans validation préalable."
+              soon: emission
+            - "Comptent les heures pointées sur un projet de ton hub depuis l'ouverture des Semos, le %{opened_on}. Si tu n'as pas encore activé ton portefeuille, tes heures t'attendent : elles arrivent la nuit qui suit l'activation."
+            - "Tu corriges une ligne déjà créditée, tu la repasses en « Facturable » ou tu la supprimes ? La nuit suivante, l'ancien crédit est contre-passé et, s'il y a lieu, le bon montant est crédité. Les deux mouvements restent visibles dans ton historique."
+            - text: "Chaque nuit, juste avant le crédit, un contrôle relit tes heures. Plus de 12 h dans une journée, plus de 60 h dans une semaine, ou la même ligne pointée deux fois : la ligne attend une relecture du groupe de pilotage au lieu d'être créditée, et tu reçois un email. Si tu corriges ton pointage, la nuit suivante la libère d'elle-même. Rien de ce qui t'a déjà été crédité n'est repris."
+              soon: control
+            - "À l'activation de ton portefeuille, tu reçois %{initial_credit} Semos, une seule fois : de quoi commencer avant ta première heure déclarée."
+            - text: "Les heures données avant le lancement des Semos ne sont pas oubliées : une heure « Semos » pointée jusqu'au %{cutoff_on} vaut, elle aussi, 1 Semos. Pour ne pas noyer la monnaie d'un coup, elle est créditée petit à petit : une part le 1er de chaque mois, pendant %{history_spread}. « Mes Semos » te montre où en est ton historique."
+              soon: history
+            - text: "Une heure d'avant le lancement qui arrive plus tard dans le pointage (un dernier import depuis Notion, par exemple) n'est pas perdue : le mois suivant rattrape sa part des mois déjà passés. Si tu actives ton portefeuille en cours de route, tu reçois d'un coup les mois écoulés."
+              soon: history
+            - text: "Un·e client·e d'un projet de design reçoit en Semos %{client_share} de ce qu'il ou elle paie, dès son premier paiement et sur chaque facture payée ensuite (au taux de référence de %{reference_rate} pour 1 Semos). Les Semos arrivent la nuit qui suit le paiement, ou celle qui suit l'activation de son portefeuille."
+              soon: client_share
+            - "Seules les activités organisées de Semisto donnent des Semos. L'entraide du quotidien entre voisins, amis et familles reste en dehors : ce qui se donne continue de se donner."
+        spend:
+          title: "Comment on les dépense"
+          summary: "Auprès des pôles et entre membres, à prix et plafonds publiés."
+          paragraphs:
+            - "Auprès des pôles : plants de la pépinière-école, places de formation, visites de jardins-forêts. Chaque pôle publie ici ses prix en Semos et ses plafonds, et ce tableau se met à jour de lui-même. Tu achètes dans la marketplace, sous « Proposé par Semisto » : tu confirmes, tes Semos partent tout de suite, et tu reçois un bon à présenter au pôle."
+            - text: "Entre membres, pour des services liés aux plantes : 1 heure de service = 1 Semos. Tu envoies depuis « Envoyer des Semos », ou depuis la fiche d'un membre dans l'annuaire, en disant pour quoi tu paies. Un transfert est immédiat et définitif : on te demande de confirmer avant d'envoyer, et la personne est prévenue par email."
+              soon: transfers
+            - "Les Semos que reçoit un pôle sont honorés puis détruits en fin de mois : un pôle ne les accumule pas et ne les redépense pas."
+        demurrage:
+          title: "La fonte"
+          summary: "Chaque mois, un solde positif perd %{demurrage}."
+          paragraphs:
+            - text: "Le 1er de chaque mois, un solde positif perd %{demurrage} de ce qu'il était à minuit le dernier jour du mois. Sur une année sans aucun mouvement, cela fait environ %{demurrage_year}."
+              soon: demurrage
+            - "Exemple : avec %{example_balance} Semos, tu en aurais %{example_month} après un mois, et environ %{example_year} après un an si tu ne fais rien."
+            - "C'est voulu. Une monnaie qui fond se dépense, se donne, circule : elle ne dort pas sur un compte. Ce qui fond est détruit, personne ne le récupère, ni Semisto, ni le pot commun."
+            - text: "Un solde nul ou négatif ne fond pas. Chaque fonte apparaît comme une ligne de ton historique, et « Mes Semos » t'annonce la prochaine."
+              soon: demurrage
+        overdraft:
+          title: "Le découvert et le plancher"
+          summary: "Dépenser jusqu'à %{floor} Semos avant d'avoir donné."
+          paragraphs:
+            - "Tu peux descendre jusqu'à %{floor} Semos. C'est un découvert : il permet de dépenser avant d'avoir donné, par exemple pour un plant au tout début."
+            - "Avec le crédit d'activation de %{initial_credit} Semos, tu disposes donc d'une marge de départ de %{starting_margin} Semos."
+            - "En dessous du plancher, une dépense est refusée tant que tu n'as pas redonné du temps. Ce n'est pas une sanction : c'est la règle qui garde l'équilibre entre ce qui est donné et ce qui est reçu."
+            - "Le plancher est vérifié au moment même de la dépense, de façon à ce que deux dépenses simultanées ne puissent jamais passer ensemble sous la limite."
+        charter:
+          title: "La charte"
+          summary: "Le texte que chacun accepte en activant son portefeuille."
+          paragraphs:
+            - "Activer son portefeuille, c'est accepter cette charte. Si son texte change, chacun·e est invité·e à accepter la nouvelle version. Si seule une valeur change (la fonte, le plancher…), la charte se met à jour d'elle-même et tu en es simplement informé·e."
+        ledger:
+          title: "Sous le capot"
+          summary: "Un registre où rien ne se modifie ni ne s'efface."
+          paragraphs:
+            - "Chaque mouvement de Semos est inscrit une fois pour toutes dans un registre. Il relie toujours deux comptes : celui qui donne et celui qui reçoit. Ton solde n'est écrit nulle part : il se calcule à partir de tes mouvements."
+            - "Chaque mouvement porte l'empreinte du précédent. Modifier ou effacer une ligne après coup, même par Semisto, briserait la chaîne et se verrait. Une erreur se corrige par un mouvement inverse, lui aussi visible."
+            - text: "Chaque nuit, un contrôle relit la chaîne et cherche les incohérences dans les heures déclarées. Ce qu'il trouve est signalé au groupe de pilotage, jamais corrigé en silence : la personne concernée est prévenue et entendue d'abord."
+              soon: control
+            - "Si tu fusionnes deux comptes en double ou si tu quittes Semisto, le registre ne bouge pas : les mouvements restent, seuls les textes personnels sont effacés quand tu demandes l'oubli."
+        governance:
+          title: "Le pilotage"
+          summary: "Un seul indicateur : les Semos absorbés rapportés aux Semos créés."
+          paragraphs:
+            - "Un groupe de pilotage suit chaque mois un seul indicateur : les Semos absorbés par les débouchés (plants, formations, visites), rapportés aux Semos créés par le temps donné. L'objectif est de rester au-dessus de 0,8."
+            - "Si les débouchés n'absorbent pas assez, ce n'est pas la fonte qu'on augmente : on ouvre un débouché de plus (ateliers, semences, journées de chantier « invité »)."
+            - "Le groupe de pilotage peut changer les paramètres et les prix. Chaque changement est daté et expliqué dans le journal des changements (chapitre 9). Un changement de la charte demande un nouvel accord de chacun·e."
+            - "Le pot commun reçoit %{invoice_fee} de chaque facture encaissée (%{supplies_fee} sur les ventes de la pépinière-école), la nuit qui suit le paiement. Il compte aujourd'hui %{pot_balance} Semos. Il sert la rétribution que décide le groupe de pilotage, jamais des heures déjà créditées par le pointage."
+            - "Ce que chacun voit : son compte et tout son historique. Le collectif voit les totaux (échanges, création, fonte, absorption). Ton solde n'est visible que de toi."
+        journal:
+          title: "Journal des changements"
+          summary: "Chaque règle, datée."
+          paragraphs: []
+        faq:
+          title: "Questions fréquentes"
+          summary: "Les questions posées au premier tour de table, et quelques autres."
+          questions:
+            - q: "Les Semos vont-ils remplacer une partie de ma rémunération en euros ?"
+              a: "Non, jamais. Une prestation convenue en euros reste payée en euros. Les Semos reconnaissent du temps DONNÉ, en plus, et ne se substituent à aucune rémunération prévue."
+            - q: "Puis-je échanger des Semos contre des euros ?"
+              a: "Non : ni avec Semisto, ni entre membres, même « pour rendre service ». Les Semos ne s'achètent pas et ne se vendent pas. C'est ce qui les garde du côté du don."
+            - q: "Comment le pot commun reçoit-il des Semos ?"
+              a: "Quand un·e client·e paie une facture de Semisto, %{invoice_fee} de son montant hors TVA (%{supplies_fee} sur les ventes de la pépinière-école) crée des Semos dans le pot commun de l'association, la nuit suivante. Ces Semos-là ne vont pas sur le compte de la personne qui a travaillé sur le projet : ils servent au collectif."
+            - q: "Pourquoi mes Semos fondent-ils ?"
+              a: "Pour qu'ils circulent. Un solde positif perd %{demurrage} par mois. Si tu prévois une grosse dépense (une formation, des arbres), tu peux la faire dès que tu as le solde, ou même un peu avant grâce au découvert."
+            - q: "Qui voit mon solde ?"
+              a: "Toi seul·e. Le collectif ne voit que des totaux. La charte prévoit que tu puisses un jour choisir de rendre ton solde visible ; par défaut, il ne l'est pas."
+            - q: "Je me suis trompé·e en déclarant mes heures. Que se passe-t-il ?"
+              a: "Corrige ton pointage. Si des Semos ont déjà été crédités, la correction apparaît comme un mouvement inverse dans ton historique : rien n'est effacé, tout reste lisible."
+            - q: "Que se passe-t-il si je quitte Semisto ?"
+              a: "Ton portefeuille est gelé. Un solde positif encore présent après 6 mois retourne au pot commun ; un solde négatif est absorbé par le système. Tu ne dois rien."
+            - q: "Et si les règles changent ?"
+              a: "Tu le lis dans le journal des changements (chapitre 9), avec la date d'entrée en vigueur. Les mouvements passés gardent la règle qui s'appliquait à leur date : un changement ne réécrit jamais le passé."

@@ -1,0 +1,215 @@
+# Files in the config/locales directory are used for internationalization and
+# are automatically loaded by Rails. If you want to use locales other than
+# English, add the necessary files in this directory.
+#
+# To use the locales, use `I18n.t`:
+#
+#     I18n.t "hello"
+#
+# In views, this is aliased to just `t`:
+#
+#     <%= t("hello") %>
+#
+# To use a different locale, set it with `I18n.locale`:
+#
+#     I18n.locale = :es
+#
+# This would use the information in config/locales/es.yml.
+#
+# To learn more about the API, please read the Rails Internationalization guide
+# at https://guides.rubyonrails.org/i18n.html.
+#
+# Be aware that YAML interprets the following case-insensitive strings as
+# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
+# must be quoted to be interpreted as strings. For example:
+#
+#     en:
+#       "yes": yup
+#       enabled: "ON"
+
+en:
+  hello: "Hello world"
+  # #1097 — Global search (ISC-173→182). Jump-to panel labels.
+  search:
+    search_for_this: "Search for « %{q} »"
+    jump:
+      projects: "Projects"
+      people: "People"
+      recents: "Recent"
+      suggestions: "Suggestions"
+  # #28 — Everything: all the hub's content, aggregated by tool, reverse-chronological.
+  everything:
+    all_content: "All content"
+    filter_by_person: "Filter by person"
+    all_people: "Everyone"
+    nothing_yet: "Nothing to show yet."
+    tools:
+      messages: "Messages"
+      tasks: "Tasks and cards"
+      documents: "Documents"
+      uploads: "Files and links"
+      comments: "Comments"
+      checkins: "Check-in answers"
+      inbox: "Forwarded emails"
+  # #26 — Account & Settings (profile, password, language, preferences).
+  account:
+    title: "Account & settings"
+    subtitle: "Manage your profile, password, language and preferences."
+    sections:
+      profile: "Profile"
+      password: "Password"
+      language: "Language"
+      preferences: "Preferences"
+    fields:
+      first_name: "First name"
+      last_name: "Last name"
+      email: "Email address"
+      timezone: "Time zone"
+      timezone_blank: "— Pick a time zone —"
+      timezone_hint: "Used to show dates and times in your local time."
+      current_password: "Current password"
+      new_password: "New password"
+      password_confirmation: "Confirm new password"
+      locale: "Interface language"
+      locale_hint: "The interface switches right after you save."
+      time_format: "Time format"
+      time_format_hint: "How times are displayed across the app."
+      time_preview: "Preview:"
+    actions:
+      save: "Save"
+      change_password: "Change password"
+    locales:
+      fr: "Français"
+      en: "English"
+    time_formats:
+      "24h": "24-hour (14:30)"
+      "12h": "12-hour (2:30 PM)"
+    errors:
+      heading:
+        one: "One error is blocking the save."
+        other: "%{count} errors are blocking the save."
+  activerecord:
+    attributes:
+      user:
+        name: "Name"
+        email_address: "Email address"
+        timezone: "Time zone"
+        locale: "Language"
+        time_format: "Time format"
+        current_password: "Current password"
+        password: "Password"
+        password_confirmation: "Password confirmation"
+    errors:
+      models:
+        user:
+          attributes:
+            current_password:
+              invalid: "doesn't match your current password"
+            password_confirmation:
+              confirmation: "doesn't match the new password"
+            email_address:
+              taken: "is already taken"
+              blank: "can't be blank"
+            password:
+              blank: "can't be blank"
+  schedule:
+    # "Repeat" labels — verbatim from Basecamp article 1120.
+    recurrence:
+      none: "Don't repeat"
+      daily: "Every day"
+      weekday: "Every weekday (Mon–Fri)"
+      weekly: "Every week"
+      biweekly: "Every other week"
+      monthly_by_weekday: "Every month on the same weekday"
+      monthly: "Every month on the same date"
+      yearly: "Every year"
+      weekly_custom: "Weekly custom…"
+      monthly_custom: "Monthly custom…"
+    title: "Calendar"
+    next_six_weeks: "Next 6 Weeks"
+    today: "Today"
+    prev: "Previous period"
+    next: "Next period"
+    new_event: "New event"
+    subscribe: "Subscribe to this calendar…"
+    subscribe_events: "Events"
+    subscribe_events_tasks: "Events + assignments"
+    choose_what_to_show: "Choose what to show…"
+    show_events: "Events only"
+    show_events_tasks: "Events and assignments"
+    project_ends: "Project ends"
+    completed_on: "Completed %{date}"
+    no_events: "No events yet."
+    more: "+%{count} more"
+    event_title_placeholder: "Type the name of the event…"
+    start_date: "Start date"
+    start_time: "Start time"
+    end_date: "End date"
+    end_time: "End time"
+    all_day: "All day"
+    natural: "Or in natural language"
+    natural_placeholder: "e.g. \"team call friday at 10am\""
+    link: "Link"
+    notes: "Notes"
+    circle_event: "Circle event"
+    add_participants: "Add participants…"
+    post_event: "Post this event"
+    cancel: "Cancel"
+    save_changes: "Save changes"
+    delete_event: "Delete event"
+    edit_event: "Edit event"
+    repeat: "Repeat"
+    scope_prompt: "This event repeats. Apply this change to:"
+    scope_this: "This event"
+    scope_following: "This and following events"
+    scope_all: "The whole series"
+    recurring_badge: "Series"
+    instance_badge: "Occurrence"
+    delete_confirm: "Delete this event?"
+  flash:
+    account:
+      profile_saved: "Profile updated."
+      password_changed: "Your password has been changed."
+      language_changed: "Language updated."
+      preferences_saved: "Preferences saved."
+      background_tint_refused: "That tint is not in the palette."
+    public_links:
+      created: "Public link created."
+      deactivated: "Public link disabled."
+      reactivated: "Public link re-enabled."
+    tools:
+      added: "Tool added."
+      reordered: "Tools rearranged."
+      removed: "External link removed."
+    project_memberships:
+      added: "%{name} added to the project."
+      removed: "Member removed from the project."
+      left: "You left this project."
+      not_allowed: "You can't remove this person from the project."
+      owner_protected: "The project owner can't be removed."
+    project_people:
+      invited: "%{name} has been invited to the project."
+      role_updated: "Role updated."
+      not_allowed: "Only an admin can manage this project's people."
+      email_required: "Please enter an email address."
+      notifications_updated: "Your notifications for this project have been updated."
+    groups:
+      created: "Group created."
+  public_links:
+    get_link: "Get a public link"
+    include_comments: "Include comments"
+    label: "Public link"
+    status_active: "Active"
+    status_disabled: "Disabled"
+    copy: "Copy link"
+    open: "Open"
+    disable: "Disable link"
+    enable: "Re-enable link"
+    comments_heading: "Comments"
+    no_comments: "No comments yet."
+    untitled: "Untitled"
+    footer_badge: "Shared via My Semisto"
+  needle:
+    on_track: "On track"
+    some_risk: "Some risk"
+    concerned: "Concerned"

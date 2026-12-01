@@ -1,0 +1,59 @@
+<%# Refonte, étape 6 (2026-10-16) — Personnes › Formateur·rices : qui anime,
+    sa prochaine session, ce qu'il·elle a animé, les types qu'il·elle porte.
+    locals : @contacts, @sessions_by_contact, @types_by_contact (+ pagination). %>
+<% content_for :title, t("academio.contacts.switch.facilitators") %>
+
+<%= render "academio/header", current: :facilitators,
+      actions: link_to(new_academio_contact_path(role: "facilitator"), class: "btn btn-primary btn-sm", data: { testid: "academio-new-facilitator" }) {
+        safe_join([ dash_icon("plus", size: 16), t("academio.people.new_facilitator") ])
+      } %>
+
+<p class="mt-4 text-sm text-loam-400" data-testid="academio-facilitators-count"><%= t("academio.people.facilitators_count", count: @total_count) %></p>
+<% if @contacts.any? %>
+  <div class="mt-2 overflow-x-auto rounded-xl border border-loam-200 bg-white">
+    <table class="min-w-full border-collapse text-sm" data-testid="academio-facilitators-table">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-3 py-2"><%= t("academio.contacts.col_contact") %></th>
+          <th class="px-3 py-2"><%= t("academio.people.col_next") %></th>
+          <th class="hidden px-3 py-2 md:table-cell"><%= t("academio.people.col_led") %></th>
+          <th class="hidden px-3 py-2 lg:table-cell"><%= t("academio.people.col_types") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @contacts.each do |contact| %>
+          <% sessions = @sessions_by_contact[contact.id] || [] %>
+          <% upcoming, past = sessions.partition { |pr| academio_upcoming_session?(pr) } %>
+          <% next_session = upcoming.first %>
+          <tr class="border-b border-loam-100 last:border-0 hover:bg-loam-50/60" data-testid="academio-facilitator-row">
+            <%= render "academio/contacts/identity", contact: contact %>
+            <td class="px-3 py-2" data-testid="facilitator-next">
+              <% if next_session %>
+                <%= link_to next_session.name, training_path(next_session), class: "block max-w-[16rem] truncate font-medium text-loam-800 hover:text-brand-700" %>
+                <span class="block text-xs text-loam-400"><%= academio_date_range(next_session.academy_first_day, next_session.academy_last_day) || t("academio.people.to_schedule") %></span>
+              <% else %>
+                <span class="text-xs text-loam-400"><%= t("academio.people.no_next") %></span>
+              <% end %>
+            </td>
+            <td class="hidden whitespace-nowrap px-3 py-2 text-xs text-loam-500 md:table-cell" data-testid="facilitator-led">
+              <%= t("academio.people.led.upcoming", count: upcoming.size) %> · <%= t("academio.people.led.past", count: past.size) %>
+            </td>
+            <td class="hidden px-3 py-2 lg:table-cell">
+              <% types = ((@types_by_contact[contact.id] || []) + sessions.filter_map(&:training_type)).uniq.sort_by(&:name) %>
+              <span class="flex flex-wrap gap-1">
+                <% types.each do |type| %>
+                  <span class="inline-flex items-center gap-1 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600">
+                    <span class="h-1.5 w-1.5 rounded-full" style="background: <%= type.color.presence || pole_hex("academy") %>" aria-hidden="true"></span><%= type.name %>
+                  </span>
+                <% end %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", page: @page, pages: @pages %>
+<% else %>
+  <div class="mt-3"><%= render "shared/empty", heading: t("academio.people.facilitators_empty"), body: t("academio.people.facilitators_empty_body") %></div>
+<% end %>

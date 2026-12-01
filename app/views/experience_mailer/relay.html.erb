@@ -1,0 +1,3 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.relay.title", name: @sender, activity: @activity.name),
+      paragraphs: @message.body.split(/\n\s*\n/).map(&:strip).compact_blank +
+                  [ t("mailers.experience.relay.#{@message.to_trainer? ? "footer_trainer" : "footer_participant"}") ] %>

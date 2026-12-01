@@ -1,0 +1,113 @@
+<%# Academy › TÂCHES (2026-10-28, Michael) — les tâches du projet du pôle
+    Academy et de toutes les sessions, en un seul lieu, projet par projet.
+    Filtres : « Toutes / Les miennes » et une session (menu avec recherche).
+    « Ajouter une tâche » demande où la poser.
+
+    Chaque projet se rend avec LES LISTES DE L'ÉCRAN TÂCHES (`todosets/_lists`) :
+    avatars des personnes assignées, glisser entre listes, renommer une liste,
+    groupes, menus ··· — l'outil du projet, pas une lecture à part. Les gestes
+    reviennent ici (`@taches_lentille`). « Nouvelle liste » se replie sous
+    chaque projet.
+    locals : @boards ([[projet, TodosetBoard ou nil]]), @projects, @project, @mine, @people. %>
+<% content_for :title, t("academio.tasks.title") %>
+
+<div id="academio-tasks-new" data-controller="disclosure">
+<%# Le bouton d'en-tête vit dans la barre permanente, HORS de ce disclosure
+    (#577) : il l'atteint par un outlet (cf. academio_bouton_ajout_test). %>
+<%= render "academio/header", current: :tasks,
+      actions: button_tag(t("academio.tasks.add"), type: "button",
+                          data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-tasks-new",
+                                  action: "disclosure-trigger#toggle", testid: "academio-task-add" },
+                          class: "btn btn-primary btn-sm") %>
+
+<div class="mt-5 flex flex-wrap items-center gap-2" data-testid="academio-tasks-filters">
+  <nav class="inline-flex rounded-full bg-loam-100 p-1 text-sm font-semibold" aria-label="<%= t("academio.tasks.whose") %>">
+    <% [ [ false, t("academio.tasks.all") ], [ true, t("academio.tasks.mine") ] ].each do |mine, label| %>
+      <%= link_to label, academio_tasks_path(session_id: @project&.id, filtre: (mine ? "miennes" : nil)),
+            "aria-current": (@mine == mine ? "page" : nil),
+            class: "whitespace-nowrap rounded-full px-4 py-1.5 transition #{@mine == mine ? "bg-white text-loam-900 shadow-xs" : "text-loam-600 hover:text-brand-700"}",
+            data: { testid: "academio-tasks-#{mine ? "mine" : "all"}" } %>
+    <% end %>
+  </nav>
+  <%# Le filtre par session est LE champ projet de l'app (`shared/project_field`) :
+      une recherche au clavier, insensible aux accents, au-dessus d'un vrai
+      <select> qui reste ce que le formulaire soumet. %>
+  <%= form_with url: academio_tasks_path, method: :get, class: "flex items-center gap-2" do %>
+    <%= hidden_field_tag :filtre, "miennes" if @mine %>
+    <%= render "shared/project_field", projects: @projects, name: "session_id", selected: @project&.id,
+          blank_label: t("academio.tasks.all_projects"), label: nil, testid: "academio-tasks-session",
+          auto_submit: true, submit_label: t("academio.tasks.filter_submit"), width: "w-72 max-w-full" %>
+  <% end %>
+</div>
+
+<div data-disclosure-target="panel" class="tn-acc-panel">
+  <div class="tn-acc-panel-inner tn-acc-panel-inner--overflow">
+    <%= form_with url: academio_tasks_path(session_id: @project&.id, filtre: (@mine ? "miennes" : nil)), scope: :todo,
+          class: "mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-loam-200/70 bg-white p-3",
+          data: { testid: "academio-task-form" } do %>
+      <%= text_field_tag "todo[title]", nil, required: true, placeholder: t("academio.session.tasks.add_placeholder"),
+            class: "input-sm min-w-0 grow", data: { testid: "academio-task-title" } %>
+      <%= render "shared/project_field", projects: @projects, name: "project_id", selected: (@project || @projects.first)&.id,
+            blank_label: nil, label: t("academio.tasks.where"), testid: "academio-task-project", width: "w-64 max-w-full" %>
+      <label class="text-xs text-loam-500"><%= t("academio.session.tasks.due") %>
+        <%= date_field_tag "todo[due_on]", nil, class: "input-sm mt-0.5 block" %></label>
+      <label class="text-xs text-loam-500"><%= t("academio.session.tasks.assignee") %>
+        <%= select_tag "todo[assignee_ids][]", options_for_select(@people.map { |u| [ u.full_name, u.id ] }),
+              include_blank: t("academio.session.tasks.nobody"), class: "select-sm mt-0.5 block", id: "academio_task_assignee" %></label>
+      <%= submit_tag t("academio.session.tasks.save"), class: "btn btn-primary btn-sm", data: { testid: "academio-task-save" } %>
+      <button type="button" data-action="disclosure#toggle" class="btn btn-ghost btn-sm"><%= t("academio.session.tasks.cancel") %></button>
+    <% end %>
+  </div>
+</div>
+</div>
+
+<% if @boards.empty? %>
+  <div class="mt-6"><%= render "shared/empty", heading: t("academio.tasks.empty"), testid: "academio-tasks-empty" %></div>
+<% else %>
+  <div class="mt-6 space-y-10">
+    <% @boards.each do |project, board| %>
+      <% lecture = board ? lecture_seule?(board.todoset) : lecture_seule?(project) %>
+      <section id="academio-tasks-project-<%= project.id %>" class="scroll-mt-24" data-testid="academio-tasks-project"
+               data-controller="disclosure" data-disclosure-open-value="<%= board.nil? || board.lists.empty? && board.loose_todos.empty? %>">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-loam-200/70 pb-1.5">
+          <h2 class="flex min-w-0 items-center gap-2 text-lg font-semibold text-loam-900">
+            <% if project.training_type %>
+              <span class="h-2.5 w-2.5 flex-none rounded-full" style="background: <%= project.training_type.color %>" aria-hidden="true"></span>
+            <% end %>
+            <span class="truncate"><%= project.name %></span>
+            <% if project.academy? && project.academy_first_day %>
+              <span class="flex-none text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= academio_date_range(project.academy_first_day, project.academy_last_day) %></span>
+            <% end %>
+          </h2>
+          <div class="flex flex-none items-center gap-3">
+            <% unless lecture %>
+              <%= button_tag t("ui.nouvelle_liste"), type: "button", data: { action: "disclosure#toggle", testid: "academio-tasks-new-list" },
+                    class: "btn btn-secondary btn-sm" %>
+            <% end %>
+            <% if project.academy? && project.training_root %>
+              <%= link_to t("academio.tasks.open_session"), participant_list_tasks_path(project.training_root),
+                    class: "text-xs font-semibold text-loam-500 hover:text-brand-700" %>
+            <% elsif board %>
+              <%= link_to t("academio.tasks.open_project"), todoset_path(board.todoset),
+                    class: "text-xs font-semibold text-loam-500 hover:text-brand-700" %>
+            <% end %>
+          </div>
+        </div>
+        <% unless lecture %>
+          <%= render "todosets/new_list_form", url: lists_academio_tasks_path,
+                fields: { project_id: project.id, session_id: @project&.id, filtre: (@mine ? "miennes" : nil) }.compact %>
+        <% end %>
+        <% if board %>
+          <%# Les partiels de l'écran To-dos lisent des variables d'instance : on les
+              pose pour CET outil, juste avant son rendu (`TodosetBoard#assign_to`). %>
+          <% board.assign_to(self) %>
+          <div class="mt-3 space-y-6">
+            <%= render "todosets/lists", lecture: lecture, empty_state: false %>
+          </div>
+        <% elsif lecture %>
+          <p class="mt-3 text-sm text-loam-400"><%= t("academio.tasks.no_list") %></p>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

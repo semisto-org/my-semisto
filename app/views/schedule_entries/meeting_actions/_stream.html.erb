@@ -1,0 +1,21 @@
+<%# L'étage DIFFUSÉ du panneau Actions : la liste ordonnée. Rendu par la page
+    ET rejoué tel quel par `MeetingAction.diffuser` chez tous les abonnés —
+    user-agnostique par construction : aucun `Current.user` ici, les habits ne
+    dérivent que de l'ÉTAT de la réunion (compact avant/pendant, tri après).
+
+    Scope FRAIS, jamais le cache d'association (leçon T2) : au moment d'une
+    diffusion, `entry.meeting_actions` peut traîner un record non sauvé ou une
+    ligne déjà détruite.
+
+    locals : entry (ScheduleEntry). %>
+<% actions = MeetingAction.ordered.where(schedule_entry_id: entry.id)
+                          .includes(:owner, :created_by, todo_recording: [ :recordable, :bucket ]).to_a %>
+<% triage = entry.meeting_ended? %>
+<ul class="<%= triage ? "flex list-none flex-col gap-2.5" : "flex list-none flex-col" %>" data-testid="meeting-actions-list">
+  <% actions.each do |meeting_action| %>
+    <%= render "schedule_entries/meeting_actions/action", meeting_action: meeting_action, entry: entry, recording: entry.recording %>
+  <% end %>
+  <% if actions.empty? %>
+    <li class="<%= triage ? "text-sm text-loam-400" : "px-4 py-3 text-sm text-loam-400" %>" data-testid="meeting-actions-empty"><%= t("meeting_actions.vide") %></li>
+  <% end %>
+</ul>

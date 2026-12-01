@@ -1,0 +1,41 @@
+<%# 2026-11-01 (Michael) — une vente du tableau « façon Airtable » : cellules dans
+    l'ordre choisi (`table_columns`), la ligne s'ouvre dans le panneau. La date,
+    le moyen de paiement et la note se corrigent en ligne ; un exercice clôturé
+    fige la vente. Locals : sale, courante, enregistre / erreur (retour de `champ`). %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% locked = sale.closed_fiscal_year %>
+<% figee = (t("activerecord.errors.messages.fiscal_year_closed", label: locked.label, structure: locked.structure.name) if locked) %>
+<% edition = { piece: sale, url: champ_administratio_sale_path(sale), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% editable = lambda do |field, col, kind, td_class, valeur, affichage, message, **extra|
+     if message
+       tag.td(affichage, class: td_class, title: message, data: { col: col, testid: "sale-cell-#{field}" })
+     else
+       render("administratio/cellule_editable", **edition, field: field, kind: kind, col: col, td_class: td_class,
+              valeur: valeur, testid: "sale-cell-#{field}", affichage: affichage, **extra)
+     end
+   end %>
+<% cells = {} %>
+<% cells["date"] = editable.call("sold_at", "date", :date, "#{td} whitespace-nowrap tabular-nums text-loam-600", sale.sold_at&.iso8601,
+     sale.sold_at.strftime("%d/%m/%Y"), figee) %>
+<% articles = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <%= link_to sale.summary, administratio_sale_path(sale), class: "link-plain block truncate font-medium text-loam-900",
+          data: { turbo_frame: "document_modal", testid: "sale-link" } %>
+  </span>
+<% end %>
+<% cells["articles"] = tag.td(articles, class: "#{td} max-w-80", data: { col: "articles" }) %>
+<% cells["buyer"] = tag.td(render("administratio/sales/acheteur_badge", sale: sale), class: "#{td} max-w-56", data: { col: "buyer" }) %>
+<% moyens = Shop::Sale::PAYMENT_METHODS.map { |pm| [ t("administratio.sales.payment_label.#{pm}"), pm ] } %>
+<% cells["payment_method"] = editable.call("payment_method", "payment_method", :select, "#{td} whitespace-nowrap text-loam-700", sale.payment_method,
+     t("administratio.sales.payment_label.#{sale.payment_method}"), figee, options: moyens) %>
+<% cells["note"] = editable.call("note", "note", :texte, "#{td} max-w-60 text-loam-600", sale.note.to_s,
+     (sale.note.present? ? tag.span(sale.note.squish, class: "block truncate", title: sale.note) : vide),
+     figee || (t("administratio.sales.tableau.note_fiche") if sale.note.to_s.include?("\n"))) %>
+<% cells["total"] = tag.td(eur_cents(sale.total_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-feuille-600", data: { col: "total" }) %>
+<tr id="<%= dom_id(sale, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="sale-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_sale_path(sale) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_sale_path(sale), td) %>
+  <%= table_columns_cells(:sales, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

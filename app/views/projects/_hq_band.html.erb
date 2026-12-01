@@ -1,0 +1,65 @@
+<%# Le BANDEAU DU QG — relevé Michael 2026-09-09 : « le projet Semisto HQ est
+    très important et je pense que les utilisateurs vont le louper. Il devrait
+    être séparé de tous les autres projets, même s'il est marqué comme favori.
+    Il devrait avoir une place spéciale. »
+
+    Sa place : la première chose sous la barre d'action, AVANT les dossiers et
+    les favoris. Sa forme : un bandeau pleine largeur en prune profond, SEULE
+    surface sombre de l'accueil — la grille des projets est blanche sur crème,
+    le QG ne peut donc pas se lire comme une carte de plus. Le filet doré de sa
+    tranche gauche est l'or de l'étoile des favoris : « c'est celui-là ».
+    Pas de bouton favori ici — on ne l'épingle pas, puisqu'il ne peut plus
+    descendre dans la grille.
+
+    Aucune couleur en dur, aucun cran de taille inventé : tokens et crans
+    nommés seulement (cliquets `echelle_visuelle_lint_test`).
+
+    locals : project (le QG du hub, garanti non nul par l'appelant) %>
+<%= link_to project_path(project),
+      class: "tn-card group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 px-5 py-4 text-white shadow-xs ring-1 ring-inset ring-brand-500/40 sm:px-6 sm:py-5",
+      data: { testid: "home-hq-band" } do %>
+  <span class="pointer-events-none absolute inset-y-0 left-0 w-1 bg-humus-300" aria-hidden="true"></span>
+
+  <div class="relative flex flex-wrap items-center gap-x-5 gap-y-4 pl-1.5">
+    <%= render "shared/project_icon", project: project,
+          size: "h-12 w-12 text-lg font-bold", bg: "var(--color-brand-400)" %>
+
+    <div class="min-w-0 flex-1">
+      <div class="truncate font-sans text-xl font-semibold tracking-tight text-white">
+        <%= project.name %>
+      </div>
+      <p class="mt-1 text-sm text-brand-100/85"><%= t("ui.hq_tagline") %></p>
+    </div>
+
+    <%# #retour-mobile — POURQUOI UNE BASE PLEINE LARGEUR ET PAS UN SIMPLE
+        `flex-wrap`. Le conteneur enveloppait déjà, mais la colonne de texte est
+        `flex-1` (`flex: 1 1 0%`) avec `min-w-0` : elle se rétrécit INDÉFINIMENT
+        au lieu de pousser quoi que ce soit à la ligne, et rien ne déborde donc
+        jamais. Mesuré à 390 px avant correctif : bandeau 358 px, icône 48,
+        texte 122, visages 102 — tout sur une ligne, d'où le texte à un mot par
+        ligne, le libellé cassé en trois et le nom du hub tronqué. On donne donc
+        au bloc des visages sa propre ligne sous `sm` : la première ligne rend
+        l'icône et le texte (~290 px), et la flèche part à droite. %>
+    <div class="flex basis-full items-center justify-between gap-4 sm:basis-auto sm:justify-start">
+      <%# Les visages du hub — mêmes piles qu'ailleurs ; l'anneau prend la
+          couleur du bandeau au lieu du blanc des cartes. Huit visages et plus
+          d'icônes d'outils (Michael, 2026-10-10 : « les icônes ne sont pas
+          nécessaires, affiche 2x plus d'avatars ») : le QG est à tout le
+          monde, c'est le monde qu'on montre. %>
+      <div class="flex items-center">
+        <% membres = project.members.first(8) %>
+        <% membres.each do |m| %>
+          <span class="-ml-1.5 flex h-7 w-7 flex-none overflow-hidden rounded-full border-2 border-brand-700 first:ml-0">
+            <%= render "shared/avatar", user: m, size: "h-full w-full text-xs" %>
+          </span>
+        <% end %>
+        <% extra = project.members.size - membres.size %>
+        <% if extra > 0 %><span class="ml-2 text-xs text-brand-200">+<%= extra %></span><% end %>
+      </div>
+
+      <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-white/10 text-white transition group-hover:translate-x-0.5 group-hover:bg-white/20" aria-hidden="true">
+        <%= dash_icon("arrow-right", size: 17) %>
+      </span>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,30 @@
+<%# Phase 7 — galerie photo d'une fiche (URLs externes Wikimedia/iNaturalist ou
+    blobs ActiveStorage). Fallback : une image cassée s'efface d'elle-même
+    (planto-photo). locals: record. %>
+<% photos = record.photos.to_a.select { |p| p.display_url.present? } %>
+<% if photos.any? %>
+  <div data-controller="planto-photo"
+       class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="planto-photos">
+    <% photos.each do |photo| %>
+      <figure data-planto-photo-figure
+              class="group relative overflow-hidden rounded-xl bg-loam-100 ring-1 ring-inset ring-loam-200/70">
+        <a href="<%= photo.display_url %>" target="_blank" rel="noopener" class="block">
+          <img src="<%= photo.display_url %>" alt="<%= photo.caption.presence || record.display_name %>"
+               loading="lazy"
+               data-action="error->planto-photo#failed"
+               class="aspect-square w-full object-cover transition duration-[var(--duration-quick)] group-hover:scale-[1.03]">
+        </a>
+        <% if photo.role.present? %>
+          <figcaption class="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/45 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-white backdrop-blur-sm">
+            <%= t("planto.fiche.photo_roles.#{photo.role}", default: photo.role) %>
+          </figcaption>
+        <% end %>
+        <% if photo.attribution_author.present? %>
+          <figcaption class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/55 to-transparent px-2 pb-1 pt-4 text-xs text-white/85">
+            © <%= photo.attribution_author %>
+          </figcaption>
+        <% end %>
+      </figure>
+    <% end %>
+  </div>
+<% end %>

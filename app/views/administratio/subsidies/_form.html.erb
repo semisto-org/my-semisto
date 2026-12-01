@@ -1,0 +1,70 @@
+<%# Formulaire d'un subside (new/edit). locals : subsidy, drawer (panneau latéral). %>
+<%= form_with model: subsidy, url: (subsidy.persisted? ? administratio_subsidy_path(subsidy) : administratio_subsidies_path),
+      class: (local_assigns[:drawer] ? "space-y-5" : "mt-6 space-y-5"), data: { testid: "subsidy-form" } do |f| %>
+  <% if subsidy.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="form-errors"><%= subsidy.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <% lbl = "mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500" %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block sm:col-span-2">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.title") %></span>
+      <%= f.text_field :title, required: true, placeholder: t("administratio.subsidies.form.title_ph"), class: "input w-full" %>
+    </label>
+    <%= render "administratio/contact_picker", f: f, field: :funder_id, contacts: @contacts, label: t("administratio.subsidies.form.funder") %>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.reference") %></span>
+      <%= f.text_field :reference, placeholder: t("administratio.subsidies.form.reference_ph"), class: "input w-full" %>
+    </label>
+    <% if @structures.size > 1 %>
+      <label class="block">
+        <span class="<%= lbl %>"><%= t("administratio.structures.label") %></span>
+        <%= f.select :structure_id, @structures.map { |s| [ s.name, s.id ] }, {}, class: "select w-full" %>
+      </label>
+    <% end %>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.status") %></span>
+      <%= f.select :status, Subsidy::STATUSES.map { |s| [ t("administratio.subsidies.statuses.#{s}"), s ] }, {}, class: "select w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.granted") %></span>
+      <%= f.text_field :granted, value: (budget_euros(subsidy.granted_cents) if subsidy.granted_cents.to_i.positive?), inputmode: "decimal",
+            placeholder: "0", class: "input w-full text-right tabular-nums" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.decided_on") %></span>
+      <%= f.date_field :decided_on, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.period_starts_on") %></span>
+      <%= f.date_field :period_starts_on, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.period_ends_on") %></span>
+      <%= f.date_field :period_ends_on, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.report_due_on") %></span>
+      <%= f.date_field :report_due_on, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.reported_on") %></span>
+      <%= f.date_field :reported_on, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.project") %></span>
+      <%= f.select :project_id, @projects.map { |p| [ p.name, p.id ] }, { include_blank: t("administratio.subsidies.form.none") }, class: "select w-full" %>
+    </label>
+    <label class="block">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.pole") %></span>
+      <%= f.select :pole_id, @poles.map { |p| [ p.label, p.id ] }, { include_blank: t("administratio.subsidies.form.none") }, class: "select w-full" %>
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="<%= lbl %>"><%= t("administratio.subsidies.form.notes") %></span>
+      <%= f.text_area :notes, rows: 3, placeholder: t("administratio.subsidies.form.notes_ph"), class: "input w-full" %>
+    </label>
+  </div>
+  <div class="flex items-center gap-3">
+    <%= f.submit t("administratio.subsidies.form.save"), class: "btn btn-primary", data: { testid: "subsidy-submit" } %>
+    <%= link_to t("administratio.subsidies.form.cancel"), (subsidy.persisted? ? administratio_subsidy_path(subsidy) : administratio_subsidies_path(structure_id: subsidy.structure_id)), class: "text-sm font-semibold text-loam-500 hover:text-brand-700" %>
+  </div>
+<% end %>

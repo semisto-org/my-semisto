@@ -1,0 +1,206 @@
+<%# Academio — ARGENT (refonte, étape 6 — 2026-10-16 ; l'ex-« Bilan ») : en tête,
+    encaissé · attendu · en retard ; puis le reste à encaisser par session, le pot
+    commun, et le bilan financier : rentabilité par activité et par type. Recettes =
+    inscriptions encaissées + recettes Administratio rattachées ; dépenses = dépenses
+    Administratio rattachées à l'activité. %>
+<% content_for :title, t("academio.finances.title") %>
+<%= render "academio/header", current: :finances %>
+
+<% totals = @report.totals %>
+<%# La couleur porte de l'information : zéro = neutre (loam), pas vert/rouge.
+    #1017 — la règle vivait ici en deux lambdas ; elle est passée dans
+    `AcademioHelper` pour que la sous-page « Bilan » de l'outil Formation la LISE
+    au lieu d'en faire une seconde copie. Le rendu ne bouge pas d'un pixel. %>
+
+<%# ── Refonte, étape 6 (2026-10-16) — ARGENT, à la Stripe : encaissé, attendu,
+    en retard. L'attendu n'est pas encore exigible ; le retard l'est (acompte
+    absent après 24 h, ou solde dû d'une session commencée — LatePayments). ── %>
+<% status = @report.money_status %>
+<dl class="mt-7 grid gap-3 sm:grid-cols-3" data-testid="money-status">
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4" data-testid="money-paid">
+    <dt class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("academio.finances.status.paid") %></dt>
+    <dd class="mt-1 text-2xl font-semibold tabular-nums text-feuille-600"><%= eur_cents(status[:paid_cents]) %></dd>
+  </div>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4" data-testid="money-upcoming">
+    <dt class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("academio.finances.status.upcoming") %></dt>
+    <dd class="mt-1 text-2xl font-semibold tabular-nums <%= finance_amount_class(status[:upcoming_cents], "text-loam-900") %>"><%= eur_cents(status[:upcoming_cents]) %></dd>
+    <p class="mt-0.5 text-xs text-loam-400"><%= t("academio.finances.status.upcoming_hint") %></p>
+  </div>
+  <div class="rounded-2xl border p-4 <%= status[:late_cents].positive? ? "border-danger-200 bg-danger-50/60" : "border-loam-200/70 bg-white" %>" data-testid="money-late">
+    <dt class="text-xs font-semibold uppercase tracking-[0.12em] <%= status[:late_cents].positive? ? "text-danger-700" : "text-loam-400" %>"><%= t("academio.finances.status.late") %></dt>
+    <dd class="mt-1 text-2xl font-semibold tabular-nums <%= finance_amount_class(status[:late_cents], "text-danger-700") %>"><%= eur_cents(status[:late_cents]) %></dd>
+    <p class="mt-0.5 text-xs text-loam-400"><%= status[:late_count].positive? ? t("academio.finances.status.late_people", count: status[:late_count]) : t("academio.finances.status.late_hint") %></p>
+  </div>
+</dl>
+
+<%# ── Totaux hub ──────────────────────────────────────────────────────── %>
+<div class="mt-7 grid gap-4 sm:grid-cols-3" data-testid="finances-totals">
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4 shadow-xs">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("academio.finances.revenues") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums text-feuille-600"><%= eur_cents(totals[:inscriptions_cents] + totals[:other_revenue_cents]) %></div>
+  </div>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4 shadow-xs">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("academio.finances.expenses") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums text-danger-600"><%= eur_cents(totals[:expenses_cents]) %></div>
+  </div>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4 shadow-xs">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("academio.finances.net") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums <%= finance_net_class(totals[:net_cents]) %>" data-testid="net-total"><%= eur_cents(totals[:net_cents]) %></div>
+  </div>
+</div>
+
+<%# ── LA CONTRIBUTION AU POT COMMUN (2026-10-07) ── une ligne, et seulement
+    quand au moins une activité est sous règle : les activités d'avant le
+    8 octobre 2026 n'en ont pas, et une ligne de zéros mentirait. %>
+<% contrib = @report.contribution_summary %>
+<% if (contrib[:closed_count] + contrib[:open_count]).positive? %>
+  <p class="mt-4 rounded-2xl border border-loam-200/70 bg-white px-5 py-3 text-sm text-loam-600" data-testid="finances-contribution-summary">
+    <span class="font-semibold text-loam-900"><%= t("academio.finances.contribution.title") %></span>
+    <%= contrib[:closed_count].positive? ? t("academio.finances.contribution.closed", amount: eur_cents(contrib[:closed_cents]), count: contrib[:closed_count]) : t("academio.finances.contribution.none_closed") %>
+    <% if contrib[:open_count].positive? %>
+      · <%= t("academio.finances.contribution.open", amount: eur_cents(contrib[:open_cents]), count: contrib[:open_count]) %>
+    <% end %>
+  </p>
+<% end %>
+
+<%# 2026-10-07 — ce que les codes promo ont retiré aux inscriptions (déjà déduit
+    de l'attendu) : une ligne, seulement quand un code a servi. %>
+<% if totals[:discounts_cents].positive? %>
+  <p class="mt-4 text-sm text-loam-500" data-testid="finances-discounts">
+    <%= t("academio.finances.discounts", amount: eur_cents(totals[:discounts_cents])) %>
+  </p>
+<% end %>
+
+<%# ── RESTE À ENCAISSER ── attendu − encaissé. QUI N'A PAS PAYÉ.
+    C'est l'information la plus actionnable d'Academio, et elle n'existait sur AUCUN écran :
+    le Remplissage ne montrait que l'ATTENDU, le Bilan que l'ENCAISSÉ — jamais l'écart. %>
+<% if totals[:outstanding_cents].positive? %>
+  <section class="mt-5 rounded-2xl border border-humus-200/70 bg-humus-50/50 p-5" data-testid="finances-outstanding">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl text-humus-800"><%= t("academio.finances.outstanding.title") %></h2>
+      <p class="text-2xl font-semibold tabular-nums text-humus-800" data-testid="outstanding-total">
+        <%= eur_cents(totals[:outstanding_cents]) %>
+      </p>
+    </div>
+    <p class="mt-1 text-sm text-loam-500">
+      <%= t("academio.finances.outstanding.tagline",
+            expected: eur_cents(totals[:expected_cents]),
+            paid: eur_cents(totals[:inscriptions_cents])) %>
+    </p>
+
+    <div class="mt-4 overflow-hidden rounded-xl border border-humus-200/70 bg-white">
+      <% @report.outstanding_rows.each do |row| %>
+        <%= link_to training_path(row[:activity]),
+              class: "flex items-center gap-3 border-b border-loam-100 px-4 py-3 text-sm transition last:border-0 hover:bg-loam-50/70",
+              data: { testid: "outstanding-row" } do %>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium text-loam-800"><%= row[:activity].name %></span>
+            <span class="block text-xs text-loam-400">
+              <%= t("academio.finances.outstanding.detail",
+                    expected: eur_cents(row[:expected_cents]), paid: eur_cents(row[:paid_cents])) %>
+            </span>
+            <% if row[:late_cents].positive? %>
+              <span class="block text-xs font-semibold tabular-nums text-danger-700" data-testid="outstanding-late">
+                <%= t("academio.finances.status.row_late", amount: eur_cents(row[:late_cents]), count: row[:late_count]) %>
+              </span>
+            <% end %>
+          </span>
+          <span class="flex-none font-semibold tabular-nums text-humus-800"><%= eur_cents(row[:outstanding_cents]) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# Tant qu'AUCUN euro n'a circulé, on ne montre RIEN d'autre que l'état vide.
+    Auparavant, les deux tableaux se rendaient quand même : quinze lignes × quatre colonnes
+    de « 0,00 € », soit soixante cellules de bruit qui SIMULENT de la donnée. Un tableau
+    plein de zéros n'informe pas, il fatigue. Et l'état vide OFFRE la sortie (lien vers
+    Administratio) au lieu de décrire la procédure. %>
+<%# L'état vide ne s'affiche que si RIEN n'a circulé ET que rien n'est dû (`anything?`).
+    Les TABLEAUX, eux, sont gouvernés par `any?` — de l'argent a-t-il vraiment circulé ?
+    Ne pas confondre les deux : une activité qui doit 350 € mais n'a rien encaissé n'a pas
+    besoin de deux tableaux de zéros ; elle a besoin de la section « reste à encaisser ». %>
+<% unless @report.anything? %>
+  <div class="mt-7 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty",
+          heading: t("academio.finances.empty_heading"),
+          body: t("academio.finances.empty_body"),
+          action_label: t("academio.finances.empty_action"),
+          action_path: administratio_expenses_path %>
+  </div>
+<% end %>
+
+<%# ── Par type d'activité ── rendu SEULEMENT si de l'argent a circulé (cf. ci-dessus). %>
+<% if @report.any? && @report.by_type.any? %>
+  <%= render "shared/section_header", label: t("academio.finances.by_type"), icon: "tag", accent: "#b01a19" %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="finances-by-type">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("academio.finances.type") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.count") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.revenues") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.expenses") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.net") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @report.by_type.each do |g| %>
+          <tr class="border-b border-loam-100 last:border-0" data-testid="type-row">
+            <td class="px-4 py-2.5 font-medium text-loam-800">
+              <% if g[:type] %><span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style="background: <%= g[:type].color %>"></span><%= g[:type].name %><% else %><span class="text-loam-400"><%= t("academio.finances.no_type") %></span><% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-loam-500"><%= g[:count] %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(g[:inscriptions_cents] + g[:other_revenue_cents], "text-feuille-600") %>"><%= eur_cents(g[:inscriptions_cents] + g[:other_revenue_cents]) %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(g[:expenses_cents], "text-danger-600") %>"><%= eur_cents(g[:expenses_cents]) %></td>
+            <td class="px-4 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap <%= finance_net_class(g[:net_cents]) %>"><%= eur_cents(g[:net_cents]) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<%# ── Par activité ── idem : pas de tableau de zéros. %>
+<% if @report.any? && @report.rows.any? %>
+  <%= render "shared/section_header", label: t("academio.finances.by_activity"), icon: "graduation", accent: "#b01a19" %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="finances-by-activity">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("academio.finances.activity") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.inscriptions") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.other_revenue") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.expenses") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("academio.finances.net") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @report.rows.each do |r| %>
+          <tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="activity-finance-row">
+            <td class="px-4 py-2.5">
+              <%= link_to r[:activity].name, training_path(r[:activity]), class: "font-medium text-loam-800 hover:text-brand-700" %>
+              <% if r[:activity].training_type %><div class="text-xs text-loam-400"><%= r[:activity].training_type.name %></div><% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(r[:inscriptions_cents], "text-feuille-600") %>">
+              <%= eur_cents(r[:inscriptions_cents]) %>
+              <% if r[:pending_cents].positive? %><div class="text-xs font-normal text-humus-600"><%= t("academio.finances.pending", amount: eur_cents(r[:pending_cents])) %></div><% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(r[:other_revenue_cents], "text-loam-700") %>"><%= eur_cents(r[:other_revenue_cents]) %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(r[:expenses_cents], "text-danger-600") %>"><%= eur_cents(r[:expenses_cents]) %></td>
+            <td class="px-4 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap <%= finance_net_class(r[:net_cents]) %>">
+              <%= eur_cents(r[:net_cents]) %>
+              <% if (c = r[:contribution]) && c.applicable? %>
+                <div class="text-xs font-normal text-loam-500" data-testid="activity-contribution">
+                  <%= t(c.closed? ? "academio.finances.contribution.row_closed" : "academio.finances.contribution.row_open", amount: eur_cents(c.common_pot_cents)) %>
+                </div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-xs text-loam-400"><%= t("academio.finances.footnote") %></p>
+<% end %>

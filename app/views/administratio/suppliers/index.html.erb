@@ -1,0 +1,106 @@
+<%# 2026-10-21 (Michael) — le RÉPERTOIRE des fournisseurs : une ligne par
+    contrepartie (contact, ou nom tapé), ce qu'on lui a payé, ce qu'elle a rapporté,
+    ce qui reste à payer. Le plus lourd en tête ; la ligne ouvre sa page. %>
+<% content_for :title, t("administratio.fournisseurs.titre") %>
+<%# 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
+    personne, sans pagination, totaux en pied ; la ligne s'ouvre dans le panneau. %>
+<div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("suppliers") %>" data-table-columns-table-value="suppliers"
+     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+<%= table_columns_style("suppliers") %>
+<%= render "administratio/header", current: :suppliers,
+      title: t("administratio.fournisseurs.titre"), subtitle: t("administratio.fournisseurs.sous_titre"),
+      actions: render("administratio/table_columns_menu", table: "suppliers") %>
+<% periode = { structure_id: @filter_structure&.id, annee: @annee || "" }.compact %>
+
+<% keep = { structure_id: @filter_structure&.id, annee: @annee, q: @query, tri: @tri, sens: (@sens if @tri) }.compact %>
+<% filtre_actif = (@query || @annee).present? || @roles.any? %>
+<% resume = capture do %>
+  <span class="text-xs text-loam-500" data-testid="fournisseurs-resume">
+    <%= t("administratio.fournisseurs.resume", depenses: eur_cents(@depenses_ht), recettes: eur_cents(@recettes_ht)) %>
+  </span>
+<% end %>
+<%# 2026-11-01 — le filtre RÔLES, à choix multiple : des cases dans un <details>
+    du formulaire GET, chaque case relance la liste. Sans case cochée, tous. %>
+<% pastille_roles = capture do %>
+  <details class="relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="fournisseurs-roles">
+    <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-full border px-3 text-xs font-medium transition [&::-webkit-details-marker]:hidden <%= @roles.any? ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900" %>">
+      <%= @roles.any? ? @roles.map { |r| t("administratio.fournisseurs.role.#{r}") }.join(", ") : t("administratio.fournisseurs.roles.tous") %>
+      <span class="opacity-60"><%= dash_icon("chevron-down", size: 12) %></span>
+    </summary>
+    <div class="absolute left-0 top-full z-20 mt-2 w-60 rounded-lg bg-white p-2 shadow-card ring-1 ring-loam-200">
+      <% AdministratioFournisseur::ROLES.each do |r| %>
+        <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-loam-800 hover:bg-loam-50">
+          <%= check_box_tag "roles[]", r, @roles.include?(r), id: "roles_#{r}", class: "size-3.5 rounded border-loam-300 text-adm focus:ring-adm/30",
+                onchange: "this.form.requestSubmit()", data: { testid: "fournisseurs-role-#{r}" } %>
+          <%= t("administratio.fournisseurs.role.#{r}") %>
+        </label>
+      <% end %>
+    </div>
+  </details>
+<% end %>
+<%= render "administratio/liste_filtres", path: administratio_fournisseurs_path,
+      keep: keep.except(:q, :annee),
+      recherche: { value: @query, placeholder: t("administratio.fournisseurs.recherche") },
+      selects: [
+        { name: :annee, label: t("administratio.fournisseurs.annee"), selected: @annee, testid: "fournisseurs-annee",
+          options: [ [ t("administratio.fournisseurs.toutes_annees"), "" ] ] + @annees.map { |a| [ a.to_s, a ] } }
+      ],
+      bascules: [], pastilles: pastille_roles,
+      reset_path: administratio_fournisseurs_path(keep.slice(:structure_id, :tri, :sens)), actif: filtre_actif, resume: resume %>
+
+<% if @lignes.any? %>
+  <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
+    <table class="min-w-full border-y border-loam-100 text-sm" data-testid="fournisseurs-table" data-columns-table="suppliers" data-table-columns-target="table">
+      <thead>
+        <% th = "lg:sticky lg:top-14 z-10 whitespace-nowrap bg-white px-3 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+        <%# 2026-11-01 — un clic trie la colonne, le plus lourd ou le plus récent
+            d'abord ; un second clic inverse. La flèche dit le tri en cours. %>
+        <% trier = lambda do |cle|
+             actif = @tri == cle
+             sens = actif && @sens == "desc" ? "asc" : "desc"
+             fleche = actif ? dash_icon("chevron-down", size: 12, css: (@sens == "asc" ? "rotate-180" : "")) : nil
+             link_to administratio_fournisseurs_path(request.query_parameters.except("page").merge("tri" => cle, "sens" => sens)),
+                     class: "link-plain inline-flex items-center gap-1 transition hover:text-loam-900 #{actif ? "text-adm-ink" : ""}",
+                     aria: { sort: (actif ? (@sens == "asc" ? "ascending" : "descending") : nil) }, data: { testid: "fournisseurs-tri-#{cle}" } do
+               safe_join([ t("administratio.fournisseurs.colonnes.#{cle}"), fleche ].compact)
+             end
+           end %>
+        <%# Un en-tête se glisse pour réordonner les colonnes (2026-11-01). %>
+        <% entete = ->(col, contenu, droite = false) {
+             tag.th(contenu, class: "#{th}#{" text-right" if droite}", draggable: "true",
+                    data: { col: col, testid: "table-head-#{col}",
+                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+           } %>
+        <% heads = Administratio::TableColumns::TABLES["suppliers"][:columns].index_with { |col| entete.(col, table_column_label(col, "suppliers")) } %>
+        <% heads["pieces"] = entete.("pieces", table_column_label("pieces", "suppliers"), true) %>
+        <% heads["semos"] = entete.("semos", table_column_label("semos", "suppliers"), true) %>
+        <% AdministratioFournisseur::TRIS.each_key { |cle| heads[cle] = entete.(cle, trier.call(cle), true) } %>
+        <tr>
+          <%= table_open_head(th) %>
+          <%= table_columns_cells(:suppliers, heads) %>
+          <th class="<%= th %>"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @lignes.each do |l| %>
+          <%= render "rangee", l: l, periode: periode, courante: false %>
+        <% end %>
+      </tbody>
+      <%= render "administratio/table_columns_footer", table: "suppliers", count: @total_count,
+            count_label: t("administratio.fournisseurs.fournisseurs", count: @total_count),
+            td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
+            totaux: { "depenses" => @depenses_ht, "recettes" => @recettes_ht, "a_payer" => @a_payer } %>
+    </table>
+  </div>
+<% else %>
+  <%= render "administratio/liste_vide", aucun: !filtre_actif,
+        heading: t("administratio.fournisseurs.vide.titre"), body: t("administratio.fournisseurs.vide.corps"),
+        filtre: t("administratio.fournisseurs.vide.filtre"),
+        reset_path: (filtre_actif ? administratio_fournisseurs_path(keep.slice(:structure_id)) : nil) %>
+<% end %>
+</div>
+
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+<%# La ligne ouverte dans le panneau latéral ; `?piece=<contact>` la rouvre au chargement. %>
+<%= turbo_frame_tag "document_modal", src: (administratio_fournisseur_path(@piece, periode) if @piece) %>

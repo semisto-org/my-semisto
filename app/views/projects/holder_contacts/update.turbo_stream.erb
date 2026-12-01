@@ -1,0 +1,10 @@
+<%# #1179 — LA CARTE ET LA FICHE, RAFRAÎCHIES ENSEMBLE, SANS RECHARGER LA PAGE.
+    La carte parce que c'est elle qu'on regardait avant d'ouvrir la fiche ; la
+    fiche parce que la modale reste ouverte sur la valeur corrigée — refermer
+    d'autorité obligerait à rouvrir pour vérifier que la correction a pris. %>
+<%= turbo_stream.replace "holder_card_#{@holder.id}" do %>
+  <%= render "concepts/holder_card", holder: @holder, design: @design %>
+<% end %>
+<%= turbo_stream.replace "holder_contact_modal" do %>
+  <%= render template: "projects/holder_contacts/show", formats: [ :html ] %>
+<% end %>

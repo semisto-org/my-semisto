@@ -1,0 +1,120 @@
+<% content_for :title, t("account.title") %>
+
+<div class="mx-auto w-full max-w-2xl" data-testid="account-profile">
+  <h1 class="text-2xl text-loam-900"><%= t("account.title") %></h1>
+  <p class="mt-1 text-sm text-loam-500"><%= t("account.subtitle") %></p>
+
+  <%= render "nav", section: @section %>
+
+  <%# #76 — Avatar : aperçu + upload + retirer (simple, sans recadrage). %>
+  <section class="mb-8" data-testid="account-avatar">
+    <h2 class="mb-3 text-lg font-semibold text-loam-900"><%= t("account.avatar.title") %></h2>
+    <div class="flex items-center gap-4">
+      <%= render "shared/avatar", user: @user, size: "h-16 w-16 text-lg" %>
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+        <%# Audit 390px (loop it. 14) : le file-input a une largeur INTRINSÈQUE
+            (~318px, nom de fichier + bouton natif) qui ne se comprime pas —
+            c'était le seul débordement horizontal de l'app mobile. La chaîne
+            min-w-0/flex-1 contraint le conteneur, et l'input passe pleine
+            largeur SOUS le seuil sm (le natif tronque le nom de fichier). %>
+        <%= form_with model: @user, url: account_path, method: :patch, html: { multipart: true, class: "flex w-full flex-wrap items-center gap-2" } do |form| %>
+          <%= form.file_field :avatar, accept: "image/png,image/jpeg,image/webp,image/gif",
+                class: "file-input w-full min-w-0 sm:w-auto", data: { testid: "account-avatar-input" } %>
+          <%= form.submit t("account.avatar.upload"), class: "btn btn-secondary btn-sm", data: { testid: "account-avatar-submit" } %>
+        <% end %>
+        <% if @user.avatar.attached? %>
+          <%= button_to t("account.avatar.remove"), avatar_account_path, method: :delete,
+                class: "btn-tertiary text-xs text-red-600 hover:text-red-800", data: { testid: "account-avatar-remove" } %>
+        <% end %>
+      </div>
+    </div>
+    <p class="mt-2 text-sm text-loam-500"><%= t("account.avatar.hint") %></p>
+  </section>
+
+  <%# #747 — le ratio facturé/bénévole, EN PERMANENCE sur le profil (décision
+      Michael du 2026-08-19 : « la tension bénévolat/facturable doit se voir sans
+      chercher »). Période par défaut : l'année en cours — le pas auquel se pense
+      un équilibre annuel — et un lien vers « Mes heures » pour toute autre plage.
+      Même partial que « Mes heures » et le Reporting. %>
+  <% if @timesheet_ratio %>
+    <section class="mb-8" data-testid="account-timesheet-ratio">
+      <%= render "shared/timesheet_ratio", query: @timesheet_ratio,
+            heading: t("ui.ratio_titre"),
+            note: link_to(t("ui.ratio_changer_plage"), my_timesheets_path, class: "underline hover:text-brand-700") %>
+    </section>
+  <% end %>
+
+  <h2 class="mb-4 text-lg font-semibold text-loam-900"><%= t("account.sections.profile") %></h2>
+
+  <%= form_with model: @user, url: account_path, method: :patch, class: "space-y-5" do |form| %>
+    <% if @user.errors.any? %>
+      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 ring-1 ring-inset ring-red-100" id="error_explanation">
+        <%= t("account.errors.heading", count: @user.errors.count) %>
+      </div>
+    <% end %>
+
+    <%# #1063 (ISC-966) — Prénom et Nom, deux champs. Les `autocomplete` sont
+        ceux que la spec HTML nomme (`given-name` / `family-name`) : c'est ce qui
+        laisse un gestionnaire de mots de passe remplir les deux correctement,
+        là où un `name` unique lui faisait deviner. Côte à côte au-delà de `sm`,
+        empilés en dessous — deux champs courts ne méritent pas deux lignes sur
+        un écran large. %>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <%= form.label :first_name, t("account.fields.first_name"), class: "form-label" %>
+        <%= form.text_field :first_name, autocomplete: "given-name", class: "input", data: { testid: "account-first-name" } %>
+      </div>
+      <div>
+        <%= form.label :last_name, t("account.fields.last_name"), class: "form-label" %>
+        <%= form.text_field :last_name, autocomplete: "family-name", class: "input", data: { testid: "account-last-name" } %>
+      </div>
+    </div>
+
+    <div>
+      <%= form.label :email_address, t("account.fields.email"), class: "form-label" %>
+      <%= form.email_field :email_address, autocomplete: "email", class: "input", data: { testid: "account-email" } %>
+      <p class="mt-1.5 text-sm text-loam-500"><%= t("adresses_secondaires.ui.primary_hint") %></p>
+    </div>
+
+    <div>
+      <%= form.label :timezone, t("account.fields.timezone"), class: "form-label" %>
+      <%= form.time_zone_select :timezone, ActiveSupport::TimeZone.all, { include_blank: t("account.fields.timezone_blank") }, class: "select", data: { testid: "account-timezone" } %>
+      <p class="mt-1.5 text-sm text-loam-500"><%= t("account.fields.timezone_hint") %></p>
+    </div>
+
+    <%# 2026-10-28 (Michael) — l'anniversaire : jour et mois, sans année, facultatif.
+        Fêté sur le calendrier du hub (voir `User::Birthday`). Deux listes
+        plutôt qu'un champ date : un sélecteur de date exigerait une année. %>
+    <fieldset data-testid="account-birthday">
+      <legend class="form-label"><%= t("birthdays.account.label") %></legend>
+      <div class="flex flex-wrap gap-3">
+        <%= form.select :birthday_day, (1..31).to_a, { include_blank: t("birthdays.account.day_blank") },
+              class: "select w-28", "aria-label": t("birthdays.account.day"), data: { testid: "account-birthday-day" } %>
+        <%= form.select :birthday_month, (1..12).map { |m| [ t("date.month_names")[m].capitalize, m ] }, { include_blank: t("birthdays.account.month_blank") },
+              class: "select w-44", "aria-label": t("birthdays.account.month"), data: { testid: "account-birthday-month" } %>
+      </div>
+      <% if @user.errors[:birthday_day].any? || @user.errors[:birthday_month].any? %>
+        <p class="mt-1.5 text-sm font-medium text-red-600" data-testid="account-birthday-error"><%= t("birthdays.account.invalid") %></p>
+      <% end %>
+      <p class="mt-1.5 text-sm text-loam-500"><%= t("birthdays.account.hint") %></p>
+    </fieldset>
+
+    <div class="pt-2">
+      <%= form.submit t("account.actions.save"), class: "btn btn-primary", data: { testid: "account-profile-submit" } %>
+    </div>
+  <% end %>
+<% if @user.member %>
+    <%# 2026-10-21 — les adresses secondaires (voir `MemberEmail`). %>
+    <section id="adresses" class="mt-10" data-testid="account-emails">
+      <h2 class="mb-1 text-lg font-semibold text-loam-900"><%= t("adresses_secondaires.ui.title") %></h2>
+      <p class="mb-4 text-sm text-loam-500"><%= t("adresses_secondaires.ui.account_intro") %></p>
+      <%= render "member_emails/manager", member: @user.member, new_email: @new_email,
+            add_url: emails_account_path,
+            url_for_email: ->(member_email, geste) {
+              { remove: email_account_path(email_id: member_email.id),
+                resend: resend_email_account_path(email_id: member_email.id),
+                primary: primary_email_account_path(email_id: member_email.id) }.fetch(geste)
+            } %>
+    </section>
+  <% end %>
+</div>

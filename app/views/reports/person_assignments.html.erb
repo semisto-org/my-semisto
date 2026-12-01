@@ -1,0 +1,16 @@
+<%# ISC-39 (art. 1161 #9) — Someone's assignments. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_person_title"), subtitle: t("ui.report_person_subtitle") %>
+
+<%= render "reports/nav", current: :assignments %>
+
+<%= form_with url: person_assignments_report_path, method: :get, class: "mt-6 flex items-center gap-2" do %>
+  <%= select_tag :person_id,
+        options_from_collection_for_select(@people, :id, :display_name, @person&.id),
+        class: "select-sm", data: { testid: "person-select" } %>
+  <%= submit_tag t("ui.afficher"), class: "btn btn-secondary btn-sm" %>
+<% end %>
+
+<div class="mt-6">
+  <%= render "reports/work_items", items: @items, empty: t("ui.report_person_empty") %>
+</div>

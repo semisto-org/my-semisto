@@ -1,0 +1,59 @@
+<%# UNE ligne de « Ce que j'ai confié ».
+
+    #884 (B) — le gabarit est celui de `_row` et ne s'en écarte pas : même
+    densité (`py-1`, `text-sm`, `gap-2`), même glyphe de type en tête, même
+    traitement de l'échéance (rouge quand elle est dépassée), même pilule de
+    projet colorée par son pôle. Ce qui reste PROPRE à cet onglet : pas de case
+    à cocher (ce n'est pas mon travail à moi de le terminer) ni de flèche de
+    priorité (on ne priorise pas la file de quelqu'un d'autre).
+
+    LA LIGNE SE LIT EN TROIS ENCRES, et c'est ce qui la rend scannable : le
+    titre en loam-800 (la seule encre forte), puis la date, puis le repère de
+    lieu aligné à droite — sa liste (ou son tableau), puis son projet en pilule.
+    Du plus précis au plus large, la couleur en bout de ligne.
+
+    locals : recording · termine (bool, défaut false) %>
+<% termine = local_assigns.fetch(:termine, false) %>
+<% item = recording.recordable %>
+<% lieu = assigned_task_place(recording) %>
+<div class="flex flex-wrap items-center gap-2 py-1 text-sm"
+     data-testid="<%= termine ? "assigned-task-completed" : "assigned-task" %>"
+     data-kind="<%= recording.recordable_type.underscore %>">
+  <% if termine %>
+    <%# Le ✓ de `_row` — même signe pour la même chose des deux côtés. %>
+    <span class="shrink-0 text-feuille-600" aria-hidden="true">✓</span>
+  <% else %>
+    <span class="shrink-0 text-loam-400" aria-hidden="true">
+      <%= nav_icon(recording.recordable_type == "Card" ? "card_table" : "todoset", size: 15) %>
+    </span>
+  <% end %>
+
+  <%# Sortie du cadre de la popup : `_top` ou « Content missing » (#866). %>
+  <%= link_to recording.title, my_task_open_path(recording, termine: termine),
+        class: "min-w-0 truncate hover:underline #{termine ? "text-loam-400 line-through" : "text-loam-800"}",
+        data: { turbo_frame: "_top" } %>
+
+  <% if termine && item.completed_at %>
+    <%# La DATE D'ACHÈVEMENT — l'information qu'on vient chercher quand on a
+        délégué : pas seulement « c'est fait », mais « c'est fait quand ». %>
+    <span class="text-xs text-loam-400" data-testid="assigned-task-completed-at"><%= l(item.completed_at.to_date, format: "%-d %b") %></span>
+  <% elsif item.due_on %>
+    <span class="text-xs <%= item.due_on < Date.current ? "font-semibold text-danger-700" : "text-loam-400" %>"
+          data-testid="assigned-task-due"><%= l(item.due_on, format: "%-d %b") %></span>
+  <% end %>
+
+  <%# ISC-882 — le repère de LIEU. Aucun séparateur entre les deux : une tâche
+      hors liste n'affiche rien, et « rien » ne peut alors pas laisser un tiret
+      orphelin derrière lui. L'espace suffit à séparer du texte d'une pilule. %>
+  <span class="ml-auto flex min-w-0 max-w-full items-center gap-2">
+    <% if lieu.present? %>
+      <span class="min-w-0 truncate text-xs text-loam-500" data-testid="assigned-task-place"><%= lieu %></span>
+    <% end %>
+    <%# La pilule de projet, colorée par son pôle — le même objet que dans
+        `_group`, pas un second style. %>
+    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          style="background: <%= pole_soft_bg(recording.bucket) %>; color: <%= pole_color(recording.bucket) %>"
+          data-testid="assigned-task-project"
+          data-pole="<%= recording.bucket.pole&.canonical_key || "default" %>"><%= recording.bucket.name %></span>
+  </span>
+</div>

@@ -1,0 +1,150 @@
+<% content_for :title, t("my_semisto.card.title") %>
+<%# 2026-11-04 — LA CARTE DE MEMBRE animée (refonte « forêt comestible »). Elle
+    suit la main (ou le téléphone qu'on penche), se retourne d'un geste, et se
+    fait à l'image du membre : plante, couleur de fruit, phrase, verso. Les
+    réglages s'appliquent en direct (`member-card`), « Enregistrer » les garde.
+    Données : `MySemisto::MemberCard`. %>
+<% member = @member %>
+<% card = @card %>
+<% since = card.since %>
+<% valid_until = card.valid_until %>
+<% semos = card.semos_cents if my_semisto_semos_open? %>
+
+<div class="mx-auto max-w-5xl">
+  <%= render "my_semisto/profile/entete", courant: :card %>
+
+  <div class="mc-page" data-controller="member-card"
+       data-member-card-file-value="<%= t("my_semisto.card.file_name") %>"
+       data-member-card-share-title-value="<%= t("my_semisto.card.share_title") %>">
+    <section class="mc-scene my-fade-up" aria-labelledby="mc-title">
+      <h2 id="mc-title" class="sr-only"><%= t("my_semisto.card.aria") %></h2>
+      <div class="mc-tilt" data-member-card-target="tilt"
+           data-action="pointermove->member-card#tilt pointerleave->member-card#rest">
+        <div class="mc-flip" data-member-card-target="flip" data-action="click->member-card#flip" data-testid="carte-membre">
+          <%# ── Recto ── %>
+          <div class="mc mc--front mc-fruit--<%= member.card_fruit %>" data-member-card-target="face" data-testid="carte-recto">
+            <span class="mc__holo" aria-hidden="true"></span>
+            <span class="mc__glare" aria-hidden="true"></span>
+            <%= image_tag my_semisto_card_plant_image(member.card_plant), alt: "",
+                  class: "mc__plant mc__plant--#{member.card_plant}", data: { member_card_target: "plant" } %>
+            <span class="mc__top">
+              <span class="mc__logo"><%= t("my_semisto.card.logo") %><small><%= t("my_semisto.card.logo_line") %></small></span>
+              <span class="mc__chip" aria-hidden="true"></span>
+            </span>
+            <div class="mc__who">
+              <span class="mc__id">
+                <%= my_semisto_home_face(member, css: "mc__face") %>
+                <span class="mc__id-text">
+                  <span class="mc__name" data-member-card-target="name"><%= member.name %></span>
+                  <span class="mc__phrase" data-member-card-target="phrase" <%= "hidden" if member.card_phrase.blank? %>><%= t("my_semisto.home.thanks.quote", note: member.card_phrase) if member.card_phrase.present? %></span>
+                </span>
+              </span>
+              <span class="mc__meta">
+                <span><i aria-hidden="true"></i><%= t(card.effectif? ? "my_semisto.card.effectif" : "my_semisto.card.adherent") %></span>
+                <% if since %><span><%= t("my_semisto.card.since", year: since.year) %></span><% end %>
+                <span><%= t("my_semisto.card.number", number: card.number) %></span>
+              </span>
+            </div>
+          </div>
+
+          <%# ── Verso ── %>
+          <div class="mc mc--back" data-testid="carte-verso">
+            <div class="mc__back-in">
+              <dl class="mc__facts">
+                <dt><%= t("my_semisto.card.back.member") %></dt><dd><%= member.name %></dd>
+                <dt><%= t("my_semisto.card.back.status") %></dt><dd><%= t(card.effectif? ? "my_semisto.card.effectif" : "my_semisto.card.adherent") %></dd>
+                <% if card.hubs.any? %><dt><%= t("my_semisto.card.back.hub") %></dt><dd><%= card.hubs.map(&:name).join(", ") %></dd><% end %>
+                <dt><%= t("my_semisto.card.back.valid") %></dt>
+                <dd><%= valid_until ? t("my_semisto.card.back.valid_until", date: l(valid_until, format: "%-d %B %Y")) : t("my_semisto.card.back.fee_to_settle") %></dd>
+                <% if semos %>
+                  <dt data-member-card-target="semos" <%= "hidden" unless member.card_show_semos %>><%= t("my_semisto.home.jar.unit") %></dt>
+                  <dd data-member-card-target="semos" <%= "hidden" unless member.card_show_semos %>><%= Semos.amount(semos) %></dd>
+                <% end %>
+              </dl>
+              <% if member.visible_in_directory? %>
+                <span class="mc__qr-box"><%= my_semisto_card_qr(my_semisto_card_profile_url(member)) %></span>
+              <% else %>
+                <span class="mc__qr-box mc__qr-box--off"><%= t("my_semisto.card.back.qr_off") %></span>
+              <% end %>
+            </div>
+            <div class="mc__stamps" data-member-card-target="stamps" <%= "hidden" unless member.card_show_stamps %>>
+              <% card.stamps.each do |stamp| %>
+                <span class="mc__stamp mc__stamp--<%= stamp.pole %>" title="<%= stamp.label %>"></span>
+              <% end %>
+              <% if card.stamps.empty? %><span class="mc__stamps-empty"><%= t("my_semisto.card.back.no_stamps") %></span><% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="mc-turn" data-action="member-card#flip" data-member-card-target="turn"
+              aria-pressed="false" data-testid="carte-retourner">
+        <%= my_semisto_icon(:refresh, size: 16) %><%= t("my_semisto.card.flip") %>
+      </button>
+      <p class="mc-caption">
+        <span><b><%= t("my_semisto.card.caption.tilt_title") %></b><%= t("my_semisto.card.caption.tilt") %></span>
+        <span><b><%= t("my_semisto.card.caption.flip_title") %></b><%= t("my_semisto.card.caption.flip") %></span>
+      </p>
+    </section>
+
+    <%# ── À ton image ── %>
+    <%= form_with model: member, url: my_semisto_path("/card"), method: :patch, scope: :member,
+          class: "mc-custom my-fade-up", data: { testid: "carte-reglages" } do |f| %>
+      <h2 class="mc-custom__title"><%= t("my_semisto.card.custom.title") %></h2>
+
+      <fieldset>
+        <legend><%= t("my_semisto.card.custom.plant") %></legend>
+        <div class="mc-plants">
+          <% MySemisto::MemberCard::PLANTS.each do |plant| %>
+            <label class="mc-plants__item" title="<%= t("my_semisto.card.plants.#{plant}") %>">
+              <%= f.radio_button :card_plant, plant, class: "sr-only",
+                    data: { action: "member-card#plant", src: image_path(my_semisto_card_plant_image(plant)), plant: plant } %>
+              <%= image_tag my_semisto_card_plant_image(plant), alt: "", loading: "lazy" %>
+              <span class="sr-only"><%= t("my_semisto.card.plants.#{plant}") %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><%= t("my_semisto.card.custom.fruit") %></legend>
+        <div class="mc-swatches">
+          <% MySemisto::MemberCard::FRUITS.each do |fruit| %>
+            <label class="mc-swatches__item mc-fruit--<%= fruit %>" title="<%= t("my_semisto.card.fruits.#{fruit}") %>">
+              <%= f.radio_button :card_fruit, fruit, class: "sr-only", data: { action: "member-card#fruit" } %>
+              <span class="sr-only"><%= t("my_semisto.card.fruits.#{fruit}") %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <div>
+        <%= f.label :card_phrase, t("my_semisto.card.custom.phrase"), class: "mc-custom__label" %>
+        <%= f.text_field :card_phrase, maxlength: MySemisto::MemberCard::PHRASE_MAX, class: "mc-custom__field",
+              placeholder: t("my_semisto.card.custom.phrase_placeholder"), data: { action: "input->member-card#phrase" } %>
+      </div>
+
+      <fieldset class="mc-toggles">
+        <legend><%= t("my_semisto.card.custom.back") %></legend>
+        <label><span><%= t("my_semisto.card.custom.show_stamps") %></span>
+          <%= f.check_box :card_show_stamps, class: "mc-toggle", role: "switch", data: { action: "member-card#toggle", target: "stamps" } %></label>
+        <% if semos %>
+          <label><span><%= t("my_semisto.card.custom.show_semos") %></span>
+            <%= f.check_box :card_show_semos, class: "mc-toggle", role: "switch", data: { action: "member-card#toggle", target: "semos" } %></label>
+        <% end %>
+      </fieldset>
+
+      <div class="mc-custom__actions">
+        <%= f.submit t("my_semisto.card.custom.save"), class: "mh-btn-main" %>
+        <button type="button" class="mh-btn-ghost" data-action="member-card#download" data-testid="carte-telephone">
+          <%= my_semisto_icon(:download, size: 16) %><%= t("my_semisto.card.custom.phone") %>
+        </button>
+      </div>
+      <p class="mc-custom__hint"><%= t("my_semisto.card.custom.phone_hint") %></p>
+    <% end %>
+  </div>
+
+  <footer class="mh-foot">
+    <span class="mh-foot__motto"><%= t("my_semisto.card.foot") %></span>
+    <span><%= t("my_semisto.card.foot_help") %></span>
+  </footer>
+</div>

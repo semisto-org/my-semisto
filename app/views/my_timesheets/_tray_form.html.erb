@@ -1,0 +1,381 @@
+<%# #770 — le bloc de saisie du panneau : une CARTE DE POINTAGE, pas un formulaire
+    d'administration. Cinq rangées dans 320 px — et pas une de plus.
+
+    La cinquième est la NOTE (#1139, Michael 2026-09-06) : elle entre parce que
+    le pointage du Semisto Day n'avait nulle part où dire CE QU'ON A FAIT, pas
+    parce qu'il restait de la place. Elle tient sur UNE ligne bornée à 140
+    caractères, ce qui la garde du côté de la carte de pointage.
+
+    Le fond `loam-50` et le filet du bas le détachent de la liste : le bloc est le
+    tampon dateur en haut d'un registre, les lignes dessous sont les écritures.
+
+    locals : projects · saisie (un Timesheet refusé dont on repeuple les champs,
+             ou nil) · selected_project_id · erreur (message, ou nil) %>
+<% saisie = local_assigns[:saisie] %>
+<% erreur = local_assigns[:erreur] %>
+<%# #883 — LA CONFIRMATION. Michael, 2026-08-24 : « quand c'est enregistré,
+    affiche une notification précisant que le timesheet a été enregistré, pour
+    que l'utilisateur soit bien au courant. »
+
+    C'est le défaut le plus important des trois : un formulaire qui se vide sans
+    rien dire laisse un doute — a-t-on pointé, ou perdu sa saisie ? Le panneau se
+    rend `layout: false`, il n'a donc pas de zone de flash : la confirmation
+    voyage dans la vue, là où on la lira. Même raisonnement que l'erreur
+    ci-dessous, et même raison que le 422 muet des pings — un geste dont le
+    résultat est invisible n'est pas un geste terminé. %>
+<% confirmation = local_assigns[:confirmation] %>
+<% projet_choisi = local_assigns[:selected_project_id] %>
+<%# #883 — LE MESSAGE VIT AU-DESSUS DE TOUT, formulaire compris.
+    Trouvé en écrivant le test système : `refuser` posait bien `@erreur`, mais
+    elle n'était rendue QU'À L'INTÉRIEUR de la branche « il y a des projets ».
+    Couper le suivi du temps du dernier projet pointable pendant qu'un panneau
+    est ouvert faisait donc échouer la saisie EN SILENCE — précisément le défaut
+    que cette issue corrige, survivant du côté erreur. Le message est désormais
+    hors de la condition : un refus se dit, quoi qu'il reste à afficher dessous. %>
+<% if erreur.present? || confirmation.present? %>
+  <div class="px-6 pt-5">
+    <% if erreur.present? %>
+      <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600"
+         role="alert" data-testid="tray-timesheet-error"><%= erreur %></p>
+    <% end %>
+    <%# `role="status"` et non `role="alert"` : une réussite s'annonce sans
+        interrompre. Un lecteur d'écran la lit à la fin de l'énoncé en cours. %>
+    <% if confirmation.present? %>
+      <p class="flex flex-wrap items-center gap-2 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700"
+         role="status" data-testid="tray-timesheet-saved">
+        <%= dash_icon("check-square", size: 14) %><%= confirmation %>
+        <%# 2026-10-28 (Michael) — la confirmation mène à la liste complète.
+            `_top` : le lien sort du frame du panneau. %>
+        <%= link_to t("ui.tray_timesheet_saved_link"), my_timesheets_path,
+              class: "underline underline-offset-2 hover:text-success-800",
+              data: { turbo_frame: "_top", testid: "tray-timesheet-saved-link" } %>
+      </p>
+    <% end %>
+  </div>
+<% end %>
+<%# 2026-11-17 (Michael) : les heures des projets de design s'enregistrent
+    désormais dans Terranova (l'outil de design). Le callout le dit en haut de la
+    modale, avant tout champ, et le lien s'ouvre dans un nouvel onglet pour ne
+    pas perdre la page en cours. Même style que le callout « Nouvelles du mois ». %>
+<div class="px-6 pt-5">
+  <div class="flex gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-loam-700"
+       role="note" data-testid="tray-timesheet-terranova-callout">
+    <span aria-hidden="true" class="text-lg leading-none">🗺️</span>
+    <div>
+      <p class="font-medium text-loam-800"><%= t("ui.tray_timesheet_terranova_titre") %></p>
+      <p class="mt-0.5 text-loam-600"><%= t("ui.tray_timesheet_terranova_texte") %></p>
+      <%= link_to t("ui.tray_timesheet_terranova_lien"), SemistoDesigner::TIME_ENTRIES_URL,
+            target: "_blank", rel: "noopener",
+            class: "mt-1 inline-flex items-center gap-1 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800",
+            data: { turbo: false, testid: "tray-timesheet-terranova-link" } %>
+    </div>
+  </div>
+</div>
+<% if projects.blank? %>
+  <%# Aucun projet pointable : le dire, plutôt que d'afficher un formulaire qui
+      ne peut pas aboutir. Le suivi du temps s'active projet par projet (#112). %>
+  <p class="px-6 py-6 text-sm text-loam-500"
+     data-testid="tray-timesheet-no-project"><%= t("ui.tray_timesheet_aucun_projet") %></p>
+<% else %>
+  <%# 2026-10-28 (Michael) — « donne-lui un peu d'air ». La carte vit dans une
+      modale centrée (`shared/_my_bar_tray`) : chaque champ porte son libellé
+      VISIBLE, les champs prennent le registre commun (48 px, corps de 17 px —
+      `.tn-pointage` élargit les variantes `-sm`, application.css), et les
+      rangées respirent (20 px entre elles au lieu de 8). Les champs, eux, ne
+      changent pas. %>
+  <div class="tn-pointage px-6 pb-6 pt-5">
+    <%# 2026-10-28 (Michael) — LES TIMESHEETS DU JOUR, au-dessus du formulaire :
+        on voit ce qui est déjà enregistré avant d'en ajouter un, ce qui évite
+        les doublons. Rien à montrer, rien d'affiché : la modale reste nette.
+        La liste vient de `TimesheetTray#todays_timesheets`, la même pour
+        l'ouverture et pour le re-rendu après une saisie. %>
+    <% today = local_assigns[:today].to_a %>
+    <% if today.any? %>
+      <section class="mb-5 rounded-xl border border-loam-200 bg-loam-50/70 px-4 py-3"
+               data-testid="tray-timesheet-today">
+        <h3 class="flex items-baseline justify-between text-xs font-bold uppercase tracking-wide text-loam-500">
+          <span><%= t("ui.tray_timesheet_today") %></span>
+          <span class="tabular-nums normal-case tracking-normal text-loam-700"
+                data-testid="tray-timesheet-today-total"><%= hours_label(today.sum { |ts| ts.hours.to_f }) %></span>
+        </h3>
+        <ul class="mt-2 flex flex-col gap-1.5">
+          <% today.each do |ts| %>
+            <% projet = ts.recording&.bucket %>
+            <li class="flex items-center gap-2 text-sm" data-testid="tray-timesheet-today-row">
+              <span class="h-2 w-2 flex-none rounded-full" style="background: <%= projet&.color.presence || "var(--color-brand-600)" %>" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1 truncate">
+                <span class="font-medium text-loam-900"><%= projet&.name %></span>
+                <% if ts.description.present? %><span class="text-loam-500"> · <%= ts.description %></span><% end %>
+              </span>
+              <span class="flex-none rounded-md px-1.5 text-xs font-semibold leading-5 <%= ts.billable ? "bg-brand-100 text-brand-700" : "bg-humus-100 text-humus-700" %>">
+                <%= ts.billable ? t("ui.facturable_maj") : t("ui.semos") %>
+              </span>
+              <span class="w-12 flex-none text-right font-semibold tabular-nums text-loam-900"><%= hours_label(ts.hours) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+    <%# `my_timesheets_entry_path` et non la route imbriquée : le projet est un
+        CHAMP, donc il doit voyager dans le corps. Sur `/projects/:project_id/…`,
+        le segment d'URL gagne sur le champ, et il faudrait réécrire l'action en
+        JS à chaque changement de projet. Ici, zéro JS : le formulaire marche tel
+        quel, et Turbo remplace le frame du panneau avec la réponse. %>
+    <%# `turbo_frame` EXPLICITE : depuis que le frame du panneau sort par défaut
+        (`target="_top"`, voir `shared/_tray_panel`), un formulaire muet
+        rechargerait la page entière au lieu de re-rendre le panneau. Pointer
+        deux heures ne doit pas faire quitter ce qu'on est en train de faire —
+        c'est le sujet même de ce panneau (ISC-626). %>
+    <%= form_with url: my_timesheets_entry_path, class: "flex flex-col gap-5",
+          data: { testid: "tray-timesheet-form", turbo_frame: "tray-timesheets" } do %>
+
+      <%# Rangée 1 — LA DATE, et le tampon a vécu (ISC-898, Michael 2026-09-02 :
+          « affiche l'input date en plus grand, on ne le voit pas bien »).
+
+          #770 en avait fait une MENTION : nu au repos, 13 px, `loam-500`, liseré
+          transparent (`tn-stamp`) — au motif qu'un champ prérempli à aujourd'hui
+          se corrige plus qu'il ne se saisit. Mesuré le 2026-09-02 dans le tiroir
+          ouvert, ce raisonnement donnait un 286 × 28 px à bordure invisible, que
+          l'œil range avec le texte de la carte et non avec ses champs. Or c'est
+          le PREMIER champ du geste, et celui qu'on corrige le plus souvent — on
+          pointe le jour même par défaut, mais on rattrape souvent la veille.
+
+          Il prend donc le registre commun des champs de l'app (`.input`). Mesuré
+          au même endroit après : 286 × 49,8 px, corps de 17 px, liseré franc de
+          1,5 px en `rgba(26, 26, 26, 0.22)`. La hauteur passe la barre des 44 px
+          d'une cible au doigt — que les 28 px d'avant ne passaient pas. Rien
+          d'autre ne change : toujours prérempli au jour courant, toujours
+          corrigeable sur place. %>
+<%# 2026-10-28 — la date, les heures et les kilomètres partagent UNE rangée
+          dans la modale : trois champs courts, côte à côte, chacun sous son
+          libellé. Sous 640 px, la date prend sa propre ligne. %>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <label class="col-span-2 block sm:col-span-1">
+          <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_date") %></span>
+          <%= date_field_tag "timesheet[worked_on]", (saisie&.worked_on || Date.current),
+                class: "input w-full", required: true,
+                "aria-label": t("ui.tray_timesheet_date"),
+                data: { testid: "tray-timesheet-date" } %>
+        </label>
+
+        <%# Rangée 2 — les HEURES, le seul chiffre qu'on tape vraiment ; tout le
+            reste est prérempli ou secondaire. Les kilomètres sont leur cadet,
+            `0` en placeholder (optionnel — la plupart des prestations
+            n'impliquent aucun trajet, et un champ requis ferait mentir la
+            saisie, règle #749). Pas de placeholder sur les heures : le suffixe
+            « h » dit déjà ce qu'on attend. %>
+
+        <label class="block">
+          <span class="tn-pointage-libelle"><%= t("ui.heures") %></span>
+          <span class="relative block">
+            <%= number_field_tag "timesheet[hours]", saisie&.hours,
+                  step: "0.25", min: "0.25", required: true,
+                  class: "input w-full pr-8 tabular-nums",
+                  data: { testid: "tray-timesheet-hours" } %>
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-loam-400" aria-hidden="true"><%= t("ui.tray_timesheet_h") %></span>
+          </span>
+        </label>
+        <label class="block">
+          <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_km_libelle") %></span>
+          <span class="relative block">
+            <%= number_field_tag "timesheet[kilometers]", saisie&.kilometers.presence,
+                  step: 1, min: 0, placeholder: "0", class: "input w-full pr-10 tabular-nums",
+                  "aria-label": t("ui.kilometres"),
+                  data: { testid: "tray-timesheet-km" } %>
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-loam-400" aria-hidden="true"><%= t("ui.tray_timesheet_km") %></span>
+          </span>
+        </label>
+      </div>
+
+      <%# Rangée 3 — le PROJET, seul sur sa rangée : un nom de projet est long, et
+          le partager avec un autre champ le tronque.
+
+          Le `<select>` reste la source de vérité soumise — avec ses `<optgroup>`,
+          donc déjà GROUPÉ PAR TYPE et alphabétique dans chaque groupe (demande
+          Michael, 2026-08-21). `select-search` pose une recherche par-dessus et
+          construit sa liste EN LISANT ce select : une seule source de liste, un
+          seul tri, celui du serveur. Sans JS, le select natif fonctionne tel
+          quel — c'est le même contrat que `contact-picker` (#390).
+
+          Pourquoi une recherche ici : la liste était ordonnée par usage pour que
+          le chantier d'où l'on sort soit en tête, au prix d'une liste dont la
+          position changeait à chaque pointage. Chercher par le nom remplace
+          avantageusement le fait de deviner une place. %>
+      <div class="relative" data-controller="select-search"
+           data-testid="tray-timesheet-project-picker">
+        <span class="tn-pointage-libelle" aria-hidden="true"><%= t("ui.tray_timesheet_projet") %></span>
+        <%# PAS DE PROJET PRÉSÉLECTIONNÉ (Michael, 2026-09-06, après la démo du
+            Semisto Day). Le formulaire posait le premier projet de la liste comme
+            choix par défaut — or le premier n'est pas « le bon », c'est juste le
+            premier : des heures partaient sur un projet que personne n'avait
+            choisi. Le champ part donc sur une INVITE (`value=""`), `required`
+            pour le select natif — que `select-search` retire en prenant la main,
+            sa bulle n'ayant plus rien de visible où s'ancrer — et
+            `timesheets#create` refuse un id vide avec un message dans le
+            panneau : un `required` n'est pas une garde.
+
+            L'invite porte `data-placeholder` : `select-search` la lit pour NE
+            PAS en faire une ligne de la liste (choisir « Choisir un projet… »
+            n'aurait aucun sens) et pour peindre le bouton en registre atténué
+            tant que rien n'est choisi. La valeur vide reste un vrai choix dans
+            `shared/_project_field` (« tous les projets »), qui n'en porte pas. %>
+        <%= select_tag "project_id",
+              tag.option(t("ui.tray_timesheet_projet_choisir"), value: "", selected: projet_choisi.blank?,
+                         data: { placeholder: true }) +
+              grouped_options_for_select(projects.map { |libelle, liste| [ libelle, liste.map { |p| [ p.name, p.id ] } ] },
+                                         projet_choisi),
+              required: true,
+              class: "select-sm w-full", "aria-label": t("ui.tray_timesheet_projet"),
+              data: { testid: "tray-timesheet-project", select_search_target: "select" } %>
+
+        <%# ISC-917 — UN champ, UN chevron. Ce bouton en portait deux : la classe
+            `.select-sm` en dessine un en `background-image` — la règle commune à
+            tous les champs, avec l'espace réservé à droite (`padding-right:
+            2.25rem`) — et le balisage en ajoutait un second en `nav_icon`. C'est
+            le balisage qui cède : retirer l'image de fond pour ce seul bouton
+            ferait diverger son alignement de celui des autres sélecteurs. Même
+            décision, mêmes mots, que `shared/_project_field` (l. 100), qui avait
+            déjà rencontré et écrit ce piège.
+
+            Le libellé prend donc `min-w-0 flex-1 truncate` : sans `flex-1`, un
+            nom court laisserait le chevron de fond flotter loin du texte ; sans
+            `min-w-0`, un nom long refuserait de se tronquer. %>
+        <button type="button" hidden class="select-sm flex w-full items-center gap-2 text-left"
+                aria-haspopup="listbox" aria-expanded="false"
+                data-select-search-target="button" data-action="select-search#toggle"
+                data-testid="tray-timesheet-project-button">
+          <span class="min-w-0 flex-1 truncate" data-select-search-target="label"></span>
+        </button>
+
+        <%# La liste s'ouvre EN FLUX et pousse le reste du formulaire, au lieu de
+            flotter en `absolute`. Deux raisons mesurées en capture : le conteneur
+            du tray porte `overflow-hidden` pour ses coins arrondis, donc AUCUN
+            enfant positionné n'en sort — vers le bas, le second groupe tombait
+            hors du champ ; vers le haut, la liste était coupée net. Et la My Bar
+            est collée au bas de l'écran, où il n'y a de la place ni dessous ni,
+            sur un téléphone, beaucoup dessus. Une liste bornée qui pousse est
+            prévisible partout ; un panneau flottant ne l'est nulle part ici. %>
+        <div hidden class="mt-1 rounded-lg border border-loam-200 bg-loam-50/60 p-1.5"
+             data-select-search-target="panel" role="listbox">
+          <%= search_field_tag "project_q", nil, class: "input-sm mb-1 w-full", autocomplete: "off",
+                placeholder: t("ui.tray_timesheet_projet_recherche"),
+                "aria-label": t("ui.tray_timesheet_projet_recherche"),
+                data: { select_search_target: "input", action: "input->select-search#filter keydown->select-search#keydown",
+                        testid: "tray-timesheet-project-search" } %>
+          <div class="max-h-56 overflow-y-auto" data-select-search-target="list"
+               data-testid="tray-timesheet-project-list"></div>
+          <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"
+             data-testid="tray-timesheet-project-empty"><%= t("ui.tray_timesheet_projet_vide") %></p>
+        </div>
+      </div>
+
+      <%# Rangée 4 — LA NOTE, courte et facultative (#1139). Michael, 2026-09-06,
+          au lendemain du Semisto Day : « il nous faut aussi un champ texte pour
+          mettre une note courte ». L'équipe voulait écrire « Semisto Day » sur
+          sa ligne — sans la lier à l'événement du calendrier, explicitement.
+
+          Le champ existait DÉJÀ partout ailleurs : au modèle
+          (`Timesheet#description`), dans le formulaire du Reporting, dans
+          l'écran d'édition, et il s'affichait déjà dans « Mes heures » comme
+          dans le Reporting. Seul le tiroir — le seul endroit où l'on pointe
+          vraiment en passant — ne permettait pas de l'écrire.
+
+          Seul sur sa rangée, pour la raison du projet juste au-dessus : une
+          phrase partagée avec un autre champ se tronque. `input-sm`, le registre
+          des champs secondaires — le héros de cette carte reste les heures.
+
+          PAS de `required` : la plupart des pointages n'ont rien à dire de plus
+          que leur nombre d'heures, et un champ obligatoire ferait mentir la
+          saisie (même règle que les kilomètres, #749). `maxlength` LIT la borne
+          du modèle : le navigateur et le serveur ne peuvent pas diverger. %>
+      <label class="block">
+        <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_note") %></span>
+        <%= text_field_tag "timesheet[description]", saisie&.description,
+              maxlength: Timesheet::NOTE_MAX, class: "input-sm w-full",
+              placeholder: t("ui.tray_timesheet_note_placeholder"),
+              data: { testid: "tray-timesheet-note" } %>
+      </label>
+
+      <%# Rangée 5 — FACTURABLE / SEMOS, en segmented control.
+          « Bénévole » devient « Semos » (demande Michael, 2026-08-21) : ce n'est
+          pas du temps donné en pure perte, c'est du temps compté dans la monnaie
+          interne. Le mot change, la valeur soumise (`billable=0`) ne bouge pas.
+
+          ISC-899 — DEUX GESTES DE NATURE OPPOSÉE NE SE PEIGNENT PAS PAREIL.
+          Michael, 2026-09-02 : « c'est problématique en terme d'UX que le switch
+          Facturable/Semos et le bouton pour enregistrer soient de la même
+          couleur ». Il a raison, et la mesure le dit sans appel : le segment
+          retenu ET le bouton rendaient tous deux `rgb(91, 87, 129)` — brand-600,
+          au pixel près, l'un au-dessus de l'autre. L'œil ne distinguait plus ce
+          qui CHOISIT de ce qui AGIT.
+
+          Un seul garde l'aplat de marque : celui qui agit, l'enregistrement. Le
+          choix passe au registre de la SÉLECTION — une gouttière `loam-100` dans
+          laquelle le segment retenu est une pastille d'ENCRE (`loam-900`, le
+          token du texte fort de l'app), texte blanc, poids 600. Trois écarts
+          d'un coup, et pas un seul de nuance : la teinte (encre contre prune),
+          la forme (pastille dans une gouttière contre pilule pleine largeur), la
+          place (dans la colonne des champs contre sous elle).
+
+          Ce qui NE bouge pas : la force du retenu. C'était la correction du
+          2026-08-21 — le fond `brand-50` d'alors ne se voyait pas — et un
+          renversement encre/blanc pèse plus lourd, pas moins (17,83:1 contre
+          6,72:1, `TraySegmentContrastTest`). Ni la mécanique : radios `sr-only`,
+          valeurs `1`/`0`, testids inchangés. %>
+      <%# Semos PAR DÉFAUT (Michael, 2026-10-28) : une saisie neuve part sur
+          « Semos » ; seule une saisie refusée qu'on repeuple garde sa nature. %>
+      <% semos = saisie.nil? || !saisie.billable? %>
+      <%# ISC-1236 (#1242) — le segment et sa case « hors forfait » vivent sous
+          UN MÊME contrôleur : la case ne veut rien dire sur du Semos, elle ne
+          se montre donc que quand « Facturable » est retenu, et le retour au
+          Semos la décoche. Le `change` monte des radios jusqu'ici. %>
+      <div class="flex flex-col gap-4" data-controller="timesheet-nature"
+           data-action="change->timesheet-nature#refresh">
+        <%# Plus de filet séparateur entre les deux segments : c'est la gouttière
+            qui les sépare maintenant, et un trait par-dessus ferait deux fois le
+            même travail. Le `each_with_index` qui le posait part avec lui. %>
+        <div class="tn-segbar inline-flex w-full gap-1 rounded-xl border border-loam-300 p-1 text-base"
+             role="radiogroup" aria-label="<%= t("ui.tray_timesheet_nature") %>">
+          <% [ [ "1", t("ui.facturable_maj"), !semos, "billable" ],
+               [ "0", t("ui.semos"), semos, "volunteer" ] ].each do |valeur, libelle, actif, cle| %>
+            <label class="tn-seg flex-1 cursor-pointer rounded-lg px-3 py-2.5 text-center transition">
+              <%= radio_button_tag "timesheet[billable]", valeur, actif, class: "sr-only",
+                    data: { testid: "tray-timesheet-#{cle}", timesheet_nature_target: "radio" } %>
+              <span><%= libelle %></span>
+            </label>
+          <% end %>
+        </div>
+
+        <%# Rangée 6 — LES HEURES HORS FORFAIT (#1242, décision Michael du
+            2026-09-15). NON COCHÉE par défaut, et c'est le fond de la décision :
+            le hors-forfait est l'exception qu'on déclare, jamais l'état normal
+            d'une prestation. Une case et pas un troisième segment — ces heures
+            RESTENT facturables, elles ne quittent pas le total. %>
+        <%# 2026-10-28 (Michael) — un « ? » à côté du libellé explique ce qu'on
+            déclare. HORS du `<label>` : un clic dessus ne doit pas cocher la
+            case. L'infobulle s'ouvre au survol ET au focus (clavier, toucher). %>
+        <div class="flex items-start gap-2" data-timesheet-nature-target="beyond"
+             data-testid="tray-timesheet-beyond-row">
+          <label class="flex items-start gap-2.5 text-base text-loam-700">
+            <%= check_box_tag "timesheet[beyond_package]", "1", saisie&.beyond_package?,
+                  class: "mt-0.5 h-4 w-4 flex-none rounded border-loam-300",
+                  data: { testid: "tray-timesheet-beyond", timesheet_nature_target: "beyondCheckbox" } %>
+            <span><%= t("ui.hors_forfait_client") %></span>
+          </label>
+          <span class="group relative mt-0.5 inline-flex">
+            <button type="button"
+                    class="flex h-5 w-5 items-center justify-center rounded-full border border-loam-300 text-xs font-semibold text-loam-500 hover:border-loam-500 hover:text-loam-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                    aria-label="<%= t("ui.hors_forfait_client_aide") %>" aria-describedby="tray-timesheet-beyond-tip"
+                    data-testid="tray-timesheet-beyond-help">?</button>
+            <span id="tray-timesheet-beyond-tip" role="tooltip"
+                  class="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2 w-64 -translate-x-1/2 rounded-lg bg-loam-900 px-3 py-2 text-sm leading-snug text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                  data-testid="tray-timesheet-beyond-tip"><%= t("ui.hors_forfait_client_aide") %></span>
+          </span>
+        </div>
+      </div>
+
+      <%= submit_tag t("ui.tray_timesheet_enregistrer"), class: "btn btn-primary mt-1 w-full",
+            data: { testid: "tray-timesheet-submit" } %>
+    <% end %>
+  </div>
+<% end %>

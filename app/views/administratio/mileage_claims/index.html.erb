@@ -1,0 +1,72 @@
+<%# Administratio — notes de frais kilométriques (#372). Un membre ne voit que les
+    siennes ; un admin voit tout le hub et décide.
+    2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
+    personne, sans pagination, totaux en pied ; la note s'ouvre et se corrige
+    dans le panneau latéral. %>
+<% content_for :title, t("administratio.mileage_claims.title") %>
+
+<%# #749 — plus de bouton « Nouvelle note » : on ne soumet plus de note à la main.
+    Les kilomètres se saisissent sur le timesheet. Le job du 1er du mois qui
+    générait la note est déprogrammé depuis le 2026-09-29 : le remboursement suit
+    le circuit habituel. Retirer le bouton sans rien dire laisserait chercher ; l'écran dit
+    donc OÙ ça se passe maintenant. %>
+<% actions = capture do %>
+  <%= render "administratio/table_columns_menu", table: "mileage_claims" %>
+<% end %>
+<div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("mileage_claims") %>" data-table-columns-table-value="mileage_claims"
+     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+<%= table_columns_style("mileage_claims") %>
+<%= render "administratio/header", current: :mileage_claims,
+      title: t("administratio.mileage_claims.title"), subtitle: t("administratio.mileage_claims.subtitle"), actions: actions %>
+
+<p class="mt-4 rounded-xl border border-loam-200 bg-loam-50/60 px-4 py-3 text-sm text-loam-600" data-testid="mileage-auto-notice">
+  <%= t("administratio.mileage_claims.auto_notice") %>
+</p>
+
+<% onglets = [ [ nil, t("administratio.mileage_claims.filter_all"), @count_all ] ] +
+     MileageClaim::STATUSES.map { |s| [ s, t("administratio.mileage_claims.status_label.#{s}"), @counts_by_status[s] ] } %>
+<%= render "administratio/liste_onglets", path: ->(p) { administratio_mileage_claims_path(p) }, current: @status, onglets: onglets, keep: {}, testid: "mileage-status-filters" %>
+<p class="mt-3 text-xs text-loam-500" data-testid="mileage-total">
+  <%= t("administratio.mileage_claims.tableau.notes", count: @total_count) %> ·
+  <%= t("administratio.mileage_claims.total") %> <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(@total_cents) %></span>
+</p>
+
+<% if @claims.any? %>
+  <% th = "lg:sticky lg:top-14 z-10 whitespace-nowrap bg-white px-3 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+  <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
+    <table class="min-w-full border-y border-loam-100 text-sm" data-testid="mileage-claims-table" data-columns-table="mileage_claims" data-table-columns-target="table">
+      <thead>
+        <% heads = Administratio::TableColumns::TABLES["mileage_claims"][:columns].index_with do |col|
+             tag.th(table_column_label(col, "mileage_claims"), class: "#{th}#{" text-right" if %w[kilometers rate amount].include?(col)}", draggable: "true",
+                    data: { col: col, testid: "table-head-#{col}",
+                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+           end %>
+        <tr>
+          <%= table_open_head(th) %>
+          <%= table_columns_cells(:mileage_claims, heads) %>
+          <th class="<%= th %>"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @claims.each do |claim| %>
+          <%= render "rangee", claim: claim, courante: false %>
+        <% end %>
+      </tbody>
+      <%= render "administratio/table_columns_footer", table: "mileage_claims", count: @total_count, label_col: "reference",
+            count_label: t("administratio.mileage_claims.tableau.notes", count: @total_count),
+            td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
+            totaux: { "amount" => @total_cents },
+            extras: { "kilometers" => "#{number_with_precision(@total_kilometers, precision: 1, strip_insignificant_zeros: true, separator: ",", delimiter: " ")} km" } %>
+    </table>
+  </div>
+<% else %>
+  <div class="mt-4 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("administratio.mileage_claims.empty_heading"), body: t("administratio.mileage_claims.empty_body") %>
+  </div>
+<% end %>
+</div>
+
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+<%# La note ouverte dans le panneau latéral ; `?piece=<id>` la rouvre au chargement. %>
+<%= turbo_frame_tag "document_modal", src: (administratio_mileage_claim_path(@piece) if @piece) %>

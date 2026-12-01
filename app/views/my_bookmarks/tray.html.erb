@@ -1,0 +1,8 @@
+<%= render layout: "shared/tray_panel",
+      locals: { title: t("my_bar.bookmarks"), all_path: my_bookmarks_path,
+                frame_id: "tray-bookmarks", empty: t("ui.tray_bookmarks_empty") } do %>
+  <% @recordings.each do |r| %>
+    <%= render "shared/tray_row", path: everything_item_path(r), title: r.title,
+          context: r.bucket.name %>
+  <% end %>
+<% end %>

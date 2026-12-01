@@ -1,0 +1,234 @@
+<% perma_toolbar crumbs: recording_crumbs(@todoset), recording: @todoset, link_url: todoset_url(@todoset) %>
+<%# #1204 — LA PORTE DE LA VUE, posée UNE FOIS pour tout l'écran. `lecture_seule?`
+    consomme `Project#writable_by?` (#1170) : une seule vérité, jamais un calcul
+    parallèle. Les branches gardées par un `params[…]` le sont aussi — forger le
+    paramètre ne doit pas déplier un formulaire dont l'envoi répondra 403. %>
+<% lecture = lecture_seule?(@todoset) %>
+<%# Leur barre d'écran To-dos, relevée le 2026-08-01 (`nav.filter`) : « New list »
+    EN TÊTE, puis « View as », puis « Filter… ». Chez nous la création de liste
+    vivait tout en bas, sous toutes les listes : avec cinq listes longues, créer
+    la sixième demandait de faire défiler l'écran entier.
+    Le contrôleur `disclosure` a été écrit pour ce défaut exact sur les écrans
+    référentiels d'Academio ; l'écran To-dos ne l'appelait pas. %>
+<%# `?nouveau=1` — la pastille de la tuile d'outil, sur la page du projet, arrive
+    ici avec le formulaire DÉPLIÉ. Cet écran n'a pas de route « nouvelle liste »
+    (le formulaire vit sur la page, replié) ; le paramètre tient donc lieu
+    d'écran de création, et il est lu côté serveur — sans JS, le panneau est
+    visible de toute façon. %>
+<div data-controller="disclosure" data-disclosure-open-value="<%= params[:nouveau].present? %>">
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <%# Mesuré chez eux le 2026-08-03 : le H1 d'un écran d'outil est en
+      **24 px / poids 800**, `letter-spacing -0,57px`. Le nôtre était en 30/600 —
+      plus gros et plus mou. %>
+  <h1 class="<%= screen_title_class %>"><%= @todoset.title %></h1>
+  <%# `justify-end`, et ce n'est pas cosmétique : à 390 px la rangée de contrôles
+      passe à la ligne et le ••• se retrouvait EN TÊTE de la seconde ligne. Son
+      panneau, ancré `right-0` sur son déclencheur, partait alors à x = -203 dans
+      une fenêtre de 390 — hors de l'écran, mesuré par `elementFromPoint` (un
+      `assert_selector` l'aurait déclaré « visible »). Aligner les contrôles à
+      droite remet le déclencheur au bord droit, où l'ancrage a un sens. %>
+  <div class="flex flex-wrap items-center justify-end gap-2">
+  <% unless lecture %>
+    <%= button_tag t("ui.nouvelle_liste"), type: "button", data: { action: "disclosure#toggle", testid: "todoset-new-list", shortcut: "new" },
+          class: "inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700" %>
+  <% end %>
+  <%# 1077 — « Filter… », que Basecamp pose sur chacun de ses écrans de liste.
+      VIVANT (parité « live filtering ») : la frappe re-rend le frame des listes. %>
+  <%= render "shared/list_filter", url: todoset_path(@todoset), q: @q,
+        keep: { completed: completed_unfolded_ids },
+        clear_url: todoset_path(@todoset, completed: completed_unfolded_ids.presence),
+        testid: "todoset-filter", frame: "todoset-resultats" %>
+  <%# ── ISC-888 — « Voir comme… » A QUITTÉ L'EN-TÊTE ────────────────────────
+      Décision de Michael (2026-09-02) : une seule vue, « En liste ». La vue en
+      cartes est EN SOMMEIL, pas détruite — `todosets/_cards` et sa branche de
+      rendu restent en place, et aucune donnée n'a bougé. Le contrôleur sert
+      « list » sans condition : `?display=cards` ne la réveille pas.
+
+      ── ISC-889 — ET LA PAGE GAGNE SON ••• ─────────────────────────────────
+      Elle n'en avait aucun : l'en-tête ne portait que « Voir comme » et
+      « Filtrer… », si bien que quatre gestes d'outil n'existaient nulle part.
+      C'est le ••• partagé (`shared/_overflow_menu`), au registre de tous les
+      autres menus de l'application — pas une copie locale. %>
+  <%= render "shared/overflow_menu", label: t("ui.todoset_menu"), panel_class: "min-w-[17rem] py-1" do %>
+    <% unless lecture %>
+    <div data-testid="todoset-menu-group">
+      <%# ISC-890 — l'abonnement AUX AJOUTS de l'outil. Même route, même
+          `Subscription`, même bascule que la cloche d'une liste (#790) : ce qui
+          change est le recording qu'on suit — le todoset au lieu d'une liste.
+          Poser un second mécanisme aurait donné deux vérités sur « qui est
+          prévenu », et la première divergence aurait été silencieuse. %>
+      <%= button_to subscriptions_path(recording_id: @todoset.id),
+            class: overflow_menu_item_class, role: "menuitem", form: { class: "block", data: { preserve_scroll: true } },
+            data: { testid: "todoset-menu-notify",
+                    state: @todoset.subscribed?(Current.user) ? "on" : "off" } do %>
+        <%= @todoset.subscribed?(Current.user) ? t("ui.todoset_notify_on") : t("ui.todoset_notify_off") %>
+      <% end %>
+      <%= link_to t("ui.hill_settings"), hill_chart_settings_path(@todoset),
+            class: overflow_menu_item_class, role: "menuitem",
+            data: { testid: "todoset-menu-hill-settings" } %>
+    </div>
+    <% end %>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todoset-menu-group">
+      <%= render "shared/copy_link_item", url: todoset_url(@todoset), testid: "todoset-copy-link" %>
+      <% unless lecture %>
+      <%# ISC-889 — « Déplacer… » DE LA PAGE. À ne pas confondre avec celui du
+          menu de chaque liste (`todolist-menu-move`) : ils ne s'ouvrent pas au
+          même endroit et ne disent pas la même chose. Celui-ci s'ouvre SOUS LE
+          TITRE DE L'ÉCRAN et s'intitule « Déplacer cet outil » ; celui d'une
+          liste s'ouvre sous l'en-tête de SA liste et s'intitule « Déplacer
+          cette liste ». %>
+      <%= link_to t("ui.deplacer"),
+            todoset_path(@todoset, deplacement_outil: "1", q: @q,
+                         completed: completed_unfolded_ids.presence, anchor: "deplacement-outil"),
+            class: overflow_menu_item_class, role: "menuitem",
+            data: { testid: "todoset-menu-move" } %>
+      <% end %>
+    </div>
+  <% end %>
+  <%# Le bouton global « Masquer / Afficher les accomplies » vivait ICI. Il est
+      parti le 2026-08-03 : mesuré chez eux (VISUAL-SPEC §15), le geste est PAR
+      LISTE et se rend en ligne repliée au pied de chacune. Deux mécanismes pour
+      dire la même chose se contredisent dès qu'ils divergent — on n'en garde
+      qu'un, et c'est le leur. %>
+  </div>
+</div>
+
+<%# ── ISC-889 — « DÉPLACER CET OUTIL » ────────────────────────────────────────
+    Le pendant, au rang de l'OUTIL, du « Déplacer cette liste » de chaque menu de
+    liste (#647). Les deux se distinguent à l'écran par trois choses, et c'est
+    voulu : le panneau s'ouvre ICI, sous le titre de l'écran (celui d'une liste
+    s'ouvre sous l'en-tête de sa liste) ; son titre dit « cet outil » quand
+    l'autre dit « cette liste » ; et il ANNONCE ce qu'il emmène, ce qu'un
+    déplacement de liste n'a pas besoin de dire.
+
+    Ce qui part : les listes de cet outil, leurs tâches, leurs groupes et les
+    tâches libres. Ce qui reste : la racine de l'outil, qui est l'ancre du
+    projet et n'a pas de parent où aller (cf. `Recording#move_tool_contents_to!`). %>
+<% if !lecture && params[:deplacement_outil].present? %>
+  <div id="deplacement-outil" data-testid="todoset-move" class="mt-4 max-w-xl scroll-mt-24">
+    <%= form_with url: move_todoset_path(@todoset), method: :patch, data: { testid: "todoset-move-form" } do %>
+      <div class="text-sm font-bold text-loam-700"><%= t("ui.deplacer_cet_outil") %></div>
+      <p class="mt-1 text-xs text-loam-400"><%= t("ui.deplacer_cet_outil_aide", count: @lists.size) %></p>
+      <%= select_tag "target_project_id",
+            options_from_collection_for_select(todoset_move_project_destinations(@todoset), :id, :name),
+            prompt: t("ui.choisir_un_projet"), required: true,
+            class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.deplacer_cet_outil") %>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <%= submit_tag t("ui.deplacer_ici"), class: "btn btn-primary btn-sm", data: { testid: "todoset-move-submit" } %>
+        <%= link_to t("ui.annuler"), todoset_path(@todoset, q: @q, completed: completed_unfolded_ids.presence),
+              class: "btn btn-secondary btn-sm", data: { testid: "todoset-move-cancel" } %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<%# ── ISC-892 — LE HILL CHART SE MET À JOUR TOUT SEUL ─────────────────────────
+    Le bloc vit dans `hill_charts/_board` parce qu'il se rend aussi HORS requête :
+    `Todolist` et `HillChartSnapshot` le diffusent depuis le MODÈLE
+    (`HillChartBroadcasting`), donc l'écran suit quelle que soit la porte par
+    laquelle la position a changé — le composer, l'API, un job.
+
+    L'abonnement Turbo vaut pour le DOCUMENT entier : celui qui vient de bouger
+    un point le reçoit comme les autres lecteurs, et c'est précisément ce que
+    demandait Michael — son propre geste ne s'affichait qu'après rafraîchissement,
+    la redirection du composer étant relue à travers un turbo-frame VIDE. %>
+<%= turbo_stream_from @todoset, :hill %>
+<%= render "hill_charts/board", todoset: @todoset %>
+<%# Le cadre du composer vit HORS de la cible de diffusion, et c'est délibéré :
+    dedans, la mise à jour d'un autre lecteur remplacerait le bloc — et
+    emporterait la note qu'on est en train d'écrire dans le composer ouvert. %>
+<turbo-frame id="hill_composer" class="block"></turbo-frame>
+
+<%# Le frame du filtre vivant : la frappe dans « Filtrer… » ne re-rend que lui,
+    le champ (dehors) garde le focus. `target="_top"` : tout ce qui vit dedans
+    continue de naviguer la page entière, comme avant le frame — seul le
+    formulaire du filtre, qui le nomme explicitement, échange son contenu. %>
+<%# #791 — les gestes GROUPÉS. Le contrôleur `bulk-select` enveloppe TOUT le
+    résultat (tâches libres, listes, groupes) : une sélection traverse les
+    listes de la page, comme chez eux.
+    La barre est `sticky top-…` : sur un todoset chargé, on coche vingt tâches
+    en défilant, et une barre restée en haut de page serait à rechercher au
+    moment précis où l'on veut agir. %>
+<turbo-frame id="todoset-resultats" target="_top" class="block">
+<div data-controller="bulk-select">
+  <% unless lecture %>
+  <div data-bulk-select-target="bar" hidden
+       class="sticky top-2 z-20 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/95 px-3 py-2 text-sm shadow-sm backdrop-blur print:hidden"
+       data-testid="todos-bulk-bar">
+    <span class="font-medium text-brand-800" data-testid="todos-bulk-count">
+      <span data-bulk-select-target="count">0</span> <%= t("ui.bulk_todos_selected") %>
+    </span>
+
+    <%= form_with url: bulk_todoset_todos_path(@todoset), method: :post, id: "todos-bulk",
+          class: "flex flex-wrap items-center gap-2" do %>
+      <%# Assigner — les mêmes membres que le formulaire unitaire. %>
+      <% if @members.present? %>
+        <%# 2026-10-31 — tout le hub sur un projet ouvert : menu avec recherche. %>
+        <div class="w-56">
+          <%= render "shared/people_field", candidates: @members, name: "assignee_ids[]", selected: [],
+                single: true, blank_label: t("ui.assignee_aucune"), placeholder: t("ui.bulk_todos_assign"),
+                testid: "todos-bulk-assignee" %>
+        </div>
+        <%= button_tag t("ui.bulk_todos_assign"), name: "bulk_action", value: "assign",
+              class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+              data: { testid: "todos-bulk-assign" } %>
+      <% end %>
+
+      <%= date_field_tag :due_on, nil, class: "rounded-lg border-loam-200 text-xs",
+            "aria-label": t("ui.bulk_todos_due"), data: { testid: "todos-bulk-due-field" } %>
+      <%= button_tag t("ui.bulk_todos_due"), name: "bulk_action", value: "due",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "todos-bulk-due" } %>
+
+      <%# LE geste de l'issue : décaler tout un chantier d'un nombre de jours. %>
+      <span class="flex items-center gap-1">
+        <%= number_field_tag :days, 7, class: "w-16 rounded-lg border-loam-200 text-xs",
+              "aria-label": t("ui.bulk_todos_shift"), data: { testid: "todos-bulk-days" } %>
+        <span class="text-xs text-loam-500"><%= t("ui.bulk_todos_shift_unit") %></span>
+        <%= button_tag t("ui.bulk_todos_shift"), name: "bulk_action", value: "shift",
+              class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+              data: { testid: "todos-bulk-shift" } %>
+      </span>
+
+      <% if @bulk_targets.present? %>
+        <%= select_tag :target_id, options_for_select(@bulk_targets.map { |c| [ c.title, c.id ] }),
+              class: "rounded-lg border-loam-200 text-xs", "aria-label": t("ui.bulk_todos_move"),
+              data: { bulk_select_target: "moveTarget", testid: "todos-bulk-target" } %>
+        <%= button_tag t("ui.bulk_todos_move"), name: "bulk_action", value: "move",
+              class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+              data: { testid: "todos-bulk-move" } %>
+      <% end %>
+
+      <%= button_tag t("ui.bulk_todos_archive"), name: "bulk_action", value: "archive",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "todos-bulk-archive" } %>
+
+      <%# Règle Michael du 2026-08-05 : une mise à la corbeille se CONFIRME.
+          `confirmed=1` voyage avec le bouton, et le serveur REFUSE sans lui —
+          la confirmation n'est pas qu'un dialogue côté client. %>
+      <%= button_tag t("ui.bulk_todos_trash"), name: "bulk_action", value: "trash",
+            class: "cursor-pointer rounded-lg border border-red-200 bg-white px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50",
+            form: { data: { turbo_confirm: t("ui.bulk_todos_trash_confirm") } },
+            data: { turbo_confirm: t("ui.bulk_todos_trash_confirm"), testid: "todos-bulk-trash" } %>
+      <%= hidden_field_tag :confirmed, "1" %>
+    <% end %>
+
+    <button type="button" data-action="bulk-select#clear"
+            class="ml-auto text-xs text-loam-500 hover:text-loam-800" data-testid="todos-bulk-clear"><%= t("ui.bulk_todos_clear") %></button>
+  </div>
+  <% end %>
+
+<div class="mt-6 space-y-6" data-print-content>
+  <%= render "todosets/lists", lecture: lecture %>
+</div>
+</div>
+</turbo-frame>
+
+<%# Le formulaire reste en bas, comme chez eux (`div.todoset__new-list-form` est un
+    frère qui suit les listes) — mais replié, et ouvert depuis le bouton d'en-tête.
+    Sans JavaScript il reste visible : la création ne dépend jamais du repli. %>
+<% unless lecture %>
+  <%= render "todosets/new_list_form", url: todoset_todolists_path(@todoset),
+        template_url: new_todoset_template_copy_path(@todoset) %>
+<% end %>
+</div>

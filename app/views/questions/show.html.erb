@@ -1,0 +1,87 @@
+<% perma_toolbar crumbs: recording_crumbs(@question), recording: @question, link_url: question_url(@question) %>
+<% question = @question.recordable %>
+<% membres = @question.bucket.members.where(kind: "human").par_nom %>
+<% selection = QuestionParticipant.where(question_recording_id: @question.id).pluck(:user_id) %>
+<div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <div class="flex items-center gap-2">
+      <h1 class="text-2xl font-bold tracking-tight"><%= @question.title %></h1>
+      <% if question.paused? %><span class="rounded bg-loam-100 px-1.5 py-0.5 text-xs font-medium text-loam-500" data-testid="checkin-paused-badge"><%= t("ui.checkin_paused_badge") %></span><% end %>
+    </div>
+    <%# 1051 §3.2 — la page de la question dit QUI est interrogé et QUAND. %>
+    <div class="text-xs text-loam-400" data-testid="checkin-schedule">
+      <%= enum_label(:checkins_frequency, question.frequency) %> · <%= t("ui.checkin_at_hour", hour: question.ask_hour) %>
+      · <%= t("ui.checkin_asks") %>
+      <% if selection.empty? %><%= t("ui.checkin_all_project") %><% else %><%= membres.select { |m| selection.include?(m.id) }.map(&:display_name).join(", ") %><% end %>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <%= link_to t("ui.modifier"), question_path(@question, edition: 1, anchor: "edition-question"),
+          class: "text-xs text-loam-400 hover:text-brand-700", data: { testid: "checkin-edit" } %>
+    <%# 1051 §3.6 — la pause ADMIN (« Stop asking this question »), distincte
+        de l'opt-out personnel juste à côté : elle éteint la question pour
+        tout le monde, lui pour une seule personne. %>
+    <% if question.paused? %>
+      <%= button_to t("ui.checkin_unpause"), question_path(@question), method: :patch,
+            params: { question: { paused: false } }, class: "btn btn-secondary btn-sm",
+            form: { class: "inline" }, data: { testid: "checkin-unpause" } %>
+    <% else %>
+      <%= button_to t("ui.checkin_pause"), question_path(@question), method: :patch,
+            params: { question: { paused: true } }, class: "text-xs text-loam-400 hover:text-brand-700",
+            form: { class: "inline" }, data: { testid: "checkin-pause" } %>
+    <% end %>
+    <% if @opted_out %>
+      <%= button_to t("ui.checkin_resume"), question_optout_path(@question), method: :delete, class: "btn btn-secondary btn-sm", data: { testid: "checkin-resume" } %>
+    <% else %>
+      <%= button_to t("ui.checkin_stop_asking"), question_optout_path(@question), method: :post, class: "text-xs text-loam-400 hover:text-brand-700", form: { class: "inline" }, data: { testid: "checkin-stop-asking" } %>
+    <% end %>
+  </div>
+</div>
+
+<%# 1051 §3.6 — Edit : question, cadence, heure, participants. Carte EN PLACE
+    (patron To-dos), dépliée par `?edition=1`, jamais un écran à part. %>
+<% if params[:edition].present? %>
+  <div id="edition-question" class="mt-4 rounded-lg border border-loam-200 bg-white p-4" data-testid="checkin-edit-card">
+    <%= form_with url: question_path(@question), method: :patch, class: "space-y-3" do %>
+      <%= text_field_tag "question[title]", @question.title, required: true, class: "input" %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= select_tag "question[frequency]", options_for_select(Question::FREQUENCIES.map { |f| [ enum_label(:checkins_frequency, f), f ] }, question.frequency), class: "select-sm w-auto" %>
+        <%= select_tag "question[ask_hour]", options_for_select((0..23).map { |h| [ t("ui.checkin_at_hour", hour: h), h ] }, question.ask_hour), class: "select-sm w-auto" %>
+      </div>
+      <fieldset class="flex flex-wrap items-center gap-3">
+        <legend class="sr-only"><%= t("ui.participants") %></legend>
+        <span class="text-xs font-medium uppercase tracking-wide text-loam-400"><%= t("ui.checkin_asks") %></span>
+        <%= hidden_field_tag "question[participant_ids][]", "" %>
+        <% membres.each do |membre| %>
+          <label class="inline-flex items-center gap-1.5 text-sm text-loam-700">
+            <%= check_box_tag "question[participant_ids][]", membre.id, selection.empty? || selection.include?(membre.id), id: "participant_#{membre.id}" %>
+            <%= membre.display_name %>
+          </label>
+        <% end %>
+      </fieldset>
+      <div class="flex items-center gap-3">
+        <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary" %>
+        <%= link_to t("ui.annuler"), question_path(@question), class: "text-sm text-loam-400 hover:text-loam-700" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="mt-6 space-y-3">
+  <% @answers.each do |a| %>
+    <div class="rounded-lg border border-loam-200 bg-white p-4">
+      <div class="text-xs text-loam-400"><%= a.creator.display_name %> · <%= a.created_at.strftime("%d/%m %H:%M") %></div>
+      <div class="prose mt-1 max-w-none"><%= a.recordable.body %></div>
+      <%# 1099 — une réponse de check-in est boostable (parité Basecamp). %>
+      <div class="mt-2"><%= render "shared/boost_bar", recording: a, compact: true %></div>
+    </div>
+  <% end %>
+  <% if @answers.empty? %><p class="text-loam-500"><%= t("ui.checkin_empty") %></p><% end %>
+</div>
+
+<%= form_with model: Answer.new, url: question_answers_path(@question), class: "mt-4 max-w-2xl space-y-2" do |f| %>
+  <%# L'éditeur partagé (mandat 2026-08-17) — une réponse de check-in s'écrit
+      dans le même éditeur que tout le reste, barre complète en tête. %>
+  <%= render "shared/rich_editor", form: f, method: :body, toolbar_id: "answer_body_toolbar" %>
+  <%= f.submit t("ui.repondre"), class: "btn btn-primary" %>
+<% end %>

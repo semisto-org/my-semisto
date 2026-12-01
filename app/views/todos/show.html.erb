@@ -1,0 +1,271 @@
+<%# Page tâche (design « Projet et homepage » → image « Tâche 1 »).
+    Détails éditables (assigné·e·s, échéance, notes), sous-tâches, commentaires. %>
+<% todo = @todo.recordable %>
+<%# #1204 — LA PORTE DE LA VUE de la page d'une tâche. Tout ce qui suit se LIT
+    en lecture seule — titre, assigné·e·s, dates, notes, sous-tâches — mais
+    aucun des formulaires en ligne qui les modifient ne se rend. %>
+<% lecture = lecture_seule?(@todo) %>
+<%# ISC-172 — remonter, copier le lien, journal, archiver, corbeille : ces gestes
+    reviennent à la tâche par la spine, et vivent désormais dans la barre. %>
+<% perma_toolbar crumbs: recording_crumbs(@todo),
+     recording: @todo, management: { url: todo_url(@todo) } %>
+
+<%# LE TITRE S'ÉDITE EN CLIQUANT DESSUS, comme chez eux : « Click a to-do or
+    list title to edit inline » (Reference/Basecamp §2.3). Il était le SEUL champ
+    orphelin de cette page — les notes, les dates, les assignations, les
+    guetteurs et la récurrence portaient chacun leur formulaire, pas lui. Le
+    serveur savait déjà l'enregistrer (`TodosController#update` accepte
+    `todo[title]`) : il manquait la porte.
+
+    Un `<details>` plutôt qu'un contrôleur Stimulus, et c'est un choix : le geste
+    demandé EST une divulgation, le navigateur la fait nativement, et sans
+    JavaScript le titre reste éditable au lieu de devenir inerte. Le `<summary>`
+    disparaît à l'ouverture (`[&[open]>summary]:hidden`) — l'entrée remplace donc
+    le titre au lieu de s'ajouter dessous, ce qui est bien le geste de Basecamp
+    et non un panneau qui pousse la page.
+
+    « Annuler » est un LIEN vers la page, pas un bouton : un bouton qui referme
+    un `<details>` demanderait du JavaScript, et se tairait le jour où il manque. %>
+<div class="flex items-start justify-between gap-4">
+  <% if lecture %>
+    <h1 class="min-w-0 flex-1 font-sans text-3xl font-bold tracking-tight text-loam-900" data-testid="todo-title"><%= @todo.title %></h1>
+  <% else %>
+  <details class="min-w-0 flex-1 [&[open]>summary]:hidden" data-testid="todo-title-edit">
+    <summary class="cursor-text list-none [&::-webkit-details-marker]:hidden"
+             title="<%= t("ui.todo_title_edit_hint") %>">
+      <h1 class="font-sans text-3xl font-bold tracking-tight text-loam-900 transition hover:text-brand-700"
+          data-testid="todo-title"><%= @todo.title %></h1>
+    </summary>
+    <%= form_with url: todo_path(@todo), method: :patch, class: "flex flex-wrap items-center gap-2",
+          data: { testid: "todo-title-form" } do %>
+      <%= text_field_tag "todo[title]", @todo.title, required: true, autofocus: true,
+            class: "input min-w-0 flex-1 font-sans text-2xl font-bold tracking-tight",
+            "aria-label": t("ui.todo_title_edit_hint"), data: { testid: "todo-title-field" } %>
+      <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "todo-title-submit" } %>
+      <%= link_to t("ui.annuler"), todo_path(@todo), class: "text-sm text-loam-500 hover:text-loam-700",
+            data: { testid: "todo-title-cancel" } %>
+    <% end %>
+  </details>
+  <% end %>
+</div>
+
+<%# #601 — une OCCURRENCE dit d'où elle vient. Sans ce renvoi, on ne saurait pas
+    que la cocher ne change rien au planning. %>
+<% if todo.instance? && (serie = todo.series_parent&.recording) %>
+  <p class="mt-2 text-sm text-loam-500" data-testid="todo-instance-series-link">
+    <%= t("ui.occurrence_de") %>
+    <%= link_to serie.title, todo_path(serie), class: "font-semibold text-brand-700 hover:underline" %>
+    <% if todo.series_parent.recurring? %><span class="text-loam-400">· <%= todo.series_parent.recurrence_label %></span><% end %>
+  </p>
+<% end %>
+
+<div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+  <%# #601 — une SÉRIE ne se coche pas : c'est le planning, pas le travail. La
+      liste le disait déjà (l'insigne ↻ à la place de la case) ; l'écran le dit
+      aussi, sinon les deux se contrediraient sur le même objet. %>
+  <% if todo.series? %>
+    <span class="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 font-semibold text-brand-700" data-testid="todo-series-header">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h12.8M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H4.2"/></svg>
+      <%= todo.recurrence_label %>
+    </span>
+  <% elsif lecture %>
+    <%# #1204 — l'état reste lisible ; c'est le geste qui part. %>
+    <span class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-semibold <%= todo.completed? ? "border-feuille-500 bg-feuille-50 text-feuille-700" : "border-loam-200 text-loam-600" %>" data-testid="todo-state-lecture">
+      <span class="flex h-4 w-4 items-center justify-center rounded border <%= todo.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"><% if todo.completed? %>✓<% end %></span>
+      <%= todo.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>
+    </span>
+  <% else %>
+  <%= button_to todo_path(@todo), method: :patch,
+        class: "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-semibold transition #{todo.completed? ? "border-feuille-500 bg-feuille-50 text-feuille-700" : "border-loam-200 text-loam-600 hover:bg-loam-50"}", form: { class: "inline" } do %>
+    <span class="flex h-4 w-4 items-center justify-center rounded border <%= todo.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"><% if todo.completed? %>✓<% end %></span>
+    <%= todo.completed? ? t("ui.tache_accomplie") : t("ui.marquer_accomplie") %>
+  <% end %>
+  <% end %>
+  <%# Le groupe avatar + nom est une boîte `inline-flex`, et une boîte inline-flex
+      posée dans du texte s'aligne sur sa BASELINE — celle de son premier élément.
+      Un avatar est une image : il n'a pas de baseline, alors le navigateur prend
+      le bord bas de la boîte. Comme la boîte (h-5) est plus haute que le texte,
+      tout le groupe remontait, et le nom flottait au-dessus de « Ajoutée par » et
+      de la date. On ne rattrape pas ça au `vertical-align` : on fait de la ligne
+      entière un conteneur flex, où les trois morceaux — libellé, groupe, date —
+      sont centrés sur le même axe. Les textes nus deviennent des éléments flex
+      anonymes, et `gap-x-1` remplace le `ml-1` qui n'espaçait qu'un côté. %>
+  <span class="inline-flex flex-wrap items-center gap-x-1 text-loam-400">
+    <%= t("ui.ajoutee_par_label") %>
+    <span class="inline-flex items-center gap-1.5"><%= render "shared/avatar", user: @todo.creator, size: "h-5 w-5 text-glyph" %><span class="font-semibold text-loam-700"><%= @todo.creator.display_name %></span></span>
+    <%= t("ui.le_date", date: l(@todo.created_at.to_date, format: :long)) %>
+  </span>
+</div>
+
+<%# Boosts (ISC-183/186) — petits messages de soutien, emoji et/ou texte court.
+    Pas de limite de caractères (ISC-185 : l'article n'en documente aucune).
+
+    ISC-887 (#1034) — LA BARRE PARTAGÉE, comme partout ailleurs. Cet écran
+    écrivait ses propres pastilles (avatar + contenu + ×) à côté du composeur :
+    deux balisages pour un même objet, qui divergeaient déjà — l'avatar était
+    resté à `text-xs` quand celui de la page de liste était passé au cran
+    `text-xs`. La barre porte les deux, et le déclencheur y prend sa forme
+    canonique sans que cet écran ait à la décrire. %>
+<div class="mt-4">
+  <%= render "shared/boost_bar", recording: @todo %>
+</div>
+
+<%# Champs détaillés — disposition libellé / valeur comme la maquette.
+    La RANGÉE elle-même vit dans `todos/_field_row` : le formulaire de création
+    (`todosets/show`) rend le même partiel, et créer une tâche ressemble enfin à
+    l'éditer. La chaîne de classes de la grille n'existe qu'à cet endroit-là. %>
+<dl class="mt-7 max-w-2xl space-y-5">
+  <%# Assigné·e·s %>
+  <%= render layout: "todos/field_row", locals: { label: t("ui.assignee_a") } do %>
+      <% if todo.assignees.any? %>
+        <div class="mb-2 flex flex-wrap gap-1.5">
+          <% todo.assignees.each do |a| %>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-sm text-loam-700"><%= render "shared/avatar", user: a, size: "h-5 w-5 text-glyph" %><%= a.display_name %></span>
+          <% end %>
+        </div>
+      <% end %>
+      <% unless lecture %>
+      <details class="group" data-testid="todo-assignees-details" <%= "open" unless todo.assignees.any? %>>
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-loam-400 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden"><%= todo.assignees.any? ? t("ui.modifier") : t("ui.assigner_des_personnes") %></summary>
+        <%= form_with url: todo_path(@todo), method: :patch, class: "mt-2 rounded-xl border border-loam-200 bg-white p-3" do %>
+          <%# #876 — LE champ multi-membres remplace la liste de cases à cocher.
+              Vingt membres de hub faisaient vingt lignes à parcourir des yeux ;
+              le champ filtre à la frappe. `hidden_field_tag ""` reste : sans lui,
+              tout décocher ne poste RIEN et personne ne serait jamais désassigné. %>
+          <%= hidden_field_tag "todo[assignee_ids][]", "" %>
+          <%= render "shared/people_field", candidates: @members, selected: todo.assignees,
+                name: "todo[assignee_ids][]", testid: "todo-assignees",
+                placeholder: t("ui.assigner_des_personnes") %>
+          <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm mt-2", data: { testid: "todo-assignees-submit" } %>
+        <% end %>
+      </details>
+      <% end %>
+  <% end %>
+
+  <%# #600 — « Quand c'est fait ». Le champ vit aux DEUX écrans : posé seulement
+      au formulaire de création, on ne pourrait plus le corriger ensuite.
+      Deuxième rangée, APRÈS les assigné·e·s — l'ordre relevé chez eux (§21 :
+      Assigned to puis When done) — et même composition que la rangée voisine. %>
+  <%= render layout: "todos/field_row", locals: { label: t("ui.quand_c_est_fait") } do %>
+      <div data-testid="todo-watchers-row">
+        <% if todo.completion_watchers.any? %>
+          <div class="mb-2 flex flex-wrap gap-1.5">
+            <% todo.completion_watchers.each do |w| %>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-sm text-loam-700"><%= render "shared/avatar", user: w, size: "h-5 w-5 text-glyph" %><%= w.display_name %></span>
+            <% end %>
+          </div>
+        <% end %>
+        <% unless lecture %>
+        <details class="group">
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-loam-400 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden"><%= todo.completion_watchers.any? ? t("ui.modifier") : t("ui.prevenir_ces_personnes") %></summary>
+          <%= form_with url: todo_path(@todo), method: :patch, class: "mt-2 rounded-xl border border-loam-200 bg-white p-3" do %>
+            <%= hidden_field_tag "todo[completion_watcher_ids][]", "" %>
+            <div class="space-y-1.5">
+              <% @members.each do |m| %>
+                <label class="flex items-center gap-2 text-sm text-loam-700"><%= check_box_tag "todo[completion_watcher_ids][]", m.id, todo.completion_watcher_ids.include?(m.id), class: "rounded border-loam-300 text-brand-600" %> <%= m.display_name %></label>
+              <% end %>
+            </div>
+            <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm mt-2" %>
+          <% end %>
+        </details>
+        <% end %>
+      </div>
+  <% end %>
+
+  <%# Échéance %>
+  <%= render layout: "todos/field_row", locals: { label: t("ui.echeance_le") } do %>
+      <% if lecture %>
+        <span class="text-sm text-loam-600" data-testid="todo-dates-lecture">
+          <% if todo.due_on %>
+            <%= l(todo.due_on, format: :long) %>
+          <% else %>
+            <%= t("ui.valeur_aucune") %>
+          <% end %>
+        </span>
+      <% else %>
+      <%= form_with url: todo_path(@todo), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+        <%= date_field_tag "todo[due_on]", todo.due_on, onchange: "this.form.requestSubmit()", class: "input-sm", "aria-label": t("ui.echeance_le") %>
+        <% if todo.due_on %><span class="text-xs text-loam-400"><%= todo.due_on.strftime("%d/%m/%Y") %></span><% end %>
+      <% end %>
+      <% end %>
+  <% end %>
+
+  <%# #601 — « Répéter ». Le champ vit ici comme au formulaire de création : une
+      règle posée à la création doit pouvoir se changer, se borner et s'arrêter.
+      Il n'est offert que s'il y a une échéance (l'ancre) et jamais sur une
+      OCCURRENCE : le planning appartient à la série. %>
+  <% unless todo.instance? || lecture %>
+    <% if todo.due_on %>
+      <%= render layout: "todos/field_row", locals: { label: t("ui.repeter") } do %>
+          <div data-testid="todo-repeat-row">
+            <%= form_with url: todo_path(@todo), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+              <%= select_tag "todo[recurrence]", options_for_select(Todo.recurrence_options, todo.recurrence),
+                    class: "input-sm !w-auto", "aria-label": t("ui.repeter"), data: { testid: "todo-repeat" } %>
+              <span class="text-sm text-loam-400"><%= t("ui.jusqu_au") %></span>
+              <%= date_field_tag "todo[recurrence_until]", todo.recurrence_until, class: "input-sm !w-auto", "aria-label": t("ui.jusqu_au") %>
+              <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm" %>
+            <% end %>
+          </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Notes %>
+  <%= render layout: "todos/field_row", locals: { label: t("ui.notes") } do %>
+      <% if lecture %>
+        <div class="prose prose-sm max-w-none text-loam-700" data-testid="todo-notes-lecture"><%= todo.notes %></div>
+      <% else %>
+      <%= form_with url: todo_path(@todo), method: :patch, class: "space-y-2" do %>
+        <%# L'éditeur partagé (mandat 2026-08-17) — les notes d'une tâche ont la
+            barre complète, comme partout. La valeur est le RichText lui-même :
+            le HTML Trix existant se relit tel quel dans Lexxy. %>
+        <%= render "shared/rich_editor", name: "todo[notes]", value: todo.notes,
+              placeholder: t("ui.ajouter_details_fichier"), testid: "todo-notes-editor",
+              mention_scope: @todo.bucket_id %>
+        <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm" %>
+      <% end %>
+      <% end %>
+  <% end %>
+
+</dl>
+
+<%# Sous-tâches — T-m : une SECTION à part, sous les champs et avant la
+    discussion, comme leur `section.steps` (VISUAL-SPEC §18). Elles vivaient
+    dans la grille des champs ; chez eux, seul le FORMULAIRE les présente en
+    rangée — la page leur donne leur place. L'accompli suit T-i : la teinte,
+    pas la rature. %>
+<%# #601 — les occurrences d'une série. Une SECTION à part, comme les
+    sous-tâches : ce ne sont pas des champs de la série, ce sont les tâches
+    qu'elle a fait naître, chacune vivant sa vie. %>
+<% if @series_instances.present? %>
+  <section class="mt-7 max-w-2xl" data-testid="todo-series-instances">
+    <h2 class="text-sm font-bold text-loam-700"><%= t("ui.occurrences") %></h2>
+    <div class="mt-2 space-y-1">
+      <% @series_instances.each do |occ| %>
+        <% ot = occ.recordable %>
+        <div class="flex items-center gap-2.5 text-sm">
+          <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 <%= ot.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"><% if ot.completed? %><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %></span>
+          <%= link_to occ.title, todo_path(occ), class: "text-loam-700 transition hover:text-brand-700 #{"text-loam-400" if ot.completed?}" %>
+          <% if ot.due_on %><span class="text-loam-400"><%= l(ot.due_on, format: :long) %></span><% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<section class="mt-7 max-w-2xl" data-testid="todo-subtasks-section">
+  <%# Le titre PART DANS le cadre du partial : sans lui, la pastille « 1/5 »
+      restait périmée après un ajout ou une case cochée. %>
+  <%# ISC-598 — la page tâche ADOPTE `shared/_subtask_list` (la dette notée à
+      la PR #427) : cases rondes, édition en place, échéance et assigné·e·s à
+      l'AJOUT, réordonnancement au glisser persisté. La fiche carte l'avait ;
+      la page tâche rendait encore sa propre liste statique (complétion et
+      titre nu seulement) — deux implémentations pour le même objet. %>
+  <%= render "shared/subtask_list", subtasks: @subtasks, members: @members, parent: @todo,
+        heading: tag.h2(t("ui.sous_taches"), class: "text-sm font-bold text-loam-700"),
+        add_url: todo_subtasks_path(@todo), reorder_url: reorder_todo_subtasks_path(@todo) %>
+</section>
+
+<%# Commentaires (image « Add your comment ») — composition partagée avec la
+    page de liste depuis T-k (`shared/_recording_comments`). %>
+<%= render "shared/recording_comments", comments: @comments, recording: @todo, post_url: todo_comments_path(@todo) %>

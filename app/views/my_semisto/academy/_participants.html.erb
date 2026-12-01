@@ -1,0 +1,45 @@
+<%# Trombinoscope OPT-IN (ISC-275) — rendu SEULEMENT si l'activité a
+    `share_participant_directory`. Locals : `participants` (array de Person),
+    `activity`. Nom / Email / Téléphone ; « — » quand la donnée est vide. %>
+<section class="my-fade-up mt-8" data-testid="participants-directory">
+  <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+    <span style="color:#5B5781"><%= my_semisto_icon(:users, size: 16) %></span>
+    <%= t("my_semisto.academy.participants.title", count: participants.size) %>
+  </h2>
+
+  <div class="my-card mt-4 overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead>
+        <tr class="border-b border-loam-100 text-left text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <th class="px-4 py-3"><%= t("my_semisto.academy.participants.col_name") %></th>
+          <th class="px-4 py-3"><%= t("my_semisto.academy.participants.col_email") %></th>
+          <th class="px-4 py-3"><%= t("my_semisto.academy.participants.col_phone") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% participants.each do |person| %>
+          <tr class="border-b border-loam-50 last:border-0" data-testid="participant-row">
+            <td class="px-4 py-3 font-medium text-loam-800"><%= person.name %></td>
+            <td class="px-4 py-3 text-loam-600">
+              <% if person.email %>
+                <%# <!--email_off--> : email en clair (pas d'obfuscation Cloudflare). %>
+                <!--email_off-->
+                <a href="mailto:<%= person.email %>" class="inline-flex items-center gap-1.5 text-[#2D6A4F] hover:underline">
+                  <%= my_semisto_icon(:mail, size: 15) %><%= person.email %>
+                </a>
+                <!--/email_off-->
+              <% else %><span class="text-loam-300"><%= t("my_semisto.academy.participants.none") %></span><% end %>
+            </td>
+            <td class="px-4 py-3 text-loam-600">
+              <% if person.phone %>
+                <a href="tel:<%= person.phone %>" class="inline-flex items-center gap-1.5 text-[#2D6A4F] hover:underline">
+                  <%= my_semisto_icon(:phone, size: 15) %><%= person.phone %>
+                </a>
+              <% else %><span class="text-loam-300"><%= t("my_semisto.academy.participants.none") %></span><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>

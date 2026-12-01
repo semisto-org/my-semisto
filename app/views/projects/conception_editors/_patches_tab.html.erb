@@ -1,0 +1,206 @@
+<%# Onglet Patches (ISC-493/494) — vue d'ensemble des zones : KPI, alertes de
+    cohérence, tableau avec pied Total projet. Libellés = prototype (PRD §6.3).
+    La composition, elle, se modifie dans l'onglet Concept. %>
+<% rows = @patches.map do |rec|
+     patch = rec.recordable
+     items = @items_by_patch[rec.id] || []
+     qty = items.sum { |r| r.recordable.quantity }
+     area = concept.area_m2_of(patch.normalized_area)
+     { rec: rec, patch: patch, items: items, qty: qty, area: area,
+       strata: items.map { |r| r.recordable.palette_item.strata }.uniq.sort_by { |s| PaletteItem::STRATA.index(s) || 99 } }
+   end
+   patches_qty = rows.sum { |r| r[:qty] }
+   total_area = rows.filter_map { |r| r[:area] }.sum
+   # F1 — le total du projet inclut les SUJETS ISOLÉS : sans eux, le tableau de
+   # bord annonçait moins de plants que le plan n'en porte.
+   isolated = @quantities.isolated_recordings
+   isolated_qty = isolated.size
+   total_qty = patches_qty + isolated_qty
+   specimens_count = @quantities.palette_item_ids.size %>
+<div class="min-h-0 flex-1 overflow-y-auto bg-canvas" data-testid="patches-dashboard">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl text-brand-700"><%= t("conceptio.editor.dashboard.title") %></h1>
+        <p class="mt-1 text-sm text-loam-500"><%= t("conceptio.editor.dashboard.subtitle") %></p>
+      </div>
+      <%# Les deux sorties de l'onglet. Les liens d'export étaient des libellés de
+          18 px de haut — une note de bas de page, pas une commande ; ils prennent
+          la hauteur d'une cible tactile.
+
+          « Exporter vers devis pépinière » était un bouton DÉSACTIVÉ dont
+          l'infobulle promettait « la vague devis (D7) — prochaine tranche ». D7
+          est livrée depuis V1.x T3 : le devis pré-rempli depuis la palette existe
+          (`quotes/new?from=palette`) et l'écran Devis l'offre déjà. Le bouton
+          restait mort devant une fonction vivante — il y mène. %>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span class="flex items-center gap-1.5 text-xs text-loam-500" data-testid="planting-exports">
+          <%= t("conceptio.editor.dashboard.export_planting") %>
+          <%= link_to ".xlsx", project_planting_export_path(@design, format: :xlsx), class: "inline-flex h-9 items-center rounded-lg px-2 font-bold text-brand-600 transition hover:bg-brand-50 hover:text-brand-800", data: { testid: "planting-xlsx", turbo: false } %>
+          <%= link_to ".csv", project_planting_export_path(@design, format: :csv), class: "inline-flex h-9 items-center rounded-lg px-2 font-bold text-brand-600 transition hover:bg-brand-50 hover:text-brand-800", data: { testid: "planting-csv", turbo: false } %>
+        </span>
+        <%= link_to t("conceptio.editor.dashboard.export_quote"),
+              new_project_quote_path(@design, from: "palette"),
+              class: "btn btn-secondary btn-sm", data: { testid: "export-quote" } %>
+      </div>
+    </div>
+
+    <%# ── 4 KPI ────────────────────────────────────────────────────────── %>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="patches-kpis">
+      <% kpis = [
+           [ "kpi_patches", @patches.size, nil ],
+           [ "kpi_area", concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "—", concept.calibrated? ? "m²" : nil ],
+           [ "kpi_specimens", specimens_count, nil ],
+           [ "kpi_plants", total_qty, nil ] ] %>
+      <% kpis.each do |key, value, unit| %>
+        <div class="rounded-2xl border border-loam-200 bg-white p-4" data-testid="<%= key.dasherize %>">
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl font-bold text-brand-700"><%= value %></span>
+            <% if unit %><span class="text-sm font-semibold text-loam-400"><%= unit %></span><% end %>
+          </div>
+          <div class="mt-0.5 text-xs text-loam-400"><%= t("conceptio.editor.dashboard.#{key}") %></div>
+        </div>
+      <% end %>
+    </div>
+
+    <%# ── Alertes de cohérence ─────────────────────────────────────────── %>
+    <div class="rounded-2xl border border-loam-200 bg-white" data-testid="alerts-panel">
+      <div class="flex flex-wrap items-center gap-2 border-b border-loam-100 p-4">
+        <h2 class="flex-1 text-sm font-bold text-loam-800"><%= t("conceptio.editor.dashboard.alerts_title") %></h2>
+        <% ConceptAlerts::LEVELS.each do |level| %>
+          <% count = @alerts.counts[level] || 0 %>
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset <%= count.zero? ? "bg-loam-50 text-loam-300 ring-loam-200" : alert_level_chip(level) %>" data-testid="alert-count-<%= level %>">
+            <%= count %> <%= t("conceptio.editor.alert_levels.#{level}") %>
+          </span>
+        <% end %>
+      </div>
+      <% if @alerts.alerts.any? %>
+        <div class="divide-y divide-loam-100">
+          <% @alerts.alerts.each do |alert| %>
+            <%# UNE alerte, DEUX lignes en étroit. Sur une seule ligne, les quatre
+                morceaux (niveau, règle, message, patch) additionnaient 237 px de
+                contenu dans 155 px : le message — la seule partie qui dit ce qui
+                cloche — se réduisait à trois mots suivis d'une ellipse. En
+                colonne sous `sm`, l'étiquetage passe au-dessus et la phrase garde
+                toute la largeur. Au-dessus de `sm`, la ligne unique est intacte. %>
+            <%# Une alerte de PROJET (le sol) ne pointe aucune zone : elle mène à
+                l'endroit où on la lève — l'analyse. %>
+            <% cible = alert.patch_recording ? project_conception_editor_path(@design, selected: alert.patch_recording.id, zoom: 1)
+                                             : project_analysis_path(@design, tab: "soil") %>
+            <% ou = alert.patch_recording ? alert.patch_recording.recordable.name : t("conceptio.alerts.soil_target") %>
+            <div class="group flex items-start gap-3 px-4 py-2.5 transition hover:bg-loam-50 sm:items-center" data-testid="alert-row">
+              <%= link_to cible, class: "flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3" do %>
+                <span class="flex items-center gap-2 sm:contents">
+                  <span class="flex-none rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset <%= alert_level_chip(alert.level) %>"><%= t("conceptio.editor.alert_levels.#{alert.level}") %></span>
+                  <span class="flex-none text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.alerts.rules.#{alert.rule}") %></span>
+                </span>
+                <span class="min-w-0 flex-1 text-xs text-loam-700 sm:truncate"><%= alert.message %></span>
+                <span class="flex-none text-xs font-semibold text-loam-500"><%= ou %></span>
+              <% end %>
+              <%# ISC-528 — la substitution est un GESTE, jamais un automatisme :
+                  on ouvre la pépinière sur le nom concerné, l'humain décide. %>
+              <% if alert.substitute_for %>
+                <%= link_to t("conceptio.alerts.substitute"),
+                            conception_nursery_path(design_id: @design.id, q: alert.substitute_for.search_seed),
+                            class: "flex-none text-xs font-semibold text-brand-700 underline",
+                            data: { testid: "alert-substitute-#{alert.substitute_for.id}" } %>
+              <% end %>
+              <span class="flex-none text-loam-300 transition group-hover:text-brand-600">→</span>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="p-4 text-sm text-loam-500" data-testid="alerts-empty"><%= t("conceptio.editor.dashboard.alerts_empty") %></p>
+      <% end %>
+    </div>
+
+    <%# ── Tableau des patches ──────────────────────────────────────────── %>
+    <div class="overflow-x-auto rounded-2xl border border-loam-200 bg-white">
+      <table class="w-full min-w-[40rem] text-sm" data-testid="patches-table">
+        <thead>
+          <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-wider text-loam-400">
+            <th class="px-4 py-3"><%= t("conceptio.editor.dashboard.col_patch") %></th>
+            <th class="px-4 py-3 text-right"><%= t("conceptio.editor.dashboard.col_area") %></th>
+            <th class="px-4 py-3 text-right"><%= t("conceptio.editor.dashboard.col_specimens") %></th>
+            <th class="px-4 py-3"><%= t("conceptio.editor.dashboard.col_strata") %></th>
+            <th class="px-4 py-3 text-right"><%= t("conceptio.editor.dashboard.col_density") %></th>
+            <th class="px-4 py-3 text-right"><%= t("conceptio.editor.dashboard.col_quantity") %></th>
+            <th class="px-4 py-3"><%= t("conceptio.editor.dashboard.col_state") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100">
+          <% if rows.empty? && isolated_qty.zero? %>
+            <tr><td colspan="7" class="px-4 py-6 text-center text-sm text-loam-400"><%= t("conceptio.editor.dashboard.table_empty") %></td></tr>
+          <% end %>
+          <% rows.each do |row| %>
+            <tr data-testid="patch-row-<%= row[:rec].id %>">
+              <td class="px-4 py-3">
+                <%= link_to project_conception_editor_path(@design, selected: row[:rec].id, zoom: 1),
+                            class: "flex items-center gap-2 font-semibold text-loam-800 transition hover:text-brand-700", data: { testid: "patch-link-#{row[:rec].id}" } do %>
+                  <span class="h-3 w-3 flex-none rounded" style="background-color: <%= row[:patch].color %>"></span>
+                  <span class="truncate"><%= row[:patch].name %></span>
+                  <% if (worst = @alerts.worst_for(row[:rec].id)) %>
+                    <span class="h-2 w-2 flex-none rounded-full <%= alert_badge_fill(worst).sub("fill-", "bg-") %>" title="<%= t("conceptio.editor.alert_levels.#{worst}") %>" data-testid="patch-alert-dot"></span>
+                  <% end %>
+                <% end %>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= row[:area] ? number_with_precision(row[:area], precision: 1, strip_insignificant_zeros: true) : "—" %></td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= row[:items].size %></td>
+              <td class="px-4 py-3">
+                <span class="flex gap-1">
+                  <% row[:strata].each do |s| %>
+                    <span class="h-2.5 w-2.5 rounded-full <%= strata_chip_class(s) %>" title="<%= PaletteItem.strata_label(s) %>"></span>
+                  <% end %>
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= density_label(density_of(row[:qty], row[:area])) %></td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-loam-800"><%= row[:qty] %></td>
+              <td class="px-4 py-3">
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold <%= row[:patch].validated? ? "bg-success-50 text-success-700 ring-1 ring-inset ring-success-200" : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200" %>"><%= row[:patch].state_label %></span>
+              </td>
+            </tr>
+          <% end %>
+          <%# F1 — LES SUJETS ISOLÉS ont leur ligne : ce ne sont pas des patches
+              (ni surface, ni densité — un arbre seul n'a pas de densité), mais
+              ils comptent dans le total du projet. Une ligne qui manque au
+              tableau, c'est un total qu'on ne sait pas expliquer. %>
+          <% if isolated_qty.positive? %>
+            <tr data-testid="isolated-row">
+              <td class="px-4 py-3">
+                <span class="flex items-center gap-2 font-semibold text-loam-800">
+                  <span class="h-3 w-3 flex-none rounded-full border-2 border-waspa-plants"></span>
+                  <span class="truncate"><%= t("conceptio.editor.dashboard.isolated_row") %></span>
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-300">—</td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= isolated.map { |r| r.recordable.palette_item_id }.uniq.size %></td>
+              <td class="px-4 py-3">
+                <span class="flex gap-1">
+                  <% isolated.map { |r| r.recordable.palette_item&.strata }.compact.uniq.sort_by { |s| PaletteItem::STRATA.index(s) || 99 }.each do |s| %>
+                    <span class="h-2.5 w-2.5 rounded-full <%= strata_chip_class(s) %>" title="<%= PaletteItem.strata_label(s) %>"></span>
+                  <% end %>
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-300">—</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-loam-800"><%= isolated_qty %></td>
+              <td class="px-4 py-3"></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <% if rows.any? || isolated_qty.positive? %>
+          <tfoot>
+            <tr class="border-t border-loam-200 bg-loam-50/60 font-bold text-loam-800" data-testid="patches-total">
+              <td class="px-4 py-3"><%= t("conceptio.editor.dashboard.table_total") %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "—" %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= specimens_count %></td>
+              <td class="px-4 py-3"></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= density_label(density_of(total_qty, concept.calibrated? ? total_area : nil)) %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= total_qty %></td>
+              <td class="px-4 py-3"></td>
+            </tr>
+          </tfoot>
+        <% end %>
+      </table>
+    </div>
+  </div>
+</div>

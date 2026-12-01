@@ -1,0 +1,48 @@
+<%# Fiche d'une dépense / recette en plein écran : la (les) pièce(s) jointe(s),
+    affichée(s) en grand à gauche de l'essentiel. Image en entier, PDF dans le
+    lecteur du navigateur, autre type : lien « Ouvrir ». À partir de deux pièces,
+    des onglets passent de l'une à l'autre sans recharger (document-pieces).
+    Locals : attachments (pièces, dans l'ordre), testid_prefix (« expense » / « revenue »). %>
+<section class="flex min-h-[60dvh] min-w-0 flex-col bg-loam-50 lg:min-h-0"
+         data-controller="document-pieces" data-testid="<%= testid_prefix %>-detail-document">
+  <% if attachments.size > 1 %>
+    <div class="flex flex-wrap gap-1.5 border-b border-loam-200/70 bg-white px-4 py-2" role="tablist" data-testid="document-viewer-tabs">
+      <% attachments.each_with_index do |attachment, index| %>
+        <button type="button" role="tab" aria-selected="<%= index.zero? %>" title="<%= attachment.filename %>"
+                class="max-w-[12rem] truncate rounded-full border border-loam-200/70 bg-white px-2.5 py-1 text-xs font-medium text-loam-600 transition hover:text-brand-700 aria-selected:border-brand-600 aria-selected:bg-brand-600 aria-selected:text-white"
+                data-document-pieces-target="tab" data-index="<%= index %>"
+                data-action="document-pieces#show" data-testid="document-viewer-tab">
+          <%= t("administratio.documents.piece_index", index: index + 1) %>
+        </button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% attachments.each_with_index do |attachment, index| %>
+    <% url = rails_blob_path(attachment, disposition: "inline") %>
+    <div class="flex min-h-0 flex-1 flex-col" data-document-pieces-target="panel"
+         <%= "hidden" unless index.zero? %> data-testid="document-viewer-piece">
+      <div class="flex items-center justify-between gap-2 border-b border-loam-200/70 bg-white px-4 py-2.5">
+        <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-loam-700">
+          <span class="text-lichen-600"><%= dash_icon("file-text", size: 15) %></span>
+          <span class="truncate"><%= attachment.filename %></span>
+        </span>
+        <%= link_to t("administratio.expenses.document_open"), url, target: "_blank", rel: "noopener",
+              class: "shrink-0 text-xs font-semibold text-brand-700 hover:underline", data: { testid: "document-viewer-open" } %>
+      </div>
+      <% if attachment.image? %>
+        <div class="flex min-h-0 flex-1 items-center justify-center p-4">
+          <%= image_tag url, alt: attachment.filename.to_s, class: "max-h-full max-w-full object-contain shadow-sm",
+                data: { testid: "document-viewer-image" } %>
+        </div>
+      <% elsif attachment.content_type == "application/pdf" %>
+        <iframe src="<%= url %>" title="<%= attachment.filename %>" loading="lazy"
+                class="min-h-[60dvh] w-full flex-1 border-0 lg:min-h-0" data-testid="document-viewer-pdf"></iframe>
+      <% else %>
+        <div class="flex flex-1 items-center justify-center px-4 py-8 text-center text-sm text-loam-400">
+          <%= t("administratio.expenses.document_no_preview") %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>

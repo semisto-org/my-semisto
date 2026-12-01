@@ -1,0 +1,38 @@
+<%# ISC-1152 (#1183) — LES NOTES INTERNES.
+    UN CHAMP, PAS UN FIL. Le projet n'a pas de sous-système de visibilité sur
+    les commentaires (principe posé dans CLAUDE.md) ; la seule zone réservée aux
+    bâtisseurs est ce rich text, et c'est tout.
+
+    ABSENT DU DOM pour un non-bâtisseur — pas caché en CSS, pas rendu vide :
+    rien. C'est ce que le test vérifie, et c'est la seule forme de discrétion
+    qu'un navigateur ne peut pas défaire.
+
+    Sauvegarde au `blur` (patron `MeetingNote`) : on écrit, on clique ailleurs,
+    c'est enregistré. `focusout` et non `blur` parce que le focus vit DANS le
+    custom element Lexxy — `blur` ne remonte pas, `focusout` si.
+
+    Le partial n'est RENDU que par la fiche, et seulement si `can_build?` — la
+    garde vit à l'appel plutôt qu'ici : un `return` en tête de template marche,
+    mais il cache la condition à qui lit la fiche.
+
+    locals : recording %>
+<section class="mt-5 rounded-xl border border-humus-200 bg-humus-50/50 p-4" data-testid="builder-notes"
+         data-controller="builder-notes"
+         data-builder-notes-url-value="<%= builder_request_notes_path(recording) %>"
+         data-builder-notes-saved-label-value="<%= t("builder.notes.saved") %>"
+         data-action="focusout->builder-notes#save">
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-humus-700"><%= t("builder.notes.title") %></h2>
+    <span id="builder_notes_status_<%= recording.id %>" class="text-xs text-loam-400"
+          data-builder-notes-target="status"
+          data-testid="builder-notes-status"><%= t("builder.notes.hint") %></span>
+  </div>
+  <div class="mt-2">
+    <%= render "shared/rich_editor", name: "builder_request[builder_notes]",
+          value: recording.recordable.builder_notes,
+          placeholder: t("builder.notes.placeholder"), testid: "builder-notes-editor",
+          mention_scope: recording.bucket_id %>
+  </div>
+  <p data-builder-notes-target="error" hidden role="alert" data-testid="builder-notes-error"
+     class="mt-1 text-sm text-danger-700"><%= t("builder.notes.save_error") %></p>
+</section>

@@ -1,0 +1,18 @@
+<% perma_toolbar crumbs: recording_crumbs(@board, extra: [ [ @board.title, retrospective_board_path(@board) ] ]) %>
+
+<h1 class="<%= screen_title_class("mt-4") %>"><%= t("retrospectives.new.title") %></h1>
+
+<%= tn_form_with model: Retrospective.new(held_on: Date.current + 7), scope: :retrospective, url: retrospective_board_retrospectives_path(@board),
+      class: "mt-6 max-w-xl space-y-4", data: { testid: "retro-new-form" } do |f| %>
+  <%= f.select_row :kind, Retrospective::KINDS.map { |k| [ t("retrospectives.kinds.#{k}"), k ] },
+        label: t("retrospectives.new.kind_label") %>
+  <%= f.text_row :title, label: t("retrospectives.new.title_label"),
+        placeholder: t("retrospectives.default_title.end_of_project") %>
+  <%= f.date_row :held_on, label: t("retrospectives.new.held_on_label"), hint: t("retrospectives.new.held_on_hint") %>
+  <%= f.select_row :facilitator_id, [ [ t("retrospectives.new.nobody"), "" ] ] + @members.map { |m| [ m.display_name, m.id ] },
+        label: t("retrospectives.new.facilitator_label"), hint: t("retrospectives.new.facilitator_hint") %>
+  <div class="flex items-center gap-3 pt-2">
+    <%= f.submit t("retrospectives.new.submit"), class: "btn btn-primary" %>
+    <%= link_to t("retrospectives.new.cancel"), retrospective_board_path(@board), class: "text-sm text-loam-500 hover:text-loam-700" %>
+  </div>
+<% end %>

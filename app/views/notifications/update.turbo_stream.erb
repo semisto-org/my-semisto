@@ -1,0 +1,38 @@
+<%# ISC-1350 (#1274) — MARQUER LUE / NON LUE NE RECHARGE RIEN.
+    `remove_all` / `prepend_all` / `replace_all` (SÉLECTEURS, pas ids) : la même
+    ligne vit en DEUX exemplaires sur « Hey ! » — la page ET la sidebar du
+    shell — et une cible par id n'en aurait touché qu'un. C'est aussi pourquoi
+    les listes et les groupes portent une CLASSE en plus de leur `id`.
+    2026-11-16 — « Nouveautés pour toi » est groupé par projet : le groupe de la
+    ligne est re-rendu, ou retiré quand il n'a plus rien de non lu. %>
+<% key = @notification.group_key %>
+<% groupe_css = ".#{Notification.group_dom_id(key).tr('_', '-')}" %>
+<% groupe = Notification.new_for_you_group(Current.user, current_hub, key) %>
+<%= turbo_stream.remove_all("##{dom_id(@notification)}") %>
+<% if @lue %>
+  <% if groupe.any? %>
+    <%= turbo_stream.replace_all(groupe_css, partial: "shared/notif_group",
+          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: current_hub }) %>
+  <% else %>
+    <%= turbo_stream.remove_all(groupe_css) %>
+  <% end %>
+  <%= turbo_stream.prepend_all(".notif-previous-list", partial: "shared/notification_item",
+        locals: { n: @notification, unread: false, hub: current_hub }) %>
+<% elsif groupe.any? %>
+  <%= turbo_stream.prepend_all(".notif-new-for-you-list", partial: "shared/notif_group",
+        locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: current_hub }) %>
+<% end %>
+<%# #1261 — les DEUX composantes : le lanceur s'allume aussi pour un ping. %>
+<%= turbo_stream.replace("notifications_launcher", partial: "shared/notifications_launcher",
+      locals: @tally.to_locals) %>
+<%# Refonte, étape 5 — et son exemplaire de la barre latérale (écrans entrés dans le cadre). %>
+<%= turbo_stream.replace("notifications_launcher_cadre", partial: "shared/notifications_launcher",
+      locals: @tally.to_locals.merge(cadre: true)) %>
+<%# La pastille de l'en-tête de la sidebar lit le MÊME total : son point rouge
+    s'éteint à zéro, sur place. %>
+<%= turbo_stream.replace("sidebar_pill", partial: "shared/notif_sidebar_pill",
+      locals: @tally.to_locals) %>
+<%# « Tout marquer lu » disparaît avec la dernière non-lue, et revient quand on
+    remet une ligne en non-lue. %>
+<%= turbo_stream.replace("notif_new_for_you_header", partial: "shared/notif_new_for_you_header",
+      locals: { notifications: sidebar_new_for_you }) %>

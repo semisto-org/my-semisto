@@ -1,0 +1,23 @@
+<div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #262119; max-width: 520px; margin: 0 auto; padding: 8px;">
+  <h1 style="font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #1B4332; margin: 0 0 16px;">
+    <%= t("my_semisto.academy.carpooling.email.heading", activity: @activity.name) %>
+  </h1>
+
+  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 6px;">
+    <%= t("my_semisto.academy.carpooling.email.intro", name: @sender_name) %>
+  </p>
+  <p style="font-size: 14px; line-height: 1.6; color: #4b463d; margin: 0 0 4px;">
+    <strong><%= t("my_semisto.academy.carpooling.email.status_label") %></strong> <%= @sender_status %>
+  </p>
+  <% if @sender_city %>
+    <p style="font-size: 14px; line-height: 1.6; color: #4b463d; margin: 0 0 18px;">
+      <strong><%= t("my_semisto.academy.carpooling.email.from_label") %></strong> <%= @sender_city %>
+    </p>
+  <% end %>
+
+  <blockquote style="border-left: 3px solid #2D6A4F; margin: 0 0 20px; padding: 4px 0 4px 14px; color: #262119; font-size: 15px; line-height: 1.6; white-space: pre-wrap;"><%= @message %></blockquote>
+
+  <p style="font-size: 13px; color: #6e6355; margin: 0;">
+    <%= t("my_semisto.academy.carpooling.email.reply_hint") %>
+  </p>
+</div>

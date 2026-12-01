@@ -1,0 +1,22 @@
+<%# Une donnée de fiche.
+    - valeur absente → la case ne s'affiche pas (une grille pleine de tirets
+      donne l'impression d'une base vide alors qu'elle est simplement discrète) ;
+    - valeur PRÉSENTE mais jamais constatée (défaut de schéma sur une fiche non
+      auditée) → la case s'affiche en « non renseigné ». C'est le cœur du sujet :
+      afficher « Frais » pour une fiche qu'on n'a jamais ouverte, c'est mentir
+      avec l'aplomb d'une donnée. Le critère reste visible — le lecteur doit
+      savoir qu'il existe et qu'on ne le connaît pas. %>
+<% value = local_assigns[:value] %>
+<% known = local_assigns.fetch(:known, true) %>
+<% if value.present? || !known %>
+  <div>
+    <p class="flex items-center gap-1.5 text-xs uppercase tracking-wider text-loam-400">
+      <%= my_semisto_icon(icon, size: 12) %><%= label %>
+    </p>
+    <% if known %>
+      <p class="mt-0.5 text-sm text-loam-800"><%= value %></p>
+    <% else %>
+      <p class="mt-0.5 text-sm italic text-loam-400" data-testid="db-unknown"><%= t("my_semisto.database.not_documented") %></p>
+    <% end %>
+  </div>
+<% end %>

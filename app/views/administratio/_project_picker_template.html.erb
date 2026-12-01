@@ -1,0 +1,9 @@
+<%# 2026-11-01 — la liste cherchable des projets de la cellule « Projet » des
+    Recettes / Dépenses, rendue UNE fois par page : la cellule qu'on ouvre la
+    clone (`cellule#poserGabarit`), au lieu d'en porter une copie par rangée.
+    Locals : projects. %>
+<template id="pieces-project-picker">
+  <%= render "shared/project_field", projects: projects, name: "value", blank_label: t("administratio.liste.en_ligne.aucun_projet"),
+        testid: "cellule-project", group_by: :kind, control_class: "tn-cellule-controle h-9", width: "w-full", panel_width: "min-w-72",
+        open_on_connect: true, select_data: { cellule_target: "controle", envoi_au_choix: true } %>
+</template>

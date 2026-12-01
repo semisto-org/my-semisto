@@ -1,0 +1,24 @@
+<%# ── #1030 — LA PASTILLE DE DATE, écrite une fois ────────────────────────────
+    Mois en capitales sur bandeau coloré, quantième en gros dessous. Elle vivait
+    dans `schedule_entries/_date_chip`, où elle datait une fiche d'événement ;
+    l'écran « Toute l'activité » date ses journées de la même façon, et une
+    seconde écriture aurait divergé au premier ajustement. `schedule_entries`
+    rend désormais celle-ci.
+
+    locals :
+      date  — la date à afficher (requis)
+      title — l'infobulle. Par défaut la date COMPLÈTE (« mercredi 2 septembre
+              2026 ») : la pastille abrège par construction (« SEP / 2 »), et
+              ni l'année ni le jour de la semaine n'y tiennent. Passer
+              `title: nil` retire l'infobulle.
+      testid — le repère de banc. `date-chip` par défaut : c'est ce que comptent
+              les bancs qui vérifient qu'une journée est datée UNE fois. #1132 en
+              rend une seconde, invisible, pour tenir la colonne d'une journée
+              coupée par une frontière de page ; elle prend son propre repère,
+              sinon elle gonflerait ce compte sans que rien ne se voie. %>
+<% titre = local_assigns.key?(:title) ? local_assigns[:title] : l(date, format: :long_with_weekday) %>
+<%= tag.div class: "flex-none overflow-hidden rounded-lg border border-brand-200 text-center shadow-xs",
+      title: titre.presence, data: { testid: local_assigns.fetch(:testid, "date-chip") } do %>
+  <div class="bg-brand-600 px-3.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"><%= l(date, format: "%b") %></div>
+  <div class="bg-white px-3.5 py-1.5 text-2xl font-bold leading-none text-brand-700"><%= date.day %></div>
+<% end %>

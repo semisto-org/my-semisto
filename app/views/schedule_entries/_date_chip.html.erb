@@ -1,0 +1,5 @@
+<%# #1030 — la pastille de date est partagée avec le fil d'activité : elle vit
+    désormais dans `shared/_date_chip`. Ce fichier reste le nom que la fiche
+    d'événement appelle depuis toujours, et ne fait plus que déléguer — deux
+    dessins de la même pastille auraient divergé au premier ajustement. %>
+<%= render "shared/date_chip", date: date %>

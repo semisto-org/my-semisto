@@ -1,0 +1,37 @@
+<%# Pastille d'un projet — image uploadée (ISC-596) sinon la pastille d'initiale
+    colorée par pôle, INCHANGÉE : le défaut historique reste le défaut, l'image
+    est un choix par projet. Point de propagation unique (registre, comme
+    shared/_avatar) : carte projet, en-tête du projet, menu de saut.
+
+    locals : project (requis)
+      · size:     classes de taille + typo (défaut : la carte projet)
+      · rounded:  forme (défaut rounded-xl ; le menu de saut passe rounded-full)
+      · initials: nombre de lettres du repli (défaut 1 ; menu de saut : 2)
+      · bg:       couleur du repli (défaut pole_color — le menu de saut passe
+                  pole_hex(kind), sa couleur d'origine)
+
+    Même robustesse que shared/_avatar (#254) : URL de variante PARESSEUSE
+    (aucun accès disque au rendu), et si l'image échoue côté client,
+    avatar_controller retire le <img> et révèle la pastille rendue en dessous. %>
+<% size = local_assigns.fetch(:size, "h-10 w-10 text-base font-bold") %>
+<% rounded = local_assigns.fetch(:rounded, "rounded-xl") %>
+<% initials = local_assigns.fetch(:initials, 1) %>
+<% bg = local_assigns.fetch(:bg) { pole_color(project) } %>
+<% letters = project.name.to_s.first(initials).upcase %>
+<% has_icon = project.icon.attached? && project.icon.variable? %>
+<% variant_path = (cached_representation_path(project.icon_variant) if has_icon) rescue nil %>
+<% if variant_path %>
+  <span class="relative inline-flex flex-none items-center justify-center overflow-hidden <%= rounded %> <%= size %>"
+        data-controller="avatar" data-testid="project-icon-image">
+    <img src="<%= variant_path %>" class="h-full w-full object-cover"
+         loading="lazy" alt="<%= project.name %>" title="<%= project.name %>"
+         data-avatar-target="image" data-action="error->avatar#failed">
+    <%# Repli pastille, caché tant que l'image charge ; révélé sur erreur. %>
+    <span data-avatar-target="fallback" hidden
+          class="absolute inset-0 inline-flex items-center justify-center text-white"
+          style="background: <%= bg %>"><%= letters %></span>
+  </span>
+<% else %>
+  <span class="inline-flex flex-none items-center justify-center text-white <%= rounded %> <%= size %>"
+        style="background: <%= bg %>" data-testid="project-icon-fallback"><%= letters %></span>
+<% end %>

@@ -1,0 +1,85 @@
+<% content_for :title, t("missions.positioning.title") %>
+<% choice = "flex cursor-pointer items-start gap-2 rounded-xl border border-loam-200 px-3 py-2 text-sm text-loam-700 transition hover:border-brand-600 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50" %>
+<div class="mx-auto max-w-3xl">
+  <%= link_to my_semisto_path("/missions"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("missions.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("missions.positioning.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.positioning.intro") %></p>
+  </section>
+
+  <%= form_with url: my_semisto_path("/missions/positioning"), method: :patch, class: "my-card my-fade-up mt-6 space-y-7 p-5 sm:p-6",
+        data: { testid: "positioning-form" } do %>
+    <fieldset>
+      <legend class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.path.label") %></legend>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <% HeroProfile::PATHS.each do |key| %>
+          <label class="<%= choice %>">
+            <%= radio_button_tag :path, key, @profile.path == key, class: "mt-0.5", data: { testid: "positioning-path-#{key}" } %>
+            <span><%= t("missions.positioning.path.#{key}") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.chantiers.label") %></legend>
+      <p class="text-xs text-loam-500"><%= t("missions.positioning.chantiers.hint") %></p>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <% HeroProfile::CHANTIERS.each do |key| %>
+          <label class="<%= choice %>">
+            <%= check_box_tag "chantiers[]", key, @profile.chantiers.include?(key), id: "chantier_#{key}", class: "mt-0.5", data: { testid: "positioning-chantier-#{key}" } %>
+            <span><%= key == "other" ? t("missions.positioning.chantiers.other") : t("missions.categories.#{key}") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <div class="grid gap-7 sm:grid-cols-2">
+      <% [ [ :time, HeroProfile::TIMES, @profile.time ], [ :duration, HeroProfile::DURATIONS, @profile.duration ] ].each do |field, keys, current| %>
+        <fieldset>
+          <legend class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.#{field}.label") %></legend>
+          <div class="mt-2 space-y-2">
+            <% keys.each do |key| %>
+              <label class="<%= choice %>">
+                <%= radio_button_tag field, key, current == key, class: "mt-0.5", data: { testid: "positioning-#{field}-#{key}" } %>
+                <span><%= t("missions.positioning.#{field}.#{key}") %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.location") %></span>
+        <%= text_field_tag :location, @profile.text(:location), maxlength: 120, placeholder: t("missions.positioning.location_placeholder"), class: "my-input mt-1" %>
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.profession") %></span>
+        <%= text_field_tag :profession, @profile.text(:profession), maxlength: 200, class: "my-input mt-1" %>
+      </label>
+    </div>
+    <% %i[attracted contributions message].each do |field| %>
+      <label class="block">
+        <span class="text-sm font-semibold text-loam-800"><%= t("missions.positioning.#{field}") %></span>
+        <%= text_area_tag field, @profile.text(field), rows: 3, maxlength: HeroProfile::TEXT_LIMIT,
+              placeholder: (t("missions.positioning.contributions_placeholder") if field == :contributions), class: "my-input mt-1",
+              data: { testid: "positioning-#{field}" } %>
+      </label>
+    <% end %>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-loam-100 pt-5">
+      <%= hidden_field_tag :hero_alerts, "0", id: nil %>
+      <label class="inline-flex items-center gap-2 text-sm text-loam-700">
+        <%= check_box_tag :hero_alerts, "1", current_member.hero_alerts?, data: { testid: "positioning-alerts" } %><%= t("missions.positioning.alerts") %>
+      </label>
+      <button type="submit" class="ml-auto rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700" data-testid="positioning-submit">
+        <%= t("missions.positioning.submit") %>
+      </button>
+    </div>
+  <% end %>
+</div>

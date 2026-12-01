@@ -1,0 +1,10 @@
+<%# Pied de fiche : qui a vérifié cette fiche, et quand. Un catalogue botanique
+    vaut ce que vaut sa dernière relecture — l'afficher, c'est laisser le lecteur
+    juger de la fraîcheur plutôt que de lui demander de faire confiance. %>
+<% if record.audited_at.present? %>
+  <p class="pt-4 text-center text-xs text-loam-400" data-testid="db-audit">
+    <%= t("my_semisto.database.audited_by",
+          who: record.audited_by.presence || t("my_semisto.database.audited_default_author"),
+          date: l(record.audited_at.to_date, format: :long)) %>
+  </p>
+<% end %>

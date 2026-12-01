@@ -1,0 +1,13 @@
+<%# Ajout au panier → met à jour les 2 badges de nav + une confirmation discrète. %>
+<%= turbo_stream.update "nursery-badge-desktop" do %>
+  <%= render "my_semisto/nursery/cart_badge", count: @cart.plant_count %>
+<% end %>
+<%= turbo_stream.update "nursery-badge-mobile" do %>
+  <%= render "my_semisto/nursery/cart_badge", count: @cart.plant_count %>
+<% end %>
+<%= turbo_stream.replace "nursery-cart-bar" do %>
+  <%= render "my_semisto/nursery/cart_bar", cart: @cart %>
+<% end %>
+<%= turbo_stream.update "nursery-cart-flash" do %>
+  <%= render "my_semisto/nursery/cart_toast" %>
+<% end %>

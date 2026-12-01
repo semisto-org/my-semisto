@@ -1,0 +1,70 @@
+<%# #1016 (ISC-852) — les COORDONNÉES du contact, corrigées depuis l'inscription.
+    Éditable par tout membre du projet, SANS grant `contacto` : c'est le geste
+    quotidien du coordinateur (rappel téléphonique, covoiturage, envoi postal).
+    L'écriture va sur LE contact du CRM, pas sur une copie portée par l'inscription.
+    locals : recording (Recording du Participant), contact. %>
+<section class="mt-6 max-w-2xl rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="coordinates">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.coordinates.title") %></h2>
+    <%# Le lien vers la fiche CRM ne s'affiche qu'au porteur du grant : sans grant,
+        aucun lien mort, aucun 403 au bout. %>
+    <% if Current.user&.granted?("contacto") %>
+      <%= link_to t("academio.coordinates.open_in_contacto"), contacto_contact_path(contact),
+            class: "text-xs font-medium text-brand-600 hover:underline", data: { testid: "open-in-contacto" } %>
+    <% end %>
+  </div>
+  <p class="mt-1 text-xs text-loam-400"><%= t("academio.coordinates.hint") %></p>
+
+  <% if contact.errors.any? %>
+    <div class="mt-3 rounded-lg border border-danger-100 bg-danger-50 p-3 text-sm text-danger-700" data-testid="coordinates-error">
+      <p class="font-medium"><%= contact.errors.full_messages.to_sentence %></p>
+      <% if @duplicate_contact %>
+        <p class="mt-1">
+          <%= t("academio.coordinates.duplicate", name: @duplicate_contact.display_name) %>
+          <% if Current.user&.granted?("contacto") %>
+            <%= link_to t("academio.coordinates.merge_link"), new_contacto_merge_path(contact_id: contact.id),
+                  class: "font-medium underline", data: { testid: "coordinates-merge-link" } %>
+          <% else %>
+            <%= t("academio.coordinates.merge_ask") %>
+          <% end %>
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with model: contact, scope: :contact, url: participant_contact_path(recording), method: :patch,
+        class: "mt-3 space-y-3", data: { testid: "coordinates-form" } do |f| %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.prenom") %></span>
+        <%= f.text_field :first_name, class: "input-sm w-full", data: { testid: "coord-first-name" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.nom") %></span>
+        <%= f.text_field :last_name, class: "input-sm w-full", data: { testid: "coord-last-name" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.email") %></span>
+        <%= f.email_field :email, class: "input-sm w-full", data: { testid: "coord-email" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.telephone") %></span>
+        <%= f.telephone_field :phone, class: "input-sm w-full", data: { testid: "coord-phone" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.region") %></span>
+        <%= f.text_field :region, class: "input-sm w-full", data: { testid: "coord-region" } %>
+      </label>
+      <%# Organisation : LECTURE seule. Le lien personne ↔ organisation se gère dans
+          Contacto — ici on dit seulement à qui la personne est rattachée. %>
+      <% organisations = contact.linked_organisations.map(&:display_name).compact_blank %>
+      <% if organisations.any? %>
+        <div class="block">
+          <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("ui.organisation") %></span>
+          <p class="pt-1.5 text-sm text-loam-600" data-testid="coord-organisation"><%= organisations.to_sentence %></p>
+        </div>
+      <% end %>
+    </div>
+    <%= f.submit t("academio.coordinates.save"), class: "btn btn-secondary btn-sm", data: { testid: "coord-submit" } %>
+  <% end %>
+</section>

@@ -1,0 +1,108 @@
+fr:
+  administratio:
+    deadlines:
+      title: "Échéancier"
+      subtitle: "Les obligations administratives de %{structure} pour l'exercice %{label}, de la première déclaration au dépôt des comptes."
+      new: "Ajouter une échéance"
+      franchise_note: "%{structure} est en franchise de TVA : ni déclarations trimestrielles, ni listing clients."
+      kpi:
+        done: "Faites"
+        open: "À faire"
+        late: "dont %{count} en retard"
+        progress: "%{percent} % de l'exercice"
+        next: "Prochaine échéance"
+        next_none: "Tout est fait"
+      no_date: "Sans date"
+      states:
+        done: "Fait"
+        late: "En retard"
+        soon: "Bientôt"
+        todo: "À faire"
+        not_applicable: "Sans objet"
+      source:
+        data: "D'après les données"
+        done_manual: "Coché le %{date} par %{name}"
+        done_manual_anonymous: "Coché le %{date}"
+        done_data: "Fait le %{date}"
+        not_applicable_manual: "Déclaré sans objet"
+      due: "Échéance le %{date}"
+      open_link: "Ouvrir"
+      actions:
+        menu: "Autres gestes"
+        done: "Fait"
+        done_on: "Fait le"
+        save_done: "Enregistrer"
+        not_applicable: "Sans objet cette année"
+        exclude: "Ne concerne pas %{structure}"
+        reopen: "Remettre à faire"
+        delete: "Supprimer cette échéance"
+        delete_confirm: "« %{title} » quittera l'échéancier de cet exercice."
+        notes: "Note"
+      excluded:
+        title: "Ne concerne pas %{structure}"
+        hint: "Ces obligations ont été écartées pour la structure, tous exercices confondus."
+        restore: "Réactiver"
+        labels:
+          client_listing: "Listing clients TVA"
+          patrimony_tax: "Taxe sur le patrimoine"
+          budget_approval: "Vote du budget"
+          legal_entities_tax: "Impôt des personnes morales"
+          ubo_confirmation: "Confirmation du registre UBO"
+          board_publication: "Publication des changements du conseil"
+      form:
+        title: "Intitulé"
+        title_placeholder: "Ex. : déposer les statuts modifiés au greffe"
+        due_on: "Échéance"
+        notes: "Note"
+        submit: "Ajouter"
+        cancel: "Annuler"
+      flash:
+        done: "Échéance marquée faite."
+        not_applicable: "Échéance marquée sans objet pour cet exercice."
+        excluded: "Cette obligation ne s'affichera plus pour la structure."
+        reopened: "Échéance remise à faire."
+        added: "Échéance ajoutée."
+        deleted: "Échéance supprimée."
+      detail:
+        vat_paid: "Payée le %{date}"
+        vat_to_pay: "Solde à payer"
+        discharge_granted: "Décharge accordée"
+        discharge_missing: "Décharge pas encore inscrite"
+        board_unchanged: "Aucun changement au conseil pendant l'exercice"
+        board_changes: "Changements : %{names}"
+      catalogue:
+        vat_return:
+          title: "Déclaration TVA %{quarter}"
+          hint: "À déposer sur Intervat, et le solde à payer, le 25 du mois qui suit le trimestre."
+        client_listing:
+          title: "Listing clients TVA %{year}"
+          hint: "Les clients assujettis belges facturés 250 € HTVA ou plus dans l'année, à déposer sur Intervat."
+        patrimony_tax:
+          title: "Taxe sur le patrimoine %{year}"
+          hint: "Taxe annuelle des ASBL, due seulement si le patrimoine dépasse 25 000 € au 1er janvier. Sinon, sans objet."
+        close_fiscal_year:
+          title: "Arrêter les comptes de l'exercice"
+          hint: "Le conseil d'administration arrête les comptes et le budget à soumettre à l'AG. Dans My Semisto, c'est la clôture de l'exercice."
+        general_assembly:
+          title: "AG ordinaire : approuver les comptes"
+          hint: "Dans les six mois de la clôture : approbation des comptes et décharge aux administrateurs."
+        budget_approval:
+          title: "Faire voter le budget %{year}"
+          hint: "Par la même assemblée générale ordinaire."
+        accounts_filing:
+          title: "Déposer les comptes annuels"
+          hint: "Au greffe du tribunal de l'entreprise, dans les 30 jours de l'approbation et au plus tard sept mois après la clôture."
+        legal_entities_tax:
+          title: "Impôt des personnes morales %{year}"
+          hint: "Déclaration sur Biztax. Le SPF Finances fixe la date chaque année : le 30 septembre n'est qu'un repère."
+        ubo_confirmation:
+          title: "Confirmer le registre UBO"
+          hint: "Une fois par an sur MyMinfin, et dans le mois de tout changement au conseil."
+        board_publication:
+          title: "Publier les changements du conseil au Moniteur belge"
+          hint: "Formulaires I et II au greffe, dans les 30 jours d'une nomination ou d'une fin de mandat."
+        subsidy_report:
+          title: "Rapport du subside « %{title} »"
+          hint: "Justifier les dépenses auprès du pouvoir subsidiant."
+        custom:
+          title: "Échéance propre"

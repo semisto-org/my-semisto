@@ -1,0 +1,46 @@
+<%# Phase 7 — noms vernaculaires groupés par langue. Éditable (grant) : ajout
+    inline en Turbo Stream + retrait, sans quitter la fiche. locals: record. %>
+<div id="<%= dom_id(record, :common_names) %>">
+  <% names = record.common_names.to_a %>
+  <% if names.any? %>
+    <% grouped = names.group_by { |n| n.language.to_s } %>
+    <dl class="flex flex-wrap gap-x-8 gap-y-3">
+      <% grouped.sort_by { |lang, _| lang == "fr" ? "" : lang }.each do |lang, list| %>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400">
+            <%= t("planto.fiche.languages.#{lang}", default: lang.upcase) %>
+          </dt>
+          <dd class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-loam-800">
+            <% list.each do |cn| %>
+              <span class="inline-flex items-center gap-1">
+                <%= cn.name %>
+                <% if can_edit_planto? %>
+                  <%= button_to planto_common_name_path(cn), method: :delete,
+                        class: "leading-none text-loam-300 transition hover:text-danger-500",
+                        title: t("planto.form.remove_name"), form: { data: { turbo_confirm: t("planto.form.remove_name_confirm", name: cn.name) } } do %>
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  <% end %>
+                <% end %>
+              </span><%= "," unless cn == list.last %>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  <% elsif can_edit_planto? %>
+    <p class="text-[15px] text-loam-500"><%= t("planto.form.no_names_yet") %></p>
+  <% end %>
+
+  <% if can_edit_planto? %>
+    <%= form_with url: planto_common_names_path, class: "mt-3 flex flex-wrap items-center gap-2", data: { testid: "add-common-name" } do |f| %>
+      <%= hidden_field_tag "common_name[target_type]", record.class.name %>
+      <%= hidden_field_tag "common_name[target_id]", record.id %>
+      <%= text_field_tag "common_name[name]", nil, class: "input-sm w-56", autocomplete: "off",
+            placeholder: t("planto.form.name_placeholder"), required: true %>
+      <%= select_tag "common_name[language]",
+            options_for_select(%w[fr en es de it nl la wa pt].map { |l| [ t("planto.fiche.languages.#{l}", default: l.upcase), l ] }, "fr"),
+            class: "select-sm" %>
+      <%= f.submit t("planto.form.add_name"), class: "btn btn-secondary btn-sm cursor-pointer" %>
+    <% end %>
+  <% end %>
+</div>

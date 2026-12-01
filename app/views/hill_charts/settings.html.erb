@@ -1,0 +1,41 @@
+<%# ── ISC-889 — « Paramètres du hill chart » ───────────────────────────────────
+    L'écran MINIMAL qui correspond à la porte, et rien de plus : la colline n'a
+    aujourd'hui qu'un réglage, **quelles listes elle montre**. Il existait déjà,
+    mais éclaté au ••• de chaque liste — sur un outil qui en porte huit, décider
+    de la composition de la colline demandait huit menus et huit allers-retours.
+
+    Le geste est le MÊME (`track_on_hill` / `untrack_on_hill`, #136) : cet écran
+    le rassemble, il n'en pose pas un second. La couleur du point se LIT — elle
+    est attribuée par le modèle au premier suivi ; en faire un choix serait un
+    réglage que personne n'a demandé. %>
+<%= link_to "← #{@todoset.title}", todoset_path(@todoset), class: "text-sm text-loam-400 hover:underline" %>
+
+<h1 class="<%= screen_title_class("mt-2") %>"><%= t("ui.hill_settings") %></h1>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("ui.hill_settings_intro") %></p>
+
+<% if @lists.any? %>
+  <ul class="mt-6 max-w-2xl divide-y divide-loam-100" data-testid="hill-settings-lists">
+    <% @lists.each do |list| %>
+      <% suivie = list.recordable.tracked_on_hill? %>
+      <li class="flex flex-wrap items-center gap-3 py-3" data-testid="hill-settings-row" data-list-id="<%= list.id %>">
+        <%= tag.span class: "h-3.5 w-3.5 flex-none rounded-full #{"bg-loam-200" unless suivie}",
+              style: (suivie ? "background-color: #{list.recordable.hill_color_or_default}" : nil),
+              aria: { hidden: true } %>
+        <span class="min-w-0 flex-1 truncate text-sm font-medium text-loam-700"><%= list.title %></span>
+        <% if suivie %>
+          <span class="text-xs text-loam-400" data-testid="hill-settings-state"><%= t("ui.hill_settings_on") %></span>
+          <%= button_to t("ui.hill_untrack"), untrack_on_hill_todolist_path(list), method: :delete,
+                class: "btn btn-secondary btn-sm", form: { class: "flex-none" },
+                params: { retour: "reglages" }, data: { testid: "hill-settings-untrack" } %>
+        <% else %>
+          <span class="text-xs text-loam-400" data-testid="hill-settings-state"><%= t("ui.hill_settings_off") %></span>
+          <%= button_to t("ui.hill_track"), track_on_hill_todolist_path(list), method: :post,
+                class: "btn btn-secondary btn-sm", form: { class: "flex-none" },
+                params: { retour: "reglages" }, data: { testid: "hill-settings-track" } %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <%= render "shared/empty", heading: t("ui.hill_settings_blank") %>
+<% end %>

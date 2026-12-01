@@ -1,0 +1,68 @@
+<%# Update composer (ISC-139/140) — opens in the chart's turbo-frame. %>
+<turbo-frame id="hill_composer">
+  <div class="mt-4 rounded-lg border border-loam-200 bg-loam-50 p-4" data-controller="hill-chart" data-testid="hill-composer">
+    <p class="text-xs text-loam-500"><%= t("ui.hill_drag_pill") %></p>
+
+    <%= form_with url: hill_chart_updates_path(@todoset), method: :post, class: "mt-2" do %>
+      <%# #1035 — LA MÊME colline que le tableau de bord, en mode `draggable`. Le
+          composer en avait sa propre copie ; les deux dessins ont fini par
+          différer (rayon des points, place de l'étiquette), si bien qu'on
+          glissait un point d'une taille pour en poser un d'une autre. %>
+      <div class="touch-none select-none">
+        <%= render "hill_charts/hill", draggable: true,
+              points: @lists.map { |list| { id: list.id, position: list.recordable.hill_position.to_i,
+                                            label: list.title, color: list.recordable.hill_color_or_default } } %>
+      </div>
+<%# #877 A — LES CHAMPS CACHÉS VIVENT HORS DU <svg>, ET C'EST LA CORRECTION.
+
+    Ils étaient rendus DANS le `<svg>`. Or à l'intérieur d'un `<svg>`, le
+    parseur HTML est en « contenu étranger » : il place `<input>` dans
+    l'espace de noms SVG, pas HTML. Un `<input>` SVG n'est PAS un contrôle
+    de formulaire — il ne porte pas de valeur, et il n'est PAS soumis.
+
+    Conséquence exacte du symptôme de Michael : le glisser écrivait bien
+    `input.value = p` côté JS, mais `params[:positions]` arrivait VIDE au
+    serveur ; `position_params` rendait `{}`, aucune liste n'était mise à
+    jour, et le point se re-rendait à son ancienne position. Rien n'était
+    cassé côté contrôleur ni côté modèle — le formulaire ne transportait
+    simplement rien.
+
+    Même famille que le `<dialog>` dans un `<p>` (PR #337) : un élément
+    placé dans un contexte de parsing qui le rejette est déplacé ou
+    re-namespacé en silence, et le JS qui le vise ensuite travaille dans
+    le vide. %>
+<% @lists.each do |list| %>
+  <%= hidden_field_tag "positions[#{list.id}]", list.recordable.hill_position.to_i,
+        data: { "hill-chart-target": "input", "list-id": list.id } %>
+<% end %>
+
+      <%# Rich note about the change — shared ActionText/Trix editor (ISC-140/145). %>
+      <div class="prose-sm mt-3 rounded-xl border border-loam-200 bg-white">
+        <%= render "shared/rich_editor", name: "note", value: nil, placeholder: t("ui.hill_note_placeholder") %>
+      </div>
+
+      <%# ISC-140 — "When I post this, notify…" %>
+      <fieldset class="mt-3" data-controller="hill-notify">
+        <legend class="text-xs font-semibold text-loam-500"><%= t("ui.hill_notify_label") %></legend>
+        <label class="mt-1 flex items-center gap-2 text-sm">
+          <%= radio_button_tag :notify, "asked", true, data: { action: "hill-notify#toggle" } %> <%= t("ui.hill_notify_asked") %>
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <%= radio_button_tag :notify, "selected", false, data: { action: "hill-notify#toggle" } %> <%= t("ui.hill_notify_selected") %>
+        </label>
+        <div data-hill-notify-target="people" hidden class="ml-6 mt-1">
+          <%= render "shared/people_field", candidates: @members, name: "notify_user_ids[]", selected: [],
+                testid: "hill-notify-user", placeholder: t("ui.notify_selected_placeholder") %>
+        </div>
+        <label class="flex items-center gap-2 text-sm">
+          <%= radio_button_tag :notify, "none", false, data: { action: "hill-notify#toggle" } %> <%= t("ui.hill_notify_none") %>
+        </label>
+      </fieldset>
+
+      <div class="mt-3 flex items-center gap-2">
+        <%= submit_tag t("ui.hill_save_update"), class: "btn btn-primary" %>
+        <%= link_to t("ui.hill_cancel"), todoset_path(@todoset), class: "btn", data: { turbo_frame: "_top" } %>
+      </div>
+    <% end %>
+  </div>
+</turbo-frame>

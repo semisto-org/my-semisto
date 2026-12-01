@@ -1,0 +1,46 @@
+<%# Menu ••• (overflow) réutilisable — affordance Basecamp 5. Regroupe les actions
+    secondaires d'un élément derrière un bouton ••• + panneau. Rendu avec un bloc
+    d'items (link_to/button_to stylés via `overflow_menu_item_class`, role menuitem).
+    Locals : label (aria) · align ("right" par défaut, ou "left") ·
+    panel_class (override largeur/padding du panneau ; défaut = liste compacte,
+    à élargir pour un contenu riche type formulaires/toggles) ·
+    trigger_label (optionnel : rend un bouton LIBELLÉ « Libellé ▾ » au lieu des
+    trois points. Basecamp s'en sert pour ses listes déroulantes de liste —
+    « Categories ▾ », « Newest post ▾ » — où trois points ne diraient pas ce que
+    la liste montre en ce moment). %>
+<% align ||= "right" %>
+<% label ||= t("ui.more_actions") %>
+<% panel_class ||= "min-w-[12rem] py-1" %>
+<% trigger_label = local_assigns[:trigger_label] %>
+<div class="relative inline-block text-left" data-controller="overflow-menu">
+  <% if trigger_label %>
+    <button type="button"
+            data-overflow-menu-target="trigger"
+            data-action="overflow-menu#toggle"
+            aria-haspopup="true" aria-expanded="false"
+            aria-label="<%= label %>"
+            class="inline-flex items-center gap-1.5 rounded-full border border-loam-200 bg-white px-3 py-1.5 text-sm font-medium text-loam-700 transition hover:bg-loam-50 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            data-testid="overflow-trigger">
+      <%= trigger_label %>
+      <svg class="h-3.5 w-3.5 text-loam-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  <% else %>
+    <button type="button"
+            data-overflow-menu-target="trigger"
+            data-action="overflow-menu#toggle"
+            aria-haspopup="true" aria-expanded="false"
+            aria-label="<%= label %>"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            data-testid="overflow-trigger">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+        <circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>
+      </svg>
+    </button>
+  <% end %>
+  <div data-overflow-menu-target="panel" hidden role="menu"
+       data-origin="<%= align == "left" ? "top-left" : "top-right" %>"
+       class="tn-menu absolute <%= align == "left" ? "left-0" : "right-0" %> z-30 mt-1 overflow-hidden rounded-xl border border-loam-200 bg-white shadow-lg ring-1 ring-black/5 <%= panel_class %>"
+       data-testid="overflow-panel">
+    <%= yield %>
+  </div>
+</div>

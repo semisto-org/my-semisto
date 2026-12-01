@@ -1,0 +1,69 @@
+<%# LE TABLEAU DES RÉPONSES d'un sondage de dates, façon Doodle : une ligne par
+    personne, une colonne par créneau, le décompte en pied ; les créneaux en
+    tête sont surlignés. Partagé par la fiche de la coordination et la page
+    publique (Michael, 2026-10-22 : chacun voit les réponses des autres).
+    locals : poll, responses, tally ({ item_id => { "yes" => n, … } }),
+             mine (PollResponse à souligner, facultatif). %>
+<% best = poll.best_item_ids(tally) %>
+<% mine = local_assigns[:mine] %>
+<div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white" data-testid="poll-dates-table">
+  <table class="w-full border-collapse text-sm">
+    <thead>
+      <tr class="border-b border-loam-100">
+        <th class="sticky left-0 z-10 bg-white px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("polls.table.people", count: responses.size) %></th>
+        <% poll.items.each do |item| %>
+          <th class="min-w-24 px-2 py-3 text-center align-bottom font-normal <%= "bg-feuille-50" if best.include?(item.id) %>" data-testid="poll-col">
+            <span class="block text-xs uppercase tracking-wide text-loam-400"><%= l(item.date, format: "%a") %></span>
+            <span class="block text-base font-semibold text-loam-900"><%= l(item.date, format: "%-d %b") %></span>
+            <% if item.time_range.present? %><span class="block text-xs tabular-nums text-loam-500"><%= item.time_range %></span><% end %>
+            <% if best.include?(item.id) %><span class="mt-1 inline-block rounded-full bg-feuille-600 px-1.5 py-0.5 text-xs font-semibold text-white" data-testid="poll-best"><%= t("polls.table.best") %></span><% end %>
+          </th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% responses.each do |response| %>
+        <tr class="border-b border-loam-100 last:border-0 <%= "bg-brand-50/50" if mine && mine.id == response.id %>" data-testid="poll-response-row">
+          <td class="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-loam-800 <%= "bg-brand-50" if mine && mine.id == response.id %>">
+            <%= response.name %>
+            <% if mine && mine.id == response.id %><span class="ml-1 text-xs font-normal text-brand-700"><%= t("polls.table.you") %></span><% end %>
+          </td>
+          <% poll.items.each do |item| %>
+            <% choice = response.answer_for(item)&.choice || "no" %>
+            <td class="px-2 py-2.5 text-center <%= "bg-feuille-50/60" if best.include?(item.id) %>" data-testid="poll-cell" data-choice="<%= choice %>">
+              <% case choice %>
+              <% when "yes" %>
+                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-success-100 text-success-700" title="<%= t("polls.choices.yes") %>"><%= dash_icon("check", size: 15, stroke: 2.6) %></span>
+              <% when "maybe" %>
+                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-humus-100 text-humus-700" title="<%= t("polls.choices.maybe") %>">(<%= dash_icon("check", size: 12, stroke: 2.6) %>)</span>
+              <% else %>
+                <span class="inline-flex h-7 w-7 items-center justify-center text-loam-300" title="<%= t("polls.choices.no") %>"><%= dash_icon("x", size: 14) %></span>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+      <% if responses.empty? %>
+        <tr><td colspan="<%= poll.items.size + 1 %>" class="px-4 py-6 text-center text-sm text-loam-400"><%= t("polls.table.nobody") %></td></tr>
+      <% end %>
+    </tbody>
+    <tfoot>
+      <tr class="border-t border-loam-200 bg-loam-50/60">
+        <td class="sticky left-0 z-10 bg-loam-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("polls.table.total") %></td>
+        <% poll.items.each do |item| %>
+          <% c = tally[item.id] || {} %>
+          <td class="px-2 py-2.5 text-center tabular-nums <%= "bg-feuille-50" if best.include?(item.id) %>" data-testid="poll-total">
+            <span class="font-semibold text-success-700"><%= c["yes"].to_i %></span>
+            <% if c["maybe"].to_i.positive? %><span class="text-xs text-humus-700"> + <%= c["maybe"] %></span><% end %>
+          </td>
+        <% end %>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-loam-500">
+  <span><span class="font-semibold text-success-700">✓</span> <%= t("polls.choices.yes") %></span>
+  <span><span class="font-semibold text-humus-700">(✓)</span> <%= t("polls.choices.maybe") %></span>
+  <span><span class="text-loam-400">✕</span> <%= t("polls.choices.no") %></span>
+  <span><%= t("polls.table.legend_total") %></span>
+</p>

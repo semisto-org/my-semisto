@@ -1,0 +1,47 @@
+<%# Reusable user avatar — image uploadée (#76) sinon initiales sur pastille
+    colorée (design Semisto). Point de propagation universel : mettre à jour ce
+    partial suffit à afficher l'avatar partout.
+    locals: user: (requis), size: classes Tailwind de taille (défaut md).
+
+    #254 — robustesse : l'URL de variante est construite en mode PARESSEUX
+    (rails_representation_path — aucun accès disque au rendu, donc pas de N+1 ni de
+    500 quand le blob est absent du disque). Si l'image échoue côté client,
+    avatar_controller retire le <img> et révèle la pastille d'initiales rendue en
+    dessous (onerror), sans nouvelle requête réseau. %>
+<% size = local_assigns.fetch(:size, "h-9 w-9 text-sm") %>
+<%# #823 — « Out of Office ». L'avatar est LE point de propagation universel :
+    la pastille posée ici se voit partout où quelqu'un apparaît, sans qu'aucun
+    écran ait à y penser. Le `title` porte le retour prévu — « de retour le 13 »
+    plutôt que « absent jusqu'au 12 », qui demande une soustraction. %>
+<% away = user.respond_to?(:away?) && user.away? %>
+<%# `away_badge: false` — la fiche d'une personne dit l'absence en toutes lettres
+    sur l'avatar ; la pastille y ferait doublon. %>
+<% pastille = away && local_assigns.fetch(:away_badge, true) %>
+<% titre = away ? "#{user.display_name} — #{t("account.away.badge", on: l(user.away_return_on, format: :short))}" : user.display_name %>
+<%# #1379 (ISC-1463) — `title:` optionnel : l'appelant peut dire plus que le
+    nom (« Nom · organise » sur la grappe du calendrier du hub). Absent, rien
+    ne change. %>
+<% titre = local_assigns[:title] if local_assigns[:title].present? %>
+<% precharger_avatar(user) %>
+<% has_avatar = user.respond_to?(:avatar) && user.avatar.attached? && user.avatar.variable? %>
+<% variant_path = (cached_representation_path(user.avatar_variant) if has_avatar) rescue nil %>
+<% if variant_path %>
+  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" data-controller="avatar" title="<%= titre %>">
+    <img src="<%= variant_path %>"
+         class="inline-block h-full w-full tn-avatar rounded-full object-cover"
+         loading="lazy" alt="<%= user.display_name %>" title="<%= titre %>"
+         data-avatar-target="image" data-action="error->avatar#failed">
+    <%# Fallback initiales, caché tant que l'image charge ; révélé sur erreur. %>
+    <span data-avatar-target="fallback" hidden
+          class="absolute inset-0 inline-flex items-center justify-center tn-avatar rounded-full font-semibold leading-none text-white"
+          style="background-color: <%= avatar_bg(user) %>"
+          title="<%= titre %>"><%= avatar_initial(user) %></span>
+    <%= render "shared/away_badge", user: user if pastille %>
+  </span>
+<% else %>
+  <span class="relative inline-flex flex-none items-center justify-center <%= size %>" title="<%= titre %>">
+    <span class="inline-flex h-full w-full items-center justify-center tn-avatar rounded-full font-semibold leading-none text-white"
+          style="background-color: <%= avatar_bg(user) %>"><%= avatar_initial(user) %></span>
+    <%= render "shared/away_badge", user: user if pastille %>
+  </span>
+<% end %>

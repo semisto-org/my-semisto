@@ -1,0 +1,16 @@
+<%# Le formulaire de fond de plan, extrait pour être posé aux endroits qui
+    l'appellent sans dupliquer le piège du `file_field` (voir ci-dessous) :
+    l'état vide au centre du canvas, et la section « Fonds de plan » du panneau
+    « Paramètres de la vue » (#1384 : elle a quitté le rail gauche et absorbé
+    l'invite compacte qui faisait doublon dans ce même panneau).
+
+    #1325 (ISC-1373) — il AJOUTE désormais un fond à la liste au lieu de
+    remplacer l'unique fond de la scène : `POST /conception/backgrounds`. Le nom
+    se pré-remplit du nom de fichier, côté serveur. %>
+<%= form_with url: conception_backgrounds_path, method: :post, multipart: true, class: "flex flex-wrap items-center gap-2" do %>
+  <%= hidden_field_tag :concept_id, @concept.id, id: nil %>
+  <%# `max-w-full` : un file input a une largeur INTRINSÈQUE (~340 px) qui
+      déborde en étroit — même piège que /account et l'écran Plan. %>
+  <%= file_field_tag "background[image]", required: true, class: "min-w-0 max-w-full flex-1 text-xs" %>
+  <button type="submit" class="btn btn-primary btn-sm"><%= t("conceptio.editor.upload_background") %></button>
+<% end %>

@@ -1,0 +1,82 @@
+<%# ISC-621 (#778) — « Savoirs de Nova », l'étage GLOBAL. Un seul écran pour les
+    deux tables de configuration du même sujet : les savoirs écrits ici, et les
+    dépôts GitHub d'où Nova charge des skills. Tout ce qui vit sur cette page a
+    `hub_id` NULL et part dans TOUS les hubs — la page le dit en toutes lettres,
+    parce qu'une configuration dont on ne mesure pas la portée est une
+    configuration qu'on pose au mauvais étage. %>
+<% content_for :title, t("network.nova_skills.title") %>
+
+<%# Même barre que la table des hubs : Réseau est la seule lentille dont l'écran
+    racine ne passe pas par `shared/_interface_header`, elle déclare donc sa
+    barre elle-même. Le fil remonte à /network ; l'ajout d'un savoir est LE
+    geste de l'écran, il passe à droite. %>
+<% perma_toolbar crumbs: [ [ t("interface.network"), network_root_path ] ],
+      actions: capture {
+        link_to t("network.nova_skills.new"), new_network_nova_skill_path,
+          class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700",
+          data: { testid: "network-nova-skill-new" }
+      } %>
+
+<div class="mx-auto max-w-4xl" data-testid="network-nova-skills">
+  <h1 class="text-3xl text-loam-900"><%= t("network.nova_skills.title") %></h1>
+  <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("network.nova_skills.subtitle") %></p>
+
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("network.nova_skills.skills_heading") %></h2>
+  <ul class="mt-2 flex list-none flex-col gap-2" data-testid="network-nova-skills-list">
+    <% @skills.each do |skill| %>
+      <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-loam-200 bg-white px-4 py-3" data-testid="network-nova-skill">
+        <span class="min-w-0">
+          <span class="text-sm font-medium text-loam-800">🌍 <%= skill.title %></span>
+          <span class="ml-2 text-xs <%= skill.enabled ? "text-loam-400" : "text-red-500" %>" data-testid="network-nova-skill-state">
+            <%= skill.enabled ? t("network.nova_skills.state.enabled") : t("network.nova_skills.state.disabled") %>
+          </span>
+          <% if skill.usage.present? %>
+            <span class="block text-xs text-loam-500"><%= skill.usage %></span>
+          <% end %>
+          <span class="block text-xs text-loam-400">
+            <%= t("network.nova_skills.updated_at", date: l(skill.updated_at, format: :short)) %>
+          </span>
+        </span>
+        <%= link_to t("ui.modifier"), edit_network_nova_skill_path(skill),
+              class: "text-sm font-medium text-brand-600 hover:underline" %>
+      </li>
+    <% end %>
+    <% if @skills.empty? %>
+      <li class="text-sm text-loam-400" data-testid="network-nova-skills-empty"><%= t("network.nova_skills.empty") %></li>
+    <% end %>
+  </ul>
+
+  <%# ISC-621 — les DÉPÔTS globaux. Ils apparaissent sans rien changer dans la
+      section « 🌍 Globaux réseau » de l'écran de chaque hub : c'est
+      `NovaSkillRepo.for_hub` qui les y met, pas cette page. %>
+  <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("network.nova_skills.repos_heading") %></h2>
+  <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("network.nova_skills.repos_hint") %></p>
+
+  <ul class="mt-3 flex list-none flex-col gap-2" data-testid="network-nova-repos-list">
+    <% @repos.each do |repo| %>
+      <li class="flex items-center justify-between gap-3 rounded-lg border border-loam-200 bg-white px-3 py-2" data-testid="network-nova-repo">
+        <span class="min-w-0 truncate text-sm text-loam-700">🌍 <%= repo.repo_url %></span>
+        <%= button_to t("ui.retirer"), network_nova_skill_repo_path(repo), method: :delete,
+              class: "text-xs text-loam-400 hover:text-red-500",
+              form: { data: { testid: "network-nova-repo-remove", turbo_confirm: t("network.nova_skills.repo_remove_confirm") } } %>
+      </li>
+    <% end %>
+    <% if @repos.empty? %>
+      <li class="text-sm text-loam-400" data-testid="network-nova-repos-empty"><%= t("network.nova_skills.repos_empty") %></li>
+    <% end %>
+  </ul>
+
+  <%= form_with url: network_nova_skill_repos_path, class: "mt-4 flex flex-wrap items-end gap-2" do %>
+    <div>
+      <%= label_tag "nova_skill_repo[repo_url]", t("network.nova_skills.repo_url"), class: "block text-xs text-loam-500" %>
+      <%= text_field_tag "nova_skill_repo[repo_url]", nil, class: "input-sm w-80",
+            data: { testid: "network-nova-repo-url" } %>
+    </div>
+    <div>
+      <%= label_tag "nova_skill_repo[access_token]", t("network.nova_skills.repo_token"), class: "block text-xs text-loam-500" %>
+      <%= password_field_tag "nova_skill_repo[access_token]", nil, class: "input-sm",
+            data: { testid: "network-nova-repo-token" } %>
+    </div>
+    <%= submit_tag t("ui.ajouter"), class: "btn btn-primary", data: { testid: "network-nova-repo-add" } %>
+  <% end %>
+</div>

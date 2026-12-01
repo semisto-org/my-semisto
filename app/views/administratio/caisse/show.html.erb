@@ -1,0 +1,56 @@
+<%# Administratio (finances) — la CAISSE : carte de solde + saisie rapide + mouvements. %>
+<% content_for :title, t("administratio.caisse.title") %>
+
+<%= render "administratio/header", current: :caisse,
+      title: t("administratio.caisse.title"), subtitle: t("administratio.caisse.subtitle") %>
+
+<%# #405 — une caisse par structure : le sélecteur vit en tête de la barre
+    d'Administratif (pas d'option « toutes » — une caisse se regarde une à la fois). %>
+<% balance_text, balance_color = balance_display(@caisse.balance_cents) %>
+
+<%# ── Saisie rapide d'un mouvement d'espèces (pleine largeur) ──────────── %>
+<div class="mt-7 rounded-2xl border border-loam-200/70 bg-loam-50/50 p-4" data-testid="caisse-quick-add">
+  <div class="mb-3 flex items-center gap-2.5">
+    <span class="text-brand-500"><%= dash_icon("plus", size: 15) %></span>
+    <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("administratio.caisse.add_movement") %></span>
+  </div>
+  <%= render "administratio/transactions/form", transaction: @transaction,
+        url: administratio_transactions_path, fixed_account_id: @caisse.id,
+        submit_label: t("administratio.transactions.add") %>
+</div>
+
+<div class="mt-6 grid items-start gap-8 lg:grid-cols-3">
+  <%# ── Colonne principale : mouvements ─────────────────────────────────── %>
+  <div class="min-w-0 lg:col-span-2">
+    <%= render "shared/section_header", label: t("administratio.caisse.movements"), count: @movements.size,
+          icon: "layers", accent: "#234766", top: "mt-0" %>
+    <% if @movements.any? %>
+      <%= render "administratio/transactions/movements", movements: @movements, show_account: false %>
+    <% else %>
+      <div class="rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+        <%= render "shared/empty", heading: t("administratio.caisse.empty_heading"), body: t("administratio.caisse.empty_body") %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Aside : carte de solde ──────────────────────────────────────────── %>
+  <aside class="min-w-0">
+    <div class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-card" data-testid="caisse-balance">
+      <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400">
+        <span class="flex h-6 w-6 items-center justify-center rounded-lg text-white" style="background: #234766"><%= dash_icon("package", size: 13) %></span>
+        <%= @caisse.name %>
+      </div>
+      <div class="mt-4 text-4xl font-semibold tabular-nums <%= balance_color %>" data-testid="caisse-balance-amount"><%= balance_text %></div>
+      <div class="mt-1 text-sm text-loam-400"><%= t("administratio.caisse.balance_label") %></div>
+      <% if @caisse.balance_cents.negative? %>
+        <div class="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-xs font-medium text-danger-700"><%= t("administratio.caisse.negative_warning") %></div>
+      <% end %>
+      <dl class="mt-5 space-y-2 border-t border-loam-100 pt-4 text-sm">
+        <div class="flex items-center justify-between"><dt class="text-loam-500"><%= t("administratio.caisse.total_in") %></dt><dd class="font-semibold tabular-nums text-feuille-600"><%= eur_cents(@caisse.transactions.credits.sum(:amount_cents)) %></dd></div>
+        <div class="flex items-center justify-between"><dt class="text-loam-500"><%= t("administratio.caisse.total_out") %></dt><dd class="font-semibold tabular-nums text-danger-600"><%= eur_cents(@caisse.transactions.debits.sum(:amount_cents).abs) %></dd></div>
+      </dl>
+      <%= link_to t("administratio.caisse.see_ledger"), administratio_transactions_path(cash_account_id: @caisse.id),
+            class: "mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition hover:text-brand-700" %>
+    </div>
+  </aside>
+</div>

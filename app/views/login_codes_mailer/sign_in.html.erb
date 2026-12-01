@@ -1,0 +1,18 @@
+<%# ISC-1556 — un lien ET un code, dans le gabarit partagé (#886). Le code est
+    posé en grand, en chiffres espacés, pour se lire d'un coup d'œil et se
+    recopier sans erreur dans l'app installée. %>
+<p><%= t("mailers.login_code.hello", name: @user.display_name) %></p>
+
+<p><%= t("mailers.login_code.intro") %></p>
+
+<p style="margin:20px 0;">
+  <%= link_to t("mailers.login_code.button"), login_code_url(token: @token), style: tn_mail(:bouton) %>
+</p>
+
+<p><%= t("mailers.login_code.code_intro") %></p>
+
+<p style="margin:12px 0 20px;padding:14px 16px;border-radius:12px;background-color:<%= tn_mail_couleur(:marque_clair) %>;color:<%= tn_mail_couleur(:encre) %>;font-size:28px;line-height:34px;font-weight:700;letter-spacing:8px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;"><%= @code %></p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("mailers.login_code.expiry", duration: distance_of_time_in_words(0, @expires_in)) %></p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("mailers.login_code.not_you") %></p>

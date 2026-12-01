@@ -1,0 +1,138 @@
+<%# Créer ou corriger une mission (admins du hub). Les lignes (résultats,
+    indicateurs, photos) se gèrent par `mission-rows` : ce qui n'est plus
+    envoyé est supprimé. %>
+<div class="mx-auto max-w-3xl">
+  <%= link_to my_semisto_path(@mission.persisted? ? "/missions/#{@mission.id}" : "/missions"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("missions.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= title %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.form.intro") %></p>
+  </section>
+
+  <%= tn_form_with model: @mission, url: url, method: method, scope: :mission,
+        html: { multipart: true }, class: "my-card my-fade-up mt-6 space-y-6 p-6", data: { testid: "mission-form" } do |f| %>
+    <%= hidden_field_tag "mission[rows_sent]", "1", id: nil %>
+    <% if @mission.errors.any? %>
+      <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="mission-errors">
+        <%= @mission.errors.full_messages.uniq.to_sentence %>
+      </div>
+    <% end %>
+
+    <% if @mission.new_record? && @admin_hub_ids.size > 1 %>
+      <%= f.select_row :hub_id, Hub.where(id: @admin_hub_ids).order(:name).map { [ _1.name, _1.id ] }, label: t("missions.form.hub") %>
+    <% end %>
+
+    <%= f.text_row :title, label: t("missions.form.title"), required: true, maxlength: 120,
+          placeholder: t("missions.form.title_placeholder"), data: { testid: "mission-title-input" } %>
+    <%= f.rich_text_row :description, label: t("missions.form.description"), mentions: false,
+          hint: t("missions.form.description_hint"), data: { testid: "mission-description-input" } %>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <%= f.select_row :category, Mission::CATEGORIES.map { [ t("missions.categories.#{_1}"), _1 ] },
+            label: t("missions.form.category"), include_blank: t("missions.form.category_blank"), data: { testid: "mission-category-input" } %>
+      <%= f.select_row :status, (@mission.proposed? ? Mission::STATUSES : Mission::STATUSES - %w[proposed]).map { [ t("missions.statuses.#{_1}"), _1 ] },
+            label: t("missions.form.status"), data: { testid: "mission-status-input" } %>
+    </div>
+
+    <%= f.fieldset legend: t("missions.form.duration_legend") do %>
+      <div class="flex flex-wrap gap-2" data-testid="mission-duration-kind">
+        <% Mission::DURATION_KINDS.each do |kind| %>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-loam-200 px-3 py-1.5 text-sm text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700">
+            <%= f.radio_button :duration_kind, kind, class: "sr-only" %><%= t("missions.form.duration_kinds.#{kind}") %>
+          </label>
+        <% end %>
+      </div>
+      <div class="mt-3 grid gap-4 sm:grid-cols-2">
+        <%= f.date_row :starts_on, label: t("missions.form.starts_on") %>
+        <%= f.date_row :ends_on, label: t("missions.form.ends_on"), hint: t("missions.form.dates_hint") %>
+      </div>
+    <% end %>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <%= f.number_row :places, label: t("missions.form.places"), min: 1, max: 50, hint: t("missions.form.places_hint"), data: { testid: "mission-places-input" } %>
+      <%= f.number_row :hours_envelope, label: t("missions.form.hours_envelope"), min: 0, step: "0.5", value: mission_input_number(@mission.hours_envelope), hint: t("missions.form.hours_envelope_hint"), data: { testid: "mission-envelope-input" } %>
+    </div>
+
+    <%= f.fieldset legend: t("missions.form.location_legend") do %>
+      <div class="flex flex-wrap gap-2">
+        <% Mission::LOCATION_KINDS.each do |lk| %>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-loam-200 px-3 py-1.5 text-sm text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700">
+            <%= f.radio_button :location_kind, lk, class: "sr-only" %><%= t("missions.form.location_kinds.#{lk}") %>
+          </label>
+        <% end %>
+      </div>
+      <div class="mt-3">
+        <%= f.text_row :location, label: t("missions.form.location"), maxlength: 120, placeholder: t("missions.form.location_placeholder"), data: { testid: "mission-location-input" } %>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <%= render "shared/people_field", candidates: @referent_candidates, selected: [ @mission.referent ].compact,
+            name: "mission[referent_id]", testid: "mission-referent", single: true, label: t("missions.form.referent"),
+            placeholder: t("missions.form.referent_placeholder"), blank_label: t("missions.form.referent_blank") %>
+      <% default_referent = Mission.default_referent_for(@mission.hub) %>
+      <p class="field-hint" data-testid="mission-referent-hint">
+        <%= default_referent ? t("missions.form.referent_hint_default", name: default_referent.display_name) : t("missions.form.referent_hint") %>
+      </p>
+      <label class="field-check mt-2">
+        <%= check_box_tag "mission[default_referent]", "1", default_referent.present? && default_referent == @mission.referent,
+              class: "checkbox", data: { testid: "mission-default-referent-input" } %>
+        <span><%= t("missions.form.default_referent") %></span>
+      </label>
+    </div>
+
+    <%= f.check_row :first_step, label: t("missions.form.first_step"), hint: t("missions.form.first_step_hint"), data: { testid: "mission-first-step-input" } %>
+
+    <fieldset class="field" data-controller="mission-rows" data-testid="mission-outcomes-fieldset">
+      <legend class="fieldset-legend"><%= t("missions.form.outcomes_legend") %></legend>
+      <p class="field-hint mb-3"><%= t("missions.form.outcomes_hint") %></p>
+      <div class="space-y-2.5" data-mission-rows-target="list">
+        <% rows = @mission.outcomes.reject(&:marked_for_destruction?) %>
+        <% rows.each_with_index do |o, i| %><%= render "my_semisto/missions/outcome_row", outcome: (o.persisted? ? o : nil), index: "r#{i}" %><% end %>
+        <% if rows.empty? %><%= render "my_semisto/missions/outcome_row", outcome: nil, index: "first" %><% end %>
+      </div>
+      <template data-mission-rows-target="template"><%= render "my_semisto/missions/outcome_row", outcome: nil, index: "__INDEX__" %></template>
+      <button type="button" data-action="mission-rows#add" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--my-brand)] hover:underline" data-testid="mission-add-outcome">
+        <%= my_semisto_icon(:plus, size: 15) %><%= t("missions.form.add_outcome") %>
+      </button>
+    </fieldset>
+
+    <fieldset class="field" data-controller="mission-rows" data-testid="mission-indicators-fieldset">
+      <legend class="fieldset-legend"><%= t("missions.form.indicators_legend") %></legend>
+      <p class="field-hint mb-3"><%= t("missions.form.indicators_hint") %></p>
+      <div class="space-y-3" data-mission-rows-target="list">
+        <% @mission.indicators.reject(&:marked_for_destruction?).select(&:persisted?).each_with_index do |ind, i| %>
+          <%= render "my_semisto/missions/indicator_row", indicator: ind, index: "r#{i}" %>
+        <% end %>
+      </div>
+      <template data-mission-rows-target="template"><%= render "my_semisto/missions/indicator_row", indicator: nil, index: "__INDEX__" %></template>
+      <button type="button" data-action="mission-rows#add" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--my-brand)] hover:underline" data-testid="mission-add-indicator">
+        <%= my_semisto_icon(:plus, size: 15) %><%= t("missions.form.add_indicator") %>
+      </button>
+    </fieldset>
+
+    <fieldset class="field" data-controller="mission-rows" data-testid="mission-photos-fieldset">
+      <legend class="fieldset-legend"><%= t("missions.form.photos_legend") %></legend>
+      <p class="field-hint mb-3"><%= t("missions.form.photos_hint") %></p>
+      <div class="space-y-2" data-mission-rows-target="list">
+        <% @mission.photos.reject(&:marked_for_destruction?).select(&:persisted?).each_with_index do |photo, i| %>
+          <%= render "my_semisto/missions/photo_row", photo: photo, index: "r#{i}" %>
+        <% end %>
+      </div>
+      <template data-mission-rows-target="template"><%= render "my_semisto/missions/photo_row", photo: nil, index: "__INDEX__" %></template>
+      <button type="button" data-action="mission-rows#add" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--my-brand)] hover:underline" data-testid="mission-add-photo">
+        <%= my_semisto_icon(:camera, size: 15) %><%= t("missions.form.add_photo") %>
+      </button>
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-loam-100 pt-5">
+      <%= button_tag submit, type: "submit",
+            class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+            data: { testid: "mission-submit" } %>
+      <%= link_to t("ui.annuler"), my_semisto_path(@mission.persisted? ? "/missions/#{@mission.id}" : "/missions"),
+            class: "text-sm font-medium text-loam-500 hover:text-loam-800" %>
+    </div>
+  <% end %>
+</div>

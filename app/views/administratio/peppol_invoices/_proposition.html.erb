@@ -1,0 +1,43 @@
+<%# Une dépense proposée au rattachement d'une facture d'achat : ce qu'elle est,
+    QUAND elle date par rapport à la facture, son fournisseur, son statut, et
+    pourquoi elle est proposée (raisons en vert, alertes en ambre). La meilleure
+    porte le bouton plein. locals : invoice, proposition, meilleure. %>
+<% p = proposition %>
+<% e = p.record %>
+<% badge_cls, status_label = expense_status_badge(e.status) %>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 <%= meilleure ? "border-2 border-adm" : "border border-loam-200" %>"
+     data-testid="peppol-proposition" data-niveau="<%= p.niveau %>">
+  <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
+    <%= link_to p.titre, administratio_expense_path(e),
+          class: "min-w-0 truncate text-sm font-bold text-loam-900 hover:text-adm-ink hover:underline" %>
+    <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-600">
+      <% if p.date %>
+        <span class="font-semibold tabular-nums text-loam-800"><%= p.date.strftime("%d/%m/%Y") %></span>
+        <span class="text-loam-500">(<%= peppol_ecart(p.date, invoice.order_date) %>)</span>
+      <% end %>
+      <% [ p.tiers, p.reference ].compact_blank.each do |bout| %>
+        <span aria-hidden="true">·</span><span class="tabular-nums"><%= bout %></span>
+      <% end %>
+      <span aria-hidden="true">·</span><%= liste_badge(badge_cls, status_label) %>
+    </div>
+    <div class="mt-0.5 flex flex-wrap gap-1.5">
+      <% p.raisons.each do |raison| %>
+        <span class="rounded-full bg-feuille-50 px-2 py-px text-xs font-bold text-feuille-800"><%= raison %></span>
+      <% end %>
+      <% p.alertes.each do |alerte| %>
+        <span class="inline-flex items-center gap-1 rounded-full bg-humus-100 px-2 py-px text-xs font-bold text-humus-800" data-testid="peppol-alerte"><%= dash_icon("alert-triangle", size: 11) %><%= alerte %></span>
+      <% end %>
+    </div>
+  </div>
+  <span class="flex flex-col items-end">
+    <span class="text-base font-black tabular-nums text-loam-900"><%= eur_cents(p.montant_cents) %></span>
+    <% if p.approchante? %>
+      <span class="text-xs font-semibold text-humus-700"><%= t("administratio.peppol_invoices.ecart_montant", montant: "#{p.ecart_cents.positive? ? "+" : "−"}#{eur_cents(p.ecart_cents.abs)}") %></span>
+    <% end %>
+    <span class="text-xs font-semibold uppercase tracking-wide <%= p.sur? ? "text-feuille-700" : (p.faible? ? "text-loam-500" : "text-humus-700") %>"><%= t("administratio.reconciliation.niveau.#{p.niveau}") %></span>
+  </span>
+  <%= button_to t("administratio.peppol_invoices.rattacher"), attach_administratio_peppol_invoice_path(invoice),
+        params: { expense_id: e.id }, form: { class: "flex-none" },
+        class: "min-h-9 rounded-lg px-3.5 text-xs font-bold transition #{meilleure ? "bg-adm text-white hover:bg-adm-ink" : "border border-loam-200 bg-white text-loam-800 hover:bg-loam-50"}",
+        data: { testid: "peppol-attach" } %>
+</div>

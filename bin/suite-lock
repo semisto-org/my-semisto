@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# ── LE VERROU DU BANC SYSTÈME (#1042, ISC-916) ───────────────────────────────
+#
+# Le banc système tourne sur le POSTE DE TRAVAIL de Michael, où plusieurs
+# sessions d'agent travaillent en même temps. Trois workers Chrome par suite,
+# trois suites lancées ensemble : neuf navigateurs headless, une charge à 15, et
+# des rouges qui ne parlent plus du code mais de la machine. La porte se met
+# alors à mentir dans les deux sens — un vrai défaut se noie dans le bruit, et
+# chacun perd du temps à re-prouver que l'échec n'est pas le sien.
+#
+# La sérialisation existait déjà, mais RECOPIÉE À LA MAIN dans le prompt de
+# chaque agent (`mkdir /tmp/tn-system-suite.lock` + ramassage après 45 minutes).
+# Recopiée veut dire : oubliée un jour sur deux, et la première suite qui
+# l'oublie fausse le verdict de toutes les autres. Elle devient donc un outil du
+# dépôt, appelé de la même façon par tout le monde.
+#
+#   bin/suite-lock bin/rails test:system        # attend son tour, puis joue
+#   bin/suite-lock --statut                     # qui le tient, et depuis quand
+#   bin/suite-lock --liberer                    # ramasse un verrou mort (forcé)
+#
+# `bin/system-tests` le prend déjà tout seul : en usage normal on n'appelle pas
+# ce script directement.
+#
+# CE QU'IL GARANTIT
+#   1. Deux suites lancées ensemble S'ATTENDENT — `mkdir` est atomique, c'est le
+#      seul primitif POSIX qui le soit sans dépendance.
+#   2. Le verrou d'un processus TUÉ est ramassé. Deux règles, dans cet ordre :
+#      le PID inscrit n'existe plus → ramassage immédiat ; sinon le verrou est
+#      plus vieux que TN_VERROU_PERIME_MIN (45 min par défaut) → ramassage.
+#      La première règle rend `kill -9` inoffensif ; la seconde couvre le cas
+#      où le PID a été recyclé et les verrous posés par l'ancienne recette
+#      manuelle, qui n'inscrivait rien.
+#   3. Il dit QUI le tient, DEPUIS QUAND, et si un banc tourne VRAIMENT derrière
+#      — processus vivant, chromedrivers en vol. Attendre sans savoir pourquoi,
+#      c'est ce qui pousse à forcer ; et compter les lignes de commande qui
+#      CONTIENNENT « test:system » compte les intentions autant que les
+#      exécutions (piège payé le 2026-09-02, cf. `chromedrivers()`).
+#
+# Le chemin `/tmp/tn-system-suite.lock` est CELUI de la recette manuelle : une
+# session qui utilise encore l'ancienne incantation et une qui appelle ce script
+# se voient toujours l'une l'autre.
+set -uo pipefail
+
+VERROU="${TN_VERROU_CHEMIN:-/tmp/tn-system-suite.lock}"
+FICHE="$VERROU/proprietaire"
+PERIME_MIN="${TN_VERROU_PERIME_MIN:-45}"
+ATTENTE_MAX="${TN_VERROU_ATTENTE_MAX:-7200}"   # 2 h : au-delà, on rend la main
+PAS="${TN_VERROU_PAS:-15}"
+
+# ── COMPTER LES SUITES EN VOL, PAS LES INTENTIONS ────────────────────────────
+# Piège payé le 2026-09-02 : `ps aux | grep -c "[t]est:system"` a rendu 2 sur une
+# machine où AUCUNE suite ne tournait — les deux lignes étaient des shells en
+# ATTENTE, dont la ligne de commande contient `test:system` parce qu'ils
+# s'apprêtent à le lancer. Le comptage additionnait les intentions et les
+# exécutions, et trois agents ont été alertés d'une violation du verrou qui
+# n'existait pas.
+#
+# Un chromedriver, lui, ne s'allume que quand un banc s'exécute vraiment : c'est
+# la preuve d'exécution, pas de l'intention. On compte donc ça.
+chromedrivers() { ps -Ao command= 2>/dev/null | grep -c "[c]hromedriver"; }
+
+lire_fiche() { [ -r "$FICHE" ] && cat "$FICHE" 2>/dev/null; }
+
+champ() { lire_fiche | sed -n "s/^$1=//p" | head -1; }
+
+age_minutes() {
+  local debut now
+  debut="$(champ debut_epoch)"
+  [ -n "$debut" ] || debut="$(/usr/bin/stat -f %m "$VERROU" 2>/dev/null || stat -c %Y "$VERROU" 2>/dev/null)"
+  [ -n "$debut" ] || { echo 0; return; }
+  now="$(date +%s)"
+  echo $(( (now - debut) / 60 ))
+}
+
+decrire() {
+  local pid hote rep tache vol etat
+  pid="$(champ pid)"; hote="$(champ hote)"; rep="$(champ repertoire)"; tache="$(champ commande)"
+  vol="$(chromedrivers)"
+
+  # « en vol » ou « mort » : un verdict, pas une impression. Le PID inscrit est
+  # la preuve la plus sûre ; à défaut de fiche, les chromedrivers disent si un
+  # banc s'exécute réellement derrière ce verrou.
+  if [ -n "$pid" ]; then
+    if kill -0 "$pid" 2>/dev/null; then etat="processus vivant, $vol chromedriver(s) en vol"
+    else etat="PROCESSUS MORT — verrou ramassable"; fi
+  elif [ "$vol" -gt 0 ]; then
+    etat="sans fiche, mais $vol chromedriver(s) en vol : un banc tourne pour de bon"
+  else
+    etat="sans fiche et AUCUN chromedriver en vol : probablement orphelin (bin/suite-lock --liberer)"
+  fi
+
+  if [ -z "$pid$hote$rep" ]; then
+    echo "détenteur inconnu (verrou posé sans fiche — ancienne recette manuelle), depuis $(age_minutes) min ; $etat"
+  else
+    echo "détenu par ${hote:-?}:${pid:-?} (${rep:-?}${tache:+ — $tache}), depuis $(age_minutes) min ; $etat"
+  fi
+}
+
+# Un verrou est orphelin si son PID est mort, ou s'il a dépassé la péremption.
+orphelin() {
+  local pid
+  pid="$(champ pid)"
+  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+    echo "son processus $pid n'existe plus"; return 0
+  fi
+  if [ "$(age_minutes)" -ge "$PERIME_MIN" ]; then
+    echo "il dépasse $PERIME_MIN min"; return 0
+  fi
+  return 1
+}
+
+# Ramasser SANS course : on déplace le répertoire sous un nom unique avant de le
+# détruire. Si deux ramasseurs partent en même temps, un seul `mv` réussit —
+# l'autre échoue parce que la source a disparu, et repart en attente.
+ramasser() {
+  local tombe="$VERROU.orphelin.$$.$(date +%s)"
+  mv "$VERROU" "$tombe" 2>/dev/null || return 1
+  rm -rf "$tombe"
+  return 0
+}
+
+poser_fiche() {
+  cat > "$FICHE" <<FIN
+pid=$$
+hote=$(hostname -s 2>/dev/null || echo inconnu)
+utilisateur=${USER:-inconnu}
+repertoire=$(pwd)
+debut_epoch=$(date +%s)
+debut=$(date -Iseconds)
+commande=$*
+FIN
+}
+
+liberer() {
+  # On ne retire QUE son propre verrou : sans cette garde, un `trap` tardif
+  # supprimerait le verrou d'une suite qui l'a pris entre-temps.
+  if [ "$(champ pid)" = "$$" ]; then
+    rm -f "$FICHE"
+    rmdir "$VERROU" 2>/dev/null || rm -rf "$VERROU"
+  fi
+}
+
+case "${1:-}" in
+  --statut|statut)
+    if [ -d "$VERROU" ]; then
+      echo "verrou PRIS — $(decrire)"
+      if raison="$(orphelin)"; then echo "  → ramassable : $raison"; fi
+      exit 1
+    fi
+    echo "verrou LIBRE ($VERROU)"
+    exit 0
+    ;;
+  --liberer|liberer)
+    if [ -d "$VERROU" ]; then
+      echo "ramassage forcé — $(decrire)"
+      ramasser && echo "verrou libéré" || { echo "échec du ramassage" >&2; exit 1; }
+    else
+      echo "verrou déjà libre"
+    fi
+    exit 0
+    ;;
+  "")
+    echo "usage: bin/suite-lock <commande…> | --statut | --liberer" >&2
+    exit 2
+    ;;
+esac
+
+debut_attente="$(date +%s)"
+annonce_faite=0
+while ! mkdir "$VERROU" 2>/dev/null; do
+  if raison="$(orphelin)"; then
+    echo "verrou orphelin ramassé ($raison) — $(decrire)" >&2
+    ramasser
+    continue
+  fi
+  if [ "$annonce_faite" = 0 ]; then
+    echo "en attente du verrou du banc système — $(decrire)" >&2
+    annonce_faite=1
+  fi
+  attendu=$(( $(date +%s) - debut_attente ))
+  if [ "$attendu" -ge "$ATTENTE_MAX" ]; then
+    echo "abandon après $((attendu / 60)) min d'attente — $(decrire)" >&2
+    echo "  (si le détenteur est mort : bin/suite-lock --liberer)" >&2
+    exit 75   # EX_TEMPFAIL — réessayer plus tard, ce n'est pas un échec de test
+  fi
+  sleep "$PAS"
+  [ $(( attendu % 300 )) -lt "$PAS" ] && echo "  toujours en attente ($((attendu / 60)) min) — $(decrire)" >&2
+done
+
+poser_fiche "$@"
+trap liberer EXIT INT TERM
+
+attendu=$(( $(date +%s) - debut_attente ))
+[ "$attendu" -gt 5 ] && echo "verrou obtenu après $((attendu / 60)) min $((attendu % 60)) s" >&2
+
+"$@"

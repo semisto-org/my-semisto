@@ -1,0 +1,54 @@
+<%# Semisto Experience — UN fil relais vu par la coordination, et la réponse à
+    l'inscrit à la place du formateur (copie cachée au formateur). %>
+<% name = @relay.participant_name %>
+<% content_for :title, t("my_semisto.experience.messages.title", name: name) %>
+
+<%= render "academio/header", current: :experience,
+      crumbs: [ [ t("academio.experience.subnav.conversations"), academio_experience_conversations_path ] ] %>
+<%= render "academio/experience_slots/subnav", current: :conversations %>
+
+<section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="experience-conversation">
+  <% if @messages.any? %>
+    <ol class="space-y-4">
+      <% @messages.each do |m| %>
+        <li class="<%= m.to_trainer? ? "mr-8 bg-loam-50/60" : "ml-8 bg-white" %> rounded-2xl border border-loam-100 p-4" data-testid="experience-message" data-direction="<%= m.direction %>">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs text-loam-400">
+            <span class="font-semibold <%= m.to_trainer? ? "text-pole-academy" : "text-feuille-700" %>">
+              <% if m.to_trainer? %>
+                <%= name %>
+              <% elsif m.by_coordination? %>
+                <%= t("academio.experience.conversations.by_coordination", name: m.author&.display_name || "—") %>
+              <% else %>
+                <%= @relay.trainer&.name %>
+              <% end %>
+            </span>
+            <span><%= l(m.created_at, format: :short) %></span>
+          </div>
+          <% if m.subject.present? %><p class="mt-1 text-sm font-medium text-loam-800"><%= m.subject %></p><% end %>
+          <p class="mt-1 whitespace-pre-line text-sm text-loam-700"><%= m.body %></p>
+          <% if m.attachments_count.positive? %>
+            <p class="mt-2 text-xs text-loam-400"><%= t("my_semisto.experience.messages.attachments", count: m.attachments_count) %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="text-sm text-loam-500"><%= t("my_semisto.experience.messages.empty") %></p>
+  <% end %>
+</section>
+
+<section class="mt-5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="experience-reply">
+  <h2 class="text-lg font-semibold text-loam-900"><%= t("academio.experience.conversations.reply") %></h2>
+  <p class="mt-1 text-sm text-loam-500"><%= t("academio.experience.conversations.reply_hint", name: name) %></p>
+  <%= form_with model: @message, url: reply_academio_experience_conversation_path(@relay), scope: :experience_message, method: :post, class: "mt-4 space-y-3" do |f| %>
+    <label class="block">
+      <span class="form-label"><%= t("my_semisto.experience.messages.subject") %></span>
+      <%= f.text_field :subject, maxlength: 160, class: "input", data: { testid: "message-subject" } %>
+    </label>
+    <label class="block">
+      <span class="form-label"><%= t("my_semisto.experience.messages.body") %></span>
+      <%= f.text_area :body, required: true, rows: 6, class: "input", data: { testid: "message-body" } %>
+    </label>
+    <%= f.submit t("my_semisto.experience.messages.send"), class: "btn btn-primary btn-sm", data: { testid: "message-send" } %>
+  <% end %>
+</section>

@@ -1,0 +1,54 @@
+<% back = document_parent_link(@document) %>
+<%# La barre permanente porte le fil et les gestes (bookmark · Modifier · •••),
+    comme chez eux. Le lien « ← parent » qui vivait ici faisait double emploi avec
+    le fil, et le ••• vivait tout en bas, sous les commentaires. %>
+<% perma_toolbar crumbs: recording_crumbs(@document),
+     recording: @document,
+     management: { url: document_url(@document) },
+     actions: capture {
+       link_to t("ui.modifier"), edit_document_path(@document),
+         class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" } %>
+
+<article class="rounded-xl border border-loam-200 bg-white p-6" data-print-content>
+  <%= render "shared/interface_header", eyebrow: back&.dig(:title), accent: "#5b5781",
+        title: @document.title %>
+  <div class="mt-1 text-xs text-loam-400"><%= @document.creator.display_name %> · <%= @document.created_at.strftime("%d/%m/%Y %H:%M") %></div>
+  <div class="prose mt-4 max-w-none"><%= @document.recordable.body %></div>
+  <%# Parité 1056 — le lecteur de la note vocale, sous le corps, comme au fil
+      de commentaires. Le partial ne rend rien quand il n'y a pas de note. %>
+  <%= render "shared/voice_note", recordable: @document.recordable %>
+  <%# ISC-887 (#1034) — LA BARRE PARTAGÉE. Cet écran postait un 🙌 FIGÉ par un
+      `button_to` bordé : ni composeur, ni emojis rapides, ni champ, ni avatar du
+      booster, ni retrait de son propre boost. Ce n'était pas un habillage
+      différent du même bouton, c'était une autre fonction sous le même mot. %>
+  <div class="mt-4 print:hidden print-hide">
+    <%= render "shared/boost_bar", recording: @document %>
+  </div>
+
+  <div class="print:hidden print-hide"><%= render "public_links/control", recording: @document %></div>
+</article>
+
+<% versions = @document.recordable.document_versions.order(created_at: :desc) %>
+<% if versions.any? %>
+  <section class="mt-6">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.historique_lbl") %> (<%= versions.size %>)</h2>
+    <div class="mt-2 space-y-2">
+      <% versions.each do |v| %>
+        <details class="rounded-lg border border-loam-200 bg-white p-3">
+          <summary class="cursor-pointer text-sm text-loam-600"><%= v.author.display_name %> · <%= v.created_at.strftime("%d/%m/%Y %H:%M") %></summary>
+          <div class="prose mt-2 max-w-none text-sm"><%= sanitize v.body %></div>
+        </details>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# ISC-365 — l'abonnement, qui est une information (« qui sera prévenu ») et non
+    une commande, reste dans la page. Le ••• d'actions est monté dans la barre
+    permanente, en haut à droite, comme chez eux. %>
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 print:hidden print-hide" data-testid="spine-actions">
+  <%= render "shared/subscribers", recording: @document %>
+</div>
+
+<span id="comment-thread-anchor"></span>
+<%= render "shared/comment_thread", comments: @comments, url: document_comments_path(@document), recording: @document %>

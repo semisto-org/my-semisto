@@ -1,0 +1,8 @@
+<%# Champ quantité d'un stepper de lot — cible Turbo Stream À PART (id stable) pour
+    ne rafraîchir QUE le nombre lors d'un pas ≥1→≥1 (les boutons +/− gardent le
+    focus, cf. CDO). batch: StockBatch, quantity: Integer, scope: String? (portée DOM). %>
+<% scope = local_assigns[:scope] %>
+<input type="number" name="quantity" value="<%= quantity %>" min="0" max="200" inputmode="numeric"
+       id="<%= nursery_qty_input_id(batch, scope) %>" class="my-stepper-input"
+       data-nursery-stepper-target="input" data-action="change->nursery-stepper#change"
+       aria-label="<%= t('my_semisto.nursery.cart.quantity_label') %>">

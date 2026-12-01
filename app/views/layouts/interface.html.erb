@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%# #1037 — QUI LIT LA PAGE. Un fil de ping se range à deux voix (ses propres
+        messages à droite), et la diffusion temps réel rend le MÊME HTML pour
+        tous les abonnés d'une conversation : le côté ne peut pas y être décidé
+        au rendu. Le contrôleur `own-message` lit ce repère pour rétablir le
+        côté d'une ligne arrivée par diffusion. %>
+    <% if Current.user %><meta name="current-user-id" content="<%= Current.user.id %>"><% end %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <link rel="manifest" href="<%= pwa_manifest_path %>">
+    <meta name="theme-color" content="#5b5781">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&display=swap">
+
+    <%# #1240 — LA FEUILLE DE LEXXY, qui manquait ici. Les lentilles rendent le
+        MÊME `shared/rich_editor` que le layout `application` (notes internes du
+        Builder, fil de commentaires de n'importe quel recording) : la MÉCANIQUE
+        de l'éditeur — barre en flex, boutons dimensionnés, placeholder — vit
+        dans la feuille du gem et n'est injectée par aucun JS. Sans elle, mesuré
+        sur la fiche Builder : `lexxy-toolbar` retombait en `display: inline`,
+        hauteur 21 px au lieu de 49, padding 0 au lieu de 6 — une rangée d'icônes
+        tassées, un filet large comme elles, et un champ qui ne se lit plus comme
+        un champ. AVANT nos feuilles, comme dans `application` : à spécificité
+        égale l'ordre tranche, et nos habillages doivent battre les siens (son
+        `svg { fill: currentColor }` remplit sinon nos icônes au trait). %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <%# ISC-1141 (#1182) — la route et la lentille de la page COURANTE, pour la
+      modale de capture : le formulaire arrive dans un frame et ne connaît que
+      sa propre route, pas celle d'où l'on a cliqué. %>
+  <% cadre = Current.user && cadre_actif? %>
+  <%# Administratif façon Stripe, PR 1 — Administratif a SA barre, qui remplace
+      celle du cadre, et un contenu pleine largeur sur fond blanc. %>
+  <% coquille = cadre && administratio_coquille? %>
+  <body class="min-h-screen <%= coquille ? "adm-coquille bg-white" : (cadre ? "bg-white" : "bg-canvas") %> <%= coquille ? "text-loam-800" : "text-loam-700" %> antialiased <%= "tn-avec-cadre" if cadre %>" data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
+        <%= tag.attributes(data: builder_shell_data) %>>
+    <%# #131 — bandeau permanent d'impersonation (présent aussi sur les shells). %>
+    <%= render "shared/impersonation_banner" %>
+    <%# Refonte, étape 3 — le cadre unique (même partial que le layout `application`). %>
+    <% if coquille %>
+      <%= render "administratio/barre" %>
+      <%= render "cadre/tiroir", administratio: true %>
+    <% elsif cadre %>
+      <%= render "cadre/barre", fixe: true %>
+      <%= render "cadre/tiroir" %>
+    <% end %>
+    <% if Current.user %>
+      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && cadre_plein? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+        <%# Même en-tête que le layout `application` (2026-08-17) : Accueil de
+            l'outil · nom de l'outil (→ menu de saut) · notifications. « Accueil »
+            ramène ICI à l'accueil de la lentille courante, plus à Projecto. %>
+        <%= render "shared/shell_header" %>
+      </header>
+    <% end %>
+
+    <%# #1257 — LA RÉSERVE DE PLACE DU BAS, `pb-24`, copiée à l'identique du
+        layout `application` (l. 88) : la My Bar est `fixed`, donc hors du flux,
+        et sans ce padding le dernier élément de chaque écran de lentille se lit
+        DERRIÈRE elle. Conditionnée à `Current.user` comme la barre elle-même —
+        déconnecté, il n'y a aucune barre et le padding ne laisserait qu'une
+        bande vide en bas des pages courtes. %>
+    <%= render "administratio/barre_haut" if coquille %>
+    <main class="<%= coquille ? "w-full max-w-[1200px] px-4 pt-6 sm:px-8 sm:pt-7" : "mx-auto w-full max-w-6xl px-4 py-8" %> <%= "pb-24" if Current.user %>">
+      <%# Le flash MONTE en entrant (skill transitions-dev #22 « toast »,
+          cf. docs/design-motion.md) — même geste que le layout `application`. %>
+      <%# Refonte, étape 8 — la base de plantes est gelée : son bandeau. %>
+      <%= render "planto/gel" if Current.interface == "planto" %>
+      <% flash.each do |type, message| %>
+        <div class="t-toast mb-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-red-50 text-red-600 ring-1 ring-inset ring-red-100" : "bg-success-50 text-success-700 ring-1 ring-inset ring-success-100" %>" data-controller="toast"><%= message %></div>
+      <% end %>
+      <%# #577 — les lentilles rendaient à même le canvas : ni panneau, ni
+          `yield :perma_toolbar`. Une vue de lentille qui déclarait une barre la
+          voyait disparaître sans un mot, et toute la constellation hors Projecto
+          n'avait aucun repère qui survive au défilement.
+
+          Le padding est copié À L'IDENTIQUE du layout `application`
+          (`px-5 sm:px-11 pt-8`) : ce n'est pas une coïncidence de goût, les
+          marges négatives de la barre (`-mx-5 sm:-mx-11 -mt-8`) sont calées sur
+          CES valeurs. Tout autre padding et la barre cesserait de se tirer hors
+          du panneau — elle se lirait comme une boîte posée dans le contenu.
+
+          Bordure haute : l'accent de la lentille, posé par
+          `shared/_interface_header` via `content_for :pole_color`. C'est le rôle
+          que tenait la pastille de couleur de l'eyebrow, désormais permanent —
+          et le même mécanisme que la bordure-pôle du layout `application`. %>
+      <% if coquille %>
+        <%# Pas de panneau : la barre porte déjà la couleur de la section. %>
+        <div data-panel class="pb-12">
+      <% else %>
+      <%# Redesign 2026-10-24 (PR 7) — la feuille blanche, comme dans `application`. %>
+      <div data-panel class="<%= cadre ? "bg-white" : "border-t-4 bg-white shadow-panel" %> px-5 pb-12 pt-8 sm:px-11"
+           <% unless cadre %>style="border-top-color: <%= content_for?(:pole_color) ? yield(:pole_color) : "var(--color-brand-700)" %>"<% end %>>
+      <% end %>
+        <%# La barre permanente est le PREMIER enfant du panneau — elle lui
+            appartient (VISUAL-SPEC §1 : `margin: -40px -40px 0`, 40 px, même
+            fond que le panneau, filet en box-shadow). Le contenu défile dessous. %>
+        <%= yield :perma_toolbar %>
+        <%= yield %>
+      </div>
+    </main>
+
+    <%# La barre latérale Pings + notifications — le lanceur de l'en-tête (et ⇧S)
+        doivent ouvrir quelque chose ICI aussi : une lentille n'est pas un exil. %>
+    <% if Current.user %>
+      <%# #1257 — LA MY BAR, le MÊME partial que le layout `application`. Une
+          lentille n'est pas un exil : qui passe sa journée dans Administratio ou
+          Academio garde ses tâches, ses événements, ses signets, son activité,
+          son pad de notes, ses brouillons, ses pings et son pointage sous la
+          main. Le partial emmène avec lui la coquille de la popup « Mes tâches »
+          et le port d'attache du calque « mis en avant » — les deux vivent HORS
+          du footer (son `backdrop-blur` deviendrait leur bloc conteneur), et les
+          oublier ici donnerait une barre qui s'affiche sans rien faire. %>
+      <%= render "shared/my_bar" %>
+
+
+      <%# #804 — le flux temps réel de la sidebar Hey! Nommé par (utilisateur, hub)
+          et signé par Turbo : impossible de s'abonner au flux de quelqu'un d'autre.
+          Sans JS, cette balise ne fait rien — le rendu au chargement reste la vérité. %>
+      <% if Current.user && Current.hub %>
+        <%= turbo_stream_from Current.user, Current.hub, :notifications %>
+      <% end %>
+      <%= render "shared/notifications_sidebar" %>
+
+      <%# #1257 — l'aide clavier, qui manquait ici : le contrôleur `keyboard` est
+          bien posé sur le `<body>` de ce layout, mais sans sa cible `help` la
+          touche « ? » ne trouvait rien à ouvrir sur toute la constellation. %>
+      <%= render "shared/keyboard_help" %>
+
+      <%# La fiche d'une personne (2026-10-06) : l'hôte vide du panneau qui
+          s'ouvre au clic sur une @mention, un nom ou un avatar. %>
+      <div data-controller="person-card" id="person-card-host"></div>
+    <% end %>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+<%# Confirmation inline discrète après ajout (Turbo Stream). %>
+<div class="my-fade-up flex items-center gap-3 rounded-xl bg-[#1B4332] px-4 py-3 text-sm text-white shadow-lg"
+     data-testid="cart-toast">
+  <%= my_semisto_icon(:check, size: 16, css: "text-[#AFBD00]") %>
+  <span><%= t("my_semisto.nursery.cart.added") %></span>
+  <%= link_to t("my_semisto.nursery.cart.title"), my_semisto_nursery_cart_path,
+        class: "ml-2 font-semibold text-[#EF9B0D] underline" %>
+</div>

@@ -1,0 +1,67 @@
+<%# ISC-618/835 — le formulaire d'un savoir OU d'un gabarit de compte rendu.
+
+    Le champ « À quoi ça sert » (kind) commande le reste : un gabarit vise un
+    type de réunion (ou aucun = le défaut du hub), un savoir ordinaire n'en vise
+    aucun. La cohérence est refusée AU MODÈLE, pas seulement ici.
+
+    locals : skill (NovaSkill). %>
+<%= form_with model: skill, url: (skill.persisted? ? hub_settings_nova_skill_path(skill) : hub_settings_nova_skills_path),
+      class: "mt-6 flex max-w-2xl flex-col gap-4" do |f| %>
+  <% if skill.errors.any? %>
+    <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" data-testid="nova-skill-errors">
+      <%= skill.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :title, t("nova_skills.champ_titre"), class: "block text-xs text-loam-500" %>
+    <%= f.text_field :title, class: "input-sm w-full", data: { testid: "nova-skill-title" } %>
+  </div>
+
+  <div>
+    <%= f.label :kind, t("nova_skills.champ_emploi"), class: "block text-xs text-loam-500" %>
+    <%= f.select :kind,
+          NovaSkill::KINDS.map { |k| [ t("nova_skills.kinds.#{k}"), k ] },
+          {}, class: "input-sm w-full", data: { testid: "nova-skill-kind" } %>
+  </div>
+
+  <div>
+    <%= f.label :meeting_type_id, t("nova_skills.champ_type"), class: "block text-xs text-loam-500" %>
+    <%= f.select :meeting_type_id,
+          current_hub.meeting_types.order(:name).map { |mt| [ mt.name, mt.id ] },
+          { include_blank: t("nova_skills.par_defaut") },
+          class: "input-sm w-full", data: { testid: "nova-skill-meeting-type" } %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("nova_skills.champ_type_hint") %></p>
+  </div>
+
+  <div>
+    <%= f.label :usage, t("nova_skills.champ_usage"), class: "block text-xs text-loam-500" %>
+    <%= f.text_field :usage, class: "input-sm w-full" %>
+  </div>
+
+  <div>
+    <span class="block text-xs text-loam-500"><%= t("nova_skills.champ_corps") %></span>
+    <p class="mb-2 text-xs text-loam-400"><%= t("nova_skills.champ_corps_hint", max: NovaSkill::MAX_BODY) %></p>
+    <%= render "shared/rich_editor", form: f, method: :body, testid: "nova-skill-body" %>
+  </div>
+
+  <%# Une proposition de Nova ne s'active pas ici : elle se VALIDE depuis la
+      liste (le modèle refuse une proposition active). %>
+  <% unless skill.pending %>
+    <label class="flex items-center gap-2 text-sm text-loam-600">
+      <%= f.check_box :enabled, class: "checkbox" %>
+      <%= t("nova_skills.champ_actif") %>
+    </label>
+  <% end %>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit (skill.persisted? ? t("ui.enregistrer") : t("ui.ajouter")), class: "btn btn-primary",
+          data: { testid: "nova-skill-submit" } %>
+    <%= link_to t("ui.annuler"), hub_settings_nova_skills_path, class: "btn btn-secondary" %>
+    <% if skill.persisted? %>
+      <%= button_to t("ui.retirer"), hub_settings_nova_skill_path(skill), method: :delete,
+            class: "ml-auto text-xs text-loam-400 hover:text-red-500",
+            form: { data: { turbo_confirm: t("nova_skills.retirer_confirm") } } %>
+    <% end %>
+  </div>
+<% end %>

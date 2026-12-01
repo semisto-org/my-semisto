@@ -1,0 +1,64 @@
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("nav.reports"), subtitle: "#{t("ui.reports_synthese")} #{current_hub.name}." %>
+
+<%= render "reports/nav", current: :index %>
+
+<div class="mt-6 rounded-xl border border-loam-200 bg-white p-5">
+  <div class="text-3xl font-bold"><%= hours_label(@total_hours) %></div>
+  <div class="text-sm text-loam-500"><%= t("ui.heures_enregistrees_tous_projets") %></div>
+</div>
+
+<h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.par_projet") %></h2>
+<div class="mt-2 overflow-hidden rounded-xl border border-loam-200 bg-white">
+  <% @projects.each do |p| %>
+    <div class="flex items-center justify-between border-b border-loam-100 px-4 py-2 text-sm last:border-0">
+      <%= link_to p.name, project_reporting_path(p), class: "font-medium text-loam-800 hover:underline" %>
+      <span class="text-loam-400"><%= @hours_by_project[p].round(2) %> h</span>
+    </div>
+  <% end %>
+  <% if @projects.empty? %><p class="px-4 py-3 text-loam-500"><%= t("ui.aucun_projet") %></p><% end %>
+</div>
+
+<%# Mission Control — « See how the needle is moving on your projects » — est
+    MASQUÉ depuis le 2026-08-03 avec la jauge de santé qui l'alimente (décision
+    Michael). Une synthèse d'une donnée que plus personne ne peut poser
+    n'afficherait que « Pas de nouvelles » sur toutes ses lignes, indéfiniment :
+    du mobilier qui a l'air en panne.
+    `ReportsController#mission_control_rows` reste en place et continue de
+    calculer `@needles` — tri du plus inquiétant au plus tranquille, projets sans
+    nouvelles en dernier. C'est ce tri qui sera la valeur du jour où la fonction
+    revient ; il dort ici, il n'est pas perdu. %>
+
+<%# Hilltop View (ISC-143) — cross-project grid of mini hill charts, 90-day window. %>
+<section id="hilltop" class="mt-8" data-testid="hilltop-view">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.hilltop_view") %></h2>
+  <p class="text-sm text-loam-500"><%= t("ui.hilltop_subtitle") %></p>
+  <% if @hilltop.any? %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("ui.hilltop_window") %></p>
+    <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <% @hilltop.each do |card| %>
+        <%= link_to todoset_path(card[:todoset]), data: { testid: "hilltop-card" }, class: "block rounded-xl border border-loam-200 bg-white p-4 hover:border-loam-300" do %>
+          <div class="text-sm font-medium text-loam-800"><%= card[:project].name %></div>
+          <div class="mt-2">
+            <%= render "hill_charts/hill", compact: true, points: card[:lists].map { |l|
+                  { position: l.recordable.hill_position.to_i, label: l.title, color: l.recordable.hill_color_or_default } } %>
+          </div>
+          <div class="mt-1 text-xs text-loam-400"><%= t("ui.hill_updated") %> <%= time_ago_in_words(card[:updated_at]) %></div>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <%# L'état vide affichait la MÊME phrase que l'état plein — « Tous les Hill
+        Charts mis à jour ces 90 derniers jours » — suivie de rien. On lisait une
+        promesse et on voyait un vide, sans savoir si c'était cassé ou vide. %>
+    <p class="mt-2 text-sm text-loam-400" data-testid="hilltop-blank"><%= t("ui.hilltop_blank") %></p>
+  <% end %>
+</section>
+
+<%# ISC-39b — le stub compta a disparu : le financier lit les vraies écritures
+    Administratio et vit sur son propre écran (art. 1161, un rapport = un écran). %>
+<section class="mt-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.report_finance_title") %></h2>
+  <p class="mt-1 text-sm text-loam-500"><%= t("ui.report_finance_subtitle") %></p>
+  <%= link_to t("ui.report_finance_open"), finance_report_path, class: "btn btn-secondary btn-sm mt-2", data: { testid: "open-finance-report" } %>
+</section>

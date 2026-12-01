@@ -1,0 +1,186 @@
+<%# La ligne de notification (ISC-194, puis ISC-1347→1349 / #1274).
+    locals : n (Notification), unread (bool), hub (optionnel).
+
+    #1274 — LE TYPE PASSE DEVANT L'ACTEUR (décision Michael, 2026-09-17). Un
+    rappel, un document, une ligne de chat et une assignation avaient la même
+    silhouette ; il fallait lire le verbe pour savoir de quoi il s'agissait. La
+    ligne s'ouvre désormais sur une TUILE DE FAMILLE (teinte + glyphe, table
+    `NotificationsHelper::GLYPHES`), et l'avatar de l'acteur devient un badge qui
+    la chevauche — il reste identifiable, il ne passe plus devant.
+
+    ISC-1356 — plus de hash `labels` : les libellés de kinds vivent en UN SEUL
+    endroit (`notifications.kinds.*`). Deux copies avaient déjà divergé. %>
+<%# #804 — `hub` en local (repli sur le helper) : la ligne est aussi rendue hors
+    requête par le broadcast Turbo, où `current_hub` n'a rien à lire. %>
+<% hub = local_assigns.fetch(:hub) { current_hub } %>
+<%# 2026-11-16 — `in_group` : la ligne vit sous l'en-tête de son projet
+    (« Nouveautés pour toi » groupé par projet), qu'elle ne répète donc pas. %>
+<% in_group = local_assigns.fetch(:in_group, false) %>
+<li id="<%= dom_id(n) %>" data-testid="notif-item"
+    data-notifications-sidebar-target="item"
+    class="group tn-notif-line relative border-t border-loam-100 first:border-0 <%= unread ? 'bg-white' : 'text-loam-600' %>">
+  <%# ISC-1348 — LE FILET, pas le point. Un point de 8 px posé dans le flux
+      poussait tout le texte vers la droite et ne se voyait qu'une fois qu'on
+      l'avait cherché ; un filet de 2 px sur toute la hauteur se lit en
+      périphérie. Il garde le `data-testid` du point (ISC-194 le teste). %>
+  <% if unread %>
+    <span data-testid="notif-unread" aria-label="<%= t('ui.non_lu') %>" title="<%= t('ui.non_lu') %>"
+          class="absolute inset-y-0 left-0 w-0.5 bg-brand-600"></span>
+  <% end %>
+  <%# ISC-1354 — UN SEUL enfant dans le flux : c'est ce qui permet à la sortie
+      de se replier proprement (`grid-template-rows: 1fr → 0fr`, motion/
+      lignes_notif.css) sans qu'on ait à connaître la hauteur d'une ligne. Le
+      filet de non-lu et les actions sont en `absolute`, donc hors du flux. %>
+  <div class="tn-notif-corps">
+  <%# La ligne mène à CE dont parle la notification — le message, la tâche, la
+      carte — pas à son projet. `everything_item_path` sait déjà faire ça.
+      `open` marque LUE en passant (parité 2026-08-17) : une ligne consommée ne
+      reste jamais « non lue » — c'est le geste, pas une action de plus.
+      #872 — `turbo_prefetch: false` : ce lien MUTE. Turbo 8 préchargeait au
+      survol, ce qui marquait la notification lue et la faisait retirer du DOM
+      par sa propre diffusion — elle disparaissait sous le curseur. %>
+  <%= link_to (n.recording ? open_notification_path(n) : "#"),
+        class: "flex items-start gap-2.5 py-2 pl-4 pr-20 text-sm hover:bg-loam-50",
+        data: { turbo_frame: "_top", turbo_prefetch: false } do %>
+    <%# Un rappel n'est l'acte de personne : lui coller l'avatar du créateur de
+        l'événement fait croire qu'il t'a écrit. Même règle pour les fins de
+        transcription et l'export du hub — c'est le serveur qui a fini. %>
+    <% reminder = n.kind == "reminder" %>
+    <% avec_acteur = n.actor.present? && !reminder %>
+    <%# ISC-1347 — LA TUILE DE FAMILLE. `data-famille` est l'oracle du banc :
+        six familles côte à côte doivent donner six valeurs distinctes. %>
+    <span class="relative mt-0.5 shrink-0">
+      <span data-testid="notif-tile"
+            data-famille="<%= notification_family(n.kind) %>"
+            title="<%= notification_family_label(n.kind) %>"
+            class="grid h-8 w-8 place-items-center rounded-lg <%= notification_family_classes(n.kind) %> <%= "opacity-70" unless unread %>">
+        <%= notification_glyph(n.kind, size: 17) %>
+      </span>
+      <%# L'acteur en BADGE : cerne blanc, coin inférieur droit.
+          2026-11-16 — le cerne épouse le cercle : le conteneur a la taille
+          exacte de l'avatar (`flex`, 18 px). En ligne, il prenait la hauteur
+          de ligne du texte et le cerne dessinait un carré arrondi. %>
+      <% if avec_acteur %>
+        <span class="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] rounded-full ring-2 ring-white" data-testid="notif-avatar">
+          <%= render "shared/avatar", user: n.actor, size: "h-[18px] w-[18px] text-glyph" %>
+        </span>
+      <% end %>
+    </span>
+    <span class="min-w-0">
+      <% if reminder %>
+        <span class="font-medium text-loam-800"><%= t("notifications.kinds.reminder") %></span>
+      <% else %>
+        <%# #1112 — SANS ACTEUR, pas de nom vide en tête de ligne. %>
+        <% if n.actor %>
+          <span class="font-medium text-loam-800"><%= n.actor.display_name %></span>
+        <% end %>
+        <%= t("notifications.kinds.#{n.kind}", default: n.kind.humanize) %>
+      <% end %>
+      <% if n.recording&.title.present? %><span class="italic">« <%= n.recording.title %> »</span><% end %>
+      <%# ISC-1157 (#1184) — « Camille a passé « Le calendrier saute » à
+          Planifié ». Le statut vient APRÈS le titre parce que c'est là qu'il se
+          lit en français, et il est DÉRIVÉ de la demande. %>
+      <% avancement = builder_status_notification(n) %>
+      <% if avancement %>
+        <% if avancement[:reopened] %>
+          <span data-testid="notif-builder-status"><%= t("builder.status.timeline_reopened").downcase %></span>
+        <% elsif avancement[:declined] %>
+          <%# Un refus dit sa RAISON à même la ligne. %>
+          <span data-testid="notif-builder-status">
+            à <%= avancement[:status] %><% if avancement[:note].present? %> — <%= avancement[:note] %><% end %>
+          </span>
+        <% else %>
+          <span data-testid="notif-builder-status">à <%= avancement[:status] %></span>
+          <% if avancement[:note].present? %>
+            <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-builder-note">« <%= avancement[:note] %> »</span>
+          <% end %>
+          <%# ISC-1161 — la notification de LIVRAISON appelle une réponse. %>
+          <% if avancement[:delivered] %>
+            <span class="mt-0.5 block text-xs text-feuille-700" data-testid="notif-builder-ask"><%= t("builder.resolution.ask") %></span>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%# ISC-1043 (#1161) — LE MOTIF de l'annulation, à même la ligne. %>
+      <% if n.kind == "cancelled" && (motif = n.recording&.recordable.try(:cancellation_reason)).present? %>
+        <span class="text-loam-500" data-testid="notif-cancel-reason">(<%= motif %>)</span>
+      <% end %>
+      <%# « Rejoindre » a quitté les rappels (Michael, 2026-11-16) : une
+          notification se lit souvent après coup, et rejoindre une réunion
+          finie depuis sept jours n'a pas de sens. Le bouton vit dans l'Agenda. %>
+      <%# T10 (ISC-827) — l'appel à sujets : la ligne DIT ce qu'on attend. %>
+      <% if n.kind == "meeting_topics" %>
+        <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-topics-invite"><%= t("meeting_topics.invite") %></span>
+      <% end %>
+      <%# #1112 (ISC-1032) / #1259 (ISC-1298) — la CAUSE d'un échec, ou le geste
+          qui reste quand c'est prêt. %>
+      <% hint = notification_transcript_hint(n) || notification_upload_transcript_hint(n) %>
+      <% if hint %>
+        <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-transcript-hint"><%= hint %></span>
+      <% end %>
+      <span data-testid="notif-meta" class="mt-0.5 block text-xs text-loam-400">
+        <%# ISC-1348 — L'HEURE RELATIVE. « il y a 5 min » se lit sans
+            soustraction ; « 21 sep 14:32 » demande de savoir quel jour on est. %>
+        <%# 2026-11-16 — le HUB n'est plus écrit : les notifications sont celles
+            du hub courant. Le PROJET, lui, compte : hors groupe (« Précédentes »)
+            il se lit en premier et en appuyé. %>
+        <% if !in_group && n.recording&.bucket %>
+          <span class="font-semibold text-loam-700" data-testid="notif-project"><%= n.recording.bucket.name %></span> ·
+        <% end %>
+        <%= notification_relative_time(n.created_at) %>
+        <%# ISC-1353 — l'adresse de la confirmation INLINE d'un geste fait
+            depuis le ••• (« Tu ne seras plus prévenu·e… »). Vide au chargement ; remplie par la réponse
+            `turbo_stream`, et elle s'efface toute seule (fiche `retours.css`).
+            Un `id` par ligne : c'est CETTE ligne qu'on vient de toucher. %>
+        <span id="notif_confirmation_<%= n.id %>"></span>
+      </span>
+    </span>
+  <% end %>
+
+  <%# T10 (ISC-826) — LE RAPPEL J-5 ENRICHI, hors du <a> qui précède : un lien
+      dans un lien n'est pas du HTML, et « Préparer l'ordre du jour » ne mène pas
+      au même endroit que la ligne. %>
+  <% brief = notification_meeting_brief(n) %>
+  <% if brief %>
+    <div class="-mt-1 pb-2 pl-14 pr-20 text-xs text-loam-500" data-testid="notif-meeting-brief">
+      <p><%= meeting_brief_sentence(brief) %></p>
+      <%= link_to t("meeting_brief.lien"), schedule_entry_path(n.recording, anchor: "ordre-du-jour"),
+            class: "mt-0.5 inline-block font-medium text-brand-600 hover:underline",
+            data: { turbo_frame: "_top", testid: "notif-meeting-agenda" } %>
+    </div>
+  <% end %>
+
+  </div>
+
+  <%# ISC-1349 — LES ACTIONS. Le ✕ « Marquer comme lue » sort du ••• et se pose
+      à côté de lui : c'est la parité art. 1150 (« hover → click X ») et l'action
+      la plus fréquente, qui coûtait un geste de plus que la référence.
+      Révélées au survol ET au `focus-within` (clavier). SOUS `sm:` elles sont
+      TOUJOURS visibles : il n'y a pas de survol sur un téléphone. %>
+  <div data-testid="notif-actions"
+       class="absolute right-1.5 top-1.5 flex items-center gap-0.5 transition-opacity
+              sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+    <% if unread %>
+      <%# Un BOUTON, jamais un lien : un lien serait préchargeable, et #872 a
+          déjà coûté des notifications effacées sous le curseur. %>
+      <%# Le libellé est DANS le bouton, en `sr-only` : c'est lui le nom
+          accessible (pas un `aria-label`, qui se serait perdu à la première
+          relecture), et c'est lui que le banc de parité lit. %>
+      <%= button_to notification_path(n), method: :patch, params: { read: "1" },
+            class: "flex h-8 w-8 items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+            form: { class: "inline" }, title: t("ui.mark_read"),
+            data: { testid: "notif-mark-read" } do %>
+        <span aria-hidden="true">✕</span><span class="sr-only"><%= t("ui.mark_read") %></span>
+      <% end %>
+    <% end %>
+    <%= render "shared/overflow_menu", label: t("ui.notif_item_actions", default: "Actions") do %>
+      <% unless unread %>
+        <%= button_to t("ui.mark_unread"), notification_path(n), method: :patch, params: { read: "0" },
+              class: overflow_menu_item_class, role: "menuitem", data: { testid: "notif-mark-unread" } %>
+      <% end %>
+      <% if n.recording %>
+        <%= button_to t("ui.stop_notifications"), subscription_path(n.recording, notification_id: n.id), method: :delete,
+              class: overflow_menu_item_class(danger: true), role: "menuitem", data: { testid: "notif-stop" } %>
+      <% end %>
+    <% end %>
+  </div>
+</li>

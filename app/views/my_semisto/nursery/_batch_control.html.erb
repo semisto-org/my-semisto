@@ -1,0 +1,28 @@
+<%# Stepper « fixer la quantité d'un lot au panier » — rendu À L'IDENTIQUE sur la
+    ligne du tableau, la fiche-page et la MODALE de détail (un composant, un endpoint
+    idempotent, cf. CDO). État 0 → bouton « Ajouter » ; état ≥1 → − n +, reflétant la
+    quantité DÉJÀ au panier. Soumet en Turbo Stream ; le serveur cape au stock (source
+    de vérité). batch: StockBatch, quantity: Integer, scope: String? (portée DOM :
+    nil = tableau/fiche, "modal" = modale — évite les id dupliqués quand le même lot
+    est visible aux deux endroits en même temps). %>
+<% scope = local_assigns[:scope] %>
+<span id="<%= nursery_batch_control_id(batch, scope) %>" class="my-batch-control">
+  <%= form_with url: my_semisto_nursery_cart_batch_path(batch), method: :patch,
+        data: { controller: "nursery-stepper" }, class: "my-batch-form" do %>
+    <% if quantity.to_i.zero? %>
+      <input type="hidden" name="quantity" value="1">
+      <button type="submit" class="my-add-btn" data-testid="add-to-cart"
+              aria-label="<%= t('my_semisto.nursery.plant.add_button') %>">
+        <%= my_semisto_icon(:plus, size: 15) %><span><%= t("my_semisto.nursery.catalog.add_short") %></span>
+      </button>
+    <% else %>
+      <span class="my-stepper" data-testid="qty-stepper">
+        <button type="button" class="my-stepper-btn" data-action="nursery-stepper#step" data-delta="-1"
+                aria-label="<%= t('my_semisto.nursery.cart.decrease') %>">−</button>
+        <%= render "my_semisto/nursery/batch_qty_input", batch: batch, quantity: quantity, scope: scope %>
+        <button type="button" class="my-stepper-btn" data-action="nursery-stepper#step" data-delta="1"
+                aria-label="<%= t('my_semisto.nursery.cart.increase') %>">+</button>
+      </span>
+    <% end %>
+  <% end %>
+</span>

@@ -1,0 +1,170 @@
+<%# 1176 §6.2 — « Rename & Settings » de Basecamp : le nom et la description
+    s'y modifient à tout moment. Un ÉCRAN et non une ligne du ··· : le panneau
+    fait 288 px et se referme au clic extérieur, ce qui condamne un éditeur
+    riche (poser un lien, coller une image) avant même de commencer.
+
+    2026-10-28 (Michael) — l'écran porte aussi le pôle, l'image et les ONGLETS
+    du projet (ordre, affichage, nom), et l'ajout d'un outil. Le dossier et
+    les bascules d'un geste (accès, modèle, archivage) restent au ···. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: projecto_accent,
+      title: t("ui.reglages_du_projet") %>
+
+<% poles = current_hub.poles.where(enabled: true).order(:position) %>
+<% onglets = @project.settings_tools(current_hub).includes(:root_recording, :project).to_a %>
+<%= form_with model: @project, url: project_path(@project), method: :patch,
+      html: { multipart: true },
+      class: "mt-6 max-w-2xl space-y-4", data: { testid: "project-rename-form" } do |f| %>
+  <% if @project.errors.any? %>
+    <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700"><%= @project.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, t("ui.nom"), class: "block text-sm font-medium text-loam-700" %>
+    <%= f.text_field :name, class: "input w-full mt-1", autofocus: true,
+          data: { testid: "project-name-field" } %>
+  </div>
+
+  <div>
+    <%= f.label :description, t("ui.description"), class: "block text-sm font-medium text-loam-700" %>
+    <%= render "shared/rich_editor", form: f, method: :description, container_class: "mt-1" %>
+  </div>
+
+  <% if poles.any? %>
+    <div>
+      <%= f.label :pole_id, t("ui.reglages_pole"), class: "block text-sm font-medium text-loam-700" %>
+      <%= f.select :pole_id, poles.map { |po| [ po.label, po.id ] }, { include_blank: "—" },
+            class: "select mt-1 w-full sm:w-72", data: { testid: "project-pole-field" } %>
+    </div>
+  <% end %>
+
+  <%# ISC-596 — l'image du projet (parité « Project icons, avatars, and
+      logos »). La pastille pôle reste le défaut. %>
+  <div data-testid="project-icon-setting">
+    <span class="block text-sm font-medium text-loam-700"><%= t("ui.image_du_projet") %></span>
+    <div class="mt-1 flex flex-wrap items-center gap-3">
+      <%= render "shared/project_icon", project: @project, size: "h-12 w-12 text-lg font-bold" %>
+      <label class="btn btn-secondary cursor-pointer">
+        <%= t("ui.reglages_image_choisir") %>
+        <%= f.file_field :icon, accept: "image/png,image/jpeg,image/webp,image/gif", class: "sr-only",
+              data: { testid: "project-icon-input" } %>
+      </label>
+      <% if @project.icon.attached? %>
+        <label class="flex items-center gap-1.5 text-sm text-loam-600">
+          <%= check_box_tag "project[remove_icon]", "1", false, data: { testid: "project-icon-remove" } %>
+          <%= t("ui.reglages_image_retirer") %>
+        </label>
+      <% end %>
+    </div>
+    <p class="mt-1 text-xs text-loam-400"><%= t("ui.reglages_image_aide") %></p>
+  </div>
+
+  <%# #806 — les dates de début et de fin. Elles existaient en base et
+      alimentaient déjà le jalon « Fin du projet » du calendrier, mais n'étaient
+      éditables NULLE PART : le jalon ne pouvait ni naître, ni bouger, ni
+      disparaître. Vider le champ efface la date (voir `ProjectsController#update`). %>
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+      <%= f.label :starts_on, t("ui.projet_debut"), class: "block text-sm font-medium text-loam-700" %>
+      <%= f.date_field :starts_on, class: "input w-full mt-1", data: { testid: "project-starts-on-field" } %>
+    </div>
+    <div>
+      <%= f.label :ends_on, t("ui.projet_fin"), class: "block text-sm font-medium text-loam-700" %>
+      <%= f.date_field :ends_on, class: "input w-full mt-1", data: { testid: "project-ends-on-field" } %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("ui.projet_fin_aide") %></p>
+    </div>
+  </div>
+
+  <%# 2026-10-28 — LES ONGLETS. L'ordre se règle par glisser-déposer (ou les
+      flèches, au clavier et sans souris) ; la position de chaque ligne est
+      réécrite par `tabs-order` à chaque déplacement. Sans JS, l'ordre reste
+      celui d'avant et le reste (nom, affichage) s'enregistre quand même. %>
+  <section class="rounded-lg border border-loam-200" id="project-tabs-settings" data-testid="project-tabs-settings">
+    <div class="border-b border-loam-100 px-3 py-2.5">
+      <h2 class="text-sm font-semibold text-loam-800"><%= t("ui.reglages_onglets_titre") %></h2>
+      <p class="mt-0.5 text-xs text-loam-400"><%= t("ui.reglages_onglets_aide") %></p>
+    </div>
+    <div class="flex items-center gap-3 border-b border-loam-100 px-3 py-2 text-sm text-loam-500">
+      <span class="w-6 flex-none"></span>
+      <span class="font-medium text-loam-700"><%= t("ui.projet_onglet_activite") %></span>
+      <span class="text-xs text-loam-400"><%= t("ui.reglages_onglet_activite_fixe") %></span>
+    </div>
+    <% if onglets.empty? %>
+      <p class="px-3 py-3 text-sm text-loam-400"><%= t("ui.reglages_onglets_vide") %></p>
+    <% end %>
+    <ol class="divide-y divide-loam-100" data-controller="tabs-order" data-tabs-order-target="list">
+      <% onglets.each_with_index do |tool, i| %>
+        <li class="flex items-center gap-2 bg-white px-3 py-2" draggable="true"
+            data-tabs-order-target="row" data-testid="tab-row-<%= tool.id %>"
+            data-action="dragstart->tabs-order#dragStart dragover->tabs-order#dragOver drop->tabs-order#drop dragend->tabs-order#dragEnd">
+          <span class="flex w-6 flex-none cursor-grab justify-center text-loam-300" title="<%= t("ui.reglages_onglet_deplacer", nom: tool.display_name) %>" aria-hidden="true">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </span>
+          <span class="flex-none text-loam-400"><%= nav_icon(tool.kind, size: 15) %></span>
+          <%= hidden_field_tag "tabs[#{tool.id}][position]", i, data: { tabs_order_target: "position" } %>
+          <%= text_field_tag "tabs[#{tool.id}][name]", tool.name, placeholder: tool.default_name,
+                class: "input-sm min-w-0 flex-1", aria: { label: t("ui.reglages_onglet_nom", nom: tool.display_name) },
+                data: { testid: "tab-name-#{tool.id}" } %>
+          <label class="flex flex-none items-center gap-1.5 text-sm text-loam-600">
+            <%= hidden_field_tag "tabs[#{tool.id}][enabled]", "0", id: nil %>
+            <%= check_box_tag "tabs[#{tool.id}][enabled]", "1", tool.enabled, data: { testid: "tab-enabled-#{tool.id}" } %>
+            <%= t("ui.reglages_onglet_afficher") %>
+          </label>
+          <span class="flex flex-none items-center">
+            <button type="button" class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                    data-action="tabs-order#up" aria-label="<%= t("ui.reglages_onglet_monter", nom: tool.display_name) %>" data-testid="tab-up-<%= tool.id %>">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+            </button>
+            <button type="button" class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                    data-action="tabs-order#down" aria-label="<%= t("ui.reglages_onglet_descendre", nom: tool.display_name) %>" data-testid="tab-down-<%= tool.id %>">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <%= link_to edit_project_tool_path(@project, tool),
+                  class: "rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+                  title: t("ui.reglages_de_l_outil"), aria: { label: t("ui.reglages_de_l_outil") },
+                  data: { testid: "tool-settings-#{tool.id}" } do %>
+              <%= nav_icon("pencil", size: 14) %>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+
+  <%# Veille de Nova — chaque lundi, elle relit le projet et ne parle que si
+      quelque chose coince. Un réglage du projet, ouvert à ses membres : il ne
+      touche que ce projet, et Nova y reste en lecture. %>
+  <div class="rounded-lg border border-loam-200 px-3 py-3">
+    <label class="flex items-start gap-2 text-sm text-loam-700">
+      <%= f.check_box :nova_watch, class: "mt-0.5", data: { testid: "project-nova-watch-field" } %>
+      <span>
+        <span class="font-medium"><%= t("ui.nova_veille") %></span>
+        <span class="block text-xs text-loam-400"><%= t("ui.nova_veille_aide") %></span>
+      </span>
+    </label>
+  </div>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit t("ui.enregistrer"), class: "btn btn-primary", data: { testid: "project-rename-submit" } %>
+    <%= link_to t("ui.annuler"), project_path(@project), class: "text-sm text-loam-500 hover:text-loam-700" %>
+  </div>
+<% end %>
+
+<%# « Ajouter un outil » — il vivait sous la grille de la page du projet ; il
+    rejoint les onglets qu'il allonge. Un formulaire À PART (on n'imbrique pas
+    de formulaires) ; le champ URL ne se déplie que pour un lien externe ou une
+    carte du Designer (`tool-form`). %>
+<section class="mt-10 max-w-2xl rounded-lg border border-loam-200 px-3 py-3" data-testid="add-tool-form">
+  <h2 class="text-sm font-semibold text-loam-800"><%= t("ui.reglages_ajouter_titre") %></h2>
+  <% url_labels = { "external_link" => t("ui.url_lien_externe"), "designer_map" => t("ui.url_carte_designer") } %>
+  <%= tn_form_with url: project_tools_path(@project), html: { class: "mt-3", data: { controller: "tool-form", tool_form_url_labels_value: url_labels.slice(*Tool::URL_KINDS).to_json } } do |tf| %>
+    <%= tf.select_row :kind, @project.dock_installable_kinds(current_hub).map { |k| [ t("ui.tool_#{k}"), k ] }, label: t("ui.outil_label"),
+          data: { tool_form_target: "kind", action: "change->tool-form#toggle" } %>
+    <%= tf.text_row :name, label: t("ui.nom_optionnel") %>
+    <div data-tool-form-target="urlRow">
+      <%= tf.url_row :url, label: t("ui.url_lien_externe"), data: { tool_form_target: "urlInput" } %>
+    </div>
+    <%= tf.actions do %>
+      <%= tf.submit t("ui.reglages_ajouter_bouton") %>
+    <% end %>
+  <% end %>
+</section>

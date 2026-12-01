@@ -1,0 +1,9 @@
+<%= t("my_semisto.academy.carpooling.email.heading", activity: @activity.name) %>
+
+<%= t("my_semisto.academy.carpooling.email.intro", name: @sender_name) %>
+<%= t("my_semisto.academy.carpooling.email.status_label") %> <%= @sender_status %>
+<% if @sender_city %><%= t("my_semisto.academy.carpooling.email.from_label") %> <%= @sender_city %>
+<% end %>
+<%= @message %>
+
+<%= t("my_semisto.academy.carpooling.email.reply_hint") %>

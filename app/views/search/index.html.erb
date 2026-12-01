@@ -1,0 +1,201 @@
+<%# Deux-points à la française : espace fine insécable (U+202F, &#8239;) avant « : ». %>
+<h1 class="text-2xl font-bold tracking-tight"><%= t("ui.recherche_titre") %><% if @q.present? %>&#8239;: « <%= @q %> »<% end %></h1>
+
+<% if @q.blank? %>
+  <p class="mt-4 text-loam-500"><%= t("ui.tape_un_terme_dans_la_barre_de_recherche") %></p>
+<% else %>
+  <%# 1097 — barre de filtres (facettes) : le backend gère déjà tool/sort/range. %>
+  <% facets = [["messages", t("ui.search_facet_messages")], ["todos", t("ui.search_facet_todos")],
+               ["cards", t("ui.search_facet_cards")], ["files", t("ui.search_facet_files")],
+               ["events", t("ui.search_facet_events")], ["checkins", t("ui.search_facet_checkins")],
+               ["chats", t("ui.search_facet_chats")], ["comments", t("ui.search_facet_comments")]] %>
+  <% active = "bg-brand-600 text-white"; idle = "bg-white text-loam-600 ring-1 ring-inset ring-loam-200 hover:ring-brand-200" %>
+  <div class="mt-4 flex flex-wrap items-center gap-2" data-testid="search-facets">
+    <%= link_to t("ui.search_all_tools"), search_path(q: @q, sort: @sort, range: @time_range),
+          class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@tool.nil? ? active : idle}", data: { testid: "facet-tool-all" } %>
+    <% facets.each do |key, label| %>
+      <%= link_to label, search_path(q: @q, tool: key, sort: @sort, range: @time_range),
+            class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@tool == key ? active : idle}", data: { testid: "facet-tool" } %>
+    <% end %>
+  </div>
+  <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-loam-500" data-testid="search-sort">
+    <span class="font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.search_sort") %> :</span>
+    <%= link_to t("ui.search_best_match"), search_path(q: @q, tool: @tool, sort: "best_match", range: @time_range),
+          class: @sort == "best_match" ? "font-bold text-brand-700" : "hover:text-brand-700" %>
+    <%= link_to t("ui.search_most_recent"), search_path(q: @q, tool: @tool, sort: "most_recent", range: @time_range),
+          class: @sort == "most_recent" ? "font-bold text-brand-700" : "hover:text-brand-700" %>
+    <span class="text-loam-300">·</span>
+    <%= link_to t("ui.search_12_months"), search_path(q: @q, tool: @tool, sort: @sort, range: "last_12_months"),
+          class: @time_range == "last_12_months" ? "font-bold text-brand-700" : "hover:text-brand-700" %>
+    <%= link_to t("ui.search_all_time"), search_path(q: @q, tool: @tool, sort: @sort, range: "all_time"),
+          class: @time_range == "all_time" ? "font-bold text-brand-700" : "hover:text-brand-700" %>
+  </div>
+
+  <%# 1097 — 2e ligne de facettes : auteur, chats, archivés, effacer (le backend
+      gère déjà person_id / hide_chats / archived / project_ids). %>
+  <% base = { q: @q, tool: @tool, sort: @sort, range: @time_range,
+              hide_chats: (@hide_chats ? "1" : nil), archived: (@include_archived ? "1" : nil),
+              person_id: @person_id, project_ids: @project_ids.presence } %>
+  <div class="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="search-filters">
+    <%# Auteur (Anyone + personnes du hub). %>
+    <details class="relative inline-block" data-controller="popover" data-testid="search-author-menu">
+      <summary class="cursor-pointer list-none rounded-full border border-loam-200 px-3 py-1 hover:bg-loam-50 [&::-webkit-details-marker]:hidden">
+        <%= t("ui.search_author") %> :
+        <span class="font-semibold text-loam-700"><%= @person_id ? @facet_people.find { |u| u.id.to_s == @person_id.to_s }&.display_name : t("ui.search_anyone") %></span>
+      </summary>
+      <div class="absolute left-0 top-full z-10 mt-1 max-h-64 w-56 overflow-auto rounded-xl border border-loam-200 bg-white p-1 shadow-lg">
+        <%= link_to t("ui.search_anyone"), search_path(base.merge(person_id: nil)),
+              class: "block rounded-lg px-2 py-1.5 hover:bg-loam-50 #{"font-semibold text-brand-700" if @person_id.blank?}", data: { testid: "author-any" } %>
+        <% @facet_people.each do |u| %>
+          <%= link_to u.display_name, search_path(base.merge(person_id: u.id)),
+                class: "block rounded-lg px-2 py-1.5 hover:bg-loam-50 #{"font-semibold text-brand-700" if @person_id.to_s == u.id.to_s}", data: { testid: "author-option" } %>
+        <% end %>
+      </div>
+    </details>
+
+    <%# Masquer / afficher les chats. %>
+    <%= link_to (@hide_chats ? t("ui.search_show_chats") : t("ui.search_hide_chats")),
+          search_path(base.merge(hide_chats: (@hide_chats ? nil : "1"))),
+          class: "rounded-full border px-3 py-1 transition #{@hide_chats ? "border-brand-300 bg-brand-50 text-brand-700" : "border-loam-200 hover:bg-loam-50"}", data: { testid: "toggle-hide-chats" } %>
+
+    <%# Inclure / masquer les archivés. %>
+    <%= link_to (@include_archived ? t("ui.search_hide_archived") : t("ui.search_show_archived")),
+          search_path(base.merge(archived: (@include_archived ? nil : "1"))),
+          class: "rounded-full border px-3 py-1 transition #{@include_archived ? "border-brand-300 bg-brand-50 text-brand-700" : "border-loam-200 hover:bg-loam-50"}", data: { testid: "toggle-archived" } %>
+
+    <%# Effacer les filtres (visible dès qu'une facette diffère du défaut). %>
+    <% if @tool || @person_id || @hide_chats || @include_archived || @project_ids.any? || @sort != "best_match" || @time_range != "last_12_months" %>
+      <%= link_to t("ui.search_clear"), search_path(q: @q),
+            class: "rounded-full px-3 py-1 text-loam-500 underline underline-offset-2 hover:text-brand-700", data: { testid: "search-clear" } %>
+    <% end %>
+  </div>
+
+  <%# Chips de projets — restreindre à un projet (parité Basecamp). %>
+  <% if @facet_projects.size > 1 %>
+    <div class="mt-2 flex flex-wrap items-center gap-1.5" data-testid="search-project-chips">
+      <%= link_to t("ui.search_projects_all"), search_path(base.merge(project_ids: nil)),
+            class: "rounded-full px-2.5 py-0.5 text-xs transition #{@project_ids.empty? ? "bg-brand-600 text-white" : "bg-white text-loam-600 ring-1 ring-inset ring-loam-200 hover:ring-brand-200"}", data: { testid: "project-chip-all" } %>
+      <% @facet_projects.each do |p| %>
+        <% on = @project_ids.include?(p.id) %>
+        <%= link_to p.name, search_path(base.merge(project_ids: (on ? nil : [ p.id ]))),
+              class: "rounded-full px-2.5 py-0.5 text-xs transition #{on ? "bg-brand-600 text-white" : "bg-white text-loam-600 ring-1 ring-inset ring-loam-200 hover:ring-brand-200"}", data: { testid: "project-chip" } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="mt-3 text-xs text-loam-400" data-testid="search-tip"><%= t("search.tip") %></p>
+
+  <div class="mt-6 space-y-6">
+    <section>
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.lbl_projets") %> (<%= @projects.size %>)</h2>
+      <div class="mt-2 space-y-1">
+        <% @projects.each do |p| %>
+          <%= link_to p.name, project_path(p), class: "block rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm hover:bg-loam-50" %>
+        <% end %>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.lbl_contenus") %> (<%= @recordings.size %>)</h2>
+      <div class="mt-2 space-y-1">
+        <% @recordings.each do |r| %>
+          <%# Un résultat mène à CE QU'ON A TROUVÉ, pas au projet qui l'héberge.
+              Le résolveur partagé existait déjà (`everything_item_path`, #480) et
+              la recherche ne l'appelait pas : on cherchait une tâche, on cliquait,
+              et on atterrissait sur la page du projet, à charge de la retrouver. %>
+          <%= link_to everything_item_path(r), class: "flex items-start gap-3 rounded-lg border border-loam-200 bg-white px-4 py-2.5 text-sm hover:bg-loam-50", data: { testid: "search-result" } do %>
+            <span class="mt-0.5 shrink-0" data-testid="search-result-icon"><%= recordable_icon(r.recordable_type) %></span>
+            <span class="min-w-0 flex-1">
+              <%# ISC-1040 (#1161) — la recherche continue de TROUVER un événement
+                  annulé (c'est même souvent pour ça qu'on le cherche), et le dit :
+                  titre barré, comme au calendrier. %>
+              <% annule = r.recordable_type == "ScheduleEntry" && r.recordable.cancelled? %>
+              <span class="font-medium <%= annule ? "text-loam-400 line-through" : "text-loam-800" %>"><%= r.title %></span>
+              <% if annule %>
+                <span class="rounded-full bg-loam-100 px-2 text-xs font-semibold uppercase tracking-wide text-loam-500"
+                      data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+              <% end %>
+              <span class="text-loam-400">· <%= recordable_label(r.recordable_type) %> · <%= r.bucket.name %></span>
+              <%# Le CONTENANT quand il en a un (la liste d'une tâche, la colonne
+                  d'une carte) : deux tâches « Commander le paillage » dans deux
+                  listes différentes étaient rigoureusement indiscernables. %>
+              <% if (holder = search_holder_label(r)) %>
+                <span class="text-loam-400">· <%= holder %></span>
+              <% end %>
+              <% excerpt = search_excerpt(r, @q) %>
+              <% if excerpt.present? %>
+                <span class="mt-0.5 block text-xs text-loam-500" data-testid="search-excerpt"><%= excerpt %></span>
+              <% end %>
+              <%# ISC-176 — les extras par type : l'heure d'un événement, la case
+                  et l'assigné d'une tâche. Ce que Basecamp montre pour dire « ce
+                  résultat-là », sans ouvrir. %>
+              <% case r.recordable_type %>
+              <% when "ScheduleEntry" %>
+                <span class="mt-0.5 block text-xs text-loam-500" data-testid="search-event-time">
+                  <%= r.recordable.all_day ? l(r.recordable.starts_at.to_date, format: :long) + " · " + t("schedule.all_day") : l(r.recordable.starts_at, format: :short) %>
+                </span>
+              <% when "Todo" %>
+                <span class="mt-1 flex items-center gap-1.5 text-xs text-loam-500" data-testid="search-todo-state">
+                  <input type="checkbox" disabled <%= "checked" if r.recordable.completed %>
+                         class="pointer-events-none h-3.5 w-3.5 rounded border-loam-300 text-brand-600" tabindex="-1">
+                  <% if r.recordable.assignees.any? %>
+                    <span data-testid="search-todo-assignees"><%= r.recordable.assignees.map(&:display_name).join(", ") %></span>
+                  <% end %>
+                </span>
+              <% end %>
+              <span class="mt-1 flex items-center gap-1.5 text-xs text-loam-400">
+                <%= render "shared/avatar", user: r.creator, size: "h-4 w-4 text-glyph" %>
+                <%= r.creator.display_name %> · <%= l(r.updated_at, format: :short) %>
+              </span>
+            </span>
+          <% end %>
+        <% end %>
+        <% if @recordings.empty? %>
+          <p class="rounded-lg border border-dashed border-loam-200 px-4 py-3 text-sm text-loam-400" data-testid="search-empty"><%= t("ui.search_no_results") %></p>
+        <% end %>
+      </div>
+    </section>
+
+    <%# #801 — les CONVERSATIONS : lignes de chat et messages de ping. Leur propre
+        section, parce qu'elles ne sont pas des recordings — un résultat mène à LA
+        LIGNE (lien-ancre), pas au salon ni à la conversation en général. Une
+        décision prise dans un salon était introuvable jusqu'ici. %>
+    <% if @conversations.any? %>
+      <section data-testid="search-conversations">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.lbl_conversations") %> (<%= @conversations.size %>)</h2>
+        <div class="mt-2 space-y-1">
+          <% @conversations.each do |hit| %>
+            <%= link_to hit[:url], class: "flex items-start gap-3 rounded-lg border border-loam-200 bg-white px-4 py-2.5 text-sm hover:bg-loam-50", data: { testid: "search-conversation-result" } do %>
+              <span class="mt-0.5 shrink-0"><%= nav_icon(hit[:kind] == "ping" ? "comment" : "campfire", size: 16) %></span>
+              <span class="min-w-0 flex-1">
+                <span class="font-medium text-loam-800"><%= t("ui.search_kind_#{hit[:kind]}") %></span>
+                <span class="text-loam-400">· <%= hit[:lieu] %></span>
+                <span class="mt-0.5 block text-xs text-loam-500" data-testid="search-conversation-excerpt"><%= search_text_excerpt(hit[:texte], @q) %></span>
+                <%# `text-xs` / `text-xs` et non des échappements `text-[Npx]` :
+                    le cliquet `EchelleVisuelleLintTest` les compte, et la ligne
+                    voisine (écrite avant les tokens) n'est pas une raison d'en
+                    ajouter. Un cran d'échelle a un nom. %>
+                <span class="mt-1 flex items-center gap-1.5 text-xs text-loam-400">
+                  <% if hit[:auteur] %>
+                    <%= render "shared/avatar", user: hit[:auteur], size: "h-4 w-4 text-glyph" %>
+                    <%= hit[:auteur].display_name %> ·
+                  <% end %>
+                  <%= l(hit[:at], format: :short) %>
+                </span>
+              </span>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
+    <section>
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.lbl_contacts") %> (<%= @contacts.size %>)</h2>
+      <div class="mt-2 space-y-1">
+        <% @contacts.each do |c| %>
+          <div class="rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm"><%= c.display_name %> <span class="text-loam-400"><%= c.email %></span></div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+<% end %>

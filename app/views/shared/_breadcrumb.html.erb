@@ -1,0 +1,13 @@
+<%# Fil d'Ariane réutilisable (design « Projet et homepage »).
+    `crumbs` = tableau de [label, path]. Le dernier élément est la page courante
+    (rendu en gras, non cliquable même si un path est fourni). %>
+<nav class="flex flex-wrap items-center gap-1.5 text-sm text-loam-400" aria-label="<%= t("ui.fil_d_ariane") %>">
+  <% crumbs.each_with_index do |(label, path), i| %>
+    <% if i > 0 %><span class="text-loam-300">›</span><% end %>
+    <% if path.present? && i < crumbs.size - 1 %>
+      <%= link_to label, path, class: "transition hover:text-brand-700" %>
+    <% else %>
+      <span class="font-semibold text-loam-700"><%= label %></span>
+    <% end %>
+  <% end %>
+</nav>

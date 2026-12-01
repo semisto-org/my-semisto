@@ -1,0 +1,230 @@
+<%# ISC-151/152 — page d'un fichier (Upload). Aperçu + métadonnées + spine partagée,
+    et les deux affordances serveur déjà livrées : « Remplacer par une nouvelle version »
+    (Upload#replace_with!) et « Voir toutes les versions » (historique UploadVersion,
+    plus récent d'abord). Libellés FR d'après le design (Humus & Prune). %>
+<% blob = @file.blob if @file.attached? %>
+
+<% perma_toolbar crumbs: recording_crumbs(@upload),
+     recording: @upload, management: { url: upload_url(@upload) } %>
+
+<%# #970 — LES FLÈCHES du coffre : parcourir les fichiers d'un dossier sans
+    repasser par la liste entre chaque. Elles ne franchissent pas la frontière du
+    coffre, et une extrémité ne rend RIEN plutôt qu'un lien mort — la flèche
+    absente dit « c'est le dernier » mieux qu'un lien qui ramène au même endroit. %>
+<% if @previous_upload || @next_upload %>
+  <nav class="mt-4 flex items-center justify-between gap-3 print:hidden print-hide"
+       aria-label="<%= t("ui.upload_neighbours") %>" data-testid="upload-neighbours">
+    <% if @previous_upload %>
+      <%= link_to upload_path(@previous_upload), class: "inline-flex min-w-0 items-center gap-1.5 text-sm text-loam-500 transition hover:text-brand-700",
+            title: @previous_upload.title, data: { testid: "upload-prev" } do %>
+        <%= nav_icon("chevron_left", size: 16) %>
+        <span class="shrink-0 font-medium"><%= t("ui.upload_prev") %></span>
+        <span class="min-w-0 truncate text-loam-400"><%= @previous_upload.title %></span>
+      <% end %>
+    <% else %>
+      <span></span>
+    <% end %>
+    <% if @next_upload %>
+      <%= link_to upload_path(@next_upload), class: "inline-flex min-w-0 items-center gap-1.5 text-sm text-loam-500 transition hover:text-brand-700",
+            title: @next_upload.title, data: { testid: "upload-next" } do %>
+        <span class="min-w-0 truncate text-loam-400"><%= @next_upload.title %></span>
+        <span class="shrink-0 font-medium"><%= t("ui.upload_next") %></span>
+        <%= nav_icon("chevron_right", size: 16) %>
+      <% end %>
+    <% end %>
+  </nav>
+<% end %>
+
+<article class="mt-4 rounded-2xl border border-loam-200/70 bg-white p-6 shadow-sm" data-print-content>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="flex items-center gap-2 font-sans text-2xl font-bold tracking-tight text-loam-900">
+        <%= nav_icon("paperclip", size: 20, css: "text-loam-400 shrink-0") %>
+        <span class="break-words"><%= @upload.title %></span>
+      </h1>
+      <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-loam-400">
+        <%= render "shared/avatar", user: @upload.creator, size: "h-7 w-7 text-xs" %>
+        <span>
+          <span class="font-semibold text-loam-700"><%= @upload.creator.display_name %></span>
+          · <%= t("ui.televerse_par") %> · <%= @upload.created_at.strftime("%d/%m/%Y %H:%M") %>
+        </span>
+      </div>
+    </div>
+    <% if @file.attached? %>
+      <%= link_to rails_blob_path(@file, disposition: "attachment"),
+            class: "btn btn-primary btn-sm inline-flex items-center gap-1.5 print:hidden print-hide",
+            data: { testid: "upload-download" } do %>
+        <%= nav_icon("vault", size: 15) %><%= t("ui.telecharger") %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# ── Aperçu ─────────────────────────────────────────────────────────── %>
+  <div class="mt-5 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-loam-200 bg-loam-50 p-3" data-testid="upload-preview">
+    <% if !@file.attached? %>
+      <div class="p-8 text-center text-loam-500"><%= t("ui.aucun_fichier") %></div>
+    <% elsif blob.content_type.to_s.start_with?("image/") %>
+      <%= image_tag rails_blob_path(@file, disposition: "inline"),
+            alt: @upload.title, class: "max-h-[32rem] w-auto max-w-full rounded-lg object-contain" %>
+    <% elsif blob.content_type == "application/pdf" %>
+      <embed src="<%= rails_blob_path(@file, disposition: 'inline') %>" type="application/pdf"
+             class="h-[32rem] w-full" title="<%= @upload.title %>">
+    <%# #1260 (ISC-1305/1306) — AUDIO et VIDÉO. Le navigateur sait les lire ;
+        « Aperçu indisponible » devant une note vocale iPhone était un refus
+        gratuit. Les deux branches passent par le même partial : même source
+        inline, même barre de vitesse. Un format que le navigateur ne décode pas
+        (`audio/x-caf`, `.amr`) rend un lecteur muet — assumé : convertir côté
+        serveur est un autre chantier (hors périmètre de #1260). %>
+    <% elsif blob.content_type.to_s.start_with?("audio/") %>
+      <%= render "uploads/media_player", media_tag: :audio, testid: "upload-audio",
+            title: t("ui.lecteur_audio"), src: rails_blob_path(@file, disposition: "inline") %>
+    <% elsif blob.content_type.to_s.start_with?("video/") %>
+      <%= render "uploads/media_player", media_tag: :video, testid: "upload-video",
+            title: t("ui.lecteur_video"), src: rails_blob_path(@file, disposition: "inline") %>
+    <% else %>
+      <div class="flex flex-col items-center gap-2 p-10 text-center text-loam-500">
+        <%= nav_icon("document", size: 40, css: "text-loam-300") %>
+        <span class="text-sm"><%= t("ui.apercu_indisponible") %></span>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Métadonnées ────────────────────────────────────────────────────── %>
+  <dl class="mt-5 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <% if @file.attached? %>
+      <div class="flex justify-between gap-2 border-b border-loam-100 py-1.5">
+        <dt class="text-loam-400"><%= t("ui.type_fichier") %></dt>
+        <dd class="font-medium text-loam-700"><%= blob.content_type %></dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-loam-100 py-1.5">
+        <dt class="text-loam-400"><%= t("ui.taille") %></dt>
+        <dd class="font-medium text-loam-700"><%= number_to_human_size(blob.byte_size) %></dd>
+      </div>
+    <% end %>
+    <% if @upload.recordable.caption.present? %>
+      <div class="flex justify-between gap-2 border-b border-loam-100 py-1.5 sm:col-span-2">
+        <dt class="text-loam-400"><%= t("ui.legende") %></dt>
+        <dd class="font-medium text-loam-700"><%= @upload.recordable.caption %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <%# #816 — les NOTES du fichier, rendues sous ses métadonnées. C'est là qu'on
+      écrit d'où vient ce plan et ce qu'il faut en faire — ce qu'une légende
+      d'une ligne, posée au téléversement et jamais modifiable, ne permettait
+      pas de dire. %>
+  <% if @upload.recordable.notes.present? %>
+    <div class="prose prose-sm mt-4 max-w-none text-loam-700" data-testid="upload-notes"><%= @upload.recordable.notes %></div>
+  <% end %>
+
+  <%# ── Transcrire ce fichier audio (ISC-1293→1300, #1259) ───────────────
+      AU-DESSUS de « Renommer ou annoter ce fichier » (demande Michael du
+      2026-09-16). Ne se rend que pour un fichier qui a une piste sonore —
+      une image ou un PDF n'a rien à transcrire, et une action grisée pour
+      tous les autres types serait du bruit sur toutes les pages du coffre.
+
+      Deux étages, comme les réunions : la pastille d'état est DIFFUSÉE
+      (user-agnostique, que des liens GET), les affordances qui écrivent
+      arrivent dans une frame chargée par utilisateur. %>
+  <% if @upload.recordable.transcribable_media? %>
+    <section class="mt-4 print:hidden print-hide" data-testid="upload-transcription">
+      <%= turbo_stream_from @upload.recordable, :transcription %>
+      <div id="<%= dom_id(@upload.recordable, :upload_transcription_stream) %>">
+        <%= render "uploads/transcripts/stream", upload: @upload.recordable, avec_actions: true %>
+      </div>
+    </section>
+  <% end %>
+
+  <%# ── Renommer + notes, EN PLACE ──────────────────────────────────────
+      Un `<details>` : l'écran reste une page de lecture, et le formulaire ne
+      s'ouvre que quand on veut corriger quelque chose. Sans JavaScript, le
+      `<details>` s'ouvre nativement — le geste ne dépend de rien. %>
+  <details class="mt-4 print:hidden print-hide" data-testid="upload-edit">
+    <summary class="cursor-pointer text-sm font-medium text-brand-700 hover:underline [&::-webkit-details-marker]:hidden"><%= t("ui.upload_edit") %></summary>
+    <%= form_with url: upload_path(@upload), method: :patch, class: "mt-3 space-y-3",
+          data: { testid: "upload-edit-form" } do %>
+      <div class="field">
+        <%= label_tag "upload_title", t("ui.nom"), class: "field-label" %>
+        <%= text_field_tag "upload[title]", @upload.title, id: "upload_title", required: true,
+              class: "input-sm", data: { testid: "upload-title-field" } %>
+      </div>
+      <div class="field">
+        <%= label_tag "upload_caption", t("ui.legende"), class: "field-label" %>
+        <%= text_field_tag "upload[caption]", @upload.recordable.caption, id: "upload_caption",
+              class: "input-sm", data: { testid: "upload-caption-field" } %>
+      </div>
+      <div class="field">
+        <%= label_tag "upload_notes", t("ui.notes"), class: "field-label" %>
+        <%= rich_text_area_tag "upload[notes]", @upload.recordable.notes.to_s, id: "upload_notes",
+              data: { testid: "upload-notes-field" } %>
+      </div>
+      <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "upload-edit-submit" } %>
+    <% end %>
+  </details>
+
+  <%# ── Spine partagée : boost + lien public (parité recordable) ───────── %>
+  <%# ISC-887 (#1034) — LA BARRE PARTAGÉE (voir `documents/show` : même 🙌 figé,
+      même correction). %>
+  <div class="mt-5 print:hidden print-hide">
+    <%= render "shared/boost_bar", recording: @upload %>
+  </div>
+
+  <div class="print:hidden print-hide"><%= render "public_links/control", recording: @upload %></div>
+</article>
+
+<%# ── Remplacer par une nouvelle version ──────────────────────────────── %>
+<section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-6 shadow-sm print:hidden print-hide" data-testid="upload-replace">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.remplacer_version") %></h2>
+  <p class="mt-1 text-sm text-loam-500"><%= t("ui.remplacer_version_hint") %></p>
+  <%= form_with url: replace_upload_path(@upload), method: :post, multipart: true,
+        class: "mt-3 flex flex-wrap items-center gap-3", data: { testid: "upload-replace-form" } do %>
+    <%# #1269 — `max-w-full` : le champ de fichier natif se dimensionne sur son
+        contenu (bouton « Choisir le fichier » + nom du fichier), soit 340 px
+        chez Chrome, et comme tout élément remplacé il refuse de rétrécir sous
+        cette taille. Dans les 326 px de contenu que laisse cette carte à
+        390 px, il sortait donc de l'écran de 11 px — et c'est LUI, pas la
+        My Bar, qui donnait à `uploads#show` son `scrollWidth` de 401 (mesuré le
+        2026-09-18, balayage `getBoundingClientRect()` : `input#upload_file`
+        `left: 61`, `right: 401`). Le borner à la largeur de son conteneur suffit
+        : Chrome rogne alors le nom affiché, le champ reste utilisable. %>
+    <%= file_field_tag "upload[file]", required: true, class: "max-w-full text-sm" %>
+    <%= submit_tag t("ui.remplacer_version"), class: "btn btn-secondary btn-sm" %>
+  <% end %>
+</section>
+
+<%# ── Voir toutes les versions (historique fichier, plus récent d'abord) ─ %>
+<section class="mt-6" data-testid="upload-versions">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400">
+    <%= t("ui.voir_versions") %> (<%= @versions.size %>)
+  </h2>
+  <% if @versions.any? %>
+    <div class="mt-2 space-y-2">
+      <% @versions.each do |v| %>
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loam-200 bg-white p-3 text-sm">
+          <div class="flex items-center gap-2 text-loam-600">
+            <%= nav_icon("paperclip", size: 14, css: "text-loam-400") %>
+            <span class="font-medium text-loam-700"><%= v.filename.presence || t("ui.aucun_fichier") %></span>
+            <span class="text-loam-400">· <%= v.author.display_name %> · <%= v.created_at.strftime("%d/%m/%Y %H:%M") %></span>
+          </div>
+          <% if v.file.attached? %>
+            <%= link_to t("ui.telecharger"), rails_blob_path(v.file, disposition: "attachment"),
+                  class: "text-brand-600 hover:underline", data: { testid: "version-download" } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-500"><%= t("ui.aucune_version_anterieure") %></p>
+  <% end %>
+</section>
+
+<%# ISC-365 — la spine que ces trois recordables héritaient SANS la rendre : bloc
+    d'abonnement, ••• d'actions, et fil de commentaires. Tous trois viennent des
+    partials partagés — rien n'est réimplémenté par type. %>
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 print:hidden print-hide" data-testid="spine-actions">
+  <%= render "shared/subscribers", recording: @upload %>
+  <%# Le ••• est monté dans la barre permanente. %>
+</div>
+
+<span id="comment-thread-anchor"></span>
+<%= render "shared/comment_thread", comments: @comments, url: upload_comments_path(@upload), recording: @upload %>

@@ -1,0 +1,46 @@
+<%# Une carte du coffre. Extraite pour que le TRI MANUEL puisse rendre les
+    quatre types dans une seule liste ordonnée sans dupliquer leur balisage.
+    locals : r (le recording) · drag (rangé à la main ?) · item_card (les classes de la carte) %>
+  <%# V4 — un dossier s'ouvre EN PLACE, comme chez eux. Le nom navigue
+      toujours dans le dossier ; le triangle en montre le contenu sans
+      quitter la liste, donc sans perdre son filtre, son tri ni sa place. %>
+  <%# #569 — l'état d'ouverture est rendu PAR LE SERVEUR (folder_expansions ou
+      « garder ouvert ») : le dossier revient ouvert au prochain chargement,
+      depuis n'importe quel appareil. %>
+  <details class="<%= item_card %> relative !block"
+           <%= "open" if (@open_folder_ids || []).include?(r.id) %>
+           <%# Le `toggle` passe PAR `drag_attrs` : deux `data-action` sur une
+               même balise et le parseur garde le premier — l'ouverture en place
+               se perdait sans un mot dès que la ligne devenait traînable. %>
+           <%= drag_attrs(r, drag, actions: "toggle->folder-expand#toggled") %>
+           data-testid="vault-item" data-kind="folder"
+           data-controller="folder-expand"
+           data-folder-expand-url-value="<%= toggle_vault_folder_path(r.parent, r) %>">
+    <%# Le ··· est HORS du summary : dedans, l'ouvrir replierait le dossier. %>
+    <summary class="flex min-w-0 cursor-pointer list-none items-center gap-2.5 pr-8 [&::-webkit-details-marker]:hidden">
+      <%# #891 — la case n'est rendue QUE là où le formulaire de lot existe.
+          « La totale » réutilise cette carte, et une case reliée à
+          `form#vault-bulk` absent de la page serait un contrôle mort. %>
+      <% if local_assigns.fetch(:selectable, true) %><%= render "vaults/select_box", recording: r %><% end %>
+      <span class="text-loam-400 transition group-open:rotate-90" aria-hidden="true">›</span>
+      <%# ISC-154 — la couleur posée sur le dossier (palette de la barre groupée). %>
+      <% if r.recordable.color_hex %>
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: <%= r.recordable.color_hex %>"
+              title="<%= t("ui.docs_colors.#{r.recordable.color}") %>" data-testid="vault-folder-color"></span>
+      <% end %>
+      <%= link_to coffre_path(r), class: "inline-flex min-w-0 items-center gap-2.5 text-loam-800" do %><%= nav_icon("folder", size: 16) %><span class="truncate"><%= r.title %></span><% end %>
+    </summary>
+    <div class="absolute right-4 top-4">
+      <%= render "vaults/item_menu", recording: r, open_url: coffre_path(r), download_url: download_vault_path(r, **retour_coffre_param), vault: @vault %>
+    </div>
+    <%# Chargée à la PREMIÈRE ouverture, par le contrôleur — pas par
+        `loading="lazy"`. Mesuré au navigateur : une turbo-frame est
+        `display: inline`, sa boîte fait zéro pixel, et l'observateur de
+        visibilité ne se déclenche jamais ; le dossier s'ouvrait sur du vide
+        indéfiniment. Poser la source à l'ouverture ne dépend d'aucune
+        géométrie, et reste aussi paresseux : rien ne part tant qu'on
+        n'ouvre pas. %>
+    <turbo-frame id="vault_apercu_<%= r.id %>" class="block"
+                 data-folder-expand-target="frame" data-src="<%= apercu_vault_path(r) %>"
+                 data-testid="vault-apercu-frame"></turbo-frame>
+  </details>

@@ -1,0 +1,24 @@
+<%# Les gestes du modérateur sur une annonce : valider (si pas encore fait), ou
+    retirer avec un motif que l'auteur reçoit par email. `from: "review"`
+    ramène à la file après le geste. %>
+<div class="my-card mt-5 p-4" data-testid="marketplace-moderation">
+  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.moderation.title") %></p>
+  <% unless listing.validated? %>
+    <%= button_to my_semisto_path("/marketplace/#{listing.id}/approve"), method: :patch, params: { from: from }.compact,
+          class: "mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+          data: { testid: "marketplace-approve" } do %>
+      <%= my_semisto_icon(:badge_check, size: 15) %><%= t("marketplace.moderation.approve") %>
+    <% end %>
+  <% end %>
+  <details class="mt-3" data-testid="marketplace-withdraw">
+    <summary class="cursor-pointer text-sm font-medium text-loam-600 underline-offset-2 hover:underline"><%= t("marketplace.moderation.withdraw") %></summary>
+    <%= form_with url: my_semisto_path("/marketplace/#{listing.id}/withdraw"), method: :patch, class: "mt-2 space-y-2" do %>
+      <% if from %><%= hidden_field_tag :from, from, id: nil %><% end %>
+      <label class="block text-sm text-loam-600" for="withdrawal_reason_<%= listing.id %>"><%= t("marketplace.moderation.reason") %></label>
+      <%= text_area_tag :withdrawal_reason, nil, id: "withdrawal_reason_#{listing.id}", rows: 3, required: true, maxlength: 2000,
+            class: "my-input w-full", placeholder: t("marketplace.moderation.reason_placeholder"), data: { testid: "marketplace-withdrawal-reason-input" } %>
+      <button type="submit" class="rounded-full border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 transition hover:border-red-500"
+              data-testid="marketplace-withdraw-submit"><%= t("marketplace.moderation.withdraw_submit") %></button>
+    <% end %>
+  </details>
+</div>

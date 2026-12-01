@@ -1,0 +1,67 @@
+<%# Une échéance du workflow d'une session : quand, quoi, où on en est, et les
+    gestes possibles. locals : run, list, activity, lecture. %>
+<li id="run-<%= run.id %>" class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-testid="workflow-run" data-status="<%= run.display_status %>">
+  <div class="w-36 flex-none text-sm tabular-nums <%= run.overdue? ? "font-semibold text-danger-700" : "text-loam-600" %>" data-testid="workflow-run-when"><%= workflow_run_when(run) %></div>
+  <div class="min-w-0 flex-1">
+    <p class="flex flex-wrap items-center gap-2">
+      <span class="rounded-md px-1.5 py-0.5 text-xs font-semibold <%= workflow_chip_class(run.kind) %>"><%= t("academio.workflow.kinds.#{run.kind}") %></span>
+      <span class="font-medium text-loam-900"><%= run.title %></span>
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold <%= workflow_run_badge_class(run) %>" data-testid="workflow-run-status"><%= workflow_run_status_label(run) %></span>
+    </p>
+    <p class="mt-0.5 text-sm text-loam-500">
+      <% if run.kind == "task" && run.action %>
+        <%= t("academio.workflow.session.for_role", role: t("academio.workflow.roles.#{run.action.assignee_role.presence || 'coordination'}"),
+              name: Academio::WorkflowRoles.holder(activity, run.action.assignee_role)&.full_name) %>
+      <% elsif run.kind == "email" && run.action %>
+        <%= t("academio.workflow.session.to", recipients: run.action.recipients.map { |r| t("academio.workflow.recipients.#{r}") }.join(", ")) %>
+      <% end %>
+      <% if run.shift_days.nonzero? %>
+        · <%= t("academio.workflow.session.shifted", count: run.shift_days) %>
+      <% end %>
+    </p>
+    <% if run.blocked? %>
+      <p class="mt-1 text-sm text-danger-700" data-testid="workflow-run-missing"><%= t("academio.workflow.session.missing", missing: run.error) %></p>
+    <% elsif run.failed? %>
+      <p class="mt-1 text-sm text-danger-700"><%= run.error %></p>
+    <% elsif run.done? && run.kind == "task" && run.todo_recording.nil? %>
+      <p class="mt-1 text-sm text-loam-500"><%= t("academio.workflow.session.already_done") %></p>
+    <% end %>
+    <% if run.review? && run.action %>
+      <% vars = Academio::WorkflowVariables.new(run) %>
+      <details class="mt-2 rounded-lg border border-loam-200 bg-loam-50 p-3 text-sm" data-testid="workflow-run-preview">
+        <summary class="cursor-pointer font-medium text-loam-800"><%= t("academio.workflow.session.preview") %></summary>
+        <p class="mt-2 font-semibold text-loam-900"><%= vars.subject(run.action, first_name: t("academio.workflow.session.example_first_name")) %></p>
+        <div class="trix-content mt-1 text-loam-800"><%= sanitize vars.body(run.action, first_name: t("academio.workflow.session.example_first_name")) %></div>
+      </details>
+    <% end %>
+  </div>
+  <div class="flex flex-none flex-wrap items-center gap-1.5">
+    <% if run.todo_recording && run.todo_recording.status == "active" %>
+      <%= link_to t("academio.workflow.session.open_task"), todo_path(run.todo_recording), class: "btn btn-ghost btn-sm" %>
+    <% end %>
+    <% if run.done? && run.kind == "email" && (message = run.journal_message) %>
+      <%= link_to t("academio.workflow.session.open_message"), participant_list_message_path(list, message), class: "btn btn-ghost btn-sm" %>
+    <% end %>
+    <% unless lecture %>
+      <% if run.review? || run.failed? %>
+        <%= button_to t("academio.workflow.session.#{run.review? ? 'send' : 'retry'}"), deliver_participant_list_workflow_run_path(list, run),
+              class: "btn btn-primary btn-sm", form_class: "contents", data: { testid: "workflow-run-deliver" } %>
+      <% end %>
+      <% if run.planned? || run.review? || run.blocked? %>
+        <% [ -1, 1 ].each do |days| %>
+          <%= button_to (days.negative? ? t("academio.workflow.session.earlier") : t("academio.workflow.session.later")),
+                shift_participant_list_workflow_run_path(list, run, days: days), method: :patch,
+                class: "btn btn-ghost btn-sm", form_class: "contents", disabled: run.due_at.nil?,
+                data: { testid: "workflow-run-shift-#{days.negative? ? 'earlier' : 'later'}" } %>
+        <% end %>
+      <% end %>
+      <% if run.open? %>
+        <%= button_to t("academio.workflow.session.skip"), skip_participant_list_workflow_run_path(list, run),
+              class: "btn btn-ghost btn-sm", form_class: "contents", data: { testid: "workflow-run-skip" } %>
+      <% elsif run.skipped? %>
+        <%= button_to t("academio.workflow.session.restore"), restore_participant_list_workflow_run_path(list, run),
+              class: "btn btn-ghost btn-sm", form_class: "contents", data: { testid: "workflow-run-restore" } %>
+      <% end %>
+    <% end %>
+  </div>
+</li>

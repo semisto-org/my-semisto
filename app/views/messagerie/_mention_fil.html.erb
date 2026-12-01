@@ -1,0 +1,7 @@
+<%# Au-dessus d'une réponse de fil envoyée « aussi dans le canal » (#1444) :
+    d'où elle vient, et le chemin du fil. locals : racine · chemin %>
+<%= link_to chemin, class: "mb-0.5 block truncate text-xs text-loam-400 hover:text-brand-700",
+      data: { testid: "fil-mention", turbo_prefetch: false } do %>
+  <%= t("messagerie.fil.a_repondu", auteur: racine.creator&.display_name || racine.try(:author)&.display_name) %>
+  · <span class="italic"><%= truncate(racine.body.to_s.squish, length: 60) %></span>
+<% end %>

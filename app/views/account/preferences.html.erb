@@ -1,0 +1,78 @@
+<% content_for :title, t("account.title") %>
+
+<div class="mx-auto w-full max-w-2xl" data-testid="account-preferences">
+  <h1 class="text-2xl text-loam-900"><%= t("account.title") %></h1>
+  <p class="mt-1 text-sm text-loam-500"><%= t("account.subtitle") %></p>
+
+  <%= render "nav", section: :preferences %>
+
+  <h2 class="mb-4 text-lg font-semibold text-loam-900"><%= t("account.sections.preferences") %></h2>
+
+  <%= form_with model: @user, url: preferences_account_path, method: :patch, class: "space-y-5" do |form| %>
+    <% if @user.errors.any? %>
+      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 ring-1 ring-inset ring-red-100" id="error_explanation">
+        <%= t("account.errors.heading", count: @user.errors.count) %>
+      </div>
+    <% end %>
+
+    <div>
+      <%= form.label :time_format, t("account.fields.time_format"), class: "form-label" %>
+      <%= form.select :time_format,
+            User::TIME_FORMATS.map { |code| [ t("account.time_formats.#{code}"), code ] },
+            {}, class: "select", data: { testid: "account-time-format" } %>
+      <p class="mt-1.5 text-sm text-loam-500"><%= t("account.fields.time_format_hint") %></p>
+    </div>
+
+    <%# Live preview so the persisted preference is visibly applied at render time. %>
+    <div class="rounded-lg bg-loam-50 px-4 py-3 text-sm text-loam-600" data-testid="account-time-preview">
+      <%= t("account.fields.time_preview") %>
+      <span class="font-semibold text-loam-900"><%= Time.current.strftime(@user.time_format_pattern) %></span>
+    </div>
+
+    <div class="pt-2">
+      <%= form.submit t("account.actions.save"), class: "btn btn-primary", data: { testid: "account-preferences-submit" } %>
+    </div>
+  <% end %>
+
+  <%# ── #823 — « Out of Office » ──────────────────────────────────────────────
+      Son propre formulaire, sa propre route : le format d'heure et les dates
+      d'absence n'ont aucune raison de voyager ensemble, et un envoi partiel
+      écraserait l'un des deux. %>
+  <section id="absence" class="mt-10 scroll-mt-24 border-t border-loam-200 pt-8" data-testid="account-away">
+    <h2 class="mb-1 text-lg font-semibold text-loam-900"><%= t("account.away.title") %></h2>
+    <p class="mb-5 text-sm text-loam-500"><%= t("account.away.intro") %></p>
+
+    <% if @user.away_from.present? && @user.away_until.present? %>
+      <p class="mb-4 rounded-lg bg-humus-50 px-4 py-3 text-sm text-humus-800 ring-1 ring-inset ring-humus-200"
+         data-testid="account-away-current">
+        <%= t(@user.away? ? "account.away.current" : "account.away.planned",
+              from: l(@user.away_from, format: :long), until: l(@user.away_until, format: :long)) %>
+      </p>
+    <% end %>
+
+    <%= form_with model: @user, url: away_account_path, method: :patch, class: "space-y-4" do |form| %>
+      <div class="flex flex-wrap gap-4">
+        <div>
+          <%= form.label :away_from, t("account.away.from"), class: "form-label" %>
+          <%= form.date_field :away_from, class: "input", data: { testid: "account-away-from" } %>
+        </div>
+        <div>
+          <%= form.label :away_until, t("account.away.until"), class: "form-label" %>
+          <%= form.date_field :away_until, class: "input", data: { testid: "account-away-until" } %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :away_message, t("account.away.message"), class: "form-label" %>
+        <%= form.text_field :away_message, placeholder: t("account.away.message_placeholder"),
+              class: "input", data: { testid: "account-away-message" } %>
+      </div>
+      <div class="flex items-center gap-3 pt-1">
+        <%= form.submit t("account.away.save"), class: "btn btn-primary", data: { testid: "account-away-submit" } %>
+        <% if @user.away_from.present? %>
+          <%= button_to t("account.away.clear"), away_account_path(clear: 1), method: :patch,
+                class: "btn btn-secondary", data: { testid: "account-away-clear" } %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+</div>

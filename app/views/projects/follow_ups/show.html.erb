@@ -1,0 +1,154 @@
+<%# ISC-533/534 (§6.10) — le suivi de vie. Trois registres qui répondent à trois
+    questions : qu'est-ce qui pousse vraiment, qu'est-ce qu'on y a fait, qu'est-ce
+    qu'on a vu en revenant. La date de plantation ancre le tout sur le réel. %>
+<%# ISC-925 (#1050) — barre permanente + fil « Projet › Conception ». %>
+<% perma_toolbar crumbs: conception_crumbs(@design, @concept),
+                 link_url: project_follow_up_url(@design) %>
+
+<h1 class="<%= screen_title_class("mt-4") %>"><%= t("conceptio.followup.title") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("conceptio.followup.subtitle") %></p>
+
+<%# ── L'année 0 (ISC-534) ────────────────────────────────────────────────── %>
+<section class="mt-5 rounded-xl border border-loam-200 bg-white p-4" data-testid="planted-on">
+  <%= form_with url: project_follow_up_path(@design), method: :patch, class: "flex flex-wrap items-end gap-3" do %>
+    <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+      <%= t("conceptio.followup.planted_on") %>
+      <%= date_field_tag :design_planted_on, @design.design_planted_on,
+                         class: "rounded-lg border border-loam-200 px-2 py-1.5 text-sm text-loam-800", data: { testid: "planted-input" } %>
+    </label>
+    <%= submit_tag t("conceptio.followup.planted_save"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "planted-save" } %>
+    <p class="text-xs text-loam-400"><%= t("conceptio.followup.planted_hint") %></p>
+    <% if @design.design_planted_on %>
+      <% ans = ((Date.current - @design.design_planted_on) / 365.25).floor %>
+      <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700" data-testid="garden-age">
+        <%= t("conceptio.followup.year_n", count: ans) %>
+      </span>
+    <% else %>
+      <span class="text-xs italic text-loam-400" data-testid="not-planted"><%= t("conceptio.followup.not_planted") %></span>
+    <% end %>
+  <% end %>
+</section>
+
+<%# ── Le registre des plantes ────────────────────────────────────────────── %>
+<section class="mt-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="plant-register">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.followup.register_title") %></h2>
+    <%# L'écart entre le plan et le terrain : c'est l'information du suivi. %>
+    <span class="text-xs text-loam-500" data-testid="register-ratio"><%= t("conceptio.followup.register_intro", recorded: @records.size, planned: @plan_total) %></span>
+  </div>
+
+  <% if @records.any? %>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full min-w-[36rem] text-sm">
+        <thead>
+          <tr class="border-b border-loam-200 text-left text-xs uppercase tracking-wide text-loam-400">
+            <th class="py-2"><%= t("conceptio.followup.plant_label") %></th>
+            <th class="py-2 w-40"><%= t("conceptio.followup.status") %></th>
+            <th class="py-2 w-32"><%= t("conceptio.followup.health") %></th>
+            <th class="py-2"><%= t("conceptio.followup.notes") %></th>
+            <th class="py-2 w-16"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @records.each do |recording| %>
+            <% record = recording.recordable %>
+            <tr class="border-b border-loam-100 <%= record.gone? ? "bg-loam-50 text-loam-400" : "" %>" data-testid="record-<%= recording.id %>">
+              <td class="py-1.5 font-semibold"><%= record.display_name %></td>
+              <td class="py-1.5">
+                <%= form_with url: project_follow_up_entry_path(@design, recording), method: :patch,
+                              data: { controller: "field-autosave", action: "change->field-autosave#save" } do %>
+                  <%= select_tag :status, options_for_select(PlantRecord::STATUSES.map { |s| [ t("conceptio.followup.statuses.#{s}"), s ] }, record.status),
+                                 class: "w-full rounded border border-loam-200 px-2 py-1 text-sm", "aria-label": t("conceptio.followup.status") %>
+                <% end %>
+              </td>
+              <td class="py-1.5">
+                <%= form_with url: project_follow_up_entry_path(@design, recording), method: :patch,
+                              data: { controller: "field-autosave", action: "change->field-autosave#save" } do %>
+                  <%= number_field_tag :health_score, record.health_score, min: 0, max: 100,
+                                       class: "w-20 rounded border border-loam-200 px-2 py-1 text-sm", "aria-label": t("conceptio.followup.health") %>
+                <% end %>
+              </td>
+              <%# La note se RÉÉCRIT : un suivi de vie s'écrit dans le temps
+                  (« reprise franche », puis « sec de l'été »). Figée, elle
+                  obligeait à supprimer la ligne pour corriger un mot. %>
+              <td class="py-1.5">
+                <%= form_with url: project_follow_up_entry_path(@design, recording), method: :patch,
+                              data: { controller: "field-autosave", action: "change->field-autosave#save" } do %>
+                  <%= text_field_tag :notes, record.notes, placeholder: t("conceptio.followup.notes"),
+                                     class: "w-full rounded border border-loam-200 px-2 py-1 text-sm text-loam-600",
+                                     data: { testid: "record-notes-#{recording.id}" }, "aria-label": t("conceptio.followup.notes") %>
+                <% end %>
+              </td>
+              <td class="py-1.5 text-right">
+                <%= button_to t("conceptio.followup.delete"), project_follow_up_entry_path(@design, recording), method: :delete,
+                              class: "text-xs text-loam-400 underline hover:text-red-600",
+                              data: { turbo_confirm: t("conceptio.followup.confirm_delete"), testid: "delete-record-#{recording.id}" } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-400" data-testid="register-empty"><%= t("conceptio.followup.register_empty") %></p>
+  <% end %>
+
+  <%= form_with url: project_follow_up_entries_path(@design), method: :post, class: "mt-3 flex flex-wrap items-end gap-2" do %>
+    <%= hidden_field_tag :entry, "plant" %>
+    <%# `prompt` et non `include_blank` : la ligne d'ajout s'ouvrait sur un menu VIDE,
+        sans un mot pour dire ce qu'on y choisit — alors que ses voisins portent
+        tous leur libellé ou leur placeholder. L'`aria-label` le disait déjà aux
+        lecteurs d'écran ; il le dit maintenant à l'œil aussi. %>
+    <%# On inscrit d'abord un plant PRÉCIS — celui qui porte un numéro sur le
+        plan et, souvent, une étiquette au pied de l'arbre. L'espèce seule reste
+        offerte en dessous : tout n'est pas numéroté, et un couvre-sol se suit
+        par touffes, pas par individu. %>
+    <%= select_tag :plant_ref,
+                   grouped_options_for_select([
+                     [ t("conceptio.followup.group_markers"), @marker_candidates.map { |m| [ t("conceptio.followup.numbered_plant", name: marker_plant_name(m), number: m.number), "marker:#{m.id}" ] } ],
+                     [ t("conceptio.followup.group_species"), @candidates.map { |i| [ i.display_name, "item:#{i.id}" ] } ]
+                   ].reject { |_, options| options.empty? }),
+                   prompt: t("conceptio.followup.plant_prompt"), class: "rounded border border-loam-200 px-2 py-1.5 text-sm",
+                   "aria-label": t("conceptio.followup.plant_label"), data: { testid: "record-plant" } %>
+    <%= number_field_tag :health_score, 100, min: 0, max: 100, class: "w-20 rounded border border-loam-200 px-2 py-1.5 text-sm", "aria-label": t("conceptio.followup.health") %>
+    <%= text_field_tag :notes, nil, placeholder: t("conceptio.followup.notes"), class: "w-56 rounded border border-loam-200 px-2 py-1.5 text-sm", "aria-label": t("conceptio.followup.notes") %>
+    <%= submit_tag t("conceptio.followup.add_plant"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "add-record" } %>
+  <% end %>
+</section>
+
+<%# ── Le journal et les visites ──────────────────────────────────────────── %>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <% [ [ "intervention", @interventions, Intervention::KINDS, "journal", "intervention_kinds" ],
+       [ "visit", @visits, FollowUpVisit::KINDS, "visits", "visit_kinds" ] ].each do |entry, lignes, kinds, key, kinds_key| %>
+    <section class="rounded-xl border border-loam-200 bg-white p-4" data-testid="<%= key %>">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.followup.#{key}_title") %></h2>
+
+      <% if lignes.any? %>
+        <ul class="mt-2 flex flex-col gap-1.5">
+          <% lignes.each do |recording| %>
+            <% ligne = recording.recordable %>
+            <li class="flex flex-wrap items-baseline gap-2 text-sm" data-testid="<%= entry %>-<%= recording.id %>">
+              <span class="font-mono text-xs text-loam-400"><%= l(ligne.happened_on, format: :short) %></span>
+              <span class="font-semibold text-loam-700"><%= t("conceptio.followup.#{kinds_key}.#{ligne.kind}") %></span>
+              <span class="min-w-0 flex-1 text-loam-600"><%= ligne.notes %></span>
+              <%= button_to t("conceptio.followup.delete"), project_follow_up_entry_path(@design, recording), method: :delete,
+                            class: "text-xs text-loam-400 underline hover:text-red-600",
+                            data: { turbo_confirm: t("conceptio.followup.confirm_delete"), testid: "delete-#{entry}-#{recording.id}" } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-2 text-sm text-loam-400" data-testid="<%= key %>-empty"><%= t("conceptio.followup.#{key}_empty") %></p>
+      <% end %>
+
+      <%= form_with url: project_follow_up_entries_path(@design), method: :post, class: "mt-3 flex flex-wrap items-end gap-2" do %>
+        <%= hidden_field_tag :entry, entry %>
+        <%= date_field_tag :happened_on, Date.current, class: "rounded border border-loam-200 px-2 py-1.5 text-sm", "aria-label": t("conceptio.followup.date") %>
+        <%= select_tag :kind, options_for_select(kinds.map { |k| [ t("conceptio.followup.#{kinds_key}.#{k}"), k ] }),
+                       class: "rounded border border-loam-200 px-2 py-1.5 text-sm", "aria-label": t("conceptio.followup.kind"), data: { testid: "kind-#{entry}" } %>
+        <%= text_field_tag :notes, nil, placeholder: t("conceptio.followup.notes"), class: "w-48 rounded border border-loam-200 px-2 py-1.5 text-sm", "aria-label": t("conceptio.followup.notes") %>
+        <%= submit_tag t("conceptio.followup.add_#{entry}"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "add-#{entry}" } %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

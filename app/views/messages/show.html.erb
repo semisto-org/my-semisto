@@ -1,0 +1,57 @@
+<%# Barre permanente : le fil (projet › message board) et les gestes. Le fil
+    d'Ariane dans le contenu faisait double emploi et défilait avec la page. %>
+<%# « Modifier » — l'écart T6, comblé le 2026-08-01 : il n'existait aucune route
+    d'édition de message, donc un message publié avec une faute restait faux. %>
+<% perma_toolbar crumbs: recording_crumbs(@message),
+     recording: @message,
+     management: { url: message_url(@message), trash_confirm: t("ui.mettre_ce_message_a_la_corbeille") },
+     actions: capture {
+       if @message.recordable.editable_by?(Current.user)
+         link_to t("ui.modifier"), edit_message_path(@message),
+           class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+           data: { testid: "message-edit" }
+       end } %>
+
+<article class="rounded-2xl border border-loam-200/70 bg-white p-7 shadow-sm" data-print-content>
+  <% if (cat = @message.recordable.category_label).present? %>
+    <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600"><%= cat %></span>
+  <% end %>
+  <h1 class="mt-2 font-sans text-2xl font-bold tracking-tight text-loam-900"><%= @message.title %></h1>
+  <div class="mt-1.5 flex items-center gap-2 text-sm text-loam-400">
+    <%= render "shared/avatar", user: @message.creator, size: "h-7 w-7 text-xs" %>
+    <span><span class="font-semibold text-loam-700"><%= @message.creator.display_name %></span> · <%= @message.created_at.strftime("%d/%m/%Y %H:%M") %></span>
+  </div>
+  <div class="prose mt-5 max-w-none"><%= @message.recordable.body %></div>
+  <%# Parité 1056 — le lecteur de la note vocale, sous le corps, comme au fil
+      de commentaires. Le partial ne rend rien quand il n'y a pas de note. %>
+  <%= render "shared/voice_note", recordable: @message.recordable %>
+
+  <%# print-hide (#31) — barre d'actions (boost/suivre/déplacer/corbeille) retirée à l'impression. %>
+  <div class="mt-5 flex flex-wrap items-center gap-2 print:hidden print-hide">
+    <%# 1099 — barre de boost partagée (chips avatar + ✕ Remove + Booster). %>
+    <%= render "shared/boost_bar", recording: @message %>
+    <%= render "shared/subscribers", recording: @message %>
+    <%# Qui a consulté cette page, et qui pas encore (2026-10-09). %>
+    <%= render "shared/readers", recording: @message %>
+    <%# Bookmark et le ••• sont montés dans la barre permanente : chez eux ces
+        deux-là sont en haut à droite de CHAQUE écran, pas au fil du contenu. %>
+  </div>
+
+  <div class="print:hidden print-hide"><%= render "public_links/control", recording: @message %></div>
+</article>
+
+<%# ISC-145 — fil de commentaires : le partial partagé (`shared/_comment_thread`),
+    qui est aussi celui de Docs & Files depuis #435.
+
+    #651 — il rend AUSSI, juste avant la discussion, le bloc des RÉFÉRENCES
+    croisées (`shared/_recording_references`, via son local `recording`). Le bloc
+    local vivait ICI, et seulement ici : aucun gating par la visibilité du
+    LECTEUR (il montrait des références de projets fermés), un lien vers le
+    PROJET plutôt que vers la chose, et un repli sur le nom de classe anglais.
+    Le partial partagé l'a remplacé sur les neuf pages.
+
+    #1374 — le rendu en clair qui restait ici faisait donc DOUBLON : la même
+    liste « Références » s'affichait deux fois d'affilée, cette page étant la
+    seule des sept porteuses du fil à le rendre en plus du partial. Ne pas le
+    remettre : le fil s'en charge, et `RecordingReferencesUniquenessTest` compte. %>
+<%= render "shared/comment_thread", comments: @comments, url: message_comments_path(@message), recording: @message %>

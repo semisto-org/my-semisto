@@ -1,0 +1,22 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%= render layout: "screen",
+           locals: { title: t("ui.forgot_your_password"),
+                     subtitle: t("ui.forgot_your_password_subtitle"),
+                     back: true } do %>
+  <%= form_with url: passwords_path, class: "space-y-4" do |form| %>
+    <div>
+      <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username",
+            placeholder: t("ui.enter_your_email_address"), value: params[:email_address],
+            class: "input" %>
+    </div>
+
+    <%# Le libellé le plus long de la famille — « Envoyer les instructions de
+        réinitialisation » — tient sur UNE ligne dans la carte, y compris à
+        390 px : mesuré, pas supposé (`password_screens_test.rb`). J'avais
+        d'abord forcé le repli du texte en craignant un débordement ; la
+        contre-mesure du banc a montré qu'il n'y en a pas, et le repli était
+        plus laid que le mal. Même traitement que « Se connecter », donc. %>
+    <%= form.submit t("ui.email_reset_instructions"), class: "btn btn-primary w-full" %>
+  <% end %>
+<% end %>

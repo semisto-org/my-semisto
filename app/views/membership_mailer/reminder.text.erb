@@ -1,0 +1,21 @@
+<%= t("mailers.membership.reminder.title") %>
+
+<%= t("mailers.membership.reminder.hello", name: @member.name.presence || @member.email) %>
+
+<% if @requested_on -%>
+<%= t("mailers.membership.reminder.intro_requested", date: l(@requested_on, format: "%-d %B"), year: @year) %>
+<% else -%>
+<%= t("mailers.membership.reminder.intro", year: @year) %>
+<% end -%>
+
+--- <%= t("mailers.membership.renewal.amount_label", year: @year) %> ---
+<%= eur_cents(@amount_cents) %> — <%= t("mailers.membership.renewal.type_label.#{@enrollment.membership_type}") %>
+<%= t("mailers.membership.renewal.period", date: l(@period_ends_on, format: "%-d %B %Y")) %>
+
+<%= t("mailers.membership.renewal.payment_text") %>
+
+<%= t("mailers.membership.renewal.button") %> : <%= @pay_url %>
+
+<%= t("mailers.membership.reminder.already_paid") %>
+
+<%= t("mailers.membership.renewal.footer") %>

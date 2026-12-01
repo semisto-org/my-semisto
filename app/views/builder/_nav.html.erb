@@ -1,0 +1,36 @@
+<%# ISC-1159/1160/1164 (#1184) — LA NAVIGATION DE LA LENTILLE.
+    Le Builder a cessé d'être un seul écran : « Demandes » répond à « qu'est-ce
+    qu'on demande », « Feuille de route » à « qu'est-ce qui s'en vient »,
+    « Nouveautés » à « qu'est-ce qui vient d'arriver ». Les deux entrées de
+    bâtisseur (« Étiquettes », « Tableau de bord ») ferment la rangée, et
+    n'apparaissent pas pour les autres — les griser révélerait leur existence.
+
+    locals : courant (la clé de l'écran actif). %>
+<% courant = local_assigns.fetch(:courant, "requests") %>
+<% entrees = [
+     [ "requests", builder_requests_path ],
+     [ "roadmap",  builder_roadmap_path ],
+     [ "news",     builder_news_path ]
+   ] %>
+<% if can_build? %>
+  <% entrees += [ [ "tags", builder_tags_path ], [ "dashboard", builder_dashboard_path ] ] %>
+<% end %>
+
+<nav class="mt-6 flex flex-wrap items-center gap-1 border-b border-loam-200"
+     data-testid="builder-nav" aria-label="<%= t("builder.nav.label") %>">
+  <% entrees.each do |cle, chemin| %>
+    <% actif = cle == courant %>
+    <%= link_to chemin, data: { testid: "builder-nav-#{cle}" },
+          "aria-current": (actif ? "page" : nil),
+          class: "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition #{actif ? "border-brand-600 text-brand-700" : "border-transparent text-loam-500 hover:text-loam-700"}" do %>
+      <%= t("builder.nav.#{cle}") %>
+      <%# ISC-1160 — le point sur l'entrée « Nouveautés » elle-même : une fois
+          dans la lentille, c'est là qu'on le cherche, pas dans le sélecteur
+          d'apps qu'on vient de quitter. %>
+      <% if cle == "news" && builder_news_count.positive? %>
+        <span class="inline-flex min-w-[1.25rem] justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white"
+              data-testid="builder-nav-news-badge"><%= builder_news_badge_label(builder_news_count) %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>

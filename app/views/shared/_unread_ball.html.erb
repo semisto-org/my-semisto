@@ -1,0 +1,25 @@
+<%# ── #1261 (ISC-1314) — LA BOULE ROUGE DU NON-LU, ÉCRITE UNE FOIS ────────────
+    Le dessin du non-lu chiffré : rouge plein, texte blanc, cerne blanc pour
+    qu'elle se détache de ce qu'elle surplombe. Un partial et pas un bout de
+    balisage recopié — la tranche suivante (« À lire » sur l'accueil) doit poser
+    LA MÊME boule, pas un troisième dessin.
+
+    Elle se pose en `absolute` : l'appelant lui donne un parent `relative`, et
+    c'est ce qui garantit qu'elle ne pousse RIEN — la rangée de la My Bar déborde
+    déjà à 390 px (#771, #1269) et n'a pas un pixel à donner. Les décalages
+    restent DANS la boîte du bouton (moins que son `px-2`/`py-1.5`), cerne
+    compris : une boule qui dépasse la boîte de son parent rallongerait le
+    `scrollWidth` de la rangée.
+
+    `aria-hidden` : le nombre est déjà dit en toutes lettres par le `title` et
+    l'`aria-label` de l'élément porteur (« Pings — 3 messages non lus »). Le
+    laisser lisible ferait annoncer « 3 » une seconde fois, sans son unité.
+    Zéro ne rend RIEN : un « 0 » dans une boule rouge est un signal qui dit qu'il
+    n'y a pas de signal. Au-delà de 99, « 99+ » — le chiffre exact ne changerait
+    plus rien à la décision, et trois chiffres déforment la boule. %>
+<% count = local_assigns.fetch(:count).to_i %>
+<% if count.positive? %>
+  <span class="absolute -right-1 -top-1 rounded-full bg-red-500 px-1 text-xs font-bold leading-4 text-white ring-2 ring-white"
+        data-testid="<%= local_assigns.fetch(:testid, "unread-ball") %>"
+        aria-hidden="true"><%= count > 99 ? "99+" : count %></span>
+<% end %>

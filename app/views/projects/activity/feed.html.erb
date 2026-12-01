@@ -1,0 +1,56 @@
+<%# ISC-908 (#1038) — LE FIL DU PROJET, première tranche.
+
+    Le cadre `projet-activite` est celui que la page du projet a posé, vide et
+    PARESSEUX : Turbo le remplit quand il approche de l'écran. Rendre le fil ici
+    plutôt que dans `projects#show` est ce qui garantit que les outils
+    s'affichent sans l'attendre — un projet ancien porte des milliers
+    d'événements, et le résumé d'une journée remonte des ancêtres en base.
+
+    `target: "_top"` : les liens du fil (une tâche, un message, un document) sont
+    des navigations pleine page. Sans lui, ils atterriraient DANS le cadre.
+
+    La vue n'écrit pas le fil : elle appelle `activity/_days`, le rendu de
+    « Toute l'activité ». Deux partiels auraient divergé au premier changement —
+    c'est la raison d'être de cette issue. %>
+<%= turbo_frame_tag "projet-activite", target: "_top", class: "block" do %>
+  <section class="mt-8" data-testid="project-activity">
+    <%# 2026-10-28 — le fil EST le contenu de l'onglet « Activité » : l'onglet
+        souligné le nomme déjà, l'intertitre ne reste que pour les lecteurs
+        d'écran. %>
+    <h2 class="sr-only"><%= t("ui.project_activity_heading") %></h2>
+    <%# 2026-10-28 — retour vers l'essentiel, dans le même cadre. %>
+    <%= link_to project_activity_path(@project),
+          class: "inline-flex items-center gap-1.5 text-sm font-semibold text-link underline decoration-1 underline-offset-2 transition hover:text-brand-800",
+          data: { testid: "feed-essentials-link", turbo_frame: "projet-activite" } do %>
+      <span aria-hidden="true">←</span><%= t("activity_digest.view_essentials") %>
+    <% end %>
+
+    <% if @days.any? %>
+      <%# PAS de `tn-activity-feed` ici, et c'est mesuré. Cette classe ne porte
+          qu'une chose — `padding-bottom: 144px`, la réserve qui empêche l'écran
+          du hub de finir collé à la My Bar. La page du projet vit dans le même
+          gabarit que toutes les autres, qui réserve DÉJÀ ses 144 px
+          (`main.pb-24` + `[data-panel].pb-12`) : la reprendre creuserait un trou
+          de 144 px de plus sous le fil. Le RYTHME du fil, lui, est entièrement
+          porté par les sections de journée elles-mêmes (`activity/_days`) — il
+          arrive donc intact. %>
+      <div class="mt-4">
+        <%= render "activity/days", days: @days %>
+        <%# La SUITE, ramenée par curseur dans son propre cadre paresseux. Absente
+            quand il n'y a rien de plus à charger. %>
+        <% if @next_url %>
+          <%= turbo_frame_tag "projet-activite-suite-#{@next_cursor[:id]}", src: @next_url, loading: :lazy, target: "_top", class: "block" do %>
+            <p class="py-6 text-center text-sm text-loam-400" data-testid="activity-loading"><%= t("ui.activity_loading_more") %></p>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <%# L'ÉTAT VIDE, au registre de l'application (`shared/_empty`, §14) et sans
+          action : le fil ne se remplit pas d'un bouton, il se remplit en
+          travaillant dans les outils juste au-dessus. Une phrase grise nue
+          aurait laissé le doute entre « rien n'a bougé » et « le fil a échoué ». %>
+      <%= render "shared/empty", heading: t("ui.project_activity_empty_heading"),
+            body: t("ui.project_activity_empty_body"), testid: "project-activity-empty" %>
+    <% end %>
+  </section>
+<% end %>

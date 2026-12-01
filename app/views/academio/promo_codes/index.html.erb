@@ -1,0 +1,69 @@
+<%# Réglage « codes promo » (2026-10-07). La liste dit pour chaque code ce qu'il
+    retire, où il s'applique, jusqu'à quand et combien de fois il a servi ; la
+    création est repliée derrière le bouton d'en-tête, l'édition a sa page.
+    locals : @promo_codes, @uses ({ id => utilisations }), @promo_code, @activities. %>
+<% content_for :title, t("academio.promo_codes.title") %>
+
+<div id="academio-promo-codes-new" data-controller="disclosure">
+<%= render "academio/header", current: :promo_codes,
+      actions: capture {
+        button_tag(t("academio.promo_codes.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-promo-codes-new",
+                           action: "disclosure-trigger#toggle", testid: "new-promo-code" },
+                   class: "btn btn-primary btn-sm")
+      } %>
+
+<section data-disclosure-target="panel" class="tn-acc-panel">
+ <div class="tn-acc-panel-inner">
+ <div class="tn-acc-panel-content mt-7 rounded-2xl border border-loam-200/70 bg-white p-5">
+  <h2 class="text-xl text-loam-800"><%= t("academio.promo_codes.new") %></h2>
+  <%= render "academio/promo_codes/form", promo_code: @promo_code, activities: @activities,
+        url: academio_promo_codes_path, method: :post, submit_label: t("academio.promo_codes.create"),
+        secondary: tag.button(t("shared.confirm_delete.cancel"), type: "button", data: { action: "disclosure#close" },
+                              class: "rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100") %>
+ </div>
+ </div>
+</section>
+
+<% if @promo_codes.any? %>
+  <p class="mt-6 text-sm text-loam-400"><%= t("academio.promo_codes.count", count: @promo_codes.size) %></p>
+  <div class="mt-2 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+    <% @promo_codes.each do |promo| %>
+      <% uses = @uses[promo.id].to_i %>
+      <% state = promo.state %>
+      <%= link_to edit_academio_promo_code_path(promo),
+            class: "flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-100 px-5 py-3.5 transition last:border-0 hover:bg-loam-50/60 #{"opacity-60" unless state == :valid}",
+            data: { testid: "promo-code-row" } do %>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm font-semibold tracking-wide text-loam-900" data-testid="promo-code-title"><%= promo.code %></span>
+            <span class="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700 ring-1 ring-inset ring-feuille-200" data-testid="promo-code-summary"><%= promo.summary %></span>
+            <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= state == :valid ? "bg-success-50 text-success-700 ring-success-100" : "bg-loam-100 text-loam-500 ring-loam-200" %>" data-testid="promo-code-state"><%= t("academio.promo_codes.states.#{state}") %></span>
+          </div>
+          <p class="mt-0.5 truncate text-sm text-loam-500">
+            <% if promo.activities.any? %>
+              <%= promo.activities.map(&:name).sort.to_sentence %>
+            <% else %>
+              <span class="text-danger-600"><%= t("academio.promo_codes.no_activity_chosen") %></span>
+            <% end %>
+            <% if promo.label.present? %><span class="text-loam-400"> · <%= promo.label %></span><% end %>
+          </p>
+        </div>
+        <div class="flex flex-none items-center gap-3 text-xs tabular-nums text-loam-500">
+          <% if promo.starts_on || promo.ends_on %>
+            <span data-testid="promo-code-validity"><%= academio_promo_validity(promo) %></span>
+          <% end %>
+          <span data-testid="promo-code-uses"><%= promo.max_uses ? t("academio.promo_codes.uses_of", count: uses, max: promo.max_uses) : t("academio.promo_codes.uses", count: uses) %></span>
+          <span class="text-loam-300" aria-hidden="true"><%= dash_icon("chevron-right", size: 16) %></span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white">
+    <%= render "shared/empty", heading: t("academio.promo_codes.empty_heading"),
+          body: t("academio.promo_codes.empty_body"),
+          action_label: t("academio.promo_codes.new"),
+          action_data: { action: "disclosure#open" } %>
+  </div>
+<% end %>
+</div>

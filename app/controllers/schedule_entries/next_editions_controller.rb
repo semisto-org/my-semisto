@@ -1,0 +1,53 @@
+module ScheduleEntries
+  # T10 Réunions (ISC-833, #997) — PLANIFIER LA PROCHAINE.
+  #
+  # Ce qui referme la boucle : une réunion terminée en appelle une autre, et
+  # tout ce qui doit repartir repart — le type (donc la lignée, donc « La
+  # dernière fois » de la prochaine édition), le lieu, les organisateurs et les
+  # participants. **La DATE reste VIDE** : décision explicite de Michael, et le
+  # cœur du geste. Proposer « dans trois mois » serait inventer un jour que
+  # personne n'a choisi, et la moitié des éditions naîtraient au mauvais moment
+  # parce que la valeur était déjà là.
+  #
+  # Aucune création ici : cette action MONTE le composer d'événement, prégarni.
+  # La création reste `ScheduleEntriesController#create`, une seule porte pour
+  # une seule chose (et donc une seule garde d'accès, un seul câblage de spine,
+  # un seul jeu de notifications). Le titre par défaut est le NOM DU TYPE et
+  # non le titre de l'édition qu'on quitte : « Semisto Day — automne » recopié
+  # tel quel serait faux dès le premier caractère.
+  #
+  # Ce qui n'est PAS repris ici, et pourquoi : les actions restées ouvertes. Ce
+  # n'est pas un oubli — T6 les reprend déjà, du bon côté (« La dernière fois »
+  # de la nouvelle édition), au moment où quelqu'un les regarde. Les recopier à
+  # la création les ferait exister en double.
+  class NextEditionsController < ApplicationController
+    before_action :require_hub
+    before_action :set_entry
+
+    def new
+      # Deux refus, une seule phrase : sans type, il n'y a pas d'édition
+      # suivante à planifier (le lien n'existe pas) ; avant la fin, la question
+      # ne se pose pas encore (D9 — la réunion se termine à la main).
+      # ISC-1042 (#1161) — une édition ANNULÉE n'appelle pas la suivante : elle
+      # n'a pas eu lieu. Troisième refus, même phrase.
+      unless @entry.meeting_type && @entry.meeting_ended? && !@entry.cancelled?
+        redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.next_edition_unavailable") and return
+      end
+
+      @schedule = @recording.parent
+      @members = @schedule.bucket.people_candidates
+      @entry_suivante = ScheduleEntry.new(meeting_type: @entry.meeting_type,
+                                          location: @entry.location,
+                                          all_day: @entry.all_day)
+      @organizers = @entry.organizers.to_a
+      @participants = @entry.participants.to_a
+    end
+
+    private
+
+    def set_entry
+      @recording = visible_recording!("ScheduleEntry", params[:schedule_entry_id])
+      @entry = @recording.recordable
+    end
+  end
+end

@@ -1,0 +1,85 @@
+<%# #1204 — voir `_todo_line_menu` : la porte unique décide, pas la vue. %>
+<% return if lecture_seule?(list) %>
+<%# Le grip d'EN-TÊTE de liste (VISUAL-SPEC §20) — le pendant du grip de ligne,
+    dans la même gouttière (`pl-5`). Chez eux il fait 40×28 parce que LEUR
+    gouttière fait 40 px ; la nôtre en fait 20 — le grip prend le registre des
+    grips de ligne (16×28, six points), écart consigné au registre.
+
+    Le panneau ne montre que les gestes qui EXISTENT : Modifier (l'UI du
+    `rename`), Déplacer (#647 — la liste change de PROJET, par la spine),
+    Copier (#648 — la liste ET ses tâches, vers ce projet ou un autre),
+    Insérer une tâche EN TÊTE (leur putPlaceholderAtStartOfList),
+    Ajouter un groupe (#649 — un conteneur NOMMÉ dans la liste), Archiver
+    (spine, EN BLOC — pas de corbeille : leur menu de liste n'en a pas).
+    Le menu d'en-tête est COMPLET face à leur relevé §20.
+
+    locals : list (le Recording de la liste) %>
+<div class="contents" data-controller="overflow-menu">
+  <button type="button"
+          data-overflow-menu-target="trigger"
+          data-action="overflow-menu#toggle"
+          aria-haspopup="true" aria-expanded="false"
+          aria-label="<%= t("ui.todolist_menu") %>"
+          data-testid="todolist-menu"
+          class="absolute left-0 top-0.5 flex h-7 w-4 items-center justify-center text-loam-400 opacity-0 transition hover:text-loam-700 focus:opacity-100 focus:outline-none group-hover:opacity-100 group-focus-within:opacity-100">
+    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+      <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+      <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+      <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+    </svg>
+  </button>
+  <div data-overflow-menu-target="panel" hidden role="menu"
+       data-testid="todolist-menu-panel" data-origin="top-right"
+       class="tn-menu absolute right-0 top-6 z-30 min-w-[11rem] overflow-hidden rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
+    <div data-testid="todolist-menu-group">
+      <%# #790 — « Me prévenir des nouvelles tâches », NOMMÉ. L'abonnement
+          existait déjà (la cloche du bloc d'abonnés, en bas de page) mais il ne
+          disait pas ce qu'il faisait, et il fallait descendre le chercher. Le
+          menu de la liste est l'endroit où l'on décide de la liste.
+          Même geste, même route : c'est la bascule d'abonnement, pas un second
+          mécanisme. %>
+      <%= button_to subscriptions_path(recording_id: list.id),
+            class: overflow_menu_item_class, role: "menuitem",
+            form: { class: "block", data: { preserve_scroll: true } }, data: { testid: "todolist-menu-notify" } do %>
+        <%= list.subscribed?(Current.user) ? t("ui.todolist_notify_on") : t("ui.todolist_notify_off") %>
+      <% end %>
+      <%= link_to t("ui.modifier"),
+            todoset_screen_path(@todoset, edition_liste: list.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "edition-liste-#{list.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-edit" } %>
+      <%# #647 — « Move » accompagne « Edit » dans leur premier groupe (§20),
+          comme au menu de LIGNE (T-g). Le dessin est le nôtre : la carte
+          s'ouvre EN PLACE sous l'en-tête, pas dans leur `desktop-modal`. %>
+      <%= link_to t("ui.deplacer"),
+            todoset_screen_path(@todoset, deplacement_liste: list.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "deplacement-liste-#{list.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-move" } %>
+      <%# #648 — « Copy » ferme leur premier groupe (§20), comme au menu de
+          ligne (T-h). Le dessin est le nôtre : la carte s'ouvre EN PLACE sous
+          l'en-tête, pas dans leur modal. %>
+      <%= link_to t("ui.copier"),
+            todoset_screen_path(@todoset, copie_liste: list.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "copie-liste-#{list.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-copy" } %>
+    </div>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todolist-menu-group">
+      <%= link_to t("ui.inserer_une_tache"),
+            todoset_screen_path(@todoset, insertion_tete: list.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "insertion-tete-#{list.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-insert" } %>
+      <%# #649 — « Add a group » vit dans le même groupe qu'« Insert a to-do » :
+          les deux font NAÎTRE quelque chose dans la liste. %>
+      <%= link_to t("ui.ajouter_un_groupe"),
+            todoset_screen_path(@todoset, nouveau_groupe: list.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "nouveau-groupe-#{list.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-add-group" } %>
+    </div>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todolist-menu-group">
+      <% retour = { retour: "todoset", q: @q.presence, display: params[:display].presence,
+                    completed: completed_unfolded_ids.presence }.compact %>
+      <%= button_to t("ui.archiver"), archive_recording_path(list), method: :patch, params: retour,
+            role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+            data: { testid: "todolist-menu-archive" } %>
+    </div>
+  </div>
+</div>

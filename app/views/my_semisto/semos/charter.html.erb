@@ -1,0 +1,18 @@
+<% content_for :title, @charter.title %>
+
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_semos_path, class: "my-fade-up inline-flex items-center gap-1 text-sm font-semibold text-[var(--my-brand)] hover:underline" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.semos.back") %>
+  <% end %>
+  <div class="mt-4">
+    <%= render "my_semisto/semos/header", title: @charter.title, subtitle: t("my_semisto.semos.charter_version", version: @charter.version) %>
+  </div>
+  <section class="my-card my-fade-up mt-6 p-5">
+    <%= render "my_semisto/semos/charter", charter: @charter %>
+    <% if @acceptance %>
+      <p class="mt-6 text-sm text-loam-500" data-testid="semos-acceptance">
+        <%= t("my_semisto.semos.accepted_on", version: @acceptance.version, date: l(@acceptance.accepted_at.to_date, format: "%-d %B %Y")) %>
+      </p>
+    <% end %>
+  </section>
+</div>

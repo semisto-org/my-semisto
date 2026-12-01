@@ -1,0 +1,91 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ── #1250 — LE SEUL CHEMIN POUR RÉGÉNÉRER `db/schema.rb` ─────────────────────
+#
+# Reconstruit une base JETABLE depuis le `db/schema.rb` VERSIONNÉ, y joue les
+# migrations de la branche, dumpe, puis supprime la base.
+#
+# Le schéma obtenu est déterministe : schéma de la branche de base + migrations
+# de la branche, rien d'autre. Contrairement à un dump depuis
+# `terranova_2026_development`, qui est partagée entre le dépôt principal, le
+# clone nocturne et leurs worktrees, et dont l'état est le MÉLANGE de toutes les
+# branches en vol (mesuré le 2026-09-16 : 3 colonnes `google_*` de
+# `schedule_entries` manquantes, `beyond_package` d'une branche non mergée en
+# trop). `lib/garde_dump_schema.rb` refuse ce dump-là ; celui-ci est l'autre
+# porte.
+#
+#   bin/schema-dump              régénère db/schema.rb
+#   bin/schema-dump --garder     garde la base jetable (débogage)
+#
+# La base jetable porte le préfixe des bases de test, donc le ramassage de #1191
+# la reprendra même si ce script meurt en route.
+
+require "zlib"
+
+RACINE = File.expand_path("..", __dir__)
+Dir.chdir(RACINE)
+
+garder = ARGV.delete("--garder")
+abort("usage: bin/schema-dump [--garder]") unless ARGV.empty?
+
+nom = File.basename(RACINE).downcase.gsub(/[^a-z0-9]+/, "_")[0, 24]
+JETABLE = "terranova_2026_test_#{nom}_#{Zlib.crc32(RACINE).to_s(16)}_schema"
+
+# `SKIP_TEST_DATABASE` est indispensable : sans lui, `db:drop`/`db:create`/
+# `db:schema:load` lancés en développement travaillent AUSSI sur la base de test
+# de ce répertoire (activerecord `database_tasks.rb`,
+# `each_current_environment`) — on effacerait la base d'une suite en cours.
+ENV_RAILS = {
+  "RAILS_ENV" => "development",
+  "TN_BASE_DEV" => JETABLE,
+  "SKIP_TEST_DATABASE" => "1",
+  "DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1"
+}.freeze
+
+def rails(taches, garder_silence: false)
+  options = garder_silence ? { out: File::NULL } : {}
+  system(ENV_RAILS, "bin/rails", *taches, **options)
+end
+
+def version_du_schema
+  File.read(File.join(RACINE, "db/schema.rb"))[/define\(version: ([0-9_]+)\)/, 1].to_s.delete("_")
+end
+
+version_avant = version_du_schema
+
+puts "[schema-dump] base jetable : #{JETABLE}"
+puts "[schema-dump] schéma versionné : #{version_avant}"
+
+# Une migration DE LA BRANCHE datée AVANT le schéma versionné serait tenue pour
+# déjà jouée par `db:schema:load` (`assume_migrated_upto_version` marque toutes
+# les versions <= celle du schéma) et ne produirait donc aucun changement. C'est
+# silencieux et déroutant : on le dit AVANT, pas après.
+def migrations_de_la_branche
+  base = IO.popen(%w[git merge-base origin/main HEAD], err: File::NULL, &:read).strip
+  base = IO.popen(%w[git merge-base main HEAD], err: File::NULL, &:read).strip if base.empty?
+  return [] if base.empty?
+
+  connues = IO.popen([ "git", "ls-tree", "-r", "--name-only", base, "--", "db/migrate" ], err: File::NULL, &:read)
+    .lines(chomp: true)
+  Dir["db/migrate/*.rb"].reject { |chemin| connues.include?(chemin) }
+end
+
+antidatees = migrations_de_la_branche.filter_map { |c| File.basename(c)[/\A\d+/] }.select { |v| v <= version_avant }
+unless antidatees.empty?
+  puts "[schema-dump] ⚠ migration(s) de la branche antidatée(s) : #{antidatees.join(', ')} <= #{version_avant}."
+  puts "[schema-dump]   db:schema:load les tiendra pour déjà jouées et le dump ne changera rien."
+  puts "[schema-dump]   Renomme-les avec un horodatage plus récent que le schéma versionné."
+end
+
+ok = rails(%w[db:drop db:create db:schema:load db:migrate])
+
+rails(%w[db:drop], garder_silence: true) unless garder
+puts "[schema-dump] base jetable gardée : #{JETABLE}" if garder
+
+abort("[schema-dump] ÉCHEC — db/schema.rb n'a pas été régénéré.") unless ok
+
+puts "[schema-dump] schéma régénéré : #{version_du_schema}"
+puts "[schema-dump] relis le diff — il ne doit porter QUE tes migrations :"
+puts
+system("git", "diff", "--stat", "--", "db/schema.rb")

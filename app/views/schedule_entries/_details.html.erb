@@ -1,0 +1,272 @@
+<%# Corps lecture seule d'un événement (art. 1120) — partagé entre la modale de
+    détails (clic sur une entrée du calendrier) et la page permalien.
+
+    La forme est celle relevée sur le Basecamp de Michael le 2026-07-31 : une
+    GRILLE libellé/valeur (libellé en gras à gauche, valeur à droite), et non des
+    micro-légendes en capitales empilées au-dessus de leur valeur. Un fait tient
+    sur une ligne : l'œil descend la colonne des libellés et s'arrête sur celui
+    qu'il cherche, au lieu de lire deux lignes pour chaque information.
+
+    Locals : entry (ScheduleEntry). %>
+<%# Le lien visio est dérivé du lieu ou des notes. Quand le lieu EST ce lien, on
+    n'affiche pas l'URL brute en clair sous « Lieu » : le bouton « Rejoindre » dit
+    la même chose en mieux. %>
+<% join  = entry.meeting_url %>
+<% place = entry.location.to_s %>
+<% place = place.sub(join, "").sub(/[\s·,;:|–—-]+\z/, "") if join %>
+<% place = place.strip %>
+
+<div class="space-y-6 text-sm" data-testid="event-details">
+  <dl class="space-y-3.5">
+    <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_when_label") } do %>
+      <span data-testid="event-when"><%= schedule_entry_when(entry) %></span>
+      <%# ISC-170 — « Ajouter à mon agenda… », posé juste après la date, comme
+          chez Basecamp : c'est là qu'on se demande si on sera libre. Emporter UNE
+          rencontre dans son téléphone n'oblige pas à s'abonner au calendrier
+          entier du projet — pour une journée de chantier, c'est tout ce qu'on veut. %>
+      <%# G1 (ISC-1086) — le `.ics` N'EST PAS SUPPRIMÉ : c'est le chemin de
+          secours quand la synchro est éteinte, non configurée, ou quand la
+          personne n'utilise pas Google. Il est seulement RELÉGUÉ dans le menu
+          ··· quand la synchro est active pour ce hub — et uniquement là où ce
+          menu existe (la page), jamais dans la modale du calendrier, qui n'en a
+          pas : reléguer dans un menu absent, c'est supprimer. %>
+      <% if entry.recording && !local_assigns[:relegate_ics] %>
+        <%= link_to ical_schedule_entry_path(entry.recording),
+              class: "ml-2 inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-3 py-0.5 text-xs font-medium text-loam-600 transition hover:bg-loam-50",
+              data: { testid: "event-add-to-calendar", turbo: false } do %>
+          <%= t("ui.cal_add_to_my_calendar") %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# G1 Phase 14 (ISC-1085, #1172) — L'ÉTAT DU MIROIR GOOGLE, en une ligne.
+        Rendue SEULEMENT quand la bascule du hub est allumée : éteinte, la fiche
+        est exactement celle d'avant la tranche, sans une ligne de plus à lire.
+        Trois états, trois phrases — et l'échec dit le geste à refaire, en
+        français, jamais un slug anglais (ISC-1087). %>
+    <% if (google_state = entry.google_sync_state) != "off" %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("google_calendar.ligne_label") } do %>
+        <span data-testid="google-sync-state" data-state="<%= google_state %>">
+          <% case google_state %>
+          <% when "synced" %>
+            <span class="text-feuille-700"><%= t("google_calendar.etat_synchronise") %></span>
+            <% if (google_url = entry.google_sync_url) %>
+              <%= link_to t("google_calendar.voir_dans_google"), google_url, target: "_blank", rel: "noopener",
+                    class: "ml-1.5 font-medium text-brand-600 hover:underline",
+                    data: { testid: "google-sync-link" } %>
+            <% end %>
+          <% when "failed" %>
+            <span class="text-red-700"><%= t("google_calendar.etat_echec") %></span>
+            <span class="ml-1 text-loam-500"><%= t("google_calendar.etat_echec_aide") %></span>
+          <% else %>
+            <span class="text-loam-400"><%= t("google_calendar.etat_en_attente") %></span>
+          <% end %>
+        </span>
+      <% end %>
+    <% end %>
+
+    <%# T9 (ISC-821/D13) — « Obtenir un lien Google Meet », sur la ligne Lieu du
+        mockup Main. À toute personne qui voit l'événement depuis 2026-11-03 (la garde vit au
+        modèle), et seulement tant qu'il n'y a pas déjà de lien : une réunion
+        n'a qu'une porte. `meeting_link` n'arrive que depuis la PAGE — dans la
+        modale du calendrier, un `button_to` posterait depuis une frame.
+        Google pas encore configuré (le cas d'aujourd'hui) : le bouton se rend
+        DÉSACTIVÉ avec une raison lisible plutôt que de disparaître — sinon un
+        organisateur chercherait un geste dont rien ne dit où il est passé. La
+        saisie à la main d'un lien dans le champ Lieu, elle, ne bouge pas d'un
+        pouce : c'est le chemin qui marche depuis toujours et qui doit continuer. %>
+    <%# ISC-1451 — RÉUNION TERMINÉE, LA VISIO S'ÉTEINT : ni « Rejoindre », ni
+        « Obtenir un lien ». Vécu après le premier CA : un bouton vert
+        « Rejoindre » sur une réunion close invite à cliquer dans une salle
+        vide. La valeur RESTE en base — elle sert à Google Agenda et à
+        l'historique du lieu — seul son rendu se retire. %>
+    <% terminee = entry.meeting_ended? %>
+    <% rejoindre = join.present? && !terminee %>
+    <% offrir_visio = local_assigns[:meeting_link] && join.blank? && !terminee %>
+    <% if place.present? || rejoindre || offrir_visio %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_location") } do %>
+        <% if place.present? %>
+          <span data-testid="event-location"><%= place %></span>
+        <% end %>
+        <% if offrir_visio %>
+          <% if GoogleMeet::Config.available? %>
+            <%= button_to schedule_entry_meeting_link_path(entry.recording),
+                  class: "#{'mt-1.5 ' if place.present?}tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
+                  form: { class: "inline-block", data: { testid: "meeting-link-form" } },
+                  data: { testid: "meeting-link-create" } do %>
+              <%= nav_icon("video", size: 13) %> <%= t("meeting_link.obtenir") %>
+            <% end %>
+          <% else %>
+            <%= button_tag t("meeting_link.indisponible"), type: "button", disabled: true,
+                  class: "#{'mt-1.5 ' if place.present?}inline-flex cursor-not-allowed items-center gap-1.5 rounded-full bg-loam-100 px-3 py-1 text-xs font-medium text-loam-400",
+                  title: t("meeting_link.indisponible_aide"),
+                  data: { testid: "meeting-link-unavailable" } %>
+          <% end %>
+        <% end %>
+        <% if rejoindre %>
+          <%= link_to join, target: "_blank", rel: "noopener",
+                class: "#{'mt-1.5 ' if place.present?}inline-flex items-center gap-1.5 rounded-full bg-feuille-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-feuille-700",
+                data: { testid: "event-join" } do %>
+            <%= nav_icon("external_link", size: 13) %> <%= t("ui.cal_join") %>
+          <% end %>
+          <%# 2026-10-21 — copier le lien sans l'ouvrir, pour le coller ailleurs. %>
+          <%= render "shared/copy_icon_button", url: join, testid: "event-copy-join", css: "ml-1" %>
+          <%= render "schedule_entries/meet_presence", entry: entry, slot: "lieu", css: "ml-1" %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# Phase 12 T1 (ISC-810/D1) — le TYPE de réunion, entre Lieu et Organisé par
+        (ordre du mockup Main). Comme la ligne des organisateurs, celle-ci
+        DISPARAÎT sans type : la plupart des événements n'en ont pas, et le type
+        est une affordance discrète, pas un champ à remplir. %>
+    <%# ISC-1257 (#1255) — hors MODE RÉUNION, le type n'est « ni affiché, ni
+        assignable » : il n'a plus de sens sur une visite de terrain, et un
+        événement peut en porter un hérité d'avant la bascule — rien n'est
+        détruit (ISC-1263), donc la question se pose bien ici, à la lecture. %>
+    <% if entry.meeting_mode? && entry.meeting_type %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("ui.meeting_type_label") } do %>
+        <span data-testid="event-meeting-type"><%= entry.meeting_type.name %></span>
+        <% if entry.meeting_type.description.present? %>
+          <span class="text-loam-400"> · <%= entry.meeting_type.description %></span>
+        <% end %>
+        <%# T10 (ISC-834) — « voir les précédents » (libellé du mockup Main) : la
+            page du type, ses éditions et le registre des décisions. `_top` : la
+            fiche se rend aussi en modale de calendrier, et cette page-là n'a
+            rien à faire dans une frame de modale. %>
+        <span class="text-loam-400"> · </span>
+        <%= link_to t("meeting_types.voir_precedents"), meeting_type_path(entry.meeting_type),
+              class: "font-medium text-brand-600 hover:underline",
+              data: { turbo_frame: "_top", testid: "event-meeting-type-link" } %>
+      <% end %>
+    <% end %>
+
+    <%# #746 — « Organisé par … ». Contrairement à la ligne des participants, qui
+        se rend MÊME vide (« Personne n'est invité » est une réponse), celle-ci
+        disparaît quand il n'y a pas d'organisateur : la plupart des événements
+        n'en ont pas, et une ligne « personne n'organise » sur chacun d'eux serait
+        un reproche permanent plutôt qu'une information (critère d'acceptation). %>
+    <% organisateurs = entry.organizers.to_a %>
+    <% if organisateurs.any? %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_organized_by") } do %>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2" data-testid="event-organizers">
+          <% organisateurs.each do |o| %>
+            <li class="flex items-center gap-2">
+              <%= render "shared/avatar", user: o, size: "h-7 w-7 text-xs" %>
+              <span class="text-loam-700"><%= o.display_name %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% end %>
+
+    <%# Participants — le « With » de Basecamp, qui affiche la ligne MÊME vide
+        (« Nobody's been invited »). Cacher la ligne laisse croire que la question
+        n'a pas été posée ; l'afficher répond « personne », ce qui est une réponse. %>
+    <%# ISC-1036 (#1113) — `skip_participants` : pendant et après la réunion, la
+        page porte une section « Participants » qui montre les mêmes personnes
+        AVEC leur présence. Deux listes du même monde sous le même intitulé, à
+        vingt lignes d'écart, c'est de la densité pour rien. Même mécanique que
+        `skip_minutes` juste en dessous ; partout ailleurs (modale du calendrier,
+        événement ordinaire, réunion pas encore commencée) la ligne ne bouge pas. %>
+    <% participants = entry.participants.to_a %>
+    <% unless local_assigns[:skip_participants] %>
+    <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_participants") } do %>
+      <% if participants.any? %>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2" data-testid="event-participants">
+          <% participants.each do |p| %>
+            <li class="flex items-center gap-2">
+              <%= render "shared/avatar", user: p, size: "h-7 w-7 text-xs" %>
+              <span class="text-loam-700"><%= p.display_name %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <span class="text-loam-400" data-testid="event-no-participants"><%= t("ui.cal_nobody_invited") %></span>
+      <% end %>
+    <% end %>
+    <% end %>
+
+    <% if entry.notes.body.present? %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_notes") } do %>
+        <div class="prose prose-sm max-w-none text-loam-800" data-testid="event-notes"><%= entry.notes %></div>
+      <% end %>
+    <% end %>
+
+    <%# Page riche liée (G9) — aperçu + lien vers le Document (commentaires/versions/
+        pièces jointes hérités du socle). _top pour sortir de la modale. %>
+    <% if (doc = entry.page) %>
+      <%= render layout: "schedule_entries/fact", locals: { label: t("ui.event_page_label") } do %>
+        <%= link_to document_path(doc.recording), class: "inline-flex items-center gap-1.5 font-medium text-brand-600 hover:underline",
+              data: { turbo_frame: "_top", testid: "event-page-link" } do %>
+          <%= nav_icon("document", size: 15) %> <%= doc.recording.title %>
+        <% end %>
+        <% excerpt = doc.body.to_plain_text.to_s.strip %>
+        <% if excerpt.present? %>
+          <p class="mt-1 text-loam-500" data-testid="event-page-excerpt"><%= truncate(excerpt, length: 140) %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </dl>
+
+  <%= render "meeting_type_links/section", type: (entry.meeting_type if entry.meeting_mode?) unless local_assigns[:skip_links] %>
+
+  <%# Logistique (parité legacy) — RDV, hébergement, repas, à emporter, animateurs.
+      Ce sont des faits comme les autres : même grille, même rythme. Le cadre gris
+      qui les enfermait n'ajoutait rien qu'un filet et un intitulé ne disent mieux.
+      Réservée aux activités Academy (décision Michael, 2026-08-01) : ailleurs le
+      composer ne l'offre pas, la fiche ne l'affiche donc pas non plus. %>
+  <% if entry.logistics? && entry.recording&.bucket&.academy? %>
+    <section>
+      <%= render "shared/section_header", label: t("ui.cal_logistics_label"), top: "mt-0" %>
+      <dl class="space-y-3.5" data-testid="event-logistics">
+        <% if entry.meeting_point.present? %>
+          <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_meeting_point") } do %>
+            <%= entry.meeting_point %>
+          <% end %>
+        <% end %>
+        <% if entry.accommodation_info.body.present? %>
+          <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_accommodation") } do %>
+            <div class="prose prose-sm max-w-none text-loam-800"><%= entry.accommodation_info %></div>
+          <% end %>
+        <% end %>
+        <% if entry.meals_info.body.present? %>
+          <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_meals") } do %>
+            <div class="prose prose-sm max-w-none text-loam-800"><%= entry.meals_info %></div>
+          <% end %>
+        <% end %>
+        <% if entry.packing_list.any? %>
+          <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_packing_list") } do %>
+            <ul class="list-disc pl-4"><% entry.packing_list.each do |item| %><li><%= item %></li><% end %></ul>
+          <% end %>
+        <% end %>
+        <% if entry.facilitator_ids.any? %>
+          <%= render layout: "schedule_entries/fact", locals: { label: t("ui.cal_facilitators") } do %>
+            <%= entry.facilitators.map(&:display_name).join(", ") %>
+          <% end %>
+        <% end %>
+      </dl>
+    </section>
+  <% end %>
+
+  <%# ISC-445/446 — le compte-rendu, en bref. Il vient EN DERNIER : c'est ce que la
+      rencontre a produit, et il ouvre naturellement sur les boosts et le fil de
+      commentaires qui le suivent. La page liée reste la référence (décision
+      Michael) ; ce bloc en est l'aperçu, et pointe vers elle. %>
+  <%# T8 (ISC-815) — quand la réunion est TERMINÉE, le compte rendu a sa propre
+      section sur la page (badge Nova, gabarit, actions oubliées) : ce bloc-ci
+      s'efface pour ne pas le rendre deux fois. Partout ailleurs — modale de
+      calendrier, événement ordinaire, réunion pas encore finie — il ne bouge
+      pas. %>
+  <% if entry.minutes? && !local_assigns[:skip_minutes] %>
+    <section class="rounded-xl border border-feuille-200 bg-feuille-50/60 p-4">
+      <h2 class="mb-1.5 flex items-center gap-1.5 font-sans font-semibold text-feuille-700">
+        <%= nav_icon("document", size: 15) %> <%= t("ui.cal_minutes") %>
+      </h2>
+      <div class="prose prose-sm max-w-none text-loam-800" data-testid="event-minutes-body"><%= entry.minutes %></div>
+      <%# 2026-11-27 — sur la PAGE seulement (`public_share:`), jamais dans la
+          modale du calendrier : le lien public du compte-rendu. %>
+      <%= render "public_links/control", recording: entry.recording if local_assigns[:public_share] %>
+    </section>
+  <% end %>
+</div>

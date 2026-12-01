@@ -1,0 +1,128 @@
+<% content_for :title, t("my_semisto.nursery.cart.title") %>
+
+<section class="my-fade-up">
+  <div class="flex items-start gap-3">
+    <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background:#EF9B0D15;color:#EF9B0D">
+      <%= my_semisto_icon(:backpack, size: 24) %>
+    </span>
+    <div>
+      <h1 class="my-serif text-3xl text-[#1B4332]"><%= t("my_semisto.nursery.cart.title") %></h1>
+      <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.cart.subtitle") %></p>
+    </div>
+  </div>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<% if @cart.empty? %>
+  <div class="my-fade-up mt-8 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center" data-testid="cart-empty">
+    <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style="background:#EF9B0D15;color:#EF9B0D">
+      <%= my_semisto_icon(:backpack, size: 28) %>
+    </span>
+    <p class="mt-4 my-serif text-lg text-[#1B4332]"><%= t("my_semisto.nursery.cart.empty_title") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.cart.empty_body") %></p>
+    <%= link_to t("my_semisto.nursery.cart.browse"), my_semisto_nursery_path,
+          class: "mt-5 inline-flex rounded-lg bg-[#EF9B0D] px-4 py-2 text-sm font-semibold text-[#3b2604] transition hover:bg-[#d98a08]" %>
+  </div>
+<% else %>
+  <%# ── Lignes du panier ────────────────────────────────────────────────────── %>
+  <div class="my-fade-up mt-6 space-y-3">
+    <% @cart.cart_items.includes(stock_batch: %i[species variety container site]).each do |item| %>
+      <% batch = item.stock_batch %>
+      <div class="my-card flex flex-wrap items-center gap-4 p-4" data-testid="cart-line">
+        <div class="min-w-0 flex-1">
+          <p class="my-serif text-[#1B4332]"><%= batch.display_name %></p>
+          <p class="text-sm text-loam-500">
+            <%= nursery_format_label(batch) %>
+            <span class="text-loam-400">· <%= t("my_semisto.nursery.cart.line_site", site: batch.site&.display_name) %></span>
+          </p>
+        </div>
+
+        <%# Quantité +/− (champ numérique borné, capé au stock côté serveur). %>
+        <%= form_with url: my_semisto_nursery_cart_item_path(item), method: :patch,
+              data: { controller: "nursery-qty" }, class: "flex items-center" do %>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-l-lg border border-loam-200 text-loam-600 hover:bg-loam-100"
+                  data-action="nursery-qty#step" data-delta="-1" aria-label="<%= t('my_semisto.nursery.cart.decrease') %>">−</button>
+          <input type="number" name="quantity" value="<%= item.quantity %>" min="1" max="200"
+                 class="h-8 w-14 border-y border-loam-200 text-center text-sm"
+                 aria-label="<%= t('my_semisto.nursery.cart.quantity_label') %>"
+                 data-nursery-qty-target="input" data-action="change->nursery-qty#change">
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-r-lg border border-loam-200 text-loam-600 hover:bg-loam-100"
+                  data-action="nursery-qty#step" data-delta="1" aria-label="<%= t('my_semisto.nursery.cart.increase') %>">+</button>
+          <noscript><button type="submit" class="ml-2 text-sm underline"><%= t("my_semisto.nursery.ok") %></button></noscript>
+        <% end %>
+
+        <p class="w-20 text-right font-semibold text-[#1B4332]"><%= nursery_euros(item.total_cents) %></p>
+
+        <%= button_to my_semisto_nursery_cart_item_path(item), method: :delete,
+              class: "flex-none text-loam-400 hover:text-[#B01A19]",
+              aria: { label: t("my_semisto.nursery.cart.remove") } do %>
+          <%= my_semisto_icon(:trash_2, size: 18) %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="flex items-center justify-end gap-3 px-1 pt-2">
+      <span class="text-sm uppercase tracking-wide text-loam-400"><%= t("my_semisto.nursery.cart.total") %></span>
+      <span class="my-serif text-2xl text-[#1B4332]" data-testid="cart-total"><%= nursery_euros(@cart.total_cents) %></span>
+    </div>
+  </div>
+
+  <%# ── Checkout (même page) ─────────────────────────────────────────────────── %>
+  <%= form_with url: my_semisto_nursery_checkout_path, method: :post,
+        class: "my-fade-up mt-8", data: { testid: "checkout-form" } do %>
+    <h2 class="my-serif text-xl text-[#1B4332]"><%= t("my_semisto.nursery.checkout.title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.checkout.intro") %></p>
+
+    <%# Copie d'attentes en langage humain (SUR l'écran). %>
+    <div class="mt-4 rounded-xl border border-[#EF9B0D]/25 bg-[#EF9B0D]/8 px-4 py-3">
+      <p class="text-sm font-semibold text-[#1B4332]"><%= t("my_semisto.nursery.checkout.expectations_title") %></p>
+      <p class="mt-0.5 text-sm text-loam-600"><%= t("my_semisto.nursery.checkout.expectations_body") %></p>
+    </div>
+
+    <div class="mt-5 grid gap-4">
+      <%# Point de retrait — formulé en promesse. %>
+      <label class="block">
+        <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.pickup_label") %></span>
+        <span class="mt-0.5 block text-xs text-loam-400"><%= t("my_semisto.nursery.checkout.pickup_promise") %></span>
+        <select name="pickup_site_id" required class="my-input mt-1.5">
+          <option value=""><%= t("my_semisto.nursery.checkout.pickup_placeholder") %></option>
+          <% @pickup_points.each do |site| %>
+            <option value="<%= site.id %>"><%= t("my_semisto.nursery.checkout.pickup_option", name: site.display_name, city: site.city.presence || site.hub.name) %></option>
+          <% end %>
+        </select>
+      </label>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.name_label") %></span>
+          <input type="text" name="customer_name" value="<%= current_member.name %>" class="my-input mt-1.5">
+        </label>
+        <label class="block">
+          <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.email_label") %></span>
+          <%# <!--email_off--> : email en clair (pas d'obfuscation Cloudflare). %>
+          <!--email_off-->
+          <input type="email" name="customer_email" value="<%= current_member.email %>" class="my-input mt-1.5">
+          <!--/email_off-->
+        </label>
+        <label class="block">
+          <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.phone_label") %></span>
+          <input type="tel" name="customer_phone" value="<%= current_member.phone %>" class="my-input mt-1.5">
+        </label>
+        <label class="block">
+          <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.date_label") %></span>
+          <input type="date" name="desired_pickup_on" class="my-input mt-1.5">
+          <span class="mt-0.5 block text-xs text-loam-400"><%= t("my_semisto.nursery.checkout.date_hint") %></span>
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="text-sm font-medium text-loam-600"><%= t("my_semisto.nursery.checkout.notes_label") %></span>
+        <textarea name="notes" rows="2" class="my-input mt-1.5" placeholder="<%= t('my_semisto.nursery.checkout.notes_placeholder') %>"></textarea>
+      </label>
+    </div>
+
+    <button type="submit" class="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#EF9B0D] px-5 py-2.5 font-semibold text-[#3b2604] transition hover:bg-[#d98a08]">
+      <%= my_semisto_icon(:check, size: 18) %><%= t("my_semisto.nursery.checkout.submit") %>
+    </button>
+  <% end %>
+<% end %>

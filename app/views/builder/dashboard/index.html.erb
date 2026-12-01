@@ -1,0 +1,99 @@
+<%# ISC-1164 (#1184) — LE TABLEAU DE BORD DES BÂTISSEURS.
+    Des chiffres NUS, sans bibliothèque de graphiques. Une courbe de sept points
+    n'aurait rien dit de plus qu'un nombre, et aurait coûté un paquet JavaScript
+    à charger sur un écran qu'on ouvre une fois par semaine.
+
+    Quatre blocs, quatre questions : combien attendent · est-ce que ça arrive ·
+    est-ce que ça arrive vite · où ça coince. %>
+<% content_for :title, t("builder.dashboard.title") %>
+
+<div data-testid="builder-dashboard">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.dashboard.title"), subtitle: t("builder.dashboard.subtitle") %>
+
+  <%= render "builder/nav", courant: "dashboard" %>
+
+  <section class="mt-5" data-testid="builder-dashboard-statuses">
+    <h2 class="flex flex-wrap items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-loam-500">
+      <%= t("builder.dashboard.by_status") %>
+      <span class="font-normal normal-case tracking-normal text-loam-400"><%= t("builder.dashboard.total", count: @tableau.total) %></span>
+    </h2>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <% @tableau.counts_by_status.each do |statut, nombre| %>
+        <%= link_to builder_requests_path(status: statut),
+              class: "inline-flex items-center gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 transition hover:bg-loam-50",
+              data: { testid: "builder-dashboard-status", status: statut } do %>
+          <%= builder_status_pill(statut) %>
+          <span class="text-lg font-semibold tabular-nums text-loam-900"><%= nombre %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <% [ [ "new_7", @tableau.new_last_7_days ], [ "new_30", @tableau.new_last_30_days ] ].each do |cle, valeur| %>
+      <div class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="builder-dashboard-metric" data-metric="<%= cle %>">
+        <p class="text-xs font-medium text-loam-500"><%= t("builder.dashboard.#{cle}") %></p>
+        <p class="mt-1 text-2xl font-semibold tabular-nums text-loam-900"><%= valeur %></p>
+      </div>
+    <% end %>
+
+    <% [ [ "median_first_response", @tableau.median_first_response ],
+         [ "median_delivery", @tableau.median_delivery ] ].each do |cle, valeur| %>
+      <div class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="builder-dashboard-metric" data-metric="<%= cle %>">
+        <p class="text-xs font-medium text-loam-500"><%= t("builder.dashboard.#{cle}") %></p>
+        <p class="mt-1 text-2xl font-semibold text-loam-900"><%= builder_duration(valeur) %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ISC-1181 (#1186) — LA FABRICATION. Trois chiffres qui répondent à « la
+      boucle tourne-t-elle ? » — combien de demandes ont atteint GitHub,
+      combien y sont en travail, combien en sont ressorties ce mois-ci. %>
+  <section class="mt-5" data-testid="builder-dashboard-fabrication">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.dashboard.fabrication") %></h2>
+    <div class="mt-2 grid gap-4 sm:grid-cols-3">
+      <% [ [ "with_issue", @tableau.with_issue ], [ "in_fabrication", @tableau.in_fabrication ],
+           [ "delivered_this_month", @tableau.delivered_this_month ] ].each do |cle, valeur| %>
+        <div class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="builder-dashboard-metric" data-metric="<%= cle %>">
+          <p class="text-xs font-medium text-loam-500"><%= t("builder.dashboard.#{cle}") %></p>
+          <p class="mt-1 text-2xl font-semibold tabular-nums text-loam-900"><%= valeur %></p>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="mt-5 grid gap-4 md:grid-cols-2">
+    <% [ [ "top_screens", @tableau.top_screens, :screen ], [ "top_tags", @tableau.top_tags, :tag ] ].each do |cle, lignes, parametre| %>
+      <section class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="builder-dashboard-top" data-top="<%= cle %>">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.dashboard.#{cle}") %></h2>
+        <% if lignes.any? %>
+          <ul class="mt-2 space-y-1.5 text-sm">
+            <% lignes.each do |nom, nombre| %>
+              <li class="flex items-center justify-between gap-3" data-testid="builder-dashboard-top-row">
+                <%= link_to nom, builder_requests_path(parametre => nom),
+                      class: "min-w-0 truncate text-loam-700 hover:text-brand-700" %>
+                <span class="flex-none tabular-nums text-loam-500"><%= nombre %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-2 text-sm text-loam-400"><%= t("builder.dashboard.empty_list") %></p>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <%# « Sans réponse » — le seul chiffre de cet écran qui appelle un geste, donc
+      le seul à porter son lien vers le filtre exact qui le produit (B3). %>
+  <section class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-humus-200 bg-humus-50 px-4 py-3"
+           data-testid="builder-dashboard-unanswered">
+    <p class="text-sm text-humus-800">
+      <span class="text-2xl font-semibold tabular-nums"><%= @tableau.unanswered %></span>
+      <span class="ml-1"><%= t("builder.dashboard.unanswered") %></span>
+    </p>
+    <%= link_to t("builder.dashboard.unanswered_link"), builder_requests_path(unanswered: 1),
+          class: "rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-humus-800 ring-1 ring-inset ring-humus-200 transition hover:bg-humus-100",
+          data: { testid: "builder-dashboard-unanswered-link" } %>
+  </section>
+</div>

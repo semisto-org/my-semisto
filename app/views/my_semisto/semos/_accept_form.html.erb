@@ -1,0 +1,15 @@
+<%# Accepter la charte : case à cocher OBLIGATOIRE, puis le geste. La version
+    lue voyage avec le formulaire — un texte changé entre-temps est refusé. %>
+<%= form_with url: url, method: :post, class: "mt-6 space-y-4", data: { testid: "semos-accept-form" } do %>
+  <%= hidden_field_tag :charter_version, charter.version %>
+  <label class="flex items-start gap-3 text-sm text-loam-700">
+    <input type="checkbox" name="charter_read" value="1" required
+           class="mt-0.5 h-4 w-4 flex-none rounded border-loam-300 text-[var(--my-brand)] focus:ring-[var(--my-brand)]"
+           data-testid="semos-accept-checkbox">
+    <span><%= t("my_semisto.semos.accept_checkbox", version: charter.version) %></span>
+  </label>
+  <button type="submit" class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold" data-testid="semos-accept-submit">
+    <%= my_semisto_icon(:check, size: 16, css: "flex-none") %>
+    <%= label %>
+  </button>
+<% end %>

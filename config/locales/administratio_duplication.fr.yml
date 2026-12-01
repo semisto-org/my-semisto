@@ -1,0 +1,9 @@
+fr:
+  administratio:
+    duplication:
+      bouton: "Dupliquer"
+      titre_bouton: "Créer une nouvelle pièce pré-remplie à partir de celle-ci"
+      titre_depense: "Dupliquer une dépense"
+      titre_recette: "Dupliquer une recette"
+      copie_de: "Copie de"
+      bandeau: "Les champs administratifs sont repris. Les montants, la date, les justificatifs et le paiement restent à compléter ; la nouvelle pièce recevra son propre numéro à l'enregistrement."

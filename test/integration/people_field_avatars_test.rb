@@ -1,0 +1,53 @@
+require "test_helper"
+
+# « Assigné à » montrait des initiales même pour qui a une photo de profil
+# (Michael, 2026-10-09). Le sélecteur de personnes (`shared/_people_field`)
+# porte maintenant la photo dans son catalogue — d'où le contrôleur la pose
+# sur les suggestions et les jetons — et sur les jetons rendus par le serveur.
+class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @project.project_memberships.create!(user: @autre)
+    @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set,
+                                recordable: Todolist.new, title: "Sprint")
+    @user.avatar.attach(fixture_file_upload("avatar.png", "image/png"))
+  end
+
+  test "le catalogue du champ « Assigné à » porte la photo de qui en a une" do
+    get todoset_path(@set)
+    assert_response :success
+
+    assert_select "[data-testid=todo-add-assignee-field] template" do |template|
+      catalogue = Nokogiri::HTML.fragment(template.first.inner_html)
+      avec = catalogue.at_css("[data-id='#{@user.id}']")
+      sans = catalogue.at_css("[data-id='#{@autre.id}']")
+      assert_match %r{/rails/active_storage/}, avec["data-avatar"]
+      assert_equal "", sans["data-avatar"].to_s
+      # Les initiales de la pastille de secours viennent du nom COMPLET.
+      assert_equal initiales(@user), avec["data-initial"]
+    end
+  end
+
+  test "un jeton déjà posé montre la photo par-dessus ses initiales" do
+    todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+                              recordable: Todo.new, title: "Tailler")
+    todo.recordable.assignees << @user
+    get todo_path(todo)
+    assert_response :success
+
+    assert_select "[data-token] img[src*='/rails/active_storage/']"
+  end
+
+  private
+
+  def initiales(user)
+    ApplicationController.helpers.initials_for(user.full_name)
+  end
+end

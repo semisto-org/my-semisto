@@ -1,0 +1,144 @@
+<%# Grilles, dépôt et ventilation par taux — remplacés, recalculés, après
+    chaque correction d'une pièce. Locals : vat, quarter, structure. %>
+<div id="tva-grilles">
+<%# ── Grilles de la déclaration ───────────────────────────────────────── %>
+<%= render "shared/section_header", label: t("administratio.tva.declaration"), icon: "percent", accent: tva_accent %>
+<% if vat.franchise? %>
+  <%# Régime de la franchise : pas de déclaration périodique pour cette structure. %>
+  <aside class="mb-4 flex items-start gap-3 rounded-2xl border border-loam-200 bg-loam-50 p-4" data-testid="tva-franchise">
+    <span class="mt-0.5 text-loam-500"><%= dash_icon("bell-off", size: 20) %></span>
+    <div class="text-sm text-loam-700">
+      <span class="font-bold"><%= t("administratio.tva.franchise_title", structure: structure.name) %></span>
+      <span class="mt-0.5 block text-xs text-loam-500"><%= t("administratio.tva.franchise_hint") %></span>
+    </div>
+  </aside>
+<% end %>
+<% unless vat.franchise? %>
+<%# Callout : le verdict du trimestre — payer ou récupérer. %>
+<% to_pay = vat.balance.positive? %>
+<aside class="mb-4 flex items-start gap-3 rounded-2xl border p-4 <%= to_pay ? "border-humus-300 bg-humus-50" : "border-lichen-300 bg-lichen-50" %>" data-testid="tva-callout" role="status">
+  <span class="mt-0.5 <%= to_pay ? "text-humus-600" : "text-lichen-600" %>"><%= dash_icon(to_pay ? "bell" : "check-square", size: 20) %></span>
+  <div>
+    <div class="text-sm font-bold <%= to_pay ? "text-humus-800" : "text-lichen-800" %>">
+      <%= to_pay ? t("administratio.tva.callout_pay", amount: eur_cents(vat.balance), quarter: quarter.label)
+                 : t("administratio.tva.callout_refund", amount: eur_cents(vat.balance.abs), quarter: quarter.label) %>
+    </div>
+    <div class="mt-0.5 text-xs <%= to_pay ? "text-humus-700" : "text-lichen-700" %>">
+      <%= to_pay ? t("administratio.tva.callout_pay_hint") : t("administratio.tva.callout_refund_hint") %>
+    </div>
+    <% if to_pay %>
+      <%# Compte SPF Finances en vigueur depuis le 01/05 — rappelé au moment du paiement. %>
+      <div class="mt-1.5 rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-medium text-humus-800" data-testid="tva-payment-account">
+        <%= t("administratio.tva.callout_pay_account") %>
+      </div>
+    <% end %>
+  </div>
+</aside>
+<div class="grid gap-4 lg:grid-cols-2">
+  <div class="overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="tva-grids-out">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5" colspan="2"><%= t("administratio.tva.outputs") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.base_ht") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <%# Les grilles de notes de crédit (49, 64…) n'apparaissent que si elles portent un montant. %>
+        <% (%w[00 01 02 03 44] + (vat.grid_49.nonzero? ? %w[49] : [])).each do |code| %>
+          <tr class="border-b border-loam-100 last:border-0">
+            <td class="w-14 px-4 py-2.5 font-mono text-xs font-bold text-loam-400">[<%= code %>]</td>
+            <td class="px-4 py-2.5 text-loam-700"><%= t("administratio.tva.grids.g#{code}") %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900" data-testid="tva-grid-<%= code %>"><%= eur_cents(vat.public_send(:"grid_#{code}")) %></td>
+          </tr>
+        <% end %>
+        <% (%w[54] + (vat.grid_61.nonzero? ? %w[61] : []) + (vat.grid_64.nonzero? ? %w[64] : [])).each do |code| %>
+          <tr class="border-t border-loam-200 bg-loam-50/50">
+            <td class="px-4 py-2.5 font-mono text-xs font-bold text-loam-400">[<%= code %>]</td>
+            <td class="px-4 py-2.5 font-medium text-loam-800"><%= t("administratio.tva.grids.g#{code}") %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900" data-testid="tva-grid-<%= code %>"><%= eur_cents(vat.public_send(:"grid_#{code}")) %></td>
+          </tr>
+        <% end %>
+        <tr class="border-t border-loam-100">
+          <td class="px-4 py-2.5 font-mono text-xs font-bold text-loam-300">—</td>
+          <td class="px-4 py-2.5 text-xs text-loam-500"><%= t("administratio.tva.out_of_scope") %></td>
+          <td class="whitespace-nowrap px-4 py-2.5 text-right text-xs tabular-nums text-loam-500" data-testid="tva-out-of-scope"><%= eur_cents(vat.out_of_scope_total) %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="tva-grids-in">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5" colspan="2"><%= t("administratio.tva.inputs") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.base_ht") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% (%w[81 82] + (vat.grid_85.nonzero? ? %w[85] : []) + %w[86 88 87]).each do |code| %>
+          <tr class="border-b border-loam-100 last:border-0">
+            <td class="w-14 px-4 py-2.5 font-mono text-xs font-bold text-loam-400">[<%= code %>]</td>
+            <td class="px-4 py-2.5 text-loam-700"><%= t("administratio.tva.grids.g#{code}") %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900" data-testid="tva-grid-<%= code %>"><%= eur_cents(vat.public_send(:"grid_#{code}")) %></td>
+          </tr>
+        <% end %>
+        <% (%w[55 56] + (vat.grid_63.nonzero? ? %w[63] : []) + %w[59] + (vat.grid_62.nonzero? ? %w[62] : [])).each do |code| %>
+          <tr class="<%= "border-t border-loam-200 " if code == "55" %>bg-loam-50/50">
+            <td class="px-4 py-2.5 font-mono text-xs font-bold text-loam-400">[<%= code %>]</td>
+            <td class="px-4 py-2.5 font-medium text-loam-800"><%= t("administratio.tva.grids.g#{code}") %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900" data-testid="tva-grid-<%= code %>"><%= eur_cents(vat.public_send(:"grid_#{code}")) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="mt-3 text-xs text-loam-400"><%= t("administratio.tva.intracom_note") %></p>
+
+<%= render "administratio/tva/regularisations", vat: vat, quarter: quarter, structure: structure %>
+<%= render "administratio/tva/depot", vat: vat, quarter: quarter, structure: structure, accent: tva_accent %>
+<% end %>
+
+<%# ── Ventilation par taux ────────────────────────────────────────────── %>
+<%= render "shared/section_header", label: t("administratio.tva.breakdown"), icon: "layers", accent: tva_accent %>
+<% breakdown = vat.rate_breakdown %>
+<% if breakdown.any? %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="tva-breakdown">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("administratio.tva.rate") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.expenses_ht") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.expenses_vat") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.revenues_ht") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("administratio.tva.revenues_vat") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% breakdown.each do |row| %>
+          <tr class="border-b border-loam-100 last:border-0">
+            <td class="px-4 py-2.5 font-medium text-loam-800"><%= t("administratio.tva.rates.#{row[:rate]}", default: "#{row[:rate]} %") %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-loam-700"><%= eur_cents(row[:expenses_ht]) %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-loam-500"><%= eur_cents(row[:expenses_vat]) %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-loam-700"><%= eur_cents(row[:revenues_ht]) %></td>
+            <td class="px-4 py-2.5 text-right tabular-nums text-loam-500"><%= eur_cents(row[:revenues_vat]) %></td>
+          </tr>
+        <% end %>
+        <tr class="border-t border-loam-200 bg-loam-50/50 font-semibold">
+          <td class="px-4 py-2.5 text-loam-800"><%= t("administratio.tva.total") %></td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-loam-900"><%= eur_cents(vat.expenses_ht_total) %></td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-loam-900"><%= eur_cents(vat.expenses.sum(&:vat_cents)) %></td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-loam-900"><%= eur_cents(vat.revenues_ht_total) %></td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-loam-900"><%= eur_cents(vat.grid_54) %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("administratio.tva.empty_heading"), body: t("administratio.tva.empty_body") %>
+  </div>
+<% end %>
+
+</div>

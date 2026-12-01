@@ -1,0 +1,31 @@
+<% content_for :title, t("semos.guide.title") %>
+
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_semos_path, class: "my-fade-up inline-flex items-center gap-1 text-sm font-semibold text-[var(--my-brand)] hover:underline" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("semos.guide.back") %>
+  <% end %>
+  <div class="mt-4">
+    <%= render "my_semisto/semos/header", title: t("semos.guide.title"), subtitle: t("semos.guide.subtitle") %>
+  </div>
+
+  <%= render "my_semisto/semos_guide/search", query: @query %>
+
+  <% if @results %>
+    <section class="my-card my-fade-up mt-6 p-3" data-testid="semos-guide-results">
+      <p class="px-3 pt-2 text-sm text-loam-500"><%= t("semos.guide.search_results", count: @results.size, query: @query) %></p>
+      <ul class="mt-1">
+        <%= render partial: "my_semisto/semos_guide/chapter_link", collection: @results, as: :chapter %>
+      </ul>
+      <p class="px-3 pb-2 pt-1 text-sm">
+        <%= link_to t("semos.guide.search_clear"), my_semisto_semos_guide_path, class: "font-semibold text-[var(--my-brand)] hover:underline" %>
+      </p>
+    </section>
+  <% else %>
+    <section class="my-card my-fade-up mt-6 p-3" data-testid="semos-guide-toc">
+      <h2 class="my-serif px-3 pt-2 text-xl text-[var(--my-forest)]"><%= t("semos.guide.contents") %></h2>
+      <ol class="mt-1">
+        <%= render partial: "my_semisto/semos_guide/chapter_link", collection: @guide.chapters, as: :chapter %>
+      </ol>
+    </section>
+  <% end %>
+</div>

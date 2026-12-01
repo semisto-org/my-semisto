@@ -1,0 +1,41 @@
+<%# ISC-520 — la liste des devis d'un design : la version la plus récente en
+    tête. Un devis envoyé ne se réécrit pas — il se re-version. %>
+<%# ISC-925 (#1050) — barre permanente + fil « Projet › Conception ». %>
+<% perma_toolbar crumbs: conception_crumbs(@design, @concept),
+                 link_url: project_quotes_url(@design) %>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="<%= screen_title_class %>"><%= t("conceptio.quotes.title") %></h1>
+  <div class="flex items-center gap-2">
+    <%= link_to t("conceptio.quotes.new_from_palette"), new_project_quote_path(@design, from: "palette"),
+                class: "btn btn-primary btn-sm", data: { testid: "new-quote-from-palette" } %>
+    <%= link_to t("conceptio.quotes.new"), new_project_quote_path(@design),
+                class: "btn btn-secondary btn-sm", data: { testid: "new-quote" } %>
+  </div>
+</div>
+<p class="mt-1 text-sm text-loam-500"><%= t("conceptio.quotes.subtitle") %></p>
+
+<% if @quotes.any? %>
+  <ul class="mt-5 flex flex-col gap-2" data-testid="quote-list">
+    <% @quotes.each do |recording| %>
+      <% quote = recording.recordable %>
+      <li class="rounded-xl border border-loam-200 bg-white p-4" data-testid="quote-<%= recording.id %>">
+        <div class="flex flex-wrap items-center gap-3">
+          <%= link_to recording.title, project_quote_path(@design, recording), class: "font-semibold text-loam-800 hover:underline" %>
+          <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-600"><%= t("conceptio.quotes.version_label", version: quote.version) %></span>
+          <span class="rounded-full px-2 py-0.5 text-xs font-bold <%= quote.accepted? ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700" %>"><%= quote.status_label %></span>
+          <span class="ml-auto font-mono text-sm text-loam-700"><%= number_to_currency(quote.total_cents / 100.0) %></span>
+        </div>
+        <p class="mt-1 text-xs text-loam-400">
+          <%= quote.sent_on ? t("conceptio.quotes.sent_on", date: l(quote.sent_on, format: :long)) : "" %>
+          <%# `accepted?` et non la seule présence de la date : la liste doit dire
+              la même chose que la fiche, sinon un devis affiche « Envoyé » et
+              « Accepté le … » l'un à côté de l'autre. %>
+          <%= quote.accepted? ? t("conceptio.quotes.accepted_on", date: l(quote.accepted_on, format: :long)) : "" %>
+        </p>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mt-5 text-sm text-loam-400" data-testid="quotes-empty"><%= t("conceptio.quotes.empty") %></p>
+<% end %>

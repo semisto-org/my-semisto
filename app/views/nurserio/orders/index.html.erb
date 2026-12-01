@@ -1,0 +1,93 @@
+<%# Nurserio — LA FILE de commandes : compteurs-filtres, filtres (site + dates +
+    recherche), tri par date de retrait, liste. %>
+<% content_for :title, t("nurserio.orders.title") %>
+<%= render "nurserio/header", current: :orders,
+      title: t("nurserio.orders.title"), subtitle: t("nurserio.orders.subtitle") %>
+
+<%# ── Compteurs-filtres cliquables par statut ─────────────────────────────── %>
+<div class="mt-7 flex flex-wrap items-center gap-1.5" data-testid="status-filter">
+  <% [ [ "all", @counts_all ],
+       [ "new", @counts["new"].to_i ],
+       [ "processing", @counts["processing"].to_i ],
+       [ "ready", @counts["ready"].to_i ],
+       [ "picked_up", @counts["picked_up"].to_i ] ].each do |key, count| %>
+    <% active = @status == key %>
+    <%= link_to nurserio_orders_path(request.query_parameters.merge(status: key, page: nil)),
+          class: "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition #{active ? "bg-brand-600 text-white" : "border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700"}",
+          data: { testid: "filter-#{key}" }, "aria-current": (active ? "page" : nil) do %>
+      <%= t("nurserio.orders.filters.#{key}") %>
+      <span class="<%= active ? "text-white/70" : "text-loam-400" %> tabular-nums"><%= count %></span>
+    <% end %>
+  <% end %>
+</div>
+
+<%# ── Filtres : site de retrait + plage de dates + recherche ──────────────── %>
+<%= form_with url: nurserio_orders_path, method: :get, data: { testid: "orders-filters" },
+      class: "mt-4 flex flex-wrap items-end gap-3" do %>
+  <%= hidden_field_tag :status, @status %>
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.orders.pickup_site") %></span>
+    <%= select_tag :site_id,
+          options_from_collection_for_select(@sites, :id, :name, @site_id),
+          include_blank: t("nurserio.orders.all_sites"), class: "select-sm", data: { testid: "filter-site" } %>
+  </label>
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.orders.from") %></span>
+    <%= date_field_tag :from, params[:from], class: "input-sm" %>
+  </label>
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.orders.to") %></span>
+    <%= date_field_tag :to, params[:to], class: "input-sm" %>
+  </label>
+  <label class="block grow">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.orders.search") %></span>
+    <%= search_field_tag :q, @q, placeholder: t("nurserio.orders.search_ph"), class: "input-sm w-full", data: { testid: "filter-q" } %>
+  </label>
+  <%= submit_tag t("nurserio.orders.apply"), class: "btn btn-primary", data: { testid: "filter-apply" } %>
+<% end %>
+
+<%= render "shared/section_header", label: t("nurserio.orders.list"), count: @total_count, icon: "package", accent: NurserioHelper::ACCENT %>
+<% if @orders.any? %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <table class="min-w-full border-collapse text-sm" data-testid="orders-table">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("nurserio.orders.number") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.orders.pickup_date") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.orders.customer") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.orders.status") %></th>
+          <th class="px-4 py-2.5"><%= t("nurserio.orders.pickup") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("nurserio.orders.amount") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("nurserio.orders.items") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @orders.each do |order| %>
+          <% badge_cls, status_label = order_status_badge(order.status) %>
+          <tr class="group cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="order-row"
+              data-controller="row-link" data-row-link-url-value="<%= nurserio_order_path(order) %>"
+              data-action="click->row-link#visit">
+            <td class="whitespace-nowrap px-4 py-3">
+              <%= link_to order.order_number, nurserio_order_path(order), class: "font-mono text-xs font-semibold tracking-tight text-brand-700 tabular-nums", data: { testid: "order-link" } %>
+              <% if order.multi_site? %><span class="ml-1.5 rounded-full bg-humus-100 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-humus-700" data-testid="multi-badge"><%= t("nurserio.orders.multi") %></span><% end %>
+            </td>
+            <td class="whitespace-nowrap px-4 py-3 text-loam-600"><%= order.desired_pickup_on ? l(order.desired_pickup_on, format: "%-d %b %Y").capitalize : "—" %></td>
+            <td class="px-4 py-3">
+              <span class="font-medium text-loam-800"><%= order.customer_name.presence || "—" %></span>
+              <% if order.is_member? %><span class="ml-1.5 rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700" data-testid="member-badge"><%= t("nurserio.orders.member") %></span><% end %>
+            </td>
+            <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= badge_cls %>"><%= status_label %></span></td>
+            <td class="px-4 py-3 text-loam-500"><%= order.pickup_site&.name || "—" %></td>
+            <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(order.total_cents) %></td>
+            <td class="whitespace-nowrap px-4 py-3 text-right text-loam-500 tabular-nums"><%= t("nurserio.orders.n_items", count: order.order_lines.size) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", page: @page, pages: @pages %>
+<% else %>
+  <div class="rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("nurserio.orders.empty_heading"), body: t("nurserio.orders.empty_body") %>
+  </div>
+<% end %>

@@ -1,0 +1,183 @@
+# Academio (emails automatiques) — emails du cycle de vie d'une inscription. B1 :
+# la confirmation d'inscription (envoyée à la soumission du formulaire public, si le
+# TYPE d'activité l'active). Les emails programmés (rappel J-7, relance solde, feedback)
+# arrivent avec le job récurrent (B2), via le même mailer.
+class AcademyMailer < ApplicationMailer
+  helper AdministratioHelper # eur_cents pour formater les montants
+
+  # La boîte de la coordination Academy : en copie des e-mails d'échéancier, et
+  # adresse de réponse — « réponds à cet e-mail » doit arriver à quelqu'un.
+  ACADEMY_INBOX = ExperienceMailer::ACADEMY_INBOX
+  # Confirmation d'inscription — envoyée au contact du participant.
+  def registration_confirmation(participant)
+    @participant = participant
+    @contact = participant.contact
+    @activity = participant.recording&.bucket
+    return if @contact&.email.blank? || @activity.nil?
+
+    @category = participant.participant_category
+    @packs = participant.registration_packs.includes(:training_pack)
+    # #1076 — l'accompagnant·e d'un pack ne doit rien : sa catégorie n'est que
+    # l'étiquette de son siège. Lui envoyer « Participation — 980,00 € » était une
+    # demande de paiement adressée à quelqu'un dont la place était déjà réglée.
+    @covered_by = participant.pack_payer_name if participant.covered_by_pack?
+    @sessions = upcoming_sessions(@activity)
+    @amount_due_cents = @participant.expected_cents
+    @pending_cents = @participant.payments.where(status: "pending").sum(:amount_cents)
+    @my_semisto_url = one_click_url(participant, @activity)
+    # Semisto Experience — l'adresse relais pour écrire au formateur.
+    @experience_relay = ExperienceRelay.for_participant(participant)
+
+    mail(to: @contact.email, subject: t("mailers.academy.confirmation.subject", activity: @activity.name))
+  end
+
+  # Lien de paiement — envoie au contact le lien vers la page de paiement en ligne
+  # (`/pay/:token`) d'un Payment en attente. Déclenché depuis l'admin (paylink).
+  def payment_link(payment)
+    @payment = payment
+    @participant = payment.participant
+    @contact = @participant&.contact
+    @activity = @participant&.recording&.bucket
+    return if @contact&.email.blank? || @activity.nil? || !payment.payable?
+
+    @amount_cents = payment.amount_cents
+    @pay_url = public_payment_url(payment.pay_token)
+
+    mail(to: @contact.email, subject: t("mailers.academy.payment_link.subject", activity: @activity.name))
+  end
+
+  # #1077 — RELANCE D'UN ACOMPTE LAISSÉ EN ATTENTE, à J+7 puis J+21 après
+  # l'inscription. Le formulaire public crée l'inscription AVANT le paiement : qui
+  # ferme la page, ou choisit le virement et ne vire pas, n'entendait plus jamais
+  # parler de rien — six semaines pour Valère Svensson. Même ton que `balance_reminder`,
+  # avec ce qu'il faut pour agir : le montant, le lien de paiement, et un mot sur le
+  # délai du virement bancaire, qui est la première cause de « j'ai pourtant payé ».
+  #
+  # La PÉRIODE CALME (`User#quiet_email?`) ne s'applique pas ici : elle garde les
+  # NOTIFICATIONS D'ACTIVITÉ adressées aux membres du hub pendant que Michael prépare
+  # les projets. Ce message-ci part à un CONTACT, sur un flux d'affaires — comme la
+  # confirmation d'inscription et le lien de paiement, qui n'ont jamais été gardés
+  # par elle non plus.
+  def deposit_reminder(payment)
+    @payment = payment
+    @participant = payment.participant
+    @contact = @participant&.contact
+    @activity = @participant&.recording&.bucket
+    return if @contact&.email.blank? || @activity.nil? || !payment.payable?
+
+    @amount_cents = payment.amount_cents
+    @pay_url = public_payment_url(payment.pay_token)
+    @waiting_days = @participant.awaiting_deposit_days
+    @next_session = upcoming_sessions(@activity).first
+
+    mail(to: @contact.email, subject: t("mailers.academy.deposit_reminder.subject", activity: @activity.name))
+  end
+
+  # ÉCHÉANCIER (2026-10-20) — l'échéancier convenu, envoyé à la main par la
+  # coordination dès qu'il est posé : la personne a sous les yeux ce qu'elle a
+  # accepté, et le lien pour régler la première échéance due.
+  def payment_plan(plan)
+    return unless prepare_plan(plan)
+
+    @installment = plan.next_due_installment
+    @pay_url = pay_url_for(@installment)
+    mail(to: @contact.email, cc: ACADEMY_INBOX, reply_to: ACADEMY_INBOX,
+         subject: t("echeancier.mail.plan.subject", activity: @activity.name))
+  end
+
+  # ÉCHÉANCIER — le rappel d'UNE échéance : `upcoming` une semaine avant,
+  # `overdue` quelques jours après si rien n'est arrivé. Copie à la coordination,
+  # qui voit ainsi passer chaque relance sans avoir à la faire.
+  def installment_reminder(installment, stage)
+    return unless prepare_plan(installment.payment_plan)
+    return if installment.paid?
+
+    @installment = installment
+    @stage = stage.to_s
+    @pay_url = pay_url_for(installment)
+    mail(to: @contact.email, cc: ACADEMY_INBOX, reply_to: ACADEMY_INBOX,
+         subject: t("echeancier.mail.#{@stage}.subject", activity: @activity.name,
+                    date: installment.due_on ? l(installment.due_on, format: "%-d %B") : ""))
+  end
+
+  # Rappel J-7 avant une séance, avec la logistique (point de RDV, à emporter, etc.).
+  def session_reminder(participant, session)
+    @participant = participant
+    @contact = participant.contact
+    @activity = participant.recording&.bucket
+    @session = session
+    return if @contact&.email.blank? || @activity.nil? || session.nil?
+
+    @my_semisto_url = one_click_url(participant, @activity)
+
+    mail(to: @contact.email, subject: t("mailers.academy.reminder.subject",
+      activity: @activity.name, date: l(session.starts_at.to_date, format: "%-d %B")))
+  end
+
+  # Relance : un solde reste à régler.
+  def balance_reminder(participant, _session = nil)
+    @participant = participant
+    @contact = participant.contact
+    @activity = participant.recording&.bucket
+    @pending_cents = participant.payments.where(status: "pending").sum(:amount_cents)
+    return if @contact&.email.blank? || @activity.nil? || @pending_cents.to_i.zero?
+
+    mail(to: @contact.email, subject: t("mailers.academy.balance.subject", activity: @activity.name))
+  end
+
+  # Demande de retour après une séance.
+  def feedback_request(participant, session)
+    @participant = participant
+    @contact = participant.contact
+    @activity = participant.recording&.bucket
+    @session = session
+    return if @contact&.email.blank? || @activity.nil?
+
+    # Le formulaire d'avis, sans connexion (2026-10-19).
+    @feedback_url = public_session_feedback_url(SessionFeedback.public_token(participant, session))
+    mail(to: @contact.email, subject: t("mailers.academy.feedback.subject", activity: @activity.name))
+  end
+
+  private
+
+  def prepare_plan(plan)
+    @plan = plan
+    @participant = plan&.participant
+    @contact = @participant&.contact
+    @activity = @participant&.recording&.bucket
+    @contact&.email.present? && @activity.present? && @participant.status != "cancelled"
+  end
+
+  def pay_url_for(installment)
+    payment = installment&.payable_payment
+    payment && public_payment_url(payment.pay_token)
+  end
+
+  # ISC-281 — lien « un clic » 21 j vers la fiche activité du portail My Semisto,
+  # embarqué dans les emails Academio. Le membre est résolu depuis le contact du
+  # participant : lien CRM explicite (contact.member) sinon création par email
+  # (même mécanique idempotente que Member.backfill_from_users!). Renvoie nil si le
+  # contact n'a pas d'email (rien à afficher).
+  def one_click_url(participant, activity)
+    contact = participant.contact
+    return nil if contact&.email.blank? || activity.nil?
+
+    member = contact.member || Member.for_email!(contact.email, name: contact.nom_civil) # #1176 (ISC-1103)
+    # Epic #355 P6 — pas de bloc portail si la personne n'est pas membre de l'ASBL
+    # (le gate est l'adhésion) : l'email s'affiche sans bouton « Accéder à My Semisto ».
+    return nil unless member.asbl_member?
+
+    redirect = "/academy/#{activity.id}"
+    token    = MySemisto::Token.generate_one_click_token(member, redirect: redirect)
+    MySemisto::Routing.verify_url(token: token, redirect: redirect)
+  end
+
+  # Séances à venir de l'activité (ScheduleEntry), triées par date.
+  def upcoming_sessions(activity)
+    Recording.where(recordable_type: "ScheduleEntry", bucket_id: activity.id, status: "active")
+             .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
+             .where("se.starts_at >= ?", Time.current.beginning_of_day)
+             .order(Arel.sql("se.starts_at ASC"))
+             .preload(:recordable).limit(20).map(&:recordable)
+  end
+end

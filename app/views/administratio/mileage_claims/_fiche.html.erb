@@ -1,0 +1,106 @@
+<%# La fiche d'une note de frais (#372) : le calcul, la décision, le paiement, la
+    pièce comptable, le journal. Rendue sur la page et dans le panneau latéral
+    du tableau (2026-11-01) ; dans le panneau (`drawer: true`), « Modifier » est
+    dans l'en-tête. %>
+  <dl class="grid gap-4 sm:grid-cols-2" data-testid="mileage-claim-detail">
+    <div>
+      <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.requester") %></dt>
+      <dd class="mt-0.5 text-loam-900"><%= @claim.requester_display_name %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.period") %></dt>
+      <dd class="mt-0.5 text-loam-900"><%= @claim.period %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.calculation") %></dt>
+      <dd class="mt-0.5 tabular-nums text-loam-900"><%= @claim.kilometers_label %> km × <%= eur_cents(@claim.rate_cents) %></dd>
+    </div>
+    <div>
+      <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.amount") %></dt>
+      <dd class="mt-0.5 text-lg font-semibold tabular-nums text-loam-900" data-testid="mileage-amount"><%= eur_cents(@claim.amount_cents) %></dd>
+    </div>
+    <% if @claim.journey.present? %>
+      <div class="sm:col-span-2">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.journey") %></dt>
+        <dd class="mt-0.5 whitespace-pre-line text-loam-700"><%= @claim.journey %></dd>
+      </div>
+    <% end %>
+    <% if @claim.decided_at %>
+      <div class="sm:col-span-2">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.decision") %></dt>
+        <dd class="mt-0.5 text-loam-700">
+          <%# #749 — une note générée par le système n'a PAS de décideur
+              (`decided_by` nil) : « Par , le 20 août » était une phrase à trou.
+              Elle dit désormais qu'elle vient de Terranova, ce qui est la vérité
+              et ce qu'on cherche à savoir en lisant cette ligne. %>
+          <% if @claim.decided_by %>
+            <%= t("administratio.mileage_claims.decided_by", name: @claim.decided_by.display_name, date: l(@claim.decided_at.to_date, format: "%-d %b %Y")) %>
+          <% else %>
+            <%= t("administratio.mileage_claims.decided_by_system", date: l(@claim.decided_at.to_date, format: "%-d %b %Y")) %>
+          <% end %>
+          <% if @claim.decision_reason.present? %><span class="block text-loam-500">« <%= @claim.decision_reason %> »</span><% end %>
+        </dd>
+      </div>
+    <% end %>
+    <% if @claim.expense %>
+      <div class="sm:col-span-2">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.expense") %></dt>
+        <dd class="mt-0.5 text-loam-700" data-testid="mileage-expense">
+          <%= link_to @claim.expense.name, administratio_expenses_path, class: "font-medium text-brand-700 hover:underline" %>
+          · <%= eur_cents(@claim.expense.total_incl_vat_cents) %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-loam-100 pt-5">
+    <% if @claim.decidable_by?(Current.user) %>
+      <%= button_to t("administratio.mileage_claims.approve"), approve_administratio_mileage_claim_path(@claim),
+            method: :post, class: "btn btn-primary", data: { testid: "approve-claim" } %>
+      <%= form_with url: reject_administratio_mileage_claim_path(@claim), method: :post, class: "flex items-center gap-2", data: { testid: "reject-claim-form" } do %>
+        <%= text_field_tag :decision_reason, nil, placeholder: t("administratio.mileage_claims.reject_reason_placeholder"), class: "input" %>
+        <%= submit_tag t("administratio.mileage_claims.reject"), class: "btn", data: { testid: "reject-claim" } %>
+      <% end %>
+    <% end %>
+
+    <% if @claim.approved? && hub_admin? %>
+      <%= link_to t("administratio.mileage_claims.mark_paid"), pay_administratio_mileage_claim_path(@claim),
+            class: "btn btn-primary", data: { testid: "pay-claim" } %>
+    <% end %>
+
+    <% if @claim.editable_by?(Current.user) && !local_assigns[:drawer] %>
+      <%= link_to t("administratio.mileage_claims.edit"), edit_administratio_mileage_claim_path(@claim),
+            class: "btn", data: { testid: "edit-claim" } %>
+    <% end %>
+
+    <% if @claim.deletable_by?(Current.user) && !@claim.deletion_reason_required? %>
+      <%= button_to t("ui.supprimer"), administratio_mileage_claim_path(@claim), method: :delete,
+            class: "text-sm text-loam-400 transition hover:text-danger-500",
+            form: { data: { turbo_confirm: t("administratio.mileage_claims.confirm_delete") } },
+            data: { testid: "delete-claim" } %>
+    <% end %>
+  </div>
+
+  <%# Audit comptable 2026-10-20 — l'historique de la note, et sa suppression
+      encadrée (motif exigé, gardé au journal avec la note entière). %>
+  <%= render "administratio/piece_journal", piece: @claim %>
+  <% if @claim.deletable_by?(Current.user) && @claim.deletion_reason_required? %>
+    <section class="mt-4 border-t border-loam-100 pt-3" data-testid="piece-deletion">
+      <details class="group">
+        <summary class="cursor-pointer list-none text-sm font-medium text-danger-600 transition hover:text-danger-700" data-testid="delete-claim">
+          <%= t("administratio.mileage_claims.delete_summary") %>
+        </summary>
+        <%= form_with url: administratio_mileage_claim_path(@claim), method: :delete, class: "mt-2 space-y-2",
+              data: { turbo_confirm: t("administratio.mileage_claims.confirm_delete_admin") } do |f| %>
+          <p class="text-xs text-loam-500"><%= t("administratio.mileage_claims.delete_body") %></p>
+          <%= f.label :deletion_reason, t("finance_audit.deletion.reason_label"), class: "block text-xs font-semibold text-loam-600" %>
+          <%= f.text_area :deletion_reason, rows: 2, required: true,
+                class: "w-full rounded-xl border border-loam-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100",
+                data: { testid: "claim-deletion-reason" } %>
+          <%= f.button t("finance_audit.deletion.submit"), type: "submit",
+                class: "inline-flex items-center gap-2 rounded-full bg-danger-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-danger-700",
+                data: { testid: "claim-deletion-submit" } %>
+        <% end %>
+      </details>
+    </section>
+  <% end %>

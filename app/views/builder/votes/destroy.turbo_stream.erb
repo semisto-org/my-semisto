@@ -1,0 +1,5 @@
+<%# Retirer sa voix rejoue exactement ce que la poser rejoue : un seul rendu,
+    deux méthodes HTTP. Voir `create.turbo_stream.erb` pour le pourquoi du
+    sélecteur de classe. %>
+<%= turbo_stream.replace_all ".builder-vote-#{@request.id}",
+      partial: "builder/requests/vote", locals: { recording: @request, compact: false } %>

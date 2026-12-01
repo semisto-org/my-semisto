@@ -1,0 +1,45 @@
+# 2026-10-22 — Contacto › Doublons : les fiches qui décrivent probablement la
+# même personne, et leur fusion par groupe (`ContactDoublons`).
+fr:
+  contacto_doublons:
+    entree: Doublons
+    titre: Doublons
+    sous_titre:
+      zero: Aucun doublon repéré
+      one: "%{count} groupe de fiches qui se ressemblent"
+      other: "%{count} groupes de fiches qui se ressemblent"
+    intro: "Chaque groupe rassemble des fiches qui partagent une adresse, un nom (casse, accents et ordre ignorés), un téléphone, un numéro de TVA ou une raison sociale. Choisissez la fiche à garder et cochez celles à fusionner : leurs inscriptions, recettes, dépenses, ventes, designs, étiquettes et liens passent sur la fiche gardée, ses champs vides sont complétés, puis elles sont supprimées. C'est définitif."
+    vide: "Aucune fiche ne ressemble à une autre dans ce hub."
+    raisons:
+      email: même adresse
+      nom: même nom
+      telephone: même téléphone
+      tva: même n° de TVA
+      raison: même raison sociale
+    garder: Garder
+    fusionner: Fusionner
+    proposee: proposée
+    sans_adresse: sans adresse
+    creee_le: "créée le %{date}"
+    liens:
+      inscriptions: { one: "%{count} inscription", other: "%{count} inscriptions" }
+      recettes: { one: "%{count} recette", other: "%{count} recettes" }
+      depenses: { one: "%{count} dépense", other: "%{count} dépenses" }
+      ventes: { one: "%{count} vente", other: "%{count} ventes" }
+      projets: { one: "%{count} design", other: "%{count} designs" }
+      etiquettes: { one: "%{count} étiquette", other: "%{count} étiquettes" }
+      liens: { one: "%{count} lien", other: "%{count} liens" }
+    rien: rien de rattaché
+    bouton: Fusionner le groupe
+    confirmer: "Les fiches cochées seront fusionnées dans la fiche gardée puis supprimées. C'est définitif. Continuer ?"
+    rien_coche: "Cochez au moins une fiche à fusionner."
+    fusionnes:
+      one: "1 fiche fusionnée dans « %{nom} »."
+      other: "%{count} fiches fusionnées dans « %{nom} »."
+    bandeau:
+      one: "1 groupe de doublons repéré : les fusionner groupe par groupe, avec toutes les infos côte à côte"
+      other: "%{count} groupes de doublons repérés : les fusionner groupe par groupe, avec toutes les infos côte à côte"
+    chercher: "Chercher un contact (nom, adresse, téléphone…)"
+    premiers: "%{shown} premiers contacts sur %{total} : affinez la recherche."
+    suggestions: Doublons probables
+    autre_fiche: Ou une autre fiche

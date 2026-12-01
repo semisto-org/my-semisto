@@ -1,0 +1,159 @@
+<%# ── #1030 — LE filtre par projet. UN SEUL, partout ──────────────────────────
+    Trois écrans filtraient par projet avec trois `select_tag` nus : le fil
+    d'activité, le rapport de feuilles d'heures et la ré-attribution en masse.
+    Trois listes déroulantes natives, sans recherche, sans couleur, sans autre
+    ordre que celui du serveur — et surtout trois écritures, qui divergent au
+    premier changement. C'est l'invariant du projet (« pas d'architecture
+    parallèle ») appliqué à l'interface, exactement comme `shared/_people_field`
+    l'a fait pour les personnes (#876).
+
+    Ce que ce champ apporte au-dessus du `<select>` :
+      · une RECHERCHE au clavier dans les noms, insensible à la casse ET aux
+        accents (« pepiniere » trouve « Pépinière-école ») ;
+      · une PASTILLE RONDE à la couleur du pôle devant chaque nom, la même que
+        celle des cartes de projet (`pole_color`) — aucune seconde palette ;
+      · les options GROUPÉES PAR PÔLE, dans des `<optgroup>` rendus par le
+        serveur : le groupement vaut donc aussi sans JavaScript ;
+      · un REPLI FONCTIONNEL SANS JAVASCRIPT — le `<select>` reste dans le DOM et
+        reste ce que le formulaire soumet. Un écran de filtre ne meurt pas avec
+        un script (règle du dépôt, cf. `_people_field`).
+
+    Le moteur est `select-search`, déjà écrit pour le pointage d'heures : il pose
+    une recherche PAR-DESSUS un `<select>` sans cesser d'en faire un `<select>`.
+    Un second contrôleur combobox aurait été la copie de trop.
+
+    locals :
+      projects     — les projets proposables (l'APPELANT décide qui entre : le
+                     composant ne connaît ni les hubs ni les règles d'accès)
+      name         — nom du paramètre soumis (défaut « project_id »)
+      selected     — l'id du projet choisi (nil = aucun)
+      blank_label  — le libellé de l'option « tous les projets » ; nil pour un
+                     champ sans option vide
+      label        — libellé visible au-dessus du champ (nil = aucun)
+      testid       — préfixe des repères de test ; sert aussi de préfixe d'id
+      auto_submit  — soumettre le formulaire au changement (défaut false)
+      submit_label — libellé du bouton de repli SANS JS. À passer quand le
+                     formulaire n'a pas d'autre bouton de soumission : sinon,
+                     couper JavaScript retirerait la capacité de filtrer, pas
+                     seulement le confort. Le contrôleur le masque en se
+                     connectant.
+      width        — classes de largeur du champ (défaut `min-w-48`)
+      group_by     — :pole (défaut) ou :kind. La ventilation d'une pièce
+                     comptable (dépense, recette) groupe par TYPE de projet
+                     (Design, Formation, Standard…) : c'est la question qu'on se
+                     pose en ventilant, pas « de quel pôle » (Michael,
+                     2026-10-20). Dans les deux cas, groupes ET projets triés
+                     alphabétiquement, accents repliés (« École » avant « Ferme »).
+      field_id     — id du <select> (défaut dérivé de `testid`). À passer quand
+                     le champ se répète sur la page, comme une ligne de
+                     ventilation : deux <select> au même id, et le <label> de
+                     l'un ouvre l'autre.
+      control_class — classe du champ visible (défaut `select-sm`) ; `select`
+                     pour s'aligner sur les `input` pleine taille d'un formulaire.
+      panel_width  — largeur minimale de la liste ouverte (défaut `min-w-56`) :
+                     plus large que le champ quand il est étroit, pour que les
+                     noms longs ne se coupent pas.
+      leading_options — choix qui ne sont pas des projets, posés en tête de
+                     liste, sans pastille : paires [libellé, valeur]. Le
+                     calendrier cible y met « Agenda du hub » (valeur `hub`).
+      select_data  — attributs `data-` de plus sur le <select> (2026-11-01 : la
+                     cellule « Projet » des Recettes / Dépenses y branche son
+                     contrôleur, `cellule`).
+      open_on_connect — la liste s'ouvre, recherche prête, dès que le champ
+                     apparaît (le champ cloné d'une cellule qu'on vient d'ouvrir).
+      button_class — classes de plus sur le bouton visible (la pastille du
+                     filtre « Projet ventilé »). %>
+<% liste_projets = Array(projects) %>
+<% name = local_assigns.fetch(:name, "project_id") %>
+<% selected = local_assigns[:selected].presence.to_s %>
+<% testid = local_assigns.fetch(:testid, "project") %>
+<% blank_label = local_assigns.fetch(:blank_label, t("ui.pf_all_projects")) %>
+<% auto_submit = local_assigns.fetch(:auto_submit, false) %>
+<% submit_label = local_assigns[:submit_label] %>
+<% width = local_assigns.fetch(:width, "min-w-48") %>
+<% pid = "prf-#{testid}" %>
+<% select_id = local_assigns.fetch(:field_id, "#{pid}-select") %>
+<% control_class = local_assigns.fetch(:control_class, "select-sm") %>
+<% panel_width = local_assigns.fetch(:panel_width, "min-w-56") %>
+<% leading_options = Array(local_assigns[:leading_options]) %>
+<% cle_tri = ->(texte) { I18n.transliterate(texte.to_s).downcase } %>
+<% if local_assigns[:group_by].to_s == "kind" %>
+  <%# Un `<optgroup>` par type de projet, libellé FR (`enums.project_kind`). %>
+  <% avec_groupes = liste_projets.any? %>
+  <% groupes = liste_projets.group_by(&:kind)
+                            .map { |kind, l| [ enum_label(:project_kind, kind), l.sort_by { |p| cle_tri.(p.name) } ] }
+                            .sort_by { |titre, _| cle_tri.(titre) } %>
+<% else %>
+  <%# Le groupement : un `<optgroup>` par pôle, « Sans pôle » en dernier. Aucun
+      `<optgroup>` si AUCUN projet n'a de pôle — un groupe unique intitulé « Sans
+      pôle » serait du mobilier. %>
+  <% par_pole = liste_projets.group_by(&:pole) %>
+  <% avec_groupes = par_pole.keys.compact.any? %>
+  <% groupes = par_pole.sort_by { |pole, _| [ pole ? 0 : 1, cle_tri.(pole&.label) ] }
+                       .map { |pole, l| [ pole&.label || t("ui.pf_no_pole"), l.sort_by { |p| cle_tri.(p.name) } ] } %>
+<% end %>
+<% choisi = liste_projets.find { |p| p.id.to_s == selected } %>
+<% option_de = ->(projet) {
+     tag.option(projet.name, value: projet.id, selected: projet.id.to_s == selected,
+                data: { color: pole_color(projet) })
+   } %>
+<div class="relative <%= width %>" data-controller="select-search" data-testid="<%= testid %>-field" <%= tag.attributes(data: { select_search_open_on_connect_value: (local_assigns[:open_on_connect] ? "true" : nil) }) %>>
+  <% if local_assigns[:label].present? %>
+    <label class="mb-1 block text-xs text-loam-500" for="<%= select_id %>"><%= label %></label>
+  <% end %>
+
+  <%# ── La soumission par défaut : un vrai <select>, groupé et trié ───────── %>
+  <%= tag.select name: name, id: select_id, class: "#{control_class} w-full",
+        "aria-label": (local_assigns[:label].presence || blank_label.presence || t("ui.pf_all_projects")),
+        onchange: (auto_submit ? "this.form.requestSubmit()" : nil),
+        data: { select_search_target: "select", testid: "#{testid}-select" }.merge(local_assigns[:select_data] || {}) do %>
+    <% if blank_label.present? %>
+      <%= tag.option(blank_label, value: "", selected: selected.blank?) %>
+    <% end %>
+    <% leading_options.each do |libelle, valeur| %>
+      <%= tag.option(libelle, value: valeur, selected: valeur.to_s == selected) %>
+    <% end %>
+    <% if avec_groupes %>
+      <% groupes.each do |titre, projets_du_pole| %>
+        <%= tag.optgroup(label: titre) { safe_join(projets_du_pole.map(&option_de)) } %>
+      <% end %>
+    <% else %>
+      <%= safe_join(groupes.flat_map(&:last).map(&option_de)) %>
+    <% end %>
+  <% end %>
+
+  <%# Le repli SANS JS a besoin d'un bouton quand le formulaire n'en a pas
+      d'autre : `onchange` ne soumet rien sans JavaScript. Masqué dès que le
+      contrôleur se connecte. %>
+  <% if submit_label.present? %>
+    <%= submit_tag submit_label, name: nil, class: "btn btn-secondary btn-sm mt-1",
+          data: { select_search_target: "submit", testid: "#{testid}-submit" } %>
+  <% end %>
+
+  <%# ── Le champ révélé par le contrôleur ────────────────────────────────── %>
+  <button type="button" hidden class="<%= control_class %> <%= local_assigns[:button_class] %> flex w-full items-center gap-2 text-left"
+          aria-haspopup="listbox" aria-expanded="false"
+          data-select-search-target="button" data-action="select-search#toggle"
+          data-testid="<%= testid %>-button">
+    <span class="h-2.5 w-2.5 flex-none rounded-full" data-select-search-target="dot"
+          style="background: <%= choisi ? pole_color(choisi) : "transparent" %>"
+          data-testid="<%= testid %>-dot" aria-hidden="true"></span>
+    <%# Pas de chevron explicite : `.select-sm` en dessine déjà un en
+        `background-image`, et le bouton porte cette classe pour être, à l'œil,
+        exactement le `<select>` qu'il remplace. En ajouter un second donnait
+        deux chevrons côte à côte — vu à la capture, pas à la lecture. %>
+    <span class="min-w-0 flex-1 truncate" data-select-search-target="label" data-testid="<%= testid %>-label"></span>
+  </button>
+
+  <div hidden class="absolute left-0 right-0 top-full z-20 mt-1 <%= panel_width %> rounded-xl border border-loam-200 bg-white p-1.5 shadow-lg"
+       data-select-search-target="panel" role="listbox">
+    <%= search_field_tag "#{testid}_q", nil, class: "input-sm mb-1 w-full", autocomplete: "off",
+          placeholder: t("ui.pf_search_project"), "aria-label": t("ui.pf_search_project"),
+          name: nil, id: "#{pid}-search",
+          data: { select_search_target: "input", action: "input->select-search#filter keydown->select-search#keydown",
+                  testid: "#{testid}-search" } %>
+    <div class="max-h-64 overflow-y-auto" data-select-search-target="list" data-testid="<%= testid %>-list"></div>
+    <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"
+       data-testid="<%= testid %>-empty"><%= t("ui.pf_no_project") %></p>
+  </div>
+</div>

@@ -1,0 +1,146 @@
+<% content_for :title, t("my_semisto.dashboard.title") %>
+<%# 2026-11-04 — L'ACCUEIL VIVANT (refonte « forêt comestible », v2 validée par
+    Michael). La scène pleine largeur, puis : ce qui t'attend (billets, sondages,
+    quête), le bocal de Semos et les mercis, les nouvelles du mois, les
+    nouveaux visages. Données : `MySemisto::Home`. %>
+<% content_for :scene do %>
+  <%= render "my_semisto/dashboard/scene", home: @home, moment: @moment %>
+<% end %>
+
+<%# ── Ce qui t'attend ─────────────────────────────────────────────────────── %>
+<section class="mh-section" id="ce-qui-t-attend" data-testid="accueil-attend">
+  <div class="mh-section__head">
+    <div>
+      <h2 class="mh-h2"><%= t("my_semisto.home.waiting.title") %></h2>
+      <p class="mh-sub"><%= t("my_semisto.home.waiting.subtitle") %></p>
+    </div>
+    <%= link_to t("my_semisto.home.waiting.all"), my_semisto_path("/academy"), class: "mh-more" if my_semisto_trainings_entry? %>
+  </div>
+
+  <% if @home.tickets.any? %>
+    <div class="mh-tickets" data-count="<%= @home.tickets.size %>">
+      <% @home.tickets.each_with_index do |ticket, i| %>
+        <%= render "my_semisto/dashboard/ticket", ticket: ticket, lead: i.zero? && @home.tickets.size > 1, index: i %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mh-empty" data-testid="accueil-billets-vide">
+      <%= image_tag "my_semisto/alisma.webp", alt: "", width: 64, height: 80 %>
+      <div>
+        <b><%= t("my_semisto.home.waiting.empty_title") %></b>
+        <%= t("my_semisto.home.waiting.empty_text") %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# Commande pépinière active (§3/§5), tant que la pépinière n'est pas gelée. %>
+  <% if @active_nursery_order %>
+    <%= link_to my_semisto_nursery_order_path(@active_nursery_order),
+          class: "my-card my-card-accent my-fade-up link-plain mt-4 flex items-center gap-4 p-5",
+          data: { testid: "nursery-active-card" } do %>
+      <span class="flex h-11 w-11 flex-none items-center justify-center rounded-xl mh-chip-nursery">
+        <%= my_semisto_icon(:sprout, size: 22) %>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.13em] mh-text-nursery"><%= t("my_semisto.nursery.orders.active_card_title") %></p>
+        <p class="mt-0.5 text-sm text-loam-600"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@active_nursery_order)) %></p>
+      </div>
+      <span class="ml-auto inline-flex flex-none items-center gap-1 text-sm font-semibold mh-text-nursery">
+        <%= t("my_semisto.nursery.orders.active_cta") %><%= my_semisto_icon(:arrow_right, size: 16) %>
+      </span>
+    <% end %>
+  <% end %>
+
+  <%= render "polls/awaiting", polls: @sondages %>
+  <%= render "my_semisto/directory/invite" if @directory_invite %>
+  <%# Food Forest Heroes : la quête du Welcome Day, jusqu'au badge. %>
+  <%= render "my_semisto/missions/quest" if @welcome_quest %>
+</section>
+
+<%# ── Mon herbier : les derniers tampons, puis les cercles à cueillir ─────── %>
+<% herbarium = @home.herbarium %>
+<section class="mh-section" data-testid="accueil-herbier">
+  <div class="mh-section__head">
+    <div>
+      <h2 class="mh-h2"><%= t("my_semisto.herbarium.title") %></h2>
+      <p class="mh-sub"><%= t("my_semisto.herbarium.subtitle") %></p>
+    </div>
+    <%= link_to t("my_semisto.herbarium.home.open"), my_semisto_path("/herbarium"), class: "mh-more", data: { testid: "accueil-herbier-ouvrir" } unless herbarium.empty? %>
+  </div>
+  <% if herbarium.empty? %>
+    <%= render "my_semisto/herbarium/empty" %>
+  <% else %>
+    <div class="hb-strip" data-controller="herbarium-strip">
+      <% herbarium.strip.each_with_index do |stamp, i| %>
+        <%= render "my_semisto/herbarium/stamp", stamp: stamp, i: i %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<%# ── Le bocal de Semos et les mercis de la semaine ───────────────────────── %>
+<section class="mh-section mh-duo">
+  <div class="mh-fade" style="--i:1"><%= render "my_semisto/dashboard/jar" %></div>
+  <% if @home.thanks.any? %>
+    <div class="mh-fade" style="--i:2" data-testid="accueil-mercis">
+      <h2 class="mh-h2 mb-3"><%= t("my_semisto.home.thanks.title") %></h2>
+      <div class="mh-thanks">
+        <% @home.thanks.each do |thank| %>
+          <figure class="mh-thank m-0" data-testid="accueil-merci">
+            <figcaption class="mh-thank__who">
+              <%= my_semisto_home_face(thank.from) %>
+              <%= t("my_semisto.home.thanks.who", from: my_semisto_first_name(thank.from), to: thank.to.id == current_member.id ? t("my_semisto.home.thanks.you") : my_semisto_first_name(thank.to)) %>
+            </figcaption>
+            <blockquote class="mh-thank__note m-0"><%= t("my_semisto.home.thanks.quote", note: thank.note) %></blockquote>
+            <%= link_to thank.href_mission.title, my_semisto_path("/missions/#{thank.href_mission.id}"), class: "mh-thank__mission link-plain", title: thank.href_mission.title %>
+          </figure>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <%= render "my_semisto/dashboard/newcomers", newcomers: @home.newcomers, compact: true %>
+  <% end %>
+</section>
+
+<%# ── Les nouvelles du mois, écrites dans le fil du QG ─────────────────────── %>
+<% if cadre_actif? && @nouvelles %>
+  <% message = @nouvelles.recordable %>
+  <% longue = MySemisto::NouvellesDuMois.longue?(@nouvelles) %>
+  <section class="mh-section">
+    <article class="mh-edito mh-fade" style="--i:3" data-testid="accueil-nouvelles">
+      <div class="mh-edito__text">
+        <p class="mh-eyebrow"><%= t("accueils.membre.nouvelles.titre") %></p>
+        <h2 class="mh-edito__title"><%= @nouvelles.title %></h2>
+        <p class="mh-edito__by">
+          <%= t("accueils.membre.nouvelles.par", date: l(@nouvelles.created_at.to_date, format: "%-d %B %Y"), auteur: @nouvelles.creator&.display_name) %>
+        </p>
+        <%# Une nouvelle longue est coupée (fondu en bas) : l'accueil reste léger,
+            la suite s'ouvre sur sa page. %>
+        <div class="mh-edito__body relative <%= "max-h-60 overflow-hidden" if longue %>" data-testid="accueil-nouvelles-corps">
+          <div class="prose prose-sm max-w-none text-loam-700"><%= message.body %></div>
+          <% if longue %>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" aria-hidden="true"></div>
+          <% end %>
+        </div>
+        <% if longue %>
+          <%= link_to my_semisto_nouvelle_path(@nouvelles), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
+            <%= t("accueils.membre.nouvelles.lire_la_suite") %><%= my_semisto_icon(:arrow_right, size: 16) %>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="mh-edito__pic" aria-hidden="true">
+        <%= image_tag "my_semisto/pommier.webp", alt: "", width: 200, height: 308 %>
+      </div>
+    </article>
+  </section>
+<% end %>
+
+<%# ── Les nouveaux visages ────────────────────────────────────────────────── %>
+<% if @home.thanks.any? %>
+  <section class="mh-section"><%= render "my_semisto/dashboard/newcomers", newcomers: @home.newcomers, compact: false %></section>
+<% end %>
+
+<footer class="mh-foot">
+  <span class="mh-foot__motto"><%= t("my_semisto.home.foot.motto") %></span>
+  <span><%= t("my_semisto.home.foot.help") %></span>
+</footer>

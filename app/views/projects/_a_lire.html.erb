@@ -1,0 +1,75 @@
+<%# ── #1263 (ISC-1328→1333) — « À LIRE », SOUS LE BANDEAU DU QG ───────────────
+    C'est l'écran « Unreads » de Slack, mais à sa seule place légitime chez
+    nous : sur l'accueil, sous le QG, AVANT les dossiers. Quelqu'un qui ouvre
+    Terranova le matin, comme il ouvrait Slack, doit voir ce qui l'attend sans
+    aller le chercher.
+
+    UNE FILE, PAS UN CATALOGUE : une liste à filets (`divide-y`) dans une seule
+    carte blanche sur le crème, et non une grille de cartes comme les projets.
+    On la lit de haut en bas et on la vide ; ce n'est pas une collection qu'on
+    parcourt.
+
+    PAS D'ÉTAT VIDE (ISC-1328) : quand il n'y a rien, la section n'existe pas —
+    ni titre, ni « Rien à lire 🎉 ». L'accueil garde exactement la forme qu'il
+    avait, et les bancs de l'accueil passent sans une ligne modifiée.
+
+    L'ENVELOPPE `home_a_lire`, elle, est TOUJOURS là et c'est voulu : c'est
+    l'ancre que la diffusion de #1261 remplace quand une lecture vide la file
+    (ISC-1329). Une section absente ne pourrait plus jamais être remplacée, et
+    la ligne lue resterait à l'écran jusqu'au rechargement suivant.
+
+    locals : a_lire (ReadingQueue) · viewer (la personne — JAMAIS `Current.user` :
+    ce partial est aussi rendu hors requête par la diffusion Turbo) %>
+<% a_lire = local_assigns.fetch(:a_lire) %>
+<% viewer = local_assigns.fetch(:viewer) %>
+<div id="home_a_lire">
+  <% if a_lire.any? %>
+    <section class="mb-9" data-testid="home-a-lire">
+      <%# Pas d'`accent:` — l'intitulé prend la teinte par défaut des sections de
+          l'accueil. Une couleur écrite ici serait un hex de plus dans les vues,
+          et `echelle_visuelle_lint_test` est un cliquet qui ne remonte pas. %>
+      <%= render "shared/section_header", label: t("ui.a_lire"), icon: "message-circle",
+            count: a_lire.count, top: "mt-0" %>
+
+      <%# Fond + bordure, et PAS d'ombre : `trait_unique_lint_test` est un
+          cliquet sur le cumul fond + bordure + ombre (§10/§12 — un seul trait à
+          la fois), et il a rougi sur la première écriture de ce bloc (161 contre
+          160 au plafond). La carte projet ne porte pas d'ombre non plus ; la
+          file se détache du crème par son fond blanc, ce qui suffit. %>
+      <div class="overflow-hidden rounded-xl border border-loam-200/70 bg-white">
+        <div class="divide-y divide-loam-200/60">
+          <% a_lire.pings.each do |ligne| %>
+            <%= render "projects/a_lire_ping", ligne: ligne, viewer: viewer %>
+          <% end %>
+
+          <%# « et N autres conversations » OUVRE LA BARRE LATÉRALE — c'est là
+              que vivent les pings depuis #771, et il n'existe pas d'écran
+              `/pings` où envoyer les gens. Un `<button>` et non un lien : ce
+              n'est pas une navigation. %>
+          <% if a_lire.pings_extra.positive? %>
+            <button type="button"
+                    data-controller="sidebar-launcher" data-action="sidebar-launcher#open"
+                    aria-haspopup="dialog"
+                    class="block w-full px-4 py-2.5 text-left text-sm font-medium text-brand-600 transition hover:bg-canvas hover:text-brand-700"
+                    data-testid="a-lire-pings-autres">
+              <%= t("ui.a_lire_autres_conversations", count: a_lire.pings_extra) %>
+            </button>
+          <% end %>
+
+          <% a_lire.chats.each do |ligne| %>
+            <%= render "projects/a_lire_campfire", ligne: ligne %>
+          <% end %>
+
+          <%# Les salons, eux, n'ont PAS de destination commune : « et N autres
+              salons » reste du texte. On ne crée pas un écran pour l'occasion —
+              l'issue le range explicitement hors périmètre. %>
+          <% if a_lire.chats_extra.positive? %>
+            <p class="px-4 py-2.5 text-sm text-loam-400" data-testid="a-lire-salons-autres">
+              <%= t("ui.a_lire_autres_salons", count: a_lire.chats_extra) %>
+            </p>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+</div>

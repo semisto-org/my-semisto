@@ -1,0 +1,54 @@
+<%# #649 — UN GROUPE de tâches dans une liste (leur « Add a group », §20 ;
+    `div.todolist__groups` dans leur DOM §18).
+
+    Le groupe était une CHAÎNE (`Todo#group_name`) : l'en-tête se déduisait des
+    tâches, donc un groupe vide était impossible — on ne pouvait pas le créer
+    AVANT de le remplir, ce que fait leur geste. C'est désormais un `Recording`
+    (`TodoGroup`), et l'en-tête est la chose elle-même : elle a son titre, son
+    ordre, son menu, et hérite de la spine (archivage EN BLOC, corbeille,
+    recherche, activité, API).
+
+    L'en-tête garde le registre de celui d'une LISTE — même gouttière `pl-5`,
+    même grip au survol — d'un cran plus bas dans la hiérarchie : petite
+    capitale au lieu du titre de 20 px.
+
+    locals : group (le Recording du groupe) · list (sa liste) · todos (ses
+             tâches EN COURS, déjà filtrées et ordonnées) %>
+<%# #738 — le groupe porte son id de glisser : c'est l'unité que le geste
+    déplace, DANS sa liste et nulle part ailleurs. %>
+<div class="mt-4" data-testid="todo-group" data-group-id="<%= group.id %>"
+     data-todolist-drag-group-id="<%= group.id %>">
+  <%# L'en-tête s'ÉDITE en place, comme celui d'une liste (`?edition_groupe`). %>
+  <% if !lecture_seule?(group) && params[:edition_groupe].to_s == group.id.to_s %>
+    <div id="edition-groupe-<%= group.id %>" class="max-w-md scroll-mt-24" data-testid="todo-group-edit">
+      <%= form_with url: todo_group_path(group), method: :patch, data: { testid: "todo-group-edit-form" } do %>
+        <%= text_field_tag "todo_group[title]", group.title, required: true,
+              class: "input-sm w-full", "aria-label": t("ui.nom_du_groupe") %>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "todo-group-edit-submit" } %>
+          <%= link_to t("ui.annuler"), todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                class: "btn btn-secondary btn-sm", data: { testid: "todo-group-edit-cancel" } %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <%# #738 — l'en-tête est la POIGNÉE du groupe, au même dessin que celle de
+        la liste, d'un rang plus bas : le groupe se réordonne dans SA liste. %>
+    <div class="group relative flex flex-wrap items-center gap-2 py-0.5 pl-5"
+         draggable="true" data-testid="todo-group-drag-handle-<%= group.id %>"
+         data-action="dragstart->todolist-drag#groupDragStart dragend->todolist-drag#dragEnd dragover->todolist-drag#groupDragOver drop->todolist-drag#groupDrop">
+      <%= render "todosets/todo_group_menu", group: group %>
+      <div class="text-xs font-semibold uppercase tracking-wide text-feuille-600" data-testid="todo-group-title"><%= group.title %></div>
+    </div>
+  <% end %>
+  <%# ISC-613 — le ul se rend même VIDE : un groupe neuf doit pouvoir RECEVOIR
+      une tâche au glisser, pas seulement par son invitation d'ajout. %>
+  <ul id="todo_container_<%= group.id %>" class="mt-1 <%= "min-h-7" if todos.empty? %>" data-todo-drag-container-id="<%= group.id %>"
+      data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
+    <%= render partial: "todosets/todo_line", collection: todos, as: :todo %>
+  </ul>
+  <%# L'invitation d'ajout DU GROUPE : elle poste avec l'id du groupe, donc la
+      tâche naît dedans. Sans elle, un groupe neuf n'aurait aucune porte. %>
+  <%= render "todosets/todo_add", list: group,
+        cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence) %>
+</div>

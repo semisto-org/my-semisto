@@ -1,0 +1,182 @@
+<%# ISC-61 (art. 1150) → repris le 2026-08-17 : la conversation s'ouvre EN GRAND
+    dans la sidebar (leur art. 1074) — plus un encart de trois lignes, un vrai
+    salon : en-tête (retour · qui · ouvrir en grand), fil qui défile, composer
+    complet (texte, emoji, pièces jointes, note vocale) et sa rangée de
+    contrôles au pied — là où leur barre du bas se transforme.
+
+    Le frame porte un id STABLE : chaque avatar de la bande le cible, si bien que
+    cliquer un autre ping remplace la conversation au lieu d'empiler des panneaux.
+    Il vit en ENFANT DIRECT de l'aside : son panneau en `absolute inset-0`
+    recouvre les sections — la sidebar devient la conversation, ← la rend. %>
+<%= turbo_frame_tag "ping_quick_reply", class: "contents" do %>
+  <%# ISC-902 (#1037) — le panneau de conversation recouvre la sidebar : il suit
+      donc sa surface, désormais blanche. En `bg-canvas` il aurait posé une dalle
+      grise au milieu d'un panneau blanc. %>
+  <div class="absolute inset-0 z-10 flex flex-col bg-white" data-testid="sidebar-chat">
+    <%# #868 — L'ABONNEMENT QUI MANQUAIT. La page pleine (`pings/show`) et le
+        salon de projet (`campfires/show`) portaient leur `turbo_stream_from`
+        depuis toujours ; ce panneau, non. Ses modèles diffusaient donc dans le
+        vide : un message entrant ne pouvait PHYSIQUEMENT pas s'y afficher, quel
+        que soit l'état de la WebSocket. C'était un oubli, pas une panne — le
+        transport, lui, a été vérifié vivant en production le 2026-08-24. %>
+    <%= turbo_stream_from conversation %>
+    <%# #867 — le refus, DIT. Ce panneau vit dans son propre cadre Turbo :
+        le flash du layout ne l'atteint jamais, puisque le layout n'est pas
+        re-rendu. Sans cette ligne, un message refusé produisait un 422 que
+        Turbo remplaçait en silence — l'utilisateur retrouvait son texte et
+        aucune explication (Sentry TERRANOVA-2026-B, 3 utilisateurs). %>
+    <% if flash.now[:alert].present? || flash[:alert].present? %>
+      <div class="border-b border-danger-100 bg-danger-50 px-4 py-2 text-sm font-medium text-danger-600"
+           role="alert" data-testid="quick-reply-error">
+        <%= flash.now[:alert].presence || flash[:alert] %>
+      </div>
+    <% end %>
+    <header class="flex items-center gap-3 border-b border-loam-200 px-4 py-3">
+      <button type="button" data-action="notifications-sidebar#closeChat"
+              aria-label="<%= t("ui.ping_back") %>" data-testid="sidebar-chat-back"
+              class="flex h-8 w-8 items-center justify-center rounded-full text-loam-500 transition hover:bg-loam-100 hover:text-loam-800">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      </button>
+      <%# #869 — même visage qu'en rangée : image de groupe, avatars empilés ou la
+          personne d'en face. Cet en-tête élisait lui aussi un participant au
+          hasard (`(participants - [moi]).first`). %>
+      <%= render "pings/conversation_face", conversation: conversation, viewer: Current.user, size: "h-9 w-9 text-sm" %>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-loam-800"><%= conversation.title_for(Current.user) %></p>
+        <p class="text-xs text-loam-400"><%= l conversation.updated_at, format: :short %></p>
+      </div>
+      <%# Leur ↗ : la même conversation, pleine page. %>
+      <%= link_to ping_path(conversation), class: "flex h-8 w-8 items-center justify-center rounded-full text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+            title: t("ui.ping_open_full"), "aria-label": t("ui.ping_open_full"),
+            data: { turbo_frame: "_top", testid: "quick-reply-open-full" } do %>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5h4v4M19 5l-7 7M9 19H5v-4M5 19l7-7"/></svg>
+      <% end %>
+    </header>
+
+    <%# #869 (B) — QUI VA ÊTRE NOTIFIÉ, entre l'en-tête et le fil. Le besoin est
+        celui que Michael a formulé : « mieux prendre conscience de qui va être
+        notifié » avant d'écrire.
+
+        Les HUMAINS seulement : Nova est membre de toutes les conversations de
+        projet et n'a pas de barre de notifications à lire — l'y mettre ferait
+        croire qu'une personne de plus va être dérangée.
+
+        `flex-wrap` et non `overflow-x-auto` : la sidebar fait 400 px au plus, et
+        une rangée qui défile latéralement dans un panneau étroit se découvre mal.
+        En repliant, la bande ne peut PAS déborder horizontalement, quel que soit
+        le nombre de participants. %>
+    <% humains = ping_humans(conversation) %>
+    <% if humains.any? %>
+      <div class="flex flex-wrap items-center gap-1 border-b border-loam-200 bg-white px-4 py-2"
+           data-testid="sidebar-chat-participants">
+        <% humains.each do |personne| %>
+          <span data-testid="sidebar-chat-participant" data-participant-id="<%= personne.id %>">
+            <%= render "shared/avatar", user: personne, size: "h-7 w-7 text-xs" %>
+          </span>
+        <% end %>
+        <span class="ml-1 text-xs text-loam-400"><%= t("ui.ping_participants_count", count: humains.size) %></span>
+      </div>
+    <% end %>
+
+    <%# Le fil porte un id STABLE et PRÉFIXÉ : c'est la cible des diffusions du
+        panneau (`sidebar_ping_messages`), distincte de `ping_messages` que vise
+        la page pleine — les deux peuvent coexister dans le même document.
+
+        Ordre du DOM : du plus ANCIEN au plus RÉCENT, et la diffusion APPEND
+        (là où la page pleine, en `column-reverse`, prepend). Le panneau garde
+        ainsi son rendu d'origine au pixel ; ce qui change est qu'il bouge.
+
+        `stick-bottom` colle le fil à son dernier message — à l'ouverture et à
+        chaque arrivée. Sans lui, un message reçu se posait hors du champ visible
+        d'un panneau déjà défilé. %>
+    <%# #869 (C) — le fil est BLANC. Il l'était pour se détacher du `bg-canvas`
+        de la sidebar ; depuis ISC-902 (#1037) toute la sidebar est blanche, et
+        c'est maintenant la BULLE qui porte la séparation — grise à gauche pour
+        ce qu'on reçoit, blanche cernée à droite pour ce qu'on écrit. %>
+    <ol class="flex-1 space-y-3 overflow-y-auto bg-white px-4 py-3" data-testid="sidebar-chat-lines"
+        id="sidebar_ping_messages" data-controller="stick-bottom">
+      <%# #889 — LA PORTE VERS LE HAUT. Le fil s'arrêtait aux trente derniers
+          messages, et rien ne permettait de remonter : l'historique n'était
+          accessible qu'en QUITTANT la sidebar. Ce lien élargit la fenêtre dans
+          le MÊME cadre Turbo — on reste dans le panneau.
+          Il ne paraît que s'il ramène quelque chose (`fenetre_suivante` est nil
+          quand tout est déjà là) : un bouton qui ne ferait rien mentirait. %>
+      <% if local_assigns[:fenetre_suivante] %>
+        <li class="pb-1 text-center">
+          <%= link_to t("ui.ping_older_messages"),
+                quick_reply_ping_path(conversation, window: fenetre_suivante),
+                class: "inline-block rounded-lg px-3 py-1 text-xs font-semibold text-brand-700 transition hover:bg-loam-100",
+                data: { turbo_frame: "ping_quick_reply", testid: "sidebar-older" } %>
+        </li>
+      <% end %>
+      <%# #871 — le fil du panneau est en ordre CROISSANT : le trait se rend
+          simplement avant le premier message non lu. %>
+      <% messages.each do |message| %>
+        <% if message.id == local_assigns[:unread_boundary_id] %>
+          <%= render "pings/unread_divider", tag: "li" %>
+        <% end %>
+        <%= render "ping_messages/compact", message: message %>
+      <% end %>
+      <%# Rendu même quand la conversation porte des messages ? Non : il n'existe
+          qu'au vide, et la diffusion le RETIRE par son id à la première arrivée
+          — sinon « Démarre la conversation » resterait affiché au-dessus du
+          message qui vient de le démentir. %>
+      <% if messages.empty? %>
+        <li class="pt-6 text-center text-sm text-loam-400" id="sidebar_ping_empty"><%= t("ui.demarre_la_conversation") %></li>
+      <% end %>
+    </ol>
+
+    <%# Le composer + sa rangée de contrôles au PIED du panneau — l'endroit où,
+        chez eux, la barre du bas se transforme en contrôles de conversation. %>
+    <%= form_with url: ping_ping_messages_path(conversation, from: "sidebar"),
+          html: { multipart: true, class: "border-t border-loam-200 bg-white p-3",
+                  data: { controller: "attachment-preview submit-guard", action: "turbo:submit-end->attachment-preview#reset",
+                          attachment_preview_remove_label_value: t("ui.attachment_preview_remove") } } do %>
+      <%# ISC-595 — même aperçu avant envoi que la page : la réponse rapide est
+          un composer entier, pas un composer au rabais. %>
+      <div class="empty:hidden mb-2 flex flex-wrap gap-2"
+           data-attachment-preview-target="list" data-testid="quick-reply-attachment-previews"></div>
+      <div class="flex items-center gap-2" data-controller="emoji-picker"
+           data-action="click@window->emoji-picker#close keydown@window->emoji-picker#closeOnEscape">
+        <%# #867 — LA surface où Entrée envoyait vraiment.
+
+            Contrairement à ce que posait l'issue, l'envoi sur Entrée ne venait
+            pas de Lexxy : mesuré le 2026-08-25, dans le ping plein écran et dans
+            le chat de projet, Entrée n'a JAMAIS envoyé (sonde : 0 message créé,
+            le texte reste dans le composer). Lexxy n'appelle nulle part
+            `requestSubmit` — son `KEY_ENTER_COMMAND` insère un paragraphe.
+
+            Ici, si. Ce composer-ci n'est pas un éditeur riche mais un
+            `text_field_tag` : un champ texte unique dans un formulaire à bouton,
+            c'est-à-dire le cas exact de la SOUMISSION IMPLICITE du HTML. Entrée
+            y postait donc — y compris à vide, d'où les deux traces Sentry du
+            2026-08-24 (`TERRANOVA-2026-V` : « Body doit être rempli », et
+            `TERRANOVA-2026-B` : le 422 sans le cadre attendu, 3 utilisateurs).
+
+            DÉCISION, comme le demandait le critère : cette surface s'aligne sur
+            les deux autres. Entrée n'envoie plus. Un champ mono-ligne ne peut pas
+            porter de retour à la ligne — Entrée n'y fait donc simplement rien, et
+            « Envoyer » (déjà visible ici) reste le seul geste d'envoi. %>
+        <%= text_field_tag "ping_message[body]", nil, placeholder: t("ui.ping_quick_reply_placeholder"),
+              autocomplete: "off", autofocus: true, class: "input input-sm flex-1",
+              data: { "emoji-picker-target": "field", "submit-guard-target": "field",
+                      action: "keydown->submit-guard#neverSubmitOnEnter input->submit-guard#refresh",
+                      testid: "quick-reply-body" } %>
+        <%= render "shared/emoji_picker", compact: true %>
+        <%= submit_tag t("ui.envoyer"), class: "btn btn-primary btn-sm disabled:cursor-not-allowed disabled:opacity-40", data: { "submit-guard-target": "submit", testid: "quick-reply-send" } %>
+      </div>
+      <div class="mt-2 flex items-center gap-3">
+        <%# ISC-595 — le libellé ne recopie plus le nom du fichier : l'aperçu
+            au-dessus du champ montre ce qui va partir, avec son ✕. %>
+        <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-loam-400 transition hover:text-loam-600">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 12.5 20a4 4 0 0 1-5.7-5.7l8-8a2.5 2.5 0 0 1 3.5 3.5l-8 8"/></svg>
+          <span><%= t("ui.ping_attach") %></span>
+          <%= file_field_tag "ping_message[files][]", multiple: true, class: "sr-only", data: { "attachment-preview-target": "input", action: "change->attachment-preview#update" } %>
+        </label>
+        <%= render "shared/voice_recorder", field: "ping_message[voice_note]" %>
+        <button type="button" data-action="notifications-sidebar#close" aria-label="<%= t("ui.fermer") %>"
+                class="ml-auto text-loam-400 transition hover:text-loam-700">✕</button>
+      </div>
+    <% end %>
+  </div>
+<% end %>

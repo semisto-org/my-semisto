@@ -1,0 +1,6 @@
+<% labels = plant_facet_list(species.eco_services_provided, :eco_services_provided) %>
+<% if labels.any? %>
+  <span class="truncate"><%= labels.join(", ") %></span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

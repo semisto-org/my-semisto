@@ -1,0 +1,167 @@
+<%# Le ··· des réglages du projet — extrait de `projects/show` pour être monté
+    dans la BARRE PERMANENTE, où Basecamp le place. Chez eux il porte : Project
+    settings · Customize tools · Save as a project template · Copy link · Leave
+    this project · Set up webhooks · Delete this project. Ici : dossier, pôle,
+    modèle, accès, corbeille, archivés, archiver.
+
+    locals : project · current_membership (via helper) %>
+    <div class="shrink-0" data-testid="project-settings-menu">
+      <%# 2026-10-07 — DEUX COLONNES dès `sm`. Empilé sur une seule colonne de
+          288 px, le panneau dépassait 1 100 px de haut sur un projet garni
+          d'outils : sur un portable, sa fin (Corbeille, Archivés, Archiver)
+          passait SOUS la My Bar, hors d'atteinte (capture de Michael). Colonne
+          de gauche : le projet lui-même (réglages, dossier, image, bascules,
+          lien). Colonne de droite : ses outils et sa fin de vie. Sous `sm`, une
+          seule colonne, et le contrôleur borne la hauteur au-dessus de la
+          barre (le panneau défile alors en lui-même). %>
+      <%= render "shared/overflow_menu", label: t("ui.reglages_projet"), panel_class: "w-72 sm:w-[36rem]" do %>
+      <div class="sm:grid sm:grid-cols-2 sm:divide-x sm:divide-loam-100" data-testid="project-settings-columns">
+      <div class="min-w-0">
+        <%# 1176 §6.2 — « Rename & Settings » : chez Basecamp le nom et la
+            description se modifient à tout moment, et c'est la PREMIÈRE entrée
+            du panneau. La nôtre mène à un écran plutôt qu'à un champ inline :
+            la description est un ActionText, et un éditeur riche dans un menu
+            de 288 px qui se referme au clic extérieur n'est pas utilisable. %>
+        <div class="py-1">
+          <%= link_to edit_project_path(@project), class: overflow_menu_item_class, role: "menuitem",
+                data: { testid: "project-rename" } do %>
+            <%= nav_icon("pencil", size: 15) %><%= t("ui.reglages_du_projet") %>
+          <% end %>
+          <%# 2026-10-07 (Michael) — la Conception n'est plus une tuile du projet
+              design : on dessine dans le Semisto Designer. Pendant la
+              transition, l'ancien outil reste joignable d'ici. %>
+          <% if @project.design? %>
+            <%= link_to project_conception_path(@project), class: overflow_menu_item_class, role: "menuitem",
+                  data: { testid: "project-conception-ancien" } do %>
+              <%= nav_icon("plan", size: 15) %><%= t("ui.conception_ancien") %>
+            <% end %>
+            <%# Refonte, étape 1 (Michael, 2026-10-14) — les tâches et les
+                documents d'un design vivent dans le Designer : leurs outils
+                quittent le dock, et ce qui y était déjà reste lisible d'ici. %>
+            <% @project.design_moved_tools.each do |tool| %>
+              <% chemin = tool.kind == "todoset" ? todoset_path(tool.root_recording) : vault_path(tool.root_recording) %>
+              <%= link_to chemin, class: overflow_menu_item_class, role: "menuitem",
+                    data: { testid: "project-#{tool.kind}-ancien" } do %>
+                <%= nav_icon(tool.kind, size: 15) %><%= t("ui.outil_ancien", nom: tool.display_name) %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <%# Le dossier — select auto-soumis à la sélection. Le pôle et l'image
+            sont partis dans « Réglages du projet » (Michael, 2026-10-28). %>
+        <div class="space-y-2.5 border-b border-loam-100 px-3 py-3">
+          <%= form_with model: @project, url: project_path(@project), method: :patch, class: "flex items-center justify-between gap-2" do |f| %>
+            <span class="whitespace-nowrap text-sm text-loam-500"><%= t("ui.dossier") %></span>
+            <%= f.select :folder_id, current_hub.folders.ordered.map { |fo| [fo.name, fo.id] }, { include_blank: "—" }, onchange: "this.form.requestSubmit()", class: "select-sm" %>
+          <% end %>
+        </div>
+
+        <%# Bascules d'état du projet. %>
+        <div class="py-1">
+          <%# #809 — « Enregistrer comme modèle » COPIE le projet. La bascule
+              `is_template` qui vivait ici transformait le projet lui-même : il
+              disparaissait de la grille d'accueil, et « enregistrer comme
+              modèle » voulait dire « perdre ce projet de vue ». Un modèle ne
+              coûte plus son original. Sur un projet qui EST déjà un modèle, le
+              geste n'a pas de sens : il n'est pas rendu. %>
+          <%# #904 — ni sur le QG : `create_from_template` recopie `kind:`, et un
+              second `hq` dans le hub est refusé — le clic rendait une 500. %>
+          <% unless @project.is_template? || @project.hq? %>
+            <%= button_to save_as_template_project_path(@project), method: :post,
+                  class: overflow_menu_item_class, role: "menuitem",
+                  form: { class: "block", data: { turbo_confirm: t("ui.save_as_template_confirm", name: @project.name) } },
+                  data: { testid: "project-save-as-template" } do %>
+              <%= nav_icon("template", size: 15) %><%= t("ui.save_as_template") %>
+            <% end %>
+          <% end %>
+          <%= button_to project_path(@project), method: :patch, params: { project: { access: @project.access == "all_access" ? "invite_only" : "all_access" } },
+                class: overflow_menu_item_class, role: "menuitem", form: { class: "block" } do %>
+            <%= nav_icon(@project.access == "all_access" ? "globe" : "lock", size: 15) %><%= @project.access == "all_access" ? t("ui.tg_all_access") : t("ui.tg_invite_only") %>
+          <% end %>
+          <% if current_membership&.admin? %>
+            <%# #112 — activer/désactiver le suivi du temps (réservé aux admins du hub). %>
+            <%= button_to project_path(@project), method: :patch, params: { project: { time_tracking_enabled: !@project.time_tracking_enabled } },
+                  class: overflow_menu_item_class, role: "menuitem", form: { class: "block" }, data: { testid: "toggle-time-tracking" } do %>
+              <%= nav_icon("reporting", size: 15) %><%= @project.time_tracking_enabled? ? t("ui.tg_time_tracking_on") : t("ui.tg_time_tracking_off") %>
+            <% end %>
+            <%# Mis en avant sur l'accueil du hub, entre le QG et les dossiers.
+                Le QG a déjà son bandeau : il n'a rien à y gagner. %>
+            <% unless @project.hq? %>
+              <%= button_to project_path(@project), method: :patch, params: { project: { featured: !@project.featured } },
+                    class: overflow_menu_item_class, role: "menuitem", form: { class: "block" }, data: { testid: "toggle-featured" } do %>
+                <%= nav_icon("star", size: 15) %><%= @project.featured? ? t("ui.retirer_de_l_accueil") : t("ui.mettre_en_avant_sur_l_accueil") %>
+              <% end %>
+            <% end %>
+            <% if @project.shared_to_nova_network? %>
+              <%= button_to project_nova_sharing_path(@project), method: :delete,
+                    class: overflow_menu_item_class, role: "menuitem", form: { class: "block", data: { turbo_confirm: t("ui.retirer_ce_projet_du_reseau_nova") } } do %>
+                <%= nav_icon("share", size: 15) %><%= t("ui.partage_au_reseau_nova") %>
+              <% end %>
+            <% else %>
+              <%= button_to project_nova_sharing_path(@project), method: :post,
+                    class: overflow_menu_item_class, role: "menuitem", form: { class: "block", data: { turbo_confirm: t("ui.exposer_les_donnees_de_ce_projet_a_nova_pour_les") } } do %>
+                <%= nav_icon("share", size: 15) %><%= t("ui.partager_au_reseau_nova") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+
+        <%# #814 — « Copy Link » et « Leave this project » du ··· de Basecamp.
+            Le partiel `copy_link_item` existait et servait dans onze vues, mais
+            pas ici ; et « quitter » ne vivait que sur la page « Qui participe »,
+            où il fallait savoir aller le chercher. %>
+        <div class="border-t border-loam-100 py-1">
+          <%= render "shared/copy_link_item", url: project_url(@project), testid: "project-copy-link" %>
+          <%# Le geste n'est offert qu'à un MEMBRE (un admin du hub qui passe n'a
+              rien à quitter) et seulement s'il reste quelqu'un d'autre : le
+              serveur refuse de toute façon, mais un bouton qui refuse toujours
+              est une fausse promesse. %>
+          <% if @project.members.include?(Current.user) && !@project.last_human_member?(Current.user) %>
+            <%= button_to t("ui.pp_leave_project"), project_project_membership_path(@project, Current.user), method: :delete,
+                  class: overflow_menu_item_class(danger: true), role: "menuitem",
+                  form: { class: "block", data: { turbo_confirm: t("ui.pp_leave_confirm") } },
+                  data: { testid: "project-leave" } %>
+          <% end %>
+        </div>
+
+      </div>
+      <div class="min-w-0 sm:[&>div:first-child]:border-t-0">
+        <%# 2026-10-28 — les bascules « Outils de la page » sont parties : ordre,
+            affichage et nom des onglets se règlent dans « Réglages du projet ». %>
+        <%# Corbeille + Archivés + archivage (destructif). %>
+        <div class="border-t border-loam-100 py-1">
+          <%= link_to trash_project_path(@project), class: overflow_menu_item_class, role: "menuitem" do %>
+            <%= nav_icon("trash", size: 15) %><%= t("ui.corbeille") %>
+          <% end %>
+          <%# 1133 — accès à la vue des éléments archivés (page auparavant orpheline). %>
+          <%= link_to archived_project_path(@project), class: overflow_menu_item_class, role: "menuitem", data: { testid: "project-archived-link" } do %>
+            <%= nav_icon("template", size: 15) %><%= t("ui.archived_menu") %>
+          <% end %>
+          <%# Le verbe suit l'état : un projet archivé se DÉSarchive (bug Flaya —
+              le menu offrait « Archiver » même aux archivés).
+              #904 — et le QG ne s'archive pas du tout : il porte l'Agenda et le fil du
+              hub, et l'index unique interdit d'en faire naître un second. %>
+          <% unless @project.hq? %>
+            <% if @project.status == "archived" %>
+              <%= button_to t("ui.desarchiver"), project_path(@project), method: :patch, params: { project: { status: "active" } },
+                    class: overflow_menu_item_class, role: "menuitem", form: { class: "block" }, data: { testid: "project-unarchive" } %>
+            <% else %>
+              <%= button_to t("ui.archiver"), project_path(@project), method: :patch, params: { project: { status: "archived" } },
+                    class: overflow_menu_item_class(danger: true), role: "menuitem", form: { class: "block", data: { turbo_confirm: t("ui.archiver_ce_projet") } }, data: { testid: "project-archive" } %>
+            <% end %>
+          <% end %>
+          <%# #807 — « Archive or Delete », côté Delete. Réservé aux ADMINS du hub :
+              jeter un projet emporte tout ce qu'il contient hors de la vue de
+              toute l'équipe. La confirmation ANNONCE LE PRIX (le délai, et où le
+              récupérer) plutôt que de demander « es-tu sûr ? ». %>
+          <% if current_membership&.admin? && !@project.hq? %>
+            <%= button_to t("ui.corbeiller_le_projet"), move_to_trash_project_path(@project), method: :patch,
+                  class: overflow_menu_item_class(danger: true), role: "menuitem",
+                  form: { class: "block", data: { turbo_confirm: t("ui.corbeiller_ce_projet", jours: TrashPurgeJob::RETENTION.in_days.to_i) } },
+                  data: { testid: "project-trash" } %>
+          <% end %>
+        </div>
+      </div>
+      </div>
+      <% end %>
+    </div>

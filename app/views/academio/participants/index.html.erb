@@ -1,0 +1,90 @@
+<%# Refonte, étape 6 (2026-10-16) — Personnes › Participant·es : chaque ligne dit
+    aussi les retours donnés et le solde dû (Academio::PeopleHistory).
+    2026-10-06 — toutes les personnes inscrites à une activité de l'Academy, une
+    ligne par personne, avec les activités suivies. Filtre par type d'activité ;
+    recherche dans tous les champs texte du contact. 2026-10-28 : filtre par session. %>
+<% content_for :title, t("academio.contacts.participants_title") %>
+
+<%= render "academio/header", current: :participants %>
+
+<% sel = "rounded-full border border-loam-200 bg-white px-3 py-2 text-sm text-loam-600 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+<%= form_with url: academio_participants_path, method: :get,
+      data: { controller: "contacts-table", turbo_frame: "academio-participants-results", turbo_action: "advance", testid: "academio-participants-search" },
+      class: "mt-4 flex flex-wrap items-center gap-2" do %>
+  <%= search_field_tag :q, @q, placeholder: t("academio.contacts.search_ph"), autocomplete: "off",
+        "aria-label": t("academio.contacts.search_ph"),
+        data: { action: "input->contacts-table#debouncedSubmit", testid: "academio-participants-q" },
+        class: "w-full max-w-xs rounded-full border border-loam-200 bg-white px-4 py-2 text-sm text-loam-700 placeholder:text-loam-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+  <%= select_tag :type_id,
+        options_for_select([ [ t("academio.contacts.all_types"), "" ] ] + @types.map { |type| [ type.name, type.id ] }, @type&.id),
+        "aria-label": t("academio.contacts.type_filter"), class: sel,
+        data: { action: "change->contacts-table#submit", testid: "academio-participants-type" } %>
+  <%= select_tag :session_id,
+        options_for_select([ [ t("academio.contacts.all_sessions"), "" ] ] +
+                           @sessions.map { |s| [ [ s.name, (l(s.academy_first_day, format: :long_day) if s.academy_first_day) ].compact.join(" · "), s.id ] }, @session&.id),
+        "aria-label": t("academio.contacts.session_filter"), class: "#{sel} max-w-xs",
+        data: { action: "change->contacts-table#submit", testid: "academio-participants-session" } %>
+  <%= link_to t("ui.contacts_clear_filters"), academio_participants_path, hidden: @q.blank? && @type.nil? && @session.nil?,
+        class: "text-xs text-loam-500 underline underline-offset-2 transition hover:text-brand-700",
+        data: { contacts_table_target: "clear", turbo_frame: "_top" } %>
+<% end %>
+
+<%= turbo_frame_tag "academio-participants-results", data: { turbo_action: "advance" } do %>
+  <p class="mt-4 text-sm text-loam-400" data-testid="academio-participants-count"><%= t("academio.contacts.participants_count", count: @total_count) %></p>
+  <% if @contacts.any? %>
+    <div class="mt-2 overflow-x-auto rounded-xl border border-loam-200 bg-white">
+      <table class="min-w-full border-collapse text-sm" data-testid="academio-participants-table">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="px-3 py-2"><%= t("academio.contacts.col_contact") %></th>
+            <th class="hidden px-3 py-2 lg:table-cell"><%= t("academio.contacts.col_activities") %></th>
+            <th class="hidden px-3 py-2 text-right md:table-cell"><%= t("academio.people.col_feedbacks") %></th>
+            <th class="px-3 py-2 text-right"><%= t("academio.people.col_due") %></th>
+            <th class="px-3 py-2"><%= t("academio.contacts.col_member") %></th>
+            <th class="hidden px-3 py-2 md:table-cell"><%= t("academio.contacts.col_my_semisto") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @contacts.each do |contact| %>
+            <tr class="border-b border-loam-100 last:border-0 hover:bg-loam-50/60" data-testid="academio-participant-row">
+              <%= render "academio/contacts/identity", contact: contact %>
+              <td class="hidden px-3 py-2 lg:table-cell" data-testid="participant-activities">
+                <% activities = @activities_by_contact[contact.id] || [] %>
+                <span class="flex flex-wrap items-center gap-1">
+                  <% activities.first(2).each do |activity| %>
+                    <%= link_to activity.name, training_path(activity), data: { turbo_frame: "_top" },
+                          class: "max-w-[14rem] truncate rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600 transition hover:bg-brand-50 hover:text-brand-700" %>
+                  <% end %>
+                  <% if activities.size > 2 %>
+                    <span class="text-xs text-loam-400"><%= t("ui.contacts_tags_more", count: activities.size - 2) %></span>
+                  <% end %>
+                </span>
+              </td>
+              <% summary = @summaries[contact.id] %>
+              <td class="hidden px-3 py-2 text-right tabular-nums text-loam-500 md:table-cell" data-testid="participant-feedbacks">
+                <%= summary&.feedbacks.to_i.positive? ? summary.feedbacks : t("academio.people.nothing_due") %>
+              </td>
+              <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="participant-due">
+                <% if summary&.due_cents.to_i.positive? %>
+                  <span class="font-semibold text-humus-700"><%= eur_cents(summary.due_cents) %></span>
+                <% else %>
+                  <span class="text-loam-400"><%= t("academio.people.nothing_due") %></span>
+                <% end %>
+              </td>
+              <%= render "academio/contacts/indicators", contact: contact %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "shared/pagination", page: @page, pages: @pages %>
+  <% else %>
+    <div class="mt-3 rounded-xl border border-loam-200/70 bg-white">
+      <% if @q.present? || @type %>
+        <%= render "shared/empty", heading: t("ui.contacts_no_result"), body: t("ui.contacts_no_result_filtered") %>
+      <% else %>
+        <%= render "shared/empty", heading: t("academio.contacts.participants_empty"), body: t("academio.contacts.participants_empty_body") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

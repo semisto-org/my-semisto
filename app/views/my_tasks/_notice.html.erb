@@ -1,0 +1,20 @@
+<%# Le compte rendu d'un geste fait dans « Mes tâches » — la popup n'a pas de
+    layout, donc pas de toast : elle dit elle-même ce qui vient de se passer, et
+    où, avec le lien pour y aller (une tâche rangée quitte souvent l'écran).
+
+    Il se fait voir (`data-frame-scroll-reveal`) : dans la popup, la position de
+    défilement est gardée d'un geste à l'autre (`frame-scroll`), et un compte
+    rendu posé en haut d'une liste qu'on regarde vers le bas passerait inaperçu.
+
+    locals : fait (Hash « text », « path », « refused ») · testid %>
+<% refus = fait["refused"].present? %>
+<p class="mt-4 flex flex-wrap items-center gap-x-2 rounded-xl border px-4 py-2 text-sm
+          <%= refus ? "border-danger-100 bg-danger-50 text-danger-700" : "border-feuille-200 bg-feuille-50 text-feuille-800" %>"
+   role="status" data-frame-scroll-reveal data-testid="<%= testid %>">
+  <% unless refus %><span aria-hidden="true">✓</span><% end %>
+  <span><%= fait["text"] %></span>
+  <% if fait["path"].present? %>
+    <%= link_to t("my_tasks.quick.open"), fait["path"], class: "font-semibold underline",
+          data: { turbo_frame: "_top", testid: "#{testid}-link" } %>
+  <% end %>
+</p>

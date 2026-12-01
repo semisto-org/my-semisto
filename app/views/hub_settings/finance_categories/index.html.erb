@@ -1,0 +1,29 @@
+<%= link_to t("ui.hub_settings_retour"), hub_settings_root_path, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("hub_settings.finance_categories.title") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("hub_settings.finance_categories.subtitle") %></p>
+
+<div class="mt-4 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="finance-categories-list">
+  <% if @categories.none? %>
+    <p class="px-4 py-3 text-sm text-loam-400"><%= t("hub_settings.finance_categories.empty") %></p>
+  <% end %>
+  <% @categories.each do |category| %>
+    <div class="flex items-center justify-between gap-2 border-b border-loam-100 px-4 py-2 text-sm last:border-0" data-testid="finance-category-row">
+      <%= form_with url: hub_settings_finance_category_path(category), method: :patch, class: "flex flex-1 items-center gap-2" do %>
+        <%= text_field_tag "finance_category[label]", category.label, onblur: "this.form.requestSubmit()", class: "input-sm" %>
+        <%= select_tag "finance_category[kind]",
+              options_for_select(FinanceCategory::KINDS.map { |k| [ t("hub_settings.finance_categories.kind_label.#{k}"), k ] }, category.kind),
+              onchange: "this.form.requestSubmit()", class: "select-sm" %>
+      <% end %>
+      <%= button_to (category.enabled? ? t("ui.pole_on") : t("ui.pole_off")), hub_settings_finance_category_path(category), method: :patch,
+            params: { finance_category: { enabled: !category.enabled } },
+            class: "rounded px-2 py-0.5 text-xs #{category.enabled? ? 'bg-green-100 text-green-700' : 'bg-loam-100 text-loam-400'}", form: { class: "inline" } %>
+    </div>
+  <% end %>
+</div>
+
+<%= form_with url: hub_settings_finance_categories_path, class: "mt-4 flex items-end gap-2" do %>
+  <%= text_field_tag "finance_category[label]", nil, placeholder: t("hub_settings.finance_categories.new_ph"), required: true, class: "input-sm", data: { testid: "new-finance-category-label" } %>
+  <%= select_tag "finance_category[kind]",
+        options_for_select(FinanceCategory::KINDS.map { |k| [ t("hub_settings.finance_categories.kind_label.#{k}"), k ] }, "both"), class: "select-sm" %>
+  <%= submit_tag t("ui.ajouter"), class: "btn btn-primary", data: { testid: "add-finance-category" } %>
+<% end %>

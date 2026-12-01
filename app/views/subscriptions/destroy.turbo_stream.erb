@@ -1,0 +1,6 @@
+<%# ISC-1353 (#1274) — « STOP NOTIFICATIONS » SUR PLACE.
+    La ligne ne bouge pas : on ne réécrit pas le passé, ce qu'on a reçu on l'a
+    reçu. Ce qui change est ce qui VIENDRA, et la confirmation le dit à même la
+    ligne — puis s'efface. %>
+<%= turbo_stream.replace("notif_confirmation_#{@notification_id}", partial: "shared/notif_confirmation",
+      locals: { id: @notification_id, texte: @confirmation }) %>

@@ -1,0 +1,23 @@
+<%# #1204 — LA PORTE DE SORTIE, RENDUE À LA PLACE DU GESTE MASQUÉ.
+
+    Quand la barre permanente retire les actions promues d'un écran (« Modifier »,
+    le ··· de gestion), il resterait un vide : l'écran ne dirait plus ni pourquoi
+    il est muet, ni quoi faire. La pastille occupe cette place et porte les deux —
+    l'état (« Lecture seule ») et la seule suite utile (« Demander l'accès »),
+    exactement le geste que #1170 a posé dans le bandeau de la page du projet.
+
+    Le lien N'EST PAS rendu quand il n'y a personne à qui écrire
+    (`project_access_contact` rend nil sur un projet orphelin) : proposer un geste
+    qui ne mène nulle part est pire que ne rien proposer — la règle est celle du
+    bandeau, pas une seconde décision.
+
+    locals : project (le Project, déjà résolu par la barre). %>
+<% destinataire = project_access_contact(project) %>
+<span class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-loam-500" data-testid="pt-lecture-seule">
+  <span class="hidden font-medium sm:inline" title="<%= t("ui.ecran_lecture_seule_aide") %>"><%= t("ui.ecran_lecture_seule") %></span>
+  <% if destinataire %>
+    <%= link_to t("ui.projet_demander_l_acces"), project_access_request_mailto(project, destinataire),
+          class: "font-semibold text-brand-700 underline underline-offset-2 transition hover:text-brand-800",
+          data: { testid: "pt-demander-acces" } %>
+  <% end %>
+</span>

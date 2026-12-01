@@ -1,0 +1,19 @@
+<%# Une journée de la nouvelle session : date, début, fin. locals : day (hash). %>
+<div class="flex flex-wrap items-end gap-2" data-session-day>
+  <label class="field">
+    <span class="sr-only"><%= t("academio.session_form.day_date") %></span>
+    <input type="date" name="session[days][][date]" value="<%= day["date"] %>" class="input-sm w-44"
+           data-session-days-target="date" data-testid="new-session-day-date">
+  </label>
+  <label class="field">
+    <span class="sr-only"><%= t("academio.session_form.day_starts") %></span>
+    <input type="time" name="session[days][][starts]" value="<%= day["starts"] %>" class="input-sm w-28" step="900">
+  </label>
+  <span class="pb-2 text-loam-400" aria-hidden="true">→</span>
+  <label class="field">
+    <span class="sr-only"><%= t("academio.session_form.day_ends") %></span>
+    <input type="time" name="session[days][][ends]" value="<%= day["ends"] %>" class="input-sm w-28" step="900">
+  </label>
+  <button type="button" data-action="session-days#remove" class="pb-2 text-sm text-loam-400 hover:text-danger-600"
+          aria-label="<%= t("academio.session_form.remove_day") %>">✕</button>
+</div>

@@ -1,0 +1,37 @@
+<%# 2026-10-23 — qui a lu ce carnet dans la liseuse, combien de fois, quand. %>
+<%= link_to t("carnets.admin.back"), hub_settings_carnets_path, class: "text-sm text-loam-400 hover:underline" %>
+<div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight"><%= @carnet.title %></h1>
+    <p class="mt-1 text-sm text-loam-500">
+      <%= t("carnets.admin.stats.readers", count: @readers.size) %> ·
+      <%= t("carnets.admin.stats.opens", count: @readers.sum { _1[:opens] }) %>
+    </p>
+  </div>
+  <%= link_to t("ui.modifier"), edit_hub_settings_carnet_path(@carnet), class: "text-sm font-medium text-brand-600 hover:underline ml-auto" %>
+</div>
+
+<% if @readers.empty? %>
+  <p class="mt-8 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-400" data-testid="carnet-readers-empty">
+    <%= t("carnets.admin.stats.none") %>
+  </p>
+<% else %>
+  <table class="mt-6 w-full max-w-2xl text-sm" data-testid="carnet-readers">
+    <thead>
+      <tr class="border-b border-loam-200 text-left text-xs font-semibold uppercase tracking-wide text-loam-400">
+        <th class="py-2"><%= t("carnets.admin.stats.reader") %></th>
+        <th class="py-2 text-right"><%= t("carnets.admin.stats.opens_col") %></th>
+        <th class="py-2 text-right"><%= t("carnets.admin.stats.last_col") %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @readers.each do |reader| %>
+        <tr class="border-b border-loam-100" data-testid="carnet-reader-row">
+          <td class="py-2 text-loam-800"><%= reader[:name] %></td>
+          <td class="py-2 text-right tabular-nums text-loam-600"><%= reader[:opens] %></td>
+          <td class="py-2 text-right text-loam-500"><%= l(reader[:last_read_at], format: :short) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

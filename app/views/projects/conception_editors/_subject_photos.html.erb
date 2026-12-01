@@ -1,0 +1,60 @@
+<%# ISC-931 (#1051, phase 2) — L'AUTRE BORD DU RATTACHEMENT.
+    « Le lien se lit dans les deux sens : la fiche de la plante montre ses
+    photos, la photo nomme ce qu'elle montre. » Voici le premier sens.
+
+    Un seul partiel pour les DEUX panneaux (plant et élément de calque) : ce
+    qu'on montre ne dépend pas de la nature du sujet — c'est la spine qui porte
+    le lien, pas le recordable, et c'est tout l'intérêt d'avoir visé le
+    `Recording`. Deux partiels auraient divergé au premier ajustement.
+
+    LE BLOC NE S'AFFICHE PAS QUAND IL N'A RIEN À DIRE et que l'album n'est pas
+    rattaché : un panneau déjà dense ne gagne rien à porter un état vide sur un
+    module qu'on n'utilise pas sur ce chantier. Quand l'album EST là, l'état vide
+    parle — il apprend que le rattachement existe. %>
+<% liens = WorksitePhotoLink.recordings_for_subject(recording) %>
+<% scene = recording.bucket.tools.find_by(kind: "plan")&.root_recording&.recordable %>
+<% album = scene&.album_id.present? %>
+<% if album || liens.any? %>
+  <div class="flex flex-col gap-2 rounded-xl border border-loam-200 p-3" data-testid="subject-photos">
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.worksite.links.subject_title") %></span>
+      <% if liens.any? %>
+        <span class="text-xs tabular-nums text-loam-400" data-testid="subject-photos-count">
+          <%= t("conceptio.worksite.links.subject_count", count: liens.size) %>
+        </span>
+      <% end %>
+    </div>
+
+    <% if liens.any? %>
+      <%# Les vignettes, et pas une liste de légendes : on reconnaît un chantier
+          à l'œil. Elles passent par le relais de miniature (la clé d'Immich
+          reste au serveur) et mènent à l'album, où la visionneuse s'ouvre.
+          `loading="lazy"` : un panneau qui s'ouvre au double-clic ne doit pas
+          tirer douze images avant de s'afficher. %>
+      <ul class="flex flex-wrap gap-1.5">
+        <% liens.each do |link_recording| %>
+          <% lien = link_recording.recordable %>
+          <li>
+            <%= link_to project_worksite_photos_path(recording.bucket),
+                        class: "block overflow-hidden rounded-lg border border-loam-200 transition hover:border-brand-400",
+                        data: { turbo_frame: "_top", testid: "subject-photo-#{link_recording.id}" },
+                        title: t("conceptio.worksite.links.subject_open_album") do %>
+              <img src="<%= thumbnail_project_worksite_photos_path(recording.bucket, asset_id: lien.asset_id) %>"
+                   alt="<%= t("conceptio.worksite.links.subject_open_album") %>" loading="lazy"
+                   class="h-14 w-14 bg-loam-100 object-cover">
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-xs text-loam-400" data-testid="subject-photos-empty"><%= t("conceptio.worksite.links.subject_empty") %></p>
+    <% end %>
+
+    <% if album %>
+      <%= link_to t("conceptio.worksite.links.subject_open_album"),
+                  project_worksite_photos_path(recording.bucket),
+                  class: "text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+                  data: { turbo_frame: "_top", testid: "subject-photos-album" } %>
+    <% end %>
+  </div>
+<% end %>

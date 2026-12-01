@@ -1,0 +1,23 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# ISC-1554 — la demande. Frère visuel de « Mot de passe oublié ? » : même
+    coquille (`passwords/_screen`), un champ, un bouton. %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("ui.login_code.new_title"),
+                     subtitle: t("ui.login_code.new_subtitle"),
+                     back: true } do %>
+  <%= form_with url: login_code_path, class: "space-y-4" do |form| %>
+    <div>
+      <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username",
+            placeholder: t("ui.enter_your_email_address"), value: @email_address,
+            class: "input" %>
+    </div>
+
+    <%= form.submit t("ui.login_code.send"), class: "btn btn-primary w-full" %>
+  <% end %>
+
+  <p class="mt-4 text-center text-sm">
+    <%= link_to t("ui.login_code.have_a_code"), code_login_code_path,
+          class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
+  </p>
+<% end %>

@@ -1,0 +1,69 @@
+<%# #1204 — publier un lien public est une écriture sur le projet (elle crée un
+    `PublicLink`), et c'est même l'une des plus lourdes de conséquence : elle
+    ouvre la chose au dehors. Elle ne s'offre pas à qui n'est pas membre. %>
+<% return if lecture_seule?(recording) %>
+<%# Spine control: "Get a public link" (ISC-16/156, Basecamp art. 1098).
+    Renders the menu entry, the include-comments modal, and — once a link
+    exists — the copyable URL + activate/deactivate toggle.
+    Locals: recording.
+
+    Le contrôle ne s'affiche QUE pour les types que le visiteur anonyme sait lire.
+    Quatre écrans le montaient (document, message, téléversement, lien cloud) alors
+    que `Public::RecordingsController::VIEWABLE_TYPES` n'en connaît que deux : sur
+    un téléversement ou un lien cloud, le bouton créait bien un lien, et l'URL
+    envoyée à quelqu'un d'extérieur répondait 404. Une promesse rompue chez le
+    destinataire, jamais chez l'auteur — donc invisible.
+
+    La liste est lue à la source plutôt que recopiée : le jour où le rendu public
+    apprend un type de plus, le bouton apparaît tout seul là où il faut. %>
+<% return unless Public::RecordingsController.shareable?(recording) %>
+<% link = recording.public_link %>
+<%# 2026-11-27 — sur un événement, le lien publie le COMPTE-RENDU seul : pas de
+    case « commentaires » (jamais publiés), et une phrase qui dit ce que verra
+    la personne extérieure. %>
+<% minutes = recording.recordable_type == "ScheduleEntry" %>
+<%# `id` : cible de l'entrée « Envoyer à quelqu'un » du ··· (ISC-156). %>
+<div id="public-link" class="mt-4 border-t border-loam-100 pt-4 scroll-mt-24" data-controller="clipboard" data-testid="public-link-control">
+  <% if link.nil? %>
+    <%= form_with url: public_links_path, method: :post, class: "flex flex-wrap items-center gap-3" do %>
+      <%= hidden_field_tag :recording_id, recording.id %>
+      <% if minutes %>
+        <span class="text-sm text-loam-600" data-testid="public-link-minutes-hint"><%= t("public_links.minutes_hint") %></span>
+      <% else %>
+        <label class="inline-flex items-center gap-1.5 text-sm text-loam-600">
+          <%= check_box_tag :include_comments, "1", false, class: "rounded border-loam-300" %>
+          <%= t("public_links.include_comments") %>
+        </label>
+      <% end %>
+      <%= submit_tag t("public_links.get_link"),
+            class: "cursor-pointer rounded-full border border-loam-200 px-3 py-0.5 text-sm hover:bg-loam-50" %>
+    <% end %>
+  <% else %>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-sm font-semibold text-loam-700"><%= minutes ? t("public_links.minutes_label") : t("public_links.label") %></span>
+      <% if link.active? %>
+        <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700"><%= t("public_links.status_active") %></span>
+      <% else %>
+        <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500"><%= t("public_links.status_disabled") %></span>
+      <% end %>
+    </div>
+
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <input type="text" readonly value="<%= public_recording_url(link.token) %>"
+             data-clipboard-target="source"
+             class="w-full max-w-md rounded-lg border border-loam-200 bg-loam-50 px-3 py-1.5 text-sm text-loam-600 sm:w-auto"
+             data-testid="public-link-url">
+      <button type="button" data-action="clipboard#copy"
+              class="cursor-pointer rounded-full border border-loam-200 px-3 py-0.5 text-sm hover:bg-loam-50">
+        <span data-clipboard-target="label"><%= t("public_links.copy") %></span>
+      </button>
+      <%= link_to t("public_links.open"), public_recording_path(link.token), target: "_blank", rel: "noopener",
+            class: "rounded-full border border-loam-200 px-3 py-0.5 text-sm hover:bg-loam-50" %>
+      <%= form_with url: public_link_path(link), method: :patch, class: "inline" do %>
+        <%= hidden_field_tag :active, link.active? ? "0" : "1" %>
+        <%= submit_tag(link.active? ? t("public_links.disable") : t("public_links.enable"),
+              class: "cursor-pointer rounded-full border border-loam-200 px-3 py-0.5 text-sm hover:bg-loam-50") %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

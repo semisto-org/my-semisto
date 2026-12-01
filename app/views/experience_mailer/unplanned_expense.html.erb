@@ -1,0 +1,4 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.unplanned_expense.title"),
+      paragraphs: [ t("mailers.experience.unplanned_expense.body", name: @trainer&.name, label: @expense.name,
+                      amount: eur_cents(@expense.total_incl_vat_cents), activity: @activity&.name) ],
+      url: @url, cta: t("mailers.experience.unplanned_expense.cta") %>

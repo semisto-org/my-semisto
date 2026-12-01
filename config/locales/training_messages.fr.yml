@@ -1,0 +1,126 @@
+# 2026-10-24 — Les emails écrits aux participant·es d'une session Academy
+# (onglet « Emails » de la formation), envoyés depuis formations@semisto.org.
+fr:
+  activerecord:
+    models:
+      training_message: "Email aux participant·es"
+    attributes:
+      training_message:
+        subject: "Objet"
+        body: "Message"
+        files: "Pièces jointes"
+        project: "Session"
+    errors:
+      models:
+        training_message:
+          attributes:
+            base:
+              foreign: "Cet email mélange des éléments de deux hubs"
+              no_recipient: "Coche au moins une personne qui a une adresse e-mail"
+            files:
+              too_large: "dépassent %{count} Mo au total (limite de Gmail)"
+            project:
+              invalid: "n'est pas une session Academy"
+  training_messages:
+    queued: "C'est parti : l'email s'envoie."
+    too_many: "Beaucoup d'emails en une heure : réessaie un peu plus tard."
+    gmail_fallback: "Gmail a refusé l'envoi (%{error}) : l'email est parti par l'app, avec formations@ en copie."
+    modes:
+      bcc: "En Cci"
+      bcc_hint: "Chacun·e ne voit que formations@semisto.org. Les réponses n'arrivent qu'à formations@."
+      visible: "Adresses visibles"
+      visible_hint: "Tout le monde voit les adresses des autres : utile si un « répondre à tous » a du sens (covoiturage, organisation entre participant·es)."
+    modes_short:
+      bcc: "en Cci"
+      visible: "adresses visibles"
+    statuses:
+      sending: "En cours d'envoi"
+      failed: "Échec"
+      sent_via: "Envoyé via %{channel}"
+    channels:
+      gmail: "Gmail"
+      mailer: "l'app"
+      pending: "en attente"
+    index:
+      title: "Emails écrits aux participant·es"
+      write: "Écrire aux participant·es"
+      empty: "Aucun email écrit pour cette session. Les infos pratiques, un changement de lieu, le matériel à emporter : écris-les d'ici, ils partent de formations@semisto.org."
+      meta:
+        one: "%{date} · %{author} · %{count} destinataire, %{mode}"
+        other: "%{date} · %{author} · %{count} destinataires, %{mode}"
+    new:
+      title: "Écrire aux participant·es"
+      channel_gmail: "Part de formations@semisto.org par Gmail : il apparaîtra dans ses Envoyés, et les réponses y arriveront."
+      channel_app: "Part de l'app au nom de formations@semisto.org, avec formations@ en copie. Les réponses arrivent à formations@."
+      reuse_label: "Repartir d'un email déjà envoyé"
+      reuse_option: "%{subject} — %{session} (%{date})"
+      reuse_submit: "Reprendre"
+      reused_from: "Repris de « %{subject} » (%{session}, %{date}). Relis les dates et les lieux avant d'envoyer."
+      recipients:
+        zero: "Destinataires"
+        one: "Destinataires · 1 personne"
+        other: "Destinataires · %{count} personnes"
+      recipients_hint: "Les inscriptions en cours (confirmées et inscrites). Ni la liste d'attente, ni les annulations."
+      nobody: "Personne n'est inscrit à cette session pour l'instant."
+      no_email: "pas d'adresse e-mail"
+      mode: "Les adresses des destinataires"
+      cc: "En copie"
+      cc_facilitators: "Les animateur·rices de la session"
+      cc_none: "Aucun·e animateur·rice avec une adresse e-mail sur cette session."
+      subject: "Objet"
+      subject_placeholder: "%{activity} : infos pratiques"
+      body: "Message"
+      body_placeholder: "Bonjour à toutes et à tous,"
+      footer_hint: "Ajouté en bas de l'email : le lien vers la page de l'activité sur My Semisto (%{url}) et un rappel de l'adresse à utiliser pour s'y connecter."
+      files: "Pièces jointes"
+      files_hint: "%{max} Mo au total au plus."
+      documents: "Documents de la session"
+      submit: "Envoyer"
+      sending: "Envoi…"
+    show:
+      by: "Écrit par %{name}, le %{date}"
+      failed: "L'envoi n'est pas parti : %{error}"
+      retry: "Réessayer"
+      from: "De"
+      from_gmail: "Semisto Academy <formations@semisto.org>, via Gmail"
+      from_mailer: "Semisto Academy, via l'app (réponses et copie à formations@semisto.org)"
+      from_pending: "Semisto Academy <formations@semisto.org>"
+      mode: "Destinataires"
+      cc: "Cc"
+      files: "Pièces jointes"
+      recipients: "Reçu par"
+      catch_up: "en rattrapage, le %{date}"
+      excluded: "Laissé·es de côté à l'envoi : %{names}."
+    catch_up:
+      title: "À rattraper"
+      hint: "Ces personnes se sont inscrites après un envoi : elles n'ont pas reçu ces emails. Chacun leur est renvoyé à elles seules."
+      missed:
+        one: "n'a pas reçu %{subjects}"
+        other: "n'a pas reçu %{count} emails : %{subjects}"
+      send:
+        one: "Lui envoyer"
+        other: "Lui envoyer les %{count}"
+      dismiss: "Ignorer"
+      sent:
+        zero: "Rien à renvoyer à %{name}."
+        one: "Email renvoyé à %{name}."
+        other: "%{count} emails renvoyés à %{name}."
+      dismissed: "C'est noté : on ne le lui proposera plus."
+      failed: "Le rattrapage n'est pas parti : %{error}"
+    mail:
+      footer_page: "La page de l'activité sur My Semisto :"
+      footer_login: "Pour t'y connecter, utilise l'adresse e-mail à laquelle tu as reçu ce message."
+      footer_login_address: "Pour t'y connecter, utilise ton adresse %{email}."
+  # Les relances d'acompte (#1077) n'avaient pas de libellé dans l'onglet
+  # « Emails » : l'écran affichait « Deposit Reminder ». Rattrapé ici.
+  training:
+    emails:
+      automatic_title: "Emails automatiques"
+      kinds:
+        deposit_reminder: "Relance d'acompte"
+        deposit_reminder_d7: "Relance d'acompte (J+7)"
+        deposit_reminder_d21: "Relance d'acompte (J+21)"
+      kinds_short:
+        deposit_reminder: "Acompte"
+        deposit_reminder_d7: "Acompte J+7"
+        deposit_reminder_d21: "Acompte J+21"

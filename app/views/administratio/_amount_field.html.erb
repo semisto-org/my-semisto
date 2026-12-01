@@ -1,0 +1,22 @@
+<%# Montant d'une dépense/recette, saisi HT ou TVA COMPRISE (arrondi TVA, 2026-10-20).
+    Saisi TVAC, le TTC fait foi : la TVA s'en déduit et 100,00 € reste 100,00 €.
+    locals : f (form builder), testid (préfixe : "expense" | "revenue"). %>
+<div class="block">
+  <div class="mb-1 flex items-center justify-between gap-2">
+    <label for="<%= f.field_id(:amount_euros) %>" class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.finance_amount.label") %></label>
+    <span class="inline-flex rounded-full border border-loam-200 bg-white p-0.5 text-xs font-semibold" role="radiogroup"
+          aria-label="<%= t("administratio.finance_amount.mode") %>" data-testid="<%= testid %>-vat-mode">
+      <% [ [ false, "ht" ], [ true, "ttc" ] ].each do |value, key| %>
+        <label class="cursor-pointer rounded-full px-2 py-0.5 text-loam-500 transition has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300"
+               title="<%= t("administratio.finance_amount.#{key}_title") %>">
+          <%= f.radio_button :vat_included, value, class: "sr-only",
+                data: { testid: "#{testid}-vat-mode-#{key}", finance_amount_target: "mode", action: "change->finance-amount#switchMode" } %>
+          <%= t("administratio.finance_amount.#{key}") %>
+        </label>
+      <% end %>
+    </span>
+  </div>
+  <%= f.text_field :amount_euros, inputmode: "decimal", placeholder: "0,00", class: "input w-full tabular-nums",
+        value: f.object.amount_euros&.then { |euros| format("%.2f", euros).tr(".", ",") },
+        data: { testid: "#{testid}-ht", finance_amount_target: "ht", action: "input->finance-amount#compute" } %>
+</div>

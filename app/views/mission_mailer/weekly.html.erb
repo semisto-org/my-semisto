@@ -1,0 +1,9 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("missions.mailer.weekly.heading", first_name: @member.first_name.presence || @member.display_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.together.challenge_text", hours: number_with_precision(@week.hours_this_month, precision: 1, strip_insignificant_zeros: true), target: @week.target) %></p>
+<ul style="padding-left:18px;">
+  <% @week.items.each do |item| %>
+    <li style="<%= tn_mail(:intro) %>margin:6px 0;"><%= render "my_semisto/missions/feed_line", item: item, linked: false %></li>
+  <% end %>
+</ul>
+<p style="margin:20px 0;"><%= link_to t("missions.mailer.weekly.button"), @url, style: tn_mail(:bouton) %></p>
+<p style="<%= tn_mail(:intro) %>font-size:12px;"><%= t("missions.mailer.weekly.opt_out") %></p>

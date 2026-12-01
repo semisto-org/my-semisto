@@ -1,0 +1,26 @@
+<%# ISC-924 (#1045) — L'ARRIVÉE EST UNE FÊTE, ET C'EST CELLE DE LA MAISON.
+    Rendue sur l'accueil, une seule fois : le drapeau passe par le FLASH, donc
+    il est balayé par le rendu qui le lit — « la modale ne revient pas au
+    chargement suivant » sans une ligne d'expiration à écrire.
+
+    Les confettis viennent du contrôleur EXISTANT (`confetti_controller.js`,
+    registre botanique Humus & Prune) : aucune bibliothèque ajoutée, et rien ne
+    se sème sous `prefers-reduced-motion` — le contrôleur porte déjà cette
+    garde, la modale reste lisible sans lui.
+
+    ⚠ Le <dialog> est FRÈRE du contenu, jamais dans un <p> (cf. PR #337). %>
+<div data-controller="modal confetti" data-modal-open-on-connect-value="true" class="contents">
+  <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+          aria-labelledby="welcome-celebration-heading" data-testid="welcome-celebration">
+    <div class="tn-modal-box text-center">
+      <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-feuille-50 text-feuille-600 ring-1 ring-inset ring-feuille-200">
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      </span>
+      <h2 id="welcome-celebration-heading" class="mt-4 text-2xl font-semibold tracking-tight text-loam-900"><%= t("welcome.celebration.title") %></h2>
+      <p class="mx-auto mt-2 max-w-sm text-sm text-loam-500"><%= t("welcome.celebration.body") %></p>
+      <button type="button" data-action="modal#close" class="btn btn-primary mt-6 w-full" data-testid="welcome-celebration-close">
+        <%= t("welcome.celebration.cta") %>
+      </button>
+    </div>
+  </dialog>
+</div>

@@ -1,0 +1,32 @@
+<%# Administratif façon Stripe, PR 1 — la barre du haut, sur grand écran : la
+    recherche à gauche (le menu de saut, ⌘J), les notifications puis « Créer »
+    à droite (les boutons de création vont toujours à droite). Elle est la même
+    sur chaque écran ; les gestes propres à un écran restent dans son en-tête. %>
+<div class="sticky top-0 z-10 hidden h-14 items-center gap-3 border-b border-loam-100 bg-white/90 px-8 backdrop-blur lg:flex print:hidden" data-testid="administratio-barre-haut">
+  <div class="max-w-xl flex-1 [&_[data-testid=cadre-recherche]]:h-9 [&_[data-testid=cadre-recherche]]:border-transparent [&_[data-testid=cadre-recherche]]:bg-loam-50 [&_[data-testid=cadre-recherche]]:hover:bg-loam-100 [&_[data-testid=cadre-recherche]]:hover:text-loam-600">
+    <%= render "shared/jump_menu", cadre: true %>
+  </div>
+  <div class="ml-auto flex items-center gap-2">
+    <div class="adm-notif relative"><%= render "shared/notifications_launcher", cadre: true %></div>
+    <details class="relative" data-testid="administratio-creer" data-controller="menu-details" data-action="toggle->menu-details#toggle">
+      <summary class="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-bold text-white transition hover:bg-adm-ink [&::-webkit-details-marker]:hidden">
+        <%= dash_icon("plus", size: 16, stroke: 2.4) %><%= t("administratio.barre.creer") %>
+      </summary>
+      <div class="absolute right-0 top-full z-30 mt-2 w-56 rounded-lg bg-white p-1 shadow-card ring-1 ring-loam-200" role="menu">
+        <% [ [ :expense,  new_administratio_expense_path, "file-text" ],
+             [ :revenue,  new_administratio_revenue_path, "arrow-right" ],
+             [ :transaction, new_administratio_transaction_path, "layers" ],
+             [ :product,  new_administratio_product_path, "tag" ],
+             [ :sale,     new_administratio_sale_path, "shopping-cart" ],
+             [ :member,   new_administratio_member_path, "users" ],
+             [ :general_assembly, new_administratio_general_assembly_path, "id-card" ] ].each do |cle, chemin, icone| %>
+          <%= link_to chemin, role: "menuitem",
+                class: "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm text-loam-700 hover:bg-loam-100",
+                data: { testid: "administratio-creer-#{cle}" } do %>
+            <span class="text-loam-400"><%= dash_icon(icone, size: 16) %></span><%= t("administratio.barre.creer_menu.#{cle}") %>
+          <% end %>
+        <% end %>
+      </div>
+    </details>
+  </div>
+</div>

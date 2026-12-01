@@ -1,0 +1,35 @@
+<%# Semisto Experience — les fils relais (formateur ↔ inscrit) vus par la
+    coordination : le plus récent d'abord. « À répondre » quand le dernier mot
+    est celui de l'inscrit. %>
+<% content_for :title, t("academio.experience.conversations.title") %>
+
+<%= render "academio/header", current: :experience %>
+<%= render "academio/experience_slots/subnav", current: :conversations %>
+
+<div class="mt-6 rounded-2xl border border-loam-200/70 bg-white" data-testid="experience-conversations">
+  <% if @rows.any? %>
+    <ul class="divide-y divide-loam-100">
+      <% @rows.each do |row| %>
+        <% relay, last = row[:relay], row[:last] %>
+        <li>
+          <%= link_to academio_experience_conversation_path(relay), class: "flex flex-wrap items-baseline justify-between gap-3 px-5 py-4 hover:bg-loam-50/60", data: { testid: "experience-conversation-row" } do %>
+            <span class="min-w-0">
+              <span class="font-semibold text-loam-900"><%= relay.participant_name %></span>
+              <span class="text-sm text-loam-500"> · <%= relay.project.name %> · <%= relay.trainer&.name %></span>
+              <span class="mt-0.5 block truncate text-sm text-loam-600"><%= last.body.truncate(140) %></span>
+            </span>
+            <span class="flex items-center gap-3 text-xs text-loam-400">
+              <% if last.to_trainer? %>
+                <span class="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800" data-testid="conversation-awaiting"><%= t("academio.experience.conversations.awaiting") %></span>
+              <% end %>
+              <span><%= t("my_semisto.experience.registrants.messages", count: row[:count]) %></span>
+              <span><%= l(last.created_at, format: :short) %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="p-5 text-sm text-loam-500"><%= t("academio.experience.conversations.empty") %></p>
+  <% end %>
+</div>

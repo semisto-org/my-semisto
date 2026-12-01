@@ -1,0 +1,91 @@
+<%# Le résumé de « Mes heures » : par projet, puis le bloc « Facturé vs bénévole ».
+    Partial à part pour que l'édition en ligne (`my_timesheets#champ`) le rende à
+    neuf : une heure corrigée en bas doit se voir en haut. %>
+<div id="mes-heures-resume">
+<%# Demande Michael du 2026-10-23 — LE RÉSUMÉ PAR PROJET, en tête. L'écran sert
+    surtout aux designers freelance : combien d'heures sur chaque chantier, dont
+    combien facturables dans le forfait, dont combien hors forfait client. Chaque
+    ligne mène au Reporting du projet (tous les intervenants, recettes, dépenses),
+    seulement là où la porte s'ouvrirait. Mêmes colonnes et même requête que
+    Rapports › Timesheets : un chiffre, une source. %>
+<% if @by_project.any? %>
+  <section class="mt-6" data-testid="mes-heures-par-projet">
+    <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.mes_heures_par_projet") %></h2>
+    <div class="mt-2 overflow-x-auto rounded-2xl border border-loam-200 bg-white">
+      <table class="w-full text-sm">
+        <thead class="border-b border-loam-100 text-left text-xs uppercase tracking-wide text-loam-400">
+          <tr>
+            <th class="px-4 py-2.5 font-semibold"><%= t("ui.mes_heures_projet") %></th>
+            <th class="px-4 py-2.5 text-right font-semibold"><%= t("ui.mes_heures_total") %></th>
+            <th class="px-4 py-2.5 text-right font-semibold"><%= t("ui.mes_heures_dans_forfait") %></th>
+            <th class="px-4 py-2.5 text-right font-semibold"><%= t("ui.mes_heures_hors_forfait") %></th>
+            <th class="px-4 py-2.5 text-right font-semibold"><%= t("ui.mes_heures_benevole") %></th>
+            <th class="px-4 py-2.5"><span class="sr-only"><%= t("ui.mes_heures_reporting") %></span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100">
+          <% max_heures = @by_project.map(&:hours).max.to_f %>
+          <% @by_project.each do |row| %>
+            <% projet = row.subject %>
+            <tr data-testid="mes-heures-projet" data-project-id="<%= projet.id %>">
+              <td class="px-4 py-3">
+                <div class="font-semibold text-loam-900"><%= row.label %></div>
+                <%# La barre du projet : la même lecture que le bloc « Facturé vs
+                    bénévole », ramenée à une ligne — dans le forfait, hors forfait,
+                    bénévole, dans cet ordre et avec les mêmes teintes. %>
+                <%# 2026-10-28 (Michael) — la LONGUEUR de la barre dit le volume :
+                    le projet le plus chargé prend toute la largeur, les autres
+                    s'y mesurent. %>
+                <div class="mt-1.5 w-full max-w-56" aria-hidden="true">
+                <div class="flex h-1.5 overflow-hidden rounded-full bg-loam-100" data-testid="projet-barre"
+                     style="width: <%= max_heures.positive? ? (row.hours / max_heures * 100).round(1) : 0 %>%">
+                  <% [ [ row.within_package_hours, "bg-brand-600" ], [ row.beyond_package_hours, "bg-brand-300" ],
+                       [ row.volunteer_hours, "bg-humus-300" ] ].each do |heures, teinte| %>
+                    <% next unless heures.positive? && row.hours.positive? %>
+                    <span class="block <%= teinte %>" style="width: <%= (heures / row.hours * 100).round(1) %>%"></span>
+                  <% end %>
+                </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-right font-semibold text-loam-900 tabular-nums" data-testid="projet-total"><%= hours_label(row.hours) %></td>
+              <td class="px-4 py-3 text-right text-brand-700 tabular-nums" data-testid="projet-dans-forfait"><%= hours_label(row.within_package_hours) %></td>
+              <td class="px-4 py-3 text-right tabular-nums <%= row.beyond_package_hours.positive? ? "font-semibold text-brand-700" : "text-loam-400" %>" data-testid="projet-hors-forfait"><%= hours_label(row.beyond_package_hours) %></td>
+              <td class="px-4 py-3 text-right text-loam-600 tabular-nums" data-testid="projet-benevole"><%= hours_label(row.volunteer_hours) %></td>
+              <td class="px-4 py-3 text-right">
+                <% if @reporting_ids.include?(projet.id) %>
+                  <%= link_to project_reporting_path(projet),
+                        class: "inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-loam-200 px-3 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-50",
+                        title: t("ui.mes_heures_reporting_aide", projet: row.label),
+                        data: { testid: "projet-reporting" } do %>
+                    <%= t("ui.mes_heures_reporting") %> <span aria-hidden="true">→</span>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+        <%# Le pied ne se rend qu'à partir de deux projets : sous un seul, il
+            recopierait la ligne au-dessus. %>
+        <% if @by_project.size > 1 %>
+          <tfoot class="border-t border-loam-200 bg-loam-50/60 text-loam-900">
+            <tr data-testid="mes-heures-total">
+              <td class="px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-loam-500"><%= t("ui.mes_heures_total") %></td>
+              <td class="px-4 py-2.5 text-right font-bold tabular-nums"><%= hours_label(@query.total_hours) %></td>
+              <td class="px-4 py-2.5 text-right font-semibold text-brand-700 tabular-nums"><%= hours_label(@query.within_package_hours) %></td>
+              <td class="px-4 py-2.5 text-right font-semibold text-brand-700 tabular-nums"><%= hours_label(@query.beyond_package_hours) %></td>
+              <td class="px-4 py-2.5 text-right font-semibold text-loam-600 tabular-nums"><%= hours_label(@query.volunteer_hours) %></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        <% end %>
+      </table>
+    </div>
+  </section>
+<% end %>
+
+<%# Le bloc ratio, le MÊME partial que le Reporting et le profil. Gardé tel quel
+    (demande Michael du 2026-10-23). %>
+<div class="mt-6 max-w-2xl">
+  <%= render "shared/timesheet_ratio", query: @query, heading: t("ui.ratio_titre") %>
+</div>
+</div>

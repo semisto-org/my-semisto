@@ -1,0 +1,76 @@
+<h1 class="text-2xl font-bold tracking-tight"><%= t("ui.mes_brouillons") %></h1>
+
+<div class="mt-4 space-y-3">
+  <% @drafts.each do |draft| %>
+    <div class="rounded-xl border border-loam-200 bg-white p-4" data-testid="draft-row">
+      <div class="font-medium text-loam-800"><%= draft.title.presence || t("ui.sans_titre") %></div>
+      <%# #788 — sa destination, ANNONCÉE. Elle était choisie à la publication dans
+          un `select` qui ignorait d'où venait le brouillon : on renvoyait un
+          brouillon né dans « Annonces » vers n'importe quel autre tableau. %>
+      <% if (destination = draft.destination) %>
+        <div class="mt-0.5 text-xs text-loam-400" data-testid="draft-destination">
+          <%= t("ui.draft_destination", tool: destination.title, project: destination.bucket.name) %>
+          <% if draft.message_category %>· <span data-testid="draft-category"><%= draft.message_category.label %></span><% end %>
+        </div>
+      <% end %>
+      <%# ISC-159 — un brouillon programmé se voit COMME TEL, avec sa date. Sans
+          ça, il se confondrait avec un brouillon ordinaire et sa publication
+          arriverait comme une surprise. L'heure est affichée dans le fuseau du
+          hub, celui dans lequel elle a été choisie. %>
+      <% if draft.scheduled? %>
+        <div class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700" data-testid="draft-scheduled">
+          <%= nav_icon("schedule", size: 12) %>
+          <%= t("ui.draft_scheduled_for", at: l(draft.publish_at.in_time_zone(draft.hub.timezone), format: :short)) %>
+        </div>
+      <% end %>
+      <div class="mt-1 line-clamp-3 text-sm text-loam-500"><%= draft.body.to_plain_text %></div>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <%# Les trois gestes de Basecamp, dans leur ordre : continuer, publier,
+            supprimer. Le premier manquait — un brouillon ne se rouvrait pas. %>
+        <%= link_to t("ui.draft_continue"), edit_draft_path(draft),
+              class: "btn btn-secondary btn-sm", data: { testid: "draft-edit" } %>
+        <% if draft.homeless? %>
+          <%# Brouillon d'avant #787 : lui seul se voit encore redemander où aller. %>
+          <% if @boards&.any? %>
+            <%= form_with url: publish_draft_path(draft), class: "flex items-center gap-1" do %>
+              <%= select_tag :message_board_id, options_from_collection_for_select(@boards, :id, ->(b) { "#{b.title} · #{b.bucket.name}" }), class: "select-sm" %>
+              <%= submit_tag t("ui.publier"), class: "btn btn-primary btn-sm" %>
+            <% end %>
+          <% end %>
+        <% else %>
+          <%= button_to t("ui.publier"), publish_draft_path(draft),
+                class: "btn btn-primary btn-sm", form: { class: "inline" },
+                data: { testid: "draft-publish" } %>
+        <% end %>
+        <%# #789 — donner à relire. Le lien n'existe qu'après un geste explicite :
+            tant qu'il n'a pas été demandé, il n'y a rien à copier ni à fuiter. %>
+        <% if draft.shared? %>
+          <%= render "shared/copy_link_item", url: shared_draft_url(draft.share_token), testid: "draft-copy-link" %>
+        <% else %>
+          <%= button_to t("ui.draft_share"), share_draft_path(draft),
+                class: "text-xs text-loam-500 underline underline-offset-2 hover:text-brand-700",
+                form: { class: "inline" }, data: { testid: "draft-share" } %>
+        <% end %>
+        <% if draft.scheduled? %>
+          <%= button_to t("ui.draft_unschedule"), unschedule_draft_path(draft), method: :patch,
+                class: "text-xs text-loam-500 underline underline-offset-2 hover:text-brand-700",
+                form: { class: "inline" }, data: { testid: "draft-unschedule" } %>
+        <% end %>
+        <%# #656 — un brouillon n'a PAS de corbeille : la suppression est
+            définitive, et la confirmation annonce ce prix-là plutôt qu'un
+            « es-tu sûr ? » auquel personne ne répond non. %>
+        <%= button_to t("ui.supprimer"), draft_path(draft), method: :delete, class: "text-xs text-loam-400 hover:text-red-500",
+              form: { class: "inline", data: { turbo_confirm: t("ui.draft_delete_confirm") } },
+              data: { testid: "draft-delete" } %>
+      </div>
+    </div>
+  <% end %>
+  <% if @drafts.empty? %><p class="text-loam-500"><%= t("ui.aucun_brouillon") %></p><% end %>
+</div>
+
+<h2 class="mt-6 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.nouveau_brouillon") %></h2>
+<%= form_with url: drafts_path, class: "mt-2 max-w-2xl space-y-2" do %>
+  <%= text_field_tag "draft[title]", nil, placeholder: t("ui.titre"), class: "input w-full" %>
+  <%= render "shared/rich_editor", name: "draft[body]", value: nil, placeholder: t("ui.contenu") %>
+  <%= submit_tag t("ui.enregistrer_le_brouillon"), class: "btn btn-primary" %>
+<% end %>

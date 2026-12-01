@@ -1,0 +1,27 @@
+<%# Les SESSIONS d'un groupe, en deux zones (passe UX/CDO 2026-07-14) : « À venir »
+    par date croissante ; les passées (faites + annulées) REPLIÉES, elles ne doivent
+    jamais concurrencer le travail en cours. Sert la page d'une activité et le pied
+    du catalogue (sessions sans activité).
+    2026-10-31 (Michael) : en LISTE plutôt qu'en cartes, avec une colonne Workflow,
+    pour voir d'un coup d'œil où en est chaque session. Les passées gardent leur
+    workflow : la clôture et la facturation se font après la dernière journée.
+    locals : upcoming, past, inscrits (Hash bucket_id → n), quotas (Hash),
+             label (intitulé de la zone à venir), accent (couleur de l'icône), top (marge haute opt.),
+             workflow_lines (Hash bucket_id → Academio::WorkflowGlance::Line, opt.). %>
+<% workflow_lines = local_assigns.fetch(:workflow_lines, {}) %>
+
+<% if upcoming.any? %>
+  <%= render "shared/section_header", label: label, count: upcoming.size,
+        icon: "graduation", accent: accent, top: local_assigns.fetch(:top, "mt-0") %>
+  <%= render "academio/activities/session_list", sessions: upcoming, inscrits: inscrits, quotas: quotas, workflow_lines: workflow_lines %>
+<% end %>
+
+<% if past.any? %>
+  <details class="<%= upcoming.any? ? "mt-7" : local_assigns.fetch(:top, "mt-0") %> group" data-testid="past-activities">
+    <summary class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-loam-500 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+      <span class="transition group-open:rotate-90"><%= dash_icon("chevron-right", size: 14) %></span>
+      <%= t("academio.catalogue.past_sessions", count: past.size) %>
+    </summary>
+    <div class="mt-4"><%= render "academio/activities/session_list", sessions: past, inscrits: inscrits, quotas: quotas, workflow_lines: workflow_lines %></div>
+  </details>
+<% end %>

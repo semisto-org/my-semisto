@@ -1,0 +1,131 @@
+<% content_for :title, t("my_semisto.profile.title") %>
+
+<div class="mx-auto max-w-xl">
+  <%= render "my_semisto/profile/entete", courant: :membership %>
+  <p class="my-fade-up mt-6 text-sm text-loam-500"><%= t("my_semisto.membership.subtitle") %></p>
+
+  <%# ── Mon adhésion : statut, cotisation, devenir effectif ─────────────────── %>
+  <% @enrollments.each do |enrollment| %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="membership-card">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style="background:#2D6A4F15;color:#2D6A4F">
+          <%= my_semisto_icon(:sprout, size: 20) %>
+        </span>
+        <div class="min-w-0">
+          <h2 class="my-serif text-xl text-[#1B4332]"><%= t("my_semisto.membership.card_title") %></h2>
+          <div class="mt-1.5 flex flex-wrap items-center gap-2">
+            <%# Couleurs inline (pattern du registre, cf. tuiles d'icônes) : le scanner
+                Tailwind n'extrait pas les classes arbitraires depuis un ternaire ERB. %>
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  style="<%= enrollment.membership_type == "effectif" ? "background:#2D6A4F15;color:#2D6A4F" : "background:#5B578115;color:#5B5781" %>" data-testid="membership-type">
+              <%= t("my_semisto.membership.type_#{enrollment.membership_type}") %>
+            </span>
+            <% if @enrollments.size > 1 %>
+              <span class="text-xs text-loam-400"><%= enrollment.hub.name %></span>
+            <% end %>
+          </div>
+          <%# Dates d'appartenance — membre depuis (fondation/adhésion) et, pour un
+              effectif, depuis quand il l'est (retour Michael : visualiser le début). %>
+          <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-loam-500">
+            <% if enrollment.joined_on %>
+              <span data-testid="member-since"><span class="text-loam-400"><%= t("my_semisto.membership.since_label") %></span> <span class="font-medium text-loam-700"><%= l(enrollment.joined_on, format: "%-d %B %Y") %></span></span>
+            <% end %>
+            <% if enrollment.membership_type == "effectif" && enrollment.effectif_since %>
+              <span data-testid="effectif-since"><span class="text-loam-400"><%= t("my_semisto.membership.effectif_since_label") %></span> <span class="font-medium text-loam-700"><%= l(enrollment.effectif_since, format: "%-d %B %Y") %></span></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <%# Cotisation — la dernière situation qui fait foi (registre détaillé). %>
+      <% covering = enrollment.membership_fees.select { |f| f.status == "paid" && f.ends_on >= Date.current }.max_by(&:ends_on) %>
+      <% pending = enrollment.membership_fees.find { |f| f.status == "pending" } %>
+      <p class="mt-3 text-sm text-loam-600" data-testid="membership-fee">
+        <% if covering&.source == "offered_activity" && covering.participant %>
+          <%= t("my_semisto.membership.fee_offered_activity", activity: covering.participant.bucket&.name || t("my_semisto.membership.an_activity"), date: l(covering.ends_on, format: "%-d %B %Y")) %>
+        <% elsif covering&.source&.start_with?("offered") %>
+          <%= t("my_semisto.membership.fee_offered", date: l(covering.ends_on, format: "%-d %B %Y")) %>
+        <% elsif covering %>
+          <%= t("my_semisto.membership.fee_paid", amount: eur_cents(covering.amount_cents), paid_on: l(covering.paid_at.to_date, format: "%-d %B %Y"), date: l(covering.ends_on, format: "%-d %B %Y")) %>
+        <% elsif pending&.requested_at %>
+          <%= t("my_semisto.membership.fee_requested", date: l(pending.requested_at.to_date, format: "%-d %B %Y")) %>
+        <% elsif pending %>
+          <%= t("my_semisto.membership.fee_to_settle", amount: eur_cents(pending.amount_cents), year: pending.starts_on.year) %>
+        <% else %>
+          <%= t("my_semisto.membership.fee_none") %>
+        <% end %>
+      </p>
+
+      <%# Bouton de paiement direct (retour Michael : régler depuis l'interface). %>
+      <% if (pay_url = @pay_urls[enrollment.id]) %>
+        <%= link_to pay_url, class: "my-btn-save mt-3 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold", data: { testid: "pay-fee" } do %>
+          <%= my_semisto_icon(:external_link, size: 16, css: "flex-none") %>
+          <%= t("my_semisto.membership.pay_now", amount: eur_cents(pending.amount_cents)) %>
+        <% end %>
+      <% end %>
+
+      <%# Devenir effectif — explication + bouton / état de la demande. %>
+      <% if enrollment.membership_type == "adherent" %>
+        <hr class="mt-4 border-loam-200/70">
+        <h3 class="mt-4 text-sm font-semibold text-loam-700"><%= t("my_semisto.membership.effectif_heading") %></h3>
+        <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.membership.effectif_explainer") %></p>
+        <% if (request = enrollment.effectif_requests.find(&:pending?)) %>
+          <p class="mt-3 inline-flex items-start gap-1.5 text-sm font-medium text-[#2D6A4F]" data-testid="effectif-pending">
+            <%= my_semisto_icon(:clock, size: 16, css: "mt-0.5 flex-none") %>
+            <span>
+              <% next_assembly = GeneralAssembly.next_for(enrollment.hub) %>
+              <% if next_assembly %>
+                <%= t("my_semisto.membership.request_pending_with_ag", requested_on: l(request.created_at.to_date, format: "%-d %B %Y"), date: l(next_assembly.held_on, format: "%-d %B %Y")) %>
+              <% else %>
+                <%= t("my_semisto.membership.request_pending_no_ag", requested_on: l(request.created_at.to_date, format: "%-d %B %Y")) %>
+              <% end %>
+            </span>
+          </p>
+        <% else %>
+          <%= form_with url: my_semisto_membership_effectif_request_path, method: :post, class: "mt-3 space-y-3", data: { testid: "effectif-request-form" } do %>
+            <%= hidden_field_tag :enrollment_id, enrollment.id %>
+            <%# Motivation facultative — les admins la lisent dans le bandeau des demandes. %>
+            <textarea name="motivation" rows="2" class="my-input"
+                      placeholder="<%= t("my_semisto.membership.motivation_placeholder") %>"
+                      aria-label="<%= t("my_semisto.membership.motivation_label") %>"></textarea>
+            <button type="submit" class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold" data-testid="effectif-request-submit">
+              <%= t("my_semisto.membership.become_effectif") %>
+            </button>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# ── Assemblées Générales : un effectif voit celles de ses périodes (cliquables) ── %>
+  <% if @accessible_assemblies.any? %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="assemblies-card">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style="background:#5B578115;color:#5B5781">
+          <%= my_semisto_icon(:calendar, size: 20) %>
+        </span>
+        <div class="min-w-0">
+          <h2 class="my-serif text-xl text-[#1B4332]"><%= t("my_semisto.membership.assemblies.title") %></h2>
+          <p class="mt-0.5 text-sm text-loam-500"><%= t("my_semisto.membership.assemblies.subtitle") %></p>
+        </div>
+      </div>
+      <ul class="mt-4 divide-y divide-loam-200/60">
+        <% @accessible_assemblies.each do |assembly| %>
+          <li data-testid="assembly-item">
+            <%= link_to my_semisto_assembly_path(assembly),
+                  class: "-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[#2D6A4F]/[0.04] first:mt-0",
+                  data: { testid: "assembly-link" } do %>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-medium text-[#1B4332]"><%= l(assembly.held_on, format: "%-d %B %Y") %><% if assembly.display_title %> <span class="font-normal text-loam-500">— <%= assembly.display_title %></span><% end %></span>
+                <% if assembly.documents.attached? %>
+                  <span class="mt-0.5 block text-xs text-loam-400"><%= t("my_semisto.membership.assemblies.documents_count", count: assembly.documents.size) %></span>
+                <% end %>
+              </span>
+              <%= my_semisto_icon(:chevron_right, size: 18, css: "flex-none text-loam-300") %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

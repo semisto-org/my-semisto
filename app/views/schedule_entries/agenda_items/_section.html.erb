@@ -1,0 +1,78 @@
+<%# ISC-811 (T2 Réunions) — la section « Ordre du jour » de la page événement.
+
+    Deux étages, et la frontière est LE mécanisme du live :
+    • l'étage DIFFUSÉ (`_stream` : en-tête + total + liste) est user-agnostique —
+      c'est lui que le modèle rejoue chez tous les abonnés à chaque mutation ;
+    • l'étage PAR UTILISATEUR (ce wrapper) pose `data-agenda-editable` et le
+      formulaire d'ajout — jamais diffusés, donc jamais clobbés ni offerts à qui
+      ne doit pas les voir.
+    Les affordances d'organisateur DANS les lignes diffusées (poignée de drag,
+    « Modifier ») existent pour tout le monde dans le HTML mais ne se révèlent
+    que sous `[data-agenda-editable="true"]` (règle `.agenda-outil`,
+    application.css) — la vraie garde est au modèle (D2), l'écran ne fait que ne
+    pas mentir.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
+<% editable = entry.agenda_editable_by?(Current.user) %>
+<%# T3 (ISC-828) — le contrôleur `agenda-current` vit sur le wrapper PAR
+    UTILISATEUR : les boutons « Passer à / Terminer ce point » du HTML diffusé
+    remontent jusqu'ici par leurs data-action, et le POST part avec le jeton
+    CSRF de LA page (un jeton embarqué au broadcast serait forgé hors session). %>
+<%# `id="ordre-du-jour"` : l'ancre que vise « Préparer l'ordre du jour » depuis
+    le rappel J-5 enrichi (T10, ISC-826). Un lien qui dépose au bon endroit de
+    la page vaut mieux qu'un lien qui dépose en haut et laisse chercher. %>
+<%# ISC-1035 (#1113) — la section est REPLIABLE : dépliée avant et pendant la
+    réunion (c'est là qu'on la pose et qu'on la suit), repliée après (elle a
+    produit ce qu'elle avait à produire). La règle vit dans
+    `MeetingSectionsHelper`, jamais ici. Le déclencheur et son compteur restent
+    HORS du panneau : c'est par eux qu'on rouvre. %>
+<section id="ordre-du-jour" class="<%= entry.meeting_running? ? "mt-4 pt-3" : "mt-9 pt-6" %> scroll-mt-24 border-t border-loam-100" data-testid="agenda-section" data-agenda-editable="<%= editable %>"
+         data-controller="agenda-current"
+         data-agenda-current-move-url-value="<%= schedule_entry_current_agenda_item_path(recording) %>"
+         data-agenda-current-finish-url-value="<%= finish_schedule_entry_current_agenda_item_path(recording) %>">
+  <%= turbo_stream_from entry, :agenda %>
+<%# Retouche Michael (2026-09-21, 16 h) : l'ordre du jour NE SE REPLIE PLUS,
+    et son en-tête (titre + résumé de durée + jauge) vit dans l'étage DIFFUSÉ
+    (`_stream`) — le résumé se recalcule à chaque diffusion. %>
+<%# Michael, 2026-11-10 : « pouvoir rajouter des points à l'ordre du jour sans
+    devoir aller tout en bas de la liste ». L'AJOUT vit donc EN HAUT, juste
+    sous l'en-tête (titre + total), et non plus sous la liste.
+    Le piège : l'en-tête et la liste appartiennent tous deux à l'étage DIFFUSÉ,
+    et le formulaire, par utilisateur, ne peut pas y entrer (chaque diffusion
+    l'effacerait en pleine frappe). La cible diffusée est donc
+    `display: contents` : ses enfants deviennent des éléments de la colonne
+    flex ci-dessous, et `order-*` intercale le formulaire ENTRE l'en-tête
+    (order-1) et la liste (order-3) sans toucher à la frontière du live. %>
+<div class="flex flex-col" data-testid="agenda-layout">
+        <div id="<%= dom_id(entry, :agenda_stream) %>" class="contents">
+          <%= render "schedule_entries/agenda_items/stream", entry: entry %>
+        </div>
+
+        <% if editable %>
+          <div data-controller="disclosure" class="order-2 mt-1" data-testid="agenda-add">
+            <button type="button" data-action="disclosure#toggle" data-testid="agenda-add-toggle"
+                    class="tn-orga-link inline-flex items-center gap-2 rounded-lg px-1 <%= entry.meeting_running? ? "py-1" : "py-2" %> text-sm font-medium transition">
+              <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <%= t("agenda.ajouter") %>
+            </button>
+            <div data-disclosure-target="panel" class="tn-acc-panel">
+              <div class="tn-acc-panel-inner">
+                <%= render "schedule_entries/agenda_items/form", entry: entry, recording: recording, item: AgendaItem.new(kind: "point") %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <%# ISC-1444 — pendant la réunion, la ligne d'aide s'efface : l'ODJ est
+            posé, et chaque ligne gagnée remonte le relevé d'actions dans l'écran. %>
+        <p class="order-4 mt-2 text-xs text-loam-400 <%= "hidden" if entry.meeting_running? %>" data-testid="agenda-hint"><%= t("agenda.hint_organisateurs") %></p>
+</div>
+
+  <%# ISC-1065 (#1169) — la frame PAR UTILISATEUR qui accueille la modale de
+      notes d'un point. Hors du panneau repliable : un `<dialog>` rendu sous un
+      panneau replié hérite de son `visibility: hidden` et s'ouvrirait sur du
+      vide (piège déjà payé par les modales de notes de séance, #1113). Une page
+      n'ouvre qu'une modale de notes à la fois — c'est ce qui évite N éditeurs
+      Lexxy dans le DOM d'un ordre du jour de quinze points. %>
+  <%= turbo_frame_tag dom_id(entry, :agenda_note_modal) %>
+</section>

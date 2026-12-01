@@ -1,0 +1,117 @@
+<%# ISC-1500/1501 — l'espace « À valider » : tout ce que Nova propose et qui
+    attend un humain, groupé par fiche, avec la preuve sous les yeux. Les lots en
+    cours s'y suivent en direct ; « Tout accepter » ne prend que ce que les sources
+    disaient nettement (≥ 90 %), dans le filtre courant. %>
+<% content_for :title, t("planto.review.title") %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<%= turbo_stream_from :planto_documentations %>
+
+<div data-testid="planto-review">
+  <%= render "shared/interface_header", eyebrow: t("interface.planto"), accent: planto_accent,
+        title: t("planto.review.title"), subtitle: t("planto.review.subtitle") %>
+
+  <%= render "planto/grid/tabs", resource_key: :review %>
+
+  <%# ── Les lots en cours ─────────────────────────────────────────────────── %>
+  <% if @batches.any? %>
+    <ul class="mt-6 space-y-2" data-testid="review-batches">
+      <% @batches.each do |batch| %>
+        <li class="rounded-xl border border-loam-200 px-4 py-3" data-testid="review-batch">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span class="h-2 w-2 flex-none rounded-full bg-brand-500 motion-safe:animate-pulse" aria-hidden="true"></span>
+            <span class="font-medium text-loam-900"><%= batch.scope_label %></span>
+            <% if batch.requested_by %>
+              <span class="text-xs text-loam-400"><%= t("planto.review.batch_by", name: batch.requested_by.display_name) %></span>
+            <% end %>
+            <span class="ml-auto text-xs tabular-nums text-loam-500" data-testid="review-batch-progress">
+              <%= t("planto.review.batch_progress", done: batch.finished_count, total: batch.total) %>
+            </span>
+          </div>
+          <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-loam-100" aria-hidden="true">
+            <span class="block h-full rounded-full bg-brand-500/80 transition-[width] duration-500" style="width: <%= batch.percent %>%"></span>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%# ── Filtres : nature de la proposition, puis critère ──────────────────── %>
+  <% current_kind = params[:kind].presence_in(Plant::Suggestion::KINDS) %>
+  <% current_field = params[:field].presence_in(Plant::Suggestion::FIELDS) %>
+  <% pill = ->(active) { "inline-flex flex-none items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition #{active ? "bg-loam-900 text-white" : "border border-loam-200 bg-white text-loam-600 hover:border-feuille-300 hover:text-feuille-700"}" } %>
+  <div class="mt-6 flex flex-wrap items-center gap-1.5" data-testid="review-kinds">
+    <% [ [ nil, :all ], [ "fill", :fill ], [ "correction", :correction ] ].each do |kind, key| %>
+      <%= link_to planto_suggestions_path(kind: kind, field: current_field), class: pill.(current_kind == kind),
+            data: { testid: "review-kind-#{key}" }, "aria-current": (current_kind == kind ? "true" : nil) do %>
+        <%= t("planto.review.kinds.#{key}") %>
+        <span class="tabular-nums opacity-70"><%= @counts[key] %></span>
+      <% end %>
+    <% end %>
+  </div>
+  <nav class="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+       data-testid="review-fields" aria-label="<%= t("planto.review.fields_label") %>">
+    <%= link_to t("planto.review.all_fields"), planto_suggestions_path(kind: current_kind), class: pill.(current_field.nil?) %>
+    <% Plant::Suggestion::FIELDS.each do |field| %>
+      <%= link_to planto_suggestion_field_label(field), planto_suggestions_path(kind: current_kind, field: field),
+            class: pill.(current_field == field), data: { testid: "review-field-#{field}" } %>
+    <% end %>
+  </nav>
+
+  <%# ── Tout accepter au-dessus du seuil ──────────────────────────────────── %>
+  <% if @confident_count.positive? && can_edit_planto? %>
+    <div class="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-feuille-50/70 px-4 py-3" data-testid="review-confident">
+      <p class="min-w-0 flex-1 text-sm text-loam-700">
+        <%= t("planto.review.confident", count: @confident_count, percent: (Plant::Suggestion::CONFIDENT * 100).round) %>
+      </p>
+      <%= button_to t("planto.review.accept_confident", count: @confident_count),
+            accept_confident_planto_suggestions_path(kind: current_kind, field: current_field),
+            class: "rounded-full bg-feuille-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-feuille-700",
+            form: { data: { turbo_confirm: t("planto.review.accept_confident_confirm", count: @confident_count) } },
+            data: { testid: "accept-confident" } %>
+    </div>
+  <% end %>
+
+  <%# ── Les propositions, fiche par fiche ─────────────────────────────────── %>
+  <% if @groups.any? %>
+    <p class="mt-6 text-xs text-loam-500" data-testid="review-total">
+      <%= t("planto.review.total", count: @total, species: @species_count) %>
+    </p>
+    <div class="mt-2 space-y-4" data-testid="review-groups">
+      <% @groups.each do |species, suggestions| %>
+        <section class="rounded-xl bg-brand-50/40 p-4" data-testid="review-group">
+          <header class="flex flex-wrap items-baseline gap-x-2">
+            <%= link_to species.latin_name, planto_species_path(species, anchor: "nova-documentation"),
+                  class: "font-semibold italic text-loam-900 hover:text-feuille-700 hover:underline" %>
+            <% if species.common_names_fr.present? %>
+              <span class="text-sm text-loam-500"><%= species.common_names_fr.split(",").first %></span>
+            <% end %>
+            <span class="ml-auto text-xs text-loam-400"><%= t("planto.review.group_count", count: suggestions.size) %></span>
+          </header>
+          <ul class="mt-2.5 space-y-2">
+            <%= render partial: "planto/suggestions/suggestion", collection: suggestions %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+    <% pages = (@species_count / Planto::SuggestionsController::PAGE_SIZE.to_f).ceil %>
+    <% if pages > 1 %>
+      <nav class="mt-6 flex items-center justify-between text-sm" data-testid="review-pagination">
+        <% if @page > 1 %>
+          <%= link_to t("planto.review.previous"), planto_suggestions_path(kind: current_kind, field: current_field, page: @page - 1),
+                class: "font-semibold text-feuille-700 hover:underline" %>
+        <% else %><span></span><% end %>
+        <span class="text-xs text-loam-500"><%= t("planto.review.page", page: @page, pages: pages) %></span>
+        <% if @page < pages %>
+          <%= link_to t("planto.review.next"), planto_suggestions_path(kind: current_kind, field: current_field, page: @page + 1),
+                class: "font-semibold text-feuille-700 hover:underline" %>
+        <% else %><span></span><% end %>
+      </nav>
+    <% end %>
+  <% else %>
+    <div class="mt-8 rounded-xl border border-dashed border-loam-200 px-6 py-10 text-center" data-testid="review-empty">
+      <p class="text-sm font-medium text-loam-700"><%= t("planto.review.empty_title") %></p>
+      <p class="mx-auto mt-1 max-w-md text-sm text-loam-500"><%= t("planto.review.empty_help") %></p>
+      <%= link_to t("planto.review.empty_cta"), planto_root_path, class: "mt-4 inline-block text-sm font-semibold text-feuille-700 hover:underline" %>
+    </div>
+  <% end %>
+</div>

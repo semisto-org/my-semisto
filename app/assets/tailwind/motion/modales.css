@@ -1,0 +1,53 @@
+/* 06-modal (skill transitions-dev) — la surface centrée grandit à
+   l'ouverture, se referme plus doucement. Cible : `.tn-modal`, la classe
+   maison posée sur tout <dialog> natif de l'app (confirmation destructive,
+   coquille de modale chargée par Turbo Frame, popup « Mes tâches »).
+   `modal_controller.js` pilote les classes d'état `.is-open` / `.is-closing` —
+   voir ce fichier pour le POURQUOI du double `requestAnimationFrame` à
+   l'ouverture et du délai avant le `close()` réel à la fermeture : le
+   `<dialog>` natif ne laisse aucune prise pour transitionner tout seul
+   (`showModal()` affiche d'un coup, `close()` retire `[open]` d'un coup).
+
+   HORS @layer, à dessein — piège connu du projet (cf. mémoire « Tailwind v4
+   layer beats specificity » et CLAUDE.md) : une règle posée dans
+   `@layer components` perd contre n'importe quel utilitaire Tailwind qui
+   toucherait `transform`/`opacity` sur le même élément. Les styles D'ÉTAT
+   doivent gagner systématiquement, donc ils vivent ici, non calqués. Les
+   propriétés STRUCTURELLES de `.tn-modal` (marge, bordure, ombre, largeur)
+   restent dans `@layer components` d'`application.css` — on ne les double
+   pas ici, on ajoute seulement ce qui manque : la pose de départ et les deux
+   transitions. */
+.tn-modal {
+  transform: scale(var(--scale-large));
+  opacity: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-fast) var(--ease-smooth-out);
+  will-change: transform, opacity;
+}
+
+.tn-modal.is-open {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Fermeture plus douce que l'ouverture (contrat de mouvement, partie II du
+   design-motion.md) : `--duration-quick` (150ms) plutôt que `--duration-fast`
+   (250ms) à l'entrée — même échelle de départ, même courbe, seule la durée
+   change, pour ne pas changer la NATURE du mouvement en sortant. */
+.tn-modal.is-closing {
+  transform: scale(var(--scale-large));
+  opacity: 0;
+  transition:
+    transform var(--duration-quick) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* État final immédiat, jamais « rien ne se passe » : la classe d'état
+     s'applique quand même (is-open → visible, is-closing → invisible), la
+     transition seule est coupée. */
+  .tn-modal {
+    transition: none !important;
+  }
+}

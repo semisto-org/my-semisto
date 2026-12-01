@@ -1,0 +1,10 @@
+<%# ISC-1048 — l'import a réussi : on remplace LE wrapper de l'auteur. L'éditeur
+    se remplit du contenu importé, la ligne d'état accuse réception (« Importé
+    depuis notes.docx — enregistré » + les avertissements), et la modale, qui
+    vit dans ce wrapper, disparaît avec lui — remplacée par une neuve, fermée.
+    Les AUTRES lecteurs, eux, sont servis par les diffusions du modèle : rien
+    n'est recopié ici. %>
+<%= turbo_stream.replace dom_id(@entry, :meeting_note_mine) do %>
+  <%= render "schedule_entries/meeting_notes/editor", entry: @entry, recording: @recording, note: @note,
+        statut: @statut, avertissements: @avertissements, imported: true %>
+<% end %>

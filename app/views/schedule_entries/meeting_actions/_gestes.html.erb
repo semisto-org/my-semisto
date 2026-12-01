@@ -1,0 +1,51 @@
+<%# ISC-1057 (#1167) — LES DEUX ICÔNES d'une ligne d'action : modifier, et
+    supprimer. Retour d'usage du 2026-09-09 : « Mohammad a cherché comment
+    supprimer une action, il n'a pas trouvé parce que c'était caché derrière le
+    lien Modifier. »
+
+    Deux règles de visibilité, et une seule paire de classes pour les tenir :
+      • au TACTILE (< lg), les icônes sont TOUJOURS visibles — il n'y a pas de
+        survol sur un doigt, et une affordance qu'on ne peut pas révéler
+        n'existe pas ;
+      • sur desktop, elles apparaissent au survol de la ligne (`group-hover`),
+        pour que le relevé reste calme — et au FOCUS clavier, sans quoi la
+        tabulation traverserait deux boutons invisibles.
+
+    Le lien texte « Modifier » disparaît au profit du crayon. Les deux sont des
+    LIENS (GET) : ce HTML est diffusé, un `button_to` y embarquerait un jeton
+    CSRF forgé hors session. La corbeille ouvre la modale de confirmation
+    (action `deletion`), qui seule poste le DELETE.
+
+    locals : meeting_action · entry · recording. %>
+<span class="flex flex-none items-start gap-0.5 self-start opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100"
+      data-testid="meeting-action-gestes">
+  <%# ISC-1055 — RANGER, depuis la ligne, PENDANT la réunion. C'est le geste
+      que Michael a demandé en toutes lettres le 2026-09-09 : « ça peut se
+      passer directement pendant la réunion plutôt qu'à la fin ». Dans l'habit
+      TRI il porte déjà son libellé en toutes lettres à côté de « Réglé » — il
+      n'est donc rendu ici que dans l'habit COMPACT (`ranger: true`), sinon
+      deux boutons du même testid vivraient sur la même ligne. %>
+  <% if local_assigns[:ranger] %>
+    <%= link_to promotion_schedule_entry_meeting_action_path(recording, meeting_action),
+          class: "rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-brand-600",
+          title: meeting_action.promoted? ? t("meeting_actions.ranger") : t("meeting_actions.promouvoir"),
+          "aria-label": meeting_action.promoted? ? t("meeting_actions.ranger") : t("meeting_actions.promouvoir"),
+          data: { turbo_frame: dom_id(entry, :meeting_actions_promote), testid: "meeting-action-promote" } do %>
+      <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 17Z"/></svg>
+    <% end %>
+  <% end %>
+  <%= link_to edit_schedule_entry_meeting_action_path(recording, meeting_action),
+        class: "rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+        title: t("meeting_actions.modifier_action"),
+        "aria-label": t("meeting_actions.modifier_action"),
+        data: { testid: "meeting-action-edit" } do %>
+    <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  <% end %>
+  <%= link_to deletion_schedule_entry_meeting_action_path(recording, meeting_action),
+        class: "rounded p-1 text-loam-400 transition hover:bg-humus-50 hover:text-humus-700",
+        title: t("meeting_actions.supprimer_action"),
+        "aria-label": t("meeting_actions.supprimer_action"),
+        data: { turbo_frame: dom_id(entry, :meeting_actions_promote), testid: "meeting-action-delete" } do %>
+    <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+  <% end %>
+</span>

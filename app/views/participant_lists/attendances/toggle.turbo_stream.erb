@@ -1,0 +1,8 @@
+<%# Bascule d'une cellule (ISC-244/841) : on ne re-rend QUE la case concernée. %>
+<%= turbo_stream.replace attendance_cell_id(@schedule_entry_recording_id, @participant_recording_id) do %>
+  <%= render "cell",
+        list: @list,
+        schedule_entry_recording_id: @schedule_entry_recording_id,
+        participant_recording_id: @participant_recording_id,
+        attendance: @attendance %>
+<% end %>

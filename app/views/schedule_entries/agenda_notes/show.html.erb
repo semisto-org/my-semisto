@@ -1,0 +1,48 @@
+<%# ISC-1065 (#1169) puis ISC-1437 (2026-09-21) — LA MODALE DE NOTES D'UN POINT.
+
+    Michael, le 2026-09-09 : « pour un point de l'ordre du jour, cliquer pour
+    ouvrir une modale qui affiche un champ pour écrire les notes, enregistré en
+    temps réel, et visible pour tout le monde en temps réel aussi ». Et le
+    2026-09-21, après le premier CA : le verrou de plume écrasait ce que
+    l'autre venait d'écrire. Il n'y a plus de plume : un seul document Yjs,
+    tout le monde y écrit, le CRDT fusionne (`_collab_editor`).
+
+    Chargée DANS la frame par utilisateur de la section ODJ (patron
+    `meeting_actions/detail`) : elle porte l'id et le prénom du lecteur (pour
+    son curseur) et le jeton CSRF de sa page. Une page n'ouvre qu'une modale
+    de notes à la fois ; rouvrir recharge (`clear-on-close`). %>
+<%= turbo_frame_tag dom_id(@entry, :agenda_note_modal) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal w-[min(92vw,52rem)]" data-modal-target="dialog"
+            data-action="click->modal#backdropClose"
+            aria-labelledby="agenda-note-title" data-testid="agenda-note-modal">
+      <div class="tn-modal-box overflow-hidden p-0">
+        <div class="flex items-center gap-2.5 border-b border-loam-100 px-5 py-3.5">
+          <svg class="h-4 w-4 flex-none text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <h3 id="agenda-note-title" class="min-w-0 flex-1 truncate font-sans text-base font-semibold text-loam-900" data-testid="agenda-note-title"><%= @item.display_title %></h3>
+          <% if @item.owner %>
+            <span class="flex flex-none items-center gap-2 text-xs text-loam-500" data-testid="agenda-note-owner">
+              <%= render "shared/avatar", user: @item.owner, size: "h-[22px] w-[22px] text-glyph" %>
+              <%= @item.owner.display_name.split(" ").first %>
+            </span>
+          <% end %>
+          <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                  data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="agenda-note-modal-close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="px-5 py-4" data-testid="agenda-note-edit">
+          <%= render "schedule_entries/agenda_notes/collab_editor", item: @item, recording: @recording, note: @note %>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-loam-100 bg-loam-50 px-5 py-2.5 text-xs text-loam-500">
+          <span><%= t("agenda_notes.partagee_hint") %></span>
+          <% if @note&.last_author %>
+            <span data-testid="agenda-note-last-author"><%= t("agenda_notes.derniere_plume", name: @note.last_author.display_name.split(" ").first) %></span>
+          <% end %>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

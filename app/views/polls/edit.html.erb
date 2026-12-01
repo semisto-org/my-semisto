@@ -1,0 +1,12 @@
+<% content_for :title, t("polls.edit_title", title: @poll.title) %>
+
+<%= render "shared/page_header", title: t("polls.edit_title", title: @poll.title), eyebrow: link_to(t("polls.title"), polls_path, class: "hover:text-loam-800") %>
+
+<div class="mt-4 max-w-3xl rounded-2xl border border-loam-200/70 bg-white p-6">
+  <p class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("polls.kinds.#{@poll.kind}") %></p>
+  <% if @poll.responses.exists? %>
+    <p class="mt-2 rounded-xl bg-humus-50 px-4 py-2.5 text-sm text-humus-700" data-testid="poll-edit-warning"><%= t("polls.form.answered_warning") %></p>
+  <% end %>
+  <%= render "polls/form", poll: @poll, rows: @rows, candidates: @candidates,
+        url: poll_path(@poll), method: :patch, submit_label: t("polls.save") %>
+</div>

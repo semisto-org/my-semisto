@@ -1,0 +1,12 @@
+<%# Nouveau TYPE d'activité (2026-10-28, Michael) — le formulaire complet,
+    couleur comprise, sur sa propre page : un type n'est pas une session, et
+    le formulaire le dit dès son titre. %>
+<% content_for :title, t("academio.types.new") %>
+<% academio_perma_toolbar :types, [ t("academio.tabs.types"), academio_types_path ] %>
+
+<div>
+  <div class="mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("academio.types.title") %></div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("academio.types.new") %></h1>
+</div>
+
+<%= render "academio/types/form", url: academio_types_path, retour_path: academio_types_path %>

@@ -1,0 +1,57 @@
+<%# Header mobile fixe (logo + « Mon Espace » + hamburger). Panneau overlay géré
+    par le contrôleur Stimulus `my-semisto-menu` posé sur <body>. %>
+<header data-tn-entete="my-semisto" class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-loam-200/70 bg-white/90 px-4 backdrop-blur lg:hidden">
+  <span class="flex h-8 w-8 flex-none items-center justify-center rounded-lg"
+        style="background: linear-gradient(140deg,#2D6A4F,#1B4332)">
+    <%= my_semisto_leaf(size: 17) %>
+  </span>
+  <span class="my-serif text-[#1B4332]"><%= t("my_semisto.mobile_title") %></span>
+
+  <%# Refonte, étape 8 — avec le cadre, le menu du téléphone est le tiroir du
+      cadre : la même navigation que dans l'app. %>
+  <% if cadre_actif? %>
+    <div class="ml-auto"><%= render "cadre/bouton_tiroir" %></div>
+  <% else %>
+    <button type="button"
+            class="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-100"
+            data-action="my-semisto-menu#toggle"
+            data-my-semisto-menu-target="button"
+            aria-expanded="false"
+            aria-label="<%= t('my_semisto.nav.menu') %>">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+    </button>
+  <% end %>
+</header>
+
+<% if cadre_actif? %>
+  <%= render "cadre/tiroir" %>
+<% else %>
+  <div class="fixed inset-0 z-50 hidden lg:hidden" data-my-semisto-menu-target="panel">
+    <div class="absolute inset-0 bg-black/40" data-action="my-semisto-menu#close"></div>
+    <div class="absolute inset-y-0 left-0 flex w-72 max-w-[80%] flex-col bg-[#F7F5F0] px-4 py-6 shadow-2xl">
+      <div class="mb-6 flex items-center justify-between px-2">
+        <span class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.title") %></span>
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-100"
+                data-action="my-semisto-menu#close" aria-label="<%= t('my_semisto.nav.close') %>">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex flex-col gap-1" aria-label="<%= t('my_semisto.nav.aria') %>">
+        <%= render "my_semisto/shared/nav", badge_scope: "mobile" %>
+      </nav>
+
+      <div class="mt-auto pt-8">
+        <%# Bloc identité (avatar + nom → Mon profil), au-dessus de la déconnexion. %>
+        <%= render "my_semisto/shared/terranova_link" %>
+        <%= render "my_semisto/shared/identity" %>
+        <hr class="my-3 border-loam-200/60">
+        <%= button_to my_semisto_path("/logout"), method: :delete,
+              class: "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:bg-[#B01A19]/10 hover:text-[#B01A19]" do %>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <%= t("my_semisto.nav.logout") %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

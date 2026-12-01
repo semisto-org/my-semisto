@@ -1,0 +1,97 @@
+<%# 2026-11-01 (Michael) — un fournisseur dans le PANNEAU LATÉRAL du répertoire :
+    ses chiffres sur la période, sa fiche de facturation (modifiable dans le
+    panneau, `edit`), ses dernières pièces, et la page complète d'un clic. %>
+<% f = @fournisseur %>
+<% c = f.contact %>
+<% periode = { structure_id: @filter_structure&.id, annee: @annee || "" }.compact %>
+<% url = c ? administratio_fournisseur_path(c, periode) : par_nom_administratio_fournisseurs_path(periode.merge(nom: f.nom)) %>
+<% role = if f.fournisseur? && f.client? then :les_deux elsif f.client? then :client else :fournisseur end %>
+<%= render layout: "administratio/tiroir_piece",
+      locals: { labelledby: "fournisseur-tiroir-title", testid: "fournisseur-tiroir", piece_id: c&.id, url: url } do %>
+  <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div class="flex items-center gap-2 text-xs text-loam-600">
+      <span data-testid="fournisseur-tiroir-role"><%= t("administratio.fournisseurs.role.#{role}") %></span>
+      <% if f.premiere_piece %><span>· <%= t("administratio.fournisseurs.page.derniere", date: l(f.derniere_piece, format: "%d/%m/%Y")) %></span><% end %>
+      <span class="ml-auto flex flex-none items-center gap-1">
+        <%= link_to url, title: t("administratio.fournisseurs.tiroir.page_complete"),
+              class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+              aria: { label: t("administratio.fournisseurs.tiroir.page_complete") }, data: { turbo_frame: "_top", testid: "fournisseur-tiroir-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </span>
+    </div>
+    <h2 id="fournisseur-tiroir-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= f.nom %></h2>
+  </header>
+
+  <div class="space-y-6 px-6 py-5">
+    <% if @drawer_saved %>
+      <p class="flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="fournisseur-tiroir-saved">
+        <%= dash_icon("check", size: 14) %><%= t("administratio.fournisseurs.tiroir.enregistre") %>
+      </p>
+    <% end %>
+
+    <%# Les chiffres de la période. %>
+    <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-loam-100 bg-loam-100" data-testid="fournisseur-tiroir-kpis">
+      <% [ [ "depenses", f.depenses_ttc, t("administratio.liste.pieces", count: f.depenses_nb) ],
+           [ "recettes", f.recettes_ttc, t("administratio.liste.pieces", count: f.recettes_nb) ],
+           [ "a_payer", f.a_payer_cents, nil ],
+           [ "justificatifs", nil, nil ] ].each do |cle, cents, detail| %>
+        <div class="bg-white p-4">
+          <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.#{cle}") %></p>
+          <% if cle == "justificatifs" %>
+            <p class="mt-1 text-xl font-bold tabular-nums <%= f.sans_justificatif_nb.positive? ? "text-danger-600" : "text-loam-300" %>"><%= f.sans_justificatif_nb %></p>
+          <% else %>
+            <p class="mt-1 text-xl font-bold tabular-nums <%= cents.to_i.zero? ? "text-loam-300" : "text-loam-900" %>"><%= eur_cents(cents) %></p>
+            <% if detail %><p class="mt-0.5 text-xs text-loam-500"><%= detail %></p><% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# La fiche de facturation (ce que lit une facture). %>
+    <section data-testid="fournisseur-tiroir-fiche">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.fournisseurs.tiroir.fiche") %></h3>
+        <% if c %>
+          <%= link_to t("administratio.fournisseurs.tiroir.modifier"), edit_administratio_fournisseur_path(c, periode),
+                class: "link-plain inline-flex h-8 items-center rounded-full bg-adm px-3.5 text-xs font-semibold text-white transition hover:bg-adm-ink",
+                data: { testid: "fournisseur-tiroir-modifier" } %>
+        <% end %>
+      </div>
+      <% if c %>
+        <% adresse = [ c.street, [ c.postal_code, c.city ].compact_blank.join(" "), c.country ].compact_blank.join(", ") %>
+        <dl class="mt-2 space-y-1.5 text-sm">
+          <div class="flex gap-3"><dt class="w-20 flex-none text-loam-500"><%= t("ui.vat_number") %></dt><dd class="min-w-0 font-mono text-loam-900" data-testid="fournisseur-tiroir-tva"><%= c.vat_number.presence || tag.span(t("administratio.fournisseurs.tiroir.sans_tva"), class: "font-sans text-loam-400") %></dd></div>
+          <div class="flex gap-3"><dt class="w-20 flex-none text-loam-500"><%= t("ui.email") %></dt><dd class="min-w-0 truncate text-loam-900"><%= c.email.presence || tag.span(t("administratio.fournisseurs.tiroir.sans_email"), class: "text-loam-400") %></dd></div>
+          <div class="flex gap-3"><dt class="w-20 flex-none text-loam-500"><%= t("contacts.city") %></dt><dd class="min-w-0 text-loam-900"><%= adresse.presence || tag.span(t("administratio.fournisseurs.tiroir.sans_adresse"), class: "text-loam-400") %></dd></div>
+        </dl>
+      <% else %>
+        <p class="mt-2 text-xs text-loam-500"><%= t("administratio.fournisseurs.tiroir.sans_fiche") %></p>
+      <% end %>
+    </section>
+
+    <%# Les dernières pièces : un clic ouvre la pièce en page. %>
+    <section data-testid="fournisseur-tiroir-pieces">
+      <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.fournisseurs.tiroir.dernieres") %></h3>
+      <% if @dernieres.any? %>
+        <ul class="mt-2 divide-y divide-loam-100 border-y border-loam-100">
+          <% @dernieres.each do |p| %>
+            <% depense = p.is_a?(Expense) %>
+            <li>
+              <%= link_to (depense ? administratio_expense_path(p) : administratio_revenue_path(p)), data: { turbo_frame: "_top" },
+                    class: "link-plain flex items-center gap-3 py-2 text-sm transition hover:bg-loam-50" do %>
+                <span class="w-20 flex-none tabular-nums text-xs text-loam-500"><%= (depense ? p.invoice_date : p.date)&.strftime("%d/%m/%Y") || "—" %></span>
+                <span class="min-w-0 flex-1 truncate text-loam-800"><%= p.name.presence || "—" %></span>
+                <span class="flex-none tabular-nums <%= depense ? "text-loam-900" : "text-feuille-700" %>"><%= depense ? "−" : "+" %><%= eur_cents(p.total_incl_vat_cents) %></span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-2 text-xs text-loam-500"><%= t("administratio.fournisseurs.tiroir.aucune_piece") %></p>
+      <% end %>
+    </section>
+  </div>
+<% end %>

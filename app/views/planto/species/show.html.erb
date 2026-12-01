@@ -1,0 +1,213 @@
+<%# Phase 7 — FICHE ESPÈCE. Le drill-down riche du catalogue : identité, port,
+    ressources, écosystème, conditions, calendrier, précautions, variétés et
+    annexes (photos, noms, références, notes). Lecture pour tous ; le tableur
+    reste l'endroit de l'édition. %>
+<% content_for :title, @species.latin_name %>
+<%# ISC-1496 — les rafraîchissements de Nova se fondent dans la page (morph), sans perdre le défilement. %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% genus = @species.genus %>
+<% resources = planto_resources(@species) %>
+
+<div class="mx-auto max-w-4xl">
+  <%# ── Fil d'Ariane + en-tête ─────────────────────────────────────────────── %>
+  <%= link_to planto_species_index_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700", data: { turbo_frame: "_top" } do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_species") %>
+  <% end %>
+
+  <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="mb-2 flex items-center gap-2">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+        <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_species") %></span>
+        <% if genus %>
+          <%= link_to genus.latin_name, planto_genera_path(genus),
+                class: "text-xs font-semibold uppercase tracking-[0.13em] text-feuille-600 hover:text-feuille-800",
+                data: { turbo_frame: "_top" } %>
+        <% end %>
+      </div>
+      <h1 class="text-4xl italic tracking-tight text-brand-700"><%= @species.latin_name %></h1>
+      <% if @species.primary_common_name.present? %>
+        <p class="mt-1 text-lg text-loam-600"><%= @species.primary_common_name %></p>
+      <% end %>
+    </div>
+    <% if can_edit_planto? %>
+      <%= link_to planto_species_index_path(q: @species.latin_name), class: "btn btn-secondary btn-sm", data: { turbo_frame: "_top" } do %>
+        <%= dash_icon("check-square", size: 15) %><span class="ml-1.5"><%= t("planto.fiche.edit_in_grid") %></span>
+      <% end %>
+    <% end %>
+  </header>
+
+  <%# ── Bandeau d'identité : badges + notes ───────────────────────────────── %>
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <%= planto_badge(planto_value_label("plant_type", @species.plant_type), icon: "sprout") if @species.plant_type.present? %>
+    <%= planto_badge(planto_value_label("strate", @species.strate), icon: "layers") if @species.strate.present? %>
+    <%= planto_badge(planto_value_label("life_cycle", @species.life_cycle)) if @species.life_cycle.present? %>
+    <% if @species.is_native_belgium %><%= planto_badge(t("planto.fiche.native_belgium"), icon: "leaf") %><% end %>
+    <% if @species.is_invasive %>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-humus-100 px-3 py-1 text-[13px] font-medium text-humus-700 ring-1 ring-inset ring-humus-500/20">
+        <%= dash_icon("activity", size: 13) %><%= t("planto.fiche.invasive") %>
+      </span>
+    <% end %>
+  </div>
+  <% if @species.edible_rating.present? || @species.medicinal_rating.present? %>
+    <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <%= planto_big_rating(@species.edible_rating, label: t("planto.fiche.edible"), color: "bg-humus-400") %>
+      <%= planto_big_rating(@species.medicinal_rating, label: t("planto.fiche.medicinal"), color: "bg-feuille-500") %>
+    </div>
+  <% end %>
+
+  <%# ── Silhouette + galerie photo ────────────────────────────────────────── %>
+  <% if @species.silhouette_illustration.attached? || @species.photos.any? %>
+    <div class="mt-6 grid gap-3 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-start">
+      <% if @species.silhouette_illustration.attached? %>
+        <figure class="flex items-center justify-center rounded-2xl border border-loam-200/70 bg-gradient-to-b from-white to-loam-50 p-4" data-testid="planto-silhouette">
+          <%= image_tag @species.silhouette_illustration, alt: t("planto.fiche.silhouette_alt", name: @species.latin_name),
+                class: "max-h-56 w-auto object-contain" %>
+        </figure>
+      <% end %>
+      <div class="<%= "sm:col-span-1" unless @species.silhouette_illustration.attached? %>">
+        <%= render "planto/fiche/photos", record: @species %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ── ISC-803/804, ISC-1496 : Nova documente la fiche, en direct. %>
+  <%= turbo_stream_from @species, :documentation %>
+  <%= render "planto/documentations/panel", species: @species %>
+
+  <%# ── Description ───────────────────────────────────────────────────────── %>
+  <% if @species.description.present? %>
+    <div class="mt-7 max-w-2xl text-[15px] leading-relaxed text-loam-700">
+      <%= simple_format @species.description %>
+    </div>
+  <% end %>
+
+  <%# ── Port & croissance ─────────────────────────────────────────────────── %>
+  <% height = planto_dimension(@species.height_min_cm, @species.height_max_cm, @species.height_description) %>
+  <% spread = planto_dimension(@species.spread_min_cm, @species.spread_max_cm, @species.spread_description) %>
+  <% lifespan = [ @species.lifespan_min_years, @species.lifespan_max_years ].compact %>
+  <%# V1.x T5 (§8) — les deux données de croissance dans le temps. Elles ne
+      s'affichent que renseignées : un vide se voit, un défaut de strate ne se
+      fait jamais passer pour une mesure (la vue temporelle le dit de son côté). %>
+  <% if [ height, spread, @species.growth_rate, @species.growth_habit, @species.foliage_type, @species.foliage_color, lifespan.any?, @species.maturity_years, @species.production_start_year ].any? { |v| v.present? } %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.port"), icon: "sprout", accent: "#3d7d42", top: "mt-8" %>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      <%= planto_datum(t("planto.fiche.height"), height) %>
+      <%= planto_datum(t("planto.fiche.spread"), spread) %>
+      <%= planto_datum(t("planto.fiche.growth_rate"), planto_token_label("growth_rate", @species.growth_rate)) if @species.growth_rate.present? %>
+      <%= planto_datum(t("planto.fiche.maturity_years"), t("planto.fiche.years", count: @species.maturity_years)) if @species.maturity_years.present? %>
+      <%= planto_datum(t("planto.fiche.production_start_year"), t("planto.fiche.year_n", year: @species.production_start_year)) if @species.production_start_year.present? %>
+      <%= planto_datum(t("planto.fiche.growth_habit"), planto_token_label(nil, @species.growth_habit)) if @species.growth_habit.present? %>
+      <%= planto_datum(t("planto.fiche.foliage")) do %>
+        <%= planto_value_label("foliage_type", @species.foliage_type) if @species.foliage_type.present? %><%= " · #{planto_token_label("foliage_color", @species.foliage_color)}" if @species.foliage_color.present? %>
+      <% end if @species.foliage_type.present? || @species.foliage_color.present? %>
+      <%= planto_datum(t("planto.fiche.lifespan"), "#{lifespan.min}–#{lifespan.max} ans") if lifespan.size == 2 %>
+      <%= planto_datum(t("planto.fiche.successional_role"), planto_token_label("successional_role", @species.successional_role)) if @species.successional_role.present? %>
+      <%= planto_datum(t("planto.fiche.root_system"), planto_token_label("root_system", @species.root_system)) if @species.root_system.present? %>
+    </dl>
+  <% end %>
+
+  <%# ── Ressources & usages ───────────────────────────────────────────────── %>
+  <% if resources.any? || planto_list(@species.transformations).any? || @species.therapeutic_properties.present? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.resources"), icon: "leaf", accent: "#8a6d1f", top: "mt-8" %>
+    <div class="space-y-4">
+      <% resources.each do |cat, parts| %>
+        <div>
+          <div class="mb-1.5 text-[13px] font-semibold text-humus-700"><%= t("planto.fiche.resource_categories.#{cat}", default: cat.humanize) %></div>
+          <%= planto_chips(parts, scope: "plant_parts", tone: :humus) %>
+        </div>
+      <% end %>
+      <%= planto_datum(t("planto.fiche.transformations")) { planto_chips(@species.transformations, scope: "transformation", tone: :feuille) } if planto_list(@species.transformations).any? %>
+      <% if @species.therapeutic_properties.present? %>
+        <%= planto_datum(t("planto.fiche.therapeutic"), @species.therapeutic_properties) %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# ── Écosystème & pollinisation ────────────────────────────────────────── %>
+  <% if [ @species.fertility, @species.pollination_type, planto_list(@species.eco_services_provided).any?, planto_list(@species.eco_services_needed).any?, @species.specific_pollinators.present? ].any? { |v| v.present? } %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.ecosystem"), icon: "leaf-2", accent: "#3d7d42", top: "mt-8" %>
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <%= planto_datum(t("planto.fiche.fertility"), planto_token_label("fertility", @species.fertility)) if @species.fertility.present? %>
+      <%= planto_datum(t("planto.fiche.pollination"), planto_token_label("pollination_type", @species.pollination_type)) if @species.pollination_type.present? %>
+      <%= planto_datum(t("planto.fiche.eco_provided")) { planto_chips(@species.eco_services_provided, scope: "eco_service", tone: :feuille) } if planto_list(@species.eco_services_provided).any? %>
+      <%= planto_datum(t("planto.fiche.eco_needed")) { planto_chips(@species.eco_services_needed, scope: "eco_service", tone: :loam) } if planto_list(@species.eco_services_needed).any? %>
+      <%= planto_datum(t("planto.fiche.specific_pollinators")) { planto_chips(@species.specific_pollinators, tone: :feuille) } if planto_list(@species.specific_pollinators).any? %>
+    </dl>
+  <% end %>
+
+  <%# ── Sol & exposition ──────────────────────────────────────────────────── %>
+  <% if [ planto_list(@species.exposures).any?, @species.hardiness, @species.soil_moisture, @species.soil_richness, planto_list(@species.soil_types).any?, planto_list(@species.soil_ph).any? ].any? { |v| v.present? } %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.conditions"), icon: "sun", accent: "#8a6d1f", top: "mt-8" %>
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <%= planto_datum(t("planto.fiche.exposure")) { planto_chips(@species.exposures, scope: "exposure", tone: :humus) } if planto_list(@species.exposures).any? %>
+      <%= planto_datum(t("planto.fiche.hardiness"), @species.hardiness) if @species.hardiness.present? %>
+      <%= planto_datum(t("planto.fiche.soil_moisture"), planto_value_label("soil_moisture", @species.soil_moisture)) if @species.soil_moisture.present? %>
+      <%= planto_datum(t("planto.fiche.soil_richness"), planto_token_label("soil_richness", @species.soil_richness)) if @species.soil_richness.present? %>
+      <%= planto_datum(t("planto.fiche.soil_types")) { planto_chips(@species.soil_types, tone: :loam) } if planto_list(@species.soil_types).any? %>
+      <%= planto_datum(t("planto.fiche.soil_ph")) { planto_chips(@species.soil_ph, scope: "soil_ph", tone: :loam) } if planto_list(@species.soil_ph).any? %>
+    </dl>
+  <% end %>
+
+  <%# ── Calendrier ────────────────────────────────────────────────────────── %>
+  <% if [ @species.flowering_months, @species.fruiting_months, @species.harvest_months, @species.pruning_months ].any? { |v| planto_list(v).any? } %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.calendar"), icon: "calendar", accent: "#3d7d42", top: "mt-8" %>
+    <div class="space-y-3">
+      <%= planto_datum(t("planto.fiche.flowering")) { planto_month_strip(@species.flowering_months, tone: "bg-feuille-500") } if planto_list(@species.flowering_months).any? %>
+      <%= planto_datum(t("planto.fiche.fruiting")) { planto_month_strip(@species.fruiting_months, tone: "bg-humus-400") } if planto_list(@species.fruiting_months).any? %>
+      <%= planto_datum(t("planto.fiche.harvest")) { planto_month_strip(@species.harvest_months, tone: "bg-humus-500") } if planto_list(@species.harvest_months).any? %>
+      <%= planto_datum(t("planto.fiche.pruning")) { planto_month_strip(@species.pruning_months, tone: "bg-loam-400") } if planto_list(@species.pruning_months).any? %>
+    </div>
+  <% end %>
+
+  <%# ── Précautions ───────────────────────────────────────────────────────── %>
+  <% tox = @species.toxicity.is_a?(String) ? (JSON.parse(@species.toxicity) rescue {}) : @species.toxicity %>
+  <% tox = {} unless tox.is_a?(Hash) %>
+  <% if @species.toxic_elements.present? || tox.any? || @species.allelopathy.present? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.caution"), icon: "activity", accent: "#8a6d1f", top: "mt-8" %>
+    <div class="space-y-4">
+      <% if tox.select { |_, v| v }.any? %>
+        <%= planto_datum(t("planto.fiche.toxic_for")) { planto_chips(tox.select { |_, v| v }.keys, scope: "toxicity_target", tone: :humus) } %>
+      <% end %>
+      <%= planto_datum(t("planto.fiche.toxic_elements"), @species.toxic_elements) if @species.toxic_elements.present? %>
+      <%= planto_datum(t("planto.fiche.allelopathy"), @species.allelopathy) if @species.allelopathy.present? %>
+    </div>
+  <% end %>
+
+  <%# ── Variétés ──────────────────────────────────────────────────────────── %>
+  <% varieties = @species.varieties.order(Arel.sql("LOWER(latin_name)")) %>
+  <% if varieties.any? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.varieties"), count: varieties.size, icon: "grid", accent: "#3d7d42", top: "mt-8" %>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <% varieties.each do |v| %>
+        <%= link_to planto_variety_path(v), data: { turbo_frame: "_top" },
+              class: "group flex items-center justify-between gap-3 rounded-xl border border-loam-200/70 bg-white px-4 py-3 transition hover:border-feuille-300 hover:shadow-xs" do %>
+          <div class="min-w-0">
+            <div class="truncate text-[15px] italic text-loam-800 group-hover:text-brand-700"><%= v.latin_name %></div>
+            <% if v.primary_common_name.present? %><div class="truncate text-[13px] text-loam-500"><%= v.primary_common_name %></div><% end %>
+          </div>
+          <div class="flex flex-none items-center gap-2">
+            <%= planto_rating(v.taste_rating) if v.taste_rating.present? %>
+            <span class="text-loam-300 transition group-hover:translate-x-0.5 group-hover:text-feuille-500"><%= dash_icon("arrow-right", size: 15) %></span>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# ── Annexes ───────────────────────────────────────────────────────────── %>
+  <% if @species.common_names.any? || can_edit_planto? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.common_names"), icon: "tag", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/common_names", record: @species %>
+  <% end %>
+
+  <% if @species.notes.any? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.notes"), icon: "file-text", accent: "#3d7d42", top: "mt-8" %>
+    <%= render "planto/fiche/notes", record: @species %>
+  <% end %>
+
+  <% if @species.references.any? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.references"), count: @species.references.size, icon: "link", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/references", record: @species %>
+  <% end %>
+</div>

@@ -1,0 +1,92 @@
+<%# Le formulaire COMPLET d'un type d'activité — création (`new`, 2026-10-28 :
+    « Ajouter un type d'activité » ouvrait une ligne nom + phrase, on ne voyait
+    pas qu'on créait un type) et édition du gabarit (`edit`).
+    locals : url, retour_path. %>
+<%= tn_form_with model: @type, url: url, method: (@type.persisted? ? :patch : :post),
+      class: "mt-8 max-w-2xl space-y-5", data: { testid: "training-type-form" } do |f| %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= f.text_row :name, label: t("academio.types.name"), required: true, data: { testid: "type-name" } %>
+    <%= f.text_row :description, label: t("academio.types.description") %>
+  </div>
+
+  <%# Notes internes de l'équipe sur ce type (2026-10-12) — l'éditeur riche
+      partagé, jamais montrées au public. %>
+  <div class="field">
+    <span class="field-label"><%= t("academio.types.notes") %></span>
+    <%= render "shared/rich_editor", form: f, method: :notes, testid: "type-notes" %>
+    <p class="field-hint"><%= t("academio.types.notes_hint") %></p>
+  </div>
+
+  <%# La page publique du type d'activité : le calendrier global y envoie tout le hub
+      (retour terrain du 2026-10-05). %>
+  <%= f.url_row :website_url, label: t("academio.types.website_url"),
+        placeholder: "https://www.semisto.org/…", data: { testid: "type-website-url" } %>
+
+  <%# Academy (2026-10-09) — la question libre du formulaire d'inscription,
+      posée à toutes les sessions de ce type. Les réponses se lisent dans
+      « Réponses », depuis la page de la formation. %>
+  <div class="space-y-2 rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="type-registration-question-block">
+    <%= f.text_row :registration_question, label: t("academio.types.registration_question"),
+          hint: t("academio.types.registration_question_hint"),
+          placeholder: t("academio.types.registration_question_placeholder"),
+          data: { testid: "type-registration-question" } %>
+    <%= f.check_row :registration_question_required, label: t("academio.types.registration_question_required"),
+          data: { testid: "type-registration-question-required" } %>
+  </div>
+
+  <%# Semisto Experience (2026-10-07) : les dates de ce type s'ouvrent aux
+      propositions de formateurs, dans Academy › Experience. %>
+  <%= f.check_row :experience, label: t("academio.types.experience"), hint: t("academio.types.experience_hint"),
+        data: { testid: "type-experience" } %>
+
+  <div class="field">
+    <span class="field-label"><%= t("academio.types.color") %></span>
+    <%= render "academio/types/color_swatches", f: f, selected: @type.color %>
+  </div>
+
+  <%# ── Catégories & packs par défaut (format ligne) ──────────────────────── %>
+  <div class="field">
+    <label class="field-label" for="training_type_default_categories"><%= t("academio.types.default_categories", default: "Catégories par défaut") %></label>
+    <%= text_area_tag "training_type[default_categories]", @type.default_categories_text,
+          rows: 4, class: "textarea font-mono text-xs", id: "training_type_default_categories",
+          placeholder: "Label | prix€ | acompte€ | places", data: { testid: "tt-categories" } %>
+    <p class="field-hint"><%= t("academio.types.categories_hint", default: "Une par ligne : « Adulte | 120 | 30 | 12 »") %></p>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="training_type_default_packs"><%= t("academio.types.default_packs", default: "Packs par défaut") %></label>
+    <%= text_area_tag "training_type[default_packs]", @type.default_packs_text,
+          rows: 3, class: "textarea font-mono text-xs", id: "training_type_default_packs",
+          placeholder: "Nom | prix€ | acompte€", data: { testid: "tt-packs" } %>
+    <p class="field-hint"><%= t("academio.types.packs_hint", default: "Une par ligne : « Week-end complet | 240 | 60 »") %></p>
+  </div>
+
+  <%# ── Formateurs par défaut — LE sélecteur multi-membres (jetons + filtre),
+      jamais le <select multiple> natif (mandat Michael 2026-08-29). Le champ
+      caché vide permet de TOUT retirer : sans lui, zéro jeton ne posterait rien
+      et le dernier formateur serait indélogeable. %>
+  <div class="field">
+    <span class="field-label"><%= t("academio.types.default_trainers", default: "Formateurs par défaut") %></span>
+    <%= hidden_field_tag "training_type[trainer_ids][]", "" %>
+    <%= render "shared/people_field", candidates: @trainer_candidates, selected: @type.default_trainers,
+          name: "training_type[trainer_ids][]", testid: "tt-trainers" %>
+  </div>
+
+  <%# ── Emails automatiques (activables par type) ───────────────────────────── %>
+  <%= f.fieldset legend: t("academio.types.emails.legend"), hint: t("academio.types.emails.hint"), data: { testid: "tt-emails" } do %>
+    <div class="grid gap-2.5 sm:grid-cols-2">
+      <% TrainingType::EMAIL_KINDS.each do |kind| %>
+        <label class="field-check">
+          <%= hidden_field_tag "training_type[email_settings][#{kind}]", "0", id: nil %>
+          <%= check_box_tag "training_type[email_settings][#{kind}]", "1", @type.email_enabled?(kind), class: "checkbox", id: "email_#{kind}", data: { testid: "email-#{kind}" } %>
+          <span><%= t("academio.types.emails.#{kind}") %></span>
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= f.actions do %>
+    <%= f.submit(@type.persisted? ? t("ui.enregistrer") : t("academio.types.create"), data: { testid: "save-type" }) %>
+    <%= link_to t("ui.annuler"), retour_path, class: "text-sm text-loam-500 hover:underline" %>
+  <% end %>
+<% end %>

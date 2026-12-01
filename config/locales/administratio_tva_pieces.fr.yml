@@ -1,0 +1,71 @@
+# Page TVA — les pièces du trimestre, à corriger en ligne (2026-10-21).
+fr:
+  administratio:
+    liste:
+      en_ligne:
+        champs:
+          invoice_date: "Date de facture"
+          date: "Date"
+          contrepartie: "Contrepartie"
+          vat_number: "N° TVA"
+          expense_type: "Type"
+          vat_rate: "Taux TVA"
+          billing_zone: "Zone"
+          supply_nature: "Nature"
+          eu_vat_rate: "Autoliquidation"
+          legal_rubric: "Rubrique"
+    tva:
+      pieces:
+        titre: "Pièces du trimestre"
+        onglets:
+          depenses: "Dépenses"
+          recettes: "Recettes"
+          shop: "Ventes shop"
+        a_corriger_seulement: "À corriger seulement"
+        a_corriger_compte:
+          one: "%{count} pièce à corriger"
+          other: "%{count} pièces à corriger"
+        ok: "Rien ne manque"
+        colonnes:
+          a_corriger: "État"
+          vat_number: "N° TVA"
+          supply_nature: "Nature"
+          eu_vat_rate: "Autoliq."
+          legal_rubric: "Rubrique"
+          tva: "TVA"
+        manques:
+          planned: "Planifiée"
+          draft: "Brouillon"
+          undated: "Sans date"
+          missing_document: "Sans justificatif"
+          reverse_charge: "Autoliquidation ?"
+          supplier_vat_number: "N° TVA fournisseur"
+          client_vat_number: "N° TVA client"
+          zero_rate: "0 % hors grilles"
+        manques_titre:
+          planned: "Dépense planifiée : hors déclaration tant qu'elle n'est pas engagée. Change son statut."
+          draft: "Recette en brouillon : hors déclaration. Change son statut."
+          undated: "Sans date, la pièce ne peut pas être rangée dans un trimestre."
+          missing_document: "Aucun justificatif joint : ouvre la pièce pour l'ajouter."
+          reverse_charge: "Pièce étrangère : choisis le taux belge à autoliquider (0 % s'il n'y a rien à autoliquider)."
+          supplier_vat_number: "Fournisseur européen sans n° TVA : à ajouter pour justifier l'autoliquidation."
+          client_vat_number: "Recette intracommunautaire sans n° TVA du client : obligatoire pour la grille 44 et le relevé intracom."
+          zero_rate: "Recette à 0 % qui n'est ni une cotisation, ni un don, ni un subside : elle n'entre dans aucune grille. Exonérée ? Choisis « Exonéré »."
+        vide_manque:
+          defaut: "Manquant"
+          invoice_date: "Sans date"
+          date: "Sans date"
+          vat_number: "À ajouter"
+        autoliquidation_vide: "À vérifier"
+        autoliquidee: "+ %{amount} autoliq."
+        autoliquidee_titre: "TVA belge autoliquidée (grilles 55/56 et 59)"
+        belgique_titre: "Pièce belge : la nature de l'achat ne compte que pour une pièce étrangère."
+        lignes_titre: "Plusieurs taux : modifier les lignes dans la fiche"
+        vide:
+          depenses: "Aucune dépense datée dans ce trimestre."
+          recettes: "Aucune recette datée dans ce trimestre."
+          shop: "Aucune vente shop datée dans ce trimestre."
+        vide_a_corriger: "Rien à corriger dans cet onglet."
+        erreurs:
+          invalid: "n'a pas la forme d'un n° TVA (ex. BE0790631657)"
+          contrepartie_requise: "indique d'abord la contrepartie"

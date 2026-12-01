@@ -1,0 +1,54 @@
+<% perma_toolbar crumbs: recording_crumbs(@palette), recording: @palette, link_url: palette_url(@palette) %>
+<h1 class="<%= screen_title_class("mt-4") %>"><%= @palette.title %></h1>
+
+<%# Couleurs de strates (couches de végétation, foncé → clair) — registre Design (vert artichaud). %>
+<% strata_hex = { "canopy" => "#3d5a1e", "sub_canopy" => "#4f7320", "shrub" => "#6d7a00", "herbaceous" => "#8a9a2a",
+                  "ground_cover" => "#a8b84a", "vine" => "#5a6b3a", "root" => "#7a5c2a", "aquatic" => "#2a6b7a" } %>
+<div class="mt-6 space-y-4">
+  <% PaletteItem::STRATA.each do |strata| %>
+    <% items = @items.select { |i| i.recordable.strata == strata } %>
+    <% next if items.empty? %>
+    <div class="rounded-2xl border border-loam-200 bg-white p-5">
+      <div class="flex items-center gap-2.5">
+        <span class="h-2.5 w-2.5 flex-none rounded-full" style="background-color: <%= strata_hex[strata] || "#6d7a00" %>"></span>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-500"><%= t("strata.#{strata}") %></h2>
+        <span class="text-xs font-semibold text-loam-400"><%= items.size %></span>
+      </div>
+      <div class="mt-2">
+        <% items.each do |i| %>
+          <% pi = i.recordable %>
+          <div class="tn-row flex items-center justify-between px-2 py-2 text-sm">
+            <span>
+              <span class="font-medium italic text-loam-800"><%= pi.name %></span>
+              <% if pi.common_name.present? %><span class="text-loam-400">— <%= pi.common_name %></span><% end %>
+            </span>
+            <span class="text-loam-400">×<%= pi.quantity %> · <%= number_to_currency(pi.unit_price_euros, unit: "€", format: "%n %u") %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <%# Au REGISTRE (§14) — c'était une phrase grise nue (issue #582). %>
+  <% if @items.empty? %><%= render "shared/empty", heading: t("ui.palette_vide") %><% end %>
+</div>
+
+<%# #1204 — le formulaire d'ajout d'un vegetal est un geste d'ecriture. %>
+<% unless lecture_seule?(@palette) %>
+<%= form_with url: palette_palette_items_path(@palette), class: "mt-6 flex flex-wrap items-end gap-2" do %>
+  <%# ISC-221 — le champ « nom latin » propose le catalogue Planto (datalist natif).
+      Aucun champ supplémentaire : si le nom saisi correspond exactement à une
+      variété du catalogue, l'item lui est rattaché ; sinon la saisie libre reste
+      valide, ce qui est indispensable pour noter une espèce pas encore cataloguée. %>
+  <span data-controller="variety-suggest" data-variety-suggest-url-value="<%= planto_variety_suggestions_path %>">
+    <%= text_field_tag "palette_item[name]", nil, placeholder: t("ui.nom_latin_ex_sambucus_nigra"), required: true,
+          class: "input-sm", list: "variety-suggestions", autocomplete: "off",
+          data: { "variety-suggest-target": "input", action: "input->variety-suggest#suggest", testid: "palette-item-name" } %>
+    <datalist id="variety-suggestions" data-variety-suggest-target="list"></datalist>
+  </span>
+  <%= text_field_tag "palette_item[common_name]", nil, placeholder: t("ui.nom_commun"), class: "input-sm" %>
+  <%= select_tag "palette_item[strata]", options_for_select(PaletteItem::STRATA.map { |s| [t("strata.#{s}"), s] }), class: "select-sm" %>
+  <%= number_field_tag "palette_item[quantity]", 1, min: 1, class: "input-sm w-20" %>
+  <%= number_field_tag "palette_item[unit_price_euros]", nil, step: "0.01", placeholder: t("ui.prix"), class: "input-sm w-24" %>
+  <%= submit_tag t("ui.ajouter"), class: "btn btn-primary" %>
+<% end %>
+<% end %>

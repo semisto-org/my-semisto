@@ -1,0 +1,117 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ── #1250 — REMETTRE LA BASE DE DÉV D'APLOMB, SANS PERDRE QUOI QUE CE SOIT ────
+#
+#   bin/base-dev-reparer                            diagnostic, LECTURE SEULE
+#   CONFIRM=oui-reconstruire bin/base-dev-reparer   sauvegarde puis reconstruit
+#
+#   SANS_SEED=1     ne rejoue pas db:seed après la reconstruction
+#   TN_BASE_DEV=…   vise une autre base que terranova_2026_development
+#
+# Pourquoi reconstruire plutôt que « défaire » : la base porte les migrations de
+# plusieurs branches, dont certaines ne seront jamais mergées et dont on n'a
+# donc plus le `down`. Aucune séquence de `db:rollback` ne la ramène à `main`.
+# La seule opération sûre est de la refaire depuis `db/schema.rb`, qui est la
+# vérité de la branche.
+#
+# Ce que ça coûte : le décor de développement (données saisies à la main). C'est
+# précisément pourquoi la première chose que fait ce script est un `pg_dump`
+# COMPLET dans `~/.terranova-2026/`, avant de toucher à quoi que ce soit. Rien
+# n'est effacé sans filet, et la ligne pour restaurer est imprimée.
+#
+# La confirmation est obligatoire : convention du projet (cf.
+# `script/purge_bases_test.rb`, `CONFIRM=oui-supprimer`).
+
+require "fileutils"
+
+RACINE = File.expand_path("..", __dir__)
+Dir.chdir(RACINE)
+
+abort("[base-dev] refus : ce script ne touche jamais la production.") if ENV["RAILS_ENV"] == "production"
+
+BASE = ENV.fetch("TN_BASE_DEV", "terranova_2026_development")
+CONFIRMATION = "oui-reconstruire"
+
+# `SKIP_TEST_DATABASE` : sans lui, `db:drop`/`db:create`/`db:schema:load` lancés
+# en développement travaillent AUSSI sur la base de TEST de ce répertoire
+# (activerecord `database_tasks.rb`, `each_current_environment`) — on effacerait
+# la base d'une suite en cours.
+ENV_RAILS = {
+  "RAILS_ENV" => "development",
+  "TN_BASE_DEV" => BASE,
+  "SKIP_TEST_DATABASE" => "1",
+  "DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1"
+}.freeze
+
+puts "[base-dev] base visée : #{BASE}"
+puts
+
+saine = system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/base_dev_etat.rb")
+
+unless ENV["CONFIRM"] == CONFIRMATION
+  puts
+  puts "[base-dev] lecture seule — rien n'a été modifié."
+  puts "[base-dev] pour reconstruire : CONFIRM=#{CONFIRMATION} bin/base-dev-reparer"
+  exit(saine ? 0 : 1)
+end
+
+dossier = File.join(Dir.home, ".terranova-2026")
+FileUtils.mkdir_p(dossier)
+sauvegarde = File.join(dossier, "#{BASE}-#{Time.now.strftime('%Y%m%d%H%M%S')}.dump")
+
+# ── Le bon `pg_dump` ──────────────────────────────────────────────────────────
+# Sur cette machine, `pg_dump` du PATH est celui de Homebrew (16.14) alors que le
+# SERVEUR est Postgres.app 18.1 : `pg_dump` refuse net une base plus récente que
+# lui (« annulation à cause de la différence des versions »). On demande donc au
+# serveur sa version, et on cherche un binaire au moins aussi récent.
+def version_majeure(sortie) = sortie.to_s[/(\d+)/, 1].to_i
+
+serveur = IO.popen([ "psql", "-Atc", "show server_version_num", "postgres" ], err: File::NULL, &:read).to_s.strip.to_i / 10_000
+
+CANDIDATS = [
+  "/Applications/Postgres.app/Contents/Versions/#{serveur}/bin/pg_dump",
+  "/opt/homebrew/opt/postgresql@#{serveur}/bin/pg_dump",
+  "/usr/local/opt/postgresql@#{serveur}/bin/pg_dump",
+  "pg_dump"
+].freeze
+
+def assez_recent?(binaire, serveur)
+  return false unless binaire == "pg_dump" || File.executable?(binaire)
+
+  # « pg_dump (PostgreSQL) 18.1 (Postgres.app) » — le premier nombre est la
+  # version majeure ; le DERNIER mot ne l'est pas toujours.
+  version_majeure(IO.popen([ binaire, "--version" ], err: File::NULL, &:read)) >= serveur
+rescue StandardError
+  false
+end
+
+outil = CANDIDATS.find { |c| assez_recent?(c, serveur) }
+unless outil
+  abort("[base-dev] aucun pg_dump >= #{serveur} trouvé (PATH : #{`which pg_dump`.strip}).\n" \
+        "[base-dev] Le serveur est en #{serveur} ; sans sauvegarde possible, on ne reconstruit RIEN.")
+end
+
+puts
+puts "[base-dev] serveur PostgreSQL #{serveur}, pg_dump retenu : #{outil}"
+puts "[base-dev] sauvegarde → #{sauvegarde}"
+unless system(outil, "--format=custom", "--file=#{sauvegarde}", BASE)
+  abort("[base-dev] ÉCHEC du pg_dump — on ne reconstruit RIEN sans filet.")
+end
+puts "[base-dev] sauvegarde faite (#{File.size(sauvegarde)} octets)."
+puts "[base-dev] pour la restaurer : #{outil.sub(/pg_dump\z/, 'pg_restore')} --clean --if-exists -d #{BASE} #{sauvegarde}"
+puts
+
+unless system(ENV_RAILS, "bin/rails", "db:drop", "db:create", "db:schema:load")
+  abort("[base-dev] ÉCHEC de la reconstruction. La sauvegarde est intacte : #{sauvegarde}\n" \
+        "[base-dev] Si PostgreSQL refuse le drop, c'est qu'une connexion est ouverte (bin/dev, une console).")
+end
+
+if ENV["SANS_SEED"] == "1"
+  puts "[base-dev] SANS_SEED=1 — db:seed non rejoué, la base est vide."
+elsif !system(ENV_RAILS, "bin/rails", "db:seed")
+  puts "[base-dev] ⚠ db:seed a échoué — le schéma est bon, le décor est vide."
+end
+
+puts
+system(ENV_RAILS, "bin/rails", "runner", "-e", "development", "script/base_dev_etat.rb")

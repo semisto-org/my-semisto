@@ -1,0 +1,20 @@
+<%# « PARTIRA TOUT SEUL » (refonte, étape 6 — 2026-10-16). Les e-mails
+    automatiques de la session et la prochaine date de chacun, calculées par la
+    règle du job (cf. Academio::UpcomingEmails). Un bandeau discret : on le lit
+    en passant, il ne demande aucun geste.
+    locals : header (Academio::SessionHeader), list. %>
+<% items = header.upcoming_emails %>
+<div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-loam-500" data-testid="upcoming-emails">
+  <span class="font-semibold text-loam-700"><%= t("academio.session.auto_emails.title") %> :</span>
+  <% if items.any? %>
+    <% items.each do |item| %>
+      <span class="rounded-md border border-dashed border-loam-300 px-2 py-0.5" data-testid="upcoming-email-<%= item.kind %>">
+        <%= t("academio.session.auto_emails.item", kind: t("academio.session.auto_emails.kinds.#{item.kind}"), date: l(item.date, format: "%-d %b")) %>
+      </span>
+    <% end %>
+  <% else %>
+    <span><%= t("academio.session.auto_emails.none") %></span>
+  <% end %>
+  <%= link_to t("academio.session.auto_emails.see_all"), participant_list_emails_path(list),
+        class: "ml-auto font-medium text-brand-700", data: { testid: "upcoming-emails-link" } %>
+</div>

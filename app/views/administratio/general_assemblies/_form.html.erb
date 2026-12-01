@@ -1,0 +1,47 @@
+<%# Formulaire AG (new/edit). locals: assembly, url, submit_label. %>
+<%= form_with model: assembly, url: url, data: { testid: "assembly-form" } do |f| %>
+  <% if assembly.errors.any? %>
+    <div class="mb-4 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="form-errors">
+      <%= assembly.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.general_assemblies.form.held_on") %></span>
+      <%= f.date_field :held_on, required: true, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.general_assemblies.form.title") %></span>
+      <%= f.text_field :title, placeholder: t("administratio.general_assemblies.form.title_ph"), class: "input w-full" %>
+    </label>
+    <%# #405 — structure porteuse de l'AG. Affiché seulement si le hub tient plusieurs
+        structures : sinon le défaut automatique du modèle suffit. %>
+    <% if @filter_structures.present? && @filter_structures.size > 1 %>
+      <label class="block sm:col-span-2">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.structures.label") %></span>
+        <%= f.select :structure_id,
+              options_for_select(@filter_structures.map { |st| [ st.name, st.id ] },
+                                 assembly.structure_id || Structure.default_for(assembly.hub || current_hub)&.id),
+              {}, class: "input w-full", data: { testid: "assembly-structure" } %>
+      </label>
+    <% end %>
+    <label class="block sm:col-span-2">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.general_assemblies.form.notes") %></span>
+      <%= f.text_area :notes, rows: 4, class: "input w-full" %>
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.general_assemblies.form.documents") %></span>
+      <%= f.file_field :documents, multiple: true, class: "block w-full text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100", data: { testid: "documents-input" } %>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.general_assemblies.form.documents_hint") %></span>
+    </label>
+  </div>
+
+  <%# La LISTE des documents déjà attachés (avec leur bouton « Supprimer ») est
+      rendue HORS de ce formulaire (voir edit.html.erb) : un `button_to` est un
+      <form>, et un form imbriqué éjecte le bouton Enregistrer hors du form. %>
+
+  <div class="mt-6 flex items-center gap-3">
+    <%= f.submit submit_label, class: "btn btn-primary" %>
+    <%= link_to t("ui.annuler"), administratio_general_assemblies_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+  </div>
+<% end %>

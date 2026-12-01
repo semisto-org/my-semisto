@@ -1,0 +1,19 @@
+<%= t("echeancier.mail.#{@stage}.title") %>
+
+<%= t("echeancier.mail.hello", name: @contact.nom_civil) %>
+
+<%= strip_tags(t("echeancier.mail.#{@stage}.body_html", activity: @activity.name, label: @installment.label,
+      date: @installment.due_on ? l(@installment.due_on, format: "%-d %B %Y") : "", amount: eur_cents(@installment.remaining_cents))) %>
+<% if @pay_url %>
+
+<%= t("echeancier.mail.cta") %> : <%= @pay_url %>
+<% end %>
+
+<%= t("echeancier.mail.whole_plan") %>
+<%= render "academy_mailer/installments_table", plan: @plan, highlight: @installment %>
+
+<%= t("echeancier.mail.crossed") %>
+
+<%= t("echeancier.mail.reply") %>
+
+<%= t("echeancier.mail.footer") %>

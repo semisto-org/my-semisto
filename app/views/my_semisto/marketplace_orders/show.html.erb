@@ -1,0 +1,88 @@
+<% content_for :title, @order.listing.title %>
+<% seller = @order.seller?(current_member) %>
+<% other = seller ? @order.buyer : @order.seller %>
+
+<div class="mx-auto max-w-3xl">
+  <%= link_to my_semisto_path("/marketplace/orders"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("marketplace.orders.title") %>
+  <% end %>
+
+  <section class="my-card my-fade-up mt-4 p-6" data-testid="marketplace-order">
+    <div class="flex flex-wrap items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs text-loam-500"><%= t(seller ? "marketplace.orders.show.from" : "marketplace.orders.show.to", name: other.display_name) %></p>
+        <h1 class="my-serif mt-1 text-2xl text-[var(--my-forest)]">
+          <%= "#{@order.quantity} × " unless @order.rental_period? %><%= link_to @order.listing.title, my_semisto_path("/marketplace/#{@order.marketplace_listing_id}"), class: "hover:underline" %>
+        </h1>
+        <% if @order.rental_period? %>
+          <p class="mt-1 flex items-center gap-1.5 text-sm text-loam-600" data-testid="marketplace-order-period"><%= my_semisto_icon(:calendar, size: 15) %><%= @order.period_label.upcase_first %></p>
+        <% end %>
+        <p class="mt-1 text-lg font-semibold tabular-nums text-[var(--my-brand)]" data-testid="marketplace-order-price"><%= marketplace_order_price(@order) %></p>
+      </div>
+      <%= render "my_semisto/marketplace_orders/status", order: @order %>
+    </div>
+
+    <p class="mt-4 text-sm text-loam-600" data-testid="marketplace-order-next"><%= marketplace_order_next_step(@order, seller) %></p>
+    <% if @payment_pending %>
+      <p class="mt-2 text-sm text-loam-600" data-testid="marketplace-order-payment-pending"><%= t("marketplace.orders.show.payment_pending") %></p>
+    <% end %>
+
+    <% if @order.message.present? %>
+      <div class="mt-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.orders.show.message", name: @order.buyer.display_name) %></p>
+        <p class="mt-1 whitespace-pre-line text-sm text-loam-700" data-testid="marketplace-order-message"><%= @order.message %></p>
+      </div>
+    <% end %>
+    <% if @order.seller_note.present? %>
+      <div class="mt-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.orders.show.message", name: @order.seller.display_name) %></p>
+        <p class="mt-1 whitespace-pre-line text-sm text-loam-700" data-testid="marketplace-order-seller-note"><%= @order.seller_note %></p>
+      </div>
+    <% end %>
+
+    <%# ── Les gestes ── %>
+    <div class="mt-6 flex flex-wrap items-start gap-3" data-testid="marketplace-order-actions">
+      <% if seller && @order.requested? %>
+        <%= form_with url: my_semisto_path("/marketplace/orders/#{@order.id}/accept"), method: :patch, class: "w-full space-y-2" do %>
+          <label class="text-sm text-loam-600" for="seller_note"><%= t("marketplace.orders.show.note", name: marketplace_first_name(@order.buyer)) %></label>
+          <%= text_area_tag :seller_note, nil, id: "seller_note", rows: 2, maxlength: 2000, class: "my-input w-full",
+                placeholder: t("marketplace.orders.show.note_placeholder"), data: { testid: "marketplace-order-seller-note-input" } %>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+                    data-testid="marketplace-order-accept"><%= t("marketplace.orders.show.accept") %></button>
+            <button type="submit" formaction="<%= my_semisto_path("/marketplace/orders/#{@order.id}/refuse") %>"
+                    class="rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-red-500 hover:text-red-700"
+                    data-testid="marketplace-order-refuse"><%= t("marketplace.orders.show.refuse") %></button>
+          </div>
+        <% end %>
+      <% end %>
+
+      <% if !seller && @order.accepted? && @order.semos? %>
+        <%= button_to t("marketplace.orders.show.receive_semos", amount: Semos.amount(@order.amount_cents), name: marketplace_first_name(@order.seller)),
+              my_semisto_path("/marketplace/orders/#{@order.id}/receive"), method: :patch,
+              form: { data: { turbo_confirm: t("marketplace.orders.show.receive_confirm", amount: Semos.amount(@order.amount_cents), name: @order.seller.display_name) } },
+              class: "rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700", data: { testid: "marketplace-order-receive" } %>
+      <% end %>
+
+      <% if !seller && @order.accepted? && @order.donation? %>
+        <div class="w-full">
+          <p class="text-sm text-loam-600"><%= t("marketplace.orders.show.receive_donation_hint", amount: number_to_currency(@order.amount_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) %></p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <% %w[bancontact card].each do |method| %>
+              <%= button_to t("marketplace.orders.show.pay_#{method}"), my_semisto_path("/marketplace/orders/#{@order.id}/pay"), params: { method: method },
+                    class: "rounded-full #{method == "bancontact" ? "bg-brand-600 text-white hover:bg-brand-700" : "border border-loam-200 text-loam-700 hover:border-brand-600 hover:text-brand-600"} px-4 py-2 text-sm font-semibold transition",
+                    data: { testid: "marketplace-order-pay-#{method}", turbo: false } %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @order.open? %>
+        <%= button_to t("marketplace.orders.show.cancel"), my_semisto_path("/marketplace/orders/#{@order.id}/cancel"), method: :patch,
+              form: { data: { turbo_confirm: t("marketplace.orders.show.cancel_confirm") } },
+              class: "rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-600 transition hover:border-red-500 hover:text-red-700",
+              data: { testid: "marketplace-order-cancel" } %>
+      <% end %>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,12 @@
+<% key = "my_semisto.mailer.semos_flag_reviewed.#{@flag.status}" -%>
+<%= t("#{key}.heading") %>
+
+<%= @flag.line_label %>
+
+<%= t("#{key}.intro") %>
+<% if @flag.review_note.present? -%>
+
+« <%= @flag.review_note %> »
+<% end -%>
+
+<%= t("my_semisto.mailer.semos_flagged.button") %> : <%= @url %>

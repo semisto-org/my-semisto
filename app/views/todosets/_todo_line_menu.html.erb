@@ -1,0 +1,132 @@
+<%# #1204 — un menu de gestes d'écriture ne se rend pas à qui ne peut pas les
+    faire. La question est posée à la porte unique (`lecture_seule?`), qui
+    consomme `Project#writable_by?` (#1170). %>
+<% return if lecture_seule?(todo) %>
+<%# Le GRIP d'une ligne de tâche — en gouttière GAUCHE.
+
+    Mesuré sur le vrai Basecamp le 2026-08-03 (VISUAL-SPEC §15), à la vraie
+    souris — un `dispatchEvent` de survol ne déclenche pas leur `:hover`, et un
+    `click()` synthétique ne monte pas leur menu : `div.todolist__menu-button`,
+    **16 × 28**, `position: absolute; left: 0`, `opacity: 0` jusqu'au survol de
+    la ligne, `role="button"` + `aria-expanded`. L'icône est un **grip vertical
+    à six points**, PAS un `···` horizontal — et il est en gouttière GAUCHE, là
+    où le nôtre n'existait pas du tout.
+
+    Ce que le menu porte : le leur aligne SIX gestes en trois groupes
+    (Edit · Move · Copy — Insert a to-do — Archive · Delete ; VISUAL-SPEC §17).
+    Le menu ne montre que les gestes qui EXISTENT — un item sans sa fonction
+    est un bouton qui ment. « Modifier » (T-d) ouvre l'édition en place, en
+    tête comme leur « Edit » ; « Ouvrir » (précieux au tactile, où le survol
+    n'existe pas) et « Copier le lien » suivent. Les gestes encore absents
+    restent nommés comme dette dans VISUAL-PARITY § Outil 3.
+
+    `class="contents"` sur le porteur du contrôleur Stimulus : il ne doit
+    générer AUCUNE boîte, sans quoi il prendrait sa place dans le flex de la
+    ligne. Le bouton et le panneau se positionnent alors sur le `li.relative`,
+    et le contrôleur garde un `element` qui les contient tous les deux — c'est
+    lui qui referme le menu au clic extérieur.
+
+    locals : todo (le Recording de la tâche) %>
+<div class="contents" data-controller="overflow-menu">
+  <button type="button"
+          data-overflow-menu-target="trigger"
+          data-action="overflow-menu#toggle"
+          aria-haspopup="true" aria-expanded="false"
+          aria-label="<%= t("ui.todo_line_menu") %>"
+          data-testid="todo-line-menu"
+          class="absolute left-0 top-0 flex h-7 w-4 items-center justify-center text-loam-400 opacity-0 transition hover:text-loam-700 focus:opacity-100 focus:outline-none group-hover:opacity-100 group-focus-within:opacity-100">
+    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+      <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+      <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+      <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+    </svg>
+  </button>
+  <%# §17 — leur panneau s'aligne au bord DROIT de la voie (bords droits
+      confondus), le haut à hauteur de ligne, et porte TROIS groupes séparés
+      par deux filets. La structure est la leur ; le chrome (rayon, teintes,
+      échelle des items) reste notre registre. %>
+  <div data-overflow-menu-target="panel" hidden role="menu"
+       data-testid="todo-line-menu-panel" data-origin="top-right"
+       class="tn-menu absolute right-0 -top-1 z-30 min-w-[10rem] overflow-hidden rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
+    <%# Groupe 1 — l'édition, en tête comme leur « Edit ». L'ancre ouvre le
+        formulaire À SA PLACE dans la page — sans elle, le rechargement
+        ramènerait en haut d'écran sur une longue liste, là où leur
+        remplacement remote ne bouge pas d'un pixel. %>
+    <div data-testid="todo-line-menu-group">
+      <%= link_to t("ui.modifier"),
+            todoset_screen_path(@todoset, edition: todo.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "edition-#{todo.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-line-edit" } %>
+      <%# T-g — « Move » accompagne « Edit » dans leur premier groupe. %>
+      <%= link_to t("ui.deplacer"),
+            todoset_screen_path(@todoset, deplacement: todo.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "deplacement-#{todo.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-line-move" } %>
+      <%# T-h — « Copy » ferme leur premier groupe : Edit · Move · Copy. %>
+      <%= link_to t("ui.copier"),
+            todoset_screen_path(@todoset, copie: todo.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "copie-#{todo.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-line-copy" } %>
+    </div>
+    <%# Groupe 2 — les gestes à NOUS, sans équivalent chez eux : « Ouvrir »
+        (précieux au tactile, où le survol n'existe pas) et « Copier le lien ». %>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todo-line-menu-group">
+      <%= link_to t("ui.todo_line_open"), todo_path(todo), class: overflow_menu_item_class,
+            role: "menuitem", data: { testid: "todo-line-open", turbo_frame: "_top" } %>
+      <%= render "shared/copy_link_item", url: todo_url(todo), testid: "todo-line-copy-link" %>
+      <%# 2026-08-28 — « Ranger sous une tâche… », le JUMEAU au menu du
+          glisser-pour-imbriquer. Il vit dans CE groupe et pas dans leur premier :
+          Basecamp n'a pas ce geste, et leur trio [Edit · Move · Copy] est un
+          ordre mesuré qu'on ne bouscule pas pour y glisser une idée à nous.
+          Il n'apparaît que si la tâche peut vraiment être imbriquée (ni série,
+          ni occurrence, ni porteuse de sous-tâches) et s'il existe au moins une
+          voisine pour l'accueillir : un item sans sa fonction est un bouton qui
+          ment (#598). %>
+      <% if local_assigns[:imbricable] && nest_hosts_for(todo).any? %>
+        <%= link_to t("ui.ranger_sous_une_tache"),
+              todoset_screen_path(@todoset, imbrication: todo.id, q: @q, display: params[:display],
+                           completed: completed_unfolded_ids.presence, anchor: "imbrication-#{todo.id}"),
+              class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-line-nest" } %>
+      <% end %>
+      <%# 2026-10-09 — « Tâches prioritaires » (leur « Up Next ») depuis la ligne,
+          sans passer par Mes tâches : la MÊME bascule que la flèche ↑ de
+          `my_tasks/_up_next_toggle` (même route, même modèle). Une tâche cochée
+          quitte la liste des prioritaires : le geste ne s'offre pas sur elle. %>
+      <% unless todo.recordable.completed? || todo.recordable.series? %>
+        <% prioritaire = prioritaire?(todo) %>
+        <%= button_to (prioritaire ? t("ui.up_next_remove") : t("ui.up_next_add")),
+              toggle_up_next_path(todo), method: :patch, role: "menuitem",
+              class: overflow_menu_item_class, form: { class: "block" },
+              data: { testid: prioritaire ? "todo-line-up-next-remove" : "todo-line-up-next-add" } %>
+      <% end %>
+    </div>
+    <%# Groupe 3 — « Insérer une tâche », seul dans son groupe comme leur
+        « Insert a to-do » : il agit sur la LISTE (une naissance à cette
+        position), pas sur la tâche. Avant-dernier, comme chez eux. %>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todo-line-menu-group">
+      <%= link_to t("ui.inserer_une_tache"),
+            todoset_screen_path(@todoset, insertion: todo.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "insertion-#{todo.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-line-insert" } %>
+    </div>
+    <%# Groupe 4 — la fin de vie, comme leur « Archive · Delete » : les MÊMES
+        routes spine que le menu ··· des pages d'item (aucun contrôleur
+        parallèle), même vocabulaire. `retour=todoset` ramène à la liste. %>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todo-line-menu-group">
+      <% retour = { retour: "todoset", q: @q.presence, display: params[:display].presence,
+                    completed: completed_unfolded_ids.presence }.compact %>
+      <%= button_to t("ui.archiver"), archive_recording_path(todo), method: :patch, params: retour,
+            role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+            data: { testid: "todo-line-archive" } %>
+      <%# Finitions 2026-08-05 — la Corbeille ne COMMET plus depuis le panneau :
+          elle ouvre sa carte de confirmation en place (règle Michael : toute
+          suppression exige une confirmation). L'ARCHIVAGE, rangement
+          réversible, reste direct. %>
+      <%= link_to t("ui.corbeille"),
+            todoset_screen_path(@todoset, corbeille: todo.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "corbeille-#{todo.id}"),
+            class: overflow_menu_item_class(danger: true), role: "menuitem",
+            data: { testid: "todo-line-trash" } %>
+    </div>
+  </div>
+</div>

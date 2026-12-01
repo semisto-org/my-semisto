@@ -1,0 +1,14 @@
+<%# L'avis qui prend la place de la modale une fois le geste joué : « Reporté à
+    « … » », ou le refus nommé du modèle. Il se lit puis s'efface seul — un
+    refus reste deux fois plus longtemps (il faut le LIRE). `role="status"` :
+    un lecteur d'écran l'annonce sans voler le focus.
+
+    locals : message · alerte (Boolean). %>
+<p class="mt-3 flex items-start justify-between gap-3 rounded-lg px-3 py-2.5 text-sm <%= alerte ? "border border-humus-200 bg-humus-50 text-humus-700" : "bg-feuille-50 text-feuille-700" %>"
+   role="status" data-controller="auto-dismiss" data-auto-dismiss-delay-value="<%= alerte ? 8000 : 4000 %>"
+   data-testid="proposal-notice" data-alerte="<%= alerte %>">
+  <span><%= message %></span>
+  <button type="button" data-action="auto-dismiss#close" class="-my-1 rounded p-1 opacity-70 transition hover:opacity-100" aria-label="<%= t("agenda_proposals.fermer") %>">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</p>

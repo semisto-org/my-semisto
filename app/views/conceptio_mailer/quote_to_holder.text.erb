@@ -1,0 +1,18 @@
+<%= t("mailers.conceptio.quote.title") %>
+
+<%= t("mailers.conceptio.quote.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.conceptio.quote.body", project: @design.name) %>
+
+<%= t("mailers.conceptio.quote.total") %> : <%= @document.format_amount(@quote.total_cents) %>
+<% if @quote.deposit? %><%= t("conceptio.quotes.terms.deposit_short", percent: @quote.deposit_percent) %> : <%= @document.format_amount(@quote.deposit_cents) %>
+<% end %><% if @quote.valid_until %><%= t("conceptio.quotes.terms.validity") %> : <%= l(@quote.valid_until, format: :long) %>
+<% end %>
+<% if @portal_url.present? %><%= t("mailers.conceptio.quote.button") %> : <%= @portal_url %>
+
+<%= t("mailers.conceptio.quote.link_hint") %>
+<% else %><%= t("mailers.conceptio.quote.no_portal") %>
+<% end %>
+<% @document.issuer_lines.each do |line| %><%= line %>
+<% end %><% if @document.terms_url %><%= t("conceptio.quotes.terms.read_terms") %> : <%= @document.terms_url %>
+<% end %>

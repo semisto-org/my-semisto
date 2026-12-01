@@ -1,0 +1,140 @@
+<%# LE BOUTON « CHAT » DU PROJET — Michael, 2026-10-05 : « les outils chat ne
+    devraient plus être affichés dans les projets en tant qu'outil […] pour
+    chaque projet on doit pouvoir activer ou non le chat, et ça doit être
+    visible très clairement. Et on doit accéder rapidement à la chatroom du
+    projet ou aux différentes chatrooms. »
+
+    D'où trois états, toujours visibles dans la barre du projet :
+      • désactivé — une pastille en pointillé « Chat désactivé », qui active le
+                    chat d'un clic (Michael, 2026-10-05 : pas de « Activer »
+                    écrit à côté — l'infobulle le dit) ;
+      • UN salon  — « Chat » mène droit au salon dans la Messagerie, le
+                    chevron ouvre le menu (nouveau salon, désactiver) ;
+      • plusieurs — « Chat » ouvre la liste des salons (le QG en a 7).
+
+    Le compte de non-lus est celui de la Messagerie et de la My Bar
+    (`Campfire.unread_counts_by_tool_for`), jamais recalculé ici.
+
+    locals : project · salons (Tool campfire, racine vivante) · unread ({tool_id => n}) %>
+<% lecture = @read_only %>
+<% actifs = salons.select(&:enabled) %>
+<% total = actifs.sum { |t| unread[t.id].to_i } %>
+<% pastille = capture do %>
+  <% if total.positive? %>
+    <span class="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-humus-400 px-1.5 text-xs font-bold leading-5 text-loam-900"
+          title="<%= t("ui.chat_non_lus", count: total) %>" data-testid="project-chat-unread"><%= total %></span>
+  <% end %>
+<% end %>
+<% pill = "inline-flex flex-none items-center gap-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200" %>
+
+<% if actifs.empty? %>
+  <%# DÉSACTIVÉ. La pastille reste là : on voit l'état d'un coup d'œil, et un
+      clic l'active. En lecture seule, le constat seul. %>
+  <% if lecture %>
+    <span class="<%= pill %> rounded-full border border-dashed border-loam-300 px-2.5 py-0.5 font-medium text-loam-400"
+          data-testid="project-chat" data-state="off">
+      <%= nav_icon("comment", size: 14) %><span><%= t("ui.chat_desactive") %></span>
+    </span>
+  <% else %>
+    <%= button_to project_chat_path(project), method: :patch, params: { enabled: true },
+          form: { class: "flex-none" },
+          class: "#{pill} rounded-full border border-dashed border-loam-300 px-2.5 py-0.5 font-medium text-loam-500 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+          title: t("ui.chat_activer"),
+          data: { testid: "project-chat", state: "off" } do %>
+      <%= nav_icon("comment", size: 14) %>
+      <span><%= t("ui.chat_desactive") %></span>
+    <% end %>
+  <% end %>
+<% else %>
+  <% un_seul = actifs.one? %>
+  <div class="relative inline-flex flex-none text-left" data-controller="overflow-menu" data-testid="project-chat" data-state="on">
+    <% if un_seul %>
+      <%# Un salon : le bouton y mène tout droit. %>
+      <% salon = actifs.first %>
+      <%= link_to messagerie_salon_path(salon.root_recording),
+            class: "#{pill} #{lecture ? "rounded-full" : "rounded-l-full"} bg-brand-700 py-1 pl-3 #{lecture ? "pr-3" : "pr-2"} text-white hover:bg-brand-800",
+            title: t("ui.chat_ouvrir_salon", salon: salon.display_name),
+            data: { testid: "project-chat-open", turbo_frame: "_top" } do %>
+        <%= nav_icon("comment", size: 15) %><span><%= t("ui.chat_bouton") %></span><%= pastille %>
+      <% end %>
+      <% unless lecture %>
+        <button type="button" data-overflow-menu-target="trigger" data-action="overflow-menu#toggle"
+                aria-haspopup="true" aria-expanded="false" aria-label="<%= t("ui.chat_menu") %>"
+                class="inline-flex items-center rounded-r-full border-l border-white/25 bg-brand-700 py-1 pl-1.5 pr-2.5 text-white transition hover:bg-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200"
+                data-testid="project-chat-menu-trigger">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      <% end %>
+    <% else %>
+      <%# Plusieurs salons : le bouton ouvre leur liste. %>
+      <button type="button" data-overflow-menu-target="trigger" data-action="overflow-menu#toggle"
+              aria-haspopup="true" aria-expanded="false" aria-label="<%= t("ui.chat_menu") %>"
+              class="<%= pill %> rounded-full bg-brand-700 py-1 pl-3 pr-2.5 text-white hover:bg-brand-800"
+              data-testid="project-chat-menu-trigger">
+        <%= nav_icon("comment", size: 15) %><span><%= t("ui.chat_bouton") %></span><%= pastille %>
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    <% end %>
+
+    <% if !un_seul || !lecture %>
+      <div data-overflow-menu-target="panel" hidden role="menu" data-origin="top-left"
+           class="tn-menu absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-xl border border-loam-200 bg-white shadow-lg ring-1 ring-black/5"
+           data-testid="project-chat-panel">
+        <div class="max-h-80 overflow-y-auto py-1">
+          <div class="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.08em] text-loam-400"><%= t("ui.chat_salons_du_projet") %></div>
+          <%# Les non-lus d'abord, comme dans la Messagerie ; sinon l'ordre du projet. %>
+          <% actifs.sort_by.with_index { |t, i| [ unread[t.id].to_i.positive? ? 0 : 1, i ] }.each do |t| %>
+            <% n = unread[t.id].to_i %>
+            <div class="flex items-stretch">
+              <%= link_to messagerie_salon_path(t.root_recording), role: "menuitem",
+                    class: "#{overflow_menu_item_class} min-w-0 flex-1 #{"font-semibold" if n.positive?}",
+                    data: { testid: "project-chat-salon-#{t.id}", turbo_frame: "_top" } do %>
+                <span class="flex-none text-loam-400">#</span>
+                <span class="min-w-0 flex-1 truncate"><%= t.display_name %></span>
+                <% if n.positive? %>
+                  <span class="flex-none rounded-full bg-humus-400 px-1.5 text-xs font-bold leading-5 text-loam-900"><%= n %></span>
+                <% end %>
+              <% end %>
+              <% unless lecture %>
+                <%# Renommer, régler l'abonnement d'office, retirer : l'écran de
+                    réglages de l'instance (#808/#825), inchangé. %>
+                <%= link_to edit_project_tool_path(project, t), role: "menuitem",
+                      class: "flex flex-none items-center px-2 text-loam-400 transition hover:bg-loam-50 hover:text-loam-700",
+                      title: t("ui.reglages_de_l_outil"), aria: { label: t("ui.reglages_de_l_outil") },
+                      data: { testid: "project-chat-salon-settings-#{t.id}" } do %>
+                  <%= nav_icon("pencil", size: 14) %>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <% unless lecture %>
+          <%= form_with url: salons_project_chat_path(project), method: :post,
+                class: "flex items-center gap-2 border-t border-loam-100 px-3 py-2.5",
+                data: { testid: "project-chat-new-salon" } do %>
+            <label for="nouveau-salon-<%= project.id %>" class="sr-only"><%= t("ui.chat_nom_du_salon") %></label>
+            <input type="text" name="name" id="nouveau-salon-<%= project.id %>" required maxlength="80"
+                   placeholder="<%= t("ui.chat_nouveau_salon") %>…"
+                   class="input-sm min-w-0 flex-1" autocomplete="off">
+            <button type="submit" class="btn btn-secondary btn-sm flex-none px-2.5" title="<%= t("ui.chat_creer_le_salon") %>"
+                    aria-label="<%= t("ui.chat_creer_le_salon") %>">
+              <%= dash_icon("plus", size: 14) %>
+            </button>
+          <% end %>
+
+          <div class="flex items-center justify-between gap-2 border-t border-loam-100 px-3 py-2.5">
+            <span class="text-sm text-loam-700"><%= t("ui.chat_du_projet") %></span>
+            <%= button_to project_chat_path(project), method: :patch, params: { enabled: false },
+                  form: { class: "flex-none", data: { turbo_confirm: t("ui.chat_desactiver_confirm") } },
+                  class: "inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-2.5 py-0.5 text-xs font-bold text-white transition hover:bg-brand-700",
+                  role: "menuitemcheckbox", aria: { checked: true },
+                  data: { testid: "project-chat-disable" } do %>
+              <span class="h-1.5 w-1.5 rounded-full bg-white"></span><%= t("ui.chat_active") %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

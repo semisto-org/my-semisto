@@ -1,0 +1,13 @@
+<% titre = facilitator_form? ? t("academio.people.new_facilitator") : t("academio.contacts.new") %>
+<% content_for :title, titre %>
+<% if facilitator_form? %>
+  <% academio_perma_toolbar :contacts, [ t("academio.subtabs.facilitators"), academio_facilitators_path ] %>
+<% else %>
+  <% academio_perma_toolbar :contacts, [ t("academio.subtabs.directory"), academio_contacts_path ] %>
+<% end %>
+<div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= titre %></h1>
+  <p class="mt-1.5 max-w-xl text-sm text-loam-500"><%= t(facilitator_form? ? "academio.people.new_facilitator_hint" : "academio.contacts.new_hint") %></p>
+</div>
+
+<%= render "contacts/form", contact: @contact, url: academio_contacts_path, method: :post, submit_label: t("ui.creer_le_contact") %>

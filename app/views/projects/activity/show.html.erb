@@ -1,0 +1,13 @@
+<%# 2026-10-28 (Michael) — L'ESSENTIEL DU PROJET, contenu par défaut de l'onglet
+    « Activité ». Rendu dans le cadre paresseux `projet-activite` que pose la
+    page du projet ; les périodes et « Voir tout le fil » se rechargent DANS ce
+    cadre (les liens vers un message, une tâche, un événement, eux, sortent en
+    pleine page). %>
+<%= turbo_frame_tag "projet-activite", target: "_top", class: "block" do %>
+  <section class="mt-8" data-testid="project-activity">
+    <h2 class="sr-only"><%= t("ui.project_activity_heading") %></h2>
+    <%= render "activity/digest", digest: @digest, frame: "projet-activite", show_projects: false,
+          period_path: ->(jours) { project_activity_path(@project, period: jours) },
+          feed_path: feed_project_activity_path(@project) %>
+  </section>
+<% end %>

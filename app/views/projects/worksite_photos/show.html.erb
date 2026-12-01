@@ -1,0 +1,780 @@
+<%# ISC-529→531 (D13) — les photos de chantier. L'album vit dans Immich ;
+    Terranova le LIT et le projette. Trois zones, comme le prototype : le plan
+    au centre, l'album à droite, la visionneuse par-dessus. %>
+<% scene = @concept.recordable %>
+<%# ISC-926 (#1050) — LES TROIS GESTES D'ALBUM PASSENT DANS LE ··· DE LA PAGE.
+    Ils étaient alignés dans l'en-tête, là où le reste de l'application range ses
+    gestes d'outil : dans le menu de la barre permanente (motif
+    `participant_lists/show`). L'en-tête garde ce qui DIT quelque chose — le nom
+    de l'album et sa fraîcheur — et rend ce qui AGIT.
+
+    Chaque geste garde exactement ce qu'il faisait : PATCH pour les deux gestes
+    internes, lien externe pour Immich, et la CONFIRMATION sur « Détacher » — un
+    détachement silencieux depuis un menu serait pire qu'un bouton nu. %>
+<% menu_album = capture do %>
+  <% if scene.album_id %>
+    <div class="my-1 border-t border-loam-100"></div>
+    <%= button_to t("conceptio.worksite.refresh"), project_worksite_photos_path(@design), method: :patch,
+                  role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+                  data: { testid: "refresh-album" } %>
+    <%= link_to t("conceptio.worksite.open_in_immich"), ImmichClient.new.album_web_url(scene.album_id),
+                target: "_blank", rel: "noopener", role: "menuitem", class: overflow_menu_item_class,
+                data: { testid: "open-immich" } %>
+    <%= button_to t("conceptio.worksite.detach"), project_worksite_photos_path(@design), method: :patch,
+                  params: { detach: "1" }, role: "menuitem", class: overflow_menu_item_class(danger: true),
+                  form: { class: "block", data: { turbo_confirm: t("conceptio.worksite.confirm_detach") } },
+                  data: { testid: "detach-album" } %>
+  <% end %>
+<% end %>
+<%# ISC-925 (#1050) — barre permanente + fil « Projet › Conception ». %>
+<% perma_toolbar crumbs: conception_crumbs(@design, @concept),
+                 link_url: project_worksite_photos_url(@design),
+                 menu_items: menu_album %>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="<%= screen_title_class %>"><%= t("conceptio.worksite.title") %></h1>
+  <% if scene.album_id %>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-600"><%= t("conceptio.worksite.album_badge") %></span>
+      <span class="text-xs text-loam-500" data-testid="album-name"><%= scene.album_name %></span>
+      <span class="text-xs text-loam-400">
+        <%= scene.album_synced_at ? t("conceptio.worksite.synced", ago: time_ago_in_words(scene.album_synced_at)) : t("conceptio.worksite.never_synced") %>
+      </span>
+    </div>
+  <% end %>
+</div>
+<p class="mt-1 text-sm text-loam-500"><%= t("conceptio.worksite.subtitle") %></p>
+
+<% unless @client.configured? %>
+  <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" data-testid="immich-not-configured">
+    <%= t("conceptio.worksite.not_configured") %>
+  </p>
+<% end %>
+
+<% if @album.error %>
+  <p class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="immich-unreachable">
+    <%= t("conceptio.worksite.unreachable", error: @album.error) %>
+  </p>
+<% end %>
+
+<% if @client.configured? && scene.album_id.nil? %>
+  <%= form_with url: project_worksite_photos_path(@design), method: :patch, class: "mt-4 flex flex-wrap items-end gap-2" do %>
+    <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+      <%= t("conceptio.worksite.choose_album") %>
+      <%= select_tag :album_id, options_for_select(@albums.map { |a| [ "#{a[:name]} (#{a[:count]})", a[:id] ] }),
+                     include_blank: t("conceptio.worksite.choose_placeholder"),
+                     class: "min-w-64 rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "album-select" } %>
+    </label>
+    <%= submit_tag t("conceptio.worksite.attach"), class: "btn btn-primary btn-sm h-11 md:h-8", data: { testid: "attach-album" } %>
+  <% end %>
+<% end %>
+
+<% if scene.album_id %>
+  <% pins = @album.pins %>
+
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <span class="text-xs text-loam-500" data-testid="album-counts"><%= t("conceptio.worksite.counts", located: @album.located.size, unlocated: @album.unlocated.size) %></span>
+    <span class="flex items-center gap-1">
+      <% [ [ nil, "all" ], [ "IMAGE", "images" ], [ "VIDEO", "videos" ] ].each do |kind, key| %>
+        <%= link_to t("conceptio.worksite.filters.#{key}"),
+                    project_worksite_photos_path(@design, kind: kind, year: @year),
+                    class: class_names("flex h-11 items-center rounded-md px-2 text-xs font-semibold md:h-7",
+                                       "bg-brand-600 text-white" => @kind == kind,
+                                       "bg-loam-100 text-loam-600" => @kind != kind),
+                    data: { testid: "filter-#{key}" } %>
+      <% end %>
+    </span>
+    <%# Le filtre par ANNÉE : un chantier vit plusieurs années (exigence PRD au-delà du prototype). %>
+    <% if @album.years.any? %>
+      <span class="flex items-center gap-1">
+        <span class="text-xs font-semibold text-loam-500"><%= t("conceptio.worksite.filters.year") %></span>
+        <%= link_to t("conceptio.worksite.filters.all_years"),
+                    project_worksite_photos_path(@design, kind: @kind),
+                    class: class_names("flex h-11 items-center rounded-md px-2 text-xs font-semibold md:h-7",
+                                       "bg-brand-600 text-white" => @year.nil?, "bg-loam-100 text-loam-600" => @year.present?),
+                    data: { testid: "year-all" } %>
+        <% @album.years.each do |year| %>
+          <%= link_to year, project_worksite_photos_path(@design, year: year, kind: @kind),
+                      class: class_names("flex h-11 items-center rounded-md px-2 text-xs font-semibold md:h-7",
+                                         "bg-brand-600 text-white" => @year == year, "bg-loam-100 text-loam-600" => @year != year),
+                      data: { testid: "year-#{year}" } %>
+        <% end %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if @album.truncated %>
+    <p class="mt-2 text-xs italic text-amber-700" data-testid="album-truncated"><%= t("conceptio.worksite.truncated") %></p>
+  <% end %>
+
+  <%# ISC-932 — UN LIEN DE COMPARAISON QUI NE MÈNE PLUS NULLE PART LE DIT.
+      Une URL collée dans un rapport survit à l'album : on peut retirer d'Immich
+      la photo qui faisait la deuxième date. La page s'ouvre quand même — ce
+      qu'on venait voir n'existe plus, et c'est ça qu'il faut dire, plutôt que
+      d'ouvrir une comparaison à une seule image ou de rendre un 404 qui ferait
+      croire que le projet a disparu. %>
+  <% if @viewpoint_missing %>
+    <p class="mt-2 rounded-xl border border-humus-200 bg-humus-50 px-4 py-3 text-sm text-loam-600" data-testid="compare-gone">
+      <%= t("conceptio.worksite.compare.gone") %>
+    </p>
+  <% end %>
+
+  <%# ISC-930 (#1051) — deux contrôleurs sur le même bloc, chacun son métier :
+      `worksite-viewer` regarde, `worksite-placement` pose. Les séparer, c'est ce
+      qui permettra à l'epic #1014 de déménager cet écran sans démêler deux
+      responsabilités entrelacées. %>
+  <%# ISC-932 (#1051) — `worksite-compare` rejoint les deux autres, et pour la
+      même raison qu'eux : un métier, un contrôleur. Il vit sur CE bloc parce
+      qu'il touche les trois zones — l'anneau sur le plan, la liste à droite, la
+      boîte de comparaison — et qu'un état partagé entre trois contrôleurs
+      aurait coûté plus qu'un contrôleur de plus. `close-url` est l'URL SANS la
+      comparaison : fermer, ici, c'est naviguer. %>
+  <div data-controller="worksite-viewer worksite-placement worksite-compare"
+       data-worksite-compare-close-url-value="<%= project_worksite_photos_path(@design, kind: @kind, year: @year) %>">
+  <div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <%# ── Le plan ───────────────────────────────────────────────────────── %>
+    <section class="lg:col-span-2">
+      <% if !scene.calibrated? %>
+        <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="worksite-uncalibrated"><%= t("conceptio.worksite.uncalibrated") %></p>
+      <% else %>
+        <%# 1600×900, le format de la scène — et non plus 1000×620 : les
+            coordonnées sont normalisées 0..1, donc un autre ratio ÉTIRAIT les
+            patches. Un cercle dessiné dans l'éditeur y arrivait en ovale.
+            Le fond et l'ortho viennent avec, sinon les épingles flottent sur
+            un carré gris et on ne peut rien juger de leur position. %>
+        <svg viewBox="0 0 <%= Concept::WORLD_W.to_i %> <%= Concept::WORLD_H.to_i %>"
+             class="w-full rounded-xl border border-loam-200 bg-loam-50" role="img" data-testid="worksite-plan"
+             data-worksite-placement-target="plan">
+          <% if scene.geo_anchored? && (bbox = scene.geo_bbox) %>
+            <image href="<%= WalOnMapClient.image_url("ortho", **bbox) %>" x="0" y="0"
+                   width="<%= Concept::WORLD_W.to_i %>" height="<%= Concept::WORLD_H.to_i %>"
+                   preserveAspectRatio="none" data-testid="worksite-ortho"></image>
+          <% end %>
+          <%# #1325 — la photo de chantier montre le fond PAR DÉFAUT de la scène :
+              c'est un document partagé, il ne dépend pas de qui le regarde. %>
+          <% if (scene_background = scene.default_background)&.image&.attached? %>
+            <%# Variante allégée : cette page ne zoome pas, elle n'a aucun
+                besoin des pixels de l'original.
+                CADRAGE — `meet`, comme l'éditeur (`conception/show`) depuis le
+                2026-09-02. Les épingles et les patches sont posés en
+                coordonnées de scène (0..1) : servir ICI le même fond à un
+                AUTRE cadrage les déplace sur la photo de chantier alors
+                qu'elles n'ont pas bougé dans l'éditeur. Deux vues du même
+                plan, un seul cadrage. %>
+            <image href="<%= rails_representation_path(scene.background_source(:display)) %>" x="0" y="0"
+                   width="<%= Concept::WORLD_W.to_i %>" height="<%= Concept::WORLD_H.to_i %>"
+                   preserveAspectRatio="xMidYMid meet" data-testid="worksite-background"
+                   transform="<%= scene_background.svg_transform %>"></image>
+            <rect x="0" y="0" width="<%= Concept::WORLD_W.to_i %>" height="<%= Concept::WORLD_H.to_i %>" fill="rgba(255,255,255,0.35)"></rect>
+          <% end %>
+          <% @concept.children.active.where(recordable_type: "Patch").preload(:recordable).each do |patch_recording| %>
+            <% patch = patch_recording.recordable %>
+            <% points = Array(patch.vertices).map { |v| "#{v[0].to_f * Concept::WORLD_W},#{v[1].to_f * Concept::WORLD_H}" }.join(" ") %>
+            <polygon points="<%= points %>" fill="<%= patch.color %>" fill-opacity="0.12" stroke="<%= patch.color %>" stroke-width="2" />
+          <% end %>
+          <% pins.each do |pin| %>
+            <% cx = (pin.x * Concept::WORLD_W).round(1) %>
+            <% cy = (pin.y * Concept::WORLD_H).round(1) %>
+            <g data-testid="pin-<%= pin.media.id %>" data-media-id="<%= pin.media.id %>"
+               data-manual="<%= pin.manual? %>"
+               data-action="click->worksite-viewer#open mouseenter->worksite-viewer#highlight mouseleave->worksite-viewer#unhighlight"
+               class="cursor-pointer">
+              <% if pin.manual? %>
+                <%# ISC-930 (#1051) — UNE POSITION POSÉE À LA MAIN NE RESSEMBLE PAS
+                    À UNE POSITION GPS. Trois signes, pas un : la FORME (losange
+                    contre disque, qui tient même en noir et blanc et pour un œil
+                    qui confond les couleurs), la COULEUR (humus contre canopée)
+                    et le TRAIT POINTILLÉ, qui dit « affirmé par quelqu'un » là où
+                    le trait plein dit « mesuré par l'appareil ». %>
+                <polygon points="<%= worksite_manual_pin_points(cx, cy) %>"
+                         fill="var(--color-humus-400)" fill-opacity="0.9"
+                         stroke="white" stroke-width="2.5" stroke-dasharray="4 3" />
+              <% else %>
+                <circle cx="<%= cx %>" cy="<%= cy %>" r="11"
+                        fill="var(--color-<%= pin.media.video? ? "plum" : "strata-canopy" %>)" fill-opacity="0.85" stroke="white" stroke-width="2.5" />
+              <% end %>
+            </g>
+          <% end %>
+          <%# ── ISC-932 (#1051) — LES POINTS DE VUE, SUR LE PLAN ────────────
+              Un anneau POINTILLÉ autour d'un groupe de photos prises au même
+              endroit à plusieurs dates. Troisième signe du plan, et il ne
+              ressemble à aucun des deux autres à dessein : le disque plein dit
+              « une photo, mesurée par l'appareil », le losange dit « une photo,
+              posée par une main », l'anneau CREUX n'est pas une photo — il
+              entoure, il ne marque pas. Sa couleur est la Prune de la marque et
+              non l'humus ni la canopée : ce n'est ni une mesure ni une pose,
+              c'est une lecture que Terranova fait de l'album.
+
+              Rendu AVANT la surface de dépôt, comme les épingles : pendant
+              qu'on porte une photo, le rectangle de dépôt doit couvrir les
+              anneaux aussi, sinon poser près d'un point de vue ouvrirait une
+              comparaison. %>
+          <% @album.comparable_viewpoints.each do |point| %>
+            <% px = (point.x * Concept::WORLD_W).round(1) %>
+            <% py = (point.y * Concept::WORLD_H).round(1) %>
+            <g data-testid="viewpoint-<%= point.key %>" data-viewpoint="<%= point.key %>"
+               data-url="<%= project_worksite_photos_path(@design, viewpoint: point.key, kind: @kind, year: @year) %>"
+               data-action="click->worksite-compare#visit" class="cursor-pointer">
+              <title><%= t("conceptio.worksite.compare.plan_hint") %></title>
+              <circle cx="<%= px %>" cy="<%= py %>" r="30" fill="var(--color-brand-600)" fill-opacity="0.06"
+                      stroke="var(--color-brand-600)" stroke-width="3" stroke-dasharray="7 6" />
+              <circle cx="<%= (px + 24).round(1) %>" cy="<%= (py - 24).round(1) %>" r="12"
+                      fill="var(--color-brand-600)" stroke="white" stroke-width="2" />
+              <text x="<%= (px + 24).round(1) %>" y="<%= (py - 19).round(1) %>" text-anchor="middle"
+                    font-size="14" font-weight="700" fill="white"><%= point.dates %></text>
+            </g>
+          <% end %>
+          <%# ISC-930 — LA SURFACE DE DÉPÔT, ET POURQUOI ELLE EXISTE.
+              Un clic sur le plan pendant qu'on porte une photo ne doit pas
+              ouvrir la visionneuse de l'épingle qui se trouve dessous. En SVG,
+              c'est l'élément le plus haut qui reçoit le clic : ce rectangle,
+              rendu APRÈS les épingles et affiché seulement pendant le geste,
+              les couvre — aucune interception à écrire, aucun contrôleur à
+              coupler à l'autre. %>
+          <rect data-worksite-placement-target="surface" x="0" y="0"
+                width="<%= Concept::WORLD_W.to_i %>" height="<%= Concept::WORLD_H.to_i %>"
+                fill="transparent" class="hidden cursor-crosshair" data-testid="placement-surface"
+                data-action="click->worksite-placement#drop pointermove->worksite-placement#track" />
+          <%# La cible de dépôt : elle suit le pointeur pendant qu'on porte une
+              photo, et reste invisible le reste du temps. %>
+          <polygon data-worksite-placement-target="preview" points="0,0" fill="none"
+                   stroke="var(--color-humus-400)" stroke-width="3" stroke-dasharray="5 4"
+                   pointer-events="none" opacity="0" data-testid="placement-preview" />
+        </svg>
+        <% if pins.any?(&:manual?) %>
+          <p class="mt-1 flex flex-wrap items-center gap-3 text-xs text-loam-400" data-testid="pin-legend">
+            <span class="flex items-center gap-1">
+              <svg viewBox="0 0 12 12" class="h-3 w-3" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="var(--color-strata-canopy)" /></svg>
+              <%= t("conceptio.worksite.legend_gps") %>
+            </span>
+            <span class="flex items-center gap-1">
+              <svg viewBox="0 0 12 12" class="h-3 w-3" aria-hidden="true"><polygon points="6,1 11,6 6,11 1,6" fill="var(--color-humus-400)" /></svg>
+              <%= t("conceptio.worksite.legend_manual") %>
+            </span>
+          </p>
+        <% end %>
+        <p class="mt-1 text-xs italic text-loam-400" data-testid="worksite-approximate"><%= t("conceptio.worksite.approximate") %></p>
+        <% if @album.out_of_frame.positive? %>
+          <p class="mt-1 text-xs font-semibold text-amber-700" data-testid="worksite-out-of-frame"><%= t("conceptio.worksite.out_of_frame", count: @album.out_of_frame) %></p>
+        <% end %>
+
+        <%= form_with url: project_worksite_photos_path(@design), method: :patch, class: "mt-2 flex flex-wrap items-end gap-2" do %>
+          <span class="text-xs font-semibold text-loam-500"><%= t("conceptio.worksite.shift_title") %></span>
+          <label class="text-xs text-loam-500"><%= t("conceptio.worksite.shift_x") %>
+            <%= number_field_tag :dx_m, scene.album_offset["x"], step: 0.5, class: "ml-1 w-20 rounded border border-loam-200 px-2 py-1 text-sm", data: { testid: "shift-x" } %>
+          </label>
+          <label class="text-xs text-loam-500"><%= t("conceptio.worksite.shift_y") %>
+            <%= number_field_tag :dy_m, scene.album_offset["y"], step: 0.5, class: "ml-1 w-20 rounded border border-loam-200 px-2 py-1 text-sm", data: { testid: "shift-y" } %>
+          </label>
+          <%= submit_tag t("conceptio.worksite.shift_apply"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "shift-apply" } %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <%# ── L'album ───────────────────────────────────────────────────────── %>
+    <section class="rounded-xl border border-loam-200 bg-white p-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.worksite.list_title") %></h2>
+
+      <% if @album.medias.any? %>
+        <ul class="mt-2 flex max-h-96 flex-col gap-1.5 overflow-y-auto" data-testid="album-list">
+          <% @album.located.sort_by { |m| m.taken_at || Time.zone.now }.reverse.each do |media| %>
+            <li class="flex items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-loam-50"
+                data-testid="media-<%= media.id %>" data-media-id="<%= media.id %>"
+                data-action="mouseenter->worksite-viewer#highlight mouseleave->worksite-viewer#unhighlight click->worksite-viewer#open">
+              <%# ISC-928 — une vidéo annonce sa DURÉE. Le champ existait dans
+                  `ImmichClient::Media` depuis le premier jour et n'était lu
+                  nulle part : rien ne distinguait un clip de 3 s d'un de 4 min. %>
+              <span class="flex-none rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-600" data-testid="media-kind-<%= media.id %>">
+                <%= media.video? ? "▶" : "◻" %><%= " #{media_duration_label(media)}" if media.video? && media_duration_label(media) %>
+              </span>
+              <span class="min-w-0 flex-1 truncate text-loam-700"><%= media.caption.presence || t("conceptio.worksite.no_caption") %></span>
+              <%# #1327 (ISC-1396) — LA MARQUE « ANALYSÉE ». Sur un album de 297
+                  photos, c'est elle qui dit d'un coup d'œil ce qui reste à
+                  faire — sans elle, on relance des détections déjà payées.
+                  Un `<title>` et non un texte : la liste est déjà dense, et le
+                  survol suffit à nommer ce que la pastille veut dire. %>
+              <% if scene.album_detection_for(media.id).present? %>
+                <svg viewBox="0 0 12 12" class="h-3 w-3 flex-none" data-testid="photo-detected" data-asset-id="<%= media.id %>" role="img">
+                  <title><%= t("conceptio.worksite.detection.analysed") %></title>
+                  <circle cx="6" cy="6" r="5" fill="var(--color-brand-600)" />
+                </svg>
+              <% end %>
+              <span class="flex-none text-loam-400"><%= l(media.taken_at.to_date, format: :short) if media.taken_at %></span>
+            </li>
+          <% end %>
+        </ul>
+
+        <%# ── #1327 (ISC-1398/1399) — LE LOT, ET CE QU'IL COÛTE ─────────────
+            Le bouton NOMME sa borne (« 50 sur 212 ») au lieu de la subir : on
+            sait ce qu'on déclenche, et qu'il faudra relancer. Sous lui, le prix
+            d'une photo, calculé depuis les appels DÉJÀ mesurés du hub quand il
+            y en a — c'est le chiffre avec lequel Michael répond à « ça va
+            exploser le carbone ? ».
+
+            Un lot en cours remplace le bouton par son avancement : proposer un
+            geste qu'on va refuser vaut moins que dire pourquoi il est indisponible. %>
+        <% if @album.medias.any? && !reader_mode?(@design.id) %>
+          <div class="mt-3 rounded-lg border border-loam-200 bg-loam-50 p-2" data-testid="detect-all-block">
+            <% if scene.detections_batch_running? %>
+              <p class="text-xs font-semibold text-loam-700" data-testid="detect-batch-progress">
+                <%= t("conceptio.worksite.detection.batch_progress",
+                      done: scene.detections_batch["done"].to_i, total: scene.detections_batch["total"].to_i) %>
+              </p>
+            <% else %>
+              <% lot = [ @undetected_count, PlantDetectionBatchJob::LIMIT ].min %>
+              <%# LE LIBELLÉ RESTE COURT, ET LE DÉTAIL DESCEND D'UNE LIGNE.
+                  `.btn` porte `white-space: nowrap` : une phrase entière dans un
+                  bouton ne se coupe pas, elle POUSSE — et à 390 px elle
+                  élargissait la page de 21 px, ce que le banc mobile d'ISC-931
+                  a attrapé. Le bouton dit le geste et son nombre ; ce qui reste
+                  à faire et ce que ça coûte se lisent en dessous, où le texte a
+                  le droit de revenir à la ligne. %>
+              <%= button_to t("conceptio.worksite.detection.batch", count: lot),
+                            batch_conception_detections_path, params: { concept_id: @concept.id },
+                            class: "btn btn-secondary btn-sm h-11 w-full md:h-8",
+                            disabled: @undetected_count.zero?,
+                            form: { data: { turbo_confirm: t("conceptio.worksite.detection.batch_confirm", count: lot) } },
+                            data: { testid: "detect-all" } %>
+            <% end %>
+            <p class="mt-1 text-xs text-loam-400" data-testid="detect-cost">
+              <%= t("conceptio.worksite.detection.batch_remaining", count: @undetected_count) %>
+              <%= t("conceptio.worksite.detection.cost_hint", amount: number_to_currency(@detection_cost_eur, unit: "€", format: "%n %u", precision: 3)) %>
+            </p>
+          </div>
+        <% end %>
+
+        <%# ── ISC-930 (#1051) — LE TIROIR DES PHOTOS SANS POSITION ──────────
+            Il NOMME ce qui manque (« N photos sans position ») au lieu de le
+            laisser disparaître, et il porte le geste qui répare : on prend une
+            vignette et on la pose sur le plan. Le compte est celui du travail
+            RESTANT — une photo posée quitte ce tiroir pour le suivant, sinon le
+            chiffre ne baisserait jamais et ne voudrait plus rien dire. %>
+        <% if @album.unplaced.any? %>
+          <div class="mt-3 rounded-lg border border-humus-200 bg-humus-50 p-2" data-testid="unplaced-block">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-loam-500" data-testid="unplaced-title">
+              <%= t("conceptio.worksite.unplaced_title", count: @album.unplaced.size) %>
+            </h3>
+            <p class="mt-0.5 text-xs text-loam-400">
+              <%= scene.calibrated? ? t("conceptio.worksite.unplaced_hint") : t("conceptio.worksite.unplaced_hint_uncalibrated") %>
+            </p>
+            <ul class="mt-1.5 flex max-h-56 flex-col gap-1 overflow-y-auto">
+              <% @album.unplaced.each do |media| %>
+                <li>
+                  <%# Un `<button>` et non une `<li>` cliquable : le geste est
+                      aussi accessible au clavier et au toucher — on prend la
+                      photo, puis on touche le plan. %>
+                  <button type="button" data-testid="place-<%= media.id %>" data-asset-id="<%= media.id %>"
+                          data-caption="<%= media.caption.presence || t("conceptio.worksite.no_caption") %>"
+                          <%= "disabled" unless scene.calibrated? %>
+                          data-action="pointerdown->worksite-placement#grab click->worksite-placement#grab"
+                          class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-loam-600 transition-colors hover:bg-humus-100 disabled:cursor-not-allowed disabled:opacity-50 touch-none">
+                    <span class="flex-none text-loam-400" aria-hidden="true">⠿</span>
+                    <span class="min-w-0 flex-1 truncate"><%= media.caption.presence || t("conceptio.worksite.no_caption") %></span>
+                    <span class="flex-none text-loam-400"><%= l(media.taken_at.to_date, format: :short) if media.taken_at %></span>
+                  </button>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <%# Ce qu'on a posé à la main : listé à part, et RETIRABLE — une position
+            affirmée par erreur doit pouvoir être reprise, sinon on n'ose plus la
+            poser. %>
+        <% if @album.placed.any? %>
+          <div class="mt-3 rounded-lg bg-loam-50 p-2" data-testid="placed-block">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-loam-500" data-testid="placed-title">
+              <%= t("conceptio.worksite.placed_title", count: @album.placed.size) %>
+            </h3>
+            <ul class="mt-1.5 flex flex-col gap-1">
+              <% @album.placed.each do |media| %>
+                <li class="flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-loam-600 hover:bg-loam-100"
+                    data-media-id="<%= media.id %>"
+                    data-action="mouseenter->worksite-viewer#highlight mouseleave->worksite-viewer#unhighlight">
+                  <svg viewBox="0 0 12 12" class="h-3 w-3 flex-none" aria-hidden="true"><polygon points="6,1 11,6 6,11 1,6" fill="var(--color-humus-400)" /></svg>
+                  <span class="min-w-0 flex-1 truncate"><%= media.caption.presence || t("conceptio.worksite.no_caption") %></span>
+                  <%= button_to t("conceptio.worksite.unplace"), project_worksite_photos_path(@design),
+                                method: :patch, params: { unplace_asset_id: media.id },
+                                class: "flex-none rounded px-1.5 py-0.5 text-xs font-semibold text-loam-500 underline hover:text-loam-700",
+                                form: { class: "flex-none" }, data: { testid: "unplace-#{media.id}" } %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <%# ── ISC-932 (#1051) — CE QUI SE COMPARE ───────────────────────────
+            Le bloc n'existe QUE s'il y a quelque chose à comparer. « Un point
+            de vue à une seule date ne propose rien plutôt qu'un curseur
+            inerte » : il n'a donc ni ligne, ni bouton, ni mention — proposer un
+            geste puis le refuser vaut moins que ne rien proposer.
+
+            Ce qu'une ligne dit, dans cet ordre : la PÉRIODE (« du 12 mars au
+            4 sept. 2026 ») avant le volume, parce que c'est l'écart entre les
+            deux dates qui fait l'intérêt d'un avant/après — deux visites à un
+            mois montrent une saison, à deux ans elles montrent une forêt. %>
+        <% if @album.comparable_viewpoints.any? %>
+          <div class="mt-3 rounded-lg border border-brand-200 bg-brand-50 p-2" data-testid="viewpoints-block">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-brand-700" data-testid="viewpoints-title">
+              <%= t("conceptio.worksite.compare.list_title") %>
+            </h3>
+            <p class="mt-0.5 text-xs text-loam-400"><%= t("conceptio.worksite.compare.list_hint") %></p>
+            <ul class="mt-1.5 flex max-h-56 flex-col gap-1 overflow-y-auto">
+              <% @album.comparable_viewpoints.each do |point| %>
+                <li class="flex items-center gap-2 rounded-lg px-2 py-1 text-xs text-loam-600 transition-colors hover:bg-brand-100"
+                    data-testid="viewpoint-row-<%= point.key %>">
+                  <svg viewBox="0 0 12 12" class="h-3 w-3 flex-none" aria-hidden="true">
+                    <circle cx="6" cy="6" r="5" fill="none" stroke="var(--color-brand-600)" stroke-width="2" stroke-dasharray="2.5 2" />
+                  </svg>
+                  <%# SUR DEUX LIGNES, ET SANS `truncate` : la colonne de l'album
+                      fait le tiers de l'écran, et « du 12 mars 2026 au 4 sept.
+                      2026 » y était coupé à « du 12 mars 2026 au … » — relevé
+                      sur la capture du premier passage du banc, pas déduit. Or
+                      c'est la PÉRIODE qui décide si la comparaison vaut le clic ;
+                      la rogner, c'est rogner la seule chose qu'on vient lire. %>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-loam-700"><%= t("conceptio.worksite.compare.span", first: l(point.first_on, format: :long_day), last: l(point.last_on, format: :long_day)) %></span>
+                    <span class="block text-loam-400">
+                      <%= t("conceptio.worksite.compare.dates", count: point.dates) %>
+                      · <%= t("conceptio.worksite.compare.photos", count: point.size) %>
+                    </span>
+                  </span>
+                  <%= link_to t("conceptio.worksite.compare.open"),
+                              project_worksite_photos_path(@design, viewpoint: point.key, kind: @kind, year: @year),
+                              class: "btn btn-secondary btn-sm h-11 flex-none md:h-7",
+                              data: { testid: "compare-open-#{point.key}" } %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      <% else %>
+        <div class="mt-3" data-testid="album-empty">
+          <p class="font-semibold text-loam-700"><%= t("conceptio.worksite.empty_title") %></p>
+          <p class="mt-1 text-sm text-loam-500"><%= t("conceptio.worksite.empty_body") %></p>
+          <p class="mt-1 text-xs italic text-loam-400"><%= t("conceptio.worksite.empty_hint") %></p>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <%# ── La visionneuse ─────────────────────────────────────────────────── %>
+  <%# ISC-927 (#1050) — LA VISIONNEUSE SE CENTRE.
+      Elle s'ouvre en `showModal()`, ce qui DEVRAIT suffire : la feuille UA centre
+      un `<dialog>` modal par `margin: auto`. Mais le preflight Tailwind pose
+      `margin: 0` sur tout, et la boîte se collait en haut à gauche. La maison a
+      déjà la réponse — `.tn-modal` porte ce `margin: auto` (et le rayon, le
+      padding, l'ombre, le fond de scène). On la prend, avec sa variante large.
+
+      LES UTILITAIRES SONT RETIRÉS, PAS SEULEMENT COMPLÉTÉS (`w-full max-w-3xl`,
+      `rounded-2xl`, `p-0`, `backdrop:bg-black/60`) : `.tn-modal` vit dans un
+      `@layer`, et en Tailwind v4 l'ordre des couches bat la spécificité — un
+      utilitaire laissé là gagnerait contre elle et le défaut reviendrait sous
+      une autre forme. %>
+  <dialog class="tn-modal tn-modal--wide" data-worksite-viewer-target="dialog" data-testid="worksite-viewer">
+    <div class="flex flex-col">
+      <%# ISC-931 (#1051) — 55vh ET NON PLUS 70vh, et c'est une mesure et non un
+          goût. La boîte est bornée par `.tn-modal--wide` (85dvh) ; la photo à
+          70vh plus la ligne de légende plus le bloc « Ce que montre cette
+          photo » débordent de ~60 px, si bien que le geste de rattachement
+          tombait SOUS le pli — présent, scrollable, et invisible. Relevé sur la
+          capture du premier passage du banc système, pas déduit. La photo reste
+          la plus grande chose à l'écran ; elle cesse d'être la seule. %>
+      <%# #1327 (ISC-1396) — LE CADRE RELATIF PORTE LA BOÎTE DE DÉTECTION.
+          La `bbox` rendue par le modèle est en fractions de l'IMAGE ; l'image,
+          elle, est en `object-contain` dans une boîte plus grande, donc ses
+          bords réels ne sont ni ceux de l'élément ni connus du serveur. Le
+          rectangle est donc posé par le contrôleur Stimulus, qui lit
+          `naturalWidth`/`naturalHeight` — et il vit dans ce conteneur relatif,
+          pas dans le flux, pour ne rien déplacer quand il apparaît. %>
+      <div class="relative" data-worksite-viewer-target="stage">
+        <img data-worksite-viewer-target="image" alt="" class="max-h-[55vh] w-full bg-loam-900 object-contain">
+      <%# ISC-928 — une VIDÉO se lit comme une vidéo. La visionneuse n'avait
+          qu'une cible `<img>` : un média `VIDEO` s'ouvrait sur son image fixe et
+          ne partait jamais, sans que rien ne le dise. Contrôles natifs, et
+          `preload="metadata"` — on ne rapatrie pas des méga-octets pour une
+          vignette. %>
+        <video data-worksite-viewer-target="video" data-testid="viewer-video" hidden
+               controls playsinline preload="metadata"
+               class="max-h-[55vh] w-full bg-loam-900 object-contain"></video>
+        <div data-worksite-viewer-target="box" data-testid="viewer-detection-box" hidden
+             class="pointer-events-none absolute rounded border-2 border-brand-400 bg-brand-400/10"></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 p-3">
+        <span class="text-sm font-semibold text-loam-800" data-worksite-viewer-target="caption" data-testid="viewer-caption"></span>
+        <span class="text-xs text-loam-400" data-worksite-viewer-target="meta"></span>
+        <%# ISC-929 — la légende reste en LECTURE SEULE (décision Michael du
+            2026-09-02 ; le module ne écrit jamais dans Immich). Ce qui manquait
+            n'était pas l'édition, c'était de DIRE où elle s'édite. Le lien vise
+            l'ASSET, pas l'album : on tombe sur la photo qu'on regarde. %>
+        <%= link_to t("conceptio.worksite.viewer_edit_caption"), "#",
+                    target: "_blank", rel: "noopener",
+                    class: "text-xs text-brand-700 underline",
+                    data: { worksite_viewer_target: "immichLink", testid: "viewer-immich-link" } %>
+        <span class="ml-auto text-xs text-loam-400" data-worksite-viewer-target="counter"></span>
+        <button type="button" class="btn btn-secondary btn-sm h-11 md:h-8" data-action="worksite-viewer#prev" data-testid="viewer-prev">←</button>
+        <button type="button" class="btn btn-secondary btn-sm h-11 md:h-8" data-action="worksite-viewer#next" data-testid="viewer-next">→</button>
+        <button type="button" class="btn btn-secondary btn-sm h-11 md:h-8" data-action="worksite-viewer#close" data-testid="viewer-close">✕</button>
+      </div>
+
+      <%# ── ISC-931 (#1051) — CE QUE MONTRE CETTE PHOTO ──────────────────────
+          Le bord « photo » du rattachement. Un album de chantier sans ça n'est
+          qu'une pile d'images : on voit un tronc et une bâche, sans savoir
+          lequel des quarante plants du plan on regarde.
+
+          LA LISTE EST RENDUE PAR LE SERVEUR, UNE PAR PHOTO, ET CACHÉE.
+          Les chips portent des liens et des formulaires (jeton CSRF, confirmation,
+          libellés i18n) : les fabriquer en JS aurait signifié recopier tout ça
+          dans le contrôleur Stimulus, hors de portée d'I18n. Elles sont donc là
+          dès le chargement, et `worksite-viewer#paint` ne fait que montrer celle
+          de la photo courante — c'est la même division du travail que la
+          phase 1 (« le contrôleur Stimulus ne fait que remplir les champs »).
+
+          LE FORMULAIRE D'AJOUT, LUI, EST UNIQUE. Il porte la liste complète des
+          plants et des éléments : la dupliquer par photo aurait fait, sur un
+          plan de cinquante sujets et un album de quarante vues, deux mille
+          `<option>` pour un menu qu'on n'ouvre qu'une fois. Le JS y pose
+          l'identifiant de la photo courante, et rien d'autre. %>
+      <div class="border-t border-loam-100 px-3 pb-3 pt-2.5" data-testid="viewer-links">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.worksite.links.title") %></h3>
+
+        <% @album.viewable.each do |media| %>
+          <ul class="mt-1.5 flex flex-wrap items-center gap-1.5" hidden
+              data-worksite-viewer-target="links" data-asset-id="<%= media.id %>"
+              data-testid="viewer-links-<%= media.id %>">
+            <% Array(@photo_links[media.id]).each do |link_recording| %>
+              <% link = link_recording.recordable %>
+              <%# La CHIP : la nature à gauche (une pastille de la même couleur
+                  que sur le plan — on reconnaît un plant d'un élément de calque
+                  sans lire), le nom au centre, le détachement à droite.
+                  `min-w-0 truncate` : « Amelanchier lamarckii 'Ballerina' » ne
+                  doit pas pousser la croix hors de la boîte. %>
+              <li class="flex max-w-full items-center gap-1.5 rounded-full border border-loam-200 bg-loam-50 py-1 pl-2.5 pr-1 text-xs text-loam-700"
+                  data-testid="viewer-link-<%= link_recording.id %>">
+                <span class="h-1.5 w-1.5 flex-none rounded-full <%= link.subject_recording.recordable_type == "PlantMarker" ? "bg-waspa-plants" : "bg-humus-400" %>"></span>
+                <span class="min-w-0 truncate font-semibold"><%= link.subject_label %></span>
+                <% unless reader_mode?(@design.id) %>
+                  <%= button_to project_worksite_photo_link_path(@design, link_recording), method: :delete,
+                                class: "flex h-5 w-5 flex-none items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-200 hover:text-red-600",
+                                form: { class: "flex-none", data: { turbo_confirm: t("conceptio.worksite.links.remove_confirm", subject: link.subject_label) } },
+                                aria: { label: t("conceptio.worksite.links.remove") },
+                                data: { testid: "viewer-unlink-#{link_recording.id}" } do %>✕<% end %>
+                <% end %>
+              </li>
+            <% end %>
+            <% if Array(@photo_links[media.id]).empty? %>
+              <li class="text-xs italic text-loam-400" data-testid="viewer-links-empty-<%= media.id %>"><%= t("conceptio.worksite.links.empty") %></li>
+            <% end %>
+          </ul>
+        <% end %>
+
+        <% unless reader_mode?(@design.id) %>
+          <% if @link_subjects.values.flatten.any? %>
+            <%= form_with url: project_worksite_photo_links_path(@design), method: :post,
+                          class: "mt-2 flex flex-wrap items-center gap-2",
+                          data: { testid: "viewer-link-form" } do %>
+              <%= hidden_field_tag :asset_id, nil, data: { worksite_viewer_target: "linkAssetField" } %>
+              <label class="sr-only" for="worksite-link-subject"><%= t("conceptio.worksite.links.add_label") %></label>
+              <%= select_tag :subject_recording_id,
+                            grouped_options_for_select(
+                              @link_subjects.map { |type, recordings|
+                                [ t("conceptio.worksite.links.group_#{type == "PlantMarker" ? "plants" : "features"}"),
+                                  recordings.map { |r| [ WorksitePhotoLink.label_for(r), r.id ] } ]
+                              }),
+                            include_blank: t("conceptio.worksite.links.add_placeholder"),
+                            id: "worksite-link-subject",
+                            class: "min-w-56 max-w-full flex-1 rounded-lg border border-loam-200 px-2 py-1.5 text-sm text-loam-700 transition focus:border-brand-500 focus:outline-none",
+                            data: { testid: "viewer-link-subject" } %>
+              <%= submit_tag t("conceptio.worksite.links.add_submit"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "viewer-link-submit" } %>
+            <% end %>
+          <% else %>
+            <p class="mt-2 text-xs italic text-loam-400" data-testid="viewer-links-none-available"><%= t("conceptio.worksite.links.none_available") %></p>
+          <% end %>
+        <% end %>
+      </div>
+
+      <%# ── #1327 (ISC-1396) — « DÉTECTER LES ESPÈCES SUR CETTE PHOTO » ──────
+          LE BOUTON EST UNIQUE, LES RÉSULTATS SONT PAR PHOTO. Même partage que
+          le formulaire de rattachement juste au-dessus : un bouton par photo
+          aurait dupliqué quarante formulaires pour un geste qu'on ne pose
+          qu'une fois à la fois, et aurait rendu son `data-testid` ambigu. Le
+          contrôleur Stimulus y pose l'identifiant de la photo courante.
+
+          `data-turbo-submits-with` est l'état « Nova regarde… » : Turbo
+          désactive le bouton et remplace son libellé pendant la requête. Pas de
+          spinner maison à écrire, pas d'état à remettre à zéro — et le bouton
+          est vraiment inerte, pas seulement grisé.
+
+          Réservé à l'ÉDITEUR : un appel de modèle est une dépense, donc la même
+          frontière que toute écriture de conception. %>
+      <% unless reader_mode?(@design.id) %>
+        <div class="border-t border-loam-100 px-3 pb-2 pt-2.5">
+          <%= form_with url: conception_detections_path, method: :post, class: "flex flex-wrap items-center gap-2",
+                        data: { testid: "viewer-detect-form" } do %>
+            <%= hidden_field_tag :concept_id, @concept.id %>
+            <%= hidden_field_tag :asset_id, nil, data: { worksite_viewer_target: "detectAssetField" } %>
+            <%# Le libellé bascule en « Relancer » sur une photo DÉJÀ analysée —
+                et les deux chaînes viennent d'ici, jamais du JavaScript : le
+                contrôleur Stimulus se contente de choisir, comme il le fait
+                déjà pour l'invite de légende manquante (ISC-929). %>
+            <%= submit_tag t("conceptio.worksite.detection.run"),
+                           class: "btn btn-secondary btn-sm h-11 md:h-8",
+                           data: { testid: "viewer-detect", worksite_viewer_target: "detectButton",
+                                   detect_label: t("conceptio.worksite.detection.run"),
+                                   rerun_label: t("conceptio.worksite.detection.rerun"),
+                                   turbo_submits_with: t("conceptio.worksite.detection.running") } %>
+            <span class="text-xs text-loam-400"><%= t("conceptio.worksite.detection.hint") %></span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% @album.viewable.each do |media| %>
+        <%= render "projects/worksite_photos/detections",
+                   design: @design, concept_recording: @concept, scene: scene, asset_id: media.id,
+                   detection: scene.album_detection_for(media.id), hidden: true,
+                   placeable: @placeable_assets.include?(media.id) %>
+      <% end %>
+    </div>
+  </dialog>
+
+  <%# ── ISC-932 (#1051) — L'AVANT / APRÈS AU MÊME ENDROIT ──────────────────
+      LA BOÎTE N'EXISTE QUE SI L'URL LA DEMANDE, et c'est tout le mécanisme de
+      partage : l'état ouvert n'est pas une variable du navigateur qu'un lien
+      devrait rejouer, c'est le paramètre qui a produit la page. Coller l'URL
+      dans un rapport rouvre donc exactement la même comparaison, sans une ligne
+      de code écrite pour ça — et le bouton « Fermer » est un LIEN vers la même
+      page sans le paramètre, pour que l'adresse dise toujours la vérité.
+
+      Rendu en `<dialog open>` par le serveur : sans JavaScript la boîte est
+      dans le flux, lisible, et le glissement retombe sur le curseur natif.
+      Stimulus la promeut en modale. %>
+  <% if @viewpoint %>
+    <dialog class="tn-modal tn-modal--wide" open
+            data-worksite-compare-target="dialog" data-testid="worksite-compare"
+            data-viewpoint="<%= @viewpoint.key %>">
+      <div class="flex flex-col">
+        <%# LE CADRE. Les deux images occupent EXACTEMENT la même boîte, en
+            `object-contain` : c'est ce qui garantit qu'un même point du terrain
+            est au même pixel des deux côtés de la césure. `select-none` et
+            `touch-none` parce qu'on glisse dessus — sans eux, le geste
+            sélectionne l'image sur un bureau et fait défiler la page au doigt. %>
+        <div class="relative w-full select-none overflow-hidden bg-loam-900 touch-none"
+             data-worksite-compare-target="frame" data-testid="compare-frame"
+             data-worksite-compare-position="50"
+             data-action="pointerdown->worksite-compare#start pointermove->worksite-compare#track pointerup->worksite-compare#stop pointercancel->worksite-compare#stop">
+          <img src="<%= thumbnail_project_worksite_photos_path(@design, asset_id: @viewpoint.oldest.id) %>"
+               alt="<%= t("conceptio.worksite.compare.before") %>" data-testid="compare-before"
+               data-asset-id="<%= @viewpoint.oldest.id %>"
+               class="block max-h-[55vh] w-full object-contain" draggable="false">
+          <img src="<%= thumbnail_project_worksite_photos_path(@design, asset_id: @viewpoint.newest.id) %>"
+               alt="<%= t("conceptio.worksite.compare.after") %>" data-testid="compare-after"
+               data-asset-id="<%= @viewpoint.newest.id %>"
+               data-worksite-compare-target="after" style="clip-path: inset(0 0 0 50%);"
+               class="absolute inset-0 h-full w-full object-contain" draggable="false">
+
+          <%# LA POIGNÉE : un trait, et un disque au milieu. Elle ne reçoit aucun
+              événement (`pointer-events-none`) — c'est le CADRE qui écoute, si
+              bien qu'un glissé commencé n'importe où sur l'image fonctionne, et
+              qu'on ne peut pas « rater » la poignée de deux pixels. %>
+          <div class="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
+               style="left: 50%;" data-worksite-compare-target="handle" data-testid="compare-handle">
+            <span class="absolute top-1/2 left-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-brand-600 text-white shadow-lg">
+              <svg viewBox="0 0 20 20" class="h-4 w-4" aria-hidden="true" fill="currentColor">
+                <path d="M8.2 4.4 2.6 10l5.6 5.6 1.4-1.4L6.4 11h7.2l-3.2 3.2 1.4 1.4L17.4 10l-5.6-5.6-1.4 1.4L13.6 9H6.4l3.2-3.2z" />
+              </svg>
+            </span>
+          </div>
+
+          <%# Les deux bornes NOMMENT ce qu'on regarde, avec leur date : « Avant »
+              et « Après » seuls ne disent pas de combien. %>
+          <span class="pointer-events-none absolute left-3 top-3 rounded-full bg-loam-950/70 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white"
+                data-testid="compare-before-label">
+            <%= t("conceptio.worksite.compare.before") %> · <%= l(@viewpoint.first_on, format: :long_day) %>
+          </span>
+          <span class="pointer-events-none absolute right-3 top-3 rounded-full bg-brand-600/85 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white"
+                data-testid="compare-after-label">
+            <%= t("conceptio.worksite.compare.after") %> · <%= l(@viewpoint.last_on, format: :long_day) %>
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-2 p-3">
+          <%# LE CURSEUR NATIF, et il n'est pas un doublon du glissé : c'est le
+              seul chemin au CLAVIER, et le seul qu'un lecteur d'écran sache
+              annoncer. Les deux écrivent dans la même fonction. %>
+          <label class="flex items-center gap-3">
+            <span class="sr-only"><%= t("conceptio.worksite.compare.handle_label") %></span>
+            <%= range_field_tag :compare_position, 50, in: 0..100,
+                                class: "h-11 w-full accent-brand-600 md:h-6",
+                                data: { worksite_compare_target: "range",
+                                        action: "input->worksite-compare#slide",
+                                        testid: "compare-range" } %>
+          </label>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-sm font-semibold text-loam-800"><%= t("conceptio.worksite.compare.title") %></h2>
+            <span class="text-xs text-loam-400" data-testid="compare-meta">
+              <%= t("conceptio.worksite.compare.span", first: l(@viewpoint.first_on, format: :long_day), last: l(@viewpoint.last_on, format: :long_day)) %>
+              · <%= t("conceptio.worksite.compare.photos", count: @viewpoint.size) %>
+            </span>
+            <%# LE LIEN DE PARTAGE, écrit en ABSOLU : une adresse relative
+                recopiée dans un rapport ou un courriel ne mène nulle part. %>
+            <%= link_to t("conceptio.worksite.compare.permalink"),
+                        project_worksite_photos_url(@design, viewpoint: @viewpoint.key, kind: @kind, year: @year),
+                        class: "text-xs text-brand-700 underline",
+                        title: t("conceptio.worksite.compare.permalink_hint"),
+                        data: { testid: "compare-permalink" } %>
+            <%= link_to t("conceptio.worksite.compare.close"),
+                        project_worksite_photos_path(@design, kind: @kind, year: @year),
+                        class: "btn btn-secondary btn-sm ml-auto h-11 md:h-8",
+                        data: { testid: "compare-close" } %>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  <% end %>
+
+  <%# ISC-930 — LE DÉPÔT PASSE PAR UN FORMULAIRE, pas par un `fetch` : c'est le
+      serveur qui reste la vérité de la position, et la page revient avec
+      l'épingle à sa place. Le contrôleur Stimulus ne fait que remplir les trois
+      champs et soumettre — même chemin PATCH que « Décaler le calque ». %>
+  <%= form_with url: project_worksite_photos_path(@design), method: :patch,
+                class: "hidden", data: { worksite_placement_target: "form", testid: "placement-form" } do %>
+    <%= hidden_field_tag :place_asset_id, nil, data: { worksite_placement_target: "assetField" } %>
+    <%= hidden_field_tag :x, nil, data: { worksite_placement_target: "xField" } %>
+    <%= hidden_field_tag :y, nil, data: { worksite_placement_target: "yField" } %>
+  <% end %>
+
+  <%# Pendant qu'on porte une photo, l'écran le DIT et offre la sortie : un mode
+      dans lequel on est entré sans le savoir est un piège. %>
+  <div class="fixed inset-x-0 bottom-4 z-40 mx-auto hidden w-fit items-center gap-3 rounded-full bg-loam-800 px-4 py-2 text-xs text-white shadow-lg"
+       data-worksite-placement-target="banner" data-testid="placement-banner" role="status">
+    <span data-worksite-placement-target="bannerLabel"></span>
+    <button type="button" class="rounded-full bg-white/15 px-2 py-0.5 font-semibold hover:bg-white/25"
+            data-action="worksite-placement#cancel" data-testid="placement-cancel"><%= t("conceptio.worksite.place_cancel") %></button>
+  </div>
+
+  <%= tag.div id: "worksite-media", class: "hidden",
+              data: { worksite_viewer_target: "data",
+                      worksite_placement_target: "data",
+                      # ISC-930 — les libellés du geste viennent du SERVEUR
+                      # (clés I18n), jamais d'une chaîne écrite dans le JS :
+                      # tout est externalisé, y compris ce qu'on ne voit qu'une
+                      # seconde.
+                      carrying_template: t("conceptio.worksite.place_carrying", caption: "{c}"),
+                      medias: @album.viewable.map { |m|
+                        { id: m.id, caption: m.caption, video: m.video?,
+                          duration: media_duration_label(m),
+                          taken_at: (l(m.taken_at, format: :long) if m.taken_at),
+                          thumb: thumbnail_project_worksite_photos_path(@design, asset_id: m.id),
+                          # ISC-928 — le relais d'octets, borné (la clé d'API ne
+                          # peut pas voyager dans un `<video src>`).
+                          source: (video_project_worksite_photos_path(@design, asset_id: m.id) if m.video?),
+                          # ISC-929 — la photo DANS Immich : c'est là que la
+                          # légende s'édite, et nulle part ailleurs.
+                          immich: ImmichClient.new.web_url(m.id) }
+                      }.to_json,
+                      placed_label: t("conceptio.worksite.viewer_placed"),
+                      no_caption_label: t("conceptio.worksite.no_caption"),
+                      counter_template: t("conceptio.worksite.viewer_counter", index: "{i}", total: "{n}") } %>
+  </div>
+<% end %>

@@ -1,0 +1,24 @@
+<%# #789 — un brouillon donné à relire. LECTURE SEULE, et l'écran le dit d'entrée :
+    ni champ, ni bouton d'écriture, ni commentaire (hors périmètre). Le relecteur
+    doit comprendre en une seconde qu'il regarde quelque chose qui n'est pas encore
+    publié — sinon il répondra à côté, ou pire, il croira que ça l'est. %>
+<%= link_to "← #{@destination.title}", (@draft.document? ? vault_path(@destination) : message_board_path(@destination)),
+      class: "text-sm text-loam-400 hover:underline" %>
+
+<article class="mt-4 max-w-2xl">
+  <div class="inline-flex items-center gap-1.5 rounded-full bg-humus-100 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-humus-700" data-testid="draft-shared-badge">
+    <%= t("ui.draft_shared_badge") %>
+  </div>
+
+  <h1 class="mt-2 <%= screen_title_class %>" data-testid="draft-shared-title"><%= @draft.title.presence || t("ui.sans_titre") %></h1>
+
+  <p class="mt-1 text-xs text-loam-400" data-testid="draft-shared-byline">
+    <%= t("ui.draft_shared_byline", author: @draft.user.display_name, tool: @destination.title, project: @destination.bucket.name) %>
+  </p>
+
+  <%# La typographie du contenu publié : ce qu'on relit doit ressembler à ce qui
+      sera publié, sinon la relecture porte sur autre chose que le résultat. %>
+  <div class="trix-content mt-5 text-loam-800" data-testid="draft-shared-body"><%= @draft.body %></div>
+
+  <p class="mt-6 text-sm text-loam-400"><%= t("ui.draft_shared_note") %></p>
+</article>

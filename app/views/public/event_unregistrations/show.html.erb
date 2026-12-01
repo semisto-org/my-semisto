@@ -1,0 +1,17 @@
+<%# Se désinscrire d'un événement depuis le lien de l'e-mail. %>
+<% content_for :title, t("public.event_unregistration.title") %>
+<div class="mx-auto max-w-lg py-12 text-center" data-testid="event-unregistration">
+  <% if @registration.cancelled? %>
+    <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.event_unregistration.done_title") %></h1>
+    <p class="mt-3 text-loam-600" data-testid="event-unregistration-done"><%= t("public.event_unregistration.done_body", event: @recording.title) %></p>
+    <% if @form.open? %>
+      <p class="mt-6"><%= link_to t("public.event_unregistration.register_again"), public_event_registration_path(@form.token), class: "text-brand-600 underline-offset-2 hover:underline" %></p>
+    <% end %>
+  <% else %>
+    <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.event_unregistration.title") %></h1>
+    <p class="mt-3 text-loam-600"><%= t("public.event_unregistration.question", name: @registration.first_name, event: @recording.title) %></p>
+    <div class="text-left"><%= render "public/event_registrations/event_facts", entry: @entry %></div>
+    <%= button_to t("public.event_unregistration.confirm"), public_event_unregistration_path(@registration.token),
+          method: :post, class: "btn btn-primary mt-8", form: { data: { turbo: false } }, data: { testid: "event-unregistration-confirm" } %>
+  <% end %>
+</div>

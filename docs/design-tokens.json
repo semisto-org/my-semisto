@@ -1,0 +1,522 @@
+{
+  "_meta": {
+    "project": "Terranova",
+    "studio": "Super Génial",
+    "version": "2.0.0",
+    "concept": "Humus & Prune — la noblesse des carnets botaniques, la densité des sols vivants. Le Plum reste ; tout autour de lui devient terre.",
+    "stack": "Tailwind CSS 4 (@theme CSS-first)",
+    "note": "Palette de départ. Michael l'écrase à son goût.",
+    "vs_v1": "v1.0 Canopée basculait sur un vert forêt — risque d'esthétique écologie-marketing. v2.0 garde le Plum distinctif comme marque principale et noircit les neutres vers la terre (Loam). Le vert reste pour les pôles et les états success, pas pour la brand."
+  },
+
+  "colors": {
+    "_comment": "Toutes les rampes en hex — 50 (presque blanc) → 950 (presque noir). À copier telles quelles dans @theme.",
+
+    "brand": {
+      "_name": "Prune",
+      "_concept": "Le Plum existant (#5b5781) gardé et approfondi. Couleur noble, rare dans les outils SaaS — évoque l'encre violette des carnets botaniques du 19e. Distinctif, pas générique.",
+      "_decision": "On ne bascule PAS sur le vert. Le Plum est la signature de Semisto. Le vert sert les pôles et le succès, pas la brand principale.",
+      "50":  "#f4f3f8",
+      "100": "#e8e6f0",
+      "200": "#d1cce2",
+      "300": "#b4acce",
+      "400": "#9189b8",
+      "500": "#726b9f",
+      "600": "#5b5781",
+      "700": "#4a4668",
+      "800": "#3c3956",
+      "900": "#2b2940",
+      "950": "#1a1829"
+    },
+
+    "neutral": {
+      "_name": "Loam",
+      "_concept": "Brun-gris chaud tiré de la terre humide — remplace le stone froid de Tailwind. Donne de la chaleur organique aux surfaces, évoque les carnets de terrain.",
+      "50":  "#f7f5f2",
+      "100": "#ede9e3",
+      "200": "#dbd3c9",
+      "300": "#c3b8aa",
+      "400": "#6e6355",
+      "500": "#554c3f",
+      "600": "#423a30",
+      "700": "#332d25",
+      "800": "#262119",
+      "900": "#1b1712",
+      "950": "#12100c"
+    },
+
+    "accent-forest": {
+      "_name": "Feuille",
+      "_concept": "Vert forêt pour les états success, le pôle design et les indicateurs de santé — pas la brand principale. Ancré, pas saturé.",
+      "50":  "#f0f5f0",
+      "100": "#daeadb",
+      "200": "#b6d4b8",
+      "300": "#87b88a",
+      "400": "#5a9a5e",
+      "500": "#3d7d42",
+      "600": "#2f6334",
+      "700": "#264f2b",
+      "800": "#1e3f22",
+      "900": "#17301b",
+      "950": "#0c1f10"
+    },
+
+    "accent-amber": {
+      "_name": "Humus",
+      "_concept": "Ambre chaud pour les états warning, les tags d'attention, les empty-states illustrés. Évoque les spores, l'écorce, la sève. Distinct du jaune standard.",
+      "50":  "#fdf8ee",
+      "100": "#f9edcc",
+      "200": "#f3d98a",
+      "300": "#ebc24a",
+      "400": "#d9a527",
+      "500": "#b8851a",
+      "600": "#946614",
+      "700": "#724f10",
+      "800": "#543b0d",
+      "900": "#3a290a"
+    },
+
+    "accent-moss": {
+      "_name": "Lichen",
+      "_concept": "Vert-gris désaturé pour les badges passifs et surfaces secondaires — le bois mort recouvert de mousse.",
+      "50":  "#f3f5f0",
+      "100": "#e3e8dc",
+      "200": "#c8d2bc",
+      "300": "#a9b89a",
+      "400": "#899e79",
+      "500": "#6e835f",
+      "600": "#58684c",
+      "700": "#45523b",
+      "800": "#333d2b",
+      "900": "#23291d"
+    },
+
+    "poles": {
+      "_comment": "Couleurs sémantiques par pôle — inchangées depuis la charte, gardées telles quelles.",
+      "design":  { "hex": "#6d7a00", "name": "Artichaud",  "text-on": "#ffffff" },
+      "academy": { "hex": "#b01a19", "name": "Grenade",    "text-on": "#ffffff" },
+      "nursery": { "hex": "#ef9b0d", "name": "Mangue",     "text-on": "#1b1712" },
+      "heroes":  { "hex": "#234766", "name": "Myrtille",   "text-on": "#ffffff" },
+      "hq":      { "hex": "#5b5781", "name": "Prune",      "text-on": "#ffffff" }
+    },
+
+    "success": {
+      "_name": "Germination",
+      "50":  "#edfaf1",
+      "100": "#d2f3dc",
+      "500": "#1e9459",
+      "700": "#135b38"
+    },
+
+    "danger": {
+      "_name": "Argile rouge",
+      "_concept": "Rouge-brun organique pour les erreurs — évite le rouge alarme primaire.",
+      "50":  "#fdf2f0",
+      "100": "#fae0db",
+      "500": "#c03c28",
+      "700": "#7a2518"
+    }
+  },
+
+  "typography": {
+    "_concept": "#878 (2026-08-25) — la serif EB Garamond est RETIRÉE de toute application, sur demande de Michael : elle se lit mal, surtout en italique sur les petits titres de panneau. Une seule famille porte désormais les titres comme le corps : Lato depuis le 2026-10-05 (Instrument Sans avant). Ce qui reste de la signature visuelle : le plum de marque, le tracking négatif sur les titres majeurs, le vocabulaire Loam/Humus.",
+
+    "fonts": {
+      "display": {
+        "family": "\"Lato\", ui-sans-serif, system-ui, sans-serif",
+        "variable": "--font-sans",
+        "usage": "Titres h1-h3, noms de projets, labels forts dans les cartes, hub name dans le header",
+        "note": "#878 — plus de fonte display distincte. Les titres se distinguent par la taille, le poids et le tracking. La serif nest plus chargée."
+      },
+      "sans": {
+        "family": "\"Lato\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "self_hosted": "app/assets/stylesheets/lato.css — Lato 2.015 (OFL), 400/500/600/700 + italiques, sous-ensemble latin",
+        "variable": "--font-sans",
+        "usage": "Corps de texte, navigation, labels de formulaires, to-dos, chat, My Bar",
+        "vs_inter": "Lato (la base de la police de Slack) : humaniste, ronde, moins froide quInter. Elle remplace Instrument Sans le 2026-10-05, à la demande de Michael."
+      },
+      "stencil": {
+        "family": "\"Major Mono Display\", ui-monospace, monospace",
+        "variable": "--font-stencil",
+        "usage": "Accents rares : tags pôles en version condensée, code inline, IDs de recording",
+        "note": "Déjà chargée — usage très parcimonieux, pas dans le corps."
+      }
+    },
+
+    "scale": {
+      "_comment": "Base 15px (dense confortable pour une app interne). Lato pour tout, titres compris (#878 ; Lato depuis 2026-10-05).",
+      "_italic_motif": "RETIRE par #878 : litalique de h3 nest plus un motif. Seuls les noms latins de plantes restent en italique — convention de nomenclature botanique, pas effet de style.",
+      "xs":   { "size": "0.75rem",   "line": "1.125rem", "weight": "400", "tracking": "0.01em" },
+      "sm":   { "size": "0.8125rem", "line": "1.25rem",  "weight": "400", "tracking": "0.005em" },
+      "base": { "size": "0.9375rem", "line": "1.5rem",   "weight": "400", "tracking": "0" },
+      "md":   { "size": "1rem",      "line": "1.625rem", "weight": "400", "tracking": "-0.005em" },
+      "lg":   { "size": "1.125rem",  "line": "1.75rem",  "weight": "500", "tracking": "-0.01em" },
+      "xl":   { "size": "1.25rem",   "line": "1.875rem", "weight": "600", "tracking": "-0.015em", "font": "sans" },
+      "2xl":  { "size": "1.5rem",    "line": "2rem",     "weight": "600", "tracking": "-0.02em",  "font": "sans" },
+      "3xl":  { "size": "1.875rem",  "line": "2.25rem",  "weight": "700", "tracking": "-0.025em", "font": "sans" },
+      "4xl":  { "size": "2.25rem",   "line": "2.625rem", "weight": "700", "tracking": "-0.03em",  "font": "sans" }
+    },
+
+    "display_motifs": {
+      "hub-name":      "text-2xl font-semibold tracking-tight text-brand-800",
+      "project-title": "text-xl font-semibold tracking-tight text-brand-800",
+      "section-label": "font-sans text-xs font-semibold uppercase tracking-widest text-loam-400",
+      "body":          "font-sans text-base text-loam-700 leading-relaxed",
+      "caption":       "font-sans text-sm text-loam-400"
+    }
+  },
+
+  "spacing": {
+    "_comment": "Base 4px (0.25rem). Paliers sémantiques non-standard déclarés en custom properties.",
+    "_base_unit": "0.25rem",
+    "semantic": {
+      "card-pad":       "1.25rem",
+      "card-pad-sm":    "0.875rem",
+      "section-gap":    "2rem",
+      "shell-max-w":    "72rem",
+      "header-h":       "3rem",
+      "footer-h":       "2.75rem",
+      "grid-gap":       "1rem",
+      "sidebar-width":  "15rem"
+    }
+  },
+
+  "radii": {
+    "_concept": "Légèrement organiques — pas rectangulaire (froid), pas pill (mignon/SaaS). Inputs et badges en radius-md (6px) ; cartes et panels en radius-xl (14px). Les boutons primaires restent pilule — c'est le seul endroit où le pill est justifié (CTA clair).",
+    "--radius-sm":   "4px",
+    "--radius-md":   "6px",
+    "--radius-lg":   "10px",
+    "--radius-xl":   "14px",
+    "--radius-2xl":  "20px",
+    "--radius-pill": "9999px",
+    "usage": {
+      "inputs, badges, chips":  "radius-md (6px)",
+      "tool-cards":             "radius-lg (10px)",
+      "project-cards":          "radius-xl (14px)",
+      "modals, drawers":        "radius-2xl (20px)",
+      "boutons primaires":      "radius-pill",
+      "boutons secondaires":    "radius-lg (10px)",
+      "avatars, hub dots":      "radius-pill"
+    }
+  },
+
+  "shadows": {
+    "_concept": "Ombres teintées Loam (pas noir pur) — surfaces qui émergent du sol, pas éléments flottants en apesanteur. L'ombre de carte est volontairement légère : on veut de la profondeur, pas de l'élévation dramatique.",
+    "--shadow-xs":      "0 1px 2px color-mix(in srgb, #1b1712 6%, transparent)",
+    "--shadow-sm":      "0 1px 3px color-mix(in srgb, #1b1712 8%, transparent), 0 1px 2px color-mix(in srgb, #1b1712 5%, transparent)",
+    "--shadow-card":    "0 1px 2px color-mix(in srgb, #1b1712 4%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 6%, transparent)",
+    "--shadow-card-hover": "0 2px 6px color-mix(in srgb, #1b1712 6%, transparent), 0 12px 32px color-mix(in srgb, #1b1712 9%, transparent)",
+    "--shadow-panel":   "0 4px 24px color-mix(in srgb, #1b1712 10%, transparent), 0 1px 4px color-mix(in srgb, #1b1712 6%, transparent)",
+    "--shadow-modal":   "0 20px 60px color-mix(in srgb, #1b1712 18%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 8%, transparent)",
+    "--shadow-focus":   "0 0 0 3px color-mix(in srgb, #5b5781 22%, transparent)"
+  },
+
+  "borders": {
+    "_concept": "Tirées de la rampe Loam avec opacité — cohérentes quelle que soit la surface.",
+    "--border-subtle":  "color-mix(in srgb, #1b1712 10%, transparent)",
+    "--border-default": "color-mix(in srgb, #1b1712 15%, transparent)",
+    "--border-strong":  "color-mix(in srgb, #1b1712 25%, transparent)",
+    "--border-brand":   "color-mix(in srgb, #5b5781 30%, transparent)"
+  },
+
+  "surfaces": {
+    "_comment": "Niveaux de surface (background layering). Canvas = le fond général (légèrement crème), base = fond de carte, raised = hover/focus, sidebar = légèrement plus foncé que le canvas.",
+    "canvas":     "#f7f5f2",
+    "base":       "#fffefb",
+    "raised":     "#ffffff",
+    "overlay":    "#ffffff",
+    "sidebar-bg": "#eee9e2",
+    "header-bg":  "color-mix(in srgb, #f7f5f2 88%, transparent)"
+  },
+
+  "motion": {
+    "_concept": "Transitions calmes — un outil de terrain n'anime pas pour le spectacle. Une seule animation avec impact : le hover de carte (légère élévation + ombre) et l'entrée des sections Hey! (fade + translate-y). Tout le reste est instantané ou fast.",
+    "--duration-instant": "80ms",
+    "--duration-fast":    "140ms",
+    "--duration-base":    "200ms",
+    "--duration-slow":    "320ms",
+    "--duration-enter":   "240ms",
+    "--easing-default":   "cubic-bezier(0.25, 0.1, 0.25, 1)",
+    "--easing-spring":    "cubic-bezier(0.34, 1.2, 0.64, 1)",
+    "--easing-exit":      "cubic-bezier(0.4, 0, 0.6, 1)",
+    "usage": {
+      "hover couleur, lien":          "fast (140ms) + default",
+      "hover carte (shadow + translate)": "base (200ms) + spring",
+      "accordion, drawer open":       "base (200ms) + spring",
+      "toast, modal enter":           "enter (240ms) + spring",
+      "modal exit":                   "fast (140ms) + exit",
+      "skeleton shimmer":             "slow (1200ms) infinite linear"
+    }
+  },
+
+  "components": {
+    "_comment": "Recettes d'application — valeurs en tokens à brancher telles quelles dans les @layer components.",
+
+    "header": {
+      "height": "3rem",
+      "bg": "surfaces.header-bg + backdrop-blur-sm",
+      "border-bottom": "1px solid var(--border-subtle)",
+      "logo": "text-xl font-semibold tracking-tight color-brand-700",
+      "nav-link": "font-sans text-sm font-500 color-loam-500 hover:color-brand-700 duration-fast",
+      "hub-badge": "font-sans text-xs font-600 color-brand-700 bg-brand-50 ring-1 ring-brand-200 rounded-full px-3 py-1",
+      "search": "font-sans text-sm bg-loam-50 border-loam-200 rounded-full focus:bg-white focus:border-brand-400"
+    },
+
+    "my-bar": {
+      "_note": "Le footer fixé en bas — bande compacte avec les liens personnels.",
+      "height": "2.75rem",
+      "bg": "bg-white/90 backdrop-blur-sm",
+      "border-top": "1px solid var(--border-subtle)",
+      "link": "font-sans text-sm color-loam-400 hover:color-brand-700 duration-fast",
+      "notification-dot": "bg-danger-500 rounded-full text-white text-xs font-bold"
+    },
+
+    "project-card": {
+      "_note": "La carte projet est le composant signature. Nom en Lato semi-gras (#878), accent de pôle en bordure gauche (4px), pas de badge pill.",
+      "bg": "surfaces.base",
+      "radius": "var(--radius-xl)",
+      "shadow": "var(--shadow-card)",
+      "shadow-hover": "var(--shadow-card-hover)",
+      "padding": "1.25rem",
+      "border": "1px solid var(--border-subtle)",
+      "accent-bar": "4px solid [pole-color] — positionnée à gauche de la carte (border-left)",
+      "title": "text-lg font-semibold color-brand-800 tracking-tight",
+      "meta": "font-sans text-xs color-loam-400",
+      "kind-label": "font-stencil text-xs uppercase tracking-widest — NO pill, texte seul en couleur pôle",
+      "hover": "translate-y(-2px) shadow-card-hover duration-200 easing-spring",
+      "vs_v1": "Exit le badge pill de pôle — remplacé par un accent-bar latéral plus subtil et le kind en stencil texte. Plus propre, moins SaaS."
+    },
+
+    "tool-tile": {
+      "_note": "Les tuiles d'outils sur la page projet — plus structurées que des liens nus.",
+      "bg": "surfaces.base",
+      "radius": "var(--radius-lg)",
+      "border": "1px solid var(--border-subtle)",
+      "shadow": "var(--shadow-xs)",
+      "padding": "1rem",
+      "icon": "16x16, color-loam-400 — pas d'emoji, SVG minimal",
+      "title": "font-sans text-sm font-500 color-loam-800",
+      "hover": "bg-brand-50 border-brand-200 color-brand-700 duration-fast"
+    },
+
+    "todo-item": {
+      "_note": "Densité lisible — ligne de 36px minimum. Checkbox 18px carré radius-md, pas rond.",
+      "height-min": "2.25rem",
+      "checkbox-unchecked": "border-1.5 border-loam-300 radius-md bg-white",
+      "checkbox-checked": "bg-brand-600 border-brand-600 radius-md — checkmark blanc SVG",
+      "label-done": "color-loam-400 line-through decoration-loam-300",
+      "label-active": "color-loam-800 font-sans text-sm",
+      "assignee": "font-sans text-xs bg-loam-100 color-loam-600 rounded-full px-2",
+      "due-date": "font-sans text-xs color-loam-400",
+      "group-header": "font-sans text-xs font-semibold uppercase tracking-widest color-accent-forest-600 mt-3"
+    },
+
+    "button-primary": {
+      "bg": "brand-600",
+      "bg-hover": "brand-800",
+      "color": "white",
+      "radius": "var(--radius-pill)",
+      "padding": "0.625rem 1.25rem",
+      "font": "font-sans text-sm font-600",
+      "shadow": "var(--shadow-xs)",
+      "transition": "background var(--duration-fast) var(--easing-default)"
+    },
+
+    "button-secondary": {
+      "bg": "transparent",
+      "bg-hover": "brand-50",
+      "color": "brand-600",
+      "border": "2px solid brand-600",
+      "radius": "var(--radius-pill)",
+      "padding": "0.5rem 1.125rem",
+      "font": "font-sans text-sm font-600"
+    },
+
+    "button-ghost": {
+      "bg": "transparent",
+      "bg-hover": "loam-100",
+      "color": "loam-500",
+      "color-hover": "loam-800",
+      "radius": "var(--radius-md)",
+      "padding": "0.375rem 0.75rem",
+      "font": "font-sans text-sm font-400"
+    },
+
+    "input": {
+      "bg": "surfaces.base",
+      "bg-focus": "surfaces.overlay",
+      "border": "1.5px solid var(--border-default)",
+      "border-focus": "1.5px solid brand-600",
+      "radius": "var(--radius-md)",
+      "padding": "0.5rem 0.75rem",
+      "font": "font-sans text-sm font-400 color-loam-900",
+      "placeholder": "color-loam-400",
+      "ring-focus": "var(--shadow-focus)"
+    },
+
+    "badge": {
+      "radius": "var(--radius-md)",
+      "padding": "0.125rem 0.5rem",
+      "font": "font-sans text-xs font-500",
+      "variants": {
+        "default":  { "bg": "loam-100",      "color": "loam-600" },
+        "brand":    { "bg": "brand-50",       "color": "brand-700" },
+        "success":  { "bg": "success-50",     "color": "success-700" },
+        "warning":  { "bg": "accent-amber-50","color": "accent-amber-700" },
+        "danger":   { "bg": "danger-50",      "color": "danger-700" },
+        "moss":     { "bg": "accent-moss-100","color": "accent-moss-700" }
+      }
+    },
+
+    "empty-state": {
+      "_note": "Les empty-states sont la signature émotionnelle de l'app — ils ne disent pas 'Aucun projet'. Ils posent une question vivante. Illustration SVG botanique légère (feuille, rameau, graine) dans la couleur pôle ou amber.",
+      "container": "text-center py-16 px-8",
+      "illustration": "SVG 80px — motif végétal simple, color-accent-amber-300, pas de photo",
+      "heading": "text-xl font-semibold color-brand-700 mt-4",
+      "body": "font-sans text-sm color-loam-400 mt-2 max-w-xs mx-auto leading-relaxed",
+      "cta": "btn btn-primary mt-6",
+      "exemple-projets": "heading: 'Quel terrain commence ici ?' / body: 'Crée le premier projet de ce hub pour organiser le travail de l'équipe.'",
+      "exemple-todos": "heading: 'La liste est vide — pour l'instant.' / body: 'Ajoute la première tâche ci-dessous.'"
+    },
+
+    "hey-notification": {
+      "_note": "La section Hey! (New for you) se distingue par un fond amber-50 — comme une feuille Post-it glissée dans le carnet.",
+      "new-for-you-bg": "accent-amber-50",
+      "new-for-you-border": "accent-amber-200",
+      "new-for-you-label": "font-sans text-xs font-semibold uppercase tracking-widest color-accent-amber-700",
+      "row-hover": "bg-accent-amber-100/60",
+      "other-sections-bg": "surfaces.base",
+      "other-sections-border": "var(--border-subtle)"
+    },
+
+    "focus-ring": {
+      "outline": "2px solid brand-600",
+      "outline-offset": "2px",
+      "border-radius": "var(--radius-md)"
+    },
+
+    "skeleton": {
+      "bg": "loam-100",
+      "shimmer": "loam-200",
+      "animation": "pulse 1.2s ease-in-out infinite"
+    }
+  },
+
+  "tailwind_theme_snippet": {
+    "_comment": "Extrait prêt à coller dans @theme { } du fichier application.css — remplace les tokens actuels. Lato est auto-hébergée (app/assets/stylesheets/lato.css), rien à charger chez Google.",
+    "_google_fonts_add": "",
+    "css": [
+      "/* ── Terranova — Design Tokens v2.0 (Humus & Prune) ──────── */",
+      "",
+      "/* Fonts — une seule famille depuis #878, Lato depuis 2026-10-05 */",
+      "--font-sans:    'Lato', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;",
+      "--font-stencil: 'Major Mono Display', ui-monospace, monospace;",
+      "",
+      "/* Brand — Prune (Plum conservé, rampe complète) */",
+      "--color-brand-50:  #f4f3f8;",
+      "--color-brand-100: #e8e6f0;",
+      "--color-brand-200: #d1cce2;",
+      "--color-brand-300: #b4acce;",
+      "--color-brand-400: #9189b8;",
+      "--color-brand-500: #726b9f;",
+      "--color-brand-600: #5b5781;",
+      "--color-brand-700: #4a4668;",
+      "--color-brand-800: #3c3956;",
+      "--color-brand-900: #2b2940;",
+      "--color-brand-950: #1a1829;",
+      "",
+      "/* Named brand aliases (rétrocompatibilité) */",
+      "--color-plum:      #5b5781;",
+      "--color-plum-ink:  #3c3956;",
+      "--color-plum-soft: #9189b8;",
+      "",
+      "/* Neutral — Loam (remplace stone) */",
+      "--color-loam-50:  #f7f5f2;",
+      "--color-loam-100: #ede9e3;",
+      "--color-loam-200: #dbd3c9;",
+      "--color-loam-300: #c3b8aa;",
+      "--color-loam-400: #6e6355;",
+      "--color-loam-500: #554c3f;",
+      "--color-loam-600: #423a30;",
+      "--color-loam-700: #332d25;",
+      "--color-loam-800: #262119;",
+      "--color-loam-900: #1b1712;",
+      "--color-loam-950: #12100c;",
+      "",
+      "/* Accent — Feuille (vert forêt pour success et pôle design) */",
+      "--color-feuille-50:  #f0f5f0;",
+      "--color-feuille-100: #daeadb;",
+      "--color-feuille-200: #b6d4b8;",
+      "--color-feuille-300: #87b88a;",
+      "--color-feuille-400: #5a9a5e;",
+      "--color-feuille-500: #3d7d42;",
+      "--color-feuille-600: #2f6334;",
+      "--color-feuille-700: #264f2b;",
+      "",
+      "/* Accent — Humus (amber) */",
+      "--color-humus-50:  #fdf8ee;",
+      "--color-humus-100: #f9edcc;",
+      "--color-humus-200: #f3d98a;",
+      "--color-humus-300: #ebc24a;",
+      "--color-humus-400: #d9a527;",
+      "--color-humus-500: #b8851a;",
+      "--color-humus-600: #946614;",
+      "--color-humus-700: #724f10;",
+      "",
+      "/* Accent — Lichen (moss) */",
+      "--color-lichen-100: #e3e8dc;",
+      "--color-lichen-400: #899e79;",
+      "--color-lichen-600: #58684c;",
+      "--color-lichen-700: #45523b;",
+      "",
+      "/* Pôles (inchangés) */",
+      "--color-pole-design:  #6d7a00;",
+      "--color-pole-academy: #b01a19;",
+      "--color-pole-nursery: #ef9b0d;",
+      "--color-pole-heroes:  #234766;",
+      "",
+      "/* Canvas + surfaces */",
+      "--color-canvas:    #f7f5f2;",
+      "--color-vertpale:  #eef0dc;",
+      "",
+      "/* Success — Germination */",
+      "--color-success-50:  #edfaf1;",
+      "--color-success-100: #d2f3dc;",
+      "--color-success-500: #1e9459;",
+      "--color-success-700: #135b38;",
+      "",
+      "/* Danger — Argile rouge */",
+      "--color-danger-50:  #fdf2f0;",
+      "--color-danger-100: #fae0db;",
+      "--color-danger-500: #c03c28;",
+      "--color-danger-700: #7a2518;",
+      "",
+      "/* Radii */",
+      "--radius-sm:   4px;",
+      "--radius-md:   6px;",
+      "--radius-lg:   10px;",
+      "--radius-xl:   14px;",
+      "--radius-2xl:  20px;",
+      "--radius-pill: 9999px;",
+      "",
+      "/* Shadows (teintées loam) */",
+      "--shadow-xs:         0 1px 2px color-mix(in srgb, #1b1712 6%, transparent);",
+      "--shadow-sm:         0 1px 3px color-mix(in srgb, #1b1712 8%, transparent), 0 1px 2px color-mix(in srgb, #1b1712 5%, transparent);",
+      "--shadow-card:       0 1px 2px color-mix(in srgb, #1b1712 4%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 6%, transparent);",
+      "--shadow-card-hover: 0 2px 6px color-mix(in srgb, #1b1712 6%, transparent), 0 12px 32px color-mix(in srgb, #1b1712 9%, transparent);",
+      "--shadow-panel:      0 4px 24px color-mix(in srgb, #1b1712 10%, transparent), 0 1px 4px color-mix(in srgb, #1b1712 6%, transparent);",
+      "--shadow-modal:      0 20px 60px color-mix(in srgb, #1b1712 18%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 8%, transparent);",
+      "--shadow-focus:      0 0 0 3px color-mix(in srgb, #5b5781 22%, transparent);",
+      "",
+      "/* Motion */",
+      "--duration-instant: 80ms;",
+      "--duration-fast:    140ms;",
+      "--duration-base:    200ms;",
+      "--duration-slow:    320ms;",
+      "--duration-enter:   240ms;",
+      "--easing-default:   cubic-bezier(0.25, 0.1, 0.25, 1);",
+      "--easing-spring:    cubic-bezier(0.34, 1.2, 0.64, 1);",
+      "--easing-exit:      cubic-bezier(0.4, 0, 0.6, 1);"
+    ]
+  }
+}

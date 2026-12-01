@@ -1,0 +1,154 @@
+<%# Une ligne de ping, AU REGISTRE DU CHAT (2026-08-17). Chez eux un Ping est le
+    même écran qu'un Campfire — mêmes bulles, même gouttière, même ···. Ce
+    partial reprend l'anatomie mesurée de `campfire_lines/_line` (VISUAL-SPEC
+    §3) : avatar 40 px calé en haut, bulle bornée à 75 %, méta nom+heure dans la
+    bulle, réactions en pastilles à avatar, ··· au survol dans la gouttière.
+
+    La diffusion temps réel rend ce partiel SANS le local `conversation` et hors
+    requête (`Current.user` y est nul) : le ··· et le ✕ des pastilles ne peuvent
+    s'y construire — la ligne les récupère au rechargement, comme au chat. %>
+<%# ISC-903 (#1037) — LES DEUX VOIX. `data-mine` range la ligne : sa propre
+    parole à DROITE sur blanc cerné d'un filet, celle des autres à GAUCHE sur
+    gris (`.tn-ping-line` dans application.css). Le serveur le pose quand il
+    connaît le lecteur ; le contrôleur `own-message` le rétablit sur les lignes
+    arrivées par la diffusion temps réel, qui envoie le même HTML à tous. %>
+<% mien = message.owned_by?(Current.user) %>
+<%# #1444 — `en_fil` : le message rendu dans le panneau d'un fil, id préfixé
+    (une réponse « aussi dans le canal » est dans la page deux fois). %>
+<% en_fil = local_assigns[:en_fil] %>
+<div class="tn-ping-line group flex items-start gap-1" id="<%= en_fil ? "fil_#{message.dom_id}" : message.dom_id %>" data-testid="ping-message"
+     data-auteur="<%= message.creator_id %>" data-at="<%= (message.created_at.to_f * 1000).to_i %>"
+     data-controller="own-message" data-own-message-creator-id-value="<%= message.creator_id %>"
+     <%= "data-mine" if mien %>>
+  <div class="w-11 flex-none pt-1"><%= person_card_link(message.creator, testid: "person-card-avatar") { render "shared/avatar", user: message.creator, size: "h-10 w-10 text-sm" } %></div>
+
+  <%# `bg-loam-100` et non plus `bg-loam-50` : loam-50 EST la teinte du canvas
+      (#f7f5f2), et sur du blanc il ne détache la bulle que de 1,09:1 — sous le
+      seuil qu'on exige d'une bulle, qui est la STRUCTURE du fil et pas un fond
+      de confort. loam-100 mesure 1,21:1 contre le blanc et laisse 13,22:1 au
+      texte qu'elle porte (SidebarSurfacesContrastTest). %>
+  <div class="tn-ping-bubble min-w-0 max-w-[75%] bg-loam-100 px-4 py-2" data-testid="ping-message-bubble">
+    <div class="tn-ping-meta flex items-baseline gap-1 text-xs">
+      <strong class="tn-ping-author font-bold text-loam-800"><%= person_card_link(message.creator, message.creator.display_name, link_class: "hover:underline") %></strong>
+      <strong class="tn-ping-author-me font-bold text-loam-800"><%= t("ui.ping_author_me") %></strong>
+      <span class="text-loam-400"><%= message.created_at.strftime("%H:%M") %></span>
+      <% if message.updated_at > message.created_at + 1.second %><span class="text-loam-300">(<%= t("ui.ping_edited") %>)</span><% end %>
+      <%# 2026-11-04 — le repère « Gardé de côté », pour le seul lecteur (hors diffusion). %>
+      <% if local_assigns[:conversation].present? %><%= repere_garde(message) %><% end %>
+    </div>
+
+    <%# ISC-67 — la citation de la réponse vit DANS la bulle, au-dessus du corps.
+        #889 — elle passe par le partial PARTAGÉ : elle était rendue ici et pas
+        du tout dans la sidebar, et dans un `<div>` mort qui ne menait nulle part. %>
+    <% if message.reponse_de_fil? && !en_fil && message.thread_parent %>
+      <%= render "messagerie/mention_fil", racine: message.thread_parent,
+            chemin: messagerie_ping_fil_path(message.ping_conversation_id, message.thread_parent_id) %>
+    <% end %>
+    <%= render "ping_messages/reply_quote", message: message,
+          ancre: (message.reply_to ? dom_id(message.reply_to) : nil) %>
+
+    <%# Deux rendus, un seul cran (même règle mesurée qu'au chat) : le riche
+        d'abord — le `body` d'un message riche n'est pas vide, c'est le MIROIR
+        plain que lisent Nova et la recherche ; tester `body` en premier
+        afficherait la version aplatie d'un message qu'on vient d'écrire en gras. %>
+    <% if message.rich_body? %>
+      <%# #1258 — même helper qu'au chat : dans un ping aussi, cliquer un lien ne
+          doit pas emporter le fil. %>
+      <div class="tn-chat-rich text-base leading-6 text-loam-800" data-testid="ping-message-body"><%= chat_rich_body(message) %></div>
+    <% elsif message.body.present? %>
+      <div class="text-base leading-6 text-loam-800" data-testid="ping-message-body"><%= chat_body(message.body, mention_handles: ping_mention_handles(message), mention_people: recorded_mention_people(message)) %></div>
+    <% end %>
+    <%= render "shared/voice_note", recordable: message %>
+    <% message.apercus_visibles.each do |apercu| %>
+      <%= render "shared/link_preview", apercu: apercu, auteur_id: message.creator_id,
+            retrait: masquer_apercu_ping_ping_message_path(message.ping_conversation, message) %>
+    <% end %>
+
+    <% if message.files.attached? %>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <% message.files.each do |file| %>
+          <%= render "shared/chat_file", file: file %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# Les réactions, en pastilles à AVATAR comme au chat — la bulle les
+        affiche, le ··· les ajoute. %>
+    <% if local_assigns[:conversation].present? && message.boosts.any? %>
+      <div class="mt-2 flex flex-wrap items-center gap-1" data-testid="ping-boosts">
+        <% message.boosts.includes(:booster).each do |b| %>
+          <span class="group/chip inline-flex h-8 items-center gap-1 rounded-full bg-loam-900/5 py-0.5 pl-0.5 pr-3 text-sm text-loam-700" data-testid="ping-boost-chip">
+            <%= render "shared/avatar", user: b.booster, size: "h-7 w-7 text-xs" %>
+            <%= b.content %>
+            <% if b.removable_by?(Current.user) %>
+              <%= button_to "✕", remove_boost_ping_ping_message_path(conversation, message, boost_id: b.id), method: :delete,
+                    class: "ml-0.5 hidden leading-none text-loam-400 transition hover:text-red-500 group-hover/chip:inline", form: { class: "inline", data: { preserve_scroll: true } },
+                    aria: { label: t("ui.boost_remove") }, data: { testid: "ping-boost-remove" } %>
+            <% end %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# #1444 — sous une racine de fil : « N réponses », qui, et quand. %>
+    <% if message.racine_de_fil? && !en_fil %>
+      <%= render "messagerie/resume_fil", racine: message, chemin: messagerie_ping_fil_path(message.ping_conversation_id, message) %>
+    <% end %>
+  </div>
+
+  <%# Le ··· dans la gouttière, au survol — grille de réaction en tête, puis
+      Répondre, puis (sur ses propres messages) le formulaire d'édition riche
+      inline et Supprimer. Même règle de découverte clavier que le chat : la
+      règle `[open]`/`:focus-within` vit dans application.css, hors @layer. %>
+  <% if local_assigns[:conversation].present? %>
+    <% possede = message.owned_by?(Current.user) %>
+    <details class="tn-ping-gutter relative ml-2 flex-none self-center sm:opacity-0 sm:transition sm:group-hover:opacity-100" data-controller="popover" data-testid="ping-message-menu" <%= "data-own-line" if possede %>>
+      <summary class="flex h-dots w-dots cursor-pointer list-none items-center justify-center rounded text-loam-400 hover:bg-loam-100 [&::-webkit-details-marker]:hidden" aria-label="<%= t("ui.more_actions") %>">•••</summary>
+      <div class="absolute right-0 top-full z-10 mt-1 w-72 rounded-xl border border-loam-200 bg-white py-1 shadow-lg" role="menu">
+        <div class="grid grid-cols-4 gap-1 px-2 pb-2 pt-1" role="group" aria-label="<%= t("ui.chat_react") %>">
+          <% Boost::QUICK_MENU.each do |emoji| %>
+            <%= button_to emoji, boost_ping_ping_message_path(conversation, message, content: emoji), method: :post,
+                  class: "flex h-9 w-9 items-center justify-center rounded-full bg-loam-900/5 text-lg leading-none transition hover:bg-loam-900/10",
+                  form: { class: "flex justify-center", data: { preserve_scroll: true } }, role: "menuitem",
+                  title: t("ui.chat_react_with", emoji: emoji), aria: { label: t("ui.chat_react_with", emoji: emoji) },
+                  data: { testid: "ping-boost-menu-emoji" } %>
+          <% end %>
+        </div>
+        <div class="border-t border-loam-100 pt-1">
+          <% unless en_fil %>
+            <%= link_to t("messagerie.fil.repondre_dans_le_fil"), messagerie_ping_fil_path(conversation, message.thread_parent_id || message),
+                  class: overflow_menu_item_class, role: "menuitem", data: { testid: "ping-message-thread", turbo_prefetch: false } %>
+          <% end %>
+          <%= link_to t("ui.ping_reply"), ping_path(conversation, reply_to: message.id, anchor: "composer"),
+                class: overflow_menu_item_class, role: "menuitem", data: { testid: "ping-reply" } %>
+          <%# 2026-11-04 — « Garder de côté ». %>
+          <%= garder_de_cote_item(message, testid: "ping-message-save") %>
+        </div>
+        <% if possede %>
+          <div class="border-t border-loam-100 p-2">
+            <%= form_with url: ping_ping_message_path(conversation, message), method: :patch, class: "flex flex-col gap-2", data: { testid: "ping-message-edit-form" } do %>
+              <%# Le MÊME éditeur inline que la correction d'une ligne de chat —
+                  une ligne ancienne s'y pré-remplit échappée (chat_edit_prefill),
+                  pas de barre (elle serait rendue une fois PAR message). %>
+              <%= lexxy_rich_text_area_tag "ping_message[rich_body]", chat_edit_prefill(message),
+                    rows: 3, attachments: "false", toolbar: "false",
+                    class: "lexxy-content tn-chat-editor tn-chat-editor--inline block w-full",
+                    "aria-label": t("ui.modifier"), data: { testid: "ping-message-edit-field" } do %>
+                <%# ISC-610 — l'édition resynchronise les mentions : même pièce fermée qu'à l'envoi. %>
+                <%= render "mentions/prompt", src: mentions_path(ping_id: conversation.id) %>
+              <% end %>
+              <%= submit_tag t("ui.ping_save"), class: "btn btn-secondary btn-sm self-end" %>
+            <% end %>
+          </div>
+        <% end %>
+        <% if possede %>
+          <div class="border-t border-loam-100 pt-1">
+            <%= button_to t("ui.ping_delete"), ping_ping_message_path(conversation, message), method: :delete, role: "menuitem",
+                  class: overflow_menu_item_class(danger: true), form: { class: "block", data: { turbo_confirm: t("ui.ping_delete_confirm") } },
+                  data: { testid: "ping-message-delete" } %>
+          </div>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+</div>

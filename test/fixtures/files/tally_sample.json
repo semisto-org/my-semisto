@@ -1,0 +1,50 @@
+{
+  "source": "Extrait de banc pour ISC-1145 (#1182) — même forme que db/data/tally_feedback_ODMeYY.json. Quatre soumissions qui couvrent les quatre façons dont l'auteur se résout (ou ne se résout pas) : par identifiant, par e-mail après un identifiant périmé, par e-mail en casse différente, et pas du tout.",
+  "submissions": [
+    {
+      "id": "AAA111",
+      "submitted_at": "2026-08-28T09:14:00Z",
+      "email": "eric@example.com",
+      "name": "Eric Renaux",
+      "user_id": 424242,
+      "hub": "Semisto Wallonie",
+      "page": "https://app.semisto.org/projects/13/people",
+      "tally_kind": "Un bug à corriger",
+      "body": "Je veux changer les membres du projet et ce n'est pas possible.\nNB : supprimer Lydie, ajouter Julie.",
+      "had_attachment": true
+    },
+    {
+      "id": "BBB222",
+      "submitted_at": "2026-08-29T16:02:30Z",
+      "email": "one@example.com",
+      "name": "Une Personne",
+      "user_id": 999999,
+      "hub": "Semisto Wallonie",
+      "page": "https://app.semisto.org/todos",
+      "tally_kind": "Une amélioration souhaitée",
+      "body": "Sur la fiche projet, je ne vois pas les coordonnées du projet : clients, coordonnées, tout ce qu'il faudrait avoir sous les yeux quand on appelle quelqu'un."
+    },
+    {
+      "id": "CCC333",
+      "submitted_at": "2026-09-01T07:45:12Z",
+      "email": "TWO@EXAMPLE.COM",
+      "name": "Deux Personne",
+      "user_id": null,
+      "hub": "Semisto Wallonie",
+      "page": "https://app.semisto.org/zzz-cet-ecran-n-existe-plus",
+      "tally_kind": "Une question",
+      "body": "Comment fait-on pour <retirer> quelqu'un d'une liste ?"
+    },
+    {
+      "id": "DDD444",
+      "submitted_at": "2026-09-02T11:30:00Z",
+      "email": "fantome@example.com",
+      "name": "Quelqu'un Parti",
+      "user_id": 777777,
+      "hub": "Semisto Wallonie",
+      "page": "https://app.semisto.org/",
+      "tally_kind": "Un bug à corriger",
+      "body": "Ce retour n'a plus de compte derrière lui."
+    }
+  ]
+}

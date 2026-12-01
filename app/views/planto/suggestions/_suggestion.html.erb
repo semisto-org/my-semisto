@@ -1,0 +1,78 @@
+<%# ISC-1494/1495 — une proposition de Nova, avec ce qui la PROUVE : la valeur,
+    la confiance de Jev, l'extrait cité et le lien vers sa source. Une correction
+    montre la valeur qu'elle remplacerait, barrée. Partagée par la fiche et par
+    l'espace « À valider ». locals: suggestion %>
+<% confidence = suggestion.confidence&.to_f %>
+<% tone = if confidence.nil? then "bg-loam-300"
+          elsif confidence >= Plant::Suggestion::CONFIDENT then "bg-feuille-500"
+          elsif confidence >= 0.75 then "bg-brand-400"
+          else "bg-humus-400" end %>
+<li class="rounded-lg bg-white px-3.5 py-3 text-sm ring-1 ring-loam-200/60" data-testid="nova-suggestion"
+    data-field="<%= suggestion.field %>" data-kind="<%= suggestion.kind %>">
+  <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= planto_suggestion_field_label(suggestion.field) %></span>
+        <% if suggestion.correction? %>
+          <span class="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-humus-700 ring-1 ring-inset ring-humus-200"
+                data-testid="suggestion-correction"><%= t("planto.suggestions.correction") %></span>
+        <% end %>
+      </div>
+      <p class="mt-0.5 text-sm text-loam-900">
+        <% if suggestion.correction? %>
+          <del class="text-loam-400 decoration-humus-400/70" data-testid="suggestion-previous"><%= planto_criterion_value(suggestion.field, suggestion.previous_value) %></del>
+          <span class="mx-1 text-loam-300" aria-hidden="true">→</span>
+        <% end %>
+        <span class="font-semibold" data-testid="suggestion-value"><%= planto_suggestion_value(suggestion) %></span>
+      </p>
+    </div>
+    <% if confidence %>
+      <span class="flex flex-none items-center gap-1.5 pt-0.5 text-xs text-loam-500" data-testid="suggestion-confidence"
+            title="<%= t("planto.suggestions.confidence_help") %>">
+        <span class="h-2 w-2 rounded-full <%= tone %>" aria-hidden="true"></span>
+        <%= t("planto.suggestions.confidence", percent: (confidence * 100).round) %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if suggestion.excerpt.present? || suggestion.source.present? %>
+    <figure class="mt-2.5 border-l-2 border-feuille-300/80 pl-3" data-testid="suggestion-evidence">
+      <% if suggestion.excerpt.present? %>
+        <blockquote class="text-xs leading-relaxed text-loam-600">« <%= suggestion.excerpt %> »</blockquote>
+      <% end %>
+      <% if suggestion.source.present? %>
+        <figcaption class="mt-1 text-xs text-loam-400">
+          —
+          <% if (source_href = safe_external_url(suggestion.source_url)) %>
+            <%= link_to suggestion.source, source_href, target: "_blank", rel: "noopener",
+                  class: "font-medium text-feuille-700 hover:text-feuille-800 hover:underline", data: { testid: "suggestion-source" } %>
+          <% else %>
+            <span class="font-medium text-loam-500"><%= suggestion.source %></span>
+          <% end %>
+        </figcaption>
+      <% end %>
+    </figure>
+  <% end %>
+
+  <%# Une source qui disait autre chose : la contradiction est une information. %>
+  <% if suggestion.alternatives.present? %>
+    <p class="mt-2 text-xs text-humus-700" data-testid="suggestion-dissent">
+      <% suggestion.alternatives.each_with_index do |alt, i| %>
+        <%= "·" if i.positive? %>
+        <%= t("planto.suggestions.dissent", source: alt["source"], value: planto_criterion_value(suggestion.field, alt["value"])) %>
+      <% end %>
+    </p>
+  <% end %>
+
+  <% if can_edit_planto? %>
+    <div class="mt-3 flex items-center justify-end gap-1.5">
+      <%= button_to t("planto.suggestions.reject"), reject_planto_suggestion_path(suggestion),
+            class: "rounded-full border border-loam-200 px-3 py-1 text-xs font-semibold text-loam-600 transition hover:border-humus-300 hover:text-humus-700",
+            data: { testid: "reject-suggestion" } %>
+      <%= button_to t(suggestion.correction? ? "planto.suggestions.accept_correction" : "planto.suggestions.accept"),
+            accept_planto_suggestion_path(suggestion),
+            class: "rounded-full bg-feuille-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-feuille-700",
+            data: { testid: "accept-suggestion" } %>
+    </div>
+  <% end %>
+</li>

@@ -1,0 +1,48 @@
+<%# Référentiel « types d'activité » — la liste LISTE (pastille couleur + nom +
+    résumé du gabarit) ; l'édition complète vit sur le gabarit (edit), l'ajout dans
+    une seule carte en pied. Passe CDO 2026-07-06 : avant, 13 formulaires ouverts
+    avec 13 boutons primaires et des hex bruts (#6B7280) en guise de couleurs. %>
+<% content_for :title, t("academio.types.title") %>
+<%# 2026-10-28 — l'onglet secondaire « Types d'activité » d'Activités (il vivait
+    dans Réglages) ; l'ajout ouvre le formulaire complet (`new`). %>
+
+<%= render "academio/header", current: :types,
+      actions: link_to(t("academio.types.new"), new_academio_type_path,
+                       class: "btn btn-primary btn-sm", data: { testid: "new-type" }) %>
+
+<% if @types.any? %>
+  <p class="mt-6 text-sm text-loam-400"><%= t("academio.types.count", count: @types.size) %></p>
+  <div class="mt-2 overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <% @types.each do |type| %>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-100 px-5 py-3.5 transition last:border-0 hover:bg-loam-50/60" data-testid="type-row">
+        <div class="min-w-0 flex-1">
+          <%= link_to edit_academio_type_path(type),
+                class: "inline-flex items-center gap-2 font-semibold text-loam-900 transition hover:text-brand-700",
+                data: { testid: "type-edit-template" } do %>
+            <span class="inline-block h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-loam-200" style="background: <%= type.color %>" aria-hidden="true"></span>
+            <span data-testid="type-title"><%= type.name %></span>
+          <% end %>
+          <%# strip_tags : des descriptions importées du legacy contiennent du HTML. %>
+          <% description = strip_tags(type.description.to_s).squish %>
+          <% if description.present? %>
+            <p class="truncate text-sm text-loam-400"><%= description %></p>
+          <% end %>
+        </div>
+        <div class="flex flex-none items-center gap-2 text-xs text-loam-500" data-testid="type-template-summary">
+          <%# Un résumé STABLE et correctement pluralisé (cf. AcademioHelper) — plus de
+              « 1 packs », plus de badges qui changent de nature d'une ligne à l'autre. %>
+          <span class="tabular-nums"><%= academio_type_template_summary(type) %></span>
+          <span class="text-loam-300" aria-hidden="true"><%= dash_icon("chevron-right", size: 16) %></span>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%# L'état vide CONTIENT son action — il décrivait la procédure au lieu de l'offrir. %>
+    <%= render "shared/empty", heading: t("academio.types.empty_heading"),
+          body: t("academio.types.empty_body"),
+          action_label: t("academio.types.new"),
+          action_path: new_academio_type_path %>
+  </div>
+<% end %>

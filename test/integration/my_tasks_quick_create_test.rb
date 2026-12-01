@@ -1,0 +1,194 @@
+require "test_helper"
+
+# 2026-10-27 (Michael) — « Le popup "Mes tâches" est très pratique. Mais ce serait
+# encore plus pratique de pouvoir y créer une tâche rapidement : qu'on lie à un
+# projet, ou qu'on envoie vers une réunion prochaine, ou qu'on veut juste comme
+# reminder. »
+class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+
+    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
+    @projet.project_memberships.create!(user: @user)
+    @projet.project_memberships.create!(user: @autre)
+    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording
+    @type = @hub.meeting_types.create!(name: "Cercle Pépinière")
+  end
+
+  teardown { Current.user = nil }
+
+  def reunion!(titre, quand, organisateur:, participants: [])
+    entry = Recording.compose!(bucket: @projet, creator: @autre, parent: @schedule,
+      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 2.hours, meeting_type: @type),
+      title: titre).recordable
+    entry.designate_organizers!([ organisateur.id ])
+    entry.designate_participants!(participants.map(&:id)) if participants.any?
+    entry
+  end
+
+  def creer(champs = {}, popup: true, **reste)
+    champs = champs.merge(reste)
+    post create_my_task_path(popup: (popup ? "1" : nil)), params: { quick_task: champs }
+  end
+
+  # ── Le formulaire ──────────────────────────────────────────────────────────
+
+  test "la popup porte le bouton « Nouvelle tâche » et le formulaire aux trois destinations" do
+    get my_tasks_popup_path
+    assert_response :success
+    assert_select "[data-testid=quick-task-open]", text: /Nouvelle tâche/
+    assert_select "form[data-testid=quick-task-form][data-turbo-frame=?]", "my-tasks-popup-content"
+    %w[project meeting reminder].each do |cle|
+      assert_select "[data-testid=quick-task-destination-#{cle}]"
+    end
+    assert_select "[data-testid=quick-task-project-select] option", text: "Verger nord"
+  end
+
+  test "l'onglet « Ce que j'ai confié » n'a pas de bouton de création" do
+    get my_tasks_popup_path(tab: "assigned")
+    assert_select "[data-testid=quick-task-open]", count: 0
+  end
+
+  test "un projet design n'est pas proposé (pas de To-dos, #1681)" do
+    design = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    design.project_memberships.create!(user: @user)
+    design.install_tool!(kind: "todoset", name: "À faire", creator: @user)
+    get my_tasks_popup_path
+    assert_select "[data-testid=quick-task-project-select] option", text: "Jardin Dupont", count: 0
+  end
+
+  # ── 1. Dans un projet ──────────────────────────────────────────────────────
+
+  test "une tâche liée à un projet naît dans ses Tâches libres, assignée à soi, et apparaît dans Mes tâches" do
+    assert_difference -> { Todo.count }, 1 do
+      creer(title: "Commander les tuteurs", destination: "project", project_id: @projet.id, due_on: "2026-11-05")
+    end
+    assert_redirected_to my_tasks_popup_path(quick_destination: "project", quick_project_id: @projet.id)
+
+    rec = Recording.where(recordable_type: "Todo").order(:id).last
+    assert_equal "Commander les tuteurs", rec.title
+    assert_equal @projet, rec.bucket
+    assert rec.parent.recordable.loose?, "la tâche doit aller dans les Tâches libres du projet"
+    assert_equal [ @user.id ], rec.recordable.assignee_ids
+    assert_equal Date.new(2026, 11, 5), rec.recordable.due_on
+
+    follow_redirect!
+    assert_select "[data-testid=quick-task-done]", text: /Tâche ajoutée à « Verger nord »/
+    assert_select "[data-testid=my-task] a", text: "Commander les tuteurs"
+    # La ligne suivante part réglée comme celle-ci.
+    assert_select "[data-testid=quick-task-project-select] option[selected]", text: "Verger nord"
+  end
+
+  test "un projet où je ne suis pas est refusé" do
+    ailleurs = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
+    ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @autre)
+    assert_no_difference -> { Todo.count } do
+      creer(title: "Intrusion", destination: "project", project_id: ailleurs.id)
+    end
+    assert_response :unprocessable_content
+    assert_select "[data-testid=quick-task-errors]", text: /Choisis un projet/
+  end
+
+  test "sans titre, rien ne naît et le formulaire le dit" do
+    assert_no_difference -> { PersonalReminder.count } do
+      creer(title: "  ", destination: "reminder")
+    end
+    assert_response :unprocessable_content
+    assert_select "[data-testid=quick-task-errors]", text: /Écris d'abord/
+  end
+
+  # ── 2. Pour une réunion ────────────────────────────────────────────────────
+
+  test "qui organise ajoute un point à l'ordre du jour de la réunion" do
+    entry = reunion!("Cercle de novembre", 4.days.from_now, organisateur: @user)
+    get my_tasks_popup_path
+    assert_select "[data-testid=quick-task-meeting] option", text: /Cercle de novembre.*tu organises/
+
+    assert_difference -> { entry.agenda_items.count }, 1 do
+      creer(title: "Budget plants 2027", destination: "meeting", schedule_entry_id: entry.id)
+    end
+    item = entry.agenda_items.order(:id).last
+    assert_equal "Budget plants 2027", item.title
+    assert_equal "point", item.kind
+    assert_equal @user.id, item.owner_id
+    assert_equal 0, entry.agenda_proposals.count
+
+    follow_redirect!
+    assert_select "[data-testid=quick-task-done]", text: /Point ajouté à l'ordre du jour de « Cercle de novembre »/
+    assert_select "[data-testid=quick-task-done-link][href=?]", schedule_entry_path(entry.recording)
+  end
+
+  test "qui participe propose le point aux organisateurs" do
+    entry = reunion!("Cercle de décembre", 10.days.from_now, organisateur: @autre, participants: [ @user ])
+    assert_difference -> { entry.agenda_proposals.count }, 1 do
+      creer(title: "Parler de la serre", destination: "meeting", schedule_entry_id: entry.id)
+    end
+    assert_equal 0, entry.agenda_items.count
+    assert_equal @user, entry.agenda_proposals.last.author
+    follow_redirect!
+    assert_select "[data-testid=quick-task-done]", text: /Point proposé aux organisateurs/
+  end
+
+  test "une réunion passée, annulée ou où je n'ai aucun rôle n'est pas proposée" do
+    reunion!("Passée", 2.days.ago, organisateur: @user)
+    annulee = reunion!("Annulée", 3.days.from_now, organisateur: @user)
+    annulee.update_columns(cancelled_at: Time.current)
+    etrangere = reunion!("Pas la mienne", 3.days.from_now, organisateur: @autre)
+
+    get my_tasks_popup_path
+    assert_select "[data-testid=quick-task-no-meeting]"
+
+    assert_no_difference -> { etrangere.agenda_proposals.count + etrangere.agenda_items.count } do
+      creer(title: "Forcé", destination: "meeting", schedule_entry_id: etrangere.id)
+    end
+    assert_response :unprocessable_content
+  end
+
+  # ── 3. Rappel perso ────────────────────────────────────────────────────────
+
+  test "un rappel perso apparaît dans « Mes rappels », se coche et se décoche" do
+    assert_difference -> { PersonalReminder.count }, 1 do
+      creer(title: "Rappeler le notaire", destination: "reminder", due_on: Date.yesterday.iso8601)
+    end
+    rappel = PersonalReminder.last
+    assert_equal [ @user, @hub ], [ rappel.user, rappel.hub ]
+
+    get my_tasks_popup_path
+    assert_select "[data-testid=my-reminders] [data-testid=my-reminder]", text: /Rappeler le notaire/
+    assert_select "[data-testid=my-reminder-due].text-danger-700"
+
+    patch toggle_personal_reminder_path(rappel, popup: "1")
+    assert_redirected_to my_tasks_popup_path
+    assert rappel.reload.completed?
+    get my_tasks_popup_path
+    assert_select "[data-testid=my-reminder]", count: 0
+
+    get my_tasks_popup_path(completed: "1")
+    assert_select "[data-testid=my-reminders-completed] [data-testid=my-reminder-completed]", text: /Rappeler le notaire/
+    patch toggle_personal_reminder_path(rappel, popup: "1", completed: "1")
+    assert_not rappel.reload.completed?
+  end
+
+  test "le rappel d'un autre est introuvable" do
+    rappel = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
+    patch toggle_personal_reminder_path(rappel)
+    assert_response :not_found
+    assert_not rappel.reload.completed?
+
+    get my_tasks_popup_path
+    assert_select "[data-testid=my-reminder]", count: 0
+  end
+
+  test "depuis la page pleine, la création revient sur la page avec un toast" do
+    creer({ title: "Arroser", destination: "reminder" }, popup: false)
+    assert_redirected_to my_tasks_path(quick_destination: "reminder")
+    follow_redirect!
+    assert_select "[data-testid=my-reminder]", text: /Arroser/
+    assert_match "Rappel ajouté.", response.body
+  end
+end

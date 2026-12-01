@@ -1,0 +1,65 @@
+<%# Administratio · Comptoir — la FICHE d'une vente (2026-10-21) : ses articles et
+    leur ventilation TVA, l'acheteur, et la/les recette(s) qu'elle a générées.
+    « Modifier » ouvre la correction, sauf exercice clôturé. locals via @sale, @revenues. %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — la vente dans le PANNEAU LATÉRAL du tableau ; elle s'y
+      corrige (Administratio::DrawerEditing). Supprimer ouvre la page. %>
+  <% locked_year = @sale.closed_fiscal_year %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "sale-drawer-title", testid: "sale-drawer", piece_id: @sale.id, url: administratio_sale_path(@sale) } do %>
+    <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div class="flex items-center gap-2 text-xs text-loam-600">
+        <span class="min-w-0" data-turbo-frame="_top"><%= render "administratio/sales/acheteur_badge", sale: @sale %></span>
+        <span class="ml-auto flex flex-none items-center gap-1">
+          <%= link_to administratio_sale_path(@sale), title: t("administratio.sales.tableau.page_complete"),
+                class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+                aria: { label: t("administratio.sales.tableau.page_complete") }, data: { turbo_frame: "_top", testid: "sale-drawer-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 id="sale-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= t("administratio.sales.show_title", date: l(@sale.sold_at, format: "%-d %B %Y")) %></h2>
+      <% unless locked_year %>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <%= link_to t("ui.modifier"), edit_administratio_sale_path(@sale),
+                class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "sale-drawer-edit" } %>
+          <%= button_to t("ui.supprimer"), administratio_sale_path(@sale), method: :delete,
+                class: "inline-flex h-9 cursor-pointer items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-medium text-loam-700 transition hover:border-danger-200 hover:text-danger-600",
+                form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: t("administratio.sales.confirm_delete") } }, data: { testid: "sale-drawer-delete" } %>
+        </div>
+      <% end %>
+    </header>
+    <div class="px-6 pb-6">
+      <% if @drawer_saved %>
+        <p class="mt-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="sale-drawer-saved">
+          <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+        </p>
+      <% end %>
+      <div data-turbo-frame="_top"><%= render "fiche", drawer: true %></div>
+    </div>
+  <% end %>
+<% else %>
+<% title = t("administratio.sales.show_title", date: l(@sale.sold_at, format: "%-d %B %Y")) %>
+<% content_for :title, title %>
+<% locked_year = @sale.closed_fiscal_year %>
+<% actions = capture do %>
+  <% unless locked_year %>
+    <%= button_to t("ui.supprimer"), administratio_sale_path(@sale), method: :delete,
+          class: "inline-flex h-9 cursor-pointer items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-medium text-loam-700 transition hover:border-danger-200 hover:text-danger-600",
+          form: { class: "inline", data: { turbo_confirm: t("administratio.sales.confirm_delete") } }, data: { testid: "sale-delete" } %>
+    <%= link_to t("ui.modifier"), edit_administratio_sale_path(@sale),
+          class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink",
+          data: { testid: "sale-edit" } %>
+  <% end %>
+<% end %>
+<%= link_to "← #{t("administratio.sales.title")}", administratio_sales_path, class: "link-plain text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3">
+  <%= render "administratio/header", current: :sales, title: title,
+        subtitle: nil, actions: actions %>
+  <div class="mt-2"><%= render "administratio/sales/acheteur_badge", sale: @sale %></div>
+</div>
+
+<%= render "fiche" %>
+<% end %>

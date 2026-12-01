@@ -1,0 +1,8 @@
+<%# Phase 7 — filtres du tableur Variétés. %>
+<% sel = "rounded-lg border border-loam-200 bg-white py-1.5 px-2 text-sm text-loam-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+<%= select_tag :species_id,
+      options_for_select([ [ t("planto.filters.all_species"), "" ] ] + @species_list.map { |s| [ s.latin_name, s.id ] }, params[:species_id]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-species" } %>
+<%= select_tag :taste,
+      options_for_select([ [ t("planto.filters.taste_all"), "" ], [ t("planto.filters.taste_yes"), "yes" ] ], params[:taste]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-taste" } %>

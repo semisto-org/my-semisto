@@ -1,0 +1,84 @@
+<%# #886 — L'HEBDO DES TÂCHES, refondu pour AIDER À AVANCER.
+    Michael, 2026-08-24 : « améliore-le […] pour aider l'utilisateur à avancer
+    dans ses tâches ». Une liste brute n'aide pas ; ce qui aide, c'est la
+    distinction que l'écran « Mes tâches » fait déjà — en retard, prioritaire,
+    à venir. Le tri vit dans le mailer, pas ici : une vue qui trie finira par
+    trier autrement que l'écran. %>
+<h1 style="<%= tn_mail(:titre) %>"><%= t("ui.bonjour") %> <%= @user.full_name %>,<%# #1063 (ISC-968 b) — nom complet %></h1>
+<% if @a_faire.positive? %>
+<p style="<%= tn_mail(:intro) %>"><%= t("mailers.weekly_tasks.intro", count: @a_faire) %></p>
+<% end %>
+
+<%# LE RÉSUMÉ EN UNE LIGNE, quand il y a du retard : c'est l'information qui
+    décide si l'on ouvre l'e-mail ou non. En encadré grenade, comme l'app
+    signale une échéance dépassée. %>
+<% if @en_retard.positive? %>
+  <p style="margin:0 0 20px;padding:12px 16px;border-radius:12px;background-color:<%= tn_mail_couleur(:alerte_clair) %>;color:<%= tn_mail_couleur(:alerte) %>;font-size:15px;line-height:21px;font-weight:700;">
+    <%= t("mailers.weekly_tasks.late", count: @en_retard) %>
+  </p>
+<% end %>
+
+<% @par_hub.each do |hub, sections| %>
+  <%# Le nom du hub est TOUJOURS écrit, même à hub unique : c'est ce qui rend le
+      groupement lisible, et un test existant l'exige (#886 est une passe
+      d'apparence — elle ne retire pas de contenu). %>
+  <h2 style="margin:28px 0 4px;font-size:17px;line-height:24px;font-weight:700;color:<%= tn_mail_couleur(:encre) %>;"><%= hub.name %></h2>
+
+  <% [ [ :en_retard, t("mailers.weekly_tasks.section_late"), true ],
+       [ :prioritaires, t("mailers.weekly_tasks.section_priority"), false ],
+       [ :cette_semaine, t("mailers.weekly_tasks.section_week"), false ] ].each do |cle, intitule, alerte| %>
+    <%# Boucle « emails utiles » (2026-09-27) — dix lignes par pile, puis un lien :
+        l'email montre par où commencer, l'écran « Mes tâches » tient la liste. %>
+    <% lignes = sections[cle].first(10) %>
+    <% next if lignes.empty? %>
+    <p style="<%= tn_mail(:section) %><%= "color:#{tn_mail_couleur(:alerte)};" if alerte %>"><%= intitule %></p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <% lignes.each do |r| %>
+        <tr>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
+            <%# CHAQUE TÂCHE MÈNE À LA TÂCHE, pas à un écran générique :
+                `everything_item_url` sait quel chemin profond mène à chaque type. %>
+            <a href="<%= everything_item_url(r) %>" style="<%= tn_mail(:lien) %>"><%= r.title %></a>
+            <br>
+            <span style="<%= tn_mail(:pastille) %>"><%= r.bucket.name %></span>
+            <% if r.recordable.try(:due_on) %>
+              <span style="<%= r.recordable.due_on < Date.current ? tn_mail(:retard) : tn_mail(:meta) %>">
+                <%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: date_echeance(r.recordable.due_on)) : l(r.recordable.due_on, format: :long) %>
+              </span>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+    <% if sections[cle].size > lignes.size %>
+      <p style="margin:6px 0 0;<%= tn_mail(:meta) %>"><a href="<%= my_tasks_url %>" style="<%= tn_mail(:lien) %>"><%= t("mailers.weekly_tasks.section_more", count: sections[cle].size - lignes.size) %></a></p>
+    <% end %>
+  <% end %>
+
+  <%# LE CAS VIDE QUI ARRIVE VRAIMENT. L'e-mail ne part pas quand il n'y a
+      AUCUNE tâche — cette règle n'a pas bougé (#886, hors périmètre). Le vide
+      qu'on reçoit réellement, c'est : du travail, mais rien en retard et rien
+      de marqué prioritaire. Le dire, et dire quoi faire — sinon la personne
+      lit une liste sans savoir par où commencer. %>
+  <% if sections[:en_retard].empty? && sections[:prioritaires].empty? && sections[:cette_semaine].empty? %>
+    <p style="<%= tn_mail(:vide) %>margin-top:12px;"><%= t("mailers.weekly_tasks.nothing_urgent") %></p>
+  <% end %>
+<% end %>
+
+<%# Le reste — sans échéance cette semaine, pas marqué prioritaire — n'est plus
+    listé : 68 lignes le lundi matin ne disent pas par où commencer. Un nombre,
+    et le bouton qui suit mène à la liste entière. %>
+<% if @autres.positive? %>
+  <p style="margin:24px 0 0;<%= tn_mail(:meta) %>"><%= t("mailers.weekly_tasks.others_line", count: @autres) %></p>
+<% end %>
+
+<p style="margin:16px 0 0;">
+  <a href="<%= my_tasks_url %>" style="<%= tn_mail(:bouton) %>"><%= t("mailers.weekly_tasks.cta") %></a>
+</p>
+
+<%# La signature reste — elle vient d'avant #886, et un test garde son
+    échappement (le « & » de « Bee & Terranova » avait déjà été échappé deux
+    fois une fois). Une passe d'apparence ne retire pas de contenu. %>
+<p style="margin:24px 0 0;<%= tn_mail(:meta) %>">
+  <%= t("ui.a_bientot") %><br><%= t("ui.bee_amp_terranova") %>
+</p>

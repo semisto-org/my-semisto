@@ -1,0 +1,138 @@
+<%# Le menu de saut, au centre de l'en-tête — chez eux c'est leur logo qui
+    l'ouvre ; chez nous c'est LE NOM DE L'OUTIL COURANT (décision Michael,
+    2026-08-17) : le centre dit où l'on est, et s'ouvre sur tout le reste
+    (recherche, destinations, projets, autres outils, hub). %>
+<%# Refonte, étape 5 — `cadre: true` : le même menu, rendu en tête de la barre
+    latérale sur les écrans du cadre (tous, sauf `Cadre::HORS_CADRE`). Le
+    déclencheur devient un champ « Rechercher… ⌘J » ; le panneau s'ouvre en
+    `fixed` à droite de la barre, parce que la barre défile et rognerait un
+    panneau `absolute` plus large qu'elle. L'en-tête, replié sur grand écran,
+    garde son exemplaire pour le téléphone : `jump_menu_controller` n'ouvre au
+    ⌘J que l'exemplaire visible. %>
+<% cadre = local_assigns.fetch(:cadre, false) %>
+<div class="relative" data-controller="jump-menu">
+  <% if cadre %>
+    <button type="button" data-action="jump-menu#toggle" data-jump-menu-target="trigger"
+            aria-haspopup="true" aria-expanded="false" data-testid="cadre-recherche"
+            class="flex min-h-10 w-full items-center gap-2 rounded-lg border border-control bg-white px-3 py-2 text-left text-sm text-loam-500 transition hover:border-loam-700 hover:text-loam-900">
+      <%= dash_icon("search", size: 15) %>
+      <span class="flex-1"><%= t("cadre.rechercher") %></span>
+      <kbd class="rounded border border-loam-200 bg-loam-50 px-1.5 py-0.5 font-sans text-xs text-loam-500"
+           title="<%= t("nav.jump_shortcut_title", key: jump_shortcut_label) %>"><%= jump_shortcut_label %></kbd>
+    </button>
+  <% else %>
+    <button type="button" data-action="jump-menu#toggle" data-jump-menu-target="trigger"
+            aria-haspopup="true" aria-expanded="false" data-testid="jump-menu-trigger"
+            class="flex items-center gap-1 rounded-md text-xl font-semibold tracking-tight text-brand-700 transition hover:text-brand-900">
+      <%= t("interface.#{Current.interface}") %>
+      <svg class="mt-0.5 h-3.5 w-3.5 not-italic text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <%# Le raccourci, écrit À CÔTÉ DU NOM (Michael, 2026-10-10) plutôt que dans
+          une phrase sur l'accueil : il se voit sur toutes les pages, et cliquer
+          dessus ouvre le même menu. Caché sur mobile : pas de clavier. %>
+      <kbd class="ml-1.5 hidden rounded border border-loam-200 bg-white px-1.5 py-0.5 font-sans text-xs font-normal tracking-normal text-loam-500 shadow-xs sm:inline-block"
+           title="<%= t("nav.jump_shortcut_title", key: jump_shortcut_label) %>" data-testid="jump-hint"><%= jump_shortcut_label %></kbd>
+    </button>
+  <% end %>
+
+  <%# 2026-10-28 (Michael) — le panneau s'ouvre AU CENTRE de l'écran, comme
+      Spotlight sur Mac : la recherche en tête. Les raccourcis Activité,
+      Projets, Calendrier, Rapports et La totale l'ont quitté : Rapports et La
+      totale vivent dans le menu du compte de la My Bar (`shared/_my_bar`).
+      2026-10-28 (Michael : « la page doit avoir un effet blur/glass afin que
+      l'utilisateur se concentre sur la recherche ») — le panneau est un
+      `<dialog>` MODAL : `jump_menu_controller` l'ouvre par showModal(), dans
+      la COUCHE SUPÉRIEURE du navigateur, au-dessus de tout ; son `::backdrop`
+      (`.tn-recherche`, motion/menus.css) voile et floute la page entière, et
+      la page derrière est inerte (un clic sur le voile ferme, il n'active
+      jamais le lien flouté dessous). La couche supérieure l'arrache aussi aux
+      blocs conteneurs : la barre du cadre, l'en-tête et la barre de
+      l'Administratif portent un `backdrop-blur` (ou un `z-index`) qui rognait
+      un voile `fixed` posé chez eux — d'où un seul positionnement, centré,
+      pour les deux exemplaires. %>
+  <dialog data-jump-menu-target="panel" hidden data-action="cancel->jump-menu#cancel"
+       aria-label="<%= t("nav.quick_nav", default: "Navigation rapide") %>"
+       data-origin="top-center" data-testid="jump-menu-panel"
+       class="tn-menu tn-recherche fixed left-1/2 top-[12vh] z-50 w-[40rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-loam-200/70 bg-white p-4 shadow-panel">
+
+    <%# Recherche + Jump-to live (ISC-174/175). jump_to_controller récupère le
+        panneau serveur (search?mode=jump) au fil de la frappe et gère
+        Cmd/Ctrl+Enter (tous projets) / Shift+Enter (projet courant). %>
+    <div data-controller="jump-to" data-jump-to-url-value="<%= search_path %>"
+         data-jump-to-project-id-value="<%= content_for?(:current_project_id) ? yield(:current_project_id) : "" %>">
+      <%= form_with url: search_path, method: :get do %>
+        <%= search_field_tag :q, nil, placeholder: t("nav.jump_placeholder", default: "Rechercher ou aller à un projet, une personne…"),
+              autocomplete: "off",
+              data: { "jump-menu-target": "search", "jump-to-target": "input",
+                      action: "input->jump-to#type keydown->jump-to#keydown" },
+              class: cadre ? "input h-12 text-base" : "input-sm" %>
+        <%# ISC-175 — « Inclure les projets archivés », la case du panneau de
+            recherche chez eux. DANS le form : Entrée nu l'emporte avec lui ;
+            jump_to_controller la lit pour Cmd/Ctrl+Entrée et Shift+Entrée. %>
+        <label class="mt-1.5 flex cursor-pointer items-center gap-1.5 px-1 text-xs text-loam-500">
+          <%= check_box_tag :archived, "1", false, id: nil,
+                class: "h-3.5 w-3.5 rounded border-loam-300 text-brand-600",
+                data: { "jump-to-target": "archived", testid: "jump-include-archived" } %>
+          <%= t("ui.search_include_archived") %>
+        </label>
+      <% end %>
+
+      <%# Panneau live rempli par jump_to_controller (vide au départ). %>
+      <div data-jump-to-target="panel" data-testid="jump-to-live" class="mt-2 empty:hidden"></div>
+    </div>
+
+    <%# Projets accessibles (hub-scoped) — repli statique %>
+    <% projects = menu_projects %>
+    <div class="mt-3">
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("nav.projects", default: "Projets") %></p>
+      <% projects.each do |p| %>
+        <%= link_to project_path(p), class: "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition hover:bg-brand-50" do %>
+          <%# ISC-596 — image du projet quand elle existe ; sinon la pastille
+              deux-lettres colorée par kind, exactement comme avant (le repli
+              garde SA couleur d'origine : pole_hex, pas pole_color). %>
+          <%= render "shared/project_icon", project: p, size: "h-6 w-6 text-glyph font-semibold",
+                rounded: "rounded-full", initials: 2, bg: pole_hex(p.kind) %>
+          <span class="truncate text-sm text-loam-700"><%= p.name %></span>
+        <% end %>
+      <% end %>
+      <% if projects.empty? %>
+        <p class="px-2 py-1.5 text-sm text-loam-400"><%= t("nav.no_projects", default: "Aucun projet") %></p>
+      <% end %>
+      <%= link_to t("nav.see_all", default: "Voir tout →"), projects_path, class: "mt-0.5 block px-2 py-1.5 text-sm font-medium text-brand-700 transition hover:underline" %>
+    </div>
+
+    <%# #888 — LA LISTE « Changer d'app » A QUITTÉ CE MENU. Elle vit dans la
+        barre latérale du cadre (`cadre/_contenu`), mêmes destinations, mêmes
+        droits (`Interface.accessible_for`). %>
+
+<%# #892 — le raccourci DIRECT vers le journal d'impersonation. La pastille
+    « Réseau » ci-dessus existait déjà (Interface.accessible_for la rend aux
+    superadmins), mais elle atterrit sur la liste des hubs : atteindre le
+    journal demandait deux sauts de plus, dont rien n'annonçait l'existence.
+    « Un raccourci que personne ne peut découvrir n'existe pas. »
+    Visible des seuls superadmins — ni affiché, ni grisé pour les autres. %>
+<% if Current.user&.superadmin? %>
+  <div class="mt-2 px-1">
+    <%= link_to t("network.impersonation.jump_link"), network_impersonations_path,
+          class: "text-xs font-medium text-loam-500 underline decoration-dotted underline-offset-2 hover:text-brand-700",
+          data: { testid: "jump-impersonations" } %>
+  </div>
+<% end %>
+
+    <%# Le hub — la pastille et ses gestes, descendus de la droite de l'en-tête :
+        là-haut, leur composition ne garde que les notifications. %>
+    <% if current_hub %>
+      <div class="mt-3 flex items-center justify-between gap-2 border-t border-loam-100 pt-3">
+        <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200" data-hub><%= current_hub.name %></span>
+        <div class="flex items-center gap-3 text-xs">
+          <% if Current.user.hubs.many? %>
+            <%= link_to t("hubs.switch"), hubs_path, class: "text-loam-400 transition hover:text-brand-700" %>
+          <% end %>
+          <% if current_membership&.admin? %>
+            <%= link_to t("ui.hub_settings_link"), hub_settings_root_path, class: "text-loam-400 transition hover:text-brand-700", data: { testid: "nav-hub-settings" } %>
+            <%= link_to t("ui.adminland_2"), adminland_root_path, class: "text-loam-400 transition hover:text-brand-700" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </dialog>
+</div>

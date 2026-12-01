@@ -1,0 +1,35 @@
+<%# L'outil « Rétrospective » (2026-10-27) — les rétros du projet, la plus
+    récente en tête. Le bouton de création se range à droite (règle Michael). %>
+<% perma_toolbar crumbs: recording_crumbs(@board), recording: @board, link_url: retrospective_board_url(@board) %>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="<%= screen_title_class %>"><%= @board.title %></h1>
+  <% unless lecture_seule?(@board) %>
+    <%= link_to t("retrospectives.new_button"), new_retrospective_board_retrospective_path(@board),
+          class: "ml-auto rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700",
+          data: { shortcut: "new", testid: "retro-new" } %>
+  <% end %>
+</div>
+<p class="mt-2 max-w-3xl text-sm text-loam-500"><%= t("retrospectives.index.intro") %></p>
+
+<div class="mt-6 space-y-2" data-testid="retro-list">
+  <% @retrospectives.each do |recording| %>
+    <% retro = recording.recordable %>
+    <%= link_to retrospective_path(recording), class: "block rounded-lg border border-loam-200 bg-white p-4 transition hover:bg-loam-50", data: { testid: "retro-row-#{recording.id}" } do %>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold text-loam-900"><%= recording.title %></span>
+        <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700"><%= t("retrospectives.kinds.#{retro.kind}") %></span>
+      </div>
+      <div class="mt-1 text-xs text-loam-500">
+        <%= retro.held_on ? l(retro.held_on, format: :long) : t("retrospectives.index.no_date") %>
+        <% if retro.facilitator %> · <%= t("retrospectives.show.facilitator") %> : <%= retro.facilitator.display_name %><% end %>
+        · <%= t("retrospectives.index.notes_count", count: retro.notes.size) %>
+        · <%= t("retrospectives.index.actions_count", count: retro.actions.size) %>
+      </div>
+    <% end %>
+  <% end %>
+  <% if @retrospectives.empty? %>
+    <%= render "shared/empty", heading: t("retrospectives.index.empty"), body: t("retrospectives.index.empty_hint"),
+          **(lecture_seule?(@board) ? {} : { action_label: t("retrospectives.new_button"), action_path: new_retrospective_board_retrospective_path(@board) }) %>
+  <% end %>
+</div>

@@ -1,0 +1,106 @@
+<%# Une échéance de l'échéancier : sa date, ce qu'il faut faire, son état et
+    d'où il vient (les données ou une coche), les gestes. Locals : item, calendar. %>
+<% structure = calendar.structure %>
+<% tones = { done: "bg-lichen-100 text-lichen-700", late: "bg-danger-100 text-danger-700", soon: "bg-humus-100 text-humus-700",
+             todo: "bg-loam-100 text-loam-600", not_applicable: "bg-loam-50 text-loam-400" } %>
+<% row = item.record %>
+<%# Les gestes visent la ligne de l'échéance propre (PATCH), sinon le catalogue
+    (POST, qui pose ou reprend l'état de l'obligation pour l'exercice). %>
+<% url = item.custom? ? administratio_deadline_path(row) : administratio_deadlines_path %>
+<% method = item.custom? ? :patch : :post %>
+<% base = { structure_id: structure.id, key: item.key, year: calendar.year, period: item.period } %>
+<div class="grid grid-cols-[3.25rem_1fr] gap-x-4 gap-y-2 border-b border-loam-100 px-4 py-3 last:border-0 sm:grid-cols-[3.25rem_1fr_auto] sm:items-center <%= "opacity-60" if item.not_applicable? %>"
+     id="deadline-<%= item.id %>" data-testid="deadline-row" data-key="<%= item.key %>" data-period="<%= item.period %>" data-state="<%= item.state %>">
+  <div class="row-span-2 flex flex-col items-center justify-center rounded-xl border border-loam-200/70 py-1.5 text-center sm:row-span-1">
+    <% if item.due_on %>
+      <span class="text-lg font-semibold leading-none tabular-nums text-loam-900"><%= item.due_on.day %></span>
+      <span class="mt-0.5 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= l(item.due_on, format: "%b") %></span>
+    <% else %>
+      <span class="text-loam-300"><%= dash_icon("calendar", size: 16) %></span>
+    <% end %>
+  </div>
+
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="font-semibold text-loam-900 <%= "line-through decoration-loam-300" if item.not_applicable? %>" data-testid="deadline-title"><%= item.title %></span>
+      <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold <%= tones[item.state] %>" data-testid="deadline-state">
+        <% if item.done? %><%= dash_icon("check", size: 12, stroke: 2.4) %><% end %>
+        <%= t("administratio.deadlines.states.#{item.state}") %>
+      </span>
+      <% if item.link %>
+        <%= link_to t("administratio.deadlines.open_link"), send(item.link.first, *item.link.drop(1)),
+              class: "link-plain text-xs font-medium text-adm hover:underline", data: { testid: "deadline-link" } %>
+      <% end %>
+    </div>
+    <% if item.hint.present? || item.detail.present? %>
+      <p class="mt-0.5 text-xs text-loam-500">
+        <% if item.detail.present? %><span class="font-medium text-loam-600" data-testid="deadline-detail"><%= item.detail %></span><%= " · " if item.hint.present? %><% end %><%= item.hint %>
+      </p>
+    <% end %>
+    <% source = if item.done? && item.source == :manual
+                  item.done_by ? t("administratio.deadlines.source.done_manual", date: l(item.done_on), name: item.done_by.full_name) : t("administratio.deadlines.source.done_manual_anonymous", date: l(item.done_on))
+                elsif item.done? && item.done_on
+                  "#{t("administratio.deadlines.source.done_data", date: l(item.done_on))} · #{t("administratio.deadlines.source.data")}"
+                elsif item.done?
+                  t("administratio.deadlines.source.data")
+                elsif item.not_applicable? && item.source == :manual
+                  t("administratio.deadlines.source.not_applicable_manual")
+                end %>
+    <% if source %>
+      <p class="mt-0.5 text-xs text-loam-400" data-testid="deadline-source" data-source="<%= item.source %>"><%= source %></p>
+    <% end %>
+    <% if !item.custom? && row&.notes.present? %>
+      <p class="mt-0.5 text-xs italic text-loam-500"><%= row.notes %></p>
+    <% end %>
+  </div>
+
+  <div class="col-start-2 flex items-center gap-2 sm:col-start-3 sm:justify-end">
+    <% if item.open? %>
+      <%= button_to url, method: method, params: { deadline: base.merge(status: "done") }, form_class: "inline",
+            class: "inline-flex h-8 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-3 text-xs font-semibold text-loam-700 hover:border-lichen-400 hover:text-lichen-700",
+            data: { testid: "deadline-done" } do %>
+        <%= dash_icon("check", size: 13, stroke: 2.4) %><%= t("administratio.deadlines.actions.done") %>
+      <% end %>
+      <details class="relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="deadline-menu">
+        <summary class="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-loam-500 hover:bg-loam-100 hover:text-loam-900 [&::-webkit-details-marker]:hidden"
+                 title="<%= t("administratio.deadlines.actions.menu") %>" aria-label="<%= t("administratio.deadlines.actions.menu") %>">
+          <%= dash_icon("chevron-down", size: 16) %>
+        </summary>
+        <div class="absolute right-0 top-full z-30 mt-2 w-64 rounded-lg bg-white p-2 shadow-card ring-1 ring-loam-200" role="menu">
+          <%= form_with url: url, method: method, scope: :deadline, class: "space-y-2 border-b border-loam-100 px-1 pb-2" do |f| %>
+            <% base.each do |name, value| %><%= f.hidden_field name, value: value %><% end %>
+            <%= f.hidden_field :status, value: "done" %>
+            <label class="block">
+              <span class="mb-1 block text-xs font-medium text-loam-600"><%= t("administratio.deadlines.actions.done_on") %></span>
+              <%= f.date_field :done_on, value: Date.current, class: "input w-full", data: { testid: "deadline-done-on" } %>
+            </label>
+            <%= f.text_field :notes, value: (row&.notes unless item.custom?), placeholder: t("administratio.deadlines.actions.notes"), class: "input w-full" %>
+            <%= f.submit t("administratio.deadlines.actions.save_done"), class: "btn btn-primary w-full justify-center", data: { testid: "deadline-done-save" } %>
+          <% end %>
+          <%= button_to t("administratio.deadlines.actions.not_applicable"), url, method: method, params: { deadline: base.merge(status: "not_applicable") },
+                class: "flex h-8 w-full items-center rounded-md px-2.5 text-left text-sm text-loam-700 hover:bg-loam-100", form_class: "mt-1",
+                data: { testid: "deadline-not-applicable" } %>
+          <% if AdministrativeCalendar::EXCLUDABLE.include?(item.key) %>
+            <%= button_to t("administratio.deadlines.actions.exclude", structure: structure.name), administratio_deadlines_path, method: :post,
+                  params: { deadline: base.merge(year: AdministrativeDeadline::ALWAYS, period: "", status: "not_applicable", return_year: calendar.year) },
+                  class: "flex h-8 w-full items-center rounded-md px-2.5 text-left text-sm text-loam-700 hover:bg-loam-100",
+                  data: { testid: "deadline-exclude" } %>
+          <% end %>
+          <% if item.custom? %>
+            <%= button_to t("administratio.deadlines.actions.delete"), administratio_deadline_path(row), method: :delete,
+                  class: "flex h-8 w-full items-center rounded-md px-2.5 text-left text-sm text-danger-700 hover:bg-danger-50",
+                  data: { testid: "deadline-delete" }, form: { data: { turbo_confirm: t("administratio.deadlines.actions.delete_confirm", title: item.title) } } %>
+          <% end %>
+        </div>
+      </details>
+    <% elsif item.source == :manual %>
+      <% if item.custom? %>
+        <%= button_to t("administratio.deadlines.actions.reopen"), administratio_deadline_path(row), method: :patch, params: { deadline: { status: "todo" } },
+              class: "text-xs font-semibold text-loam-500 hover:text-loam-900", form_class: "inline", data: { testid: "deadline-reopen" } %>
+      <% else %>
+        <%= button_to t("administratio.deadlines.actions.reopen"), administratio_deadline_path(row), method: :delete,
+              class: "text-xs font-semibold text-loam-500 hover:text-loam-900", form_class: "inline", data: { testid: "deadline-reopen" } %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

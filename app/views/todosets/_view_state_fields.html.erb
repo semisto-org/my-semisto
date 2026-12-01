@@ -1,0 +1,7 @@
+<%# L'ÉTAT DE VUE, rendu au serveur en champs cachés : filtre, affichage, plis
+    des accomplies, TIROIRS ouverts. Un POST parti d'une ligne doit revenir sur
+    l'écran tel qu'on l'avait laissé — sans ces champs, cocher une sous-tâche
+    refermerait le tiroir qu'on est en train d'utiliser. %>
+<% todo_view_state_params.each do |cle, valeur| %>
+  <% Array(valeur).each do |v| %><%= hidden_field_tag(valeur.is_a?(Array) ? "#{cle}[]" : cle.to_s, v, id: nil) %><% end %>
+<% end %>

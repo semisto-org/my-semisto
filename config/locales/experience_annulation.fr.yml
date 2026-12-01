@@ -1,0 +1,38 @@
+# Semisto Experience (2026-10-08) — étape 6 : l'annulation d'une session sous
+# son minimum. Convention v2 (2026-10-12) : la coordination est alertée à J-7
+# et décide ; l'annulation n'est plus automatique.
+fr:
+  my_semisto:
+    experience:
+      cancelled: "Annulée"
+      cancelled_notice: "Cette activité a été annulée le %{date} : le minimum de participants n'était pas atteint. Les inscrits sont remboursés, et tes frais déjà engagés te restent remboursés."
+  mailers:
+    experience:
+      cancelled_participant:
+        subject: "Annulation : %{activity}"
+        title: "L'activité est annulée"
+        hello: "Bonjour %{name},"
+        body: "« %{activity} », prévue le %{date}, n'a pas réuni assez de participants : elle est annulée."
+        refund: "Ton paiement de %{amount} t'est remboursé en entier, sur le moyen de paiement utilisé. Compte quelques jours pour le voir arriver."
+        sorry: "Nous sommes désolés. D'autres activités Semisto Experience arrivent chaque mois au jardin-forêt de Naninne : à bientôt, peut-être."
+      cancelled_trainer:
+        subject: "Annulation de ton activité « %{activity} »"
+        title: "Ton activité est annulée"
+        body: "Comme convenu avec toi, Semisto annule « %{activity} », prévue le %{date} : %{count} inscrits pour un minimum de %{min}. Les inscrits sont prévenus et remboursés."
+        expenses: "Les frais que tu as déjà engagés te restent remboursés, même sans recette (convention, article 8) : encode-les avec leurs justificatifs dans ton espace."
+        cta: "Ouvrir mon espace"
+      cancelled_summary:
+        subject: "Experience annulée : %{activity}, %{date}"
+        title: "Une session Experience est annulée"
+        body: "« %{activity} » (%{trainer}), prévue le %{date}, n'a pas atteint son minimum de %{min} participants : elle est annulée, et My Semisto a prévenu les inscrits et le ou la formateur·rice."
+        refunded: "Remboursés par Stripe : %{list}."
+        nothing_refunded: "Aucun paiement Stripe à rembourser."
+        manual: "À rembourser à la main (paiement reçu hors Stripe) : %{list}."
+        failed: "Remboursement Stripe refusé, à reprendre à la main : %{list}."
+        cta: "Ouvrir la session"
+      below_min:
+        subject: "Minimum pas atteint : %{activity}, %{date}"
+        title: "Une session Experience n'a pas son minimum"
+        body: "« %{activity} » (%{trainer}), prévue le %{date}, compte %{count} inscrits pour un minimum de %{min}."
+        decide: "Parles-en avec le ou la formateur·rice (répondre à cet email lui écrit), puis décide : maintenir la session, ou l'annuler depuis la page de la date. Pour respecter les inscrits, préviens-les au plus tard cinq jours avant."
+        cta: "Ouvrir la date"

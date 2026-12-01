@@ -1,0 +1,65 @@
+<%# 2026-10-28 (Mohammad, par Michael) — « Déplacer », ouvert EN PLACE sous la
+    ligne, comme le geste de l'écran To-dos : UN menu à groupes par projet. Le
+    serveur ne calcule les destinations qu'à l'ouverture (`?move=…`), jamais sur
+    un rendu ordinaire de la popup.
+
+    Un rappel n'a pas d'endroit : le menu offre tout, et l'annonce dit ce qui va
+    se passer (il devient une tâche du projet, assignée à soi).
+
+    2026-10-30 (Michael) — le menu SE CHERCHE : « il nous faut un dropdown
+    dynamique avec recherche ». Même moteur que « Ranger la tâche » d'une
+    réunion (`select-search`, `group-search` : taper le nom du projet remonte ses
+    listes). Le <select> groupé reste ce qui est soumis, et marche seul sans
+    JavaScript. Le panneau est déjà ouvert, la recherche prête : on vient de
+    demander ce choix. Il s'ouvre EN FLUX, pas en `absolute` : la modale défile
+    et rognerait un panneau flottant.
+
+    locals : url · exclude (valeur à retirer du menu, ou nil) · popup (bool) ·
+    reminder (bool) %>
+<% retour = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence }.compact %>
+<div class="mt-1 basis-full rounded-xl border border-loam-200 bg-loam-50 p-3" data-frame-scroll-reveal data-testid="task-move">
+  <%= form_with url: url, method: :patch,
+        data: { turbo_frame: (popup ? "my-tasks-popup-content" : "_top"), testid: "task-move-form" } do %>
+    <% if popup %><%= hidden_field_tag :popup, "1", id: nil %><% end %>
+    <% retour.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+    <label class="block text-sm font-bold text-loam-700" for="task-move-destination">
+      <%= t(reminder ? "my_tasks.move.title_reminder" : "my_tasks.move.title") %>
+    </label>
+    <% if reminder %>
+      <p class="mt-0.5 text-xs text-loam-500"><%= t("my_tasks.move.reminder_hint") %></p>
+    <% end %>
+    <div class="mt-2 flex flex-wrap items-start gap-2">
+      <div class="min-w-0 flex-1 max-w-md" data-controller="select-search"
+           data-select-search-group-search-value="true" data-select-search-open-on-connect-value="true"
+           data-testid="task-move-picker">
+        <%# L'invite porte `data-placeholder` : le moteur n'en fait pas une ligne. %>
+        <%= select_tag "destination",
+              tag.option(t("my_tasks.move.choose"), value: "", data: { placeholder: true }) +
+                grouped_options_for_select(task_move_destinations(exclude: exclude)),
+              required: true, id: "task-move-destination",
+              class: "select w-full", data: { testid: "task-move-destination", select_search_target: "select" } %>
+        <button type="button" hidden class="select flex w-full items-center gap-2 text-left"
+                aria-haspopup="listbox" aria-expanded="false"
+                data-select-search-target="button" data-action="select-search#toggle"
+                data-testid="task-move-button">
+          <span class="min-w-0 flex-1 truncate" data-select-search-target="label"></span>
+        </button>
+        <div hidden class="mt-1 rounded-lg border border-loam-200 bg-white p-1.5"
+             data-select-search-target="panel" role="listbox">
+          <%= search_field_tag "task_move_q", nil, name: nil, id: "task-move-search",
+                class: "input-sm mb-1 w-full", autocomplete: "off",
+                placeholder: t("my_tasks.move.search"), "aria-label": t("my_tasks.move.search"),
+                data: { select_search_target: "input",
+                        action: "input->select-search#filter keydown->select-search#keydown",
+                        testid: "task-move-search" } %>
+          <div class="max-h-56 overflow-y-auto" data-select-search-target="list" data-testid="task-move-list"></div>
+          <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"
+             data-testid="task-move-empty"><%= t("my_tasks.move.search_empty") %></p>
+        </div>
+      </div>
+      <%= submit_tag t("my_tasks.move.submit"), class: "btn btn-primary btn-sm", data: { testid: "task-move-submit" } %>
+      <%= link_to t("ui.annuler"), (popup ? my_tasks_popup_path(retour) : my_tasks_path(retour.except(:tab))),
+            class: "btn btn-secondary btn-sm", data: { testid: "task-move-cancel" } %>
+    </div>
+  <% end %>
+</div>

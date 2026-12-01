@@ -1,0 +1,14 @@
+<%# Pagination simple précédent/suivant, conserve les filtres courants. locals : page, pages. %>
+<% if pages.to_i > 1 %>
+  <nav class="mt-4 flex items-center justify-center gap-2 text-sm" data-testid="pagination" aria-label="<%= t("ui.pagination", default: "Pagination") %>">
+    <% if page > 1 %>
+      <%= link_to t("ui.prev_page", default: "Précédent"), "#{request.path}?#{request.query_parameters.merge(page: page - 1).to_query}",
+            class: "rounded-lg border border-loam-200 bg-white px-3 py-1 font-medium text-loam-600 transition hover:bg-loam-50", rel: "prev" %>
+    <% end %>
+    <span class="text-loam-400"><%= t("ui.page_of", default: "Page %{page} / %{pages}", page: page, pages: pages) %></span>
+    <% if page < pages %>
+      <%= link_to t("ui.next_page", default: "Suivant"), "#{request.path}?#{request.query_parameters.merge(page: page + 1).to_query}",
+            class: "rounded-lg border border-loam-200 bg-white px-3 py-1 font-medium text-loam-600 transition hover:bg-loam-50", rel: "next" %>
+    <% end %>
+  </nav>
+<% end %>

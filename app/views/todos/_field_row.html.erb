@@ -1,0 +1,23 @@
+<%# LA rangée libellé / valeur d'une tâche — un seul endroit, deux écrans.
+
+    La page tâche portait déjà cette composition (un `<dl>` de rangées
+    `grid-cols-[120px_1fr]`, libellé en `text-sm font-bold text-loam-700`) ;
+    le formulaire de CRÉATION, lui, alignait trois contrôles hétérogènes sur
+    une seule ligne — une pastille bordée, une date native nue, un bouton.
+    Créer une tâche et l'éditer ne se ressemblaient pas.
+
+    Ce partiel est le RETRAIT de cette divergence, pas un dessin de plus : la
+    chaîne de classes de la rangée n'est écrite qu'ICI, et les deux écrans la
+    rendent. Une seconde copie dériverait — c'est exactement ce qui s'est
+    produit entre la page tâche et l'ajout rapide.
+
+    L'empilement sous `sm` est celui qu'ils montrent à 616 px : libellé
+    AU-DESSUS de la valeur. Au-delà, deux colonnes. Les deux écrans en
+    héritent, puisque le comportement vit dans la rangée.
+
+    locals : label (le libellé de la rangée)
+    contenu : le bloc — s'emploie avec `render layout:` %>
+<div class="grid items-start gap-1 sm:grid-cols-[120px_1fr] sm:gap-4" data-testid="todo-field-row">
+  <dt class="text-sm font-bold text-loam-700 sm:pt-1.5"><%= label %></dt>
+  <dd class="min-w-0"><%= yield %></dd>
+</div>

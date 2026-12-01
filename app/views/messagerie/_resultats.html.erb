@@ -1,0 +1,40 @@
+<%# Les résultats de la recherche dans un canal (#1446) — le frame que le champ
+    re-rend à la frappe. Un résultat sort du frame (`_top`) et rouvre le canal
+    SUR le message : l'ancre le signale, `autour` le charge s'il est ancien. %>
+<turbo-frame id="messagerie_resultats" data-testid="messagerie-resultats">
+  <% if @mots.empty? %>
+    <p class="px-4 py-6 text-sm text-loam-400" data-testid="messagerie-recherche-invite"><%= t("messagerie.recherche.invite") %></p>
+  <% elsif @resultats.empty? %>
+    <p class="px-4 py-6 text-sm text-loam-500" data-testid="messagerie-recherche-aucun"><%= t("messagerie.recherche.aucun") %></p>
+  <% else %>
+    <p class="px-4 pb-1 pt-3 text-sm font-semibold text-loam-500" data-testid="messagerie-recherche-compte">
+      <%= @resultats.size >= MessagerieController::RESULTATS_MAX ? t("messagerie.recherche.plafond", count: @resultats.size) : t("messagerie.recherche.compte", count: @resultats.size) %>
+    </p>
+    <ol class="pb-4">
+      <% @resultats.each do |message| %>
+        <%# Une réponse restée dans son fil (#1444) n'est pas dans le flux : le
+            résultat ouvre le fil, sur elle. %>
+        <% chemin =
+             if message.dans_le_flux?
+               @recording ? messagerie_salon_path(@recording, autour: message.id, anchor: "campfire_line_#{message.id}") : messagerie_ping_path(@conversation, anchor: message.dom_id)
+             else
+               ancre = "fil_#{@recording ? "campfire_line_#{message.id}" : message.dom_id}"
+               @recording ? messagerie_salon_fil_path(@recording, message.thread_parent_id, anchor: ancre) : messagerie_ping_fil_path(@conversation, message.thread_parent_id, anchor: ancre)
+             end %>
+        <li>
+          <%= link_to chemin, class: "flex items-start gap-3 px-4 py-2.5 transition hover:bg-loam-50",
+                data: { turbo_frame: "_top", turbo_prefetch: false, testid: "messagerie-resultat" } do %>
+            <%= render "shared/avatar", user: message.creator, size: "h-8 w-8 text-xs" %>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-baseline gap-2">
+                <span class="font-semibold text-loam-900"><%= message.creator&.display_name %></span>
+                <span class="text-xs text-loam-400"><%= l(message.created_at, format: :messagerie_resultat) %></span>
+              </span>
+              <span class="mt-0.5 block text-sm text-loam-700" data-testid="messagerie-resultat-extrait"><%= messagerie_extrait(message.body, @mots) %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</turbo-frame>

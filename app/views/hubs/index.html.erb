@@ -1,0 +1,25 @@
+<%# Hub picker (HubsController#index). This page is the redirect target of the
+    `require_hub` guard (concerns/tenancy.rb) when no hub is selected, and of the
+    "Changer de hub" link in the layout — so it MUST render even with no current
+    hub. Minimal, on-brand list; restyle at will (Design = Michael's domain). %>
+<div class="mx-auto max-w-3xl p-8">
+  <h1 class="text-2xl font-bold tracking-tight text-brand-600"><%= t("hubs.mine") %></h1>
+
+  <% if @hubs.any? %>
+    <ul class="mt-6 space-y-3" data-testid="hub-list">
+      <% @hubs.each do |hub| %>
+        <li class="flex items-center justify-between rounded-lg border border-loam-100 px-4 py-3">
+          <div>
+            <span class="font-medium text-loam-800"><%= hub.name %></span>
+            <% if current_hub&.id == hub.id %>
+              <span class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200"><%= t("hubs.current") %></span>
+            <% end %>
+          </div>
+          <%= button_to t("hubs.switch"), switch_hub_path(hub), method: :post, class: "btn btn-secondary" %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-6 text-sm text-loam-500"><%= t("hubs.none") %></p>
+  <% end %>
+</div>

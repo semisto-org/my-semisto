@@ -1,0 +1,71 @@
+<%# Un débouché : poser (avec le choix du pôle) ou retoucher. Le prix se saisit
+    en Semos ; vide = sans plafond, sans limite de stock, sans date. %>
+<% new_record = outlet.new_record? %>
+<% tt_id = "semos-outlet-tt-#{outlet.id || "new"}" %>
+<%= form_with model: outlet, url: (new_record ? hub_settings_semos_outlets_path : hub_settings_semos_outlet_path(outlet)),
+      scope: :semos_outlet, class: "grid gap-3 sm:grid-cols-2", data: { testid: new_record ? "semos-outlet-new-form" : "semos-outlet-edit-form" } do |f| %>
+  <% if new_record %>
+    <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.pole") %>
+      <%= f.select :pole_id, poles.map { [ _1.label, _1.id ] }, {}, class: "input-sm", data: { testid: "semos-outlet-pole" } %>
+    </label>
+  <% end %>
+  <label class="flex flex-col gap-1 text-xs text-loam-500 <%= "sm:col-span-2" unless new_record %>"><%= t("hub_settings.semos_outlets.fields.title") %>
+    <%= f.text_field :title, required: true, maxlength: 120, class: "input-sm", data: { testid: "semos-outlet-title" } %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500 sm:col-span-2"><%= t("hub_settings.semos_outlets.fields.description") %>
+    <%= f.text_area :description, rows: 2, class: "input-sm" %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.price") %>
+    <%= f.text_field :price, value: (Semos.amount(outlet.price_cents) if outlet.price_cents), required: true, inputmode: "decimal",
+          class: "input-sm tabular-nums", data: { testid: "semos-outlet-price" } %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.stock") %>
+    <%= f.number_field :stock, min: 0, step: 1, class: "input-sm tabular-nums", placeholder: t("hub_settings.semos_outlets.fields.unlimited"), data: { testid: "semos-outlet-stock" } %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.cap") %>
+    <%= f.number_field :member_yearly_cap, min: 1, step: 1, class: "input-sm tabular-nums", placeholder: t("hub_settings.semos_outlets.fields.unlimited"), data: { testid: "semos-outlet-cap" } %>
+  </label>
+  <label class="flex items-center gap-2 self-end pb-1 text-xs text-loam-600">
+    <%= f.check_box :pole_wide_cap %><%= t("hub_settings.semos_outlets.fields.pole_wide_cap") %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.available_from") %>
+    <%= f.date_field :available_from, class: "input-sm" %>
+  </label>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.available_until") %>
+    <%= f.date_field :available_until, class: "input-sm" %>
+  </label>
+  <%# 2026-10-28 (Michael) — un bon « visite » : chaque unité achetée crée un
+      code promo à usage unique, de ce montant, pour ce type d'activité. %>
+  <div class="flex flex-col gap-1 text-xs text-loam-500" data-controller="select-search" data-testid="semos-outlet-training-type-picker">
+    <label for="<%= tt_id %>"><%= t("hub_settings.semos_outlets.fields.training_type") %></label>
+    <%= f.select :training_type_id, training_types.map { [ _1.name, _1.id ] },
+          { include_blank: t("hub_settings.semos_outlets.fields.no_training_type") },
+          id: tt_id, class: "select-sm w-full", data: { select_search_target: "select", testid: "semos-outlet-training-type" } %>
+    <button type="button" hidden class="select-sm flex w-full items-center gap-2 text-left"
+            aria-haspopup="listbox" aria-expanded="false"
+            data-select-search-target="button" data-action="select-search#toggle">
+      <span class="min-w-0 flex-1 truncate" data-select-search-target="label"></span>
+    </button>
+    <div hidden class="mt-1 rounded-lg border border-loam-200 p-1.5"
+         data-select-search-target="panel" role="listbox">
+      <%= search_field_tag "training_type_q", nil, name: nil, id: "#{tt_id}-search",
+            class: "input-sm mb-1 w-full", autocomplete: "off",
+            placeholder: t("hub_settings.semos_outlets.fields.training_type_search"),
+            "aria-label": t("hub_settings.semos_outlets.fields.training_type_search"),
+            data: { select_search_target: "input", action: "input->select-search#filter keydown->select-search#keydown" } %>
+      <div class="max-h-56 overflow-y-auto" data-select-search-target="list"></div>
+      <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"><%= t("hub_settings.semos_outlets.fields.training_type_empty") %></p>
+    </div>
+  </div>
+  <label class="flex flex-col gap-1 text-xs text-loam-500"><%= t("hub_settings.semos_outlets.fields.promo_amount") %>
+    <%= f.text_field :promo_amount, value: (format("%.2f", outlet.promo_amount_cents / 100.0).tr(".", ",") if outlet.promo_amount_cents),
+          inputmode: "decimal", class: "input-sm tabular-nums", data: { testid: "semos-outlet-promo-amount" } %>
+  </label>
+  <p class="text-xs text-loam-400 sm:col-span-2"><%= t("hub_settings.semos_outlets.fields.promo_hint") %></p>
+  <label class="flex items-center gap-2 text-xs text-loam-600">
+    <%= f.check_box :active, data: { testid: "semos-outlet-active" } %><%= t("hub_settings.semos_outlets.fields.active") %>
+  </label>
+  <div class="sm:col-span-2">
+    <%= f.submit t(new_record ? "hub_settings.semos_outlets.add" : "hub_settings.semos_outlets.save"), class: "btn btn-primary btn-sm", data: { testid: "semos-outlet-submit" } %>
+  </div>
+<% end %>

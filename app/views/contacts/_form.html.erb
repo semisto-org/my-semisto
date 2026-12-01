@@ -1,0 +1,90 @@
+<%# ISC-35 / phase 6.1 — formulaire contact partagé par Adminland et Contacto
+    (ISC-206). Namespace-agnostique : l'URL de soumission est passée en local.
+    #252 — au système DS (TnFormBuilder) : label au-dessus de chaque champ,
+    placeholders réservés aux exemples, erreurs inline sous le champ fautif.
+    locals: contact, url, method, submit_label, (organisations). %>
+<%# 2026-10-28 — le n° de TVA remplit nom et adresse (VIES) et dit si
+    l'entreprise est sur Peppol : `vat_lookup_controller.js`. %>
+<%= tn_form_with model: contact, url: url, method: method, class: "mt-6 max-w-lg space-y-3", data: vat_lookup_data do |f| %>
+  <%= f.select_row :kind, Contact::KINDS.map { |k| [ k == "organisation" ? t("ui.kind_org") : t("ui.kind_person"), k ] },
+        label: t("ui.contact_kind"), data: { vat_lookup_target: "kind" } %>
+
+  <%# Champs organisation %>
+  <%= f.text_row :organisation_name, label: t("ui.organisation"), data: { vat_lookup_target: "name" } %>
+
+  <%# Champs personne %>
+  <%= f.text_row :first_name, label: t("ui.prenom") %>
+  <%= f.text_row :last_name, label: t("ui.nom") %>
+  <%= f.email_row :email, label: t("ui.email") %>
+  <%= f.telephone_row :phone, label: t("ui.telephone") %>
+
+  <%# Listing clients annuel (audit comptable, priorité 5) — le n° de TVA se
+      contrôle pendant la frappe (`numero_tva_controller.js`) ; le modèle refait
+      le contrôle (`NumeroTva`). %>
+  <div data-controller="numero-tva" data-testid="contact-vat-number"
+       data-numero-tva-invalid-be-value="<%= t("ui.vat_number_invalid_be") %>"
+       data-numero-tva-invalid-check-value="<%= t("ui.vat_number_invalid_check") %>"
+       data-numero-tva-invalid-form-value="<%= t("ui.vat_number_invalid_form") %>"
+       data-numero-tva-ok-value="<%= t("ui.vat_number_ok") %>">
+    <%= f.text_row :vat_number, label: t("ui.vat_number"), hint: t("ui.vat_number_hint"), placeholder: "BE0790.631.657",
+          autocomplete: "off", spellcheck: false,
+          data: { numero_tva_target: "field", vat_lookup_target: "vat",
+                  action: "input->numero-tva#check blur->numero-tva#tidy input->vat-lookup#queue" } %>
+    <p class="-mt-1 text-xs" data-numero-tva-target="output" aria-live="polite"></p>
+    <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-vat-lookup-target="status" data-testid="vat-lookup-status" aria-live="polite"></p>
+  </div>
+
+  <%# 2026-10-27 — l'adresse de facturation : une facture Peppol l'exige. %>
+  <fieldset class="space-y-3" data-testid="contact-billing-address">
+    <legend class="field-label"><%= t("contacts.billing_address") %></legend>
+    <%= f.text_row :street, label: t("contacts.street"), autocomplete: "street-address", data: { vat_lookup_target: "street" } %>
+    <div class="grid grid-cols-[8rem_minmax(0,1fr)_6rem] gap-3">
+      <%= f.text_row :postal_code, label: t("contacts.postal_code"), autocomplete: "postal-code", data: { vat_lookup_target: "postalCode" } %>
+      <%= f.text_row :city, label: t("contacts.city"), autocomplete: "address-level2", data: { vat_lookup_target: "city" } %>
+      <%= f.text_row :country, label: t("contacts.country"), placeholder: "BE", maxlength: 2, data: { vat_lookup_target: "country" } %>
+    </div>
+  </fieldset>
+
+  <%# Champs réservés aux personnes (ISC-35 point 3) %>
+  <%= f.url_row :linkedin_url, label: t("ui.linkedin_url"), placeholder: "https://www.linkedin.com/in/…" %>
+  <%= f.text_row :region, label: t("ui.region") %>
+
+  <%# 2026-10-27 (Michael) — les stagiaires du Design Labs : la case ouvre à la
+      personne la section « Stage » de son profil My Semisto (Contact#internship_invited). %>
+  <%= f.check_row :internship_invited, label: t("internships.contact.checkbox"), hint: t("internships.contact.hint"),
+        data: { testid: "contact-internship-invited" } %>
+  <%= f.check_row :send_internship_invitation, label: t("internships.contact.send_checkbox"), hint: t("internships.contact.send_hint"),
+        checked: false, data: { testid: "contact-send-internship-invitation" } %>
+
+  <%# Étiquettes (personnes ET organisations) — sélection + création à la volée. %>
+  <div class="field">
+    <%= label_tag "contact_tag_list", t("ui.tags"), class: "field-label" %>
+    <%= text_field_tag "contact[tag_list]", contact.tags.map(&:name).join(", "),
+          id: "contact_tag_list", list: "hub-tags", class: "input w-full" %>
+    <p class="field-hint"><%= t("ui.tags_placeholder") %></p>
+    <datalist id="hub-tags">
+      <% current_hub.tags.order(:name).each do |t| %><option value="<%= t.name %>"></option><% end %>
+    </datalist>
+  </div>
+
+  <%# Organisations liées (uniquement pour une personne) — sélection + création à la volée. %>
+  <% if local_assigns[:organisations] %>
+    <div class="field">
+      <span class="field-label"><%= t("ui.organisations_liees") %></span>
+      <%# LE sélecteur multi-membres à jetons (mandat Michael 2026-08-29) — les
+          organisations sont des contacts, il les rend telles quelles. %>
+      <%= hidden_field_tag "contact[organisation_ids][]", "" %>
+      <%= render "shared/people_field", candidates: organisations, selected: contact.linked_organisations,
+            name: "contact[organisation_ids][]", testid: "contact-organisations",
+            placeholder: t("ui.pf_placeholder_org"), empty_label: t("ui.pp_picker_empty_org") %>
+      <%= text_field_tag "contact[new_organisation_names]", nil,
+            "aria-label": t("ui.new_organisations_placeholder"), class: "input mt-2 w-full" %>
+      <p class="field-hint"><%= t("ui.new_organisations_placeholder") %></p>
+    </div>
+  <% end %>
+
+  <%= f.rich_text_row :notes, label: t("ui.notes") %>
+  <%= f.actions do %>
+    <%= f.submit submit_label %>
+  <% end %>
+<% end %>

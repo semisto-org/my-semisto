@@ -1,0 +1,12 @@
+<%# Phase 7 — résumé d'erreurs d'un formulaire Planto (chaud, jamais brutal).
+    locals: record. %>
+<% if record.errors.any? %>
+  <div class="rounded-xl border border-danger-200 bg-danger-50/60 px-4 py-3" role="alert" data-testid="planto-form-errors">
+    <p class="text-sm font-semibold text-danger-700"><%= t("planto.form.errors_intro") %></p>
+    <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-danger-600">
+      <% record.errors.full_messages.each do |msg| %>
+        <li><%= msg %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

@@ -1,0 +1,11 @@
+<%= t("missions.mailer.#{@key}.heading", **@vars) %>
+
+<%= t("missions.mailer.#{@key}.intro", **@vars) %>
+<% if @note.present? %>
+
+« <%= @note %> »
+<% end %>
+
+<%= t("missions.mailer.#{@key}.next", **@vars) %>
+
+<%= t("missions.mailer.#{@key}.button") %> : <%= @url %>

@@ -1,0 +1,18 @@
+<% offered = l(@offered_until, format: "%-d %B %Y") -%>
+<%= t("mailers.membership.conversion_invitation.title") %>
+
+<%= t("mailers.membership.conversion_invitation.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("mailers.membership.conversion_invitation.intro", date: offered, year: @year) %>
+
+--- <%= t("mailers.membership.conversion_invitation.amount_label", year: @year) %> ---
+<%= eur_cents(@amount_cents) %> — <%= t("mailers.membership.renewal.type_label.#{@enrollment.membership_type}") %>
+<%= t("mailers.membership.conversion_invitation.period", date: l(@fee.ends_on, format: "%-d %B %Y")) %>
+
+<%= t("mailers.membership.conversion_invitation.payment_text") %>
+
+<%= t("mailers.membership.conversion_invitation.button") %> : <%= @pay_url %>
+
+<%= t("mailers.membership.conversion_invitation.no_obligation", date: offered) %>
+
+<%= t("mailers.membership.conversion_invitation.footer") %>

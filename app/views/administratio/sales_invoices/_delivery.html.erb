@@ -1,0 +1,108 @@
+<%# 2026-10-27 — phase 2 Billit → Recommand.eu : l'envoi d'une facture émise au
+    client (Peppol, ou email), et ce que Recommand dit de sa livraison. %>
+<% scope = "administratio.sales_invoices.delivery" %>
+<% delivery = SalesInvoiceDelivery.new(invoice) %>
+<% blockers = delivery.blockers %>
+<% email = invoice.buyer[:email].to_s.strip %>
+<% manual = delivery.manual? %>
+<% tones = { "delivered" => "bg-success-50 text-success-700", "failed" => "bg-danger-50 text-danger-700", "pending" => "bg-loam-100 text-loam-700" } %>
+<div class="rounded-2xl border border-loam-200/70 bg-white p-5 text-sm" data-testid="sales-invoice-delivery">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="font-semibold text-loam-900"><%= t("#{scope}.heading") %></h2>
+    <% if invoice.delivery_status.present? %>
+      <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <%= tones.fetch(invoice.delivery_status, tones["pending"]) %>" data-testid="sales-invoice-delivery-status">
+        <%= t("#{scope}.statuses.#{invoice.delivery_status}", default: invoice.delivery_status) %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if manual %>
+    <%# 2026-11-27 — envoyée par un autre moyen, notée à la main. %>
+    <p class="mt-2 text-loam-700" data-testid="sales-invoice-sent-manually">
+      <%= t("#{scope}.sent_manually_on", date: l(invoice.sent_at.to_date, format: :long)) %>
+    </p>
+    <% if invoice.sent_by %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("#{scope}.marked_by", name: invoice.sent_by.full_name) %></p>
+    <% end %>
+  <% elsif invoice.sent? %>
+    <p class="mt-2 text-loam-700">
+      <%= t("#{scope}.sent_on", date: l(invoice.sent_at, format: :short), channel: t("#{scope}.channels.#{invoice.delivery_channel}")) %>
+      <%= t("#{scope}.to", address: invoice.delivery_address) %>
+    </p>
+    <% if invoice.deliveries.size > 1 %>
+      <ul class="mt-2 space-y-0.5 text-xs text-loam-500">
+        <% invoice.deliveries.each do |d| %>
+          <li><%= t("#{scope}.delivery_line", channel: t("#{scope}.channels.#{d["channel"]}", default: d["channel"].to_s),
+                    address: d["address"], status: t("#{scope}.statuses.#{d["status"]}", default: d["status"].to_s)) %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% failure = invoice.deliveries.filter_map { _1["failure"] }.first %>
+    <% if failure.is_a?(Hash) && failure["message"].present? %>
+      <p class="mt-2 text-xs text-danger-700"><%= failure["message"] %></p>
+    <% end %>
+    <% if invoice.delivery_checked_at %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("#{scope}.checked_at", date: l(invoice.delivery_checked_at, format: :short)) %></p>
+    <% end %>
+  <% else %>
+    <p class="mt-2 text-loam-500"><%= t("#{scope}.not_sent") %></p>
+  <% end %>
+
+  <% if invoice.delivery_error.present? %>
+    <div class="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-xs text-danger-800" data-testid="sales-invoice-delivery-error">
+      <p class="font-semibold"><%= t("#{scope}.last_error") %></p>
+      <p class="whitespace-pre-line"><%= invoice.delivery_error %></p>
+    </div>
+  <% end %>
+
+  <% if blockers.any? %>
+    <ul class="mt-3 list-disc space-y-0.5 pl-5 text-xs text-warning-800" data-testid="sales-invoice-send-blockers">
+      <% blockers.each do |reason| %><li><%= reason %></li><% end %>
+    </ul>
+  <% end %>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <%= button_to t(invoice.sent? && !manual ? "#{scope}.send_again" : "#{scope}.send"), deliver_administratio_sales_invoice_path(invoice), method: :post,
+          disabled: blockers.any?,
+          form: { data: { turbo_confirm: if delivery.direct_email? then t("#{scope}.send_confirm_email", email: email)
+                                     elsif email.present? then t("#{scope}.send_confirm", email: email)
+                                     else t("#{scope}.send_confirm_no_email") end } },
+          class: "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink disabled:cursor-not-allowed disabled:opacity-40",
+          data: { testid: "sales-invoice-send" } %>
+    <% if invoice.issued? && (!invoice.sent? || manual) %>
+      <%# 2026-11-27 (Michael, facture 6) — envoyée au client hors My Semisto. %>
+      <details class="group open:w-full" data-testid="sales-invoice-mark-sent">
+        <summary class="inline-flex h-9 cursor-pointer list-none items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm hover:text-adm-ink [&::-webkit-details-marker]:hidden">
+          <%= t(manual ? "#{scope}.change_date" : "#{scope}.mark_sent") %>
+        </summary>
+        <%= form_with url: mark_sent_administratio_sales_invoice_path(invoice), method: :post,
+              class: "mt-2 w-full max-w-sm rounded-xl border border-loam-200 bg-loam-50/60 p-3", data: { testid: "sales-invoice-mark-sent-form" } do |f| %>
+          <p class="text-xs text-loam-500"><%= t("#{scope}.mark_sent_hint") %></p>
+          <div class="mt-2 flex items-end gap-2">
+            <label class="flex-1 text-xs font-medium text-loam-600">
+              <%= t("#{scope}.mark_sent_date") %>
+              <%= f.date_field :sent_on, value: (manual ? invoice.sent_at.to_date : Date.current), min: invoice.issue_date, max: Date.current, required: true,
+                    class: "mt-1 block h-9 w-full rounded-lg border border-loam-200 bg-white px-2 text-sm text-loam-900",
+                    data: { testid: "sales-invoice-mark-sent-date" } %>
+            </label>
+            <%= f.button t("#{scope}.mark_sent_submit"), type: "submit",
+                  class: "inline-flex h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full bg-adm px-3 text-sm font-semibold text-white hover:bg-adm-ink",
+                  data: { testid: "sales-invoice-mark-sent-submit" } %>
+          </div>
+        <% end %>
+      </details>
+    <% end %>
+    <% if manual %>
+      <%= button_to t("#{scope}.unmark_sent"), unmark_sent_administratio_sales_invoice_path(invoice), method: :post,
+            form: { data: { turbo_confirm: t("#{scope}.unmark_sent_confirm") } },
+            class: "cursor-pointer text-xs font-medium text-loam-500 hover:text-danger-700", data: { testid: "sales-invoice-unmark-sent" } %>
+    <% end %>
+    <% if invoice.recommand_document_id.present? %>
+      <%= button_to t("#{scope}.refresh"), refresh_delivery_administratio_sales_invoice_path(invoice), method: :post,
+            class: "cursor-pointer text-xs font-medium text-loam-500 hover:text-adm-ink", data: { testid: "sales-invoice-refresh" } %>
+    <% end %>
+    <%# 2026-10-29 — le message de l'e-mail, propre au pôle de la facture s'il en a un. %>
+    <%= link_to t("administratio.invoice_emails.link"), administratio_edit_invoice_email_path(invoice.structure, invoice.pole),
+          class: "text-xs font-medium text-loam-500 hover:text-adm-ink", data: { testid: "sales-invoice-email-template" } %>
+  </div>
+</div>

@@ -1,0 +1,3 @@
+<% content_for :title, t("administratio.subsidies.new") %>
+<%= render "administratio/header", current: :subsidies, title: t("administratio.subsidies.new"), subtitle: t("administratio.subsidies.form_hint") %>
+<%= render "administratio/subsidies/form", subsidy: @subsidy %>

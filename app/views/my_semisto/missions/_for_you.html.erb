@@ -1,0 +1,29 @@
+<%# Étape 9 — « Pour toi » : les missions à pourvoir qui correspondent au
+    positionnement du membre ; sans positionnement, une invitation à le faire. %>
+<% if profile.complete? %>
+  <section class="my-fade-up mt-6" data-testid="missions-for-you">
+    <div class="flex flex-wrap items-baseline gap-2">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.positioning.for_you") %></h2>
+      <span class="text-sm text-loam-400"><%= t("missions.positioning.for_you_hint") %></span>
+      <%= link_to t("missions.positioning.edit"), my_semisto_path("/missions/positioning"),
+            class: "ml-auto text-sm font-medium text-loam-500 underline-offset-2 hover:text-brand-600 hover:underline", data: { testid: "positioning-edit" } %>
+    </div>
+    <% if missions.any? %>
+      <ul class="mt-3 grid list-none gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "my_semisto/missions/card", collection: missions, as: :mission %>
+      </ul>
+    <% else %>
+      <p class="mt-2 text-sm text-loam-500" data-testid="missions-for-you-none"><%= t("missions.positioning.for_you_none") %></p>
+    <% end %>
+  </section>
+<% else %>
+  <section class="my-card my-fade-up mt-6 flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center" data-testid="positioning-invite">
+    <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-50 text-brand-600"><%= my_semisto_icon(:sparkles, size: 20) %></span>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-loam-800"><%= t("missions.positioning.invite_title") %></p>
+      <p class="text-sm text-loam-500"><%= t("missions.positioning.invite_text") %></p>
+    </div>
+    <%= link_to t("missions.positioning.invite_cta"), my_semisto_path("/missions/positioning"),
+          class: "w-full flex-none rounded-full bg-brand-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-brand-700 sm:w-auto", data: { testid: "positioning-invite-cta" } %>
+  </section>
+<% end %>

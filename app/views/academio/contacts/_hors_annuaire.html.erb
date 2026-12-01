@@ -1,0 +1,49 @@
+<%# 2026-10-08 (Michael) — sous les résultats de l'annuaire, la même recherche dans
+    TOUS les contacts du hub : la personne qu'on s'apprêtait à créer y est peut-être
+    déjà, sans l'étiquette « academy ». Un clic la range dans l'annuaire ; sinon,
+    on la crée, la fiche pré-remplie avec ce qu'on a tapé. locals : q, contacts, count. %>
+<section class="mt-6" data-testid="academio-contacts-elsewhere">
+  <h2 class="text-sm font-semibold text-loam-700"><%= t("academio.contacts.elsewhere_title") %></h2>
+  <p class="mt-0.5 text-xs text-loam-400"><%= t("academio.contacts.elsewhere_hint") %></p>
+
+  <% if contacts.any? %>
+    <ul class="mt-2 divide-y divide-loam-100 rounded-xl border border-loam-200 bg-white">
+      <% contacts.each do |contact| %>
+        <li class="flex flex-wrap items-center gap-3 px-3 py-2" data-testid="academio-elsewhere-row">
+          <span class="flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white <%= contact.organisation? ? "bg-humus-600" : "bg-brand-600" %>" aria-hidden="true">
+            <%= contact_initials(contact) %>
+          </span>
+          <span class="min-w-0 flex-1 basis-48">
+            <span class="block truncate font-bold text-loam-900"><%= contact.display_name %></span>
+            <% details = [ contact.email.presence, contact.phone.presence ].compact %>
+            <% if details.any? %>
+              <span class="block truncate text-xs text-loam-400"><%= details.join(" · ") %></span>
+            <% end %>
+            <% if contact.tags.any? %>
+              <span class="mt-0.5 flex flex-wrap gap-1">
+                <% contact.tags.sort_by(&:name).each do |tag| %><span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600"><%= tag.name %></span><% end %>
+              </span>
+            <% end %>
+          </span>
+          <%= button_to add_to_academy_academio_contact_path(contact),
+                class: "btn btn-secondary btn-sm", form: { data: { turbo_frame: "_top" } },
+                data: { testid: "academio-add-to-academy" } do %>
+            <%= dash_icon("plus", size: 14) %><%= t("academio.contacts.add_to_academy") %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if count > contacts.size %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("academio.contacts.elsewhere_more", count: count - contacts.size) %></p>
+    <% end %>
+  <% else %>
+    <p class="mt-2 rounded-xl border border-dashed border-loam-200 bg-white px-3 py-3 text-sm text-loam-500" data-testid="academio-elsewhere-none">
+      <%= t("academio.contacts.elsewhere_none", q: q) %>
+    </p>
+  <% end %>
+
+  <%= link_to new_academio_contact_path(q: q), class: "btn btn-primary btn-sm mt-3",
+        data: { turbo_frame: "_top", testid: "academio-create-from-search" } do %>
+    <%= dash_icon("plus", size: 16) %><%= t("academio.contacts.create_from_search", q: q) %>
+  <% end %>
+</section>

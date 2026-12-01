@@ -1,0 +1,37 @@
+<div style="font-family: Lato, Arial, sans-serif; color: #1b1712; max-width: 560px; margin: 0 auto;">
+  <h1 style="font-family: Georgia, serif; font-weight: normal; color: #5b5781; font-size: 21px; margin: 0 0 10px;"><%= t("mailers.membership.renewal.title") %></h1>
+  <p style="font-size: 16px; line-height: 1.5; color: #332d25;">
+    <%= t("mailers.membership.renewal.hello", name: @member.name.presence || @member.email) %>
+  </p>
+  <p style="font-size: 16px; line-height: 1.55; color: #332d25;">
+    <%= t("mailers.membership.renewal.intro").html_safe %>
+  </p>
+
+  <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #6e6355; margin: 22px 0 8px;"><%= t("mailers.membership.renewal.benefits_label") %></div>
+  <ul style="font-size: 15px; line-height: 1.5; color: #332d25; margin: 0 0 4px; padding-left: 20px;">
+    <li style="margin-bottom: 6px;"><%= t("mailers.membership.renewal.benefit_support") %></li>
+    <li style="margin-bottom: 6px;"><%= t("mailers.membership.renewal.benefit_my_semisto_html") %></li>
+    <% if @enrollment.membership_type == "effectif" %>
+      <li style="margin-bottom: 6px;"><%= t("mailers.membership.renewal.benefit_effectif") %></li>
+    <% end %>
+  </ul>
+
+  <div style="border: 1px solid #dbd3c9; border-radius: 12px; padding: 16px 20px; margin: 22px 0; background: #f7f5f2;">
+    <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #6e6355; margin-bottom: 6px;"><%= t("mailers.membership.renewal.amount_label", year: @year) %></div>
+    <div style="font-size: 22px; font-weight: 600; color: #3c3956;"><%= eur_cents(@amount_cents) %></div>
+    <div style="font-size: 13px; color: #6e6355; margin-top: 4px;"><%= t("mailers.membership.renewal.type_label.#{@enrollment.membership_type}") %> · <%= t("mailers.membership.renewal.period", date: l(@period_ends_on, format: "%-d %B %Y")) %></div>
+  </div>
+
+  <p style="font-size: 15px; line-height: 1.55; color: #332d25;">
+    <%= t("mailers.membership.renewal.payment").html_safe %>
+  </p>
+  <div style="margin: 18px 0 24px;">
+    <a href="<%= @pay_url %>"
+       style="display: inline-block; background: #2D6A4F; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px;">
+      <%= t("mailers.membership.renewal.button") %>
+    </a>
+    <p style="font-size: 13px; color: #6e6355; margin-top: 10px;"><%= t("mailers.membership.renewal.link_fallback") %><br><a href="<%= @pay_url %>" style="color: #5b5781;"><%= @pay_url %></a></p>
+  </div>
+
+  <p style="font-size: 14px; color: #554c3f;"><%= t("mailers.membership.renewal.footer") %></p>
+</div>

@@ -1,0 +1,52 @@
+<%= link_to "← #{@board.title}", message_board_path(@board), class: "text-sm text-loam-400 hover:underline" %>
+<div class="mt-2">
+  <%= render "shared/interface_header", eyebrow: @board.title, accent: "#5b5781", title: t("ui.nouveau_message") %>
+</div>
+
+<%# `multipart` — la note vocale voyage en fichier dans le même POST que le
+    corps ; sans lui, le navigateur n'envoie que le nom du blob. %>
+<%= form_with model: @message, url: message_board_messages_path(@board), multipart: true, class: "mt-6 max-w-2xl space-y-4" do |f| %>
+  <div>
+    <%= f.label :title, "Titre", class: "block text-sm font-medium text-loam-700" %>
+    <%= f.text_field :title, class: "input w-full mt-1" %>
+  </div>
+  <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::NouvellesDuMois.categorie_id_dans(@categories) %>">
+    <%# La catégorie se CHOISIT dans le référentiel du projet — elle ne se retape
+        plus à chaque message. « Annonce » et « annonces » en faisaient deux, et
+        aucune ne portait d'emoji. %>
+    <%= f.label :message_category_id, t("message_categories.title"), class: "block text-sm font-medium text-loam-700" %>
+    <%= f.select :message_category_id,
+          @categories.map { |c| [ c.label, c.id ] },
+          { include_blank: t("message_categories.none") },
+          class: "select w-full mt-1",
+          data: { testid: "message-category-select", category_notice_target: "select", action: "category-notice#toggle" } %>
+    <%= render "messages/news_callout", categories: @categories, selected_id: @message.message_category_id %>
+  </div>
+  <div>
+    <%= f.label :body, "Message", class: "block text-sm font-medium text-loam-700" %>
+    <%# L'éditeur partagé (mandat 2026-08-17) — le corps d'un message s'écrit
+        dans le MÊME éditeur que partout ailleurs, barre complète en tête. %>
+    <%= render "shared/rich_editor", form: f, method: :body, container_class: "mt-1",
+          toolbar_id: "message_body_toolbar" %>
+  </div>
+  <%# #785 — « En publiant, prévenir… » : le MÊME bloc que les documents et les
+      liens cloud. Sans lui, publier un message ne prévenait personne. %>
+  <%= render "shared/notify_chooser", members: @members, project: @board.bucket %>
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit t("ui.publier"), class: "btn btn-primary" %>
+    <%# 1130 — enregistrer sans publier : bascule l'action du formulaire vers /drafts. %>
+    <%= f.submit t("ui.enregistrer_le_brouillon"), formaction: drafts_path(message_board_id: @board.id), formmethod: :post,
+          formnovalidate: true, class: "btn btn-secondary", data: { testid: "save-draft" } %>
+    <%# #787 — programmer la publication : une date, à côté du brouillon, parce
+        que c'est le même geste — enregistrer sans publier maintenant. Même
+        patron que le composeur de document (ISC-159). %>
+    <span class="inline-flex items-center gap-1.5">
+      <%= datetime_field_tag :publish_at, nil, class: "rounded-lg border border-loam-200 px-2 py-1 text-xs",
+            "aria-label": t("ui.message_schedule"), data: { testid: "publish-at" } %>
+      <%= button_tag t("ui.message_schedule"), type: "submit", name: "commit_action", value: "schedule",
+            formnovalidate: true, class: "btn btn-secondary btn-sm", data: { testid: "schedule-publication" } %>
+    </span>
+    <%# Parité 1056 — le micro du composer, le MÊME partial que partout ailleurs. %>
+    <%= render "shared/voice_recorder", field: "message[voice_note]" %>
+  </div>
+<% end %>

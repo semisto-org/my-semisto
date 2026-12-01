@@ -1,0 +1,115 @@
+---
+# #1045 (ISC-918→924) — L'écran d'accueil de l'équipe. Registre : TUTOIEMENT,
+# celui de l'application (cf. la page des boosts, passée au tutoiement le
+# 2026-09-02). Les valeurs sont en FRANÇAIS d'après le design — jamais l'anglais
+# Basecamp verbatim (règle CLAUDE.md).
+fr:
+  welcome:
+    eyebrow: Écran d'accueil
+    title: Bienvenue dans My Semisto
+    subtitle: Clique sur ton nom. Tu choisiras ton mot de passe juste après, et tu seras chez toi.
+    empty_title: Tout le monde est déjà entré
+    empty_body: Plus personne n'attend ici. Cet écran a fini son travail — il peut s'éteindre.
+    sign_in: Aller à la page de connexion
+    footer: Un écran ouvert le temps d'une présentation. Un admin du hub l'éteint quand l'équipe est entrée.
+    people_count:
+      one: 1 personne n'est pas encore entrée
+      other: "%{count} personnes ne sont pas encore entrées"
+    hubs:
+      title: Dans quelle équipe entres-tu ?
+      subtitle: Plusieurs équipes accueillent en ce moment. Choisis la tienne.
+    steps:
+      people: Ton nom
+      password: Ton mot de passe
+      projects: Tes projets
+      nova: Nova
+      tools: Les outils
+      meeting: Les réunions
+      progress: "Étape %{current} sur %{total}"
+    confirm:
+      title: C'est bien toi ?
+      subtitle: On vérifie avant d'aller plus loin. Un mot de passe posé sur le compte du voisin, c'est deux personnes bloquées.
+      # NE PAS renommer en `yes:` — YAML 1.1 lit `yes` comme le BOOLÉEN true,
+      # la clé devient `true`, et `t("welcome.confirm.yes")` retombe sur le nom
+      # de la clé : le bouton affichait « Yes » en pleine page française.
+      accept: Oui, c'est moi
+      back: Non, revenir à la liste
+    password:
+      title: Choisis ton mot de passe
+      subtitle: Ton compte existe déjà — il ne lui manque que ça. Tu seras connecté dans la foulée, sans repasser par la page de connexion.
+      field: Ton mot de passe
+      confirmation: Écris-le une seconde fois
+      submit: Entrer dans My Semisto
+      error: Le mot de passe n'a pas pu être enregistré.
+      hint: "Choisis-en un que tu retiendras : c'est celui de tous les jours."
+    projects:
+      title: "Tes projets, %{name}"
+      subtitle: Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil.
+      empty_title: Aucun projet ne t'est encore ouvert
+      empty_body: Ça viendra — quelqu'un t'y invitera. Rien ne t'empêche de continuer la visite.
+      no_pole: Sans pôle
+      next: Trois choses à voir
+    tour:
+      skip: Passer
+      next: Suivant
+      finish: C'est parti !
+      eyebrow: "Découverte %{current} sur %{total}"
+    nova:
+      title: Nova, ta coéquipière
+      subtitle: Elle est membre de chacun de tes projets et travaille avec les mêmes outils que toi. On lui parle comme aux autres.
+      projects_html: Elle t'accompagne déjà sur <strong>%{count}</strong> de tes projets.
+      ways_title: Trois façons de lui parler
+      way_mention_title: Écris @nova dans un commentaire
+      way_mention_body: Elle répond dans le fil, à sa place — tout le projet lit la réponse.
+      way_ping_title: Écris-lui depuis la barre latérale
+      way_ping_body: Pour une question qui ne regarde que toi. Le raccourci est ⇧ + S.
+      way_meeting_title: Laisse-la tenir le compte rendu
+      way_meeting_body: Elle écoute la réunion, rédige le compte rendu et propose les tâches à retenir.
+      skills_title: Ce qu'elle sait déjà, ici
+      skills_empty: Ton équipe ne lui a pas encore écrit de savoirs — ça se pose dans les réglages du hub.
+    tools:
+      title: Les outils d'un projet
+      subtitle: Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.
+      project_html: Voici le dock de <strong>%{name}</strong>, tel qu'il est en ce moment.
+      empty_tools: Ce projet n'a pas encore d'outil installé.
+      empty_project_title: Aucun projet ne t'est encore ouvert
+      empty_project_body: Tu verras ce dock dès qu'on t'aura ouvert un projet.
+      note: Chaque projet choisit les siens, et le hub peut en éteindre pour tout le monde.
+    meeting:
+      title: Le facilitateur de réunion
+      subtitle: My Semisto tient la réunion avec toi — avant, pendant et après. Rien ne se perd entre deux séances.
+      before_title: Avant
+      before_body: L'ordre du jour se prépare à plusieurs, et chacun y ajoute son point.
+      during_title: Pendant
+      during_body: Les notes s'écrivent en direct, visibles de tous les participants.
+      after_title: Après
+      after_body: Nova rédige le compte rendu et propose les tâches à retenir, que tu tries d'un clic.
+      next_title: Ensuite
+      next_body: La prochaine édition se planifie depuis la réunion qui vient de se terminer.
+      types_title: Les réunions récurrentes de ton équipe
+      types_empty: Ton équipe n'a pas encore nommé ses réunions récurrentes.
+    celebration:
+      title: Bienvenue !
+      body: Tu es chez toi. Voici tes projets, ce qui bouge aujourd'hui, et tout le reste à un clic.
+      cta: Commencer
+    errors:
+      retry_later: Trop de tentatives. Attends une minute et recommence.
+    settings:
+      title: Écran d'accueil
+      subtitle: L'écran public qui fait entrer l'équipe — chacun clique sur son nom, pose son mot de passe et arrive chez lui.
+      state_on: Allumé
+      state_off: Éteint
+      state_on_body: L'écran répond, sans mot de passe, à qui connaît l'adresse.
+      state_off_body: L'adresse rend un 404. Rien n'annonce que cet écran existe.
+      turn_on: Allumer l'écran
+      turn_off: Éteindre l'écran
+      turned_on: L'écran d'accueil est allumé.
+      turned_off: L'écran d'accueil est éteint.
+      address: Adresse à projeter
+      waiting_title: Qui attend encore
+      waiting:
+        zero: Personne n'attend — tous les membres du hub ont déjà rejoint.
+        one: 1 personne n'est pas encore entrée.
+        other: "%{count} personnes ne sont pas encore entrées."
+      waiting_hint: "La liste se vide toute seule : dès qu'une personne a posé son mot de passe, elle n'y figure plus."
+      caution: Allumé, cet écran est accessible sans mot de passe. Éteins-le quand l'équipe est entrée.

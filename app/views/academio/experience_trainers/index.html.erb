@@ -1,0 +1,73 @@
+<%# Semisto Experience — les formateurs invités et leur lien personnel.
+    On invite un contact de l'annuaire Academy, ou une personne nouvelle.
+    locals : @trainers, @candidates. %>
+<% content_for :title, t("academio.experience.trainers.title") %>
+
+<div id="academio-experience-trainer-new" data-controller="disclosure">
+<%= render "academio/header", current: :experience,
+      actions: capture {
+        button_tag(t("academio.experience.trainers.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-experience-trainer-new",
+                           action: "disclosure-trigger#toggle", testid: "new-experience-trainer" },
+                   class: "btn btn-primary btn-sm")
+      } %>
+<%= render "academio/experience_slots/subnav", current: :trainers %>
+
+<section data-disclosure-target="panel" class="tn-acc-panel">
+ <div class="tn-acc-panel-inner">
+ <div class="tn-acc-panel-content mt-7 grid gap-5 rounded-2xl border border-loam-200/70 bg-white p-5 lg:grid-cols-2">
+  <% if @candidates.any? %>
+    <%= form_with url: academio_experience_trainers_path, method: :post, class: "space-y-3", data: { testid: "invite-contact-form" } do %>
+      <h2 class="text-lg font-semibold text-loam-800"><%= t("academio.experience.trainers.from_directory") %></h2>
+      <%= select_tag :contact_id, options_from_collection_for_select(@candidates, :id, :display_name), class: "input", aria: { label: t("academio.experience.trainers.from_directory") } %>
+      <%= submit_tag t("academio.experience.trainers.invite"), class: "btn btn-primary btn-sm" %>
+    <% end %>
+  <% end %>
+  <%= form_with url: academio_experience_trainers_path, method: :post, scope: :contact, class: "space-y-3", data: { testid: "invite-new-form" } do |f| %>
+    <h2 class="text-lg font-semibold text-loam-800"><%= t("academio.experience.trainers.someone_new") %></h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <%= f.text_field :first_name, required: true, class: "input", placeholder: t("academio.experience.trainers.first_name"), aria: { label: t("academio.experience.trainers.first_name") } %>
+      <%= f.text_field :last_name, class: "input", placeholder: t("academio.experience.trainers.last_name"), aria: { label: t("academio.experience.trainers.last_name") } %>
+    </div>
+    <%= f.email_field :email, required: true, class: "input", placeholder: t("academio.experience.trainers.email"), aria: { label: t("academio.experience.trainers.email") } %>
+    <%= f.submit t("academio.experience.trainers.invite"), class: "btn btn-primary btn-sm" %>
+  <% end %>
+ </div>
+ </div>
+</section>
+
+<% if @trainers.empty? %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white">
+    <%= render "shared/empty", heading: t("academio.experience.trainers.empty_heading"),
+          body: t("academio.experience.trainers.empty_body"),
+          action_label: t("academio.experience.trainers.new"), action_data: { action: "disclosure#open" } %>
+  </div>
+<% else %>
+  <div class="mt-6 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+    <% @trainers.each do |trainer| %>
+      <% member = trainer.membership_state %>
+      <% live = trainer.experience_proposals.count { |p| p.status.in?(%w[submitted selected]) } %>
+      <div id="trainer-<%= trainer.id %>" class="border-b border-loam-100 px-5 py-4 last:border-0" data-testid="experience-trainer">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold text-loam-900"><%= trainer.name %></span>
+          <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= member == :member ? "bg-success-50 text-success-700 ring-success-100" : "bg-amber-50 text-amber-800 ring-amber-200" %>" data-testid="trainer-member"><%= t("academio.experience.trainers.#{member == :none ? "not_member" : member}") %></span>
+          <% if live.positive? %><span class="text-sm text-loam-500"><%= t("academio.experience.proposals.count", count: live) %></span><% end %>
+        </div>
+        <p class="mt-0.5 text-sm text-loam-500">
+          <%= trainer.email.presence || t("academio.experience.trainers.no_email") %>
+          <% if trainer.invitation_sent_at %> · <%= t("academio.experience.trainers.sent_on", date: l(trainer.invitation_sent_at.to_date, format: :long)) %><% end %>
+        </p>
+        <div class="mt-3 flex flex-wrap items-center gap-2" data-controller="clipboard" data-clipboard-copied-value="<%= t("academio.experience.trainers.copied") %>">
+          <input type="text" readonly value="<%= public_experience_url(trainer.token) %>" class="input min-w-0 flex-1 text-xs" data-clipboard-target="source" data-testid="trainer-link" aria-label="<%= t("academio.experience.trainers.link") %>">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="clipboard#copy"><span data-clipboard-target="label"><%= t("academio.experience.trainers.copy") %></span></button>
+          <% if trainer.email.present? %>
+            <%= button_to t("academio.experience.trainers.send"), send_invitation_academio_experience_trainer_path(trainer), class: "btn btn-secondary btn-sm", data: { testid: "send-invitation" } %>
+          <% end %>
+          <%= button_to t("academio.experience.trainers.regenerate"), regenerate_link_academio_experience_trainer_path(trainer),
+                class: "rounded-full px-3 py-1.5 text-sm font-semibold text-loam-500 transition hover:bg-loam-100",
+                form: { data: { turbo_confirm: t("academio.experience.trainers.regenerate_confirm") } } %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+</div>

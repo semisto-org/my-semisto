@@ -1,0 +1,11 @@
+<%# L'état du tableur (vue, recherche, strates filtrées) transporté en champs
+    cachés : le tiroir « Préciser la variété » ramène à la ligne d'où il part.
+    `q_as` : `:q` pour un retour vers le tableur, `:back_q` quand le formulaire
+    porte DÉJÀ un `q` — celui du catalogue. %>
+<% back.each do |key, value| %>
+  <% if key == :strata %>
+    <% Array(value).each do |strata| %><%= hidden_field_tag "strata[]", strata, id: nil %><% end %>
+  <% else %>
+    <%= hidden_field_tag (key == :q ? local_assigns.fetch(:q_as, :q) : key), value, id: nil %>
+  <% end %>
+<% end %>

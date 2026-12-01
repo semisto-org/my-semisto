@@ -1,0 +1,267 @@
+require "test_helper"
+
+# 2026-10-27 — les factures de vente émises dans Administratif : numéro pris à
+# l'émission seulement (suite continue, sans trou), client figé, recette créée ou
+# complétée, PDF produit, et plus rien ne bouge ensuite.
+class SalesInvoiceTest < ActiveSupport::TestCase
+  setup do
+    @hub = hubs(:wallonie)
+    @structure = structures(:semisto_asbl)
+    @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue de la Forêt 1\n5530 Yvoir", next_invoice_number: 39)
+    @client = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Mertens", email: "florence@example.be",
+                                    street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
+    @user = users(:one)
+  end
+
+  def draft(**attrs)
+    invoice = @hub.sales_invoices.new({ structure: @structure, contact: @client, title: "Conception de votre jardin-forêt" }.merge(attrs))
+    invoice.lines.build(description: "Conception", quantity: 1, unit_price_euros: "1 483,50", vat_rate: "21")
+    invoice.save!
+    invoice
+  end
+
+  test "un brouillon n'a pas de numéro ; ses totaux se calculent par taux" do
+    invoice = draft
+    invoice.lines.create!(description: "Plants", quantity: "3", unit_price_euros: "10,00", vat_rate: "6")
+
+    invoice.reload.save!
+    assert_nil invoice.number
+    assert_equal 148_350 + 3_000, invoice.amount_excl_vat_cents
+    assert_equal 31_154 + 180, invoice.vat_cents
+    assert_equal invoice.amount_excl_vat_cents + invoice.vat_cents, invoice.total_incl_vat_cents
+  end
+
+  test "émettre prend le numéro suivant de la structure, fige le client, crée la recette et le PDF" do
+    invoice = draft.issue!(@user, on: Date.new(2026, 10, 28))
+
+    assert_equal 39, invoice.number
+    assert_equal 40, @structure.reload.next_invoice_number
+    assert invoice.issued?
+    assert_equal Date.new(2026, 11, 27), invoice.due_date
+    assert_equal "Rue des Saules 4", invoice.buyer_street
+    assert invoice.pdf.attached?
+    assert invoice.pdf.download.start_with?("%PDF")
+
+    revenue = invoice.revenue
+    assert_equal 179_504, revenue.total_incl_vat_cents
+    assert_equal @client, revenue.contact
+    assert_equal "39", revenue.external_ref
+    assert revenue.documents.attached?
+  end
+
+  test "deux factures émises se suivent, et un brouillon supprimé ne laisse pas de trou" do
+    draft.destroy!
+    first = draft.issue!(@user)
+    second = draft.issue!(@user)
+    assert_equal [ 39, 40 ], [ first.number, second.number ]
+  end
+
+  test "une émission refusée ne consomme pas de numéro" do
+    @client.update!(street: "", vat_number: "BE 0428.643.097") # l'adresse n'est exigée que d'un client avec n° d'entreprise
+    invoice = draft
+    error = assert_raises(SalesInvoice::NotIssuable) { invoice.issue!(@user) }
+    assert_includes error.reasons.join, "adresse"
+    assert_equal 39, @structure.reload.next_invoice_number
+    assert invoice.reload.draft?
+  end
+
+  test "une facture émise ne se modifie ni ne se supprime" do
+    invoice = draft.issue!(@user)
+    refute invoice.update(title: "Autre chose")
+    refute invoice.lines.first.update(unit_price_euros: "1,00")
+    refute invoice.destroy
+    assert SalesInvoice.exists?(invoice.id)
+  end
+
+  test "la facture d'une recette déjà en compta s'y attache sans en changer les montants" do
+    revenue = @hub.revenues.create!(name: "Inscription Stripe — Journée pour les pros", amount_excl_vat_cents: 14_050,
+                                    vat_rate: "21", date: Date.new(2026, 10, 6), status: "received", received_at: Date.new(2026, 10, 6))
+    invoice = @hub.sales_invoices.new(contact: @client).prefill_from(revenue)
+    invoice.save!
+    assert_equal revenue.total_incl_vat_cents, invoice.total_incl_vat_cents
+
+    invoice.issue!(@user)
+    assert_equal revenue, invoice.revenue
+    assert_equal 1, @hub.revenues.where(name: revenue.name).count
+    assert revenue.reload.documents.attached?
+    assert_equal @client, revenue.contact
+  end
+
+  test "communication structurée belge" do
+    invoice = draft
+    invoice.number = 39
+    assert_equal "+++000/0000/03939+++", invoice.structured_communication
+  end
+  # 2026-10-28 (Michael) — « des kits de cartes à 49 € TTC : en HTVA, le total
+  # tombe à 48,99 ou 49,01 ». En prix TTC, le TTC se garde au cent près.
+  def kits(quantity, unit = "49")
+    invoice = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Kits de cartes", prices_include_vat: true)
+    invoice.lines.build(description: "Kit de cartes", quantity: quantity, unit_price_euros: unit, vat_rate: "21")
+    invoice.save!
+    invoice
+  end
+
+  test "en prix TTC, un kit à 49 € fait 49,00 € au total, et trois kits 147,00 €" do
+    one = kits(1)
+    assert_equal 4_900, one.total_incl_vat_cents
+    assert_equal 4_050, one.amount_excl_vat_cents
+    assert_equal 850, one.vat_cents
+
+    three = kits(3)
+    assert_equal 14_700, three.total_incl_vat_cents
+    assert_equal 12_149, three.amount_excl_vat_cents
+    assert_equal 12_149, three.lines.first.amount_excl_vat_cents
+  end
+
+  test "en prix TTC, la somme des HT des lignes égale la base de chaque taux, au cent" do
+    invoice = kits(1)
+    invoice.lines.build(description: "Kit de cartes (2)", quantity: 1, unit_price_euros: "49", vat_rate: "21")
+    invoice.lines.build(description: "Kit de cartes (3)", quantity: 1, unit_price_euros: "49", vat_rate: "21")
+    invoice.lines.build(description: "Plants", quantity: 2, unit_price_euros: "12,50", vat_rate: "6")
+    invoice.save!
+
+    assert_equal 14_700 + 2_500, invoice.total_incl_vat_cents
+    invoice.vat_breakdown.each do |g|
+      group = invoice.lines.select { _1.vat_rate == g[:rate] }
+      assert_equal g[:base_cents], group.sum(&:amount_excl_vat_cents), "taux #{g[:rate]}"
+    end
+    assert_equal({ "21" => [ 12_149, 2_551 ], "6" => [ 2_358, 142 ] },
+                 invoice.vat_breakdown.to_h { [ _1[:rate], [ _1[:base_cents], _1[:vat_cents] ] ] })
+
+    reloaded = SalesInvoice.find(invoice.id)
+    assert_equal invoice.lines.sort_by(&:id).map(&:amount_excl_vat_cents), reloaded.lines.sort_by(&:id).map(&:net_cents)
+  end
+
+  test "en prix TTC, Peppol reçoit un prix unitaire HT tel que quantité × prix = HT de la ligne" do
+    line = SalesInvoicePeppol.new(kits(3).issue!(@user)).document[:lines].first
+    assert_equal "121.49", line[:netAmount]
+    assert_equal "40.496667", line[:netPriceAmount]
+    assert_equal "121.49", format("%.2f", (3 * BigDecimal(line[:netPriceAmount])).round(2))
+
+    assert_equal "40.50", SalesInvoicePeppol.new(kits(1).issue!(@user)).document[:lines].first[:netPriceAmount]
+  end
+
+  # 2026-11-03 : séparateurs et ordre des lignes (Michael : « des lignes qui ne
+  # soient pas des lignes de facture mais des séparateurs avec du texte »).
+  test "un séparateur n'a ni montant ni TVA, ne compte dans aucun total et garde son ordre" do
+    invoice = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Jardin-forêt")
+    invoice.lines.build(kind: "item", description: "Visite", quantity: 1, unit_price_euros: "60", vat_rate: "21", position: 3)
+    invoice.lines.build(kind: "section", description: "Automne", vat_rate: "n'importe", position: 2)
+    invoice.lines.build(kind: "item", description: "Plantation", quantity: 2, unit_price_euros: "100", vat_rate: "21", position: 1)
+    invoice.lines.build(kind: "section", description: "Printemps", position: 0)
+    invoice.save!
+
+    lines = invoice.reload.lines
+    assert_equal [ "Printemps", "Plantation", "Automne", "Visite" ], lines.map(&:description)
+    assert_equal [ 0, 0 ], lines.select(&:section?).map(&:amount_excl_vat_cents)
+    assert_equal 26_000, invoice.amount_excl_vat_cents
+    assert_equal 5_460, invoice.vat_cents
+    assert_equal [ "21" ], invoice.vat_breakdown.map { _1[:rate] }
+
+    issued = invoice.issue!(@user)
+    assert issued.pdf.download.start_with?("%PDF")
+    peppol = SalesInvoicePeppol.new(issued).document[:lines]
+    assert_equal [ "Plantation", "Visite" ], peppol.map { _1[:name] }
+  end
+
+  test "un séparateur sans titre est refusé, et des séparateurs seuls ne s'émettent pas" do
+    invoice = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Vide")
+    invoice.lines.build(kind: "section", description: "")
+    assert_not invoice.valid?
+
+    invoice.lines.first.description = "Section seule"
+    invoice.save!
+    assert_includes invoice.issue_blockers, I18n.t("administratio.sales_invoices.blockers.no_lines")
+  end
+
+  test "une note de crédit reprend aussi les séparateurs, à leur place" do
+    invoice = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Jardin-forêt")
+    invoice.lines.build(kind: "section", description: "Printemps", position: 0)
+    invoice.lines.build(description: "Plantation", quantity: 1, unit_price_euros: "100", vat_rate: "21", position: 1)
+    invoice.save!
+    note = invoice.issue!(@user).build_credit_note(@user)
+    note.save!
+    assert_equal %w[section item], note.reload.lines.map(&:kind)
+    assert_equal 12_100, note.total_incl_vat_cents
+  end
+
+  test "repasser une facture en prix HT recalcule depuis le HT" do
+    invoice = kits(1)
+    invoice.update!(prices_include_vat: false)
+    assert_equal 4_900, invoice.amount_excl_vat_cents
+    assert_equal 5_929, invoice.total_incl_vat_cents
+  end
+
+  # 2026-10-29 — les notes de crédit.
+  test "une note de crédit reprend la facture, prend le numéro suivant et crée une recette négative" do
+    invoice = draft.issue!(@user, on: Date.new(2026, 10, 28))
+    @client.update!(street: "Nouvelle rue 9") # la note garde le client figé de la facture
+
+    note = invoice.build_credit_note(@user)
+    note.save!
+    assert note.credit_note?
+    assert_equal invoice, note.credited_invoice
+    assert_equal "Rue des Saules 4", note.buyer[:street]
+    assert_equal invoice.total_incl_vat_cents, note.total_incl_vat_cents
+
+    note.issue!(@user, on: Date.new(2026, 10, 29))
+    assert_equal 40, note.number
+    assert_nil note.due_date
+    assert_nil note.structured_communication
+    assert_equal(-179_504, note.revenue.total_incl_vat_cents)
+    assert_equal(-148_350, note.revenue.amount_excl_vat_cents)
+    assert_equal 0, invoice.reload.creditable_cents
+    assert_equal "note-de-credit-40.pdf", note.pdf_filename
+    assert note.pdf.download.start_with?("%PDF")
+  end
+
+  test "une note de crédit partielle, multi-taux, ventile sa recette négative par taux" do
+    invoice = draft
+    invoice.lines.create!(description: "Plants", quantity: "3", unit_price_euros: "10,00", vat_rate: "6")
+    invoice.reload.save!
+    invoice.issue!(@user)
+
+    note = invoice.build_credit_note(@user)
+    note.lines.first.quantity = "0.5"
+    note.save!
+    note.issue!(@user)
+    lines = note.revenue.lines.sort_by(&:vat_rate)
+    assert_equal [ -74_175, -3_000 ].sort, lines.map(&:amount_excl_vat_cents).sort
+    assert_operator invoice.reload.creditable_cents, :>, 0
+  end
+
+  test "une note de crédit ne dépasse pas ce qui reste à créditer, et ne se crédite pas elle-même" do
+    invoice = draft.issue!(@user)
+    invoice.build_credit_note(@user).tap(&:save!).issue!(@user)
+
+    second = invoice.build_credit_note(@user)
+    second.save!
+    error = assert_raises(SalesInvoice::NotIssuable) { second.issue!(@user) }
+    assert_includes error.reasons.join, "reste à créditer"
+    assert_raises(ArgumentError) { invoice.credit_notes.issued.first.build_credit_note(@user) }
+    assert_raises(ArgumentError) { draft.build_credit_note(@user) }
+  end
+
+  test "une note de crédit part sur Peppol comme creditNote, citant sa facture, sans moyen de paiement" do
+    invoice = draft.issue!(@user, on: Date.new(2026, 10, 28))
+    note = invoice.build_credit_note(@user).tap(&:save!).issue!(@user)
+    peppol = SalesInvoicePeppol.new(note)
+    assert_equal "creditNote", peppol.document_type
+    doc = peppol.document
+    assert_equal "40", doc[:creditNoteNumber]
+    assert_equal [ { id: "39", issueDate: "2026-10-28" } ], doc[:invoiceReferences]
+    assert_nil doc[:paymentMeans]
+    assert_nil doc[:dueDate]
+  end
+
+  # 2026-11-03 — Michael : « parfois je n'ai pas l'adresse du client ». Un
+  # particulier (sans n° de TVA) s'émet sans adresse ; une entreprise non.
+  test "l'adresse n'est exigée que d'un client avec un n° d'entreprise" do
+    no_address = I18n.t("administratio.sales_invoices.blockers.no_address")
+    @client.update!(street: "", postal_code: "", city: "")
+    assert_not_includes draft.issue_blockers, no_address
+
+    company = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", vat_number: "BE 0428.643.097")
+    assert_includes draft(contact: company).issue_blockers, no_address
+  end
+end

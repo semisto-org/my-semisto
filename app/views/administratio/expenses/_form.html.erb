@@ -1,0 +1,195 @@
+<%# Formulaire d'une dépense. locals : expense, url, method, submit_label ; @poles, @contacts. %>
+<% drawer = local_assigns[:drawer] %>
+<%= form_with model: expense, url: url, method: local_assigns.fetch(:method, :post),
+      class: "space-y-5", data: { testid: "expense-form", controller: "finance-amount" } do |f| %>
+  <% if expense.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= expense.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-4">
+    <label class="block sm:col-span-2">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.object") %></span>
+      <%= f.text_field :name, required: true, class: "input w-full", placeholder: t("administratio.expenses.object_ph"), data: { testid: "expense-name" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.finances_structure") %></span>
+      <%= f.select :structure_id, @structures.map { |st| [ st.name, st.id ] }, {}, class: "select w-full", data: { testid: "finance-structure" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.status") %></span>
+      <%= f.select :status, Expense::STATUSES.map { |s| [ t("administratio.expenses.status_label.#{s}"), s ] }, {}, class: "select w-full", data: { testid: "expense-status" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.supplier") %></span>
+      <%= f.text_field :supplier, class: "input w-full", placeholder: t("administratio.expenses.supplier_ph") %>
+    </label>
+    <%= render "administratio/contact_picker", f: f, field: :supplier_contact_id,
+          contacts: @contacts, label: t("administratio.expenses.supplier_contact") %>
+  </div>
+
+  <%# Montants : HT (ou TTC saisi TVA comprise) + taux TVA → TVA + TTC calculés côté serveur. %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <%= render "administratio/amount_field", f: f, testid: "expense" %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.vat_rate") %></span>
+      <%= f.select :vat_rate, vat_rate_options_for(f.object), {}, class: "select w-full", data: { testid: "expense-vat", finance_amount_target: "rate", action: "change->finance-amount#compute" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.billing_zone") %></span>
+      <%= f.select :billing_zone, Expense::BILLING_ZONES.map { |z| [ t("administratio.expenses.zone_label.#{z}"), z ] }, {}, class: "select w-full" %>
+    </label>
+  </div>
+  <%# TVA à autoliquider : taux belge explicite et nature de l'achat — rendent
+      les grilles 55/56, 86/87/88 et 59 exactes. En zone Belgique, le taux sert
+      au cocontractant (travaux immobiliers, grille 87) ; la nature est ignorée. %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block" data-testid="expense-eu-vat">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.eu_vat_rate") %></span>
+      <%= f.select :eu_vat_rate,
+            [ [ t("administratio.expenses.none"), "" ] ] + (expense.hub || Current.hub).vat_rates.map { |r| [ "#{r} %", r ] },
+            {}, class: "select w-full" %>
+    </label>
+    <label class="block" data-testid="expense-supply-nature">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.supply_nature") %></span>
+      <%= f.select :supply_nature, Expense::SUPPLY_NATURES.map { |n| [ t("administratio.expenses.supply_nature_label.#{n}"), n ] }, {}, class: "select w-full" %>
+    </label>
+    <p class="text-xs text-loam-400 sm:self-end sm:pb-1"><%= t("administratio.expenses.eu_vat_hint") %></p>
+  </div>
+
+  <p class="text-sm text-loam-500" data-testid="expense-computed">
+    <%= t("administratio.finance_amount.ht") %> <span class="font-semibold text-loam-700 tabular-nums" data-finance-amount-target="htOut"><%= eur_cents(expense.amount_excl_vat_cents.to_i) %></span>
+    · <%= t("administratio.expenses.vat_rate") %> <span class="font-semibold text-loam-700 tabular-nums" data-finance-amount-target="vat"><%= eur_cents(expense.vat_cents) %></span>
+    · <%= t("administratio.expenses.ttc") %> <span class="font-semibold text-danger-600 tabular-nums" data-finance-amount-target="ttc"><%= eur_cents(expense.total_incl_vat_cents) %></span>
+  
+    <span data-finance-amount-target="multiBadge" hidden class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700"><%= t("administratio.finance_preview.multi_badge") %></span>
+  </p>
+
+  <%# ── Multi-taux (reprise legacy vat_6/12/21) : dès qu'une ligne existe, les
+      lignes font foi — HT/TVA/TTC sommés côté serveur, taux « multi ». %>
+  <% rate_options = vat_rate_options_for(expense) %>
+  <details class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3" <%= "open" if expense.lines.any? %>
+           data-controller="allocation-fields" data-testid="expense-lines">
+    <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-loam-600 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+      <%= dash_icon("layers", size: 15) %><%= t("administratio.expenses.multi_rate_title") %>
+    </summary>
+    <p class="mt-1 text-xs text-loam-400"><%= t("administratio.expenses.multi_rate_hint") %></p>
+    <div data-allocation-fields-target="rows" class="mt-2 space-y-2">
+      <%= f.fields_for :lines do |lf| %>
+        <%= render "administratio/expenses/expense_line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </div>
+    <template data-allocation-fields-target="template">
+      <%= f.fields_for :lines, ExpenseLine.new(vat_rate: (expense.hub || Current.hub).default_vat_rate), child_index: "NEW_RECORD" do |lf| %>
+        <%= render "administratio/expenses/expense_line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </template>
+    <button type="button" data-action="allocation-fields#add" data-testid="add-expense-line"
+            class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-loam-200/70 bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:border-brand-200">
+      <%= dash_icon("plus", size: 14) %><%= t("administratio.expenses.add_line") %>
+    </button>
+  </details>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.type") %></span>
+      <%= f.select :expense_type, Expense::EXPENSE_TYPES.map { |ty| [ t("administratio.expenses.type_label.#{ty}"), ty ] }, {}, class: "select w-full" %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.category") %></span>
+      <%# #387 — le référentiel du hub alimente la saisie (datalist), sans FK :
+          une valeur hors référentiel reste acceptée. %>
+      <%= f.text_field :category, class: "input w-full", placeholder: t("administratio.expenses.category_ph"),
+            list: "expense-category-options", autocomplete: "off", data: { testid: "expense-category" } %>
+      <datalist id="expense-category-options" data-testid="expense-category-options">
+        <% @category_labels.each do |label| %><option value="<%= label %>"></option><% end %>
+      </datalist>
+    </label>
+    <div class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.poles") %></span>
+      <%# Multi-pôles (legacy `expenses.poles[]`) : `pole_id` n'est plus qu'un miroir. %>
+      <div class="flex flex-wrap gap-x-4 gap-y-1.5 pt-1" data-testid="expense-poles">
+        <%= f.collection_check_boxes :pole_ids, @poles, :id, :label do |b| %>
+          <span class="inline-flex items-center gap-1.5 text-sm text-loam-700">
+            <%= b.check_box(class: "checkbox") %><%= b.label(class: "cursor-pointer") %>
+          </span>
+        <% end %>
+        <% if @poles.none? %><span class="text-sm text-loam-300"><%= t("administratio.expenses.none") %></span><% end %>
+      </div>
+    </div>
+  </div>
+
+  <%# ── Ventilation par projet (multi-projets, montants HT — feature legacy) ── %>
+  <% if @projects.any? %>
+    <div class="block" data-controller="allocation-fields" data-testid="expense-allocations">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.allocations") %></span>
+      <div data-allocation-fields-target="rows" class="space-y-2">
+        <%= f.fields_for :allocations do |af| %>
+          <%= render "administratio/expenses/allocation_fields", af: af, projects: @projects %>
+        <% end %>
+      </div>
+      <template data-allocation-fields-target="template">
+        <%= f.fields_for :allocations, ExpenseAllocation.new, child_index: "NEW_RECORD" do |af| %>
+          <%= render "administratio/expenses/allocation_fields", af: af, projects: @projects %>
+        <% end %>
+      </template>
+      <button type="button" data-action="allocation-fields#add" data-testid="add-allocation"
+              class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-loam-200/70 bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:border-brand-200">
+        <%= dash_icon("plus", size: 14) %><%= t("administratio.expenses.add_allocation") %>
+      </button>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.expenses.allocations_hint") %></span>
+    </div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.payment_type") %></span>
+      <%= f.select :payment_type, Expense::PAYMENT_TYPES.map { |pt| [ t("administratio.expenses.payment_label.#{pt}"), pt ] }, {}, class: "select w-full", data: { testid: "expense-payment-type" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.invoice_date") %></span>
+      <%= f.date_field :invoice_date, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.payment_date") %></span>
+      <%= f.date_field :payment_date, class: "input w-full" %>
+    </label>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-6">
+    <label class="flex items-center gap-2 text-sm text-loam-600"><%= f.check_box :reimbursed, class: "checkbox" %> <%= t("administratio.expenses.reimbursed") %></label>
+    <div class="grow">
+      <%= render "administratio/documents_field", f: f, record: expense,
+            label: t("administratio.expenses.documents"),
+            remove_path: ->(a) { document_administratio_expense_path(expense, attachment_id: a.id) },
+            frame: ("document_modal" if drawer) %>
+    </div>
+  </div>
+
+  <%# div, PAS label : un trix-editor dans un <label> perd le focus au clic (le
+      label redirige le focus vers son contrôle associé). %>
+  <div class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.expenses.notes") %></span>
+    <%= render "shared/rich_editor", form: f, method: :notes %>
+  </div>
+
+  <%# Modale TVA — créer-depuis-un-mouvement : la dépense sera rapprochée du
+      mouvement à la création, puis retour à la page appelante. %>
+  <% if params[:from_transaction].present? || params[:reconcile_transaction_id].present? %>
+    <%= hidden_field_tag :reconcile_transaction_id, params[:from_transaction].presence || params[:reconcile_transaction_id] %>
+    <%= hidden_field_tag :return_to, params[:return_to] %>
+    <p class="rounded-xl border border-feuille-200 bg-feuille-50 px-3 py-2 text-xs text-feuille-700" data-testid="reconcile-banner">
+      <%= t("administratio.reconciliation.linked_banner") %>
+    </p>
+  <% end %>
+
+  <%# Dans le panneau, la barre d'enregistrement reste collée en bas : on
+      enregistre sans redescendre tout le formulaire. %>
+  <div class="flex items-center gap-3 <%= "sticky bottom-0 z-10 -mx-6 border-t border-loam-100 bg-white px-6 py-3" if drawer %>">
+    <%= f.submit local_assigns.fetch(:submit_label, t("administratio.expenses.create")), class: "btn btn-primary", data: { testid: "expense-submit" } %>
+    <%# Dans le panneau (2026-11-01) : « Annuler » revient à la fiche, dans le panneau. %>
+    <%= link_to t("ui.annuler"), (drawer ? administratio_expense_path(expense) : administratio_expenses_path), class: "text-sm text-loam-500 transition hover:text-brand-700", data: { testid: "expense-cancel" } %>
+  </div>
+<% end %>

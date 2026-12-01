@@ -1,0 +1,116 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LA CARTE DE MEMBRE animée · classes `mc-*` (2026-11-04)
+
+   Refonte « forêt comestible » v2. Le membre choisit sa plante, sa couleur de
+   fruit et sa phrase ; la carte suit la main (variables --rx, --ry, --gx, --gy
+   posées par le contrôleur `member-card`) et se retourne. Couleurs du Design
+   System, ici et jamais dans les vues. UNLAYERED, comme my_semisto_home.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Les couleurs de fruit : un dégradé en trois tons. */
+.mc-fruit--plum         { --mc-a: #8d89ad; --mc-b: #5b5781; --mc-c: #3c3956; }
+.mc-fruit--cherry       { --mc-a: #e0605f; --mc-b: #b01a19; --mc-c: #6e0f0f; }
+.mc-fruit--raspberry    { --mc-a: #e46a8f; --mc-b: #c8305e; --mc-c: #7d1c3b; }
+.mc-fruit--blackberry   { --mc-a: #8a5577; --mc-b: #5a2a4a; --mc-c: #341629; }
+.mc-fruit--blueberry    { --mc-a: #4f7598; --mc-b: #234766; --mc-c: #13283a; }
+.mc-fruit--greengage    { --mc-a: #b5c22a; --mc-b: #7f8a00; --mc-c: #454b00; }
+.mc-fruit--apricot      { --mc-a: #f4b54a; --mc-b: #cf7c00; --mc-c: #7f4a00; }
+.mc-fruit--pumpkin      { --mc-a: #f5a36e; --mc-b: #d9652c; --mc-c: #8a3a14; }
+.mc-fruit--blackcurrant { --mc-a: #6a4a6a; --mc-b: #3b243b; --mc-c: #1a0d1a; }
+
+.mc-page { display: grid; gap: 24px; margin-top: 28px; }
+@media (min-width: 1024px) { .mc-page { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+
+/* ── La scène et la carte ─────────────────────────────────────────────────── */
+.mc-scene { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 20px 26px; border-radius: 20px; border: 1px solid var(--mh-line); background: radial-gradient(90% 80% at 50% 20%, #fff 0%, var(--mh-beige) 70%); }
+.mc-tilt { width: min(540px, 100%); perspective: 1200px; touch-action: pan-y; }
+.mc-flip { position: relative; display: block; width: 100%; aspect-ratio: 1.586; cursor: pointer; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 4deg)) rotateY(calc(var(--ry, -8deg) + var(--turn, 0deg))); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.mc-tilt.is-moving .mc-flip { transition: transform .08s linear; }
+.mc-flip.is-turned { --turn: 180deg; }
+
+.mc { position: absolute; inset: 0; overflow: hidden; border-radius: 22px; backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: left; }
+.mc--front { color: #fff; background: radial-gradient(120% 120% at 100% 0%, var(--mc-a) 0%, var(--mc-b) 42%, var(--mc-c) 100%);
+  box-shadow: 0 30px 60px rgba(40, 35, 70, .32), 0 8px 18px rgba(40, 35, 70, .18); transition: background .4s ease; }
+.mc--back { transform: rotateY(180deg); color: var(--mh-ink); background: #fbf7ec; border: 1px solid #e9dfc6; box-shadow: 0 30px 60px rgba(40, 35, 70, .22); }
+
+.mc__holo { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .9; pointer-events: none;
+  background: conic-gradient(from calc(210deg + var(--gx, 50) * 1.4deg) at calc(var(--gx, 70) * 1%) calc(var(--gy, 60) * 1%),
+    rgba(201, 216, 74, .2), rgba(242, 169, 0, .16), rgba(200, 48, 94, .16), rgba(35, 71, 102, .16), rgba(201, 216, 74, .2)); }
+.mc__glare { position: absolute; inset: -40%; pointer-events: none; transform: translateX(calc((var(--gx, 50) - 50) * .6%));
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .28) 46%, rgba(255, 255, 255, .05) 52%, transparent 60%); }
+.mc__plant { position: absolute; right: 3%; bottom: -3%; height: 88%; width: auto; max-width: 44%; object-fit: contain; object-position: bottom right; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .25)); pointer-events: none; }
+.mc__plant--foret { right: -6%; bottom: 4%; height: auto; width: 62%; max-width: 62%; }
+
+.mc__top { position: absolute; left: 5.5%; right: 5.5%; top: 7.5%; display: flex; justify-content: space-between; align-items: flex-start; }
+.mc__logo { font-family: var(--font-display); font-size: clamp(1.25rem, 4.6vw, 1.875rem); letter-spacing: -.02em; line-height: 1; }
+.mc__logo small { display: block; margin-top: 4px; font-family: var(--font-sans, inherit); font-size: .6875rem; letter-spacing: .22em; text-transform: uppercase; opacity: .78; }
+.mc__chip { width: 46px; height: 34px; border-radius: 7px; background: linear-gradient(135deg, var(--mh-luciole), #c9a43a); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+
+.mc__who { position: absolute; left: 5.5%; bottom: 7.5%; max-width: 66%; text-shadow: 0 1px 10px rgba(0, 0, 0, .28); }
+.mc__id { display: flex; align-items: center; gap: 14px; }
+.mc__id-text { min-width: 0; }
+.mc__face.mc__face { width: clamp(44px, 11vw, 64px); height: clamp(44px, 11vw, 64px); flex: none; margin: 0; font-size: clamp(.875rem, 3vw, 1.3rem); border: 3px solid rgba(255, 255, 255, .9); }
+.mc__name { display: block; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.375rem, 5vw, 2rem); line-height: 1; }
+.mc__phrase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; font-family: var(--font-display); font-size: clamp(.875rem, 2.8vw, 1.0625rem); line-height: 1.2; opacity: .92; }
+.mc__phrase[hidden] { display: none; }
+/* Sur téléphone, le nom passait sous la plante (« Michael Brasseur » sous le
+   pommier, 2026-11-04) : l'identité garde sa colonne, la plante la sienne. */
+@media (max-width: 479px) {
+  .mc__who { max-width: 58%; }
+  .mc__plant { max-width: 40%; height: 74%; }
+  .mc__plant--foret { width: 50%; max-width: 50%; }
+  .mc__name { overflow-wrap: anywhere; }
+}
+.mc__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .88; }
+.mc__meta i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--mh-lime); }
+
+/* Le verso. */
+.mc__back-in { position: absolute; inset: 7% 6% 22%; display: grid; grid-template-columns: 1fr auto; gap: 14px; }
+.mc__facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-content: start; font-size: clamp(.6875rem, 2.4vw, .875rem); }
+.mc__facts dt { color: var(--mh-ink-50); }
+.mc__facts dd { margin: 0; font-weight: 700; color: var(--mh-prune-ink); }
+.mc__facts [hidden] { display: none; }
+.mc__qr-box { align-self: start; width: clamp(84px, 24vw, 128px); padding: 6px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--mh-line); color: var(--mh-prune-ink); }
+.mc-qr { display: block; width: 100%; height: auto; }
+.mc__qr-box--off { padding: 10px; font-size: .75rem; line-height: 1.3; color: var(--mh-ink-50); background: transparent; box-shadow: 0 0 0 1px dashed var(--mh-line-strong); }
+.mc__stamps { position: absolute; left: 6%; right: 6%; bottom: 7%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mc__stamps[hidden] { display: none; }
+.mc__stamp { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--t); background: color-mix(in srgb, var(--t) 16%, #fff); }
+.mc__stamp--academy { --t: var(--mh-academy); }
+.mc__stamp--heroes { --t: var(--mh-heroes); }
+.mc__stamps-empty { font-size: .75rem; color: var(--mh-ink-50); }
+
+.mc-turn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--mh-line-strong); background: #fff; font-size: .8125rem; font-weight: 600; color: var(--mh-prune-ink); cursor: pointer; }
+.mc-turn:hover { border-color: var(--mh-prune-soft); }
+.mc-caption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 0; font-size: .8125rem; color: var(--mh-ink-50); }
+.mc-caption b { color: var(--mh-prune-ink); }
+
+/* ── À ton image ──────────────────────────────────────────────────────────── */
+.mc-custom { display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: 16px; background: #fff; border: 1px solid var(--mh-line); box-shadow: 0 2px 6px rgba(26, 26, 26, .05); }
+.mc-custom fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mc-custom legend, .mc-custom__label { display: block; margin-bottom: 8px; padding: 0; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mh-ink-50); }
+.mc-custom__title.mc-custom__title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1.625rem; color: var(--mh-prune-ink); }
+.mc-plants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mc-plants__item { display: flex; align-items: flex-end; justify-content: center; height: 64px; overflow: hidden; border-radius: 12px; border: 1px solid var(--mh-line-strong); background: #fbf7ec; cursor: pointer; }
+.mc-plants__item img { height: 56px; width: auto; max-width: 92%; object-fit: contain; }
+.mc-plants__item:has(:checked) { border: 2px solid var(--mh-prune); background: var(--mh-prune-mist); }
+.mc-plants__item:has(:focus-visible), .mc-swatches__item:has(:focus-visible) { outline: 2px solid var(--mh-prune); outline-offset: 2px; }
+.mc-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-swatches__item { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; background: var(--mc-b); box-shadow: 0 0 0 1px var(--mh-line-strong); cursor: pointer; }
+.mc-swatches__item:has(:checked) { box-shadow: 0 0 0 2px var(--mh-prune); }
+.mc-custom__field { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--mh-line-strong); font-family: var(--font-display); font-size: 1.0625rem; color: var(--mh-prune-ink); }
+.mc-custom__field:focus { outline: 2px solid var(--mh-prune-soft); outline-offset: 1px; }
+.mc-toggles label { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: .875rem; color: var(--mh-ink-70); cursor: pointer; }
+.mc-toggle { appearance: none; position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--mh-line-strong); cursor: pointer; transition: background .2s; }
+.mc-toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.mc-toggle:checked { background: var(--mh-prune); }
+.mc-toggle:checked::after { transform: translateX(16px); }
+.mc-toggle:focus-visible { outline: 2px solid var(--mh-prune); outline-offset: 2px; }
+.mc-custom__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-custom__hint { margin: -8px 0 0; font-size: .75rem; color: var(--mh-ink-50); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-flip, .mc-tilt.is-moving .mc-flip, .mc--front { transition: none; }
+  .mc-flip { --rx: 0deg; --ry: 0deg; }
+}

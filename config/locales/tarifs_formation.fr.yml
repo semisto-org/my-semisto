@@ -1,0 +1,52 @@
+# LE PRIX D'UNE FORMATION (2026-10-07) — un prix de base (prix, acompte, TVA) réglé
+# dans « Réglages de la formation », et des packs pour venir à plusieurs. Le prix
+# EST le premier tarif de la formation (`ParticipantList#base_category`).
+fr:
+  training:
+    price:
+      title: "Prix"
+      subtitle: "Le prix de base de la formation. Pour venir à plusieurs à prix réduit, crée des packs juste en dessous."
+      price: "Prix"
+      deposit: "Acompte"
+      deposit_hint: "Vide = paiement intégral à l'inscription."
+      vat: "Taux de TVA (%)"
+      label: "Intitulé sur le formulaire d'inscription"
+      label_hint: "Ce que lit la personne qui s'inscrit, à côté du prix."
+      default_label: "Participation"
+      save: "Enregistrer le prix"
+      others_title: "Autres tarifs"
+      others_hint: "Rarement utile : un tarif enfant, une bourse… Le quota limite les places à ce tarif."
+      other_placeholder: "ex. Enfant"
+      other_label: "Intitulé"
+      price_eur: "Prix (€)"
+      deposit_eur: "Acompte (€)"
+      quota: "Places max."
+      quota_unlimited: "Illimité"
+      delete: "Supprimer"
+      delete_confirm: "Supprimer le tarif « %{label} » ? Il ira dans la corbeille du projet."
+      delete_blocked:
+        base: "Le prix de base ne se supprime pas."
+        registrations:
+          one: "Utilisé par %{count} inscription : impossible à supprimer."
+          other: "Utilisé par %{count} inscriptions : impossible à supprimer."
+        packs:
+          one: "Fait partie de %{count} pack : retire-le d'abord du pack."
+          other: "Fait partie de %{count} packs : retire-le d'abord des packs."
+      none: "Pas encore de prix"
+      set: "Fixer le prix"
+      edit: "Modifier le prix"
+      vat_line: "TVA %{rate} %"
+      others_count:
+        one: "%{count} autre tarif"
+        other: "%{count} autres tarifs"
+      packs_count:
+        one: "%{count} pack"
+        other: "%{count} packs"
+    packs:
+      subtitle: "Pour venir à plusieurs à prix réduit (un duo, une famille…), au choix de la personne qui s'inscrit."
+      seats: "Nombre de personnes"
+      seats_count:
+        one: "%{count} personne"
+        other: "%{count} personnes"
+      instead_of: "au lieu de %{amount}"
+      no_tarif: "Fixe d'abord le prix de la formation (Réglages › Prix) pour composer un pack."

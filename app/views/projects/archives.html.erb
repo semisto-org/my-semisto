@@ -1,0 +1,74 @@
+<%# « Projets archivés » du hub — la porte des projets rangés (parité Basecamp :
+    archiver sort le projet du quotidien, il reste retrouvable et réversible).
+    Liste sobre en rangées, pas en cartes : on vient y RETROUVER, pas y vivre. %>
+<% content_for :no_panel, true %>
+
+<nav class="flex items-center gap-1.5 text-sm text-loam-400">
+  <%= link_to t("ui.accueil"), root_path, class: "transition hover:text-brand-700" %>
+  <span class="text-loam-300">›</span>
+  <% if @folder %>
+    <%= link_to @folder.name, folder_path(@folder), class: "transition hover:text-brand-700" %>
+    <span class="text-loam-300">›</span>
+  <% end %>
+  <span class="font-semibold text-loam-700"><%= t("ui.projets_archives") %></span>
+</nav>
+
+<div class="mt-4 border-b border-loam-200/60 pb-6">
+  <%# screen_title_class (règle S-b) et pas la copie du 1.9rem de la page
+      dossier : le cliquet d'échelle a rougi à 258/257. %>
+  <h1 class="<%= screen_title_class %>"><%= t("ui.projets_archives") %></h1>
+  <p class="mt-1 max-w-xl text-sm text-loam-500"><%= t("ui.projets_archives_intro") %></p>
+</div>
+
+<% if @projects.any? %>
+  <ul class="mt-6 max-w-3xl divide-y divide-loam-100">
+    <% @projects.each do |project| %>
+      <li class="flex items-center gap-3 py-3" data-testid="archived-project-row">
+        <span class="h-2.5 w-2.5 flex-none rounded-full" style="background: <%= pole_color(project) %>"></span>
+        <div class="min-w-0 flex-1">
+          <%= link_to project.name, project_path(project), class: "font-semibold text-loam-800 transition hover:text-brand-700" %>
+          <% if project.folder %>
+            <span class="ml-2 text-xs text-loam-400"><%= dash_icon("folder", size: 12, css: "inline") %> <%= project.folder.name %></span>
+          <% end %>
+        </div>
+        <%= button_to project_path(project), method: :patch, params: { project: { status: "active" } },
+              class: "flex-none rounded-lg border border-loam-200/80 bg-white px-3 py-1.5 text-sm font-semibold text-loam-600 transition hover:bg-loam-50" do %>
+          <%= t("ui.desarchiver") %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div class="mt-6 max-w-3xl">
+    <%= render "shared/empty", heading: t("ui.aucun_projet_archive") %>
+  </div>
+<% end %>
+
+<%# #807 — « archivés ET corbeille » : leur répertoire porte les deux derrière
+    la même porte. Deux SECTIONS et non une bascule — l'écart est trop grand
+    pour se cacher derrière un onglet : archiver range, la corbeille supprime au
+    bout du délai. La section n'existe que pour les admins du hub, seuls à
+    pouvoir jeter et restaurer, et seuls à qui un projet corbeillé est visible.
+    La restauration, elle, vit à l'Adminland — un seul endroit pour le geste. %>
+<% if @trashed_projects.any? %>
+  <section class="mt-10 max-w-3xl" data-testid="archives-trash-section">
+    <h2 class="font-sans text-lg font-semibold tracking-tight text-loam-900"><%= t("ui.projets_corbeille") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("ui.projets_corbeille_intro", jours: TrashPurgeJob::RETENTION.in_days.to_i) %></p>
+    <ul class="mt-4 divide-y divide-loam-100">
+      <% @trashed_projects.each do |projet| %>
+        <li class="flex items-center gap-3 py-3" data-testid="trashed-project-row">
+          <span class="h-2.5 w-2.5 flex-none rounded-full" style="background: <%= pole_color(projet) %>"></span>
+          <div class="min-w-0 flex-1">
+            <span class="font-semibold text-loam-600"><%= projet.name %></span>
+            <% if projet.trashed_at %>
+              <span class="ml-2 text-xs text-loam-400"><%= t("ui.hub_trash_when", when: time_ago_in_words(projet.trashed_at)) %></span>
+            <% end %>
+          </div>
+          <%= link_to t("ui.restaurer_depuis_adminland"), hub_settings_trash_path,
+                class: "flex-none rounded-lg border border-loam-200/80 bg-white px-3 py-1.5 text-sm font-semibold text-loam-600 transition hover:bg-loam-50",
+                data: { testid: "trashed-project-adminland-link" } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

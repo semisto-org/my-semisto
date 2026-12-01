@@ -1,0 +1,71 @@
+<%# Phase 7 — FICHE GENRE. Racine de la hiérarchie : identité, description, la
+    liste des espèces du genre (drill-down), et les annexes. %>
+<% content_for :title, @genus.latin_name %>
+<% species = @genus.species.order(Arel.sql("LOWER(latin_name)")) %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to planto_genera_index_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700", data: { turbo_frame: "_top" } do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_genera") %>
+  <% end %>
+
+  <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="mb-2 flex items-center gap-2">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+        <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_genus") %></span>
+      </div>
+      <h1 class="text-4xl italic tracking-tight text-brand-700"><%= @genus.latin_name %></h1>
+      <% if @genus.common_name.present? %>
+        <p class="mt-1 text-lg text-loam-600"><%= @genus.common_name %></p>
+      <% end %>
+    </div>
+    <%# L'URL vient d'une fiche, donc d'un import ou d'une saisie : `link_to` la
+        pose telle quelle dans `href`, et un `javascript:` y serait exécuté au
+        clic. `safe_external_url` ne laisse passer que http(s). %>
+    <% if (wiki = safe_external_url(@genus.wikipedia_url)) %>
+      <%= link_to wiki, target: "_blank", rel: "noopener", class: "btn btn-secondary btn-sm" do %>
+        <%= dash_icon("link", size: 15) %><span class="ml-1.5">Wikipédia</span>
+      <% end %>
+    <% end %>
+  </header>
+
+  <% if @genus.photos.any? %>
+    <div class="mt-6"><%= render "planto/fiche/photos", record: @genus %></div>
+  <% end %>
+
+  <% if @genus.description.present? %>
+    <div class="mt-6 max-w-2xl text-[15px] leading-relaxed text-loam-700"><%= simple_format @genus.description %></div>
+  <% end %>
+
+  <%# ── Espèces du genre ──────────────────────────────────────────────────── %>
+  <%= render "shared/section_header", label: t("planto.fiche.sections.species_of_genus"), count: species.size, icon: "sprout", accent: "#3d7d42", top: "mt-8" %>
+  <% if species.any? %>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <% species.each do |sp| %>
+        <%= link_to planto_species_path(sp), data: { turbo_frame: "_top" },
+              class: "group flex items-center justify-between gap-3 rounded-xl border border-loam-200/70 bg-white px-4 py-3 transition hover:border-feuille-300 hover:shadow-xs" do %>
+          <div class="min-w-0">
+            <div class="truncate text-[15px] italic text-loam-800 group-hover:text-brand-700"><%= sp.latin_name %></div>
+            <% if sp.primary_common_name.present? %><div class="truncate text-[13px] text-loam-500"><%= sp.primary_common_name %></div><% end %>
+          </div>
+          <div class="flex flex-none items-center gap-2">
+            <%= planto_rating(sp.edible_rating) if sp.edible_rating.present? %>
+            <span class="text-loam-300 transition group-hover:translate-x-0.5 group-hover:text-feuille-500"><%= dash_icon("arrow-right", size: 15) %></span>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="text-[15px] text-loam-500"><%= t("planto.fiche.no_species") %></p>
+  <% end %>
+
+  <% if @genus.common_names.any? || can_edit_planto? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.common_names"), icon: "tag", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/common_names", record: @genus %>
+  <% end %>
+
+  <% if @genus.references.any? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.references"), count: @genus.references.size, icon: "link", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/references", record: @genus %>
+  <% end %>
+</div>

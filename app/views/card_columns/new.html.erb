@@ -1,0 +1,20 @@
+<%# ISC-131 — ajout de colonne : un bouton « + » sur le board ouvre CETTE modale
+    (même patron `shared/_modal_frame` que le composer de carte et celui du
+    calendrier). En page pleine sur accès direct. %>
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal_frame",
+        locals: { frame_id: "card_modal", labelledby: "column-new-title", testid: "column-composer-modal" } do %>
+    <div class="mb-4 flex items-start justify-between gap-4">
+      <h2 id="column-new-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600"><%= t("ui.ajouter_une_colonne") %></h2>
+      <button type="button" class="-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <%= render "card_columns/form", table: @table, modal: true %>
+  <% end %>
+<% else %>
+  <%= link_to "← #{@table.title}", card_table_path(@table), class: "text-sm text-loam-400 hover:underline" %>
+  <h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= t("ui.ajouter_une_colonne") %></h1>
+  <div class="mt-6 max-w-md"><%= render "card_columns/form", table: @table, modal: false %></div>
+<% end %>

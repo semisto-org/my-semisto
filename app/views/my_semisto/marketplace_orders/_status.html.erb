@@ -1,0 +1,2 @@
+<% tone = { "requested" => "bg-amber-50 text-amber-800", "accepted" => "bg-brand-50 text-brand-700", "received" => "bg-feuille-50 text-feuille-700" }[order.status] || "bg-loam-100 text-loam-500" %>
+<span class="flex-none rounded-full px-2 py-0.5 text-xs font-medium <%= tone %>" data-testid="marketplace-order-status"><%= t("marketplace.orders.statuses.#{order.status}") %></span>

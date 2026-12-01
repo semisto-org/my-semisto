@@ -1,0 +1,74 @@
+<%# 2026-11-27 — LA PUCE DU CALENDRIER DU HUB, direction « Carnet de saison »
+    (maquette C, choisie par Michael : « ce n'est pas aussi bien que le projet
+    que tu m'avais montré » après une première passe trop timide).
+
+    Ce qu'elle dit, dans l'ordre de la maquette :
+      · une PASTILLE carrée à la couleur du pôle, en tête du titre (elle
+        remplace le liseré gauche : même information, sans cadre) ;
+      · le TITRE, deux lignes au plus (ISC-1406) ;
+      · une ligne méta : l'heure en gras, le projet (tronqué dans sa boîte),
+        puis les visages à droite, organisateurs d'abord et cerclés (ISC-1463),
+        trois au plus et « +N ».
+
+    Les habits sont portés par des classes `tn-cal-puce` (application.css),
+    pas par des utilitaires : la même puce change d'encre sur la tuile
+    sombre d'aujourd'hui, et ça ne s'écrit bien qu'en CSS descendant.
+      · `is-mine`      — j'y participe : carte blanche, filet prune, ombre ;
+      · `is-other`     — la vie du collectif : sans cadre, encre atténuée ;
+      · `is-cancelled` — barré, gris (ISC-1040) ;
+      · `is-live`      — en cours : fond feuille, anneau, « En cours ».
+    Un clic ouvre la BULLE (ISC-1465) ; sans JS, la puce reste un lien. %>
+<% etat = if annule then "is-cancelled"
+          elsif en_cours then "is-live"
+          elsif mien then "is-mine"
+          else "is-other"
+          end %>
+<% people = Array(item[:people]) %>
+<%= link_to href,
+      class: "tn-cal-puce #{etat} #{"is-archived" if archive}",
+      style: (couleur ? "--tn-pole: #{couleur};" : nil),
+      title: infobulle,
+      "aria-label": infobulle,
+      data: { calendar_item: "", testid: "cal-event", mine: (mien.nil? ? nil : mien.to_s), ongoing: (true if en_cours),
+              action: "calendar-bubble#open", calendar_bubble_id_param: recording&.id } do %>
+  <span class="tn-cal-puce-titre line-clamp-2 <%= "line-through" if annule %>" data-testid="cal-event-title"><% if couleur %><span class="tn-cal-pastille" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
+  <span class="tn-cal-puce-meta">
+    <% if annule %>
+      <span class="tn-cal-etiquette is-cancelled" data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+    <% end %>
+    <% if archive %>
+      <span class="tn-cal-etiquette is-archived" data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
+    <% end %>
+    <% if en_cours %>
+      <span class="tn-cal-etiquette is-live" title="<%= t("current_event.label") %>" data-testid="cal-event-ongoing"><%= t("current_event.label") %></span>
+    <% end %>
+    <% if item[:time_label] %>
+      <span class="flex-none font-bold tabular-nums" data-testid="cal-event-time"><%= item[:time_label] %></span>
+    <% end %>
+    <span class="tn-cal-puce-projet min-w-0 flex-1 truncate" data-testid="cal-event-project"><%= item[:project]&.name %></span>
+    <% if item[:minutes] %>
+      <span class="flex-none text-feuille-600" data-testid="cal-event-minutes"
+            title="<%= t("ui.cal_minutes_done_title") %>" aria-label="<%= t("ui.cal_minutes_done_title") %>">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/></svg>
+      </span>
+    <% end %>
+    <% if people.any? %>
+      <%# 2026-11-28 (Michael) : le filet blanc autour des visages ne se voyait
+          qu'aux chevauchements (blanc sur tuile blanche). Plus de chevauchement
+          ni de filet : les visages se suivent, l'organisateur garde son anneau
+          prune, sans liseré blanc. Le `p-0.5` loge cet anneau DANS la boîte : la
+          ligne méta coupe ce qui dépasse (`overflow: hidden`), et l'anneau
+          sortait rogné en haut, en bas et à droite. %>
+      <span class="tn-cal-visages ml-auto flex flex-none items-center gap-0.5 p-0.5" data-testid="cal-event-participants">
+        <% people.first(3).each do |u, organise| %>
+          <%= render "shared/avatar", user: u,
+                title: (organise ? t("ui.cal_hub_organizes_suffix", name: u.display_name) : u.display_name),
+                size: "h-4 w-4 rounded-full text-glyph #{"ring-[1.5px] ring-brand-600" if organise}" %>
+        <% end %>
+        <% if people.size > 3 %>
+          <span class="pl-0.5 text-xs font-semibold" data-testid="cal-event-more-people">+<%= people.size - 3 %></span>
+        <% end %>
+      </span>
+    <% end %>
+  </span>
+<% end %>

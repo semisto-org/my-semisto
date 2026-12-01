@@ -1,0 +1,36 @@
+<%# Panneau « Commentaires » (frame) — filtres Ouverts/Résolus/Les miens,
+    lignes cliquables (fil + recentrage caméra via data-x/y — ISC-501). %>
+<%= turbo_frame_tag "cn-selection" do %>
+  <div class="flex flex-col gap-3 p-4" data-testid="annotations-panel">
+    <div class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.annotations.panel_title") %></div>
+    <div class="flex gap-1" data-testid="annotation-filters">
+      <% { "open" => t("conceptio.editor.annotations.filters.open"),
+           "resolved" => t("conceptio.editor.annotations.filters.resolved"),
+           "mine" => t("conceptio.editor.annotations.filters.mine") }.each do |key, label| %>
+        <%= link_to label, conception_annotations_path(design_id: @design.id, filter: key),
+              class: "rounded-full border px-2.5 py-1 text-xs font-bold transition #{@filter == key ? 'border-brand-600 bg-brand-600 text-white' : 'border-loam-200 bg-white text-loam-600 hover:border-brand-400'}",
+              data: { testid: "annotation-filter-#{key}" } %>
+      <% end %>
+    </div>
+
+    <% if @annotations.empty? %>
+      <p class="text-xs text-loam-400" data-testid="annotations-empty"><%= t("conceptio.editor.annotations.empty.#{@filter}") %></p>
+    <% end %>
+    <% @annotations.each do |recording| %>
+      <% a = recording.recordable %>
+      <%= link_to conception_annotation_path(recording),
+            class: "flex gap-2.5 rounded-xl border border-loam-200 bg-white p-3 transition hover:border-brand-300",
+            data: { testid: "annotation-row-#{recording.id}", annotation_x: a.x, annotation_y: a.y,
+                    action: "click->concept-canvas#focusAnnotation" } do %>
+        <%= render "shared/avatar", user: recording.creator, size: "h-7 w-7 text-xs" %>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-xs font-bold text-loam-800"><%= recording.creator.display_name %>
+            <% if a.resolved? %><span class="ml-1 rounded-full bg-loam-100 px-1.5 text-xs font-semibold text-loam-500"><%= t("conceptio.editor.annotations.resolved_badge") %></span><% end %>
+          </span>
+          <span class="block truncate text-xs text-loam-600"><%= a.body %></span>
+          <span class="block text-xs text-loam-400"><%= l(recording.created_at, format: :short) %></span>
+        </span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

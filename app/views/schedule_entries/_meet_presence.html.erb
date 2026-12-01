@@ -1,0 +1,13 @@
+<%# 2026-10-28 (Michael) — la pastille « N en ligne » à poser à côté d'un
+    bouton « Rejoindre ». N'existe que pendant le créneau d'une réunion qui a un
+    lien Google Meet, et que si la visio Google est branchée : ailleurs, pas un
+    octet de plus et aucune lecture chez Google.
+    locals : entry (ScheduleEntry, requis) · slot (requis si deux pastilles de
+    la même réunion sur une page) · css (classes en plus). %>
+<% if GoogleMeet::Config.available? && entry.meet_presence_window? %>
+  <% slot = local_assigns.fetch(:slot, "main") %>
+  <%= turbo_frame_tag meet_presence_frame_id(entry, slot),
+        src: count_schedule_entry_meet_presence_path(entry.recording, slot: slot),
+        class: "inline-flex align-middle empty:hidden #{local_assigns[:css]}",
+        data: { controller: "frame-refresh", testid: "meet-presence" } %>
+<% end %>

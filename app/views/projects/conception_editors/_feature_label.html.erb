@@ -1,0 +1,13 @@
+<%# F2 — le libellé d'un élément de calque, écrit SUR la scène. Il n'apparaît
+    que s'il a été donné : un « Faune » générique sous chaque épingle ferait du
+    bruit, « Blaireaux » dit quelque chose. Contour blanc en `paint-order`, comme
+    les cotes des courbes de niveau — lisible sur une ortho comme sur un fond
+    clair. `offset` décale l'étiquette d'un point (structure, faune) ; une
+    surface ou une ligne la reçoit en son centre. %>
+<% if feature.name.present? && (anchor = feature.label_anchor) %>
+  <% offset = local_assigns.fetch(:offset, 0) %>
+  <text x="<%= (anchor[0].to_f * 1600).round(1) + offset %>" y="<%= (anchor[1].to_f * 900).round(1) + 4 %>"
+        text-anchor="<%= offset.zero? ? "middle" : "start" %>" pointer-events="none"
+        class="fill-loam-900 stroke-white" font-size="13" font-weight="700" paint-order="stroke" stroke-width="3.5"
+        font-family="Lato, sans-serif" data-feature-label="<%= feature.id %>"><%= feature.name %></text>
+<% end %>

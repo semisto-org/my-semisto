@@ -1,0 +1,29 @@
+<%# #742 — la page complète de « Mon activité » : la cible de « Voir tout », de
+    l'entrée du menu avatar et de ⇧Y. La MÊME frise que le panneau, au large.
+
+    Distincte de l'écran Activité du hub (touche 1), qui reste tel quel : celui-ci
+    raconte ce que TOUT LE MONDE a fait et se filtre par personne ; celui-là ne
+    parle que de moi et n'a donc pas de sélecteur de personne — un filtre à une
+    seule valeur serait du mobilier. %>
+<% actions = capture do %>
+  <%= render "shared/list_filter", url: my_activity_path, q: @q,
+        clear_url: my_activity_path, testid: "my-activity-filter", frame: "mon-activite-resultats" %>
+<% end %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: projecto_accent,
+      title: t("ui.my_activity_title"), actions: actions %>
+
+<turbo-frame id="mon-activite-resultats" target="_top" class="block">
+  <div class="mt-6">
+    <% if @days.any? %>
+      <%= render "my_activity/timeline", days: @days %>
+      <%# #802 — la suite du fil, ramenée par curseur dans un cadre paresseux. %>
+      <% if @next_url %>
+        <%= turbo_frame_tag "mon-activite-suite-#{@next_cursor[:id]}", src: @next_url, loading: :lazy, target: "_top", class: "block" do %>
+          <p class="py-6 text-center text-sm text-loam-400" data-testid="activity-loading"><%= t("ui.activity_loading_more") %></p>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= render "shared/empty", heading: t("ui.my_activity_empty") %>
+    <% end %>
+  </div>
+</turbo-frame>

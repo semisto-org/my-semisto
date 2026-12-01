@@ -1,0 +1,19 @@
+<%# 2026-11-04 — L'EN-TÊTE D'UNE PAGE de l'Espace Membre (refonte « forêt
+    comestible ») : sur-titre, grand titre en serif, phrase, et une aquarelle
+    du Design System dans le coin. Ce que la page propose (boutons) vient du
+    bloc, sous la phrase. Classes `mp-*` (my_semisto_pages.css).
+    locals : title, lead, eyebrow (facultatif), plant (pommier, alisma, oxalis),
+    testid, title_testid (facultatifs). %>
+<% plant = local_assigns.fetch(:plant, "alisma") %>
+<section class="mp-hero my-fade-up" data-testid="<%= local_assigns[:testid] || "page-entete" %>">
+  <div class="mp-hero__text">
+    <% if local_assigns[:eyebrow].present? %><p class="mh-eyebrow"><%= eyebrow %></p><% end %>
+    <h1 class="mp-hero__title"<% if local_assigns[:title_testid] %> data-testid="<%= title_testid %>"<% end %>><%= title %></h1>
+    <% if local_assigns[:lead].present? %><p class="mp-hero__lead"><%= lead %></p><% end %>
+    <% if block_given? %>
+      <% actions = capture { yield } %>
+      <% if actions.present? %><div class="mp-hero__actions"><%= actions %></div><% end %>
+    <% end %>
+  </div>
+  <%= image_tag "my_semisto/#{plant}.webp", alt: "", class: "mp-hero__pic", width: 210, height: 262 %>
+</section>

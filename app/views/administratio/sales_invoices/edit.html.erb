@@ -1,0 +1,22 @@
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — un brouillon modifié DANS le panneau latéral du
+      tableau (Administratio::DrawerEditing). La fiche du client s'ouvre dans la
+      frame `buyer_modal` de la liste, hors du formulaire. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "sales-invoice-edit-title", testid: "sales-invoice-edit-drawer", piece_id: @invoice.id,
+                  url: administratio_sales_invoice_path(@invoice) } do %>
+    <%= render layout: "administratio/drawer_form",
+          locals: { title: t("administratio.sales_invoices.edit"), title_id: "sales-invoice-edit-title", testid: "sales-invoice-edit",
+                    back_path: administratio_sales_invoice_path(@invoice), meta: @invoice.title } do %>
+      <%= render "form", invoice: @invoice, url: administratio_sales_invoice_path(@invoice), method: :patch, submit_label: t("administratio.sales_invoices.update") %>
+    <% end %>
+  <% end %>
+<% else %>
+<% content_for :title, t("administratio.sales_invoices.edit") %>
+<%= render "administratio/header", current: :sales_invoices, title: t("administratio.sales_invoices.edit"), subtitle: @invoice.title %>
+<div class="mt-6 max-w-4xl rounded-2xl border border-loam-200/70 bg-white p-6">
+  <%= render "form", invoice: @invoice, url: administratio_sales_invoice_path(@invoice), method: :patch, submit_label: t("administratio.sales_invoices.update") %>
+</div>
+<%# La fiche du client s'ouvre ici, HORS du formulaire de facture (pas de formulaires imbriqués). %>
+<%= turbo_frame_tag "buyer_modal" %>
+<% end %>

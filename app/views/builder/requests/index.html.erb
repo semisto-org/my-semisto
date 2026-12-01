@@ -1,0 +1,51 @@
+<%# ISC-1148/1149 (#1183) — LA LISTE : TROIS TRIS, DES FILTRES QUI SE COMPOSENT.
+    Les onglets « Toutes / Mes demandes » de B1 ont laissé la place aux TRIS
+    (Top · Récent · Tendance) ; « Mes demandes » est devenu une case de la barre
+    de filtres, à côté de « Suivies ». Deux contrôles pour le même paramètre
+    auraient été deux vérités : le `?mine=1` de l'onglet et celui de la case se
+    seraient contredits dès qu'un autre filtre était posé. %>
+<% content_for :title, t("interface.builder") %>
+
+<div data-testid="builder-index">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.index.title"), subtitle: t("builder.tagline"),
+        actions: capture {
+          safe_join([
+            (link_to(t("builder.tags.screen_link"), builder_tags_path,
+              class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+              data: { testid: "builder-tags-link" }) if can_build?),
+            link_to(t("builder.index.new"), new_builder_request_path,
+              class: "btn btn-primary", data: { testid: "builder-new" })
+          ].compact, " ")
+        } %>
+
+  <%# ISC-1159/1160 (#1184) — les VUES de la lentille (Demandes · Feuille de
+      route · Nouveautés) au-dessus des TRIS : la première rangée dit ce qu'on
+      regarde, la seconde dans quel ordre. %>
+  <%= render "builder/nav", courant: "requests" %>
+
+  <nav class="mt-4 flex items-center gap-1 border-b border-loam-200" data-testid="builder-sorts"
+       aria-label="<%= t("builder.index.sorts_label") %>">
+    <% BuilderRequestQuery::SORTS.each do |cle| %>
+      <% actif = @query.sort == cle %>
+      <%= link_to t("builder.sorts.#{cle}"), builder_requests_path(@query.filters.merge("sort" => cle)),
+            class: "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition #{actif ? "border-brand-600 text-brand-700" : "border-transparent text-loam-500 hover:text-loam-700"}",
+            data: { testid: "builder-sort-#{cle}" }, "aria-current": (actif ? "page" : nil) %>
+    <% end %>
+  </nav>
+
+  <%= render "builder/requests/filters", query: @query, count: @count, tags: @tags, screens: @screens %>
+
+  <% if @requests.any? %>
+    <ul class="mt-3 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="builder-list">
+      <% @requests.each do |demande| %>
+        <%= render "builder/requests/row", recording: demande %>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-6 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-loam-500"
+       data-testid="builder-empty">
+      <%= t("builder.index.empty.#{builder_empty_key(@query)}") %>
+    </p>
+  <% end %>
+</div>

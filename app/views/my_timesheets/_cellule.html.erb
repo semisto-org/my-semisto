@@ -1,0 +1,61 @@
+<%# « Mes heures » (2026-10-24) — une cellule ÉDITABLE en ligne de la liste, sur le
+    modèle de l'Administratif (`administratio/_cellule_editable`, #1599) et avec le
+    MÊME contrôleur Stimulus (`cellule`) : au repos, la valeur ; au clic (ou
+    Entrée) dès md, le contrôle natif à sa place ; Entrée, un choix ou la sortie
+    enregistrent, Échap annule. Sous md, la cellule ne fait rien.
+
+    Locals : recording, field, kind (:texte, :nombre, :date, :select), td_class,
+    affichage (HTML), valeur, testid ; options ([[libellé, valeur]], :select) ;
+    verrou (message : la cellule est figée) ; enregistre / erreur (retour de
+    `my_timesheets#champ`, chacun { id:, field: … }). %>
+<% a_moi = ->(etat) { etat && etat[:id] == recording.id && etat[:field] == field } %>
+<% mon_erreur = (local_assigns[:erreur] if a_moi.(local_assigns[:erreur])) %>
+<% vient_detre_enregistre = a_moi.(local_assigns[:enregistre]) %>
+<% libelle = t("ui.mes_heures_champs.#{field}") %>
+<% if local_assigns[:verrou] %>
+  <td class="<%= td_class %> group/cellule" title="<%= verrou %>" data-testid="<%= testid %>" data-verrouillee="true">
+    <span class="inline-flex items-center gap-1"><%= affichage %><span class="text-loam-300 transition group-hover/cellule:text-loam-500" aria-hidden="true"><%= dash_icon("lock", size: 11) %></span></span>
+  </td>
+<% else %>
+  <td class="<%= td_class %>" data-testid="<%= testid %>"
+      data-controller="cellule" data-cellule-field-value="<%= field %>"
+      data-action="click->cellule#ouvrir keydown->cellule#clavier"
+      <%= tag.attributes(data: { cellule_rejete: (mon_erreur ? mon_erreur[:valeur].to_s : nil), cellule_erreur: (mon_erreur ? "1" : nil) }) %>>
+    <div class="relative">
+      <div data-cellule-target="affichage" tabindex="0" role="button" title="<%= t("ui.mes_heures_modifier_cellule", champ: libelle) %>"
+           class="tn-cellule inline-flex max-w-full items-center gap-1 whitespace-nowrap <%= "tn-cellule-enregistree" if vient_detre_enregistre %> <%= kind == :select ? "md:cursor-pointer" : "md:cursor-text" %>">
+        <%= affichage %>
+        <% if vient_detre_enregistre %><span class="absolute left-full top-1/2 ml-0.5 -translate-y-1/2 text-lichen-700" data-testid="cellule-enregistree" aria-hidden="true"><%= dash_icon("check", size: 12) %></span><% end %>
+      </div>
+      <%= form_with url: champ_my_timesheet_path(recording), method: :patch, html: { hidden: true },
+            class: "tn-cellule-formulaire absolute -inset-y-1 -left-1.5 z-10 min-w-full #{{ texte: "w-64", nombre: "w-24" }.fetch(kind, "w-36")}",
+            data: { cellule_target: "formulaire", action: "focusout->cellule#quitter change->cellule#change turbo:submit-end->cellule#fin" } do %>
+        <%= hidden_field_tag :field, field, id: nil %>
+        <%= hidden_field_tag :courante, "", id: nil, data: { cellule_target: "courante" } %>
+        <%# La plage voyage avec l'édition : le résumé et la liste reviennent sur
+            CE qu'on regardait, pas sur la plage par défaut. %>
+        <%= hidden_field_tag :from, @from, id: nil %>
+        <%= hidden_field_tag :to, @to, id: nil %>
+        <%= hidden_field_tag :preset, @preset, id: nil %>
+        <% controle = "tn-cellule-controle #{"tn-cellule-controle-erreur" if mon_erreur}" %>
+        <% case kind %>
+        <% when :texte %>
+          <%= text_field_tag :value, valeur, id: nil, autocomplete: "off", maxlength: local_assigns[:maxlength], class: controle,
+                aria: { label: libelle }, data: { cellule_target: "controle" } %>
+        <% when :nombre %>
+          <%= text_field_tag :value, valeur, id: nil, autocomplete: "off", inputmode: "decimal", class: "#{controle} text-right tabular-nums",
+                aria: { label: libelle }, data: { cellule_target: "controle" } %>
+        <% when :date %>
+          <%= date_field_tag :value, valeur, id: nil, class: controle, aria: { label: libelle }, data: { cellule_target: "controle" } %>
+        <% when :select %>
+          <%= select_tag :value, options_for_select(options, valeur), id: nil, class: controle,
+                aria: { label: libelle }, data: { cellule_target: "controle", envoi_au_choix: true } %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if mon_erreur %>
+      <p class="mt-1 w-36 whitespace-normal text-left text-xs text-danger-600" data-testid="cellule-erreur" role="alert"><%= mon_erreur[:message] %></p>
+    <% end %>
+    <p class="mt-1 hidden max-w-56 whitespace-normal text-xs text-danger-600" data-cellule-target="reseau" role="alert"><%= t("ui.mes_heures_reseau") %></p>
+  </td>
+<% end %>

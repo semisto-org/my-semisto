@@ -1,0 +1,19 @@
+<%# Administratif façon Stripe, PR 4 — le justificatif DANS la fiche en panneau
+    latéral : la visionneuse de pièces (onglets JS) dans un cadre, ou, sans
+    fichier, l'invitation à en ajouter un. Locals : attachments, testid_prefix,
+    ajouter_path. %>
+<section class="mt-6">
+  <h3 class="mb-2 text-sm font-semibold text-loam-900"><%= t("administratio.fiche.justificatif") %></h3>
+  <% if attachments.any? %>
+    <div class="flex h-[55dvh] overflow-hidden rounded-lg border border-loam-100 max-lg:h-[50dvh] [&>section]:flex-1">
+      <%= render "administratio/document_viewer", attachments: attachments, testid_prefix: testid_prefix %>
+    </div>
+  <% else %>
+    <div class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-loam-200 px-4 py-4 text-sm text-loam-600" data-testid="fiche-sans-justificatif">
+      <span><%= t("administratio.fiche.aucun_justificatif") %></span>
+      <%# 2026-11-01 — le formulaire s'ouvre dans le panneau (DrawerEditing). %>
+      <%= link_to t("administratio.fiche.ajouter_justificatif"), ajouter_path,
+            class: "link-plain text-sm font-medium text-adm hover:text-adm-ink", data: { turbo_frame: "document_modal", testid: "fiche-ajouter-justificatif" } %>
+    </div>
+  <% end %>
+</section>

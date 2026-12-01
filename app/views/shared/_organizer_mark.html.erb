@@ -1,0 +1,14 @@
+<%# Retouche Michael (2026-09-21) : « y a-t-il des liens visibles seulement par
+    les organisateurs ? on devrait afficher une petite icône à côté pour le
+    clarifier ». LA MARQUE : une petite clé, posée dans chaque affordance
+    réservée aux organisateurs (passer à un point, le terminer, modifier ou
+    ajouter un point, terminer la réunion, pointer les heures, obtenir un lien
+    Meet, démarrer) — puis retirée de ces gestes le même jour, à 15 h 40 : la
+    teinte humus suffit, la clé ne reste que sur le badge « organise » de
+    « Qui est là », qui explique la couleur. Le `title` le dit au survol, l'`aria-label` du pictogramme
+    le dit aux lecteurs d'écran — et rien n'entre dans le TEXTE de l'élément
+    (les bancs comparent « Terminer la réunion » au mot près). La vraie garde,
+    elle, reste au modèle — ceci n'est qu'un signe. %>
+<span class="tn-orga-mark" title="<%= t("ui.reserve_organisateurs") %>" data-testid="organizer-mark">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="<%= t("ui.reserve_organisateurs") %>"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4M18 5l2 2M15 8l2 2"/></svg>
+</span>

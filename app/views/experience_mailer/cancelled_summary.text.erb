@@ -1,0 +1,8 @@
+<% line = ->(row) { "#{row[:name]} (#{eur_cents(row[:amount_cents])})" } %>
+<%= render "experience_mailer/frame", title: t("mailers.experience.cancelled_summary.title"),
+      paragraphs: [ t("mailers.experience.cancelled_summary.body", activity: @activity.name, date: I18n.l(@slot.date, format: :long),
+                      trainer: @proposal.experience_trainer.name, min: @proposal.min_participants),
+                    (@summary[:refunded].any? ? t("mailers.experience.cancelled_summary.refunded", list: @summary[:refunded].map(&line).join(", ")) : t("mailers.experience.cancelled_summary.nothing_refunded")),
+                    (t("mailers.experience.cancelled_summary.manual", list: @summary[:manual].map(&line).join(", ")) if @summary[:manual].any?),
+                    (t("mailers.experience.cancelled_summary.failed", list: @summary[:failed].map(&line).join(", ")) if @summary[:failed].any?) ].compact,
+      url: @url, cta: t("mailers.experience.cancelled_summary.cta") %>

@@ -1,0 +1,97 @@
+<%# 2026-11-01 (Michael) — une rangée du tableau des Mouvements « façon Airtable »,
+    partagée par la liste et par les réponses de l'édition (en ligne : `champ` ;
+    dans le panneau : `update`), qui ne remplacent qu'elle.
+    Locals : tx, accounts (les comptes du hub), courante (rangée ouverte dans le
+    panneau), enregistre / erreur (retour de `champ`).
+
+    Un mouvement venu de la banque (CODA) ou d'une pièce payée en espèces garde
+    sa date, son compte et son montant (`mouvement_fige`) ; sa contrepartie, sa
+    note et sa catégorie se corrigent toujours. %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% edition = { piece: tx, url: champ_administratio_transaction_path(tx), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur] } %>
+<% fige = mouvement_fige(tx) %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<%# Figé par sa source (banque, caisse) : une cellule simple, sans cadenas sur
+    chaque rangée d'extrait ; le survol dit pourquoi. Le verrou d'exercice
+    clôturé, lui, garde son cadenas (`cellule_editable`). %>
+<% cellule = ->(col, td_class:, affichage:, testid:, **reste) {
+     if fige && %w[date account credit debit].include?(col)
+       tag.td(affichage, class: td_class, title: fige, data: { col: col, figee: "true", testid: testid })
+     else
+       render("administratio/cellule_editable", **edition, col: col, td_class: td_class, affichage: affichage, testid: testid, **reste)
+     end
+   } %>
+<% cells = {} %>
+<% cells["date"] = cellule.("date", field: "date", kind: :date,
+      td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: tx.date&.iso8601, testid: "movement-cell-date",
+      affichage: (tx.date ? tx.date.strftime("%d/%m/%Y") : "—")) %>
+<% compte = tag.span(class: "inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600") { safe_join([ dash_icon(tx.cash_account.caisse? ? "package" : "building", size: 12), tx.cash_account.name ]) } %>
+<% cells["account"] = cellule.("account", field: "cash_account_id", kind: :select,
+      td_class: "#{td} whitespace-nowrap", valeur: tx.cash_account_id, testid: "movement-cell-account",
+      options: accounts.map { |a| [ a.name, a.id ] }, affichage: compte) %>
+<%# La contrepartie s'édite au clic ; la flèche à côté ouvre le mouvement dans le panneau. %>
+<% contrepartie = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="block truncate font-medium text-loam-900" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher focusin->infobulle#montrer focusout->infobulle#cacher" data-testid="movement-counterpart"><%= tx.counterpart.presence || "—" %></span>
+    <%= link_to administratio_transaction_path(tx), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink focus-visible:text-adm-ink",
+          title: t("administratio.transactions.tableau.ouvrir"), aria: { label: t("administratio.transactions.tableau.ouvrir") },
+          data: { turbo_frame: "document_modal", testid: "movement-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+<% end %>
+<% cells["counterpart"] = render("administratio/cellule_editable", **edition, field: "counterpart", kind: :texte, col: "counterpart",
+      td_class: "#{td} max-w-64", valeur: tx.counterpart, testid: "movement-cell-counterpart", affichage: contrepartie) %>
+<% cells["memo"] = render("administratio/cellule_editable", **edition, field: "memo", kind: :texte, col: "memo",
+      td_class: "#{td} max-w-72 text-xs text-loam-600", valeur: tx.memo, testid: "movement-cell-memo",
+      affichage: (tx.memo.present? ? tag.span(tx.memo, class: "block truncate", data: { controller: "infobulle", action: "mouseenter->infobulle#montrer mouseleave->infobulle#cacher" }) : vide)) %>
+<% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "tx-category-options",
+      td_class: "#{td} min-w-28 max-w-40", valeur: tx.category, testid: "movement-cell-category",
+      affichage: (tx.category.present? ? tag.span(tx.category, class: "block truncate rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700") : vide)) %>
+<%# Le rapprochement : la pièce liée (lien), écarté, ou né d'une pièce en
+    espèces. Les mouvements non rapprochés ne sont PAS signalés ici : le
+    rapprochement a son écran et son onglet. %>
+<% cells["reconciliation"] = capture do %>
+  <td class="<%= td %> max-w-56" data-col="reconciliation">
+    <% if tx.cash_generated? %>
+      <span class="inline-flex items-center gap-1 rounded-full bg-humus-50 px-1.5 py-0.5 text-xs font-medium text-humus-600"><%= dash_icon("package", size: 10) %><%= t("administratio.transactions.rec_cash") %></span>
+    <% elsif tx.reconciled? %>
+      <% doc = tx.reconciled_document %>
+      <% doc_path = case doc
+                    when Expense then edit_administratio_expense_path(doc)
+                    when Revenue then edit_administratio_revenue_path(doc)
+                    else rapprochement_lien_piece(doc)
+                    end %>
+      <%= link_to doc_path, class: "link-plain inline-flex max-w-full items-center gap-1 rounded-full bg-feuille-50 px-1.5 py-0.5 text-xs font-medium text-feuille-700 transition hover:bg-feuille-100", data: { turbo_frame: "_top", testid: "movement-reconciled" } do %>
+        <%= dash_icon("check-square", size: 10) %><span class="truncate"><%= t("administratio.transactions.rec_matched") %> · <%= doc.name.presence || "—" %></span>
+      <% end %>
+    <% elsif tx.status == "ignored" %>
+      <span class="inline-flex items-center gap-1 rounded-full bg-loam-100 px-1.5 py-0.5 text-xs font-medium text-loam-500"><%= t("administratio.transactions.rec_ignored") %></span>
+    <% end %>
+  </td>
+<% end %>
+<% source = tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual") %>
+<% cells["source"] = tag.td(t("administratio.transactions.tableau.sources.#{source}"), class: "#{td} whitespace-nowrap text-xs text-loam-500", data: { col: "source", testid: "movement-source" }) %>
+<%# Entrée et sortie : la colonne dit le sens. Saisir dans la colonne vide
+    retourne le mouvement. Figé, le côté vide reste une cellule muette. %>
+<% { "credit" => tx.credit?, "debit" => tx.debit? }.each do |col, de_ce_cote| %>
+  <% classe = "#{td} whitespace-nowrap text-right tabular-nums #{col == "credit" ? "text-feuille-700" : "text-loam-900"}" %>
+  <% if fige && !de_ce_cote %>
+    <% cells[col] = tag.td("", class: classe, data: { col: col }) %>
+  <% else %>
+    <% cells[col] = cellule.(col, field: col, kind: :montant,
+          td_class: classe, valeur: (de_ce_cote ? liste_montant_saisie(tx.amount_cents.abs) : nil), testid: "movement-cell-#{col}",
+          affichage: (de_ce_cote ? mouvement_montant(tx.amount_cents) : tag.span("", class: "inline-block w-10"))) %>
+  <% end %>
+<% end %>
+<tr id="<%= dom_id(tx, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="movement-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_transaction_path(tx) %>" data-row-link-frame-value="document_modal"
+    data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_transaction_path(tx), td) %>
+  <%= table_columns_cells(:transactions, cells) %>
+  <td class="<%= td %>">
+    <div class="flex items-center justify-end gap-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
+      <%= link_to administratio_transaction_path(tx), class: "link-plain text-loam-400 transition hover:text-adm-ink", title: t("ui.modifier"), data: { turbo_frame: "document_modal", testid: "edit-movement" } do %>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <% end %>
+    </div>
+  </td>
+</tr>

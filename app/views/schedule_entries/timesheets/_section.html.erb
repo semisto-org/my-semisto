@@ -1,0 +1,130 @@
+<%# ISC-1457→1459 — « HEURES POINTÉES » SUR LA FICHE D'UN ÉVÉNEMENT.
+
+    Le besoin est né d'un ménage, pas d'une envie de tableau de bord : Michael
+    trie les doublons hérités de l'import Notion, ouvre une fiche vide, et n'a
+    aucun moyen de savoir si des heures y sont accrochées avant de la jeter. Le
+    seul écran qui le savait — la modale de pointage — est réservé aux
+    organisateurs d'un événement passé et ne montre rien tant qu'on ne l'ouvre
+    pas.
+
+    Deux ensembles, JAMAIS mélangés (c'est tout l'intérêt du bloc) :
+    • les lignes RATTACHÉES, qui portent l'id de cet événement — un fait, et le
+      seul ensemble que le total additionne ;
+    • les lignes PRÉSUMÉES, même projet et même jour sans rattachement — une
+      hypothèse, dite avec ce mot, parce qu'elles peuvent sortir du tiroir de
+      quelqu'un qui travaillait ailleurs ce jour-là.
+
+    Visible par TOUT lecteur de la fiche, organisateur ou non, réunion ou non :
+    la question « est-ce que je peux supprimer ça ? » se pose à tout le monde, et
+    aucune ligne montrée ici ne sort du projet dont la fiche est déjà ouverte
+    (`Recording.visible_to` est scopé au projet).
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement) ·
+             skip_linked (bool, retour Michael 2026-10-26) — réunion TERMINÉE :
+             les lignes rattachées vivent dans la section Participants, sur la
+             ligne de chacun ; ce bloc ne garde que les présumées. %>
+<% skip_linked = local_assigns[:skip_linked] %>
+<% rattaches = skip_linked ? [] : entry.timesheets_rattaches.to_a %>
+<% presumes = entry.timesheets_presumes.to_a %>
+<%# La section ne se rend PAS sur un événement à venir qui ne porte rien : il
+    n'y a alors aucune question à trancher, et un bloc « aucune heure » sur
+    chaque événement futur serait du décor. Dès que l'événement est PASSÉ, elle
+    se rend même vide — c'est précisément le cas du ménage, où le silence doit
+    être écrit pour valoir réponse. %>
+<% if skip_linked ? presumes.any? : (rattaches.any? || presumes.any? || entry.meeting_past?) %>
+<section class="mt-9 max-w-3xl border-t border-loam-100 pt-6" data-testid="event-timesheets-section"
+         data-controller="disclosure"
+         data-disclosure-open-value="<%= meeting_section_open?(entry, :timesheets) %>"
+         data-disclosure-focus-value="false">
+  <%= render "schedule_entries/fold_header", title: t("event_timesheets.titre"), testid: "event-timesheets",
+        count: rattaches.any? ? t("event_timesheets.compte", count: rattaches.size, hours: hours_label(entry.timesheets_rattaches_hours)) : nil %>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <div class="pt-2">
+        <% if skip_linked %>
+        <% elsif rattaches.any? %>
+          <div class="overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="event-timesheets-linked">
+            <% rattaches.each do |sheet| %>
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0"
+                   data-testid="event-timesheet-row" data-user-id="<%= sheet.user_id %>">
+                <span class="min-w-0">
+                  <span class="font-medium text-loam-700" data-testid="event-timesheet-who"><%= sheet.user.display_name %></span>
+                  <%# La DATE de la ligne, toujours écrite : sur un doublon, deux
+                      fiches du même titre portent des jours différents, et c'est
+                      souvent elle qui dit laquelle des deux est la bonne. %>
+                  · <span class="text-loam-500" data-testid="event-timesheet-date"><%= l(sheet.worked_on, format: :long_day) %></span>
+                  <% if sheet.description.present? %>
+                    · <span class="text-loam-500" data-testid="event-timesheet-note"><%= sheet.description %></span>
+                  <% end %>
+                </span>
+                <span class="flex flex-none items-center gap-2 text-loam-400">
+                  <span class="tabular-nums"><%= hours_label(sheet.hours) %></span>
+                  <%# La nature se lit en TROIS valeurs, comme dans « Mes heures » :
+                      le hors-forfait qualifie « facturable », il ne le remplace pas. %>
+                  · <span data-testid="event-timesheet-nature"><%= sheet.billable? ? (sheet.beyond_package? ? t("ui.facturable_hors_forfait") : t("ui.facturable")) : t("ui.benevole") %></span>
+                  <% if sheet.kilometers.to_i.positive? %>
+                    · <span data-testid="event-timesheet-km"><%= t("ui.n_kilometres", count: sheet.kilometers) %></span>
+                  <% end %>
+                  <%# ISC-1459 — LE PREMIER POINT D'ENTRÉE de l'écran d'édition
+                      (#770) : il existait, complet, corbeille comprise, et aucun
+                      lien de l'application n'y menait. Réservé à SES PROPRES
+                      lignes, parce que le contrôleur ne laisse passer qu'elles
+                      (`mine!`) : afficher le lien aux autres serait promettre un
+                      geste qui rendrait 404. Les lignes d'autrui se corrigent en
+                      lot, par la modale de pointage, réservée aux organisateurs. %>
+                  <% if sheet.user_id == Current.user&.id %>
+                    · <%= link_to t("ui.modifier"), edit_timesheet_path(sheet.recording, retour: recording.id),
+                          class: "font-medium text-brand-600 transition hover:underline",
+                          data: { turbo_frame: "_top", testid: "event-timesheet-edit" } %>
+                  <% end %>
+                </span>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="rounded-xl bg-loam-50 px-4 py-3.5 text-sm text-loam-600" data-testid="event-timesheets-empty">
+            <%= t("event_timesheets.aucune") %>
+          </p>
+        <% end %>
+
+        <% if presumes.any? %>
+          <div class="mt-4" data-testid="event-timesheets-presumed">
+            <p class="text-sm text-loam-500" data-testid="event-timesheets-presumed-hint">
+              <%= t("event_timesheets.presumees_aide", count: presumes.size) %>
+            </p>
+            <div class="mt-2 overflow-hidden rounded-xl border border-dashed border-loam-200 bg-white">
+              <% presumes.each do |sheet| %>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0"
+                     data-testid="event-timesheet-presumed-row" data-user-id="<%= sheet.user_id %>">
+                  <span class="min-w-0">
+                    <span class="font-medium text-loam-700"><%= sheet.user.display_name %></span>
+                    <% if sheet.description.present? %>
+                      · <span class="text-loam-500"><%= sheet.description %></span>
+                    <% end %>
+                  </span>
+                  <span class="flex flex-none items-center gap-2 text-loam-400">
+                    <span class="tabular-nums"><%= hours_label(sheet.hours) %></span>
+                    <% if sheet.user_id == Current.user&.id %>
+                      · <%= link_to t("ui.modifier"), edit_timesheet_path(sheet.recording, retour: recording.id),
+                            class: "font-medium text-brand-600 transition hover:underline",
+                            data: { turbo_frame: "_top", testid: "event-timesheet-presumed-edit" } %>
+                    <% end %>
+                  </span>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+
+        <%# Ce que supprimer coûte VRAIMENT, écrit là où la décision se prend.
+            Sans cette phrase, le bloc fait peur au lieu de rassurer : on voit des
+            heures accrochées et on n'ose plus rien jeter, alors que la clé
+            étrangère les préserve et que la fiche part à la corbeille. %>
+        <p class="mt-3 text-xs text-loam-400" data-testid="event-timesheets-delete-hint">
+          <%= t("event_timesheets.suppression_aide") %>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+<% end %>

@@ -1,0 +1,14 @@
+<%# Phase 7 — une cellule en LECTURE (Turbo Frame). Éditeur → clic = charge le
+    formulaire inline dans ce même frame. Lecture seule → texte simple.
+    locals: record, column, editable. %>
+<%= turbo_frame_tag dom_id(record, "cell_#{column[:key]}") do %>
+  <% if editable %>
+    <%= link_to grid_cell_path(record, column[:key]),
+          class: "-mx-1 block min-h-[1.5rem] cursor-pointer rounded px-1 py-0.5 text-loam-800 transition hover:bg-brand-50 hover:ring-1 hover:ring-inset hover:ring-brand-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-400",
+          data: { testid: "cell-#{column[:key]}" } do %>
+      <%= planto_cell_display(record, column) %>
+    <% end %>
+  <% else %>
+    <span class="block px-1 py-0.5 text-loam-800" data-testid="cell-<%= column[:key] %>"><%= planto_cell_display(record, column) %></span>
+  <% end %>
+<% end %>

@@ -1,0 +1,47 @@
+<%# ISC-39 (art. 1161 #1, §10.3) — le Lineup : une ligne par projet, sa barre
+    couvrant l'étendue de ce qu'il a de daté sur la fenêtre, jalons pointés.
+    L'étendue est DÉRIVÉE (échéances de to-dos/cartes + événements) : Terranova n'a
+    pas de dates de projet, et en inventer obligerait à les saisir deux fois. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_lineup_title"), subtitle: t("ui.report_lineup_subtitle") %>
+
+<%= render "reports/nav", current: :lineup %>
+
+<div class="mt-6 flex flex-wrap items-center gap-2">
+  <%= link_to "←", lineup_report_path(on: @center - 4.weeks, weeks: @weeks),
+        class: "btn btn-secondary btn-sm", "aria-label": t("ui.cal_prev"), data: { shortcut: "prev", testid: "lineup-prev" } %>
+  <%= link_to t("ui.cal_today"), lineup_report_path(weeks: @weeks),
+        class: "btn btn-secondary btn-sm", data: { shortcut: "today", testid: "lineup-today" } %>
+  <%= link_to "→", lineup_report_path(on: @center + 4.weeks, weeks: @weeks),
+        class: "btn btn-secondary btn-sm", "aria-label": t("ui.cal_next"), data: { shortcut: "next", testid: "lineup-next" } %>
+  <span class="ml-2 text-sm text-loam-500" data-testid="lineup-window"><%= l @from, format: :long %> → <%= l @to, format: :long %></span>
+</div>
+
+<% if @bars.any? %>
+  <div class="mt-6 space-y-2" data-testid="lineup">
+    <% today_pct = ((Date.current - @from).to_f / (@to - @from) * 100).clamp(0, 100) %>
+    <% @bars.each do |bar| %>
+      <div class="rounded-xl border border-loam-200 bg-white p-3" data-testid="lineup-row">
+        <div class="flex items-baseline justify-between gap-2">
+          <%= link_to bar.project.name, project_path(bar.project), class: "text-sm font-medium text-loam-800 hover:underline" %>
+          <span class="text-xs text-loam-400"><%= t("ui.report_lineup_milestones", count: bar.milestones.size) %></span>
+        </div>
+        <div class="relative mt-2 h-6 rounded-full bg-loam-100">
+          <%# Repère « aujourd'hui », pour lire la barre par rapport au présent. %>
+          <div class="absolute inset-y-0 w-px bg-danger-400" style="left: <%= today_pct.round(2) %>%" aria-hidden="true"></div>
+          <div class="absolute inset-y-0 rounded-full bg-brand-600/25 ring-1 ring-brand-600/40"
+               style="left: <%= bar.offset_percent(@from, @to).round(2) %>%; width: <%= bar.width_percent(@from, @to).round(2) %>%"></div>
+          <% bar.milestones.each do |milestone| %>
+            <% pct = ((milestone.date - @from).to_f / (@to - @from) * 100).clamp(0, 100) %>
+            <span class="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-700"
+                  style="left: <%= pct.round(2) %>%"
+                  title="<%= l milestone.date, format: :long %> — <%= milestone.title %>"
+                  data-testid="lineup-milestone"></span>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="mt-6 rounded-xl border border-loam-200 bg-white px-4 py-6 text-center text-sm text-loam-400" data-testid="report-empty"><%= t("ui.report_lineup_empty") %></p>
+<% end %>

@@ -1,0 +1,6 @@
+<%# La frame des affordances, servie par utilisateur (ISC-1295). Rechargée
+    toute seule à chaque diffusion Turbo : l'état de l'action suit le pipeline
+    en direct, sans qu'aucun jeton CSRF ne voyage dans le flux. %>
+<%= turbo_frame_tag dom_id(@upload, :upload_transcription_actions) do %>
+  <%= render "uploads/transcripts/actions", upload: @upload, recording: @recording %>
+<% end %>

@@ -1,0 +1,22 @@
+<% key = indicator&.id || index %>
+<% field = ->(attr) { "mission[indicators][#{key}][#{attr}]" } %>
+<div class="grid grid-cols-2 items-end gap-2 sm:flex" data-mission-rows-target="row" data-testid="mission-indicator-row">
+  <% if indicator %><input type="hidden" name="<%= field.(:id) %>" value="<%= indicator.id %>"><% end %>
+  <label class="col-span-2 block min-w-0 sm:flex-1">
+    <span class="block text-xs text-loam-500"><%= t("missions.form.indicator_name") %></span>
+    <input type="text" name="<%= field.(:name) %>" value="<%= indicator&.name %>" maxlength="80" class="input" placeholder="<%= t("missions.form.indicator_name_placeholder") %>" data-testid="mission-indicator-name">
+  </label>
+  <label class="block sm:w-28">
+    <span class="block text-xs text-loam-500"><%= t("missions.form.indicator_unit") %></span>
+    <input type="text" name="<%= field.(:unit) %>" value="<%= indicator&.unit %>" maxlength="30" class="input" placeholder="<%= t("missions.form.indicator_unit_placeholder") %>">
+  </label>
+  <label class="block sm:w-24">
+    <span class="block text-xs text-loam-500"><%= t("missions.form.indicator_target") %></span>
+    <input type="number" step="any" min="0" name="<%= field.(:target) %>" value="<%= mission_input_number(indicator&.target) %>" class="input" data-testid="mission-indicator-target">
+  </label>
+  <label class="block sm:w-24">
+    <span class="block text-xs text-loam-500"><%= t("missions.form.indicator_value") %></span>
+    <input type="number" step="any" min="0" name="<%= field.(:value) %>" value="<%= indicator ? mission_input_number(indicator.value) : 0 %>" class="input" data-testid="mission-indicator-value">
+  </label>
+  <%= render "my_semisto/missions/row_buttons" %>
+</div>

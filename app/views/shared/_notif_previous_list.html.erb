@@ -1,0 +1,14 @@
+<%# ISC-1350 (#1274) — LA LISTE « PRÉCÉDENTES », avec une adresse.
+    Elle existe TOUJOURS, même vide : c'est la cible du `prepend` quand une ligne
+    est marquée lue sur place, et celle de la diffusion vers les autres onglets.
+    L'état vide est un item, `only:` le cache dès qu'il n'est plus seul.
+    L'`id` sert la DIFFUSION (qui ne sait viser que des ids) ; la CLASSE sert la
+    réponse de la requête, qui doit toucher les DEUX copies de la liste quand on
+    est sur « Hey ! » (la page ET la sidebar du shell).
+    locals : notifications, hub. %>
+<ul id="notif_previous_list" class="notif-previous-list">
+  <li data-testid="notif-empty" class="hidden px-4 pb-3 text-sm text-loam-400 only:block"><%= t("ui.rien_de_plus_ancien") %></li>
+  <% notifications.each do |n| %>
+    <%= render "shared/notification_item", n: n, unread: false, hub: hub %>
+  <% end %>
+</ul>

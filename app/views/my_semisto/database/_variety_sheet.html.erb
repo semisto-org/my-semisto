@@ -1,0 +1,64 @@
+<%# Fiche variété : ce qui distingue LE cultivar de son espèce. On ne répète pas la
+    botanique générale — un lien ramène à l'espèce, qui la porte. %>
+<% species = variety.species %>
+<header class="border-b border-loam-100 pb-5">
+  <% if local_assigns[:palettes] && species %>
+    <div class="float-right ml-3" id="variety-palette-<%= variety.id %>">
+      <%= render "my_semisto/database/palette_button", species: species, variety: variety, palettes: palettes %>
+    </div>
+  <% end %>
+  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#6d7a00]"><%= t("my_semisto.database.variety") %></p>
+  <h2 class="my-serif mt-1 text-3xl italic leading-tight text-[#1B4332]"><%= variety.latin_name %></h2>
+  <% if variety.common_names_fr.present? %>
+    <p class="mt-1 text-sm text-loam-600"><%= variety.common_names_fr %></p>
+  <% end %>
+  <% if species %>
+    <%= link_to my_semisto_database_species_path(species),
+          class: "mt-2 inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-loam-400 hover:text-[#6d7a00]",
+          data: { testid: "db-variety-species-link" } do %>
+      <%= my_semisto_icon(:arrow_left, size: 13) %><%= t("my_semisto.database.species") %> · <%= species.latin_name %>
+    <% end %>
+  <% end %>
+  <div class="mt-4"><%= render "my_semisto/database/thumbs", target: variety %></div>
+</header>
+
+<section class="border-b border-loam-100 py-5">
+  <div class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+    <% if variety.taste_rating.present? %>
+      <div>
+        <p class="flex items-center gap-1.5 text-xs uppercase tracking-wider text-loam-400"><%= my_semisto_icon(:utensils, size: 12) %><%= t("my_semisto.database.taste") %></p>
+        <%= render "my_semisto/database/rating", value: variety.taste_rating %>
+      </div>
+    <% end %>
+    <%= render "my_semisto/database/stat", icon: :calendar, label: t("my_semisto.database.maturity"), value: variety.maturity.presence %>
+    <%= render "my_semisto/database/stat", icon: :ruler, label: t("my_semisto.database.fruit_size"), value: variety.fruit_size.presence %>
+    <%= render "my_semisto/database/stat", icon: :clock, label: t("my_semisto.database.storage_life"), value: variety.storage_life.presence %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.productivity"), value: variety.productivity.presence %>
+    <%= render "my_semisto/database/stat", icon: :leaf, label: t("my_semisto.database.disease_resistance"), value: variety.disease_resistance.presence %>
+    <%= render "my_semisto/database/stat", icon: :droplet, label: t("my_semisto.database.juice_quality"), value: variety.juice_quality.presence %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.facets.fertility"), value: variety.fertility.presence %>
+  </div>
+
+  <%= render "my_semisto/database/tag_row", label: t("my_semisto.database.characteristics"), values: plant_raw_list(variety.characteristics, "characteristics") %>
+  <%= render "my_semisto/database/tag_row", label: t("my_semisto.database.labels"), values: plant_raw_list(variety.labels, "labels") %>
+
+  <% if variety.description.present? %>
+    <div class="my-species-prose mt-4 text-[15px] text-loam-700" data-testid="db-description"><%= simple_format(variety.description) %></div>
+  <% end %>
+  <% if variety.additional_notes.present? %>
+    <p class="mt-3 rounded-xl border-l-2 border-[#6d7a00] bg-loam-50 px-4 py-3 text-sm leading-relaxed text-loam-700"><%= simple_format(variety.additional_notes) %></p>
+  <% end %>
+</section>
+
+<% photos = variety.photos.select { |p| p.display_url.present? } %>
+<% if photos.any? %>
+  <%= render "my_semisto/database/photos", photos: photos %>
+<% end %>
+
+<% if variety.references.any? %>
+  <%= render "my_semisto/database/references", references: variety.references %>
+<% end %>
+
+<%= render "my_semisto/database/comments", target: variety, comments: local_assigns[:comments] || [] %>
+
+<%= render "my_semisto/database/audit_footer", record: variety %>

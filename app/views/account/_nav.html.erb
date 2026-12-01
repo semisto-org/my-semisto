@@ -1,0 +1,18 @@
+<%# #26 — Section nav for the Account & Settings shell. `section` is the active
+    one (:profile, :password, :language, :preferences). %>
+<nav class="mb-8 flex flex-wrap gap-1 border-b border-loam-200" aria-label="<%= t("account.title") %>" data-testid="account-nav">
+  <% [
+       [ :profile,     account_path,             "account.sections.profile" ],
+       [ :password,    password_account_path,    "account.sections.password" ],
+       [ :language,    language_account_path,    "account.sections.language" ],
+       [ :preferences, preferences_account_path, "account.sections.preferences" ],
+       [ :notifications, notifications_account_path, "account.sections.notifications" ],
+       [ :api_tokens,  api_tokens_account_path,  "account.sections.api_tokens" ]
+     ].each do |key, path, label| %>
+    <% active = section == key %>
+    <%= link_to t(label), path,
+          class: "rounded-t-lg px-4 py-2.5 text-sm font-medium transition #{active ? "border-b-2 border-brand-600 text-brand-700" : "text-loam-500 hover:text-brand-700"}",
+          "aria-current": (active ? "page" : nil),
+          data: { testid: "account-tab-#{key}" } %>
+  <% end %>
+</nav>

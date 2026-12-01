@@ -1,0 +1,6 @@
+<%# #264 — bascule inline de l'accès My Semisto depuis le tableau : on remplace la
+    SEULE cellule de la ligne (flip instantané, aucun rechargement). La fiche, elle,
+    passe par la réponse HTML (redirection + flash) car son bouton désactive Turbo. %>
+<%= turbo_stream.replace dom_id(@contact, :portal_access) do %>
+  <%= render "contacts/portal_toggle", contact: @contact %>
+<% end %>

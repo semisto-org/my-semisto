@@ -1,0 +1,37 @@
+fr:
+  # 2026-10-28 (Michael) — les « Congés scolaires » du hub (ex-« Jours sans
+  # formation » des Réglages d'Academy) : posés dans les Paramètres du hub,
+  # affichés sur le calendrier global et sur la frise d'Academy.
+  school_holidays:
+    title: "Congés scolaires"
+    subtitle: "Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier, et l'Academy les signale quand une séance tombe dessus."
+    tile: "Congés scolaires"
+    # On saisit une PÉRIODE (début → fin), jamais un jour à la fois.
+    new: "Ajouter une période"
+    starts_on: "Du"
+    ends_on: "Au"
+    ends_on_hint: "Vide = un seul jour"
+    label: "Libellé"
+    label_placeholder: "Vacances de Toussaint"
+    create: "Ajouter la période"
+    delete: "Supprimer"
+    invalid_range: "La date de fin doit suivre la date de début."
+    confirm_delete_period:
+      one: "Supprimer « %{period} » ? 1 jour sera retiré du calendrier."
+      other: "Supprimer « %{period} » ? %{count} jours seront retirés du calendrier."
+    period_count:
+      one: "1 période"
+      other: "%{count} périodes"
+    day_count:
+      one: "1 jour"
+      other: "%{count} jours"
+    summary: "%{periods} · %{days}"
+    upcoming: "À venir"
+    none_upcoming: "Aucune période à venir."
+    past_periods:
+      one: "Voir la période passée"
+      other: "Voir les %{count} périodes passées"
+    empty: "Aucun congé scolaire pour l'instant. Ajoute les vacances de l'année pour les voir sur le calendrier."
+    # Le calendrier global.
+    calendar_label: "Congés scolaires"
+    calendar_title: "Congés scolaires · %{detail}"

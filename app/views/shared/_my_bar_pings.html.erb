@@ -1,0 +1,59 @@
+<%# ── Le bouton Pings de la My Bar ────────────────────────────────────────────
+    #771 — Pings n'EMMÈNE nulle part. Chez Basecamp l'écran plein n'existe pas :
+    les pings vivent dans la barre latérale (art. 1074), et Michael a tranché le
+    2026-08-20 qu'on fait pareil. L'icône garde sa PLACE dans la rangée, son
+    glyphe et son libellé — c'est sa destination qui change : elle ouvre la barre
+    sur place. Garder la place n'est pas cosmétique : la rangée déborde déjà à
+    390 px (défaut préexistant, mesuré sur `main`), et déplacer ce bouton en fin
+    de rangée l'aurait poussé HORS de l'écran au téléphone.
+    Un `<button>` et non un `link_to` : ce n'est plus une navigation, et un lien
+    qui ne mène nulle part ment au clavier comme au lecteur d'écran. Il réutilise
+    `sidebar-launcher`, le contrôleur du lanceur d'en-tête, qui émet l'événement
+    document déjà écouté par la barre — le même canal que ⇧S.
+
+    #1261 (ISC-1314) — ET IL DIT COMBIEN DE MESSAGES ATTENDENT. Le bouton était
+    muet : on pouvait avoir trois pings non lus dessous sans qu'un pixel bouge.
+
+    EXTRAIT DU LAYOUT pour une raison précise : la diffusion Turbo a besoin
+    d'une cible à `id` stable (`my_bar_pings`), et ce qui est diffusé doit être
+    exactement ce qui est rendu au chargement — sinon la boule se met à mentir
+    dès la première mise à jour. Rendu HORS requête par ce chemin-là : ni
+    `Current.user`, ni helper de contrôleur ; le compte arrive en `local`, le
+    repli sur `unread_tally` ne sert qu'au rendu en requête. %>
+<%# 2026-10-05 — la boule compte AUSSI les salons : depuis la Messagerie, le
+    bouton mène aux canaux autant qu'aux messages directs, et Michael veut « une
+    boule rouge si j'ai des messages à lire » — un canal non lu en est un. %>
+<% pings = local_assigns.fetch(:pings) { unread_tally.pings }.to_i +
+           local_assigns.fetch(:chats) { unread_tally.chats }.to_i %>
+<%# Le nombre vit AUSSI dans le nom accessible, sinon la boule est muette pour
+    qui ne la voit pas. À zéro, le libellé ne bouge pas d'un caractère — c'est
+    ce que gardent `my_bar_icons_test` et `pings_sidebar_only_test`. %>
+<% etiquette = pings.positive? ? t("my_bar.pings_unread", count: pings) : t("ui.pings_2") %>
+<%# 2026-10-05 — LA MESSAGERIE. Michael : « on a besoin d'une vue qui ressemble
+    à Slack, avec le lien vers les pings dans la My Bar ». Le bouton redevient
+    donc un LIEN — il mène à la Messagerie, où vivent les canaux et les messages
+    directs — et les pings quittent la barre latérale des notifications. Même
+    place, même glyphe, même boule : seule la destination change. %>
+<%# L'état « actif » quand on est DANS la Messagerie n'est pas rendu ici : ce
+    partial est aussi rendu hors requête, par la diffusion, qui ne sait pas sur
+    quelle page est le lecteur. Il vit en CSS (`.tn-my-bar-pings`), qui le lit
+    sur la page elle-même — et survit donc à chaque remplacement. %>
+<%# `nouveau=1` : s'il n'y a du nouveau qu'à un endroit, la Messagerie y mène
+    tout droit (`MessagerieController#show`). %>
+<a href="<%= messagerie_path(nouveau: 1) %>" id="my_bar_pings"
+   title="<%= etiquette %>" aria-label="<%= etiquette %>"
+   class="tn-my-bar-pings tn-my-bar-entree link-plain"
+   data-non-lus="<%= pings %>"
+   data-testid="my-bar-pings">
+  <%# `relative` sur l'enveloppe de l'ICÔNE, pas sur le bouton : le <footer> de
+      la My Bar porte un `backdrop-blur`, qui est le bloc conteneur de tout
+      `fixed` à l'intérieur — mais un `absolute` cherche, lui, le premier
+      ancêtre POSITIONNÉ. On le lui donne au plus près, pour que les décalages
+      de la boule se comptent depuis le coin de l'icône et restent dans la
+      boîte du bouton. %>
+  <span class="relative inline-flex">
+    <%= dash_icon("message-circle", size: 18) %>
+    <%= render "shared/unread_ball", count: pings, testid: "my-bar-pings-badge" %>
+  </span>
+  <span class="tn-my-bar-libelle" aria-hidden="true"><%= t("messagerie.titre") %></span>
+</a>

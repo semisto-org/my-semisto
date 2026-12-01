@@ -1,0 +1,11 @@
+<% content_for :message_in_view, "1" %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("adresses_secondaires.confirmation.done_title"),
+                     subtitle: t("adresses_secondaires.confirmation.done_subtitle"),
+                     back: false } do %>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600" data-testid="member-email-confirmed">
+    <%= t("adresses_secondaires.confirmation.done_body_html", email: @member_email.email) %>
+  </p>
+
+  <%= link_to t("adresses_secondaires.confirmation.done_action"), new_session_path, class: "btn btn-primary w-full" %>
+<% end %>

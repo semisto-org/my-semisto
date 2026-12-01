@@ -1,0 +1,5 @@
+fr:
+  # Refonte, étape 8 — l'adresse unique my.semisto.org (`Adresse`).
+  adresse:
+    membre_question: Membre de l'association, sans compte d'équipe ?
+    membre_lien: Entrer dans My Semisto

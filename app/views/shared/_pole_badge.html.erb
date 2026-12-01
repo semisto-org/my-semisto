@@ -1,0 +1,12 @@
+<%# Badge de pôle (redesign 2026-10-24) — la couleur du pôle SIGNE, elle ne
+    peint pas : un carré de 8 px de l'aplat, le nom dans l'encre lisible du
+    pôle, sur sa teinte. Jamais la couleur seule : le nom est toujours écrit.
+    Local : `pole` — :design, :academy, :nursery, :heroes, :espace (ou nil :
+    rien n'est rendu). %>
+<% pole = local_assigns[:pole]&.to_sym %>
+<% if (style = pole_badge_style(pole)) %>
+  <span class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold" style="<%= style[:badge] %>" data-testid="pole-badge" data-pole="<%= pole %>">
+    <span class="h-2 w-2 flex-none rounded-[2px]" style="<%= style[:carre] %>" aria-hidden="true"></span>
+    <%= t("redesign.poles.#{pole}") %>
+  </span>
+<% end %>

@@ -1,0 +1,14 @@
+<% place = event_registration_place(@entry) %>
+<%= @recording.title %>
+<%= strip_tags(inscription_seance_when(@entry).to_s) %>
+<% if place %><%= place %>
+<%= t("event_registrations.maps") %> : <%= event_registration_maps_url(place) %>
+<%= t("event_registrations.waze") %> : <%= event_registration_waze_url(place) %>
+<% end %><% if @entry.meeting_point.present? %><%= t("event_registration_mailer.meeting_point") %> : <%= @entry.meeting_point %>
+<% end %><% if @form.practical_info.present? %>
+<%= t("event_registration_mailer.practical_info") %> :
+<%= @form.practical_info.to_plain_text %>
+<% end %><% if @entry.packing_list.any? %>
+<%= t("event_registration_mailer.packing_list") %> :
+<% @entry.packing_list.each do |item| %>- <%= item %>
+<% end %><% end %>

@@ -1,0 +1,29 @@
+<%# ISC-920 (#1045) — C'EST BIEN TOI ?
+    L'écran qui coûte un clic et évite le pire défaut de cet écran : dans une
+    salle de huit personnes, un doigt qui glisse d'une ligne pose un mot de
+    passe sur le compte du voisin — et bloque deux personnes d'un coup.
+
+    On montre donc les TROIS repères d'un coup : l'avatar, le nom, l'email.
+    L'email est celui qui tranche entre deux homonymes. %>
+<% content_for :title, t("welcome.confirm.title") %>
+
+<div class="text-center">
+  <h1 class="text-2xl font-semibold tracking-tight text-loam-900"><%= t("welcome.confirm.title") %></h1>
+  <p class="mx-auto mt-2 max-w-md text-sm text-loam-500"><%= t("welcome.confirm.subtitle") %></p>
+
+  <div class="mt-7 flex flex-col items-center rounded-2xl bg-canvas px-5 py-7 ring-1 ring-inset ring-loam-200/70" data-testid="welcome-confirm-person">
+    <%= render "shared/avatar", user: @person, size: "h-20 w-20 text-2xl" %>
+    <p class="mt-4 text-xl font-semibold text-loam-900"><%= @person.full_name %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= @person.email_address %></p>
+  </div>
+
+  <%# Le « oui » est un POST : il écrit le jeton de parcours en session, et un
+      GET qui mute se fait consommer par le préchargement au survol de Turbo
+      (défaut déjà payé sur les notifications, #872). %>
+  <%= button_to t("welcome.confirm.accept"), welcome_identify_path(@person),
+        class: "btn btn-primary mt-6 w-full", data: { testid: "welcome-confirm-yes" } %>
+
+  <%= link_to t("welcome.confirm.back"), welcome_path,
+        class: "mt-4 inline-block text-sm font-medium text-loam-500 underline-offset-2 hover:text-loam-700 hover:underline",
+        data: { testid: "welcome-confirm-back" } %>
+</div>

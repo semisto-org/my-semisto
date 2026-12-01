@@ -1,0 +1,58 @@
+<%# Les onglets de « Mes notes » (2026-11-04, demande de Mohammad), posés
+    au-dessus de la barre d'outils, dans la frame `notes-pad`.
+
+    L'onglet actif porte ses deux gestes : « Renommer » (crayon, ou double-clic
+    sur le nom) ouvre un champ à la place du nom, Entrée enregistre, Échap
+    annule ; « Supprimer » demande confirmation et n'existe que s'il reste un
+    autre onglet. Les autres onglets sont des liens vers le panneau, ciblés sur
+    la frame. Glisser un onglet le déplace (`notes-tabs`, PATCH …/move). %>
+<div class="tn-notes-tabs" role="tablist" aria-label="<%= t("my_bar.notes_tabs_label") %>"
+     data-controller="notes-tabs" data-notes-tabs-rename-value="<%= @rename && 'true' %>"
+     data-testid="notes-tabs">
+  <% @tabs.each do |tab| %>
+    <% active = tab == @pad %>
+    <div class="tn-notes-tab <%= "is-active" if active %>" draggable="true"
+         data-notes-tabs-target="tab" data-move-url="<%= move_my_note_tab_path(tab) %>"
+         data-action="dragstart->notes-tabs#dragStart dragover->notes-tabs#dragOver drop->notes-tabs#drop dragend->notes-tabs#dragEnd"
+         data-testid="notes-tab-<%= tab.id %>">
+      <% if active %>
+        <span class="tn-notes-tab-name" role="tab" aria-selected="true" title="<%= t("my_bar.notes_rename_hint") %>"
+              data-notes-tabs-target="label" data-action="dblclick->notes-tabs#rename"
+              data-testid="notes-tab-active"><%= tab.display_title %></span>
+        <%= form_with url: my_note_tab_path(tab), method: :patch, scope: :note,
+              class: "tn-notes-tab-form", html: { hidden: true },
+              data: { notes_tabs_target: "form", turbo_frame: "notes-pad" } do |f| %>
+          <%= f.text_field :title, value: tab.display_title, maxlength: Note::TITLE_MAX, required: true,
+                class: "tn-notes-tab-input", "aria-label": t("my_bar.notes_rename_label"), autocomplete: "off",
+                data: { notes_tabs_target: "input", testid: "notes-tab-input",
+                        action: "keydown->notes-tabs#key blur->notes-tabs#commit" } %>
+        <% end %>
+        <span class="tn-notes-tab-actions" data-notes-tabs-target="actions">
+          <button type="button" class="tn-notes-tab-action" title="<%= t("my_bar.notes_rename") %>"
+                  aria-label="<%= t("my_bar.notes_rename") %>" data-action="notes-tabs#rename"
+                  data-testid="notes-tab-rename"><%= dash_icon("pencil", size: 13) %></button>
+          <% if @tabs.size > 1 %>
+            <%= button_to my_note_tab_path(tab), method: :delete, class: "tn-notes-tab-action tn-notes-tab-action--danger",
+                  title: t("my_bar.notes_delete"), "aria-label": t("my_bar.notes_delete"),
+                  form: { class: "contents", data: { turbo_frame: "notes-pad",
+                                                     turbo_confirm: t("my_bar.notes_delete_confirm", title: tab.display_title),
+                                                     action: "turbo:submit-start->notes-tabs#discard" } },
+                  data: { testid: "notes-tab-delete" } do %>
+              <%= dash_icon("trash", size: 13) %>
+            <% end %>
+          <% end %>
+        </span>
+      <% else %>
+        <%= link_to tab.display_title, my_notes_tray_path(tab: tab.id), class: "tn-notes-tab-name", role: "tab",
+              "aria-selected": "false", draggable: "false",
+              data: { turbo_frame: "notes-pad", testid: "notes-tab-link" } %>
+      <% end %>
+    </div>
+  <% end %>
+  <%= button_to my_note_tabs_path, class: "tn-notes-tab-add", title: t("my_bar.notes_new_tab_button"),
+        "aria-label": t("my_bar.notes_new_tab_button"),
+        form: { class: "contents", data: { turbo_frame: "notes-pad" } },
+        data: { testid: "notes-tab-new" } do %>
+    <%= dash_icon("plus", size: 15) %>
+  <% end %>
+</div>

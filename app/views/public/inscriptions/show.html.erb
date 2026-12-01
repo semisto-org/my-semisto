@@ -1,0 +1,349 @@
+<%# Academio — formulaire d'inscription publique à une activité de formation. Version
+    complète (parité ancien Terranova + design validé) : rappel des sessions, téléphone
+    validé (JS), covoiturage en cartes avec localité de départ conditionnelle, remarques,
+    engagements (adhésion ASBL, photos, newsletter), CGV/confidentialité en modales, et
+    paiement en ligne Stripe Checkout (Bancontact, carte, virement). %>
+<% content_for :title, "Inscription — #{@activity.name}" %>
+<% deposit_available = @list.categories.any? { |c| c.deposit_cents.to_i.positive? } || @list.packs.any? { |p| p.deposit_cents.to_i.positive? } %>
+<% stripe_ready = Stripe.configured? %>
+
+<div class="mx-auto max-w-2xl px-4 py-10"
+     data-controller="inscription-form"
+     data-inscription-form-stripe-value="<%= stripe_ready %>"
+     data-inscription-form-pay-via-value="<%= t("public.inscription.pay_via", amount: "%{amount}", method: "%{method}") %>"
+     data-inscription-form-submit-label-value="<%= t("public.inscription.submit") %>"
+     data-inscription-form-phone-invalid-value="<%= t("public.inscription.phone_invalid") %>"
+     data-inscription-form-promo-url-value="<%= public_inscription_promo_code_path(@list.registration_token) %>"
+     data-inscription-form-promo-total-value="<%= t("public.inscription.promo.total", amount: "%{amount}", before: "%{before}") %>"
+     data-inscription-form-promo-error-value="<%= t("public.inscription.promo.error") %>">
+
+  <%# ── En-tête activité + rappel des sessions ─────────────────────────── %>
+  <div class="mb-8">
+    <div class="mb-2 flex items-center gap-2">
+      <span class="h-2.5 w-2.5 rounded-full" style="background: <%= @activity.training_type&.color.presence || "#b01a19" %>"></span>
+      <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= @activity.training_type&.name.presence || t("public.inscription.eyebrow") %></span>
+    </div>
+    <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= @activity.name %></h1>
+    <% if @activity.description.present? %><p class="mt-2 text-loam-600"><%= @activity.description %></p><% end %>
+
+    <% if @sessions.any? %>
+      <div class="mt-5 rounded-2xl border border-loam-200/70 bg-loam-50/40 p-5" data-testid="activity-sessions">
+        <h2 class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= @sessions.size == 1 ? t("public.inscription.sessions_title_single") : t("public.inscription.sessions_title") %></h2>
+        <ul class="mt-3 space-y-1.5">
+          <% @sessions.each do |session| %>
+            <%# ISC-1038 (#1161) — une séance ANNULÉE reste LISTÉE, barrée, suivie
+                de « (annulée) ». La retirer de la liste ferait croire au futur
+                inscrit qu'elle n'a jamais été prévue — or il l'a peut-être déjà
+                notée dans son agenda. %>
+            <% annulee = session.cancelled? %>
+            <li class="flex items-baseline gap-2 text-sm <%= annulee ? "text-loam-400" : "text-loam-700" %>" data-testid="activity-session">
+              <svg class="h-3.5 w-3.5 shrink-0 translate-y-0.5 <%= annulee ? "text-loam-300" : "text-feuille-600" %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              <span>
+                <%# 2026-11-04 : une séance sur PLUSIEURS JOURS (immersion de deux
+                    jours) se lit « Du vendredi 21 mai à 9h30 au samedi 22 mai 2027
+                    à 17h ». Elle affichait le seul premier jour. %>
+                <span class="<%= "line-through" if annulee %>"><%= inscription_seance_when(session) %></span>
+                <% if annulee %><span data-testid="session-cancelled"> <%= t("public.inscription.session_cancelled") %></span><% end %>
+                <% if session.location.present? %><span class="text-loam-400">· <%= session.location %></span><% end %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+
+  <%# 2026-11-27 — les dernières places s'annoncent avant le formulaire. %>
+  <% left = @list.seats_left %>
+  <% if left && left.between?(1, 3) %>
+    <div class="mb-6 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700 ring-1 ring-inset ring-brand-200" data-testid="seats-left-banner">
+      <%= t("public.inscription.seats_left_banner", count: left) %>
+    </div>
+  <% end %>
+
+  <% flash.each do |type, message| %>
+    <div class="mb-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <%# turbo: false — la soumission peut rediriger vers checkout.stripe.com (hôte
+      externe), ce que la soumission de formulaire Turbo (fetch same-origin) ne suit
+      pas. Le garde anti double-clic est dans inscription_form_controller#submit. %>
+  <%= form_with url: public_inscription_path(@list.registration_token), method: :post, scope: :participant,
+        class: "space-y-8", data: { testid: "inscription-form", turbo: false, action: "submit->inscription-form#submit" } do |f| %>
+
+    <%# ── A. Informations personnelles ─────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+      <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.personal") %></h2>
+      <div class="space-y-4">
+        <label class="block">
+          <span class="form-label"><%= t("public.inscription.name") %> *</span>
+          <%= f.text_field :contact_name, required: true, placeholder: "Jean Dupont", class: "input", data: { testid: "field-name" } %>
+        </label>
+        <label class="block">
+          <span class="form-label"><%= t("public.inscription.email") %> *</span>
+          <%= f.email_field :email, required: true, placeholder: "jean@exemple.be", class: "input", data: { testid: "field-email" } %>
+        </label>
+        <div>
+          <label class="block">
+            <span class="form-label"><%= t("public.inscription.phone") %> *</span>
+            <div class="input flex items-center gap-2 py-0">
+              <span class="flex shrink-0 items-center gap-1.5 text-sm text-loam-500">
+                <svg class="h-4 w-4 text-feuille-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span aria-hidden="true">🇧🇪</span>
+              </span>
+              <span class="h-6 w-px bg-loam-200" aria-hidden="true"></span>
+              <%= f.telephone_field :phone, required: true, placeholder: "0470 12 34 56", autocomplete: "tel",
+                    class: "w-full border-0 bg-transparent py-3 shadow-none outline-none focus:ring-0",
+                    style: "border: none; box-shadow: none;",
+                    data: { testid: "field-phone", inscription_form_target: "phone",
+                            action: "blur->inscription-form#validatePhone input->inscription-form#validatePhone" } %>
+            </div>
+          </label>
+          <p class="mt-1.5 text-sm text-loam-500"><%= t("public.inscription.phone_note") %></p>
+          <p class="mt-1 text-sm text-danger-600" hidden data-inscription-form-target="phoneError" data-testid="phone-error"><%= t("public.inscription.phone_invalid") %></p>
+        </div>
+      </div>
+    </section>
+
+    <%# ── B. Covoiturage ───────────────────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+      <h2 class="mb-2 text-xl text-loam-800"><%= t("public.inscription.carpooling") %></h2>
+      <p class="mb-4 text-sm text-loam-500"><%= t("public.inscription.carpooling_intro") %></p>
+      <div class="space-y-2" data-testid="carpooling">
+        <% { "none" => "🚗", "seeking" => "🙋", "offering" => "🚐" }.each do |opt, emoji| %>
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500">
+            <%= f.radio_button :carpooling, opt, checked: opt == "none", class: "sr-only",
+                  data: { action: "change->inscription-form#toggleDeparture" } %>
+            <span class="text-xl leading-6" aria-hidden="true"><%= emoji %></span>
+            <span>
+              <span class="block font-medium text-loam-800"><%= t("public.inscription.carpooling_#{opt}") %></span>
+              <span class="block text-sm text-loam-500"><%= t("public.inscription.carpooling_#{opt}_desc") %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2" hidden data-inscription-form-target="departure" data-testid="departure-fields">
+        <label class="block">
+          <span class="form-label"><%= t("public.inscription.city") %> *</span>
+          <%= f.text_field :departure_city, placeholder: t("public.inscription.city_placeholder"), class: "input",
+                data: { inscription_form_target: "city", testid: "field-city" } %>
+        </label>
+        <label class="block">
+          <span class="form-label"><%= t("public.inscription.postal") %></span>
+          <%= f.text_field :departure_postal_code, placeholder: t("public.inscription.postal_placeholder"), class: "input" %>
+        </label>
+        <%# Participant·e·s quasi toujours de Belgique — pays fixé, pas de sélecteur. %>
+        <%= f.hidden_field :departure_country, value: "BE" %>
+      </div>
+    </section>
+
+    <%# ── C. Tarif — catégories + packs, CHOIX UNIQUE ──────────────────────
+        La première option disponible est présélectionnée pour que les montants
+        (options, intégral/acompte, bouton) soient visibles d'emblée. Un pack
+        multi-personnes (ex. Duo) révèle les champs des accompagnant·e·s. %>
+    <% if @list.categories.any? || @list.packs.any? %>
+      <% preselected = @list.categories.reject(&:full?).first || @list.packs.first %>
+      <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs" data-testid="pricing">
+        <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.category") %></h2>
+        <div class="space-y-2">
+          <% @list.categories.each do |cat| %>
+            <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-loam-200 bg-white px-4 py-3 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 <%= "opacity-50" if cat.full? %>">
+              <span class="flex items-center gap-3">
+                <%= radio_button_tag "participant[pricing]", "cat-#{cat.id}", cat == preselected, class: "radio", disabled: cat.full?,
+                      data: { testid: "category-radio", price_cents: cat.price_cents.to_i, deposit_cents: cat.deposit_cents.to_i,
+                              action: "change->inscription-form#refresh" } %>
+                <span>
+                  <span class="block font-medium text-loam-800"><%= cat.label %></span>
+                  <% if cat.spots_left %><span class="block text-xs text-loam-400"><%= cat.full? ? t("public.inscription.full") : t("public.inscription.spots_left", count: cat.spots_left) %></span><% end %>
+                </span>
+              </span>
+              <span class="font-semibold tabular-nums text-loam-900"><%= eur_cents(cat.price_cents) %></span>
+            </label>
+          <% end %>
+          <% @list.packs.each do |pack| %>
+            <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-loam-200 bg-white px-4 py-3 has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500">
+              <span class="flex items-center gap-3">
+                <%= radio_button_tag "participant[pricing]", "pack-#{pack.id}", pack == preselected, class: "radio",
+                      data: { testid: "pack-radio", price_cents: pack.price_cents.to_i, deposit_cents: pack.deposit_cents.to_i,
+                              seats: pack.seats, action: "change->inscription-form#refresh" } %>
+                <span>
+                  <span class="flex items-center gap-2 font-medium text-loam-800">
+                    <%= pack.name %>
+                    <% if pack.savings_percent %>
+                      <span class="rounded-full bg-feuille-600 px-2 py-0.5 text-xs font-semibold text-white" data-testid="pack-discount"><%= t("public.inscription.pack_discount", percent: pack.savings_percent) %></span>
+                    <% end %>
+                  </span>
+                  <span class="block text-xs text-loam-400">
+                    <% if pack.seats > 1 %><%= t("public.inscription.pack_seats", count: pack.seats) %><% end %><%
+                    %><% if pack.savings_cents.positive? %> · <%= t("public.inscription.pack_instead_of", amount: eur_cents(pack.individual_total_cents)) %><% end %>
+                  </span>
+                </span>
+              </span>
+              <span class="font-semibold tabular-nums text-loam-900"><%= eur_cents(pack.price_cents) %></span>
+            </label>
+          <% end %>
+        </div>
+
+        <%# Accompagnant·e·s (un bloc par pack multi-personnes, activé par JS) %>
+        <% @list.packs.select { |p| p.seats > 1 }.each do |pack| %>
+          <div hidden class="mt-5 space-y-3" data-inscription-form-target="companions" data-pack-id="<%= pack.id %>" data-testid="companions-<%= pack.id %>">
+            <p class="text-sm text-loam-500"><%= t("public.inscription.companion_note") %></p>
+            <% (pack.seats - 1).times do |i| %>
+              <div class="space-y-3 rounded-xl border border-loam-200 bg-loam-50/40 p-4">
+                <p class="text-sm font-semibold text-loam-800"><%= t("public.inscription.companion_title", index: i + 2) %></p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <label class="block">
+                    <span class="form-label"><%= t("public.inscription.name") %> *</span>
+                    <%= text_field_tag "participant[companion_names][]", nil, disabled: true, placeholder: "Marie Dupont",
+                          class: "input", data: { testid: "companion-name" }, id: nil %>
+                  </label>
+                  <label class="block">
+                    <span class="form-label"><%= t("public.inscription.companion_email") %></span>
+                    <%= email_field_tag "participant[companion_emails][]", nil, disabled: true, placeholder: "marie@exemple.be",
+                          class: "input", data: { testid: "companion-email" }, id: nil %>
+                  </label>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+
+    <%# ── D. Code promo (2026-10-07) — seulement quand l'équipe en a activé un
+        pour cette activité. « Appliquer » contrôle le code et recalcule les
+        montants ; la soumission le recontrôle de toute façon. %>
+    <% if @promo_offered %>
+      <section class="rounded-2xl border border-loam-200/70 bg-white p-6" data-testid="promo-code">
+        <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.promo.title") %></h2>
+        <div class="flex flex-wrap items-start gap-2">
+          <%= f.text_field :promo_code, value: params.dig(:participant, :promo_code), autocomplete: "off",
+                autocapitalize: "characters", spellcheck: false, placeholder: t("public.inscription.promo.placeholder"),
+                class: "input min-w-0 flex-1 uppercase",
+                data: { testid: "field-promo-code", inscription_form_target: "promoInput",
+                        action: "keydown.enter->inscription-form#applyPromo:prevent input->inscription-form#clearPromo" } %>
+          <button type="button" class="btn btn-secondary" data-action="inscription-form#applyPromo"
+                  data-testid="apply-promo-code"><%= t("public.inscription.promo.apply") %></button>
+        </div>
+        <p hidden class="mt-2 text-sm" data-inscription-form-target="promoMessage" data-testid="promo-message" aria-live="polite"></p>
+      </section>
+    <% end %>
+
+    <%# ── E. Question libre (2026-10-09) — réglée sur le type d'activité ; les
+        réponses se lisent dans la sous-page « Réponses » de la formation. %>
+    <% if (question = @activity.training_type&.registration_question).present? %>
+      <% required = @activity.training_type.registration_question_required %>
+      <section class="rounded-2xl border border-loam-200/70 bg-white p-6" data-testid="registration-question">
+        <h2 class="mb-1 text-xl text-loam-800"><%= t("public.inscription.question_title") %></h2>
+        <%= f.label :registration_answer, class: "mb-3 block text-sm text-loam-600" do %>
+          <%= question %><%= " *" if required %>
+        <% end %>
+        <%= f.text_area :registration_answer, rows: 3, required: required,
+              value: params.dig(:participant, :registration_answer),
+              placeholder: t("public.inscription.question_placeholder"),
+              class: "textarea", data: { testid: "field-registration-answer" } %>
+      </section>
+    <% end %>
+
+    <%# ── E. Remarques ─────────────────────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+      <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.remarks") %></h2>
+      <%= f.text_area :remarks, rows: 4, placeholder: t("public.inscription.remarks_placeholder"),
+            class: "textarea", data: { testid: "field-remarks" } %>
+    </section>
+
+    <%# ── F. Engagements ───────────────────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs" data-testid="engagements">
+      <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.engagements") %></h2>
+      <div class="space-y-3">
+        <div class="rounded-xl bg-loam-50/70 px-4 py-3">
+          <label class="flex cursor-pointer items-center gap-3">
+            <%= f.check_box :membership_opt_in, { checked: true, class: "peer sr-only" }, "1", "0" %>
+            <span class="relative h-7 w-12 shrink-0 rounded-full bg-loam-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-feuille-600 peer-checked:after:translate-x-5" aria-hidden="true"></span>
+            <span class="text-sm font-medium text-loam-800"><%= t("public.inscription.membership") %></span>
+          </label>
+          <p class="mt-2 text-sm text-loam-500"><%= t("public.inscription.membership_note") %></p>
+        </div>
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-loam-50/70 px-4 py-3">
+          <%= f.check_box :photo_consent, { checked: true, class: "peer sr-only" }, "1", "0" %>
+          <span class="relative h-7 w-12 shrink-0 rounded-full bg-loam-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-feuille-600 peer-checked:after:translate-x-5" aria-hidden="true"></span>
+          <span class="text-sm font-medium text-loam-800"><%= t("public.inscription.photos") %></span>
+        </label>
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-loam-50/70 px-4 py-3">
+          <%= f.check_box :newsletter_opt_in, { checked: true, class: "peer sr-only" }, "1", "0" %>
+          <span class="relative h-7 w-12 shrink-0 rounded-full bg-loam-300 transition-colors after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-feuille-600 peer-checked:after:translate-x-5" aria-hidden="true"></span>
+          <span class="text-sm font-medium text-loam-800"><%= t("public.inscription.newsletter") %></span>
+        </label>
+      </div>
+    </section>
+
+    <%# ── G. Paiement intégral / acompte ───────────────────────────────── %>
+    <% if deposit_available %>
+      <section class="rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+        <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.payment") %></h2>
+        <div class="grid gap-2 sm:grid-cols-2" data-testid="payment-type">
+          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
+            <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "full", checked: true, class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_full") %></span>
+            <span class="font-semibold tabular-nums text-loam-900" data-inscription-form-target="fullAmount" data-testid="full-amount"></span>
+          </label>
+          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-loam-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50">
+            <span class="flex items-center gap-2"><%= f.radio_button :payment_type, "deposit", class: "radio", data: { action: "change->inscription-form#refresh" } %><%= t("public.inscription.pay_deposit") %></span>
+            <span class="font-semibold tabular-nums text-loam-900" data-inscription-form-target="depositAmount" data-testid="deposit-amount"></span>
+          </label>
+        </div>
+      </section>
+    <% else %>
+      <%= f.hidden_field :payment_type, value: "full" %>
+    <% end %>
+
+    <%# ── H. Conditions générales + confidentialité (modales) ─────────── %>
+    <div class="px-1" data-controller="legal-modals" data-testid="terms">
+      <label class="flex items-start gap-3">
+        <%= f.check_box :terms, { required: true, class: "checkbox mt-0.5 shrink-0" }, "1", "0" %>
+        <span class="text-sm text-loam-700">
+          <%= t("public.inscription.terms_html",
+                terms: link_to(t("public.inscription.terms_link"), "#",
+                  class: "font-medium text-feuille-700 underline decoration-dotted underline-offset-2",
+                  data: { action: "click->legal-modals#openTerms:prevent:stop", testid: "terms-link" }),
+                privacy: link_to(t("public.inscription.privacy_link"), "#",
+                  class: "font-medium text-feuille-700 underline decoration-dotted underline-offset-2",
+                  data: { action: "click->legal-modals#openPrivacy:prevent:stop", testid: "privacy-link" })) %>
+        </span>
+      </label>
+      <%= render "public/inscriptions/legal_dialog", key: "terms" %>
+      <%= render "public/inscriptions/legal_dialog", key: "privacy" %>
+    </div>
+
+    <%# ── I. Mode de paiement (Stripe Checkout) ────────────────────────── %>
+    <section hidden data-inscription-form-target="methodSection" data-testid="payment-method">
+      <h2 class="mb-4 text-xl text-loam-800"><%= t("public.inscription.payment_method") %></h2>
+      <div class="grid gap-2 sm:grid-cols-3">
+        <% Payment::CHECKOUT_METHODS.each do |method| %>
+          <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600">
+            <%= f.radio_button :payment_method, method, checked: method == "bancontact", class: "sr-only",
+                  data: { inscription_form_target: "methodRadio", method_label: t("public.inscription.method_#{method}"),
+                          action: "change->inscription-form#refresh", testid: "method-#{method}" } %>
+            <span class="font-medium text-loam-800"><%= t("public.inscription.method_#{method}") %></span>
+            <span class="text-sm text-loam-500"><%= t("public.inscription.method_#{method}_desc") %></span>
+          </label>
+        <% end %>
+      </div>
+    </section>
+
+    <div class="space-y-3">
+      <%= button_tag type: :submit, class: "btn btn-primary w-full text-base", data: { testid: "submit", inscription_form_target: "submit" } do %>
+        <span data-inscription-form-target="submitLabel"><%= t("public.inscription.submit") %></span>
+      <% end %>
+      <p class="text-center text-xs text-loam-400" hidden data-inscription-form-target="stripeNote"><%= t("public.inscription.stripe_note") %></p>
+    </div>
+  <% end %>
+
+  <%# ── Bloc contact ─────────────────────────────────────────────────────── %>
+  <div class="mt-8 rounded-2xl bg-loam-50/70 px-5 py-4 text-center text-sm text-loam-600" data-testid="contact-block">
+    <span class="font-medium text-loam-800"><%= t("public.inscription.contact_question") %></span>
+    <%= t("public.inscription.contact_reach") %>
+    <!--email_off--><a href="mailto:formations@semisto.org" class="font-medium text-feuille-700 underline decoration-feuille-300 underline-offset-2">formations@semisto.org</a><!--/email_off-->
+    <%= t("public.inscription.contact_or") %>
+    <a href="tel:+32490467669" class="font-medium text-feuille-700 whitespace-nowrap">+32 490 46 76 69</a>.
+  </div>
+</div>

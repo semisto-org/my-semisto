@@ -1,0 +1,159 @@
+<%# La barre permanente — leur `.perma-toolbar`, relevée écran par écran le
+    2026-08-01 (cf. Reference/Basecamp/SHELL-PARITY.md).
+
+    Deux zones, et rien d'autre :
+
+      gauche  — la chaîne des ANCÊTRES, en liens. Jamais le titre de la page
+                courante : cette barre sert à REMONTER, pas à se situer. Le titre,
+                on l'a déjà sous les yeux, en grand, dans la page.
+      droite  — Bookmark, les actions promues de l'écran (Modifier…), puis le •••
+                qui porte tout le reste.
+
+    Elle est COLLANTE sous l'en-tête. C'est là tout l'intérêt : chez nous ces
+    mêmes gestes vivaient dans le contenu — le fil d'Ariane en haut, le ••• tout
+    en bas sous les commentaires — et disparaissaient au premier défilement. Sur
+    un document long, remonter d'un cran demandait de remonter la page entière.
+
+    locals : crumbs (requis, [[libellé, chemin], …] — les ancêtres) ·
+             recording (optionnel — sans lui, pas de bookmark ni de •••) ·
+             management (optionnel, hash de locals pour shared/recording_management ;
+             absent ⇒ pas de ••• de gestion) ·
+             actions (optionnel, HTML capturé des actions promues de l'écran) %>
+<% recording = local_assigns[:recording] %>
+<% management = local_assigns[:management] %>
+<% actions = local_assigns[:actions] %>
+<% menu = local_assigns[:menu] %>
+<% link_url = local_assigns[:link_url] %>
+<% menu_items = local_assigns[:menu_items] %>
+<% left = local_assigns[:left] %>
+<%# ISC-1071 (#1170) — LE LEVIER CENTRAL DE LA LECTURE SEULE. Tous les écrans
+    d'outil et de détail montent cette barre ; en décidant ICI, la page d'un
+    projet qu'on ne fait que lire perd d'un seul geste ses actions promues
+    (« Modifier… ») et son ··· de gestion (archiver, corbeille, déplacer,
+    mettre en avant), sur les cinquante et un écrans qui le montent.
+
+    LE BOOKMARK, LUI, RESTE : « aucune action qui crée des données sur le
+    projet — si ce n'est faire un bookmark, puisque ça c'est OK » (Michael,
+    2026-09-09). Une trace personnelle posée sur soi n'est pas une écriture sur
+    le projet, et `Bookmark` n'est pas gardé au modèle non plus.
+
+    La page du projet n'a pas de `recording` : elle passe `project:`. %>
+<% lecture = lecture_seule?(local_assigns[:project] || recording) %>
+<%# Géométrie relevée sur le vrai Basecamp le 2026-08-02 (VISUAL-SPEC §1) : la
+    barre vit DANS le panneau et s'en tire hors du padding (`margin: -40px -40px
+    0`) pour en occuper toute la largeur ; hauteur 40 px exactement ; même fond
+    que le panneau — elle ne s'en détache pas par la couleur ; filet en
+    box-shadow, jamais une bordure.
+
+    Chez nous elle flottait sur le fond de page, en 49 px de haut et sur toute
+    la largeur de la FENÊTRE : trois bandes empilées avant d'atteindre le
+    contenu, dont deux de même hauteur. Elle se lisait comme un second en-tête
+    au lieu d'un ourlet du panneau. %>
+<%# Refonte, étape 5 — sur un écran entré dans le cadre, l'en-tête est replié
+    sur grand écran : la barre colle au bord du haut. %>
+<div class="sticky top-12 <%= "lg:top-0" if cadre_plein? %> z-20 -mx-5 -mt-8 mb-8 h-10 shrink-0 bg-white shadow-hairline sm:-mx-11 print:hidden" data-testid="perma-toolbar">
+  <div class="flex h-10 items-center gap-2 pl-2.5 pr-1">
+    <%# La page d'un PROJET n'a pas de fil — elle est la racine. Chez eux, cette
+        zone gauche porte alors autre chose : les avatars des membres, « Invite
+        people », et la jauge de santé du projet. D'où `left`. %>
+    <% if left %>
+      <div class="flex min-w-0 flex-1 items-center gap-3" data-testid="perma-left"><%= left %></div>
+    <% else %>
+    <%# `overflow-hidden` (retour du 2026-09-29) : à 390 px les actions de droite
+        prennent presque toute la barre. Sans lui, ce qui ne rétrécit pas ici
+        — la pastille d'accès — débordait de sa zone et se peignait SOUS
+        « Démarrer la réunion ». %>
+    <div class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+    <nav class="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+         aria-label="<%= t("ui.fil_d_ariane") %>" data-testid="perma-crumbs">
+      <%# #744 — le mode d'accès du PROJET, juste après son nom dans le fil.
+          Le premier crumb est toujours le projet (`recording_crumbs`) ; le badge
+          se pose donc au même endroit, sur tous les écrans d'outil, sans que
+          chacun ait à y penser. Dérivé du `recording` : un écran qui n'en porte
+          pas (un écran de hub) n'a pas de projet à qualifier. %>
+      <% projet_du_fil = recording&.bucket %>
+      <% crumbs.compact.each_with_index do |(label, path), i| %>
+        <% if i > 0 %><span class="text-loam-300" aria-hidden="true">›</span><% end %>
+        <% if path.present? %>
+          <%# `_top` : un ancêtre peut être un écran qui vit d'ordinaire dans une
+              modale (l'événement). Remonter doit sortir de la frame, jamais y
+              charger une page entière. %>
+          <%# Le 1er crumb est toujours le PROJET (recording_crumbs) : c'est la
+              cible de ⇧G — « Back to the project », relevé §11.2. %>
+          <%= link_to label, path, class: "font-semibold text-loam-700 transition hover:text-brand-700",
+                data: { turbo_frame: "_top", shortcut: (i.zero? ? "project-home" : nil) }.compact %>
+        <% else %>
+          <span class="font-semibold text-loam-700"><%= label %></span>
+        <% end %>
+      <% end %>
+    </nav>
+    <%# Le badge d'accès suit le fil, DEHORS du <nav> : un fil d'Ariane est la
+        liste des ancêtres et rien d'autre — le mode d'accès n'en est pas un.
+        Posé dedans, il entrait dans les miettes lues par
+        `chat_visual_parity_test`, qui compte sur ce nav pour dire « Projet ›
+        Chat » et rien de plus. Le garde avait raison. %>
+    <% if projet_du_fil.is_a?(Project) %>
+      <%= render "shared/project_access_badge", project: projet_du_fil %>
+    <% end %>
+    </div>
+    <% end %>
+
+    <div class="flex flex-none items-center gap-1">
+      <% if recording %>
+        <%# Bookmark — première action promue sur CHACUN de leurs écrans, outil
+            comme item. Chez nous le mécanisme existait déjà (toggle_bookmark! +
+            BookmarksController) mais seuls trois écrans l'offraient. %>
+        <% marked = recording.bookmarked?(Current.user) %>
+        <%= button_to bookmarks_path(recording_id: recording.id), form: { class: "inline" },
+              title: marked ? t("ui.bookmark_remove") : t("ui.pt_bookmark"),
+              class: "inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition #{marked ? "text-brand-700 hover:bg-brand-50" : "text-loam-500 hover:bg-loam-100 hover:text-loam-700"}",
+              data: { testid: "pt-bookmark", state: marked ? "on" : "off" } do %>
+          <%# #883 — le signet vient du REGISTRE (`dash_icon`), il n'est plus
+              redessiné ici : c'est ce qui empêche l'onglet de la My Bar et ce
+              bouton de rediverger. Le REMPLISSAGE, lui, reste local — c'est
+              l'état « marqué », pas le glyphe. %>
+          <span class="<%= "[&_svg]:fill-current" if marked %>"><%= dash_icon("bookmark", size: 16, stroke: 1.8) %></span>
+          <span class="hidden sm:inline"><%= t("ui.pt_bookmark") %></span>
+        <% end %>
+      <% end %>
+
+      <%# #1204 — À LA PLACE DU GESTE MASQUÉ, PAS UN VIDE. La barre est montée par
+          tous les écrans d'outil et de détail : c'est donc ici, et une seule
+          fois, que la lecture seule se DIT et qu'elle offre sa suite.
+
+          Pas sur la page d'un PROJET (`project:`) : elle porte déjà le bandeau
+          de #1170, qui dit la même chose en plus grand — deux fois le même
+          message sur le même écran, c'est une fois de trop. %>
+      <% if lecture %>
+        <% projet_lecture = local_assigns[:project].nil? && recording&.bucket.is_a?(Project) ? recording.bucket : nil %>
+        <%= render "shared/lecture_seule_chip", project: projet_lecture if projet_lecture %>
+      <% else %>
+        <%= actions %>
+      <% end %>
+
+      <%# Le ••• : soit l'écran fournit son menu déjà rendu (`menu`) parce qu'il y
+          ajoute des gestes qui n'appartiennent qu'à lui — l'événement y met sa
+          page liée et sa suppression par portée —, soit il donne les locals de la
+          gestion partagée et la barre monte le menu elle-même. %>
+      <% if lecture %>
+      <% elsif menu %>
+        <%= menu %>
+      <% elsif recording && management %>
+        <%= render "shared/overflow_menu", label: t("ui.more_actions"), panel_class: "min-w-[15rem] py-1" do %>
+          <%= render "shared/recording_management", **management.merge(recording: recording) %>
+        <% end %>
+      <% elsif link_url %>
+        <%# Écran d'OUTIL. Leur ··· d'outil ne porte pas archiver/corbeille — on
+            n'archive pas un outil depuis lui-même, mais depuis les réglages du
+            projet, où vit la décision « ce projet utilise-t-il cet outil ? ».
+            Il porte « Copy link » (systématique chez eux) et les gestes propres
+            à l'outil : « Choose what to show… » au calendrier, « Edit Message
+            Categories » au message board. %>
+        <%= render "shared/overflow_menu", label: t("ui.more_actions"), panel_class: "min-w-[15rem] py-1" do %>
+          <%= render "shared/copy_link_item", url: link_url %>
+          <%= menu_items %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

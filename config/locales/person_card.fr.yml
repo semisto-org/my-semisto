@@ -1,0 +1,27 @@
+fr:
+  # La fiche d'une personne (2026-10-06) — ouverte au survol ou au clic sur une @mention ou
+  # un nom. Libellés à la deuxième personne pour soi, au nom pour les autres :
+  # aucun pronom deviné.
+  person_card:
+    titre: "Fiche de %{nom}"
+    fermer: Fermer
+    roles:
+      admin: Admin
+      member: Membre
+    heure_locale: "%{heure} le %{jour}, heure locale"
+    absence:
+      titre: Absent·e
+      dates: "Du %{from} au %{until}"
+      prevue: "Absence prévue du %{from} au %{until}"
+    autres:
+      ping: Envoyer un message
+      activite: "Ce que %{nom} a fait récemment"
+      taches: "Les tâches de %{nom}"
+      fichiers: "Les fichiers partagés par %{nom}"
+    moi:
+      activite: Ce que j'ai fait récemment
+      taches: Mes tâches
+      fichiers: Mes fichiers partagés
+      modifier: Modifier mon profil
+      absence: Signaler une absence
+      absence_modifier: Modifier mon absence

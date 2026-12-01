@@ -1,0 +1,34 @@
+<%# 2026-10-08 (Michael) — les Docs & Files du projet Academy DANS la lentille.
+    Ce n'est pas une copie de l'écran du coffre : c'est lui (`vaults/_screen`),
+    sous le chrome d'Academy au lieu de la barre d'outils du projet. Ses liens
+    restent dans la lentille par `coffre_path`, ses formulaires y reviennent
+    par `champ_retour_coffre`. %>
+<% content_for :title, t("academio.documents.title") %>
+<%# Dans un sous-dossier, le fil remonte jusqu'à la racine : Academy ›
+    Documents › dossiers parents. Le dossier courant est le titre ci-dessous. %>
+<% dossiers_parents = [] %>
+<% if @vault.id != @racine.id %>
+  <% noeud = @vault.parent %>
+  <% while noeud && noeud.id != @racine.id %>
+    <% dossiers_parents.unshift([ noeud.title, coffre_path(noeud) ]) %>
+    <% noeud = noeud.parent %>
+  <% end %>
+<% end %>
+<%= render "academio/header", current: :documents, crumbs: dossiers_parents,
+      actions: link_to(t("academio.documents.open_project"), vault_path(@vault),
+                       class: "btn btn-secondary btn-sm", data: { testid: "academio-documents-open-project" }) %>
+
+<%# Descendu dans un sous-dossier : son nom. La remontée, c'est le fil. %>
+<% if @vault.id != @racine.id %>
+  <h3 class="mt-4 text-lg font-semibold text-loam-900" data-testid="academio-documents-folder"><%= @vault.title %></h3>
+<% end %>
+
+<% if @dossier_formateurs && @vault.id == @dossier_formateurs.id %>
+  <p class="mt-4 rounded-lg border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="academio-documents-trainer-notice">
+    <%= t("academio.documents.trainer_folder_notice") %>
+  </p>
+<% end %>
+
+<div data-testid="academio-documents">
+  <%= render "vaults/screen", titre: false %>
+</div>

@@ -1,0 +1,31 @@
+<%# Un post-it. Vert (moment fort), rouge (moment difficile), jaune (piste
+    KISS, qui se vote). Le texte est le titre de son recording. %>
+<% n = note.recordable %>
+<% teinte = { "high" => "bg-feuille-100 border-feuille-200", "low" => "bg-danger-50 border-danger-100" }.fetch(n.kind, "bg-alerte-bg border-alerte-bg") %>
+<div id="retro_note_<%= note.id %>" class="group relative rounded-md border px-3 py-2 text-sm text-loam-900 shadow-sm <%= teinte %>" data-testid="retro-note">
+  <p class="whitespace-pre-line break-words pr-4"><%= note.title %></p>
+  <div class="mt-1.5 flex items-center gap-1.5 text-xs text-loam-500">
+    <%= render "shared/avatar", user: note.creator, size: "h-5 w-5 text-xs" %>
+    <span class="truncate"><%= note.creator&.display_name %></span>
+    <% if n.kiss? %>
+      <% mine = n.voted_by?(Current.user) %>
+      <% if ro %>
+        <span class="ml-auto font-semibold text-loam-700"><%= t("retrospectives.show.kiss.votes", count: n.votes_count) if n.votes_count.positive? %></span>
+      <% else %>
+        <%= button_to vote_retro_note_path(note), method: :patch, form_class: "ml-auto",
+              class: "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition #{mine ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-white/70 text-loam-700 hover:bg-white"}",
+              title: mine ? t("retrospectives.show.kiss.unvote") : t("retrospectives.show.kiss.vote"),
+              "aria-pressed": mine, data: { testid: "retro-vote" } do %>
+          <span aria-hidden="true">●</span> <%= n.votes_count %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+  <% unless ro %>
+    <%= button_to trash_recording_path(note), method: :patch, form_class: "absolute right-1 top-1",
+          class: "rounded p-0.5 text-loam-400 opacity-0 transition hover:bg-white/70 hover:text-loam-700 focus:opacity-100 group-hover:opacity-100",
+          title: t("ui.supprimer"), "aria-label": t("ui.supprimer"), data: { testid: "retro-note-trash" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <% end %>
+  <% end %>
+</div>

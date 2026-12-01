@@ -1,0 +1,31 @@
+<%# UNE LIGNE DE LA FICHE, modifiable sur place (refonte, étape 6).
+    On lit la valeur ; « Modifier » déplie juste dessous un petit formulaire qui
+    écrit par la porte des Réglages (`TrainingsController#update`, retour=apercu).
+    Sans JavaScript, le formulaire reste visible : la modification reste possible.
+    layout — le bloc rend les champs du formulaire.
+    locals : activity, key (repère), label, value (HTML), lecture. %>
+<div class="border-b border-loam-100 py-3 last:border-0" data-controller="disclosure" data-testid="sheet-<%= key %>">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <span class="block text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= label %></span>
+      <span class="mt-0.5 block text-sm text-loam-800" data-testid="sheet-<%= key %>-value"><%= value %></span>
+    </div>
+    <% unless lecture %>
+      <button type="button" data-action="disclosure#toggle" class="flex-none text-xs font-medium text-brand-700 hover:underline" data-testid="sheet-<%= key %>-edit">
+        <%= t("academio.session.overview.edit") %>
+      </button>
+    <% end %>
+  </div>
+  <% unless lecture %>
+    <div data-disclosure-target="panel" class="tn-acc-panel">
+      <div class="tn-acc-panel-inner">
+        <%= form_with url: project_training_path(activity, retour: "apercu"), method: :patch, scope: :project,
+              class: "mt-2 flex flex-wrap items-end gap-2", data: { testid: "sheet-#{key}-form" } do %>
+          <%= yield %>
+          <%= submit_tag t("academio.session.overview.save"), class: "btn btn-primary btn-sm", data: { testid: "sheet-#{key}-save" } %>
+          <button type="button" data-action="disclosure#toggle" class="btn btn-ghost btn-sm"><%= t("academio.session.overview.cancel") %></button>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

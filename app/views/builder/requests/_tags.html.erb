@@ -1,0 +1,51 @@
+<%# ISC-1150 (#1183) — LES PASTILLES D'ÉTIQUETTES.
+    Cliquables : une pastille MÈNE au filtre correspondant (`/builder?tag=…`),
+    sur la ligne de liste comme sur la fiche — c'est le geste naturel quand on
+    lit « mobile » et qu'on veut voir tout ce qui porte ce mot.
+
+    Le champ d'ajout n'existe QUE pour les bâtisseurs, et il n'est pas caché par
+    du CSS : il n'est pas rendu du tout. La croix de retrait suit la même règle.
+
+    locals : recording · compact (ligne de liste : pastilles seules, pas d'ajout) %>
+<% demande = recording.recordable %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% etiquettes = demande.tags.sort_by { |t| t.name.downcase } %>
+<div class="builder-tags-<%= recording.id %> flex flex-wrap items-center gap-1.5"
+     data-testid="<%= compact ? "builder-row-tags" : "builder-tags" %>">
+  <% etiquettes.each do |etiquette| %>
+    <span class="inline-flex items-center gap-1 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-medium text-humus-700 ring-1 ring-inset ring-humus-200">
+      <%= link_to etiquette.name, builder_requests_path(tag: etiquette.name),
+            class: "hover:underline underline-offset-2",
+            data: { testid: "builder-tag", tag: etiquette.name } %>
+      <% if can_build? && !compact %>
+        <%= button_to "×", builder_request_tag_path(recording, etiquette), method: :delete,
+              class: "leading-none text-humus-500 transition hover:text-danger-600",
+              form_class: "inline",
+              data: { testid: "builder-tag-remove" },
+              aria: { label: t("builder.tags.remove", name: etiquette.name) } %>
+      <% end %>
+    </span>
+  <% end %>
+
+  <% if etiquettes.empty? && !compact %>
+    <span class="text-sm text-loam-400" data-testid="builder-tags-empty"><%= t("builder.tags.none") %></span>
+  <% end %>
+
+  <% if can_build? && !compact %>
+    <%# La saisie propose les tags DÉJÀ posés dans le hub produit (datalist
+        native — pas de JavaScript à écrire pour une suggestion de champ), et
+        Entrée envoie. Le vocabulaire se resserre tout seul : on tape « mob » et
+        « mobile » se propose plutôt que de naître une seconde fois. %>
+    <%= form_with url: builder_request_tags_path(recording), method: :post, class: "inline-flex" do |f| %>
+      <%= f.text_field :names, value: nil, list: "builder-tag-suggestions",
+            placeholder: t("builder.tags.add_placeholder"), autocomplete: "off",
+            class: "w-44 rounded-full border border-dashed border-loam-300 bg-white px-3 py-0.5 text-xs text-loam-700 placeholder:text-loam-400 focus:border-brand-400 focus:outline-none",
+            data: { testid: "builder-tag-input" } %>
+    <% end %>
+    <datalist id="builder-tag-suggestions">
+      <% Tag.where(hub_id: Hub.product!.id).order(:name).pluck(:name).each do |nom| %>
+        <option value="<%= nom %>"></option>
+      <% end %>
+    </datalist>
+  <% end %>
+</div>

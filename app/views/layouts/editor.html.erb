@@ -1,0 +1,42 @@
+<%# 7b.4-V1 T2 — layout plein écran de l'éditeur « Conception » : pas de chrome
+    d'app (l'éditeur porte son propre header), mais la même tête d'assets que
+    les autres layouts et le bandeau d'impersonation (il doit être partout). %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <link rel="manifest" href="<%= pwa_manifest_path %>">
+    <meta name="theme-color" content="<%= theme_color_hex %>">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%# La feuille mécanique du gem Lexxy (flex de la barre, placeholder, grille du
+        surligneur) n'est injectée par aucun JS : le composeur d'annotation du panneau
+        Conceptio rend un lexxy-editor, ce layout doit donc la lier comme application. %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <%# ISC-1363 (#1321) — LE BANDEAU NE MANGE PLUS LE BAS DE L'ÉDITEUR.
+      Avant : `h-dvh overflow-hidden` sur le body, un bandeau d'environ 40 px
+      DANS LE FLUX, et une racine d'éditeur elle-même en `h-dvh` — soit
+      100dvh + 40 px dans un conteneur qui ne défile pas. Les 40 derniers
+      pixels (la bande basse : zoom, calques, échelle) étaient coupés, sans
+      barre de défilement pour aller les chercher. Michael l'a constaté en
+      direct, sous prise d'identité, pendant une visio.
+      Maintenant : le body EST la colonne, le bandeau y est `flex-none` (sa
+      hauteur naturelle, plié ou déplié) et l'éditeur prend tout le reste via
+      `min-h-0 flex-1`. La hauteur du bandeau n'est plus une hypothèse. %>
+  <body class="flex h-dvh flex-col overflow-hidden bg-canvas text-loam-700 antialiased">
+    <%= render "shared/impersonation_banner" %>
+    <div class="flex min-h-0 flex-1 flex-col"><%= yield %></div>
+  </body>
+</html>

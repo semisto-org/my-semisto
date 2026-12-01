@@ -1,0 +1,15 @@
+<%# Une étape de la rétro : une carte blanche, son titre (« Étape 1 — Timeline »),
+    sa durée et la consigne de la trame, puis son contenu. %>
+<section id="<%= anchor %>" class="mt-6 scroll-mt-24 rounded-xl border border-loam-200 bg-white p-5" data-testid="retro-section-<%= anchor %>">
+  <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <h2 class="text-lg font-bold text-loam-900">
+      <% if local_assigns[:number] %><span class="text-brand-600"><%= number %>.</span><% end %>
+      <%= title %>
+    </h2>
+    <% if local_assigns[:minutes] %>
+      <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-600"><%= t("retrospectives.show.duration", minutes: minutes) %></span>
+    <% end %>
+  </div>
+  <% if local_assigns[:intro] %><p class="mt-1 max-w-3xl text-sm text-loam-600"><%= intro %></p><% end %>
+  <%= yield %>
+</section>

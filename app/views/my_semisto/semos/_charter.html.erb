@@ -1,0 +1,12 @@
+<%# La charte, article par article — le texte même que garde l'accord. %>
+<ol class="space-y-4" data-testid="semos-charter">
+  <% charter.articles.each do |article| %>
+    <li class="flex gap-3">
+      <span class="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[var(--my-brand)]/10 text-xs font-semibold text-[var(--my-brand)]"><%= article.number %></span>
+      <div class="min-w-0">
+        <h3 class="text-sm font-semibold text-loam-800"><%= article.title %></h3>
+        <p class="mt-0.5 text-sm leading-relaxed text-loam-600"><%= article.body %></p>
+      </div>
+    </li>
+  <% end %>
+</ol>

@@ -1,0 +1,169 @@
+<%# #1109 (ISC-1015→1019) — L'ÉCRAN « Attribuer les voix ».
+
+    Michael, le 2026-09-04 : « On ne sait pas attribuer les voix avec uniquement
+    3 phrases affichées. […] MacWhisper me permet de lire l'audio d'une phrase,
+    afin de reconnaître la personne qui parle. » La modale rendait UNE ligne par
+    voix, un extrait tronqué à 90 caractères, un select. Ce qui désigne une
+    personne, c'est ce qu'elle dit d'elle-même PLUS LOIN, la façon dont les
+    autres l'appellent, et — quand le texte ne suffit pas — le SON de sa voix.
+
+    D'où la page : à gauche les voix, chacune avec plusieurs répliques choisies
+    pour être parlantes (ISC-1016) et écoutables (ISC-1017) ; à droite le
+    transcript entier, qui se renomme sous les yeux à chaque attribution
+    (ISC-1018). Rien à valider à la fin : chaque choix part tout de suite
+    (ISC-1019). %>
+<% content_for :title, t("meeting_transcript.page_attribuer_titre") %>
+<% perma_toolbar crumbs: recording_crumbs(@recording, extra: [ [ @recording.title, schedule_entry_path(@recording) ] ]),
+     recording: @recording %>
+<% reconnues = @speakers.count(&:recognized) %>
+<% audio = @transcript.audio.attached? %>
+
+<%# Pas de conteneur à soi : le panneau blanc du layout porte déjà la largeur et
+    les marges, et la barre permanente y est calée au pixel (VISUAL-SPEC §1). %>
+<div data-testid="transcript-voices-page"
+     data-controller="voice-attribution"
+     data-voice-attribution-url-value="<%= voices_schedule_entry_transcript_path(@recording) %>"
+     data-saved-text="<%= t("meeting_transcript.attribution_enregistree") %>"
+     data-saving-text="<%= t("meeting_transcript.attribution_en_cours") %>">
+
+  <%# `basis-full` en étroit : le compteur et le retour passent SOUS le titre
+      plutôt que de l'écraser sur trois lignes (mesuré à 390 px). %>
+  <header class="flex flex-wrap items-start gap-x-4 gap-y-2">
+    <div class="min-w-0 flex-1 basis-full sm:basis-0">
+      <h1 class="font-sans text-2xl font-semibold tracking-tight text-loam-900" data-testid="transcript-voices-title">
+        <%= t("meeting_transcript.page_attribuer_titre") %>
+      </h1>
+      <p class="mt-1 text-sm text-loam-600" data-testid="transcript-voices-intro">
+        <%= t("meeting_transcript.page_attribuer_intro", count: @transcript.voices_total) %>
+        <% if reconnues.positive? %>
+          <%= t("meeting_transcript.modal_attribuer_reconnues", count: reconnues) %>
+        <% end %>
+      </p>
+    </div>
+    <div class="flex flex-none items-center gap-3">
+      <span class="rounded-full border border-loam-200 px-3 py-1 text-sm font-semibold text-loam-700"
+            data-voice-attribution-target="counter" data-testid="transcript-voices-counter">
+        <%= t("meeting_transcript.compteur_attribution", count: @transcript.voices_attributed, total: @transcript.voices_total) %>
+      </span>
+      <%= link_to t("meeting_transcript.retour_reunion"), schedule_entry_path(@recording),
+            class: "text-sm font-medium text-brand-600 hover:underline", data: { testid: "transcript-voices-back" } %>
+    </div>
+  </header>
+
+  <%# LE LECTEUR — un seul <audio> pour toute la page, positionné par le
+      contrôleur Stimulus. Les boutons de lecture ne posent pas de source :
+      ils posent un `currentTime`, ce qui n'oblige à rien re-découper côté
+      serveur (les lignes portent déjà `start` et `end`). L'adresse est la
+      nôtre, derrière `visible_recording!` — jamais une URL publique. %>
+  <% if audio %>
+    <%# Collant SOUS la barre permanente (`top-12` + `h-10` = 5,5 rem), et d'un
+        cran EN DESSOUS d'elle en pile : le lecteur suit le défilement du
+        transcript sans jamais recouvrir le fil qui sert à remonter. Dans le
+        cadre (refonte, étape 5), l'en-tête est replié sur grand écran : la
+        barre colle en haut, le lecteur juste dessous (`h-10`). %>
+    <div class="sticky top-[5.5rem] <%= "lg:top-10" if cadre_plein? %> z-10 mt-4 rounded-xl border border-loam-200 bg-white/95 px-3.5 py-3 shadow-sm backdrop-blur"
+         data-testid="transcript-audio-player">
+      <div class="flex flex-wrap items-center gap-3">
+        <audio class="w-full min-w-0 flex-1 sm:w-auto" controls preload="metadata"
+               src="<%= audio_file_schedule_entry_transcript_path(@recording) %>"
+               data-voice-attribution-target="audio" data-testid="transcript-audio-element"></audio>
+        <span class="text-xs text-loam-500" data-testid="transcript-audio-hint"><%= t("meeting_transcript.ecoute_hint") %></span>
+      </div>
+    </div>
+  <% else %>
+    <p class="mt-4 rounded-xl border border-loam-200 bg-loam-50 px-3.5 py-3 text-sm text-loam-600"
+       data-testid="transcript-no-audio"><%= t("meeting_transcript.sans_audio_hint") %></p>
+  <% end %>
+
+  <% if @candidates.any? %>
+    <div class="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+
+      <%# ── LES VOIX ─────────────────────────────────────────────────────── %>
+      <section aria-labelledby="transcript-voices-heading">
+        <h2 id="transcript-voices-heading" class="text-sm font-semibold uppercase tracking-wide text-loam-400">
+          <%= t("meeting_transcript.section_voix") %>
+        </h2>
+        <div class="mt-3 flex flex-col gap-4">
+          <% @speakers.each do |voix| %>
+            <article class="rounded-xl border border-loam-200 px-3.5 py-3"
+                     data-testid="transcript-voice-row" data-voice-label="<%= voix.label %>">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="flex-none text-sm font-semibold text-loam-800" data-testid="transcript-voice-name"><%= voix.voice_label %></span>
+                <% if voix.recognized %>
+                  <span class="inline-flex flex-none items-center gap-1 rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700"
+                        data-testid="transcript-voice-recognized">
+                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+                    <%= t("meeting_transcript.reconnue") %>
+                  </span>
+                <% end %>
+                <span class="ml-auto text-xs text-loam-400" data-testid="transcript-voice-state"
+                      data-voice-attribution-target="state" data-voice-label="<%= voix.label %>"></span>
+              </div>
+
+              <%# Le sélecteur. Pas de bouton final : le changement PART, seul
+                  (ISC-1019). Le `name` reste `voices[<id>]` — même forme que
+                  l'envoi groupé de l'API, même porte au modèle. %>
+              <%# #1110 (ISC-1020/1021) — présents, invités, organisateurs ET
+                  personnes extérieures, groupés. La règle est au modèle, le
+                  rangement dans le helper : la page ne décide de rien. %>
+              <%= select_tag "voices[#{voix.id}]",
+                    transcript_voice_options(voix, candidates: @candidates,
+                      contacts: @contact_candidates, attended: @attended_ids),
+                    include_blank: t("meeting_transcript.choisir_participant"),
+                    class: "select mt-2 w-full",
+                    data: { testid: "transcript-voice-select",
+                            voice_label: voix.label,
+                            action: "change->voice-attribution#attribuer",
+                            voice_attribution_id_param: voix.id } %>
+
+              <%# #1110 (ISC-1023) — la personne extérieure se crée ici, sous le
+                  sélecteur, et reçoit la voix dans la foulée. %>
+              <%= render "schedule_entries/transcripts/voice_contact", voix: voix, recording: @recording %>
+
+              <%# LES RÉPLIQUES (ISC-1016) — plusieurs, réparties dans la
+                  réunion, les plus longues de leur tranche, et ENTIÈRES. %>
+              <% extraits = voix.extraits %>
+              <ol class="mt-3 flex flex-col gap-2" data-testid="transcript-voice-excerpts">
+                <% extraits.each do |extrait| %>
+                  <li class="rounded-lg bg-loam-50 px-3 py-2" data-testid="transcript-voice-excerpt">
+                    <% if audio && extrait["start"].present? %>
+                      <%= render "schedule_entries/transcripts/play", ligne: extrait, testid: "transcript-excerpt-play" %>
+                    <% end %>
+                    <p class="mt-1 text-sm leading-relaxed text-loam-800"><%= extrait["text"] %></p>
+                  </li>
+                <% end %>
+              </ol>
+            </article>
+          <% end %>
+        </div>
+      </section>
+
+      <%# ── LE TRANSCRIPT ────────────────────────────────────────────────── %>
+      <section aria-labelledby="transcript-lines-heading">
+        <h2 id="transcript-lines-heading" class="text-sm font-semibold uppercase tracking-wide text-loam-400">
+          <%= t("meeting_transcript.section_transcript",
+                repliques: t("meeting_transcript.repliques", count: @lines.size)) %>
+        </h2>
+        <ol class="mt-3 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-xl border border-loam-200 px-3.5 py-3"
+            data-testid="transcript-lines">
+          <% @lines.each do |ligne| %>
+            <li data-testid="transcript-line" data-voice-label="<%= ligne['speaker'] %>">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-loam-900"
+                      data-testid="transcript-speaker"
+                      data-voice-attribution-target="name"
+                      data-voice-label="<%= ligne['speaker'] %>"><%= ligne["speaker_name"] %></span>
+                <% if audio && ligne["start"].present? %>
+                  <%= render "schedule_entries/transcripts/play", ligne: ligne, testid: "transcript-line-play" %>
+                <% end %>
+              </div>
+              <p class="mt-0.5 text-sm leading-relaxed text-loam-800"><%= ligne["text"] %></p>
+            </li>
+          <% end %>
+        </ol>
+      </section>
+    </div>
+  <% else %>
+    <p class="mt-5 text-sm text-loam-500" data-testid="transcript-voices-empty"><%= t("meeting_transcript.aucun_candidat") %></p>
+  <% end %>
+</div>

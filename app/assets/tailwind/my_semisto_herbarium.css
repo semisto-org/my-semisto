@@ -1,0 +1,164 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   MON HERBIER de l'Espace Membre · classes `hb-*` (2026-11-04)
+
+   Refonte « forêt comestible » v2 : un tampon par activité vécue, teinté par
+   son pôle, une illustration aquarelle du Design System au creux du disque ;
+   les cercles vides en pointillés sont les rendez-vous à venir. Les couleurs
+   viennent des jetons `--mh-*` (my_semisto_home.css), jamais des vues.
+   UNLAYERED comme les autres feuilles de l'Espace Membre.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.hb-page { --hb-disc: 104px; }
+@media (min-width: 768px) { .hb-page { --hb-disc: 120px; } }
+@media (max-width: 479px) { .hb-page, .hb-strip { --hb-disc: 92px; } }
+
+/* La légende des couleurs. */
+.hb-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 1rem 2px 0; padding: 0; list-style: none; font-size: .8125rem; color: var(--mh-ink-50); }
+.hb-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.hb-legend__academy { --hb-tone: var(--mh-academy); --hb-tint: var(--mh-academy-tint); }
+.hb-legend__heroes { --hb-tone: var(--mh-heroes); --hb-tint: var(--mh-heroes-tint); }
+.hb-legend i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--hb-tone); background: var(--hb-tint); }
+
+/* ── Les sections ────────────────────────────────────────────────────────── */
+.hb-year { display: flex; align-items: baseline; gap: 12px; margin: 0 0 1.25rem; }
+.hb-year h2 { white-space: nowrap; }
+.hb-note { margin: -.5rem 0 1.25rem; color: var(--mh-ink-50); font-size: .875rem; }
+.hb-year h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 2.25rem; line-height: 1; color: var(--mh-prune-ink); }
+.hb-year span { color: var(--mh-ink-50); font-size: .875rem; }
+.hb-year::after { content: ""; flex: 1; height: 1px; background: var(--mh-line); align-self: center; }
+
+.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 26px 14px; }
+@media (min-width: 768px) { .hb-grid { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 34px 18px; } }
+@media (max-width: 479px) { .hb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; } }
+
+/* ── Un tampon ───────────────────────────────────────────────────────────── */
+.hb-stamp {
+  --hb-tone: var(--mh-academy);
+  --hb-tint: var(--mh-academy-tint);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  color: var(--mh-ink-70);
+  font-size: .8125rem;
+  line-height: 1.3;
+}
+.hb-stamp--heroes { --hb-tone: var(--mh-heroes); --hb-tint: var(--mh-heroes-tint); }
+
+.hb-stamp__disc {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--hb-disc, 104px);
+  height: var(--hb-disc, 104px);
+  margin-bottom: 10px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fbf8f1;
+  border: 2px solid var(--hb-tone);
+  box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 6px var(--hb-tone), 0 2px 8px rgba(60, 57, 86, .10);
+  transform: rotate(var(--hb-tilt, -4deg));
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+/* L'encre du tampon : un voile de la couleur du pôle, plus dense au bord. */
+.hb-stamp__disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, transparent 52%, color-mix(in srgb, var(--hb-tone) 14%, transparent) 100%);
+  pointer-events: none;
+}
+.hb-stamp__disc img { position: relative; width: 64%; margin-bottom: -4px; }
+.hb-stamp__year {
+  position: absolute;
+  z-index: 1;
+  top: 11px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 0 4px;
+  background: #fbf8f1;
+  font-size: .625rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--hb-tone);
+}
+.hb-stamp__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--mh-ink);
+  font-weight: 700;
+  font-size: .8125rem;
+}
+.hb-stamp__date { margin-top: 2px; color: var(--mh-ink-50); }
+
+a.hb-stamp:hover .hb-stamp__disc, a.hb-stamp:focus-visible .hb-stamp__disc { transform: rotate(0deg) scale(1.05); box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 6px var(--hb-tone), 0 8px 20px rgba(60, 57, 86, .18); }
+a.hb-stamp:hover .hb-stamp__title { color: var(--hb-tone); }
+a.hb-stamp:focus-visible { outline: none; }
+a.hb-stamp:focus-visible .hb-stamp__disc { outline: 2px solid var(--mh-prune); outline-offset: 3px; }
+
+/* Le cercle vide : à cueillir. */
+.hb-stamp--empty .hb-stamp__disc {
+  align-items: center;
+  background: transparent;
+  border: 2px dashed color-mix(in srgb, var(--hb-tone) 45%, transparent);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--hb-tone) 70%, var(--mh-ink-50));
+  font-family: var(--font-display);
+  font-size: 2rem;
+}
+.hb-stamp--empty .hb-stamp__disc::after { display: none; }
+.hb-stamp--empty .hb-stamp__date { color: var(--hb-tone); font-weight: 600; }
+
+/* Le tampon se pose : il arrive d'un peu plus haut, plus grand, puis s'imprime. */
+.hb-press { animation: hb-press .5s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes hb-press {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.18); }
+  70% { opacity: 1; transform: translateY(0) scale(.97); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ── Le bandeau de l'accueil ─────────────────────────────────────────────── */
+.hb-strip {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 6px 0 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.hb-strip::-webkit-scrollbar { display: none; }
+.hb-strip .hb-stamp { flex: none; width: 118px; scroll-snap-align: start; }
+/* Sur téléphone, trois tampons tiennent en entier : le premier n'est plus
+   coupé par le bord quand le bandeau se cale sur la fin (2026-11-04). */
+@media (max-width: 479px) {
+  .hb-strip { gap: 10px; }
+  .hb-strip .hb-stamp { width: calc((100% - 20px) / 3); }
+}
+/* Un fondu du côté où il reste à faire défiler (`herbarium-strip`). */
+.hb-strip[data-fade-end="true"] { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.hb-strip[data-fade-start="true"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+.hb-strip[data-fade-start="true"][data-fade-end="true"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+
+/* L'herbier encore vide. */
+.hb-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 22px; border: 1.5px dashed var(--mh-line-strong); border-radius: 18px; color: var(--mh-ink-70); }
+.hb-empty__discs { display: flex; gap: 10px; flex: none; }
+.hb-empty__discs span { width: 46px; height: 46px; border-radius: 50%; border: 2px dashed var(--mh-line-strong); }
+.hb-empty__discs span:nth-child(2) { transform: translateY(6px); }
+.hb-empty__text { flex: 1 1 16rem; min-width: 0; }
+.hb-empty__text b { display: block; font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; line-height: 1.2; margin-bottom: 4px; color: var(--mh-prune-ink); }
+.hb-empty__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-press { animation: none; }
+  .hb-stamp__disc { transition: none; }
+}

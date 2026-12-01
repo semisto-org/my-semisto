@@ -1,0 +1,94 @@
+<%# ISC-145/365 — LE fil de commentaires d'un recording, écrit une seule fois.
+    Extrait de `messages/show`, où il vivait en clair : c'est parce qu'il n'était
+    pas partagé que les trois recordables de Docs & Files ont pu s'en passer sans
+    que personne ne le remarque. Rendu par message, document, fichier et lien cloud.
+
+    locals : comments (Recordings de Comment, ordonnés) · url (POST du composeur)
+             · recording (le porteur du fil — ISC-160 : un fil CLOS cache son
+               composeur et le dit ; optionnel pour ne rien casser d'exotique). %>
+<% porteur = local_assigns[:recording] %>
+<%# #651 — la section SŒUR du fil : ce qui LIE ce recording, juste avant la
+    discussion (leur `thread--backlinks` vit dans la section discussion). %>
+<%= render "shared/recording_references", recording: porteur if porteur %>
+<section class="mt-6" data-testid="comment-thread">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.commentaires") %></h2>
+  <div class="mt-3 space-y-3">
+    <%# #739 — la MÊME ligne que l'autre fil (`shared/_comment_line`), en variante
+        encadrée. Ce qui disparaît ici : un bouton 🙌 EN DUR — une réaction
+        unique, là où `Boost::QUICK_MENU` en propose huit depuis #596 — et des
+        chips sans avatar ni retrait. Les deux fils rendent désormais les mêmes
+        gestes parce qu'ils rendent le même partiel, et non parce que quelqu'un
+        aura pensé à recopier la correction dans les deux. %>
+    <%# T3 Réunions (ISC-829/D15) — les séparateurs « Pendant / Après la
+        réunion » : purement du RENDU, dérivé d'horodatages passés en local
+        (`separators: [ { label:, at: } ]`) — aucune donnée nouvelle sur les
+        commentaires, et les autres porteurs du fil n'en passent pas. Un
+        séparateur ne se rend que s'il SÉPARE : au moins un commentaire avant,
+        au moins un après ; quand plusieurs bornes tombent entre deux
+        commentaires, seule la dernière parle (les autres borderaient du vide). %>
+    <% bornes = Array(local_assigns[:separators]).sort_by { |s| s[:at] } %>
+    <% deja_rendu = false %>
+    <% comments.each do |c| %>
+      <% franchies = [] %>
+      <% franchies << bornes.shift while bornes.any? && c.created_at >= bornes.first[:at] %>
+      <% if franchies.any? && deja_rendu %>
+        <div class="flex max-w-2xl items-center gap-3.5 py-0.5" data-testid="thread-separator">
+          <span class="h-px flex-1 bg-loam-100" aria-hidden="true"></span>
+          <span class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= franchies.last[:label] %></span>
+          <span class="h-px flex-1 bg-loam-100" aria-hidden="true"></span>
+        </div>
+      <% end %>
+      <%= render "shared/comment_line", comment: c, boxed: true %>
+      <% deja_rendu = true %>
+    <% end %>
+    <% if comments.empty? %><p class="text-loam-500" data-testid="comment-empty"><%= t("ui.aucun_commentaire") %></p><% end %>
+  </div>
+
+  <%# ISC-1071 (#1170) — pas de composeur pour qui ne fait que lire. Le fil
+      au-dessus, lui, reste entier : c'est de la lecture. %>
+  <% if lecture_seule?(porteur) %>
+  <% elsif porteur&.comments_closed? %>
+    <p class="mt-4 max-w-2xl rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-500" data-testid="comments-closed-notice"><%= t("ui.commentaires_clos") %></p>
+  <% else %>
+  <%# `form_frame` (optionnel) : cible Turbo du composeur — un fil rendu DANS
+      un frame (panneau de l'éditeur Conception) répond par une navigation
+      pleine page ; absent, comportement historique inchangé. %>
+  <%= form_with model: Comment.new, url: url, html: { multipart: true, class: "mt-4 max-w-2xl space-y-2 print:hidden print-hide", data: { testid: "comment-form", turbo_frame: local_assigns[:form_frame] }.compact } do |f| %>
+    <%# L'éditeur partagé (mandat 2026-08-17) — un commentaire s'écrit dans le
+        MÊME éditeur qu'un message ou un document, barre complète en tête.
+        Pas d'id de barre imposé : ce fil sert sur cinq écrans et peut voisiner
+        d'autres éditeurs — le partiel en forge un unique. %>
+    <%= render "shared/rich_editor", form: f, method: :body, mention_scope: porteur&.bucket_id %>
+    <%# #819 — `composer_fields` (optionnel) : le nom d'un partiel de champs
+        PROPRES au porteur, glissé dans CE formulaire. Un seul usage aujourd'hui,
+        et c'est celui qui justifie le crochet : la page d'un transfert d'e-mail
+        doit offrir « interne / répondre à l'expéditeur » (le `kind` du
+        commentaire), et c'est cet unique besoin qui l'avait fait refaire son fil
+        entier à la main — donc sans bloc d'abonnés, sans références croisées et
+        sans édition. Le partiel reçoit le form builder et le porteur ; les
+        douze autres écrans ne passent rien et ne rendent rien. %>
+    <% if local_assigns[:composer_fields].present? %>
+      <%= render local_assigns[:composer_fields], form: f, recording: porteur %>
+    <% end %>
+    <%# `flex-wrap` : ce fil sert AUSSI dans le panneau de l'éditeur Conception,
+        large de 319 px. « Commenter » et l'enregistreur vocal côte à côte y
+        débordaient de 73 px — le bouton « Enregistrer une note » était coupé net
+        par le bord du panneau, et rien ne défilait pour aller le chercher. Sur une
+        page large, la rangée reste sur une seule ligne. %>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= f.submit t("ui.commenter"), class: "btn btn-primary" %>
+      <%= render "shared/voice_recorder", field: "comment[voice_note]" %>
+    </div>
+  <% end %>
+  <% end %>
+</section>
+<%# #740 — le bloc d'abonnés vit SOUS le fil, comme chez eux : on lit la
+    discussion, puis on décide qui la suit.
+
+    FRÈRE de la section du fil, jamais dedans. Un fil CLOS (ISC-160) remplace son
+    composeur par un avis, et le contrat de ce geste est qu'il ne reste AUCUN
+    formulaire dans la section — clore la discussion ne doit pas emporter le
+    réglage de ses notifications, qu'on veut encore pouvoir couper. %>
+<%# ISC-1071 (#1170) — s'abonner écrit sur le projet : rien à proposer à qui ne
+    fait que lire. Le fil, lui, se lit entier. %>
+<%= render "shared/subscription_block", recording: porteur if porteur && !lecture_seule?(porteur) %>

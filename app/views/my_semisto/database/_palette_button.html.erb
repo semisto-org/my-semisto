@@ -1,0 +1,50 @@
+<%# Ajout à une palette depuis n'importe quelle liste. `<details>` natif : un
+    menu qui s'ouvre et se ferme n'a pas besoin de JavaScript, et il fonctionne
+    même si les assets n'ont pas chargé. `popover` (#1314) n'ajoute par-dessus
+    que la fermeture au clic ailleurs et à Échap — ce que le natif ne fait pas,
+    et ce que les menus `overflow-menu` du dépôt font depuis toujours.
+    Locals : `species`, `palettes` ; `variety` optionnel — c'est alors le CULTIVAR
+    qu'on met en palette, et c'est lui qu'on plantera. %>
+<% variety = local_assigns[:variety] %>
+<% target_id = variety ? "variety-palette-#{variety.id}" : "species-palette-#{species.id}" %>
+<% in_palettes = palettes.select { |p| variety ? p.includes_variety?(variety) : p.includes_species?(species) } %>
+<details class="relative" data-controller="popover" data-testid="db-palette-menu-<%= variety&.id || species.id %>">
+  <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg border text-loam-500 transition hover:border-[#6d7a00] hover:text-[#6d7a00] <%= in_palettes.any? ? 'border-[#6d7a00] bg-[#6d7a00]/10 text-[#4b5400]' : 'border-loam-200' %>"
+           title="<%= in_palettes.any? ? t('my_semisto.database.in_palettes', names: in_palettes.map(&:name).join(', ')) : t('my_semisto.database.add_to_palette') %>"
+           aria-label="<%= t('my_semisto.database.add_to_palette') %>"
+           data-testid="db-palette-toggle-<%= variety&.id || species.id %>">
+    <%= my_semisto_icon(in_palettes.any? ? :check : :plus, size: 16) %>
+  </summary>
+
+  <div class="absolute right-0 top-9 z-20 w-60 rounded-xl border border-loam-200 bg-white p-2 shadow-lg">
+    <p class="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-loam-400"><%= t("my_semisto.database.add_to_palette") %></p>
+
+    <% if palettes.any? %>
+      <ul class="max-h-56 space-y-0.5 overflow-y-auto">
+        <% palettes.each do |palette| %>
+          <% present = variety ? palette.includes_variety?(variety) : palette.includes_species?(species) %>
+          <li>
+            <%= button_to my_semisto_palette_entries_path(palette),
+                  params: { species_id: species.id, variety_id: variety&.id }.compact,
+                  form: { data: { turbo_stream: true } },
+                  disabled: present,
+                  class: "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm #{present ? 'text-[#4b5400]' : 'text-loam-700 hover:bg-[#6d7a00]/8'}",
+                  data: { testid: "db-add-to-palette-#{palette.id}" } do %>
+              <span class="flex-none"><%= my_semisto_icon(present ? :check : :plus, size: 14) %></span>
+              <span class="min-w-0 flex-1 truncate"><%= palette.name %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <hr class="my-2 border-loam-100">
+    <% end %>
+
+    <%# Créer une palette sans quitter la recherche : l'idée d'une palette naît en
+        regardant une plante, pas dans un écran de gestion. %>
+    <%= form_with url: my_semisto_palettes_path, method: :post, class: "flex items-center gap-1 px-1" do |f| %>
+      <%= f.text_field "plant_palette[name]", placeholder: t("my_semisto.database.new_palette_placeholder"), required: true,
+            class: "my-input py-1.5 text-sm", data: { testid: "db-new-palette-name" } %>
+      <%= f.submit t("my_semisto.database.create_short"), class: "flex-none cursor-pointer rounded-lg bg-[#6d7a00] px-2.5 py-1.5 text-xs font-semibold text-white" %>
+    <% end %>
+  </div>
+</details>

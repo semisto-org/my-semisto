@@ -1,0 +1,68 @@
+<%# #264 — une ligne de l'annuaire vivant. Ligne entière cliquable → fiche (contrôleur
+    Stimulus `row-link`, qui ignore les clics sur a/button/input/label), doublée d'un
+    vrai <a> focusable sur le nom (marche sans JS). Colonnes prioritaires : Contact +
+    Accès sont toujours là ; Mise à jour (md+), Organisation (lg+) et Étiquettes (xl+)
+    tombent quand l'écran rétrécit — plutôt qu'un scroll horizontal qui perd le nom.
+    locals : contact. %>
+<% org = contact.organisation? %>
+<tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60 focus-within:bg-loam-50/60"
+    data-testid="contact-row"
+    data-controller="row-link" data-row-link-url-value="<%= crm_contact_path(contact) %>"
+    data-action="click->row-link#visit">
+  <%# Contact : avatar (couleur = type) + nom (lien) + e-mail/téléphone en sous-titre. %>
+  <td class="px-3 py-1.5">
+    <div class="flex items-center gap-3">
+      <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl text-sm font-bold text-white" style="background: <%= org ? "#946614" : "#5b5781" %>" aria-hidden="true">
+        <%= contact_initials(contact) %>
+      </span>
+      <span class="min-w-0">
+        <%# turbo_frame _top : la ligne vit DANS la frame des résultats ; sans ça, le
+            lien tenterait de charger la fiche DANS la frame (échec silencieux). Il doit
+            sortir de la frame → navigation pleine page vers la fiche. %>
+        <%= link_to contact.display_name, crm_contact_path(contact),
+              class: "block truncate font-bold text-loam-900 transition hover:text-brand-700 focus:outline-none focus-visible:underline",
+              data: { testid: "contact-name-link", turbo_frame: "_top" } %>
+        <% if (line = contact_secondary_line(contact)).present? %>
+          <span class="block truncate text-xs text-loam-400"><%= line %></span>
+        <% end %>
+      </span>
+    </div>
+  </td>
+  <%# Organisation liée — colonne des personnes seulement (switch de tête). %>
+  <% unless org %>
+    <td class="hidden px-3 py-1.5 text-sm text-loam-500 lg:table-cell">
+      <% names = contact.linked_organisations.map(&:display_name) %>
+      <% if names.any? %>
+        <span class="block max-w-[16rem] truncate"><%= names.join(", ") %></span>
+      <% else %>
+        <span class="text-loam-300">—</span>
+      <% end %>
+    </td>
+  <% end %>
+  <%# Étiquettes : 2 max + « +n » (sa vraie maison est le filtre). %>
+  <td class="hidden px-3 py-1.5 xl:table-cell">
+    <% tags = contact.tags.sort_by(&:name) %>
+    <% if tags.any? %>
+      <span class="flex flex-wrap items-center gap-1">
+        <% tags.first(2).each do |tag| %>
+          <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600"><%= tag.name %></span>
+        <% end %>
+        <% if tags.size > 2 %>
+          <span class="text-xs text-loam-400"><%= t("ui.contacts_tags_more", count: tags.size - 2) %></span>
+        <% end %>
+      </span>
+    <% else %>
+      <span class="text-loam-300">—</span>
+    <% end %>
+  </td>
+  <%# Accès My Semisto : switch libellé, bascule inline (Turbo Stream par ligne). %>
+  <% unless org %>
+    <td class="px-3 py-1.5"><%= render "contacts/portal_toggle", contact: contact %></td>
+    <%# Dernière connexion à My Semisto (2026-10-28). %>
+    <td class="hidden whitespace-nowrap px-3 py-1.5 text-xs text-loam-500 md:table-cell"><%= render "contacts/last_seen", contact: contact %></td>
+  <% end %>
+  <%# Mise à jour : fraîcheur relative, alignée à droite (tri par défaut). %>
+  <td class="hidden whitespace-nowrap px-3 py-1.5 text-right text-xs text-loam-400 md:table-cell">
+    <%= t("ui.contacts_updated_ago", time: time_ago_in_words(contact.updated_at)) %>
+  </td>
+</tr>

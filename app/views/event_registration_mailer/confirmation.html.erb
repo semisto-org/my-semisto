@@ -1,0 +1,5 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("event_registration_mailer.confirmation.heading", name: @registration.first_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("event_registration_mailer.confirmation.intro", event: @recording.title) %></p>
+<%= render "event_registration_mailer/event" %>
+<p style="margin:20px 0;"><a href="<%= @calendar_url %>" style="<%= tn_mail(:bouton) %>"><%= t("event_registration_mailer.add_to_calendar") %></a></p>
+<p style="<%= tn_mail(:meta) %>"><%= t("event_registration_mailer.unsubscribe_intro") %> <a href="<%= @unsubscribe_url %>" style="<%= tn_mail(:lien) %>"><%= t("event_registration_mailer.unsubscribe") %></a></p>

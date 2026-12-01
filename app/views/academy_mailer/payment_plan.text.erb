@@ -1,0 +1,17 @@
+<%= t("echeancier.mail.plan.title") %>
+
+<%= t("echeancier.mail.hello", name: @contact.nom_civil) %>
+
+<%= strip_tags(t("echeancier.mail.plan.body_html", activity: @activity.name, total: eur_cents(@plan.total_cents))) %>
+
+<%= render "academy_mailer/installments_table", plan: @plan, highlight: @installment %>
+
+<%= t("echeancier.mail.plan.reminders", days: PaymentInstallment::UPCOMING_LEAD_DAYS) %>
+<% if @pay_url %>
+
+<%= t("echeancier.mail.cta_amount", amount: eur_cents(@installment.remaining_cents)) %> : <%= @pay_url %>
+<% end %>
+
+<%= t("echeancier.mail.reply") %>
+
+<%= t("echeancier.mail.footer") %>

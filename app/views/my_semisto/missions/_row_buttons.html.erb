@@ -1,0 +1,7 @@
+<div class="flex flex-none items-center gap-1 pb-1">
+  <% if local_assigns[:movable] %>
+    <button type="button" data-action="mission-rows#up" class="rounded-md p-1.5 text-loam-400 hover:bg-loam-100 hover:text-loam-700" title="<%= t("missions.form.move_up") %>" aria-label="<%= t("missions.form.move_up") %>"><%= my_semisto_icon(:arrow_up, size: 15) %></button>
+    <button type="button" data-action="mission-rows#down" class="rounded-md p-1.5 text-loam-400 hover:bg-loam-100 hover:text-loam-700" title="<%= t("missions.form.move_down") %>" aria-label="<%= t("missions.form.move_down") %>"><%= my_semisto_icon(:arrow_down, size: 15) %></button>
+  <% end %>
+  <button type="button" data-action="mission-rows#remove" class="rounded-md p-1.5 text-loam-400 hover:bg-red-50 hover:text-red-700" title="<%= t("missions.form.remove") %>" aria-label="<%= t("missions.form.remove") %>" data-testid="mission-row-remove"><%= my_semisto_icon(:x, size: 15) %></button>
+</div>

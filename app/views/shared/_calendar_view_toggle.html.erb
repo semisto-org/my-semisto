@@ -1,0 +1,15 @@
+<%# Bascule Calendrier / Agenda (parité Basecamp art. 1120, G2) — segmented control
+    partagé par le calendrier général (calendar/index) et le Schedule projet
+    (schedules/show). « Calendrier » = la grille ; « Agenda » = la liste
+    chronologique. État persistant via le param URL ?view=agenda.
+    Locals : calendar_url · agenda_url · current ("calendar" | "agenda"). %>
+<div class="inline-flex overflow-hidden rounded-lg border border-loam-200 text-sm" data-testid="calendar-view-toggle" role="tablist">
+  <%= link_to t("ui.cal_view_calendar"), calendar_url,
+        role: "tab", "aria-selected": (current == "calendar").to_s,
+        class: "px-3 py-1.5 transition #{current == "calendar" ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200" : "text-loam-500 hover:bg-loam-50"}",
+        data: { testid: "view-calendar" } %>
+  <%= link_to t("ui.cal_view_agenda"), agenda_url,
+        role: "tab", "aria-selected": (current == "agenda").to_s,
+        class: "border-l border-loam-200 px-3 py-1.5 transition #{current == "agenda" ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200" : "text-loam-500 hover:bg-loam-50"}",
+        data: { testid: "view-agenda" } %>
+</div>

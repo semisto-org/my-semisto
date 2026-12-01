@@ -1,0 +1,85 @@
+<%# T4 Réunions (ISC-812/D7) — la prise de notes de l'événement. Deux étages,
+    la même frontière que l'ODJ (le mécanisme du live) :
+    • ce wrapper (rendu PAR UTILISATEUR) porte l'éditeur « Mes notes » — jamais
+      diffusé, donc jamais clobbé en pleine frappe — et le contrôleur qui
+      sauvegarde à la volée et ouvre les modales ;
+    • l'étage DIFFUSÉ (`_list` + les modales) est user-agnostique : le modèle
+      le rejoue chez tous les abonnés à chaque sauvegarde (D6, record-level).
+    SA PROPRE ligne dans « Autres prises de notes » est masquée par la règle
+    CSS ci-dessous, paramétrée par l'id du lecteur : le HTML diffusé reste
+    identique pour tous, seul le regard change (patron `data-agenda-editable`).
+
+    D1 — les notes vivent tout le temps : la section est PLEINE pendant la
+    réunion ou dès qu'il existe du contenu ; sinon, discrète (un simple
+    dépliant), pour qu'un événement ordinaire n'ait pas l'air d'une réunion.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
+<% ma_note = entry.meeting_notes.find_by(user_id: Current.user&.id) %>
+<% notes_vivantes = entry.meeting_running? || entry.meeting_notes.any? %>
+<%# ISC-1035 (#1113) — REPLIABLE : dépliée avant et pendant (on prend ses notes
+    en séance), repliée après (elles ont nourri le compte rendu). L'en-tête dit
+    combien il y en a. La règle vit dans `MeetingSectionsHelper`. %>
+<section class="mt-9 border-t border-loam-100 pt-6" data-testid="meeting-notes"
+         data-controller="meeting-notes disclosure"
+         data-disclosure-open-value="<%= meeting_section_open?(entry, :notes) %>"
+         data-disclosure-focus-value="false"
+         data-meeting-notes-url-value="<%= schedule_entry_meeting_note_path(recording) %>"
+         data-meeting-notes-saved-label-value="<%= t("meeting_notes.saved_just_now") %>">
+  <%= turbo_stream_from entry, :notes %>
+  <% if Current.user %>
+    <%# Le regard du lecteur : sa ligne et le bloc « Autres » vide se masquent
+        en CSS pur — aucun scintillement, et les diffusions n'y échappent pas. %>
+    <style>
+      #<%= dom_id(entry, :meeting_notes_list) %> [data-note-user="<%= Current.user.id %>"] { display: none; }
+      #<%= dom_id(entry, :meeting_notes_list) %> [data-testid="meeting-notes-others"]:not(:has([data-note-user]:not([data-note-user="<%= Current.user.id %>"]))) { display: none; }
+    </style>
+  <% end %>
+
+  <%# Préfixe `meeting-notes-section` et non `meeting-notes` : le déclencheur de
+      l'éditeur « Mes notes », plus bas, porte déjà `meeting-notes-toggle`. %>
+  <%= render "schedule_entries/fold_header", title: t("meeting_notes.section_titre"), testid: "meeting-notes-section",
+        count: meeting_section_count(entry, :notes) %>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <div class="pt-2">
+        <%# ISC-1041 (#1161) — sur un événement ANNULÉ, l'éditeur « Mes notes »
+            disparaît ; les notes déjà prises restent lisibles, elles ont
+            existé. %>
+        <% if entry.cancelled? %>
+        <% elsif notes_vivantes %>
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_notes.mine_title") %></h2>
+          <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: ma_note %>
+        <% else %>
+          <div data-controller="disclosure">
+            <button type="button" data-action="disclosure#toggle" data-testid="meeting-notes-toggle"
+                    class="inline-flex items-center gap-2 rounded-lg px-1 py-2 text-sm font-medium text-brand-600 transition hover:text-brand-700">
+              <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <%= t("meeting_notes.mine_title") %>
+            </button>
+            <div data-disclosure-target="panel" class="tn-acc-panel">
+              <div class="tn-acc-panel-inner">
+                <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: ma_note %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <div id="<%= dom_id(entry, :meeting_notes_list) %>" class="mt-7">
+          <%= render "schedule_entries/meeting_notes/list", entry: entry %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Les modales de lecture (D14 — on ne quitte jamais la page), UNE par note,
+      hors de la cible de liste : une modale OUVERTE survit ainsi aux
+      rediffusions de la liste, seul son corps est remplacé. Les notes nées
+      après le chargement arrivent par un append du modèle.
+      #1113 — et hors du PANNEAU : un `<dialog>` rendu sous un panneau replié
+      hérite de son `visibility: hidden` et s'ouvrirait sur du vide. %>
+  <div id="<%= dom_id(entry, :meeting_note_modals) %>">
+    <% entry.meeting_notes.each do |note| %>
+      <%= render "schedule_entries/meeting_notes/modal", note: note %>
+    <% end %>
+  </div>
+</section>

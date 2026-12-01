@@ -1,0 +1,89 @@
+<%# Semos, phase 7 (D17/D19/D21/D29/D38) — Réglages › Débouchés Semos. %>
+<%= link_to t("ui.hub_settings_retour"), hub_settings_root_path, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("hub_settings.semos_outlets.title") %></h1>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("hub_settings.semos_outlets.desc") %></p>
+<% unless @open %>
+  <p class="mt-3 max-w-2xl rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-600" data-testid="semos-outlets-not-open"><%= t("hub_settings.semos_outlets.not_open") %></p>
+<% end %>
+
+<%# ── Les bons à remettre ───────────────────────────────────────────────────── %>
+<h2 class="mt-8 text-lg font-semibold tracking-tight"><%= t("hub_settings.semos_outlets.pending_title") %></h2>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("hub_settings.semos_outlets.pending_hint") %></p>
+<div class="mt-3 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="semos-pending-redemptions">
+  <% if @pending.empty? %>
+    <p class="px-4 py-3 text-sm text-loam-400"><%= t("hub_settings.semos_outlets.pending_empty") %></p>
+  <% end %>
+  <% @pending.each do |bon| %>
+    <div class="flex flex-col gap-2 border-b border-loam-100 px-4 py-3 text-sm last:border-0 sm:flex-row sm:items-center sm:gap-4" data-testid="semos-pending-redemption">
+      <div class="flex min-w-0 flex-1 items-start gap-4">
+        <span class="font-mono font-semibold tracking-widest text-loam-800"><%= bon.code %></span>
+        <span class="min-w-0 flex-1 text-loam-700">
+          <%= bon.quantity %> × <%= bon.title %> · <%= bon.outlet.pole.label %>
+          <span class="block text-xs text-loam-400"><%= bon.member.name %> · <%= l(bon.created_at.to_date, format: :long) %> · <%= t("hub_settings.semos_outlets.amount", amount: Semos.amount(bon.amount_cents)) %></span>
+        </span>
+      </div>
+      <div class="flex items-center gap-4">
+        <%= button_to t("hub_settings.semos_outlets.honor"), honor_hub_settings_semos_outlets_path(redemption_id: bon.id), method: :patch,
+              class: "btn btn-primary btn-sm", form: { class: "inline", data: { testid: "semos-honor" } } %>
+        <%= button_to t("hub_settings.semos_outlets.cancel"), cancel_hub_settings_semos_outlets_path(redemption_id: bon.id), method: :patch,
+              class: "text-xs text-loam-400 hover:text-danger-600",
+              form: { class: "inline", data: { testid: "semos-cancel", turbo_confirm: t("hub_settings.semos_outlets.cancel_confirm", amount: Semos.amount(bon.amount_cents), name: bon.member.name) } } %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<%# ── Les débouchés, pôle par pôle ──────────────────────────────────────────── %>
+<h2 class="mt-8 text-lg font-semibold tracking-tight"><%= t("hub_settings.semos_outlets.catalogue_title") %></h2>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("hub_settings.semos_outlets.catalogue_hint") %></p>
+<% if @outlets.empty? %>
+  <div class="mt-3 max-w-2xl rounded-xl border border-dashed border-loam-200 px-4 py-4 text-sm text-loam-600" data-testid="semos-outlets-seed">
+    <p><%= t("hub_settings.semos_outlets.seed_hint") %></p>
+    <%= button_to t("hub_settings.semos_outlets.seed"), seed_ratified_hub_settings_semos_outlets_path, method: :post,
+          class: "btn btn-secondary btn-sm mt-3", form: { data: { testid: "semos-outlets-seed-button" } } %>
+  </div>
+<% end %>
+<div class="mt-3 space-y-4">
+  <% @poles.each do |pole| %>
+    <% outlets = @outlets[pole.id] || [] %>
+    <% next if outlets.empty? %>
+    <section class="overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="semos-outlets-pole">
+      <h3 class="border-b border-loam-100 bg-loam-50 px-4 py-2 text-sm font-semibold text-loam-800"><%= pole.label %></h3>
+      <% outlets.each do |outlet| %>
+        <details id="debouche-<%= outlet.id %>" class="group border-b border-loam-100 last:border-0" data-testid="semos-admin-outlet">
+          <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+            <span class="min-w-0 basis-full font-medium text-loam-800 sm:basis-auto sm:flex-1"><%= outlet.title %></span>
+            <span class="tabular-nums font-semibold text-loam-900"><%= t("hub_settings.semos_outlets.amount", amount: Semos.amount(outlet.price_cents)) %></span>
+            <span class="text-xs text-loam-500"><%= outlet.member_yearly_cap ? t(outlet.pole_wide_cap? ? "hub_settings.semos_outlets.cap_shared" : "hub_settings.semos_outlets.cap", cap: outlet.member_yearly_cap) : t("hub_settings.semos_outlets.no_cap") %></span>
+            <span class="text-xs text-loam-500"><%= outlet.stock.nil? ? t("hub_settings.semos_outlets.no_stock") : t("hub_settings.semos_outlets.stock", count: outlet.stock) %></span>
+            <span class="rounded-full px-2 py-0.5 text-xs <%= outlet.on_sale? ? "bg-feuille-100 text-feuille-700" : "bg-loam-100 text-loam-500" %>"><%= outlet.on_sale? ? t("hub_settings.semos_outlets.on_sale") : (outlet.active? ? t("hub_settings.semos_outlets.out_of_window") : t("hub_settings.semos_outlets.off_sale")) %></span>
+          </summary>
+          <div class="border-t border-loam-100 bg-loam-50/50 px-4 py-4">
+            <%= render "hub_settings/semos_outlets/form", outlet: outlet, poles: @poles, training_types: @training_types %>
+          </div>
+        </details>
+      <% end %>
+    </section>
+  <% end %>
+</div>
+
+<details class="mt-4 max-w-3xl rounded-xl border border-loam-200 bg-white" data-testid="semos-outlet-add">
+  <summary class="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-loam-800"><%= t("hub_settings.semos_outlets.add_title") %></summary>
+  <div class="border-t border-loam-100 px-4 py-4">
+    <%= render "hub_settings/semos_outlets/form", outlet: current_hub.semos_outlets.new(active: true), poles: @poles, training_types: @training_types %>
+  </div>
+</details>
+
+<%# ── Les derniers bons remis ou annulés ────────────────────────────────────── %>
+<% if @closed.any? %>
+  <h2 class="mt-8 text-lg font-semibold tracking-tight"><%= t("hub_settings.semos_outlets.closed_title") %></h2>
+  <ul class="mt-3 divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white text-sm" data-testid="semos-closed-redemptions">
+    <% @closed.each do |bon| %>
+      <li class="flex flex-wrap items-center gap-x-4 px-4 py-2 text-loam-600">
+        <span class="font-mono text-xs tracking-widest"><%= bon.code %></span>
+        <span class="min-w-0 basis-full sm:basis-auto sm:flex-1"><%= bon.quantity %> × <%= bon.title %> · <%= bon.member.name %></span>
+        <span class="text-xs"><%= bon.honored? ? t("hub_settings.semos_outlets.honored_on", date: l((bon.honored_at || bon.updated_at).to_date, format: :long)) : t("hub_settings.semos_outlets.cancelled_on", date: l((bon.cancelled_at || bon.updated_at).to_date, format: :long)) %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

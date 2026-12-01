@@ -1,0 +1,48 @@
+<%# ISC-621 (#778) — le formulaire d'un savoir GLOBAL. Pas de champ « emploi »
+    ni de type de réunion : cet écran n'écrit que des savoirs du réseau, et le
+    contrôleur force `kind` comme `hub_id` — un select qui ne peut prendre
+    qu'une valeur n'apprend rien à personne.
+
+    locals : skill (NovaSkill). %>
+<%= form_with model: skill, url: (skill.persisted? ? network_nova_skill_path(skill) : network_nova_skills_path),
+      class: "mt-6 flex max-w-2xl flex-col gap-4" do |f| %>
+  <% if skill.errors.any? %>
+    <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" data-testid="network-nova-skill-errors">
+      <%= skill.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :title, t("nova_skills.champ_titre"), class: "block text-xs text-loam-500" %>
+    <%= f.text_field :title, class: "input-sm w-full", data: { testid: "network-nova-skill-title" } %>
+  </div>
+
+  <div>
+    <%= f.label :usage, t("nova_skills.champ_usage"), class: "block text-xs text-loam-500" %>
+    <%= f.text_field :usage, class: "input-sm w-full", data: { testid: "network-nova-skill-usage" } %>
+  </div>
+
+  <div>
+    <span class="block text-xs text-loam-500"><%= t("nova_skills.champ_corps") %></span>
+    <p class="mb-2 text-xs text-loam-400"><%= t("nova_skills.champ_corps_hint", max: NovaSkill::MAX_BODY) %></p>
+    <%= render "shared/rich_editor", form: f, method: :body, testid: "network-nova-skill-body" %>
+  </div>
+
+  <label class="flex items-center gap-2 text-sm text-loam-600">
+    <%= f.check_box :enabled, class: "checkbox", data: { testid: "network-nova-skill-enabled" } %>
+    <%= t("nova_skills.champ_actif") %>
+  </label>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit (skill.persisted? ? t("ui.enregistrer") : t("ui.ajouter")), class: "btn btn-primary",
+          data: { testid: "network-nova-skill-submit" } %>
+    <%= link_to t("ui.annuler"), network_nova_skills_path, class: "btn btn-secondary" %>
+    <%# Toute suppression se confirme (règle du projet) — ici plus qu'ailleurs :
+        un savoir global retiré disparaît de TOUS les hubs d'un coup. %>
+    <% if skill.persisted? %>
+      <%= button_to t("ui.retirer"), network_nova_skill_path(skill), method: :delete,
+            class: "ml-auto text-xs text-loam-400 hover:text-red-500",
+            form: { data: { testid: "network-nova-skill-remove", turbo_confirm: t("network.nova_skills.remove_confirm") } } %>
+    <% end %>
+  </div>
+<% end %>

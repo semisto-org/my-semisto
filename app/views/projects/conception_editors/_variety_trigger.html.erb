@@ -1,0 +1,14 @@
+<%# F8 — le déclencheur du tiroir « Préciser la variété ». Discret par
+    l'opacité, jamais par l'absence : sur un tableau de 189 lignes, un bouton à
+    pleine encre par ligne ferait un mur. Pas de `group-hover` — le scanner
+    Tailwind ne lit pas les classes interpolées, et au doigt le survol n'existe
+    pas : l'opacité de repos suffit à la discrétion et le bouton reste atteignable. %>
+<%= link_to variety_conception_palette_item_path(recording, view: @palette_view, back_q: @palette_q.presence, strata: @palette_strata.presence),
+      data: { turbo_frame: "palette-variety-picker", testid: "variety-trigger-#{recording.id}" },
+      title: t("conceptio.editor.palette.variety.trigger"),
+      "aria-label": t("conceptio.editor.palette.variety.trigger"),
+      class: "flex h-6 w-6 flex-none items-center justify-center rounded-lg text-loam-300 opacity-70 transition hover:bg-brand-50 hover:text-brand-700 hover:opacity-100 focus-visible:opacity-100" do %>
+  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20a8 8 0 0 1 8-8h1v1a8 8 0 0 1-8 8h-1Z"/><path d="M12 20c0-4-2-7-6-9"/>
+  </svg>
+<% end %>

@@ -1,0 +1,162 @@
+require "test_helper"
+
+# Rapprochement « parfait » (2026-10-20) — le moteur de propositions. Le cas qui
+# l'a fait naître : un crédit de 49 € du 21/09/2026, « Caragana vendu aux
+# Hortifolies », recevait six anciennes ventes comptoir de 49 € (2025, déjà
+# encaissées) en cartes identiques, sans date pour les départager.
+class TransactionPropositionsTest < ActiveSupport::TestCase
+  setup do
+    @hub = hubs(:wallonie)
+    @banque = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
+  end
+
+  def credit(montant, date: Date.new(2026, 9, 21), **attrs)
+    @banque.transactions.create!(date: date, amount_euros: montant, direction: "in", **attrs)
+  end
+
+  def debit(montant, date: Date.new(2026, 9, 21), **attrs)
+    @banque.transactions.create!(date: date, amount_euros: montant, direction: "out", **attrs)
+  end
+
+  def recette(nom, date:, status: "confirmed", payment_method: "bank_transfer", **attrs)
+    @hub.revenues.create!(name: nom, amount_excl_vat_euros: "49", vat_rate: "0", date: date,
+                          status: status, payment_method: payment_method,
+                          received_at: (status == "received" ? date : nil), **attrs)
+  end
+
+  test "une vieille vente déjà encaissée reste une piste faible, et dit pourquoi" do
+    tx = credit("49", counterpart: "BRASSEUR - BOMBO", memo: "Caragana vendu aux Hortifolies")
+    recette("Vente comptoir · 1× Caragana", date: Date.new(2025, 11, 18), status: "received")
+
+    proposition = tx.propositions.sole
+    assert_equal :faible, proposition.niveau
+    assert_equal Date.new(2025, 11, 18), proposition.date
+    assert_equal 307, proposition.ecart_jours
+    assert_includes proposition.raisons, "« caragana » dans la communication"
+    assert_includes proposition.alertes, "déjà encaissée le 18/11/2025"
+    assert_nil Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
+  end
+
+  test "la pièce récente à encaisser passe devant les anciennes du même montant" do
+    tx = credit("49", counterpart: "BRASSEUR - BOMBO", memo: "Caragana vendu aux Hortifolies")
+    vieille = recette("Vente comptoir · 1× Caragana", date: Date.new(2025, 11, 18), status: "received")
+    recente = recette("Vente Hortifolies · Caragana", date: Date.new(2026, 9, 19))
+
+    propositions = tx.propositions
+    assert_equal [ recente, vieille ], propositions.map(&:record)
+    assert_equal :sur, propositions.first.niveau
+    assert_equal 2, propositions.first.ecart_jours
+    assert_equal recente, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx).record
+  end
+
+  test "la référence de la facture dans la communication rend la proposition sûre" do
+    tx = debit("742,50", date: Date.new(2026, 10, 19), counterpart: "PEPINIERE DEWIT SRL", memo: "Dewit fact 2026-1187")
+    bonne = @hub.expenses.create!(name: "Plants fruitiers", supplier: "Pépinière Dewit", external_ref: "2026-1187",
+                                  amount_excl_vat_euros: "742,50", vat_rate: "0", status: "processing",
+                                  payment_type: "bank_transfer", invoice_date: Date.new(2026, 10, 18))
+    autre = @hub.expenses.create!(name: "Sous-traitance plantation", supplier: "Les Jardins de Léo",
+                                  amount_excl_vat_euros: "742,50", vat_rate: "0", status: "processing",
+                                  payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 27))
+
+    meilleure, seconde = tx.propositions
+    assert_equal bonne, meilleure.record
+    assert meilleure.sur?
+    assert_includes meilleure.raisons, "n° 2026-1187 dans la communication"
+    assert_includes meilleure.raisons, "même contrepartie"
+    assert_equal autre, seconde.record
+    refute seconde.sur?
+  end
+
+  test "une recette encaissée en espèces est signalée" do
+    tx = credit("49")
+    # Une vente en espèces porte d'habitude son mouvement de caisse ; une reprise
+    # d'historique peut l'avoir perdu — elle reste alors proposée, mais signalée.
+    recette("Vente comptoir · 1× Caragana", date: Date.new(2026, 9, 21), payment_method: "cash")
+      .update_column(:cash_transaction_id, nil)
+    proposition = tx.propositions.sole
+    assert_includes proposition.alertes, "réglée en espèces"
+    refute proposition.sur?
+  end
+
+  test "une pièce déjà rapprochée n'est plus proposée" do
+    tx = credit("49")
+    pris = recette("Déjà prise", date: Date.new(2026, 9, 21))
+    credit("49").reconcile_with!(pris)
+    assert_empty tx.propositions
+  end
+
+  test "les pièces d'un autre hub ne sont jamais proposées" do
+    tx = credit("49")
+    hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "49", vat_rate: "0",
+                                      date: Date.new(2026, 9, 21), status: "confirmed", payment_method: "bank_transfer")
+    assert_empty tx.propositions
+  end
+
+  test "deux propositions sûres : aucune n'est évidente" do
+    tx = debit("100", counterpart: "Fiduciaire Namur")
+    2.times do
+      @hub.expenses.create!(name: "Honoraires", supplier: "Fiduciaire Namur", amount_excl_vat_euros: "100", vat_rate: "0",
+                            status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
+    end
+    assert_equal [ :sur, :sur ], tx.propositions.map(&:niveau)
+    assert_nil Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
+  end
+
+  test "une pièce à régler d'un autre montant est proposée si la contrepartie la relie, jamais évidente" do
+    tx = debit("389,20", counterpart: "LOXAM NAMUR", memo: "Facture 88412")
+    loxam = @hub.expenses.create!(name: "Location mini-pelle", supplier: "Loxam", amount_excl_vat_euros: "400", vat_rate: "0",
+                                  status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
+    @hub.expenses.create!(name: "Autre chose", supplier: "Brico", amount_excl_vat_euros: "395", vat_rate: "0",
+                          status: "processing", payment_type: "bank_transfer", invoice_date: Date.new(2026, 9, 20))
+    proposition = tx.propositions.sole
+    assert_equal loxam, proposition.record
+    assert proposition.approchante?
+    assert_equal 1080, proposition.ecart_cents
+    assert_includes proposition.raisons, "montant proche"
+    refute proposition.sur?
+    assert_nil Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
+  end
+
+  # 2026-10-22 — le paiement de la TVA T2 (356,17 €, « Recettes TVA 2026 ») n'a
+  # pas de dépense : il règle la déclaration déposée.
+  test "le paiement de la TVA se rapproche de sa déclaration, qui passe payée" do
+    declaration = @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2026, quarter: 2,
+                                                filed_on: Date.new(2026, 7, 20), balance_cents: 35_617)
+    tx = debit("356.17", date: Date.new(2026, 7, 23), counterpart: "Recettes TVA 2026", memo: "101079063165780")
+
+    proposition = tx.propositions.sole
+    assert_equal [ :vat_declaration, declaration ], [ proposition.kind, proposition.record ]
+    assert_equal "Déclaration TVA T2 2026", proposition.titre
+    assert_equal Date.new(2026, 7, 25), proposition.date
+    assert proposition.sur?, proposition.raisons.inspect
+    assert_equal "VatDeclaration", proposition.document_type
+    assert_equal proposition, Transaction::Propositions.new(@hub, [ tx ]).evidente(tx)
+
+    tx.reconcile_with!(declaration)
+    assert_equal Date.new(2026, 7, 23), declaration.reload.paid_on
+    assert_equal "Déclaration TVA T2 2026", tx.reload.reconciled_document.name
+    assert_empty debit("356.17", date: Date.new(2026, 7, 24)).propositions
+  end
+
+  test "une restitution de TVA se propose sur un crédit, une déclaration payée plus jamais" do
+    restitution = @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2026, quarter: 1,
+                                                filed_on: Date.new(2026, 4, 20), balance_cents: -12_000,
+                                                restitution_requested: true)
+    @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2025, quarter: 4,
+                                  filed_on: Date.new(2026, 1, 20), balance_cents: 12_000, paid_on: Date.new(2026, 1, 25))
+    assert_equal [ restitution ], credit("120", date: Date.new(2026, 6, 2), counterpart: "SPF Finances TVA").propositions.map(&:record)
+    assert_empty debit("120").propositions
+  end
+
+  test "une page entière se note sans requête par mouvement" do
+    txs = Array.new(5) { |i| credit("49", memo: "Caragana #{i}") }
+    5.times { |i| recette("Vente #{i}", date: Date.new(2026, 9, 1 + i)) }
+    moteur = Transaction::Propositions.new(@hub, txs)
+    requetes = 0
+    compteur = ->(*) { requetes += 1 }
+    ActiveSupport::Notifications.subscribed(compteur, "sql.active_record") do
+      txs.each { moteur.pour(_1) }
+    end
+    assert_equal 0, requetes
+  end
+end

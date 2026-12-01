@@ -1,0 +1,292 @@
+<%# Epic #1014 (ISC-843) — la page de l'outil « Conception » d'un projet design,
+    dans le shell Projecto. Elle reprend la fiche Conceptio : elle agrège ce qui
+    existe déjà sur le projet et renvoie vers les écrans qui le portent — elle ne
+    réimplémente rien, ce qui créerait deux vérités à maintenir. %>
+<%# Fil d'Ariane (demande Michael 2026-09-02) : « Projet › Conception ». Le
+    patron des écrans d'outil s'arrête au projet et laisse le h1 nommer l'outil ;
+    ici le maillon « Conception » est AJOUTÉ et porte son lien, parce que l'outil
+    a des sous-pages (analyse, devis, suivi, éditeur) : sans lui, elles n'auraient
+    aucun cran où remonter entre le projet et elles-mêmes. %>
+<% perma_toolbar crumbs: recording_crumbs(@concept, extra: [ [ @concept.title, concept_path(@concept) ] ]),
+                 recording: @concept, link_url: concept_url(@concept) %>
+
+<% unless @design.design? %>
+  <%# Une scène hors projet design : rien du cycle de vie n'a de sens ici. %>
+  <h1 class="<%= screen_title_class("mt-4") %>"><%= @concept.title %></h1>
+  <p class="mt-4 rounded-xl border border-loam-200 bg-white px-4 py-6 text-center text-sm text-loam-400"><%= t("conceptio.tool.not_a_design") %></p>
+<% else %>
+
+<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+  <%# `flex-wrap` + pas de `truncate` : à 390 px, le titre partageait sa ligne
+      avec trois badges et se lisait « Co… ». Le nom de la page passe avant les
+      badges, qui savent aller à la ligne. %>
+  <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+    <h1 class="<%= screen_title_class %> min-w-0"><%= @concept.title %></h1>
+    <span class="flex-none rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-inset ring-brand-200" data-testid="design-phase-badge"><%= @design.design_phase_label %></span>
+    <%# #1061 (ISC-957) — la veille S'AJOUTE au badge de phase, elle ne le
+        remplace pas : le chantier garde l'étape où il s'est arrêté. La leçon
+        d'ISC-556 tient toujours — la fiche ne doit pas dire une chose sous un
+        badge qui en dit une autre. %>
+    <% if @design.design_on_hold? %>
+      <span class="flex-none rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-300" data-testid="design-hold-badge">
+        <%= t("conceptio.hold.badge") %> · <%= t("conceptio.hold.since", date: l(@design.design_on_hold_since, format: :long)) %>
+      </span>
+    <% end %>
+    <%# T9 (D1) — axes conservés de l'import legacy ; absents sur un design né ici. %>
+    <% if @design.design_project_type_label %>
+      <span class="flex-none rounded-full bg-loam-100 px-3 py-1 text-xs font-semibold text-loam-600" data-testid="design-type-badge"><%= @design.design_project_type_label %></span>
+    <% end %>
+    <% if @design.design_kind_label %>
+      <span class="flex-none rounded-full bg-loam-100 px-3 py-1 text-xs font-semibold text-loam-600" data-testid="design-kind-badge"><%= @design.design_kind_label %></span>
+    <% end %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <%# 7b.4-V1 T2 — l'éditeur plein écran est LA porte d'entrée du travail de
+        conception. Il reste au layout `editor` : plein écran par nature. %>
+    <%= link_to t("conceptio.open_editor"), project_conception_editor_path(@design), class: "btn btn-primary btn-sm", data: { testid: "open-editor" } %>
+    <%# 7b.4-V1.x T1 — l'amont : ce qu'on a observé avant de dessiner. %>
+    <%= link_to t("conceptio.open_analysis"), project_analysis_path(@design), class: "btn btn-secondary btn-sm", data: { testid: "open-analysis" } %>
+    <%# 7b.4-V1.x T3 (D7) — le module devis : Conceptio chiffre, Administratio facture. %>
+    <%= link_to t("conceptio.open_quotes"), project_quotes_path(@design), class: "btn btn-secondary btn-sm", data: { testid: "open-quotes" } %>
+    <%# V1.x T8 (D13) — l'album de chantier, lu dans Immich. %>
+    <%= link_to t("conceptio.open_photos"), project_worksite_photos_path(@design), class: "btn btn-secondary btn-sm", data: { testid: "open-photos" } %>
+    <%# V1.x T9 — le suivi de vie, après la plantation. %>
+    <%= link_to t("conceptio.open_followup"), project_follow_up_path(@design), class: "btn btn-secondary btn-sm", data: { testid: "open-followup" } %>
+    <%# V1.x T10 (ISC-535) — le plan à l'échelle, imprimable. %>
+    <%= link_to t("conceptio.open_plan_pdf"), project_plan_pdf_path(@design), class: "btn btn-secondary btn-sm", data: { testid: "open-plan-pdf" } %>
+  </div>
+</div>
+
+<%# ── Cycle de vie (ISC-505, D1/D2/D3) ──────────────────────────────────── %>
+<section class="mt-6 rounded-xl border border-loam-200 bg-white p-4" data-testid="lifecycle">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 flex-1">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.lifecycle.history_title") %></h2>
+      <% if @transitions.any? %>
+        <ul class="mt-2 flex flex-col gap-1.5" data-testid="phase-history">
+          <% @transitions.each do |recording| %>
+            <% tr = recording.recordable %>
+            <li class="text-sm text-loam-700">
+              <span class="font-semibold"><%= t("conceptio.lifecycle.transition_line", from: tr.from_label || t("conceptio.lifecycle.initial"), to: tr.to_label) %></span>
+              <span class="text-loam-400">· <%= recording.creator&.display_name %> · <%= l(recording.created_at.to_date, format: :long) %></span>
+              <% if tr.note.present? %><p class="mt-0.5 text-xs italic text-loam-500">« <%= tr.note %> »</p><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <%# La phrase nommait « Réception » en dur alors qu'elle s'affiche sous
+            le badge de la phase RÉELLE : tout design importé du legacy (sa
+            phase reprise sans transition) se lisait « Design détaillé » puis,
+            juste dessous, « en Réception depuis sa création ». %>
+        <p class="mt-2 text-sm text-loam-400"><%= t("conceptio.lifecycle.history_empty", phase: @design.design_phase_label) %></p>
+      <% end %>
+    </div>
+    <%# `w-full lg:w-auto` + note fluide : en étroit le formulaire wrappe dans
+        la carte au lieu d'élargir la page (le piège des largeurs fixes). %>
+    <%= form_with url: project_phase_transitions_path(@design), method: :post, class: "flex w-full flex-wrap items-end gap-2 lg:w-auto lg:flex-none", data: { testid: "phase-form" } do %>
+      <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+        <%= t("conceptio.lifecycle.to_label") %>
+        <%# La phase COURANTE ne figure pas dans la liste, et la suivante est
+            présélectionnée. Le select proposait toutes les phases, courante
+            comprise, et s'ouvrait DESSUS : le geste par défaut — choisir puis
+            « Passer » — était donc celui que le modèle refuse (`actually_moves`),
+            et le designer récoltait « Ce passage de phase est impossible » pour
+            avoir suivi la pente de l'écran. On ne passe pas là où l'on est. %>
+        <% ouvertes = Project::DESIGN_PHASES - [ @design.design_phase ] %>
+        <% suivante = Project::DESIGN_PHASES[(Project::DESIGN_PHASES.index(@design.design_phase) || -1) + 1] %>
+        <%= select_tag "phase_transition[to_phase]",
+              options_for_select(ouvertes.map { |p| [ Project.design_phase_label(p), p ] }, suivante || ouvertes.first),
+              class: "max-w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-semibold text-loam-700", data: { testid: "phase-select" } %>
+      </label>
+      <%# `basis-full` sous lg : partagée avec le select et le bouton sur une seule
+          ligne, cette étiquette tombait à 49 px pour 79 px de texte — « Note
+          (optionn » . Elle prend sa propre ligne en étroit. %>
+      <label class="flex min-w-0 basis-full flex-col gap-1 text-xs font-semibold text-loam-500 lg:basis-auto lg:flex-none">
+        <%= t("conceptio.lifecycle.note_label") %>
+        <%= text_field_tag "phase_transition[note]", "", placeholder: t("conceptio.lifecycle.note_placeholder"),
+              class: "w-full min-w-0 rounded-lg border border-loam-200 px-2 py-1.5 text-sm lg:w-64", data: { testid: "phase-note" } %>
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm" data-testid="phase-submit"><%= t("conceptio.lifecycle.submit") %></button>
+    <% end %>
+  </div>
+
+  <%# ── #1061 (ISC-957) — LA VEILLE, SŒUR DU PASSAGE DE PHASE ──────────────
+      Elle vit dans la même section que le cycle parce qu'elle en fait partie :
+      c'est l'autre chose qui peut arriver à un chantier. Elle ne touche jamais
+      `design_phase` — le projet repart exactement de son étape. La raison est
+      INTERNE : elle sert à la réunion suivante, elle ne sort pas au porteur. %>
+  <div class="mt-4 flex flex-wrap items-end gap-2 border-t border-loam-100 pt-4" data-testid="hold-block">
+    <% if @design.design_on_hold? %>
+      <p class="min-w-0 flex-1 text-sm text-loam-600">
+        <span class="font-semibold text-amber-800"><%= t("conceptio.hold.badge") %></span>
+        <span class="text-loam-400">· <%= t("conceptio.hold.since", date: l(@design.design_on_hold_since, format: :long)) %></span>
+        <% if @design.design_on_hold_reason.present? %>
+          <span class="block text-xs italic text-loam-500" data-testid="hold-reason">« <%= @design.design_on_hold_reason %> »</span>
+        <% end %>
+      </p>
+      <%= button_to t("conceptio.hold.wake"), project_design_hold_path(@design), method: :delete,
+            class: "btn btn-secondary btn-sm", data: { testid: "wake-design" } %>
+    <% else %>
+      <%= form_with url: project_design_hold_path(@design), method: :post,
+            class: "flex w-full flex-wrap items-end gap-2", data: { testid: "hold-form" } do %>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+          <%= t("conceptio.hold.since_label") %>
+          <%= date_field_tag "project[design_on_hold_since]", Date.current,
+                class: "rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "hold-since" } %>
+        </label>
+        <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1 text-xs font-semibold text-loam-500">
+          <%= t("conceptio.hold.reason_label") %>
+          <%= text_field_tag "project[design_on_hold_reason]", "", placeholder: t("conceptio.hold.reason_placeholder"),
+                class: "w-full min-w-0 rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "hold-reason-input" } %>
+        </label>
+        <button type="submit" class="btn btn-secondary btn-sm" data-testid="put-on-hold"><%= t("conceptio.hold.put") %></button>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# ── #1061 (ISC-958) — CLASSER SANS SUITE, DEPUIS LA FICHE ──────────────
+      Offert UNIQUEMENT sur les phases de demande : « sans suite » qualifie une
+      offre refusée ou restée sans réponse, pas un chantier commencé. La borne
+      vit au modèle (`Project#drop_design!`) — ce `if` ne fait que ne pas
+      proposer ce que le modèle refuserait. %>
+  <% if @design.design_request_phase? %>
+    <details class="mt-4 border-t border-loam-100 pt-4" data-testid="drop-disclosure">
+      <summary class="inline-flex cursor-pointer list-none text-xs font-semibold text-loam-400 transition hover:text-loam-700 [&::-webkit-details-marker]:hidden"
+               data-testid="drop-summary"><%= t("conceptio.outcome.drop_title") %></summary>
+      <%= form_with url: project_design_outcome_path(@design), method: :post,
+            class: "mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3",
+            data: { testid: "drop-form", turbo_confirm: t("conceptio.outcome.confirm") } do %>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+          <%= t("conceptio.outcome.outcome_label") %>
+          <%= select_tag "project[design_outcome]",
+                options_for_select(Project::DESIGN_OUTCOMES.map { |o| [ Project.design_outcome_label(o), o ] }),
+                class: "rounded-lg border border-loam-200 bg-white px-2 py-1.5 text-sm font-semibold text-loam-700",
+                data: { testid: "drop-outcome" } %>
+        </label>
+        <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1 text-xs font-semibold text-loam-500">
+          <%= t("conceptio.outcome.note_label") %>
+          <%= text_field_tag "project[design_outcome_note]", "", placeholder: t("conceptio.outcome.note_placeholder"),
+                class: "w-full min-w-0 rounded-lg border border-loam-200 bg-white px-2 py-1.5 text-sm", data: { testid: "drop-note" } %>
+        </label>
+        <button type="submit" class="btn btn-secondary btn-sm" data-testid="drop-submit"><%= t("conceptio.outcome.submit") %></button>
+        <p class="basis-full text-xs text-loam-400"><%= t("conceptio.outcome.drop_hint") %></p>
+      <% end %>
+    </details>
+  <% end %>
+</section>
+
+<%# ── Activité (ISC-509, solde) ─────────────────────────────────────────── %>
+<section class="mt-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="design-activity">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.activity_title") %></h2>
+  <div class="mt-2">
+    <%= render "shared/activity_feed", events: @activity, testid: "design-activity-feed",
+               empty_text: t("conceptio.activity_empty") %>
+  </div>
+</section>
+
+<%# ── Porteurs du projet (ISC-518, D8) ──────────────────────────────────── %>
+<section class="mt-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="holders">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.holders.title") %></h2>
+  <p class="mt-1 text-xs text-loam-400"><%= t("conceptio.holders.hint") %></p>
+  <%# #1179 — LA GRILLE DE CARTES REMPLACE LES JETONS. Le nom seul obligeait à
+      quitter la conception pour appeler le porteur ; la carte porte ses
+      coordonnées et l'état de sa page My Semisto, et s'ouvre en fiche au clic.
+      Même grille que les cartes projet de l'accueil. %>
+  <% if @holders.any? %>
+    <div class="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(280px,1fr))]" data-testid="holder-cards">
+      <% @holders.each do |holder| %>
+        <%= render "concepts/holder_card", holder: holder, design: @design %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-400" data-testid="holders-empty"><%= t("conceptio.holders.empty") %></p>
+  <% end %>
+
+  <%= form_with url: project_holders_path(@design), method: :post, class: "mt-3 flex flex-wrap items-end gap-2" do %>
+    <%# #1174 — le CRM du hub compte des centaines de fiches : un <select> nu y est
+        inutilisable. Le typeahead partagé cherche côté serveur (prénom, nom, raison
+        sociale, e-mail) ; le <select> reste dessous, et reste ce qui est soumis. %>
+    <div class="min-w-64 flex-1">
+      <%= render "shared/contact_picker",
+            label: t("conceptio.holders.add_label"),
+            search_url: candidates_project_holders_path(@design),
+            hint: t("conceptio.holders.search_hint"),
+            select_html: select_tag(:contact_id,
+                                    options_for_select(@holder_candidates.map { |c| [ c.display_name, c.id ] }),
+                                    include_blank: true,
+                                    class: "select w-full",
+                                    data: { contact_picker_target: "select", testid: "holder-select" }) %>
+    </div>
+    <%= submit_tag t("conceptio.holders.add"), class: "btn btn-secondary btn-sm h-11 md:h-8", data: { testid: "add-holder" } %>
+  <% end %>
+
+  <%# La coquille de la modale « fiche du porteur ». Vide au chargement : chaque
+      carte la CIBLE (`data-turbo-frame`), et la réponse apporte le <dialog> qui
+      s'ouvre seul (`shared/modal_frame`). Posée en frère du formulaire, jamais
+      dans un paragraphe — le navigateur refermerait le <p> autour du dialogue. %>
+  <%= turbo_frame_tag "holder_contact_modal" %>
+</section>
+
+<div class="mt-6 grid gap-4 sm:grid-cols-3">
+  <div class="rounded-xl border border-loam-200 bg-white p-4">
+    <div class="text-2xl font-bold text-loam-800" data-testid="palette-count"><%= @palette_items_count %></div>
+    <div class="text-sm text-loam-500"><%= t("conceptio.palette_items") %></div>
+    <%# ISC-221 — une palette entièrement rattachée au catalogue est chiffrable et
+        commandable ; le reste est de la saisie libre. Autant le montrer. %>
+    <% if @palette_items_count.positive? %>
+      <p class="mt-1 text-xs <%= @catalogued_count == @palette_items_count ? "text-brand-700" : "text-loam-400" %>" data-testid="catalogued-ratio">
+        <%= t("conceptio.catalogued_ratio", catalogued: @catalogued_count, total: @palette_items_count) %>
+      </p>
+    <% end %>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-4">
+    <div class="text-2xl font-bold text-loam-800" data-testid="plan-count"><%= @plans.size %></div>
+    <div class="text-sm text-loam-500"><%= t("conceptio.plans") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-4">
+    <div class="text-2xl font-bold text-loam-800" data-testid="hours-total"><%= number_with_precision(@hours, precision: 2, strip_insignificant_zeros: true) %> h</div>
+    <div class="text-sm text-loam-500"><%= t("conceptio.hours") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-4">
+    <div class="text-2xl font-bold text-loam-800" data-testid="plants-total"><%= @plants_total %></div>
+    <div class="text-sm text-loam-500"><%= t("conceptio.lifecycle.plants_total") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-4">
+    <%= form_with url: project_design_path(@design), method: :patch, class: "flex items-end gap-2", data: { testid: "surface-form" } do %>
+      <label class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-sm text-loam-500"><%= t("conceptio.lifecycle.surface") %></span>
+        <%= number_field_tag "project[design_area_m2]", @design.design_area_m2, step: 0.1, min: 0, id: nil,
+              class: "w-full rounded-lg border border-loam-200 px-2 py-1 text-lg font-bold text-loam-800", data: { testid: "surface-input" } %>
+      </label>
+      <button type="submit" class="btn btn-secondary btn-sm flex-none"><%= t("conceptio.lifecycle.save_surface") %></button>
+    <% end %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("conceptio.lifecycle.surface_hint") %></p>
+  </div>
+</div>
+
+<%# Les Palettes végétales n'ont plus de tuile au dock d'un projet design (elles
+    vivent dans l'éditeur) : cette section est leur seule porte depuis le projet.
+    Les Concepts secondaires (scènes héritées de l'avant-D15) gardent la leur.
+    Documents et Réunions, eux, ont chacun leur tuile dans le MÊME shell — les
+    relister ici serait le doublon que cet epic supprime. %>
+<% autres_scenes = @plans.reject { |r| r.id == @concept.id } %>
+<% [ [ :palettes, @palettes, t("conceptio.palettes"), true ],
+     [ :plans, autres_scenes, t("conceptio.plans"), autres_scenes.any? ] ].each do |key, items, title, rendue| %>
+  <% next unless rendue %>
+  <section class="mt-8" data-testid="design-<%= key %>">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= title %></h2>
+    <% if items.any? %>
+      <ul class="mt-2 divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white">
+        <% items.each do |recording| %>
+          <li class="px-4 py-2 text-sm">
+            <%= link_to recording.title.presence || t("ui.sans_titre"), everything_item_path(recording), class: "text-loam-800 hover:underline" %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="mt-2 rounded-xl border border-loam-200 bg-white px-4 py-4 text-center text-sm text-loam-400"><%= t("conceptio.section_empty") %></p>
+    <% end %>
+  </section>
+<% end %>
+
+<% end %>

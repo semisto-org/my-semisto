@@ -1,0 +1,12 @@
+<%= t("carnets.mailer.author.#{@event}.heading") %>
+
+<%= t("carnets.mailer.author.#{@event}.intro", title: @carnet.title) %>
+<% if @note.present? %>
+
+<%= t("carnets.mailer.author.note_label") %> :
+<%= @note %>
+<% end %>
+
+<%= t("carnets.mailer.author.button") %> : <%= @url %>
+
+<%= t("carnets.mailer.footer") %>

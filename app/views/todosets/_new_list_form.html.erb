@@ -1,0 +1,52 @@
+<%# LE FORMULAIRE « NOUVELLE LISTE » (extrait de `todosets/show`, 2026-10-28) :
+    Academy › Tâches le pose sous chaque projet. Il se replie dans un
+    `disclosure` que l'appelant ouvre.
+    locals : url (où poster) · template_url (« Utiliser un modèle… », facultatif)
+             · fields (champs cachés, facultatif) %>
+<section data-disclosure-target="panel" class="tn-acc-panel">
+ <div class="tn-acc-panel-inner">
+  <%# ── ISC-897 — LE FORMULAIRE DE CRÉATION, AU MODÈLE DE BASECAMP ───────────
+      Quatre changements, chacun pour une raison :
+
+      · Le NOM passe en grand (`text-xl font-extrabold`), à l'échelle du titre
+        qu'il va devenir — chez eux la saisie ressemble déjà au résultat, et
+        l'invite dit « Nommez cette liste… » plutôt que de répéter le bouton.
+      · La DESCRIPTION porte enfin l'invite du reste de l'app (« Ajouter des
+        détails ou un fichier… ») : le champ existait sans dire ce qu'on y met.
+      · La CASE de suivi se nomme en entier — « Suivre cette liste sur le hill
+        chart » — parce qu'ici on ne voit pas encore la liste dont on parle.
+      · Le CADRE disparaît. Un panneau blanc bordé et ombré posé sur la page
+        cumulait les trois traits que le cliquet du trait unique refuse ; le
+        formulaire se tient par son espacement, comme chez eux.
+
+      Et « Utiliser un modèle… » DESCEND ICI, à côté des boutons. Il vivait dans
+      l'en-tête, à côté de « Nouvelle liste » : deux entrées de création côte à
+      côte, dont l'une n'a de sens qu'une fois qu'on a commencé à créer. Le
+      testid ne bouge pas — c'est le même lien, à une autre place. %>
+  <%= form_with url: url, class: "mt-6 max-w-xl space-y-4" do |f| %>
+    <% local_assigns.fetch(:fields, {}).each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+    <%= text_field_tag "todolist[title]", nil, placeholder: t("ui.todolist_name_placeholder"), required: true,
+          class: "input w-full text-xl font-extrabold", "aria-label": t("ui.todolist_name_placeholder"),
+          data: { testid: "todolist-new-title" } %>
+    <div>
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.todolist_description") %></span>
+      <%= render "shared/rich_editor", name: "todolist[description]", value: nil,
+            placeholder: t("ui.ajouter_details_fichier"), testid: "todolist-description" %>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-loam-600">
+      <%= check_box_tag "todolist[track_on_hill]", "1", false, class: "checkbox", data: { testid: "todolist-track-on-create" } %>
+      <%= t("ui.todolist_track_on_create") %>
+    </label>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= f.submit t("ui.creer_la_liste"), class: "btn btn-primary", data: { testid: "todolist-new-submit" } %>
+      <%= button_tag t("ui.annuler"), type: "button", class: "btn btn-secondary",
+            data: { action: "disclosure#close", testid: "todolist-new-cancel" } %>
+      <%# « Use a to-do list template… » — leur entrée, ici, là où la question se pose. %>
+      <% if local_assigns[:template_url] %>
+        <%= link_to t("ui.todoset_use_template"), template_url,
+              class: "btn btn-tertiary", data: { testid: "todoset-use-template" } %>
+      <% end %>
+    </div>
+  <% end %>
+ </div>
+</section>

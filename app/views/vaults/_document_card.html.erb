@@ -1,0 +1,14 @@
+<%# Une carte du coffre. Extraite pour que le TRI MANUEL puisse rendre les
+    quatre types dans une seule liste ordonnée sans dupliquer leur balisage.
+    locals : r (le recording) · drag (rangé à la main ?) · item_card (les classes de la carte) %>
+  <div class="<%= item_card %>"
+           <%= drag_attrs(r, drag) %> data-testid="vault-item">
+    <div class="flex min-w-0 flex-1 items-center gap-2.5">
+      <%# #891 — la case n'est rendue QUE là où le formulaire de lot existe.
+          « La totale » réutilise cette carte, et une case reliée à
+          `form#vault-bulk` absent de la page serait un contrôle mort. %>
+      <% if local_assigns.fetch(:selectable, true) %><%= render "vaults/select_box", recording: r %><% end %>
+      <%= link_to document_path(r), class: "inline-flex min-w-0 items-center gap-2.5 text-loam-800" do %><%= nav_icon("document", size: 16) %><span class="truncate"><%= r.title %></span><% end %>
+    </div>
+    <%= render "vaults/item_menu", recording: r, open_url: document_path(r), edit_url: edit_document_path(r), vault: @vault %>
+  </div>

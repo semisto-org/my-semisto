@@ -1,0 +1,5 @@
+<%# Pastille de statut d'une facture. locals : invoice. %>
+<% cls = invoice.issued? ? "bg-success-50 text-success-700 ring-success-200" : "bg-loam-50 text-loam-600 ring-loam-200" %>
+<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset <%= cls %>" data-testid="sales-invoice-status">
+  <%= t("administratio.sales_invoices.status.#{invoice.issued? && invoice.sent? ? "sent" : invoice.status}") %>
+</span>

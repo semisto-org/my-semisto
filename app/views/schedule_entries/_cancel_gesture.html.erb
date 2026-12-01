@@ -1,0 +1,52 @@
+<%# ISC-1039 (#1161) — LE GESTE « Annuler l'événement… » / « Rétablir l'événement ».
+
+    Écrit UNE fois pour les deux endroits qui l'offrent : le ··· de la page
+    pleine (`_menu`) et la barre d'actions de la modale du calendrier
+    (`_actions`). Deux rendus du même geste, jamais deux formulaires à tenir
+    d'accord.
+
+    L'annulation passe par une MODALE de confirmation (<dialog> natif, contrôleur
+    `modal` partagé) et non par `turbo_confirm` : le motif est un champ, et
+    `confirm()` ne sait pas en porter un. Le rétablissement, lui, n'a rien à
+    saisir — un `turbo_confirm` suffit, comme pour la suppression.
+
+    Sur un PARENT DE SÉRIE, rien n'est rendu : on annule une occurrence, jamais
+    la règle (la suppression scope-aware existe pour arrêter une série).
+
+    locals : recording · entry · modal (bool — la modale casse la frame en `_top`)
+             item_class (classes du déclencheur) %>
+<% return if entry.series? %>
+<% form_data = modal ? { turbo_frame: "_top" } : {} %>
+
+<% if entry.cancelled? %>
+  <%= button_to t("ui.event_reinstate"), schedule_entry_cancellation_path(recording), method: :delete,
+        role: (modal ? nil : "menuitem"), class: item_class, data: { testid: "event-reinstate" },
+        form: { class: "block", data: { turbo_confirm: t("ui.event_reinstate_confirm"), **form_data } } %>
+<% else %>
+  <span data-controller="modal">
+    <button type="button" class="<%= item_class %>" role="<%= "menuitem" unless modal %>"
+            data-action="modal#open" data-testid="event-cancel-open"><%= t("ui.event_cancel") %></button>
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="event-cancel-title-<%= recording.id %>" data-testid="event-cancel-modal">
+      <div class="tn-modal-box">
+        <h3 id="event-cancel-title-<%= recording.id %>" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("ui.event_cancel_title") %></h3>
+        <p class="mb-4 text-sm leading-relaxed text-loam-600"><%= t("ui.event_cancel_body") %></p>
+        <%= form_with url: schedule_entry_cancellation_path(recording), method: :post,
+              class: "space-y-4", data: { testid: "event-cancel-form", **form_data } do %>
+          <label class="block">
+            <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("ui.event_cancel_reason_label") %></span>
+            <%# Facultatif, une ligne, 200 caractères : un motif est une phrase
+                (« reporté au 12 », « trop peu d'inscrits »), pas un compte rendu. %>
+            <input type="text" name="reason" maxlength="200" class="input w-full"
+                   placeholder="<%= t("ui.event_cancel_reason_placeholder") %>"
+                   data-testid="event-cancel-reason">
+          </label>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.event_cancel_no") %></button>
+            <%= submit_tag t("ui.event_cancel_yes"), class: "btn btn-danger", data: { testid: "event-cancel-confirm" } %>
+          </div>
+        <% end %>
+      </div>
+    </dialog>
+  </span>
+<% end %>

@@ -1,0 +1,76 @@
+# 2026-10-21 — les adresses SECONDAIRES d'une personne (voir `MemberEmail`).
+fr:
+  activerecord:
+    attributes:
+      member_email:
+        email: "L'adresse"
+    errors:
+      models:
+        member_email:
+          attributes:
+            email:
+              taken: "appartient déjà à une autre personne"
+              own_primary: "est déjà ton adresse principale"
+              invalid: "n'est pas une adresse e-mail valide"
+        member:
+          attributes:
+            email:
+              secondary_taken: "est déjà une adresse secondaire — utilise « Rendre principale »"
+        user:
+          attributes:
+            email_address:
+              secondary_taken: "est déjà une adresse secondaire — utilise « Rendre principale »"
+
+  adresses_secondaires:
+    ui:
+      title: "Adresses e-mail"
+      account_intro: "Tu peux te connecter avec chacune de ces adresses. Les notifications partent toujours à l'adresse principale."
+      admin_intro: "Une seule personne, plusieurs adresses : chacune permet de se connecter et retrouve la même adhésion. Les notifications partent à l'adresse principale. Une adresse ajoutée doit être confirmée depuis sa boîte avant de servir."
+      primary_hint: "Ton adresse principale : c'est là que partent les notifications."
+      primary_badge: "Principale"
+      confirmed_badge: "Confirmée"
+      pending_badge: "En attente de confirmation"
+      make_primary: "Rendre principale"
+      make_primary_confirm: "Les notifications partiront désormais à %{email}. L'adresse principale actuelle reste une adresse secondaire."
+      resend: "Renvoyer le lien"
+      remove: "Retirer"
+      remove_confirm: "Retirer %{email} ? Elle ne permettra plus de se connecter."
+      add_placeholder: "autre.adresse@exemple.org"
+      add: "Ajouter l'adresse"
+      hint: "Un lien de confirmation part à l'adresse ajoutée ; elle sert dès qu'on l'a suivi."
+      others:
+        one: "+ 1 autre adresse"
+        other: "+ %{count} autres adresses"
+      back_to_members: "← Retour aux membres"
+    flash:
+      added: "Lien de confirmation envoyé à %{email}."
+      removed: "%{email} est retirée."
+      resent: "Lien de confirmation renvoyé à %{email}."
+      made_primary: "%{email} est maintenant l'adresse principale."
+      not_confirmed: "Cette adresse doit d'abord être confirmée."
+      retry_later: "Trop d'essais. Réessaie dans quelques minutes."
+    confirmation:
+      title: "Confirmer l'adresse"
+      subtitle: "Une adresse de plus pour My Semisto"
+      body_html: "Confirme que <strong>%{email}</strong> est bien à toi : tu pourras ensuite t'en servir pour te connecter."
+      action: "Confirmer cette adresse"
+      done_title: "Adresse confirmée"
+      done_subtitle: "C'est fait"
+      done_body_html: "<strong>%{email}</strong> te permet maintenant de te connecter à My Semisto."
+      done_action: "Se connecter"
+      dead_title: "Lien expiré"
+      dead_subtitle: "Ce lien ne sert plus"
+      dead_body: "Il a déjà servi, ou il a expiré. Depuis « Mon compte », renvoie un nouveau lien de confirmation."
+    mailer:
+      hello: "Bonjour %{name},"
+      confirmation:
+        subject: "Confirme ton adresse pour My Semisto"
+        intro: "%{email} a été ajoutée comme adresse secondaire au compte My Semisto de %{primary}. Confirme-la pour pouvoir t'en servir pour te connecter :"
+        button: "Confirmer l'adresse"
+        expiry: "Ce lien est valable %{duration}."
+        not_you: "Si tu ne connais pas ce compte, ignore cet email : l'adresse ne servira à rien sans ta confirmation."
+      added_notice:
+        subject: "Une adresse a été ajoutée à ton compte My Semisto"
+        intro: "%{email} vient d'être ajoutée comme adresse secondaire à ton compte."
+        usage: "Une fois confirmée, elle permettra de te connecter. Les notifications continuent d'arriver ici."
+        not_you: "Si tu n'es pas à l'origine de cet ajout, retire-la depuis « Mon compte » › Adresses e-mail."

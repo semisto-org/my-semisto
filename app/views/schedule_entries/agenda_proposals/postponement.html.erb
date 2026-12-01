@@ -1,0 +1,42 @@
+<%# ISC-1579/1580 — LA MODALE DE REPORT, rendue par utilisateur dans la frame
+    des modales de la section. Elle NOMME la destination — la prochaine édition
+    du même type que CE lecteur voit — avant qu'on s'y engage. Et quand il n'y
+    en a pas, elle le DIT au lieu d'offrir un bouton qui échouerait : c'est
+    « l'utilisateur doit être prévenu de l'impossibilité de déplacer ». Le refus
+    tient aussi au modèle (`AgendaProposal::NoNextMeeting`), pour l'API et pour
+    qui forgerait le POST. %>
+<%= turbo_frame_tag dom_id(@entry, :proposal_modal) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="proposal-postpone-title" data-testid="proposal-postpone-modal">
+      <div class="tn-modal-box">
+        <h3 id="proposal-postpone-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("agenda_proposals.report_titre") %></h3>
+        <p class="mb-3 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-700" data-testid="proposal-postpone-subject"><%= @proposal.title %></p>
+        <% if @target %>
+          <p class="mb-5 text-sm text-loam-600" data-testid="proposal-postpone-target">
+            <%= t("agenda_proposals.report_vers", title: @target.recording&.title, date: l(@target.starts_at.to_date, format: :long)) %>
+          </p>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button type="button" class="btn btn-secondary min-h-11 lg:min-h-0" data-action="modal#close"><%= t("ui.annuler") %></button>
+            <%= button_to t("agenda_proposals.report_confirmer"), postpone_schedule_entry_agenda_proposal_path(@recording, @proposal),
+                  method: :post, class: "btn btn-primary min-h-11 lg:min-h-0",
+                  data: { testid: "proposal-postpone-confirm" } %>
+          </div>
+        <% else %>
+          <% erreur = AgendaProposal::NoNextMeeting.new(@entry.meeting_type) %>
+          <p class="mb-5 rounded-lg border border-humus-200 bg-humus-50 px-3 py-2.5 text-sm text-humus-700" role="alert" data-testid="proposal-postpone-impossible">
+            <%= erreur.message %>
+          </p>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <% if @entry.meeting_type && !@entry.cancelled? %>
+              <% planifier = @entry.meeting_ended? ? new_schedule_entry_next_edition_path(@recording) : new_schedule_schedule_entry_path(@recording.parent) %>
+              <%= link_to t("agenda_proposals.planifier"), planifier, class: "btn btn-secondary min-h-11 lg:min-h-0",
+                    data: { turbo_frame: "_top", testid: "proposal-postpone-plan" } %>
+            <% end %>
+            <button type="button" class="btn btn-primary min-h-11 lg:min-h-0" data-action="modal#close" data-testid="proposal-postpone-close"><%= t("agenda_proposals.fermer") %></button>
+          </div>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

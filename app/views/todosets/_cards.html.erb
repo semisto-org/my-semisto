@@ -1,0 +1,55 @@
+<%# « En cartes » — leur « As cards ». Chaque liste devient une colonne, chaque
+    tâche une carte. Ce n'est pas une autre donnée, c'est une autre lecture : en
+    liste on lit le détail d'une liste ; en cartes on voit d'un coup d'œil la
+    charge de chacune et où ça bloque.
+
+    Volontairement plus maigre que la vue en liste : pas de groupes, pas d'ajout
+    rapide avec assignés et échéance. Une vue d'ensemble qui reproduirait tout le
+    détail ne serait plus une vue d'ensemble.
+
+    locals : lists %>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="todoset-cards">
+  <% lists.each do |list| %>
+    <%# #649 — `list_todos` traverse les GROUPES : sinon la charge affichée par
+      la vue en cartes ignorerait les tâches groupées. %>
+    <% todos = list.list_todos.active.order(:position, :created_at) %>
+    <% todos = todos.select { |t| @matching_todo_ids.include?(t.id) } if @q && !@matching_list_ids.include?(list.id) %>
+    <% todos = todos.reject { |t| t.recordable.completed? } if params[:hide_completed].present? %>
+    <% total = todos.size %>
+    <% done = todos.count { |t| t.recordable.completed? } %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-4 shadow-xs" data-testid="todoset-card-column">
+      <div class="flex items-center gap-2">
+        <span class="relative h-4 w-4 flex-none rounded-full" style="background: conic-gradient(#3d7d42 <%= total > 0 ? done * 360 / total : 0 %>deg, #e5e0d8 0deg)" title="<%= done %>/<%= total %>">
+          <span class="absolute inset-[2.5px] rounded-full bg-white"></span>
+        </span>
+        <h2 class="min-w-0 flex-1 truncate text-sm font-bold text-loam-900"><%= list.title %></h2>
+        <span class="flex-none text-xs text-loam-400"><%= done %>/<%= total %></span>
+      </div>
+
+      <ul class="mt-3 space-y-2">
+        <% todos.each do |t| %>
+          <% tr = t.recordable %>
+          <li>
+            <%= link_to todo_path(t), class: "block rounded-xl border border-loam-200/70 px-3 py-2 transition hover:border-brand-200 hover:shadow-sm", data: { testid: "todoset-card" } do %>
+              <span class="block text-sm <%= tr.completed? ? "text-loam-400 line-through" : "text-loam-800" %>"><%= t.title %></span>
+              <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <% if tr.due_on %>
+                  <span class="rounded bg-humus-100 px-1.5 py-0.5 text-xs font-medium text-humus-700"><%= tr.due_on.strftime("%d/%m") %></span>
+                <% end %>
+                <% tr.assignees.first(3).each do |a| %>
+                  <span title="<%= a.display_name %>"><%= render "shared/avatar", user: a, size: "h-5 w-5 text-glyph" %></span>
+                <% end %>
+              </span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+
+      <%# Au REGISTRE (§14) — même liste vide que dans la vue en listes, même
+          phrase, et jusqu'ici deux dessins selon la disposition choisie. %>
+      <% if todos.empty? %>
+        <%= render "shared/empty", heading: t("ui.aucune_tache") %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

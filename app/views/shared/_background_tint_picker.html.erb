@@ -1,0 +1,54 @@
+<%# #894 — LA GOUTTE : la teinte de fond personnelle.
+
+    Chez eux, une petite goutte est posée sous les boutons d'action de l'accueil.
+    Elle ne s'annonce pas, et c'est le bon rang : c'est une commodité de confort
+    personnel, pas une fonction de premier plan. On garde donc la discrétion —
+    pas de libellé au repos, pas de couleur d'accent, pas de place dans la barre
+    d'action principale.
+
+    Le `<details>` plutôt qu'un mécanisme de panneau à soi : la barre juste à
+    côté (« Nouveau dossier ») ouvre déjà le sien comme ça. Deux mécaniques de
+    panneau sur la même rangée seraient une divergence gratuite, et celle-ci
+    s'ouvre sans JavaScript.
+
+    #1314 — `popover` par-dessus, comme sur les autres panneaux flottants du
+    dépôt : il n'ouvre rien (le natif s'en charge, sans lui), il REFERME au clic
+    ailleurs et à Échap. Sans JavaScript, la goutte garde exactement le
+    comportement qu'elle avait.
+
+    La palette est FERMÉE et sa garde est au serveur (User + AccountController) :
+    ce qui est rendu ici n'est qu'une commodité de saisie. %>
+<details class="group relative" data-controller="popover" data-testid="tint-picker">
+  <summary class="inline-flex cursor-pointer list-none items-center rounded-full px-2.5 py-2.5 text-loam-400 transition hover:bg-white hover:text-brand-700 [&::-webkit-details-marker]:hidden"
+           title="<%= t("ui.teinte_titre") %>"
+           aria-label="<%= t("ui.teinte_titre") %>"
+           data-testid="tint-toggle">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2.7s5.4 6 5.4 9.6a5.4 5.4 0 1 1-10.8 0C6.6 8.7 12 2.7 12 2.7z"></path>
+    </svg>
+  </summary>
+
+  <div class="absolute left-0 top-full z-20 mt-2 w-64 rounded-xl border border-loam-200 bg-white p-3 shadow-md">
+    <div class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.teinte_titre") %></div>
+
+    <div class="mt-2 flex flex-wrap gap-1.5">
+      <% User::BACKGROUND_TINTS.each do |cle, couleur| %>
+        <% actif = Current.user.background_tint == cle %>
+        <%= button_to background_tint_account_path, method: :patch, params: { background_tint: cle },
+              class: "h-8 w-8 rounded-full border transition hover:scale-110 #{actif ? "border-loam-700 ring-2 ring-loam-700 ring-offset-1" : "border-loam-200"}",
+              style: "background-color: #{couleur}",
+              title: t("ui.teintes.#{cle}"),
+              aria: { label: t("ui.teintes.#{cle}"), pressed: actif.to_s },
+              data: { testid: "tint-swatch-#{cle}" } do %><span class="sr-only"><%= t("ui.teintes.#{cle}") %></span><% end %>
+      <% end %>
+    </div>
+
+    <%# Le retour au défaut. Une teinte qu'on ne peut pas annuler est un piège —
+        et il passe par le MÊME chemin (valeur vide → `nil`), pas par une seconde
+        route qu'il faudrait garder alignée. %>
+    <%= button_to t("ui.teinte_par_defaut"), background_tint_account_path, method: :patch,
+          params: { background_tint: "" },
+          class: "mt-3 w-full rounded-lg border border-loam-200 px-3 py-1.5 text-sm text-loam-600 transition hover:bg-loam-50",
+          data: { testid: "tint-reset" } %>
+  </div>
+</details>

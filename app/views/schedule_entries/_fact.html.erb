@@ -1,0 +1,13 @@
+<%# UNE ligne de la grille libellé/valeur d'un événement — la forme relevée sur le
+    Basecamp de Michael le 2026-07-31 : le libellé en gras à gauche, la valeur à
+    droite, un fait par ligne. Sur mobile la valeur passe sous son libellé.
+
+    Elle vit dans son propre partial parce qu'il y a jusqu'à dix faits sur une
+    fiche (quand, lieu, participants, notes, page, puis toute la logistique) et
+    qu'un seul endroit doit décider de la largeur de la colonne des libellés.
+
+    locals : label · le bloc rendu devient la valeur. %>
+<div class="sm:flex sm:gap-6">
+  <dt class="mb-0.5 font-semibold text-loam-500 sm:mb-0 sm:w-40 sm:flex-none"><%= label %></dt>
+  <dd class="min-w-0 text-loam-800"><%= yield %></dd>
+</div>

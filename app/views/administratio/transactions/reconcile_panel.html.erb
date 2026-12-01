@@ -1,0 +1,16 @@
+<%# Modale de rapprochement in-situ (chargée dans la turbo-frame `reconcile_modal`, ex.
+    page TVA) : le même volet que l'écran Rapprochement (`reconciliation/_detail`),
+    propositions notées comprises. Les gestes ciblent `_top` : le redirect_back
+    recharge la page appelante — la modale se ferme et les compteurs se mettent à jour. %>
+<%= turbo_frame_tag "reconcile_modal" do %>
+  <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-loam-900/40 p-4 pt-[8vh]" data-testid="reconcile-modal">
+    <div class="relative w-full max-w-2xl rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xl">
+      <button type="button" class="absolute right-4 top-4 rounded-full p-1.5 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              onclick="this.closest('turbo-frame').innerHTML=''" data-testid="close-reconcile-modal" aria-label="<%= t("ui.fermer", default: "Fermer") %>">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <%= render "administratio/reconciliation/detail", tx: @transaction, propositions: @propositions, evidente: @evidente,
+            suivant: nil, recherche: nil, resultats: nil, garder: {}, modal: true %>
+    </div>
+  </div>
+<% end %>

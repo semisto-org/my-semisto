@@ -1,0 +1,13 @@
+<%# Tag de compétence CLIQUABLE (bouton) → filtre l'annuaire par compétence,
+    côté client, sans rechargement (contrôleur Stimulus my-semisto-directory).
+    Réutilisé par la carte membre ET la fiche modale. `data-skill` porte la forme
+    NORMALISÉE (minuscules) ; le libellé affiché garde sa casse d'origine. %>
+<button type="button"
+        class="my-dir-tag my-dir-tag-btn"
+        data-my-semisto-directory-target="skillButton"
+        data-action="my-semisto-directory#toggleSkill"
+        data-skill="<%= tag.to_s.strip.downcase %>"
+        aria-pressed="false"
+        title="<%= t("my_semisto.directory.filter.by_skill", skill: tag) %>">
+  <%= my_semisto_icon(:sparkles, size: 12) %><span><%= tag %></span>
+</button>

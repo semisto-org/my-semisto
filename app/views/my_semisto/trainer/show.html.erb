@@ -1,0 +1,142 @@
+<%# 2026-10-28 (Michael) — une activité dans l'Espace formateur : infos
+    générales (dates, lieux, participant·es confirmé·es) et dépôt de documents
+    pour les participant·es. Le dépôt est celui de la fiche (`DocumentsController`),
+    qui revient ici grâce à `from=trainer`. %>
+<% content_for :title, @activity.name %>
+<% entries = @sessions.map(&:recordable) %>
+<% places = trainer_activity_places(@activity, entries) %>
+<% can_upload = @rights.can_upload? %>
+
+<%= link_to my_semisto_path("/trainer"),
+      class: "group inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition-colors hover:text-pole-academy" do %>
+  <span class="transition-transform group-hover:-translate-x-0.5"><%= my_semisto_icon(:arrow_left, size: 16) %></span>
+  <%= t("my_semisto.trainer.back") %>
+<% end %>
+
+<%# ── En-tête ────────────────────────────────────────────────────────────────── %>
+<section class="my-card my-fade-up mt-4 overflow-hidden" data-testid="trainer-activity-header">
+  <div class="my-tricolor-bar h-1.5 w-full"></div>
+  <div class="flex flex-wrap items-start justify-between gap-4 p-6">
+    <div class="flex min-w-0 items-start gap-4">
+      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--color-pole-academy) 8%, transparent); color: var(--color-pole-academy)">
+        <%= my_semisto_icon(:graduation_cap, size: 24) %>
+      </span>
+      <div class="min-w-0">
+        <h1 class="my-serif text-2xl text-feuille-700" data-testid="trainer-activity-title"><%= @activity.name %></h1>
+        <% if @activity.training_type&.name.present? %>
+          <p class="mt-0.5 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= @activity.training_type.name %></p>
+        <% end %>
+      </div>
+    </div>
+    <span class="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100/70 px-2.5 py-1 text-xs font-medium text-loam-600">
+      <span class="h-1.5 w-1.5 rounded-full" style="background: <%= my_semisto_status_color(@activity.academy_status) %>"></span>
+      <%= my_semisto_status_label(@activity.academy_status) %>
+    </span>
+  </div>
+  <% if @experience %>
+    <div class="border-t border-loam-100 px-6 py-3">
+      <%= link_to my_semisto_path("/experience/#{@activity.id}"),
+            class: "inline-flex items-center gap-1.5 text-sm font-semibold text-pole-academy hover:underline",
+            data: { testid: "trainer-experience-link" } do %>
+        <%= my_semisto_nav_icon(:experience, size: 16) %><%= t("my_semisto.trainer.show.experience") %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<%# ── Infos générales ────────────────────────────────────────────────────────── %>
+<section class="my-card my-fade-up mt-5 p-6" data-testid="trainer-infos">
+  <h2 class="my-serif text-lg text-feuille-700"><%= t("my_semisto.trainer.show.infos") %></h2>
+  <div class="mt-4 grid gap-6 md:grid-cols-[3fr_2fr_2fr]">
+    <div>
+      <p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+        <%= my_semisto_icon(:calendar, size: 14) %><%= t("my_semisto.trainer.show.dates") %>
+      </p>
+      <% if entries.any? %>
+        <ul class="mt-2 space-y-1.5 text-sm text-loam-700" data-testid="trainer-dates">
+          <% @sessions.each do |recording| %>
+            <% entry = recording.recordable %>
+            <li class="<%= 'text-loam-400 line-through' if entry.cancelled? %>">
+              <%= trainer_entry_line(entry) %>
+              <% if recording.title.present? && recording.title != @activity.name %>
+                <span class="text-loam-400">· <%= recording.title %></span>
+              <% end %>
+              <% unless entry.cancelled? %>
+                <%= render "my_semisto/academy/session_album", session: entry, activity: @activity, can_upload: can_upload, from: "trainer" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-2 text-sm text-loam-700" data-testid="trainer-dates"><%= trainer_activity_dates(@activity, entries) %></p>
+      <% end %>
+    </div>
+
+    <div>
+      <p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+        <%= my_semisto_icon(:map_pin, size: 14) %><%= t("my_semisto.trainer.show.places") %>
+      </p>
+      <ul class="mt-2 space-y-1.5 text-sm text-loam-700" data-testid="trainer-places">
+        <% if places.any? %>
+          <% places.each do |place| %><li><%= place %></li><% end %>
+        <% else %>
+          <li class="text-loam-400"><%= t("my_semisto.trainer.show.no_place") %></li>
+        <% end %>
+      </ul>
+    </div>
+
+    <div>
+      <p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+        <%= my_semisto_icon(:users, size: 14) %><%= t("my_semisto.trainer.show.participants") %>
+      </p>
+      <p class="mt-2 text-sm font-semibold text-loam-800" data-testid="trainer-confirmed" title="<%= t("my_semisto.trainer.confirmed_hint") %>">
+        <%= t("my_semisto.trainer.confirmed", count: @seats.taken) %>
+        <% if @activity.max_participants.to_i.positive? %>
+          <span class="font-normal text-loam-500"><%= t("my_semisto.trainer.capacity", capacity: @activity.max_participants) %></span>
+        <% end %>
+      </p>
+      <% if @seats.awaiting.positive? %>
+        <p class="mt-1 text-xs text-loam-500"><%= t("my_semisto.trainer.awaiting", count: @seats.awaiting) %></p>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<%# ── Documents pour les participant·es ──────────────────────────────────────── %>
+<section class="my-fade-up mt-8" data-testid="trainer-documents">
+  <h2 class="text-sm font-semibold uppercase tracking-[0.13em] text-loam-500"><%= t("my_semisto.trainer.show.documents_title") %></h2>
+  <p class="mt-1 text-xs text-loam-400"><%= t("my_semisto.trainer.show.documents_hint") %></p>
+
+  <% if @general_documents.any? %>
+    <div class="mt-4 space-y-2" data-testid="general-documents">
+      <% @general_documents.each_with_index do |document, i| %>
+        <%= render "my_semisto/academy/document_item", document: document, index: i, activity: @activity, can_upload: can_upload, from: "trainer" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% @sessions.each do |recording| %>
+    <% docs = @documents_by_session[recording.recordable.id] || [] %>
+    <% next if docs.empty? %>
+    <div class="mt-5">
+      <p class="text-xs font-semibold text-loam-500"><%= t("my_semisto.trainer.show.session_documents") %> · <%= trainer_entry_line(recording.recordable) %></p>
+      <div class="mt-2 space-y-2">
+        <% docs.each_with_index do |document, i| %>
+          <%= render "my_semisto/academy/document_item", document: document, index: i, activity: @activity, can_upload: can_upload, from: "trainer" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @documents_by_session.values.flatten.empty? %>
+    <p class="mt-4 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-6 text-center text-sm text-loam-500" data-testid="documents-empty">
+      <%= t("my_semisto.academy.documents.empty") %>
+    </p>
+  <% end %>
+
+  <% if can_upload %>
+    <%= render "my_semisto/academy/document_upload", activity: @activity, sessions: @sessions, from: "trainer" %>
+  <% else %>
+    <p class="mt-4 text-sm text-loam-500" data-testid="trainer-cannot-upload"><%= t("my_semisto.trainer.show.cannot_upload") %></p>
+  <% end %>
+</section>

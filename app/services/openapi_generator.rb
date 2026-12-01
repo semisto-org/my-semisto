@@ -1,0 +1,2292 @@
+# Generates the OpenAPI 3.1 spec from the app itself (routes + recordable
+# registry) so it cannot drift from the data model. Served live at
+# GET /api/v1/openapi (consumed by My Semisto + the public website).
+class OpenapiGenerator
+  def self.call = new.call
+
+  def call
+    {
+      "openapi" => "3.1.0",
+      "info" => { "title" => "Terranova API", "version" => "v1" },
+      "servers" => [ { "url" => "/api/v1" } ],
+      "paths" => paths,
+      "components" => { "schemas" => schemas }
+    }
+  end
+
+  private
+
+  # 2026-10-13 — how a file leaves Terranova through a token. Said on every
+  # operation that returns Upload recordings, so `list_operations` finds it.
+  FILE_DOWNLOAD_NOTE = "An Upload recording carries `file` { filename, content_type, byte_size, checksum (base64 MD5), " \
+                       "download_url, expires_at }; a recording with a rich body carries `attachments` (files dropped " \
+                       "in it) with the same block. download_url is a signed ActiveStorage URL valid " \
+                       "#{FileDownload::TTL.inspect}, usable WITHOUT token or session (follow redirects: curl -L): pass it " \
+                       "to another service (e.g. Semisto Designer import_from_url) to copy the file. Read again for a fresh one " \
+                       "once expires_at is past. To walk a whole Docs & Files folder: GET /vaults/{id}?recursive=true."
+
+  # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
+  # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
+  # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
+  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions EventRegistrations].freeze
+
+  # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
+  # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
+  def paths
+    PATH_MODULES.reduce(core_paths) do |acc, name|
+      acc.merge(OpenapiGenerator::Paths.const_get(name).paths) { |_chemin, ici, ajout| ici.merge(ajout) }
+    end
+  end
+
+  def core_paths
+    {
+      "/health" => { "get" => { "summary" => "Health check", "security" => [] } },
+      "/direct_uploads" => {
+        "post" => {
+          "summary" => "Send a file without multipart (JSON clients, MCP): reserve a direct upload. Then PUT the bytes to `upload_url` with `headers` " \
+                       "exactly (no token; `curl` is ready to run), and pass `signed_id` in `documents` of an expense or revenue " \
+                       "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB); " \
+                       "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet)",
+          "requestBody" => {
+            "required" => true,
+            "content" => { "application/json" => { "schema" => {
+              "type" => "object", "required" => %w[filename byte_size checksum],
+              "properties" => {
+                "filename" => { "type" => "string" },
+                "byte_size" => { "type" => "integer", "description" => "Exact size in bytes (wc -c < file)" },
+                "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
+                "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" }
+              }
+            } } }
+          }
+        }
+      },
+      "/me" => {
+        "get" => {
+          "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
+                       "and the token's effective scopes (carried ∩ bearer's real rights). " \
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it."
+        }
+      },
+      "/recordings" => {
+        "get" => {
+          "summary" => "List recordings (filter by type, project_id, assigned_to); Uploads carry a temporary file.download_url",
+          "description" => FILE_DOWNLOAD_NOTE,
+          "parameters" => [
+            { "name" => "type", "in" => "query", "schema" => { "type" => "string", "enum" => Recording::RECORDABLE_TYPES } },
+            { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },
+            {
+              "name" => "assigned_to", "in" => "query", "schema" => { "type" => "integer" },
+              "description" => "User id — restricts to Todo recordings assigned to that user. " \
+                               "Combined with a `type` other than Todo, the request is contradictory and returns 422 (assigned_to_todo_only)."
+            },
+            {
+              "name" => "offset", "in" => "query", "schema" => { "type" => "integer" },
+              "description" => "Pagination: skip that many recordings (newest first). Pages are 100 long — " \
+                               "iterate offset += 100 until a page comes back shorter than 100."
+            }
+          ]
+        },
+        "post" => {
+          "summary" => "Create a recording of any recordable type",
+          "parameters" => [
+            {
+              "name" => "completion_watcher_ids", "in" => "query",
+              "schema" => { "type" => "array", "items" => { "type" => "integer" } },
+              "description" => "Todo only — users notified every time the to-do is completed. " \
+                               "Silently bounded to the project members."
+            },
+            {
+              "name" => "recurrence", "in" => "query", "schema" => { "type" => "string", "enum" => Recurring::RECURRENCES },
+              "description" => "Todo only — makes the to-do a recurring SERIES and creates its first instance. " \
+                               "Ignored without a due_on (the anchor). Pair with recurrence_until / recurrence_config."
+            },
+            {
+              "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => (Quote::STATUSES + PlaybookPage::STATUSES).uniq },
+              "description" => "Quote: a quote is always born a DRAFT. Any other value returns 422 use_quote_transitions: " \
+                               "`sent` and `accepted` are the residue of the quote_send / quote_accept gestures (activity event, " \
+                               "holder email, Administratio revenue), never a field you set. " \
+                               "PlaybookPage: draft (default), review or published — only a published page is shown to the whole team."
+            },
+            # 2026-10-24 — le Playbook.
+            {
+              "name" => "key_page", "in" => "query", "schema" => { "type" => "boolean", "default" => false },
+              "description" => "PlaybookPage only — a key page asks every reader to confirm « J'ai lu »."
+            },
+            {
+              "name" => "review_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },
+              "description" => "PlaybookPage only — on that date the page's authors get a reminder to review it."
+            },
+            # 2026-10-27 — l'outil « Rétrospective ».
+            {
+              "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => (Retrospective::KINDS + RetroNote::KINDS).uniq },
+              "description" => "Retrospective: end_of_project (default) or follow_up. RetroNote (required): where the sticky note goes — " \
+                               "high / low (step 1, timeline: strong or difficult moment) or keep / improve / start / stop (step 3, KISS). " \
+                               "A RetroNote's text is its title; its parent_id must be a Retrospective (422 invalid_parent)."
+            },
+            {
+              "name" => "held_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },
+              "description" => "Retrospective only — the session date. A Retrospective's parent_id must be the tool's " \
+                               "RetrospectiveBoard (422 invalid_parent); it is born with its project sheet prefilled from the project " \
+                               "(planned dates, logged hours, quote and invoiced amount for a design project, team)."
+            },
+            {
+              "name" => "facilitator_id", "in" => "query", "schema" => { "type" => "integer" },
+              "description" => "Retrospective only — the facilitator, a project member (ignored otherwise)."
+            },
+            {
+              "name" => "assignee_ids", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "integer" } },
+              "description" => "Todo only. A Todo posted with parent_id = a Retrospective is a DECIDED ACTION (step 4): it is filed in " \
+                               "the retrospective's own to-do list « Actions — <title> » (created on first use, a To-dos tool is " \
+                               "installed if the project has none), with title, assignee_ids and due_on. " \
+                               "At most #{Retrospective::MAX_ACTIONS} per retrospective (422 retro_actions_full)."
+            },
+            # #1139 — la note courte de la ligne d'heures. Elle s'écrivait déjà,
+            # sans être documentée nulle part ; elle se relit maintenant dans
+            # `timesheet.description`.
+            {
+              "name" => "description", "in" => "query", "schema" => { "type" => "string", "maxLength" => Timesheet::NOTE_MAX },
+              "description" => "Timesheet and QuoteLine only. On a Timesheet it is the short note on the line " \
+                               "(\"Semisto Day\"), bounded to #{Timesheet::NOTE_MAX} characters and read back in timesheet.description."
+            },
+            # #1242 — la nuance que le tiroir de pointage écrit sous « Facturable ».
+            {
+              "name" => "beyond_package", "in" => "query", "schema" => { "type" => "boolean", "default" => false },
+              "description" => "Timesheet only — the hours go BEYOND the client's agreed package. " \
+                               "Billable all the same (never subtracted from the billable total), just reported " \
+                               "on a separate line. Requires billable: true — 422 invalid otherwise."
+            }
+          ],
+          "requestBody" => {
+            "description" => "Upload only — the file itself, sent as multipart/form-data alongside the query parameters. " \
+                             "Required for type=Upload (422 file_required otherwise); ignored for every other type. " \
+                             "Without a title, the recording is named after the uploaded filename. " \
+                             "Set parent_id to a Vault to file it there, or to a Document to attach it inside that document.",
+            "content" => {
+              "multipart/form-data" => {
+                "schema" => {
+                  "type" => "object",
+                  "properties" => { "file" => { "type" => "string", "format" => "binary" } },
+                  "required" => [ "file" ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "/recordings/{id}" => {
+        "get" => { "summary" => "Show a recording (an Upload carries its file with a temporary download_url)",
+                   "description" => FILE_DOWNLOAD_NOTE },
+        "patch" => {
+          "summary" => "Update a recording (title, body, due_on) and complete/reopen a Todo",
+          "parameters" => [
+            { "name" => "title", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "body", "in" => "query", "schema" => { "type" => "string" }, "description" => "Rich-text body, when the recordable has one" },
+            { "name" => "due_on", "in" => "query", "schema" => { "type" => "string", "format" => "date", "nullable" => true }, "description" => "Todo and Card; send an empty value to clear it" },
+            {
+              "name" => "completed", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "Todo only — goes through the model's completion mechanics (records the activity event and the completer). " \
+                               "On any other recordable type: 422 (completed_todo_only)."
+            },
+            {
+              "name" => "meeting_type_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
+              "description" => "ScheduleEntry only — sets the meeting type (must belong to the event's hub; " \
+                               "send an empty value to clear it). Read back in event.meeting_type."
+            },
+            {
+              "name" => "meeting_type_name", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "ScheduleEntry only — finds an EXISTING meeting type by name (case-insensitive) " \
+                               "in the event's hub, then sets it. Never creates one (422 unknown_meeting_type): " \
+                               "types are managed by hub admins (POST /meeting_types). Takes precedence over meeting_type_id."
+            },
+            {
+              # ISC-1261 (#1255) — le MODE RÉUNION, écrit par la même porte que
+              # l'écran. Documenté ici parce que c'est lui qui décide si les
+              # sous-ressources de réunion répondent, et le refus qu'il produit
+              # (422 not_a_meeting) doit être connu AVANT l'appel.
+              "name" => "meeting_mode", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "ScheduleEntry only — turns the MEETING MODE on or off (read it back in event.meeting_mode). " \
+                               "It defaults to TRUE on creation, including when the key is absent: an event composed by " \
+                               "an import or an agent stays a meeting. OFF hides (never deletes) the agenda, the manual " \
+                               "status, the projection wall, the transcript, the minutes and the meeting type; notes, " \
+                               "comments, meeting actions, participants, presence and the group timesheets all stay. " \
+                               "Turning it back on finds everything intact. ORGANIZERS only (403 organizers_only); " \
+                               "422 meeting_running when the meeting is currently running — end it first."
+            },
+            {
+              "name" => "completion_watcher_ids", "in" => "query",
+              "schema" => { "type" => "array", "items" => { "type" => "integer" } },
+              "description" => "Todo only — REPLACES the list of users notified on completion (send an empty array to clear it). " \
+                               "Silently bounded to the project members."
+            },
+            {
+              "name" => "recurrence", "in" => "query", "schema" => { "type" => "string", "enum" => Recurring::RECURRENCES },
+              "description" => "Todo only — sets or changes the recurrence rule (future unfinished instances are regenerated). " \
+                               "Send \"none\" to stop the series: future unfinished instances are trashed and the to-do becomes standalone. " \
+                               "Refused implicitly on an instance (the schedule belongs to the series)."
+            },
+            # 2026-10-27 — l'outil « Rétrospective ».
+            {
+              "name" => "voted", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "RetroNote (keep / improve / start / stop) only — casts (true) or withdraws (false) the token " \
+                               "bearer's vote. #{Retrospective::VOTES_PER_PERSON} votes per person and per retrospective (422 invalid when none is left)."
+            },
+            {
+              "name" => "retrospective_fields", "in" => "query", "schema" => { "type" => "object" },
+              "description" => "Retrospective only — send any of: kind, held_on, facilitator_id, follow_up_on, " \
+                               "#{Retrospective::TEXT_FIELDS.join(", ")}, project_sheet[row][planned|actual] " \
+                               "(rows: #{Retrospective::SHEET_ROWS.join(", ")}), aar[axis][#{Retrospective::AAR_COLUMNS.join("|")}] " \
+                               "(axes: #{Retrospective::AAR_AXES.join(", ")}), checklist[item] (booleans: #{Retrospective::CHECKLIST_ITEMS.join(", ")}), " \
+                               "follow_up_observations[#{Retrospective::OBSERVATIONS.join("|")}]. Grids are merged cell by cell; unknown keys are ignored. " \
+                               "Read everything back in `retrospective` of GET /recordings/{id}."
+            },
+            {
+              "name" => "status", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "Quote only — REFUSED (422 use_quote_transitions), along with sent_on, accepted_on and accepted_via. " \
+                               "Use quote_send / quote_accept. These keys used to be ignored in silence behind a 200."
+            }
+          ]
+        },
+        "delete" => { "summary" => "Trash a recording" }
+      },
+      # ISC-440 — les GESTES de la spine, hérités par tous les recordables. Ils
+      # étaient routés et testés sans être documentés ici : un spec qui tait dix
+      # routes n'est pas un spec complet.
+      "/recordings/{id}/comments" => { "post" => {
+        "summary" => "Comment the recording (body: HTML)",
+        "parameters" => [
+          { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[internal reply] },
+            "description" => "reply also emails the original sender of a forward; anything else is internal" }
+        ]
+      } },
+      "/recordings/{id}/boost" => {
+        "post" => { "summary" => "Boost (short reaction; content defaults to 🙌)" },
+        "delete" => { "summary" => "Remove YOUR boost only" }
+      },
+      "/recordings/{id}/subscription" => {
+        "post" => { "summary" => "Subscribe to notifications" },
+        "delete" => { "summary" => "Unsubscribe" }
+      },
+      "/recordings/{id}/read" => { "post" => { "summary" => "Mark read" } },
+      "/recordings/{id}/bookmark" => {
+        "post" => { "summary" => "Bookmark (idempotent)" },
+        "delete" => { "summary" => "Remove YOUR bookmark" }
+      },
+      "/recordings/{id}/spotlight" => {
+        "post" => { "summary" => "Spotlight on the project page — collective, ≤10 per project, project members only. " \
+                                 "422 spotlight_cap when the project is full; 403 spotlight_members_only otherwise. " \
+                                 "Only types with a page of their own can be spotlighted." },
+        "delete" => { "summary" => "Remove the spotlight (anyone in the project, not just whoever raised it)" }
+      },
+      # #1160 — the QUOTE lifecycle, through the spine. Each gesture calls the
+      # very service the screen calls (QuoteDispatch / QuoteAcceptance /
+      # QuoteVersioning): no status can be set as a plain field any more, so the
+      # API can no longer claim an offer was sent that nobody ever received.
+      # Guards, in that order: 404 outside the design coordination door (another
+      # hub, a dropped design, a worksite you do not coordinate), 403
+      # coordination_read_only when you are not a member of the project, 422
+      # not_a_quote when the recording is anything else.
+      "/recordings/{id}/quote_send" => {
+        "post" => {
+          "summary" => "Send the quote to its holder (Quote only): sets it to `sent` (the FIRST sent_on keeps running the validity), " \
+                       "records the `quote_sent` activity event, reconciles the holder's contact with a member account, and mails " \
+                       "ConceptioMailer.quote_to_holder to the first holder that has an email. " \
+                       "The response says who it went to (`sent_to: {name, email}`) or `sent_to: null` with `warning: \"no_holder\"` " \
+                       "— the gesture stays possible without a holder (the designer hands the quote over) but never pretends it wrote to someone. " \
+                       "422 already_accepted on an ACCEPTED quote (a signature is not asked twice); 403 coordination_read_only; 422 not_a_quote.",
+          "parameters" => [
+            { "name" => "sent_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },
+              "description" => "Dates a send made outside the app (a PDF offer mailed by hand). Ignored once sent_on is set." },
+            { "name" => "notify", "in" => "query", "schema" => { "type" => "boolean", "default" => true },
+              "description" => "false records the state WITHOUT mailing the holder — for that same outside-the-app case. Default true: the screen's behaviour." }
+          ]
+        }
+      },
+      "/recordings/{id}/quote_accept" => {
+        "post" => {
+          "summary" => "Accept the quote on the team's side (Quote only) — an agreement received elsewhere. " \
+                       "IDEMPOTENT: sets `accepted`, `accepted_via=team`, records the `quote_accepted` event once, and drops ONE draft " \
+                       "Revenue into Administratio (never two — `revenue_id` is the proof, and it is returned at the top level). " \
+                       "403 coordination_read_only; 422 not_a_quote.",
+          "parameters" => [
+            { "name" => "accepted_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },
+              "description" => "Dates an agreement received earlier. Never moves a date already set." }
+          ]
+        }
+      },
+      "/recordings/{id}/quote_new_version" => {
+        "post" => {
+          "summary" => "Create the NEXT version of the quote (Quote only): version + 1, back to `draft`, lines copied in order, " \
+                       "same recording title. The source quote is left untouched — a sent quote is not rewritten. " \
+                       "201 with the NEW recording serialized. 403 coordination_read_only; 422 not_a_quote."
+        }
+      },
+      "/recordings/{id}/archive" => { "post" => { "summary" => "Archive (with children) — drops the spotlight" } },
+      "/recordings/{id}/restore" => { "post" => { "summary" => "Restore from archive or trash" } },
+      "/recordings/{id}/assignees" => { "patch" => { "summary" => "REPLACE assignees (todo/card; project members only)" } },
+      "/recordings/{id}/column" => { "patch" => { "summary" => "Move a card to a column (done column timestamps completion)" } },
+      "/recordings/{id}/move" => { "patch" => {
+        "summary" => "Move to another project (same tool, children follow) or into another container",
+        "description" => "A Timesheet (hours line) moves with target_project_id only, by hub ADMINS: " \
+                         "journaled as `moved`, detached from its meeting batch. 403 admins_only; 422 " \
+                         "mileage_claim_locked (already in a mileage claim: fix that expense's allocation instead), " \
+                         "time_tracking_disabled (target has no time tracking). Archived targets are allowed.",
+        "parameters" => [
+          { "name" => "destination_parent_id", "in" => "query", "schema" => { "type" => "integer" },
+            "description" => "Recording id of a container (e.g. another to-do list) to move into, instead of a project" }
+        ]
+      } },
+      "/recordings/{id}/copy" => { "post" => {
+        "summary" => "Copy to another project or into another container",
+        "parameters" => [
+          { "name" => "destination_parent_id", "in" => "query", "schema" => { "type" => "integer" },
+            "description" => "Recording id of a container (e.g. another to-do list) to copy into, instead of a project" }
+        ]
+      } },
+      "/recordings/{id}/merge" => {
+        "post" => { "summary" => "Merge Contacts: {id} survives, merged_recording_id disappears (irreversible; same hub, same kind)" }
+      },
+      # Phase 12 T1 (ISC-818/822) — manual meeting status of a ScheduleEntry.
+      # Both transitions go through the model, which enforces the organizer
+      # guard: a token whose bearer does not organize the event gets 403.
+      "/recordings/{id}/meeting_start" => {
+        "post" => { "summary" => "Start the meeting (ScheduleEntry only; ORGANIZERS only — 403 organizers_only otherwise; " \
+                                 "422 meeting_state if already started; 422 not_a_meeting when the meeting mode is off)" }
+      },
+      "/recordings/{id}/meeting_end" => {
+        "post" => { "summary" => "End the meeting (ScheduleEntry only; ORGANIZERS only — 403; 422 meeting_state unless currently running)" }
+      },
+      "/recordings/{id}/meeting_held" => {
+        "post" => { "summary" => "Record a PAST meeting nobody started as held (ScheduleEntry only): sets both timestamps at once " \
+                                 "so the after-meeting (minutes, action triage, next edition's recap) opens. " \
+                                 "Optional meeting_started_at / meeting_ended_at (ISO 8601) default to the event's planned schedule. " \
+                                 "ORGANIZERS only (403 organizers_only); 422 meeting_state when the event is not past, already started, " \
+                                 "or when the proposed hours do not hold (end before start, end in the future). " \
+                                 "Real attendees stay empty — nobody was on the page." }
+      },
+      # T9 (ISC-821/822) — the meeting's video link, created on Google Meet and
+      # written into the event's `location` (no parallel field: the whole app
+      # already reads the video link from there).
+      "/recordings/{id}/meeting_link" => {
+        "post" => { "summary" => "Create a Google Meet space and put its link in the event's location (ScheduleEntry only). " \
+                                 "Anyone who can see the event; 422 meeting_link_exists when a link is already there " \
+                                 "(pass force=true to replace it); 503 google_meet_unavailable (with a `missing` list) when the " \
+                                 "Google OAuth credentials are not configured yet; 502 google_meet_error when Google refuses. " \
+                                 "No Google Calendar event is ever created by THIS gesture — pushing the event " \
+                                 "to Google Calendar is a separate, opt-in gesture (/recordings/{id}/google_sync)." }
+      },
+      # G1 Phase 14 (ISC-1088, #1172) — replay the ONE-WAY push of an event to
+      # Google Calendar (Terranova → Google, never the other way round). The
+      # mirror is normally kept by a job on every meaningful change; this path
+      # is the manual retry after a refusal, or after switching the hub toggle on.
+      "/recordings/{id}/google_sync" => {
+        "post" => { "summary" => "Push (create or update) the event in the Google Calendar of google@semisto.org and " \
+                                 "invite organizers + participants (ScheduleEntry only — 422 not_a_schedule_entry otherwise). " \
+                                 "IDEMPOTENT: `event.google_event_id` makes a second push an update, never a duplicate. " \
+                                 "409 google_sync_disabled when the hub toggle is off (off by default); " \
+                                 "422 google_not_configured (with a `missing` list) when the Google OAuth credentials are absent; " \
+                                 "502 google_calendar_error when Google refuses. Read `event.google_sync_state` " \
+                                 "(off|pending|synced|failed) to know where the mirror stands. ONE WAY ONLY: changes made " \
+                                 "in Google never come back into Terranova." }
+      },
+      # ISC-1045 (#1161) — cancel an event WITHOUT deleting it. The event stays
+      # visible everywhere (struck through, never actionable), reminders go
+      # quiet, participants are notified, and the iCal feed says CANCELLED.
+      "/recordings/{id}/cancel" => {
+        "post" => { "summary" => "Cancel the event WITHOUT deleting it (ScheduleEntry only — 422 schedule_entry_only otherwise). " \
+                                 "Optional `reason` (shown on the banner and in the notification). Same rights as Edit/Delete — no organizer guard. " \
+                                 "422 meeting_state when the meeting is running or ended, when it is already cancelled, or on a SERIES PARENT " \
+                                 "(cancel an occurrence, never the rule). A cancelled occurrence is detached from its series." },
+        "delete" => { "summary" => "Reinstate a cancelled event (ScheduleEntry only). 422 meeting_state when it is not cancelled. " \
+                                   "Reminders resume on their own — the job reads the state when it runs." }
+      },
+      # ISC-401 — les lignes de chat d'un Campfire, via SON recording.
+      "/recordings/{recording_id}/lines" => {
+        "get" => { "summary" => "Chat lines of a Campfire recording (newest first, pages of 100, offset). " \
+                                "Each line carries its thread fields: thread_parent_id, also_in_channel, " \
+                                "thread_replies_count, last_thread_reply_at. `thread_parent_id` filters to the replies of ONE thread." },
+        "post" => { "summary" => "Post a chat line (body: text). Authored by the token bearer. Optional `thread_parent_id` " \
+                                 "replies in that line's thread (422 thread_parent_not_found when it is not in this Campfire); " \
+                                 "`also_in_channel` (default true) also shows the reply in the main channel flow." }
+      },
+      "/recordings/{recording_id}/lines/{id}" => {
+        "patch" => { "summary" => "Edit YOUR OWN line only" },
+        "delete" => { "summary" => "Delete YOUR OWN line only" }
+      },
+      # ISC-811/822 — l'ordre du jour d'un ScheduleEntry, via SON recording.
+      # Écriture réservée aux ORGANISATEURS de l'événement (garde au modèle) :
+      # tout écart part en 403 organizers_only.
+      # ISC-1261 (#1255) — TOUTES les sous-ressources de réunion ci-dessous
+      # répondent **422 not_a_meeting** sur un événement dont le mode réunion est
+      # éteint — ni 404 ni 403 : le client doit distinguer « ça n'existe pas » et
+      # « je n'ai pas le droit » de « cet événement n'est pas une réunion ».
+      "/recordings/{recording_id}/agenda_items" => {
+        "get" => { "summary" => "Agenda of a ScheduleEntry recording (points and pauses, ordered by position). " \
+                                "422 not_a_meeting when the event's meeting mode is off." },
+        "post" => { "summary" => "Add an agenda item (kind: point|pause, title, owner_id, duration_minutes, " \
+                                 "description as rich HTML). ORGANIZERS of the event only (403 organizers_only " \
+                                 "otherwise). A pause never has an owner, and never a description either " \
+                                 "(422). The `description` is written when PREPARING the meeting and reads " \
+                                 "under the item title — it is NOT the shared note, which is written DURING " \
+                                 "the meeting (see .../note). Empty rich HTML stores nothing. Items read back " \
+                                 "has_description, description_html and description_text." }
+      },
+      "/recordings/{recording_id}/agenda_items/reorder" => {
+        "patch" => { "summary" => "Reorder the whole agenda: order[][id, position]. ORGANIZERS only." }
+      },
+      "/recordings/{recording_id}/agenda_items/{id}" => {
+        "patch" => { "summary" => "Edit an agenda item (title, owner_id, duration_minutes, description as " \
+                                  "rich HTML). ORGANIZERS only. Sending empty rich HTML for `description` " \
+                                  "DELETES the description. 422 on a pause with a description." },
+        "delete" => { "summary" => "Delete an agenda item. ORGANIZERS only." }
+      },
+      # ISC-1063 (#1168) — l'état « traité » d'un point, indépendant du curseur :
+      # marquer traité un point qu'on n'a pas abordé ne déplace pas la réunion.
+      "/recordings/{recording_id}/agenda_items/{id}/cover" => {
+        "patch" => {
+          "summary" => "Mark an agenda item as COVERED (already dealt with). ORGANIZERS only. " \
+                       "Covering an item that is NOT the current one leaves the meeting cursor untouched " \
+                       "— that is the point of this route. Covering the CURRENT item also moves the cursor " \
+                       "to the first UNCOVERED item downstream (or releases it at the end of the agenda). " \
+                       "Errors: 403 organizers_only, 422 pause_not_coverable (a break is never covered), " \
+                       "404 outside your hub, 401 without a token, 403 without the `projecto` scope."
+        },
+        "delete" => {
+          "summary" => "Un-cover an agenda item (back to « to be covered »). ORGANIZERS only. " \
+                       "Never touches the meeting cursor. Errors: 403 organizers_only."
+        }
+      },
+      # ISC-1069 (#1169) — la note PARTAGÉE d'un point : une seule par point,
+      # écrite par quiconque voit l'événement (pas de garde organisateur ici —
+      # c'est la note DE LA RÉUNION, pas celle de quelqu'un).
+      "/recordings/{recording_id}/agenda_items/{agenda_item_id}/note" => {
+        "get" => {
+          "summary" => "Read the SHARED note of an agenda item (body_html, body_text, has_note, " \
+                       "excerpt, last_author, updated_at). A point with no note yet reads as an " \
+                       "empty note, never a 404. Errors: 404 outside your hub, 401 without a token, " \
+                       "403 without the `projecto` scope."
+        },
+        "put" => {
+          "summary" => "Write the SHARED note of an agenda item (body_html). Created on first write, " \
+                       "rewritten afterwards (idempotent upsert). Open to anyone who can SEE the event " \
+                       "— unlike the agenda itself, there is no organizer guard. Pass `background=1` " \
+                       "for a save fired while leaving the page: a background save never empties a " \
+                       "note that has content. Errors: 422 pause_has_no_note (a break is never " \
+                       "documented), 400 param_missing, 404 outside your hub, 401 without a token, " \
+                       "403 without the `projecto` scope."
+        }
+      },
+      # ISC-1584 — les PROPOSITIONS de points, à part de l'ordre du jour. Les
+      # participants proposent ; les organisateurs valident, reportent, suppriment.
+      "/recordings/{recording_id}/agenda_proposals" => {
+        "get" => {
+          "summary" => "Agenda item PROPOSALS of a ScheduleEntry recording — kept apart from the agenda " \
+                       "until an organizer decides. Returns `agenda_proposals` (id, title, description, " \
+                       "author, postponed_from, postponed_at), and for the token holder: `can_propose`, " \
+                       "`can_decide` (is an organizer), `proposals_closed` and `postpone_target` (the edition a postpone would " \
+                       "land in, or null when there is none). 422 not_a_meeting when meeting mode is off."
+        },
+        "post" => {
+          "summary" => "Propose an agenda item (title, optional plain-text description). PARTICIPANTS and " \
+                       "ORGANIZERS of the event only (403 participants_only otherwise). Refused on a " \
+                       "cancelled event (409 event_cancelled), on a meeting that has ENDED or whose date " \
+                       "has PASSED without it running (409 proposals_closed — organizers keep their " \
+                       "gestures on existing proposals), and in a project you can only read (403 " \
+                       "read_only_project) — unless you are a DESIGNATED PARTICIPANT of the event, who " \
+                       "may propose and withdraw their own proposal there. Organizers are notified (kind `agenda_proposal`)."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}" => {
+        "delete" => {
+          "summary" => "Delete a proposal. ORGANIZERS, or its AUTHOR withdrawing their own " \
+                       "(403 author_or_organizers_only otherwise). Nothing is added to the agenda."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/accept" => {
+        "post" => {
+          "summary" => "ACCEPT a proposal: it becomes an agenda POINT at the end of the agenda (title and " \
+                       "description carried over, owner = the proposal's author when still a human of the " \
+                       "hub) and the proposal disappears. Returns the created `agenda_item`. ORGANIZERS only " \
+                       "(403 organizers_only), never on a cancelled event (409 event_cancelled)."
+        }
+      },
+      "/recordings/{recording_id}/agenda_proposals/{id}/postpone" => {
+        "post" => {
+          "summary" => "POSTPONE a proposal to the next meeting of the same type: the next future edition " \
+                       "(same meeting_type, meeting mode on, not cancelled, not trashed/archived, visible to " \
+                       "you, starting after now and after this event), where it stays a PROPOSAL. Returns " \
+                       "the proposal and `postponed_to`. ORGANIZERS only (403 organizers_only). " \
+                       "422 no_next_meeting — with a human-readable `message` to show — when no such " \
+                       "edition is planned yet, or when the event has no meeting type."
+        }
+      },
+      # ISC-1302 (#1259) — la transcription serveur d'un fichier audio/vidéo de
+      # Docs & Files. `{upload_id}` est l'identifiant du RECORDING du fichier,
+      # comme partout ailleurs ici.
+      "/uploads/{upload_id}/transcript" => {
+        "get" => {
+          "summary" => "State of the file's most recent server transcription — status " \
+                       "(pending/processing/ready/failed/unavailable), slice progress, and, once ready, " \
+                       "`document_id` / `document_recording_id` of the Document it produced. " \
+                       "Errors: 404 transcript_not_found (never transcribed), 404 outside your hub."
+        },
+        "post" => {
+          "summary" => "Transcribe this audio/video file on the server. Queued behind the SAME " \
+                       "single-slot lock as meeting transcriptions. Re-running on an already " \
+                       "transcribed file creates a SECOND transcription and a second Document — " \
+                       "nothing is ever overwritten. Errors: 409 transcript_processing (one is " \
+                       "already in flight), 422 not_transcribable (the file has no audio track), " \
+                       "403 read_only_project (not a member of the project), 403 without the " \
+                       "`projecto` scope."
+        }
+      },
+      "/recordings/{recording_id}/meeting_notes" => {
+        "get" => { "summary" => "Meeting notes of a ScheduleEntry recording — one per person, newest first, readable by anyone who sees the event" },
+        "post" => { "summary" => "Write MY note (body: HTML) — created on first write, rewritten on subsequent posts (idempotent upsert)" }
+      },
+      # ISC-1050 (#1162) — l'import Word d'une note, en multipart. Même service
+      # et même upsert que l'écran ; c'est la porte de reprise des anciennes
+      # notes Word.
+      "/recordings/{recording_id}/meeting_notes/import" => {
+        "post" => {
+          "summary" => "Import MY meeting note from a Word .docx (multipart). " \
+                       "Converted to Lexxy HTML (headings, bold/italic/strikethrough, links, nested lists, quotes; " \
+                       "tables flattened one row per paragraph; images ignored and reported in `warnings`). " \
+                       "Upserts the token bearer's own note — 201 on creation, 200 afterwards. " \
+                       "Errors: 400 param_missing (no file), 415 unsupported_file (not a .docx), " \
+                       "413 file_too_large (> 10 MB), 422 unreadable_docx, 422 empty_document, 403 author_only.",
+          "parameters" => [
+            {
+              "name" => "mode", "in" => "query",
+              "schema" => { "type" => "string", "enum" => %w[append replace], "default" => "append" },
+              "description" => "append (default) adds the imported HTML after the existing note; replace overwrites it."
+            }
+          ],
+          "requestBody" => {
+            "required" => true,
+            "content" => {
+              "multipart/form-data" => {
+                "schema" => {
+                  "type" => "object",
+                  "properties" => {
+                    "file" => { "type" => "string", "format" => "binary" },
+                    "mode" => { "type" => "string", "enum" => %w[append replace] }
+                  },
+                  "required" => [ "file" ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "/recordings/{recording_id}/meeting_notes/{id}" => {
+        "patch" => { "summary" => "Edit a meeting note by id (body: HTML). AUTHOR only (403 author_only otherwise)." }
+      },
+      # T5 (ISC-813/814/822) — le relevé d'actions d'un ScheduleEntry, via SON
+      # recording. OUVERT à quiconque voit l'événement (D2) ; la promotion est
+      # bornée AU MODÈLE aux projets accessibles au porteur du jeton.
+      # ── ISC-1154 (#1183) — LE TERRANOVA BUILDER ──────────────────────────
+      #
+      # La demande elle-même se lit et s'écrit par `/recordings` (c'est un
+      # recordable) : ce qui vit ici, ce sont les GESTES propres au Builder.
+      "/builder/requests" => {
+        "get" => {
+          "summary" => "List Terranova Builder requests through the SAME lens as the screen. " \
+                       "Merged and declined requests are excluded unless `status` names them. " \
+                       "Scope `projecto` (reading is open to every member).",
+          "parameters" => [
+            { "name" => "sort", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequestQuery::SORTS },
+              "description" => "top (default: votes then recency), recent, trending (votes over the last 7 days)." },
+            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequest::KINDS } },
+            { "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequest::STATUSES } },
+            { "name" => "tag", "in" => "query", "schema" => { "type" => "string" }, "description" => "Tag NAME, case-insensitive." },
+            { "name" => "screen", "in" => "query", "schema" => { "type" => "string" }, "description" => "French screen label captured at submission." },
+            { "name" => "mine", "in" => "query", "schema" => { "type" => "string" }, "description" => "1 — only requests authored by the bearer." },
+            { "name" => "following", "in" => "query", "schema" => { "type" => "string" }, "description" => "1 — only requests the bearer is subscribed to." },
+            { "name" => "unanswered", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "1 — no comment yet from a `builder` grant holder or Nova. IGNORED without the builder scope." },
+            { "name" => "without_issue", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "1 — no GitHub issue drafted yet. Combine with status=planned to get the fabrication backlog. " \
+                               "IGNORED without the builder scope." },
+            { "name" => "page", "in" => "query", "schema" => { "type" => "integer" }, "description" => "Pages of 50." }
+          ]
+        }
+      },
+      "/builder/requests/{id}/vote" => {
+        "post" => { "summary" => "Say « Moi aussi » — one vote per person, idempotent. The vote SUBSCRIBES the bearer to the request " \
+                                 "(that is how B4 will keep them posted). Scope `projecto`; 422 own_request for the author. " \
+                                 "Returns { recording_id, voted, voters_count }." },
+        "delete" => { "summary" => "Take the vote back. The SUBSCRIPTION stays (the person may have commented) — it is dropped from the perma toolbar." }
+      },
+      "/builder/requests/{id}/tags" => {
+        "put" => { "summary" => "Replace the WHOLE tag set of a request (body: tags[] of names). Tags are the product hub's Tag rows, " \
+                                "created on the fly, case-insensitive. Scope `builder` (403 insufficient_scope otherwise). " \
+                                "Logs builder.tagged / builder.untagged." }
+      },
+      "/builder/requests/{id}/merge" => {
+        "post" => { "summary" => "Merge this request INTO another (body: into = the master recording id). Votes and subscriptions join the master " \
+                                 "(union — someone who voted both counts once), both counters are recomputed, a comment lands on each side, " \
+                                 "both are logged builder.merged, and the duplicate's subscribers get a builder_merge notification. " \
+                                 "IRREVERSIBLE in V1. Scope `builder`; 422 cannot_merge with a reason " \
+                                 "(no_master / self_merge / master_closed / already_merged)." }
+      },
+      "/builder/tags" => {
+        "get" => { "summary" => "The product hub's Builder vocabulary: tag names with how many requests carry each. Scope `projecto`." }
+      },
+      # ── ISC-1163 (#1184) — LE SUIVI ──────────────────────────────────────
+      #
+      # Même porte de modèle que l'écran (`BuilderRequest#transition!`), donc
+      # mêmes refus : le graphe, le grant, la raison de vingt caractères.
+      "/builder/requests/{id}/status" => {
+        "patch" => {
+          "summary" => "Move a request along the status graph (body: status, note?, reason?). Scope `builder`. " \
+                       "Graph: new→considering|planned|declined · considering→planned|declined|new · " \
+                       "planned→in_progress|considering|declined · in_progress→delivered|planned · " \
+                       "delivered→considering · declined→considering. `merged` is terminal (set by /merge only). " \
+                       "`declined` REQUIRES a reason of at least #{BuilderRequest::DECLINED_REASON_MIN} characters. " \
+                       "A `note` is posted as a signed comment in the thread and travels in the notification. " \
+                       "Every transition notifies the author, the voters and the subscribers (kind builder_status). " \
+                       "422 transition_not_allowed (with from/to), 422 reason_required, 403 insufficient_scope.",
+          "parameters" => [
+            { "name" => "status", "in" => "query", "required" => true,
+              "schema" => { "type" => "string", "enum" => BuilderRequest::STATUSES } },
+            { "name" => "note", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "reason", "in" => "query", "schema" => { "type" => "string" } }
+          ]
+        }
+      },
+      "/builder/requests/{id}/resolution" => {
+        "post" => {
+          "summary" => "The AUTHOR answers « is this solved for you? » on a delivered request (body: resolved true|false, comment?). " \
+                       "Scope `projecto` — this is the requester's gesture, not a builder's. " \
+                       "`false` posts the comment in the thread and REOPENS the request to `considering` " \
+                       "(event builder.reopened), and notifies the builders. 403 not_the_author; " \
+                       "422 transition_not_allowed when the request is no longer delivered.",
+          "parameters" => [
+            { "name" => "resolved", "in" => "query", "required" => true, "schema" => { "type" => "boolean" } },
+            { "name" => "comment", "in" => "query", "schema" => { "type" => "string" } }
+          ]
+        }
+      },
+      # ── ISC-1180 (#1186) — LA BOUCLE GITHUB ──────────────────────────────
+      #
+      # Deux GESTES, pas deux ressources : on n'y lit rien, on y déclenche. Le
+      # travail réel part en job — GitHub et Claude prennent des minutes, et une
+      # requête d'API ne les attend pas.
+      "/builder/requests/{id}/issue" => {
+        "post" => {
+          "summary" => "Ask Nova to DRAFT the nightly issue for this request (Claude Fable reads the repo, " \
+                       "then the issue is opened with `source:builder` plus `agent:ready` — or `agent:needs-info` " \
+                       "when the local completeness gate fails: the six mandatory French sections plus at least " \
+                       "one `- [ ]` box). Queued, not synchronous. Scope `builder`. " \
+                       "409 issue_exists (with the issue number), 422 not_planned (with the current status). " \
+                       "NEVER allocates an ISC number — the title is suffixed « (Builder #id) »."
+        }
+      },
+      "/builder/requests/{id}/resume" => {
+        "post" => {
+          "summary" => "Resume a blocked fabrication: drops `agent:needs-info` / `agent:blocked` and puts " \
+                       "`agent:ready` back on the issue, with a comment naming who resumed it. " \
+                       "This is the ONLY path from needs-info to ready — an author's reply never does it " \
+                       "automatically. Scope `builder`; 422 no_issue when nothing was ever drafted."
+        }
+      },
+      "/builder/news" => {
+        "get" => {
+          "summary" => "Delivered requests, most recent first — the « Nouveautés » feed. Scope `projecto`. " \
+                       "`delivery_note` is the HTML of the comment posted by the transition to delivered " \
+                       "(images included; B6 attaches the PR screenshots there). Pages of 50.",
+          "parameters" => [
+            { "name" => "since", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" },
+              "description" => "ISO8601 — only requests delivered AFTER this instant. An unparseable value is ignored." }
+          ]
+        }
+      },
+      "/recordings/{recording_id}/meeting_actions" => {
+        "get" => { "summary" => "Meeting actions of a ScheduleEntry recording (ordered by position)" },
+        "post" => { "summary" => "Add a meeting action (body, owner_id?, assignee_ids[]?, project_id?). Open to anyone who can see the event (D2). Authored by the token bearer. " \
+                                 "project_id: the todo is born in that project's loose list (no list), instead of the meeting's list; " \
+                                 "it must be a project the bearer can write with tasks enabled (422 otherwise). " \
+                                 "ISC-1053: a REAL spine Todo is composed WITH it, in the meeting's own list " \
+                                 "(title '<meeting title> - <date>', created on the fly in the meeting's project). " \
+                                 "The response carries todo_recording_id and todolist_title. If the project has no " \
+                                 "todoset the action is still created, without a todo (todo_recording_id null)." }
+      },
+      "/recordings/{recording_id}/meeting_actions/{id}" => {
+        "patch" => { "summary" => "Edit a meeting action (body, owner_id, assignee_ids[]) — open to anyone with access. assignee_ids sets ONE OR MORE assignees on the action's Todo (humans of the event's hub, others ignored); the first becomes owner_id. An empty array clears them." },
+        "delete" => { "summary" => "Delete a meeting action — open to anyone with access. ISC-1057: its Todo goes to the project trash with it (restorable)." }
+      },
+      # ISC-1055/1059 (#1167) — RANGER la tâche née avec l'action.
+      "/recordings/{recording_id}/meeting_actions/{id}/todo" => {
+        "patch" => { "summary" => "Move the action's Todo to another project/list (project_id OR todolist_recording_id). " \
+                                  "It moves WITH its subtasks and comments, landing at the foot of the target list. " \
+                                  "Target project MUST be accessible to the bearer (422 project_off_limits otherwise; " \
+                                  "422 no_todolist when the target project has no list; 422 no_todo when the action has no todo yet)." }
+      },
+      "/recordings/{recording_id}/meeting_actions/{id}/done_inline" => {
+        "post" => { "summary" => "Mark 'settled during the meeting' (done_inline_at)" },
+        "delete" => { "summary" => "Unmark 'settled during the meeting'" }
+      },
+      "/recordings/{recording_id}/meeting_actions/{id}/promote" => {
+        "post" => { "summary" => "Promote into a REAL spine Todo (project_id, todolist_recording_id?, assignee_id?, due_on? — never defaulted). Target project MUST be accessible to the bearer (403 project_off_limits otherwise; 409 already_promoted; 422 no_todolist)." }
+      },
+      # #1140 — pointer les heures de TOUS les participants d'une réunion en un
+      # appel. Le pendant exact de la modale de la page : une durée et une note
+      # pour tout le monde, des kilomètres et une nature par personne.
+      "/recordings/{recording_id}/timesheets" => {
+        "post" => { "summary" => "Log the meeting's hours for SEVERAL people at once (ScheduleEntry only). " \
+                                 "Body: hours (decimal > 0), description (note, ≤140 chars), " \
+                                 "people[] of { user_id, kilometers?, billable?, beyond_package? } — one Timesheet recording per person, " \
+                                 "composed in the meeting's project, worked_on = the meeting's day in the hub's time zone, " \
+                                 "creator = the token bearer. All or nothing (one transaction). " \
+                                 "ORGANIZERS only (403 not_organizer); 422 time_tracking_disabled when the project does not " \
+                                 "track time (#112); 422 meeting_state before the meeting is over; 422 invalid " \
+                                 "(no one listed, someone outside the hub, hours ≤ 0). " \
+                                 "GET /recordings/{id} exposes participants, attendees and duration_minutes to prepare the call." }
+      },
+      # T6 (ISC-810/817/822) — « La dernière fois » : la mémoire d'une réunion
+      # récurrente d'une édition à l'autre.
+      "/recordings/{recording_id}/last_time" => {
+        "get" => { "summary" => "Recap of the PREVIOUS edition of the same meeting type (ScheduleEntry only): " \
+                                "a narrative summary of its minutes (one or two paragraphs — summary, " \
+                                "summary_paragraphs, summary_by_nova), per-person action tally (never the raw " \
+                                "list), and the actions still outstanding. Bounded to what the bearer can see; " \
+                                "200 with last_time: null when there is no previous edition." }
+      },
+      "/recordings/{recording_id}/last_time/carry/{meeting_action_id}" => {
+        "post" => { "summary" => "Carry one still-outstanding action of the previous edition into this one " \
+                                 "(same body and owner, provenance kept in carried_from_id). Idempotent. " \
+                                 "403 not_previous_edition if the action does not come from the visible previous " \
+                                 "edition; 409 already_settled if it is already done." }
+      },
+      # T8 (ISC-815/831/832/822) — le compte rendu rédigé par Nova, et les
+      # engagements qu'elle a lus sans les trouver au relevé. La lecture du
+      # compte rendu voyage déjà avec l'événement (`event.minutes*`).
+      "/recordings/{recording_id}/minutes" => {
+        "post" => { "summary" => "Ask Nova to write the meeting minutes (async job; 202 queued). ORGANIZERS only (403 organizers_only); the meeting must be ended (409 meeting_wrong_state); a hand-written or hand-edited minutes is protected (409 minutes_by_hand) unless force=true." }
+      },
+      "/recordings/{recording_id}/minutes/share" => {
+        "post" => { "summary" => "Notify participants (absentees included) that the minutes are ready. ORGANIZERS only." }
+      },
+      "/recordings/{recording_id}/meeting_action_suggestions" => {
+        "get" => { "summary" => "Forgotten actions Nova suggested for this meeting (pending=true to keep only the undecided ones). Readable by anyone who sees the event." }
+      },
+      "/recordings/{recording_id}/meeting_action_suggestions/{id}/accept" => {
+        "post" => { "summary" => "Accept a suggestion: a REAL meeting action is created in the relevé, authored by Nova; who accepted is kept on the suggestion (409 already_resolved)." }
+      },
+      "/recordings/{recording_id}/meeting_action_suggestions/{id}" => {
+        "delete" => { "summary" => "Dismiss a suggestion — nothing is created, the trace is kept (409 already_resolved)." }
+      },
+      # T10 Réunions (ISC-834/822) — la page du TYPE de réunion.
+      "/meeting_types" => {
+        "get" => { "summary" => "Meeting types of the current hub (id, name, description, topics_call_enabled, organizer_reminder_enabled, links)." },
+        "post" => { "summary" => "Create a meeting type (hub ADMINS only, 403 forbidden). Body: {meeting_type: {name, description}}. " \
+                                 "Names are unique per hub (422). Events only PICK existing types." }
+      },
+      "/poles" => {
+        "get" => { "summary" => "Poles of the current hub (id, canonical_key, label, enabled), in display order — " \
+                                "the ids to use as a project's pole_id. contribution_rules: the pole's rules for its " \
+                                "contribution to the common pot (rate_percent of an activity's net profit, effective_from), newest first." }
+      },
+      # ISC-1569 — les « Liens utiles » d'un type, en écriture (admins du hub).
+      "/meeting_types/{meeting_type_id}/links" => {
+        "post" => { "summary" => "Add a useful link to a meeting type (hub ADMINS only, 403 forbidden). Body: {link: {label, url}}. " \
+                                 "url must be http(s)://host… or an internal path starting with a single / — anything else " \
+                                 "(javascript:, data:, //host, relative) is refused with 422. The link is appended last." }
+      },
+      "/meeting_types/{meeting_type_id}/links/{id}" => {
+        "patch" => { "summary" => "Update a useful link's label/url (hub ADMINS only; same URL rules, 422)." },
+        "delete" => { "summary" => "Remove a useful link (hub ADMINS only). It disappears from every meeting of the type." }
+      },
+      "/meeting_types/{meeting_type_id}/links/{id}/move" => {
+        "patch" => { "summary" => "Move a useful link one step (direction=up|down; hub ADMINS only). At either end nothing moves " \
+                                  "and moved=false is returned; the reordered list comes back in links." }
+      },
+      "/meeting_types/{id}" => {
+        "delete" => { "summary" => "Delete a meeting type (hub ADMINS only). Its events are kept and simply lose their type; its useful links go with it." },
+        "get" => { "summary" => "One meeting type with its editions (bounded to what the bearer can see): " \
+                                "per-edition action completion (actions_total/settled/outstanding/completion_percent) " \
+                                "and the DECISIONS register — the Decisions sections of every edition's minutes, " \
+                                "extracted verbatim, newest first." },
+        "patch" => { "summary" => "Update a meeting type (hub ADMINS only, 403 forbidden). Body: {meeting_type: {name, description, " \
+                                  "topics_call_enabled, organizer_reminder_enabled}} (the two booleans may also be sent at the root). " \
+                                  "Renaming: every edition follows the new name (unique per hub, 422). topics_call_enabled turns " \
+                                  "the 7-day CALL FOR TOPICS notification (kind meeting_topics) on or off; organizer_reminder_enabled " \
+                                  "the 5-day reminder to the organizers (kind reminder). Both off by default; events without a type get neither." }
+      },
+      # ISC-407 (solde) — activité, journal d'un recording, « la totale ».
+      "/activity" => { "get" => { "summary" => "Activity feed, same access rule as the screen (filter: project_id, offset)" } },
+      "/everything" => { "get" => { "summary" => "The whole spine at a glance: counts by type + 20 most recent" } },
+      "/recordings/{recording_id}/events" => { "get" => { "summary" => "Change journal of one recording (who did what, when)" } },
+      # ISC-407 — la recherche globale : même index unique, même portée que l'écran.
+      "/search" => {
+        "get" => {
+          "summary" => "Global search (accent-insensitive), scoped to what the bearer can see.",
+          "parameters" => [
+            { "name" => "q", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+            { "name" => "type", "in" => "query", "schema" => { "type" => "string", "enum" => Recording::RECORDABLE_TYPES } },
+            { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "offset", "in" => "query", "schema" => { "type" => "integer" } }
+          ]
+        }
+      },
+      # ISC-408 — les notifications du porteur, scopées hub (aucune fuite inter-hubs).
+      "/notifications" => {
+        "get" => {
+          "summary" => "The bearer's notifications in the current hub (newest first).",
+          "parameters" => [
+            { "name" => "unread", "in" => "query", "schema" => { "type" => "string", "enum" => [ "1" ] } },
+            { "name" => "offset", "in" => "query", "schema" => { "type" => "integer" } }
+          ]
+        }
+      },
+      "/notifications/{id}/read" => { "post" => { "summary" => "Mark read (read=0 to mark unread). Own notifications only." } },
+      "/notifications/read_all" => { "post" => { "summary" => "Mark all unread notifications read (current hub)" } },
+      "/notifications/silence" => {
+        "post" => { "summary" => "Global Shhh: silence the calm-notify pipeline for the bearer" },
+        "delete" => { "summary" => "Un-silence notifications" }
+      },
+      # ISC-395 — qui participe à un projet ; ajout/retrait bornés aux membres du hub.
+      "/projects/{project_id}/people" => {
+        "get" => { "summary" => "Project members (people — id, name = full name, first_name, last_name, email) and the project's access mode" },
+        "post" => { "summary" => "Add a hub member to the project (user_id)" }
+      },
+      "/projects/{project_id}/people/{id}" => {
+        "delete" => { "summary" => "Remove a member from the project" }
+      },
+      # #1021 (ISC-863) — les groupes du hub liés à un projet. Lier invite toutes
+      # les personnes du groupe (memberships dérivées) ; délier retire celles que
+      # plus aucun groupe lié ne porte. Les invitées en propre ne bougent jamais.
+      "/projects/{project_id}/groups" => {
+        "get" => { "summary" => "Hub groups with their link status for this project (linked, members, derived_here)" },
+        "post" => {
+          "summary" => "Link a hub group to the project — invites all its people (idempotent). Hub admins only.",
+          "parameters" => [
+            { "name" => "group_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } }
+          ]
+        }
+      },
+      "/projects/{project_id}/groups/{id}" => {
+        "delete" => { "summary" => "Unlink a group (`id` = group id) — removes derived access no other linked group carries. 422 last_human_member if it would empty the project." }
+      },
+      # ISC-410 — les vues du matin.
+      "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
+                                                    "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
+                                                    "the client's agreed package; still counted in billable and in total_hours)." } },
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      # 2026-10-27 — les rappels personnels de « Mes tâches ».
+      "/my/reminders" => {
+        "get" => {
+          "summary" => "The bearer's personal reminders in the hub (the ones shown in « Mes tâches », no project). " \
+                       "status = open (default, dated first, soonest first) | completed (latest first) | all",
+          "parameters" => [ { "name" => "status", "in" => "query", "required" => false,
+                              "schema" => { "type" => "string", "enum" => %w[open completed all], "default" => "open" } } ]
+        },
+        "post" => { "summary" => "Create a personal reminder for the bearer: body `personal_reminder` { title (required, max 500), due_on (date, optional) }. 201." }
+      },
+      "/my/reminders/{id}" => {
+        "get" => { "summary" => "Show one of the bearer's reminders (404 for anyone else's)" },
+        "patch" => { "summary" => "Edit a reminder by present key: `personal_reminder` { title, due_on, completed (boolean: tick or untick) }" },
+        "put" => { "summary" => "Same as PATCH." },
+        "delete" => { "summary" => "Delete one of the bearer's reminders. 204." }
+      },
+      "/my/reminders/{id}/move" => {
+        "post" => { "summary" => "File an open reminder into a to-do list: it is born there as a to-do assigned to the bearer " \
+                                 "(same title and due date) and the reminder is deleted. Body `destination` = " \
+                                 "\"list:<recording id of a Todolist or TodoGroup>\" or \"project:<project id>\" (that project's " \
+                                 "loose to-dos). Offered projects: the bearer's and all-access ones with a To-dos tool, not design. " \
+                                 "201 + the to-do; 422 invalid_destination otherwise." }
+      },
+      # 2026-11-04 — « Garder de côté » un message de la Messagerie.
+      "/my/saved_messages" => {
+        "get" => {
+          "summary" => "The bearer's saved messages in the hub (Messagerie « Gardés de côté », private to the bearer). " \
+                       "status = open (default, latest first) | completed (latest completed first) | all",
+          "parameters" => [ { "name" => "status", "in" => "query", "required" => false,
+                              "schema" => { "type" => "string", "enum" => %w[open completed all], "default" => "open" } } ]
+        },
+        "post" => { "summary" => "Save a message for later: `kind` (campfire|ping) and `message_id` (a chat line of a visible channel, " \
+                                 "or a direct message of a conversation the bearer is in). Idempotent: saving a completed one reopens it. 201." }
+      },
+      "/my/saved_messages/{id}" => {
+        "get" => { "summary" => "Show one of the bearer's saved messages (404 for anyone else's)" },
+        "patch" => { "summary" => "Mark done or reopen: `saved_message` { completed (boolean) }" },
+        "put" => { "summary" => "Same as PATCH." },
+        "delete" => { "summary" => "Stop saving this message (the mark is deleted). 204." }
+      },
+      "/my/saved_messages/{id}/task" => {
+        "post" => { "summary" => "Turn a saved message into a personal reminder of « Mes tâches » (title = the message excerpt, " \
+                                 "linked back to the message) and mark it done. Idempotent. 201 + { saved_message, personal_reminder }." }
+      },
+      # ISC-39 — les rapports de travail, miroir des écrans /reports (même visibilité).
+      "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
+      "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
+      "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
+      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer)" } },
+      "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
+      # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
+      "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },
+      "/asbl/fees/{id}/mark_paid" => { "post" => { "summary" => "Mark a fee paid via MembershipFee#mark_paid! (the webhook's gesture)" } },
+      "/asbl/rates" => { "get" => { "summary" => "Fee rates by membership type and validity period" } },
+      "/asbl/assemblies" => { "get" => { "summary" => "General assemblies of the hub" } },
+      "/asbl/full_member_requests" => { "get" => { "summary" => "Requests to become effectif (filter: status)" } },
+      # 2026-10-18 — « en ordre de cotisation ? » pour Semisto Terranova (remise membre sur le plan Home).
+      "/asbl/standing" => {
+        "post" => {
+          "summary" => "Is this e-mail address an ASBL member in good standing in the hub? Scope `asbl:standing` " \
+                       "only (a dedicated scope, exercisable by a hub admin: 403 insufficient_scope otherwise).",
+          "description" => "The address travels in the JSON body, never in the URL, and is filtered from the logs. " \
+                           "It is matched case-insensitively against the member's address, its user account's " \
+                           "and its CRM contact's in this hub. The answer carries nothing else: no name, no id. " \
+                           "An unknown address, a lapsed member and a member who never paid all answer " \
+                           "`{ in_good_standing: false, paid_through: null }` with 200 — the endpoint never says " \
+                           "whether a person exists. `paid_through` (last day covered by a paid or offered fee) " \
+                           "is only given while in good standing. 400 param_missing without `email`.",
+          "requestBody" => {
+            "required" => true,
+            "content" => {
+              "application/json" => {
+                "schema" => {
+                  "type" => "object",
+                  "properties" => { "email" => { "type" => "string", "format" => "email" } },
+                  "required" => [ "email" ]
+                }
+              }
+            }
+          },
+          "responses" => {
+            "200" => {
+              "description" => "Standing of the address in the hub",
+              "content" => {
+                "application/json" => {
+                  "schema" => {
+                    "type" => "object",
+                    "properties" => {
+                      "in_good_standing" => { "type" => "boolean" },
+                      "paid_through" => { "type" => %w[string null], "format" => "date" }
+                    },
+                    "required" => %w[in_good_standing paid_through]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      # ISC-436 — Academio : activités (projets academy vus par la lentille), présences, packs, référentiels.
+      "/academio/activities" => { "get" => { "summary" => "Academy activities: type, location, registered count (same definition as reporting)" } },
+      "/academio/activities/{id}" => { "get" => { "summary" => "Activity with its sessions (ScheduleEntry recordings) and its finances (collected, pending, other revenue, expenses, net, expected, outstanding — same report as both screens). finances.contribution is the share of the net profit going to Semisto's common pot (null when no pole rule applies: rule picked by the date of the first session): status open = estimate, closed = frozen at closing (drift_cents = how much the net moved since)." } },
+      "/academio/activities/{activity_id}/closing" => {
+        "post" => { "summary" => "Close the activity's financial report: freezes the net profit and its split between the common pot and the pole's pot (a loss gives 0 to the common pot). Hub admins, or academio/administratio grant holders (403 forbidden). 422 not_applicable (no pole rule), 409 already_closed. Returns finances." },
+        "delete" => { "summary" => "Reopen a closed report: the contribution leaves the pots and becomes an estimate again. Hub ADMINS only (403 forbidden); 422 not_closed. Returns finances." }
+      },
+      "/financio/pots" => {
+        "get" => { "summary" => "Semisto's common pot and each pole's pot, as the sum of closed activity reports (same figures as Finances › Qui fait vivre quoi). Optional from/to (ISO dates) bound by closing date. Scope financio." }
+      },
+      "/academio/attendances" => {
+        "get" => { "summary" => "Attendance sheet (filters: schedule_entry_id, participant_id)" },
+        "post" => { "summary" => "Set attendance: participant_id + schedule_entry_id (+ present, default true). Idempotent upsert." }
+      },
+      "/academio/attendances/{id}" => { "delete" => { "summary" => "Remove an attendance row" } },
+      "/academio/registration_packs" => {
+        "get" => { "summary" => "Packs bought by participants (filter: participant_id)" },
+        "post" => { "summary" => "Add a pack to a registration (price defaults from the pack)" }
+      },
+      "/academio/registration_packs/{id}" => { "delete" => { "summary" => "Remove a pack from a registration" } },
+      "/academio/types" => { "get" => { "summary" => "Training types of the hub" } },
+      "/academio/locations" => { "get" => { "summary" => "Training locations of the hub" } },
+      # ISC-437 — paiements et échéanciers : « qui n'a pas soldé » sans ouvrir un écran.
+      "/payments" => {
+        "get" => { "summary" => "Payments of the participants in projects you can open and edit (scope projecto; filters: status, participant_id)" },
+        "post" => { "summary" => "Record a payment (participant_id, amount_cents, kind deposit|balance|full) as pending" }
+      },
+      "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
+      "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },
+      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise" } },
+      "/payments/outstanding" => { "get" => { "summary" => "Who has not settled: expected vs paid per participant (filter: participant_list_id)" } },
+      "/payments/plans" => { "get" => { "summary" => "Payment plans with their installments and outstanding (filter: participant_id)" } },
+      # ISC-408 — les pings : MES conversations 1:1/groupe, scopées hub ; archive irréversible.
+      "/pings" => {
+        "get" => { "summary" => "MY active ping conversations (hub-scoped)" },
+        "post" => { "summary" => "Ping an exact set of people (user_ids[] + body) — idempotent find-or-create of the conversation" }
+      },
+      "/pings/{id}" => { "get" => { "summary" => "A conversation and its messages (newest first, offset), with their thread " \
+                                                   "fields. `thread_parent_id` filters to the replies of ONE thread." } },
+      "/pings/{id}/messages" => { "post" => { "summary" => "Reply in the conversation (body). Optional `thread_parent_id` replies " \
+                                                           "in that message's thread; `also_in_channel` (default true) also shows it in the conversation." } },
+      "/pings/{id}/archive" => { "post" => { "summary" => "Archive (irreversible — re-pinging starts a fresh conversation)" } },
+      # ISC-439 — les commandes de pépinière (machine d'états légale, stock réservé/libéré par le modèle).
+      "/nurserio/orders" => {
+        "get" => { "summary" => "Nursery orders of the hub (filter: status; newest first)" },
+        "post" => { "summary" => "Create an order: lines[][stock_batch_id, quantity] (+ member_id or customer_* fields)" }
+      },
+      "/nurserio/orders/{id}" => { "get" => { "summary" => "Order with its lines (reserved quantities included)" } },
+      "/nurserio/orders/{id}/process" => { "post" => { "summary" => "new → processing: reserves stock; NON-SILENT partial reservation (unservable_lines in the response)" } },
+      "/nurserio/orders/{id}/ready" => { "post" => { "summary" => "processing → ready (customer notified)" } },
+      "/nurserio/orders/{id}/pickup" => { "post" => { "summary" => "ready → picked_up (reservations consumed)" } },
+      "/nurserio/orders/{id}/cancel" => { "post" => { "summary" => "new/processing → cancelled (reservations released)" } },
+      # #344 — les projets (buckets). Visibilité identique au web : un projet
+      # invite_only dont on n'est pas membre n'est pas listé (sauf admin du hub).
+      "/projects" => {
+        "get" => {
+          "summary" => "List the projects of the current hub (filter by q on the name, status, design_phase, design_dropped)",
+          "parameters" => [
+            { "name" => "q", "in" => "query", "schema" => { "type" => "string" }, "description" => "Case-insensitive match on the project name" },
+            { "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => Project::STATUSES } },
+            {
+              "name" => "design_phase", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "Comma-separated design phases (#{Project::DESIGN_PHASES.join(', ')}) — rebuilds the /conceptio/requests list " \
+                               "without loading the whole hub. `reception` also matches designs with no phase (legacy imports). " \
+                               "An unknown value returns 422 design_phase_unknown. Widens the door to the designs the bearer " \
+                               "COORDINATES (conceptio grant), exactly like the design screens."
+            },
+            {
+              "name" => "design_dropped", "in" => "query", "schema" => { "type" => "string", "enum" => [ "true" ] },
+              "description" => "Designs dropped without follow-up (archived AND carrying a design_outcome) — the « Classées sans suite » section."
+            },
+            # #1170 (ISC-1076) — there is no secret project in Terranova, but the
+            # DEFAULT does not move: `member` is the pre-2026-09-09 behaviour,
+            # word for word. Widening is asked for, never silently granted.
+            {
+              "name" => "scope", "in" => "query",
+              "schema" => { "type" => "string", "enum" => Api::V1::ProjectsController::PROJECT_SCOPES, "default" => "member" },
+              "description" => "`member` (default) lists the projects the bearer belongs to, plus all_access ones and, for a hub admin, " \
+                               "every project — the spine (`Project.accessible_to`), unchanged. `hub` lists EVERY active project of the " \
+                               "hub, readable by any member since 2026-09-09 (« pas de projet secret »): trashed projects and templates " \
+                               "are still excluded, and each project carries `writable` so a client can tell reading from writing. " \
+                               "An unknown value returns 422 scope_unknown. Search and the home screen are NOT widened by this."
+            }
+          ]
+        },
+        "post" => {
+          "summary" => "Create a project — installs the default toolkit (same as the UI picker) unless `tools[]` restricts it",
+          "parameters" => [
+            { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+            { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::KINDS, "default" => "circle" } },
+            {
+              "name" => "tools", "in" => "query",
+              "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => Project::PICKABLE_TOOLS.keys } },
+              "description" => "Omit to install the default toolkit (#{Project::DEFAULT_TOOLS.join(', ')})"
+            },
+            {
+              "name" => "design_phase", "in" => "query", "schema" => { "type" => "string", "enum" => Project::DESIGN_PHASES },
+              "description" => "kind=design only — the design's current phase. Defaults to reception. An unknown value returns 422."
+            },
+            {
+              "name" => "design_project_type", "in" => "query",
+              "schema" => { "type" => "string", "enum" => Project::DESIGN_PROJECT_TYPES },
+              "description" => "kind=design only — who the design is for. Optional."
+            },
+            {
+              "name" => "design_kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::DESIGN_KINDS },
+              "description" => "kind=design only — client work or internal. Optional."
+            },
+            {
+              "name" => "time_tracking_enabled", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "Hub admins only (#1138) — makes the project trackable in the timesheet tray. " \
+                               "A non-admin token that sends it gets 403 time_tracking_admin_only; the field is never dropped in silence."
+            }
+          ]
+        }
+      },
+      "/projects/{project_id}/tools" => {
+        "post" => {
+          "summary" => "Install a tool on an existing project (idempotent — re-installing returns the existing tool with 200)",
+          "parameters" => [
+            {
+              "name" => "kind", "in" => "query", "required" => true,
+              "schema" => { "type" => "string", "enum" => Tool::INSTALLABLE_KINDS },
+              # #1025 — l'énumération reste celle du PRODUIT ; un hub peut en
+              # retirer depuis /hub_settings/tools, et le refus est le même.
+              # Le spec est servi à tous les hubs : annoncer ici la liste d'un
+              # seul mentirait aux autres.
+              "description" => "An uninstallable kind (#{Tool::UNINSTALLABLE_KINDS.join(', ')}) returns 422 tool_not_installable. " \
+                               "A hub admin can also disable any kind for that hub (/hub_settings/tools); a kind disabled there " \
+                               "returns the same 422 tool_not_installable, and its `installable` field lists what THAT hub allows."
+            },
+            { "name" => "name", "in" => "query", "schema" => { "type" => "string" }, "description" => "Defaults to the hub's name for that tool" },
+            { "name" => "url", "in" => "query", "schema" => { "type" => "string" }, "description" => "Required for #{Tool::URL_KINDS.join(' and ')} (422 url_required otherwise); for designer_map, the URL of a Semisto Designer map (https://designer.semisto.org/maps/{id})" }
+          ]
+        }
+      },
+      "/projects/{id}" => {
+        "get" => {
+          "summary" => "Show a project of the current hub with its installed tools (and its full `design` block when kind=design). " \
+                       "Since 2026-09-09 (#1170) this returns 200 for ANY active project of the hub, including one the bearer is not a " \
+                       "member of, with `writable: false`. Any write on such a project's content returns 403 read_only_project. " \
+                       "A project of ANOTHER hub still returns 404 — hub isolation is untouched."
+        },
+        "patch" => {
+          "summary" => "Update name, description, color, status (active|archived only), pole_id, featured, the two design axes " \
+                       "and the three design fields (next_step, received_on, area_m2). " \
+                       "`design_phase` is REFUSED here (422 use_phase_transitions) — see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise).",
+          "parameters" => [
+            { "name" => "name", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "color", "in" => "query", "schema" => { "type" => "string" } },
+            {
+              "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => %w[active archived] },
+              "description" => "Anything else (trashed) returns 422 status_not_settable. Archiving a design does NOT drop it " \
+                               "without follow-up: use POST /projects/{id}/design_outcome so it lands in « Classées sans suite »."
+            },
+            { "name" => "design_project_type", "in" => "query", "schema" => { "type" => "string", "enum" => Project::DESIGN_PROJECT_TYPES } },
+            { "name" => "design_kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::DESIGN_KINDS } },
+            {
+              "name" => "design_next_step", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "kind=design — the next step decided in the triage meeting. The ONE field a conceptio grant holder " \
+                               "who is not a member of the project may write."
+            },
+            {
+              "name" => "design_received_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },
+              "description" => "kind=design — when the request arrived. Project members only (403 coordination_read_only otherwise)."
+            },
+            {
+              "name" => "design_area_m2", "in" => "query", "schema" => { "type" => "number" },
+              "description" => "kind=design — the site area. Project members only (403 coordination_read_only otherwise)."
+            },
+            {
+              "name" => "design_quote_euros", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "kind=design — the quote amount excl. VAT, entered by hand (e.g. \"4250,50\"); empty clears it and falls back to the accepted Designer offer. Project members only."
+            },
+            { "name" => "time_tracking_enabled", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "Hub admins only — 403 time_tracking_admin_only otherwise." },
+            { "name" => "pole_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
+              "description" => "The project's pole — an id from GET /poles (same hub; another hub's pole is 422). Empty clears it." },
+            { "name" => "featured", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "Featured on the hub's home page, between the HQ band and the folders. " \
+                               "Hub admins only — 403 featured_admin_only otherwise." },
+            { "name" => "nova_watch", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "Nova's weekly watch: every Monday she reads the project and posts a message " \
+                               "only when something is stuck. Any member who can write the project." }
+          ]
+        }
+      },
+      # #1159 — LES GESTES DU TRIAGE DESIGN. Ils existaient à l'écran et nulle
+      # part à l'API : poser la prochaine étape, changer la phase, mettre en
+      # veille ou classer sans suite depuis Slack demandait un navigateur.
+      # Toutes ces routes : scope `projecto`, 404 sur un projet non-design, d'un
+      # autre hub, à la corbeille ou qu'on ne coordonne pas.
+      "/projects/{project_id}/phase_transitions" => {
+        "post" => {
+          "summary" => "Move a design to another phase — composes a PhaseTransition recordable, records the activity event " \
+                       "and applies the phase's to-do template. THE only way to change design_phase after creation.",
+          "parameters" => [
+            {
+              "name" => "to_phase", "in" => "query", "required" => true,
+              "schema" => { "type" => "string", "enum" => Project::DESIGN_PHASES },
+              "description" => "Unknown phase, or the phase the design is already in: 422 invalid."
+            },
+            { "name" => "note", "in" => "query", "schema" => { "type" => "string" }, "description" => "Optional — why the design moves. Kept in the history." }
+          ]
+        }
+      },
+      "/projects/{project_id}/design_hold" => {
+        "post" => {
+          "summary" => "Put a design on hold — a flag BESIDE the phase (the design keeps the step it stopped at). Returns the project.",
+          "parameters" => [
+            { "name" => "reason", "in" => "query", "schema" => { "type" => "string" }, "description" => "Optional — why it sleeps." },
+            { "name" => "since", "in" => "query", "schema" => { "type" => "string", "format" => "date" }, "description" => "Defaults to today." }
+          ]
+        },
+        "delete" => { "summary" => "Wake a design up — clears both hold fields; it restarts exactly where it stopped" }
+      },
+      "/projects/{project_id}/design_outcome" => {
+        "post" => {
+          "summary" => "Drop a design request without follow-up: writes the outcome, the internal note and the date, THEN archives it " \
+                       "(one transaction). It leaves the in-progress lists AND lands in « Classées sans suite » — which " \
+                       "PATCH status=archived alone never did.",
+          "parameters" => [
+            {
+              "name" => "outcome", "in" => "query", "required" => true,
+              "schema" => { "type" => "string", "enum" => Project::DESIGN_OUTCOMES },
+              "description" => "Only from a REQUEST phase (#{Project::DESIGN_REQUEST_PHASES.join(', ')}) and only on a design: 422 not_a_request."
+            },
+            { "name" => "note", "in" => "query", "schema" => { "type" => "string" }, "description" => "Optional internal note. No email is ever sent." },
+            { "name" => "on", "in" => "query", "schema" => { "type" => "string", "format" => "date" }, "description" => "Closing date, defaults to today." }
+          ]
+        },
+        "delete" => { "summary" => "Resume a dropped design — clears the outcome and restores it to the phase it never left" }
+      },
+      "/projects/{project_id}/holders" => {
+        "post" => {
+          "summary" => "Add a holder (a Contact of the hub) to a design — first one becomes primary. Project members only " \
+                       "(403 coordination_read_only for a conceptio grant holder who is not a member).",
+          "parameters" => [
+            {
+              "name" => "contact_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" },
+              "description" => "A contact of ANOTHER hub returns 404. An already-registered contact returns 422 already_there."
+            }
+          ]
+        }
+      },
+      "/projects/{project_id}/holders/{id}" => {
+        "delete" => { "summary" => "Remove a holder (`id` = the holder's id, as read in project.design.holders)" }
+      },
+      "/interface_grants" => {
+        "get" => { "summary" => "List interface grants governed by the current hub (admin)" },
+        "post" => { "summary" => "Grant a constellation interface to a user (admin)" }
+      },
+      "/interface_grants/{id}" => {
+        "delete" => { "summary" => "Revoke an interface grant (admin)" }
+      },
+      "/members" => {
+        "get" => {
+          "summary" => "List global members, each with its secondary_emails (id, email, confirmed); `email` is the primary address, where notifications go",
+          "parameters" => [
+            { "name" => "email", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "Find THE member who owns this address — primary or confirmed secondary. Returns 0 or 1 member." }
+          ]
+        },
+        "post" => { "summary" => "Create a global member (admin)" }
+      },
+      "/members/{id}" => {
+        "get" => { "summary" => "Show a global member" }
+      },
+      "/member_enrollments" => {
+        "get" => { "summary" => "List member enrollments of the current hub (admin)" },
+        "post" => { "summary" => "Enroll a member in the current hub (admin)" }
+      },
+      "/member_enrollments/{id}" => {
+        "delete" => { "summary" => "Remove a member enrollment (admin)" }
+      },
+      "/hubs" => {
+        "get" => { "summary" => "List hubs with aggregate stats (superadmin, network scope)" },
+        "post" => { "summary" => "Provision a new hub — HQ project, default poles, initial admin (superadmin)" }
+      },
+      "/hubs/{id}" => {
+        "get" => { "summary" => "Show a hub with aggregate stats (superadmin)" },
+        "put" => { "summary" => "Update a hub's identity/config (superadmin)" },
+        "delete" => { "summary" => "Delete a hub (superadmin)" }
+      },
+      # Phase 7 — Planto : catalogue botanique global. Lecture ouverte (tout token
+      # valide) ; écriture réservée au scope `planto`. Aucun DELETE (référentiel global).
+      "/plant/genera" => {
+        "get" => { "summary" => "List botanical genera (global Planto catalog)" },
+        "post" => { "summary" => "Create a genus (requires the planto scope)" }
+      },
+      "/plant/genera/{id}" => {
+        "get" => { "summary" => "Show a genus with its species ids" },
+        "patch" => { "summary" => "Update a genus (requires the planto scope)" }
+      },
+      "/plant/species" => {
+        "get" => { "summary" => "List species (filter by genus_id, q)" },
+        "post" => { "summary" => "Create a species (planto scope; multipart `silhouette_illustration` attaches the botanical illustration)" }
+      },
+      "/plant/species/{id}" => {
+        "get" => { "summary" => "Show a species with its rich botanical fields" },
+        "patch" => { "summary" => "Update a species (planto scope; multipart `silhouette_illustration` attaches or replaces the illustration)" }
+      },
+      "/plant/varieties" => {
+        "get" => { "summary" => "List varieties (filter by species_id)" },
+        "post" => { "summary" => "Create a variety (requires the planto scope)" }
+      },
+      "/plant/varieties/{id}" => {
+        "get" => { "summary" => "Show a variety" },
+        "patch" => { "summary" => "Update a variety (requires the planto scope)" }
+      },
+      # Nurserio — catalogue de la pépinière (scope `nurserio`, hub-scopé). Écriture
+      # ouverte à la sync du catalogue fournisseur ; `reserved_quantity` reste piloté
+      # par la machine d'états des commandes (refusé en écriture, 422).
+      "/nurserio/stock_batches" => {
+        "get" => { "summary" => "List stock batches of the current hub (filter by site_id, species_id, variety_id, in_stock, limit)" },
+        "post" => { "summary" => "Create a stock batch (reserved_quantity is refused — driven by orders)" }
+      },
+      "/nurserio/stock_batches/{id}" => {
+        "get" => { "summary" => "Show a stock batch (species/variety, container, site, quantities, stage, price)" },
+        "patch" => { "summary" => "Update a stock batch (quantities, price, stage — reserved_quantity is refused)" }
+      },
+      "/nurserio/sites" => {
+        "get" => { "summary" => "List the hub's nursery sites / pickup points (read-only reference)" }
+      },
+      "/nurserio/containers" => {
+        "get" => { "summary" => "List the hub's production containers (read-only reference)" }
+      },
+      # Administratio — dépenses du hub (scope `administratio`, hub-scopé). Écriture
+      # ouverte à l'import automatisé des factures fournisseurs (idempotent via
+      # `external_ref`). Le justificatif s'attache en multipart (champ `document`).
+      "/administratio/expenses" => {
+        "get" => { "summary" => "List expenses of the current hub (filter by status, from, to, external_ref, limit, offset)" },
+        "post" => { "summary" => "Create an expense (receipts: multipart `document`/`documents[]`, or `documents: [signed_id]` from POST /direct_uploads; VAT/total are computed server-side)" }
+      },
+      "/administratio/expenses/{id}" => {
+        "get" => { "summary" => "Show an expense of the current hub" },
+        "patch" => { "summary" => "Update an expense (receipts ADDED: multipart `document`/`documents[]`, or `documents: [signed_id]` from POST /direct_uploads)" }
+      },
+      # Administratio — recettes du hub (mandat autonomie 2026-07-22). Montants en
+      # cents ; lignes multi-taux via `lines_attributes` (les lignes font foi).
+      "/administratio/revenues" => {
+        "get" => { "summary" => "List revenues of the current hub (filter by status, q, from, to, limit, offset)" },
+        "post" => { "summary" => "Create a revenue (cents amounts; multi-rate via lines_attributes; VAT/total computed server-side; receipts: `documents: [signed_id]` from POST /direct_uploads, or multipart)" }
+      },
+      "/administratio/revenues/{id}" => {
+        "get" => { "summary" => "Show a revenue of the current hub" },
+        "patch" => { "summary" => "Update a revenue (lines_attributes with _destroy to edit multi-rate lines; receipts ADDED: `documents: [signed_id]` from POST /direct_uploads, or multipart)" }
+      },
+      # Administratio — structures juridiques du hub (création, édition, suppression : Paths::Administratio).
+      "/administratio/structures" => {
+        "get" => { "summary" => "List the hub's legal structures (name, VAT regime, default) — structure_id for pieces" }
+      },
+      # Administratio — grand livre + rapprochement (mandat autonomie 2026-07-22).
+      "/administratio/transactions" => {
+        "get" => { "summary" => "List ledger transactions (filter by status, cash_account_id, q, from, to, limit, offset)" }
+      },
+      "/administratio/transactions/{id}" => {
+        "get" => { "summary" => "Show a ledger transaction" }
+      },
+      "/administratio/transactions/{id}/reconcile" => {
+        "post" => { "summary" => "Reconcile with a document (document_type: Expense|Revenue|VatDeclaration, document_id) — marks the piece paid/received; a VAT filing gets the movement's date as its payment date (paying VAT settles a debt: no expense)" },
+        "delete" => { "summary" => "Undo the reconciliation" }
+      },
+      "/administratio/transactions/{id}/ignore" => {
+        "post" => { "summary" => "Set aside a movement with no piece (bank fees, internal transfer…)" }
+      },
+      "/administratio/transactions/{id}/restore" => {
+        "post" => { "summary" => "Put an ignored movement back in the queue" }
+      },
+      # Administratio — notes de frais kilométriques (#372). Les gestes de
+      # décision et de paiement sont décrits dans Paths::Administratio.
+      "/administratio/mileage_claims" => {
+        "get" => { "summary" => "List the mileage claims you can see — all of the hub for an admin, your own otherwise (filter by status, limit, offset)" }
+      },
+      "/administratio/mileage_claims/{id}" => {
+        "get" => { "summary" => "Show a mileage claim of the current hub" }
+      }
+    }
+  end
+
+  def schemas
+    core_schemas.merge(OpenapiGenerator::Paths::Semos.schemas, OpenapiGenerator::Paths::Marketplace.schemas,
+                       OpenapiGenerator::Paths::Missions.schemas, OpenapiGenerator::Paths::EventRegistrations.schemas)
+  end
+
+  def core_schemas
+    {
+      # #1063 — UNE PERSONNE, PARTOUT PAREIL. `name` est le NOM COMPLET, et le
+      # reste : l'interface affiche désormais le prénom, l'API non. Les deux
+      # moitiés sont exposées à côté pour qui veut composer autrement.
+      "Person" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string", "description" => "Full name — « Prénom Nom ». Falls back to the email address when both halves are empty." },
+          "first_name" => { "type" => "string", "nullable" => true },
+          "last_name" => { "type" => "string", "nullable" => true }
+        }
+      },
+      "Recording" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "recordable_type" => { "type" => "string", "enum" => Recording::RECORDABLE_TYPES },
+          "title" => { "type" => "string", "nullable" => true },
+          "status" => { "type" => "string", "enum" => Recording::STATUSES },
+          "body" => { "type" => "string", "nullable" => true,
+                      "description" => "Rich-text body as stored HTML. Only on recordables that have one " \
+                                       "(Document, Message, Comment, Note, Answer, InboxForward, Draft)." },
+          "bucket_id" => { "type" => "integer" },
+          "parent_id" => { "type" => "integer", "nullable" => true },
+          # #1062 — mis en avant sur la page du projet. L'horodatage EST l'ordre
+          # d'affichage (le plus ancien d'abord), pas seulement l'état.
+          "spotlighted_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "spotlighted_by_id" => { "type" => "integer", "nullable" => true },
+          # 2026-10-09 — qui a consulté un message. Sur GET /recordings/{id} seulement.
+          "readers" => {
+            "type" => "object",
+            "description" => "Only on Message recordings, and only on GET /recordings/{id}. `seen`: everyone who opened " \
+                             "the message page (author excluded), oldest first, with the first and last time they did. " \
+                             "`not_seen`: project members who have not opened it yet.",
+            "properties" => {
+              "seen" => { "type" => "array", "items" => {
+                "allOf" => [ { "$ref" => "#/components/schemas/Person" },
+                             { "type" => "object", "properties" => {
+                               "first_seen_at" => { "type" => "string", "format" => "date-time" },
+                               "last_seen_at" => { "type" => "string", "format" => "date-time" } } } ] } },
+              "not_seen" => { "type" => "array", "items" => { "$ref" => "#/components/schemas/Person" } }
+            }
+          },
+          # Présent UNIQUEMENT sur les recordings Todo : de quoi bâtir une liste de
+          # tâches sans un second appel par tâche.
+          "todo" => {
+            "type" => "object",
+            "description" => "Only on Todo recordings.",
+            "properties" => {
+              "due_on" => { "type" => "string", "format" => "date", "nullable" => true },
+              "completed" => { "type" => "boolean" },
+              "completed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+              "assignees" => { "type" => "array", "items" => { "$ref" => "#/components/schemas/Person" } },
+              # #600 — les personnes prévenues à l'ACHÈVEMENT de la tâche.
+              "completion_watcher_ids" => { "type" => "array", "items" => { "type" => "integer" } },
+              # #601 — récurrence. `series_id` est l'id du RECORDING de la série.
+              "recurrence" => { "type" => "string", "enum" => Recurring::RECURRENCES },
+              "recurrence_config" => { "type" => "object" },
+              "recurrence_until" => { "type" => "string", "format" => "date", "nullable" => true },
+              "recurrence_role" => { "type" => "string", "enum" => Recurring::RECURRENCE_ROLES },
+              "series_id" => { "type" => "integer", "nullable" => true }
+            }
+          },
+          # #1160 — présent UNIQUEMENT sur les recordings Quote. Les montants
+          # sont CALCULÉS des lignes (jamais posés) ; le statut et les dates sont
+          # le résidu des trois gestes, jamais des champs qu'on écrit.
+          "quote" => {
+            "type" => "object",
+            "description" => "Only on Quote recordings. Read-only lifecycle: status, sent_on, accepted_on, accepted_via " \
+                             "and accepted_by_name are written by quote_send / quote_accept, never by POST or PATCH.",
+            "properties" => {
+              "version" => { "type" => "integer" },
+              "status" => { "type" => "string", "enum" => Quote::STATUSES },
+              "vat_rate" => { "type" => "string" },
+              "sent_on" => { "type" => "string", "format" => "date", "nullable" => true },
+              "accepted_on" => { "type" => "string", "format" => "date", "nullable" => true },
+              "accepted_via" => { "type" => "string", "enum" => QuoteAcceptance::VIA, "nullable" => true,
+                                  "description" => "holder — the holder signed from their My Semisto page; team — the team recorded an agreement received elsewhere." },
+              "accepted_by_name" => { "type" => "string", "nullable" => true },
+              "valid_until" => { "type" => "string", "format" => "date", "nullable" => true },
+              "subtotal_cents" => { "type" => "integer", "readOnly" => true, "description" => "Computed from the lines (legacy amounts as fallback)" },
+              "vat_cents" => { "type" => "integer", "readOnly" => true },
+              "total_cents" => { "type" => "integer", "readOnly" => true },
+              "amounts_from_legacy" => { "type" => "boolean", "readOnly" => true, "description" => "True when the amounts come from the import rather than from lines" },
+              "revenue_id" => { "type" => "integer", "nullable" => true, "description" => "The draft Administratio revenue dropped on acceptance — the proof of idempotence" },
+              "sendable" => { "type" => "boolean", "readOnly" => true, "description" => "False once accepted: a signature is not asked twice (422 already_accepted)" },
+              "empty" => { "type" => "boolean", "readOnly" => true, "description" => "Nothing to offer — no line and no legacy amount; the screen asks for confirmation" },
+              "lines" => {
+                "type" => "array",
+                "description" => "The quote lines, in order. Written through POST /recordings with type=QuoteLine and parent_id = this recording.",
+                "items" => {
+                  "type" => "object",
+                  "properties" => {
+                    "description" => { "type" => "string" },
+                    "quantity" => { "type" => "number" },
+                    "unit" => { "type" => "string", "nullable" => true },
+                    "unit_price_cents" => { "type" => "integer" },
+                    "position" => { "type" => "integer" }
+                  }
+                }
+              }
+            }
+          },
+          # Présent UNIQUEMENT sur les recordings Question (check-ins) : le
+          # rendez-vous complet, et POURQUOI il ne sonne plus (#1141).
+          "question" => {
+            "type" => "object",
+            "description" => "Only on Question (check-in) recordings.",
+            "properties" => {
+              "frequency" => { "type" => "string", "enum" => Question::FREQUENCIES },
+              "ask_hour" => { "type" => "integer", "description" => "Hour of day (0..23, app time zone) when the question is asked." },
+              "paused" => { "type" => "boolean", "description" => "Admin pause (\"stop asking this question\"). Distinct from a personal opt-out." },
+              # #1141 — `paused: false` n'a jamais suffi à expliquer un silence.
+              "askable" => {
+                "type" => "boolean",
+                "description" => "Computed. False when the question can no longer be asked at all: paused, " \
+                                 "its Check-ins tool switched off in the project or hidden hub-wide, " \
+                                 "or its project archived/trashed. The scheduler asks only when this is true."
+              },
+              "participant_ids" => {
+                "type" => "array", "items" => { "type" => "integer" },
+                "description" => "Explicit selection of who is asked; empty means every human member of the project."
+              }
+            }
+          },
+          # #1139 — présent UNIQUEMENT sur les recordings Timesheet. `description`
+          # est la NOTE courte de la ligne : elle s'écrit à la création (même
+          # champ) et se relit ici, pour que Nova pose la même mention qu'une
+          # personne au tiroir de pointage.
+          "timesheet" => {
+            "type" => "object",
+            "description" => "Only on Timesheet recordings.",
+            "properties" => {
+              "user_id" => { "type" => "integer" },
+              "worked_on" => { "type" => "string", "format" => "date" },
+              "hours" => { "type" => "number" },
+              "billable" => { "type" => "boolean" },
+              # #1242 — les heures passées AU-DELÀ du forfait acheté par le
+              # client. Le drapeau QUALIFIE une heure facturable, il ne l'exclut
+              # pas : `billable` reste vrai, les rapports en font une ligne
+              # séparée. Faux sur une heure Semos, toujours (invariant).
+              "beyond_package" => { "type" => "boolean",
+                                    "description" => "Billable hours logged BEYOND the client's agreed package. " \
+                                                     "Requires billable: true (422 otherwise) — Semos hours can never be beyond package. " \
+                                                     "Never subtracted from the billable total; reported as a separate line." },
+              "description" => { "type" => "string", "nullable" => true,
+                                 "maxLength" => Timesheet::NOTE_MAX,
+                                 "description" => "Short note on the line (\"Semisto Day\"). " \
+                                                  "Bounded to #{Timesheet::NOTE_MAX} characters on create." },
+              "phase" => { "type" => "string", "nullable" => true },
+              "kilometers" => { "type" => "integer" }
+            }
+          }
+        }
+      },
+      "Project" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "description" => { "type" => "string", "description" => "Plain text rendering of the rich-text description" },
+          "kind" => { "type" => "string", "enum" => Project::KINDS },
+          "status" => { "type" => "string", "enum" => Project::STATUSES },
+          "access" => { "type" => "string", "enum" => Project::ACCESSES },
+          "folder_id" => { "type" => "integer", "nullable" => true },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "creator_id" => { "type" => "integer" },
+          "time_tracking_enabled" => {
+            "type" => "boolean",
+            "description" => "Suivi du temps activé — condition pour pointer des heures sur ce projet ; " \
+                             "modifiable par un admin du hub."
+          },
+          "featured" => {
+            "type" => "boolean",
+            "description" => "Mis en avant sur l'accueil du hub (un projet par pôle, typiquement) ; " \
+                             "modifiable par un admin du hub."
+          },
+          "nova_watch" => {
+            "type" => "boolean",
+            "description" => "Veille de Nova — chaque lundi, elle relit le projet et poste un message " \
+                             "seulement si quelque chose coince ; modifiable par un membre du projet."
+          },
+          # #1159 — LA FICHE DESIGN COMPLÈTE. Le bloc n'en rendait que trois
+          # champs : un agent qui reconstitue l'écran « Demandes » devait deviner
+          # depuis quand une demande attend, ce qu'on avait décidé d'en faire, si
+          # elle dormait et qui la portait. Absent des autres kinds.
+          "design" => {
+            "type" => "object", "nullable" => true,
+            "description" => "kind=design only — everything the triage screen reads.",
+            "properties" => {
+              "phase" => { "type" => "string", "enum" => Project::DESIGN_PHASES, "nullable" => true },
+              "project_type" => { "type" => "string", "enum" => Project::DESIGN_PROJECT_TYPES, "nullable" => true },
+              "kind" => { "type" => "string", "enum" => Project::DESIGN_KINDS, "nullable" => true },
+              "received_on" => {
+                "type" => "string", "format" => "date",
+                "description" => "Never null: the entered date, falling back to the creation date (design_received_date)."
+              },
+              "next_step" => { "type" => "string", "nullable" => true },
+              "area_m2" => { "type" => "number", "nullable" => true },
+              "quote_cents" => { "type" => "integer", "nullable" => true, "description" => "The quote amount excl. VAT entered by hand (design_quote_euros); null when none." },
+              "planted_on" => { "type" => "string", "format" => "date", "nullable" => true },
+              "on_hold_since" => { "type" => "string", "format" => "date", "nullable" => true },
+              "on_hold_reason" => { "type" => "string", "nullable" => true },
+              "outcome" => { "type" => "string", "enum" => Project::DESIGN_OUTCOMES, "nullable" => true },
+              "outcome_note" => { "type" => "string", "nullable" => true },
+              "closed_on" => { "type" => "string", "format" => "date", "nullable" => true },
+              "holders" => {
+                "type" => "array",
+                "description" => "Primary first. `id` is the holder's id — the one DELETE /projects/{id}/holders/{id} takes.",
+                "items" => {
+                  "type" => "object",
+                  "properties" => {
+                    "id" => { "type" => "integer" },
+                    "contact_id" => { "type" => "integer" },
+                    "name" => { "type" => "string", "nullable" => true },
+                    "primary" => { "type" => "boolean" },
+                    "position" => { "type" => "integer", "nullable" => true }
+                  }
+                }
+              },
+              "latest_quote" => {
+                "type" => "object", "nullable" => true,
+                "description" => "The highest-version live quote — same rule as the « Demandes » screen. `id` is its RECORDING id.",
+                "properties" => {
+                  "id" => { "type" => "integer" },
+                  "version" => { "type" => "integer" },
+                  "status" => { "type" => "string", "enum" => Quote::STATUSES },
+                  "sent_on" => { "type" => "string", "format" => "date", "nullable" => true },
+                  "accepted_on" => { "type" => "string", "format" => "date", "nullable" => true }
+                }
+              }
+            }
+          },
+          "tools" => {
+            "type" => "array",
+            "description" => "Installed tools; `root_recording_id` is the parent to compose recordings under.",
+            "items" => {
+              "type" => "object",
+              "properties" => {
+                "id" => { "type" => "integer" },
+                "kind" => { "type" => "string" },
+                "name" => { "type" => "string", "nullable" => true },
+                "root_recording_id" => { "type" => "integer", "nullable" => true },
+                "settings" => {
+                  "type" => "object", "additionalProperties" => true,
+                  "description" => "Per-instance settings (#825). Absent keys mean the default: " \
+                                   "#{Tool::SETTING_DEFAULTS.map { |k, v| "#{k} → #{v.to_json}" }.join('; ')}"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PersonalReminder" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "title" => { "type" => "string" },
+          "due_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "completed" => { "type" => "boolean" },
+          "completed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "created_at" => { "type" => "string", "format" => "date-time" },
+          "updated_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      "SavedMessage" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "kind" => { "type" => "string", "enum" => %w[campfire ping] },
+          "message_id" => { "type" => "integer" },
+          "channel_id" => { "type" => "integer", "nullable" => true },
+          "excerpt" => { "type" => "string" },
+          "author" => { "type" => "string", "nullable" => true },
+          "message_created_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "completed" => { "type" => "boolean" },
+          "completed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "personal_reminder_id" => { "type" => "integer", "nullable" => true },
+          "created_at" => { "type" => "string", "format" => "date-time" },
+          "updated_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      "InterfaceGrant" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "user_id" => { "type" => "integer" },
+          "interface" => { "type" => "string", "enum" => InterfaceGrant::INTERFACES },
+          "hub_id" => { "type" => "integer", "nullable" => true },
+          "granted_by_id" => { "type" => "integer", "nullable" => true },
+          "source_hub_id" => { "type" => "integer", "nullable" => true }
+        }
+      },
+      "Member" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "email" => { "type" => "string" },
+          "name" => { "type" => "string", "nullable" => true },
+          "locale" => { "type" => "string" }
+        }
+      },
+      "MemberEnrollment" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "member_id" => { "type" => "integer" },
+          "hub_id" => { "type" => "integer" },
+          # #405 — structure du hub à laquelle le membre adhère.
+          "structure_id" => { "type" => "integer", "description" => "Legal structure the member belongs to" },
+          "status" => { "type" => "string", "enum" => MemberEnrollment::STATUSES },
+          "leave_reason" => { "type" => "string", "enum" => MemberEnrollment::LEAVE_REASONS, "nullable" => true },
+          "address" => { "type" => "string", "description" => "Domicile of the member (register of members)" }
+        }
+      },
+      "Hub" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "slug" => { "type" => "string" },
+          "default_locale" => { "type" => "string" },
+          "country" => { "type" => "string", "nullable" => true },
+          "currency" => { "type" => "string" },
+          "stats" => { "$ref" => "#/components/schemas/HubStats" }
+        }
+      },
+      "HubStats" => {
+        "type" => "object",
+        "description" => "Aggregate network stats only — never hub content (ISC-241).",
+        "properties" => {
+          "active_members" => { "type" => "integer" },
+          "active_projects" => { "type" => "integer" },
+          "recordings_last_30d" => { "type" => "integer" },
+          "nova_tokens" => { "type" => "integer" },
+          "storage_bytes" => { "type" => "integer" }
+        }
+      },
+      # Phase 7 — schémas du catalogue Planto (global). Clés = noms de classe
+      # (attendus par api_completeness_test).
+      "Plant::Genus" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "latin_name" => { "type" => "string" },
+          "common_name" => { "type" => "string" },
+          "description" => { "type" => "string" },
+          "wikipedia_url" => { "type" => "string" },
+          "species_ids" => { "type" => "array", "items" => { "type" => "integer" } }
+        }
+      },
+      "Plant::Species" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "genus_id" => { "type" => "integer", "nullable" => true },
+          "latin_name" => { "type" => "string" },
+          "common_names_fr" => { "type" => "string" },
+          "plant_type" => { "type" => "string", "enum" => ::Plant::Species::PLANT_TYPES },
+          "strate" => { "type" => "string", "nullable" => true },
+          "edible_rating" => { "type" => "integer", "nullable" => true },
+          "medicinal_rating" => { "type" => "integer", "nullable" => true },
+          "hardiness" => { "type" => "string" },
+          "variety_ids" => { "type" => "array", "items" => { "type" => "integer" } },
+          "usage" => {
+            "type" => "object", "readOnly" => true,
+            "description" => "How many times the species is used: member palettes, design project palettes, nursery stock batches, specimens, and their total",
+            "properties" => %w[palettes design_palettes stock_batches specimens total].index_with { { "type" => "integer" } }
+          },
+          "silhouette_illustration_attached" => { "type" => "boolean", "readOnly" => true },
+          "silhouette_illustration_url" => { "type" => "string", "nullable" => true, "readOnly" => true }
+        }
+      },
+      "Plant::Variety" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "species_id" => { "type" => "integer", "nullable" => true },
+          "latin_name" => { "type" => "string" },
+          "common_names_fr" => { "type" => "string" },
+          "taste_rating" => { "type" => "integer", "nullable" => true },
+          "maturity" => { "type" => "string" }
+        }
+      },
+      # Nurserio — lot de stock et ses référentiels. Prix en CENTS.
+      "Nursery::StockBatch" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "site_id" => { "type" => "integer" },
+          "species_id" => { "type" => "integer" },
+          "variety_id" => { "type" => "integer", "nullable" => true },
+          "container_id" => { "type" => "integer", "nullable" => true },
+          "quantity" => { "type" => "integer" },
+          "available_quantity" => { "type" => "integer" },
+          "reserved_quantity" => { "type" => "integer", "readOnly" => true, "description" => "Driven by the Nursery::Order state machine — refused on write (422)" },
+          "price_cents" => { "type" => "integer", "nullable" => true },
+          "growth_stage" => { "type" => "string", "enum" => ::Nursery::StockBatch::GROWTH_STAGES },
+          "status" => { "type" => "string", "enum" => ::Nursery::StockBatch::STATUSES },
+          "expected_availability_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "availability_label" => { "type" => "string" },
+          "display_name" => { "type" => "string", "readOnly" => true },
+          "species_latin_name" => { "type" => "string", "readOnly" => true },
+          "variety_latin_name" => { "type" => "string", "nullable" => true, "readOnly" => true },
+          "container_name" => { "type" => "string", "nullable" => true, "readOnly" => true },
+          "site_name" => { "type" => "string", "readOnly" => true }
+        }
+      },
+      "Nursery::Site" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "nursery_type" => { "type" => "string", "enum" => ::Nursery::Site::NURSERY_TYPES },
+          "integration" => { "type" => "string", "enum" => ::Nursery::Site::INTEGRATIONS },
+          "is_pickup_point" => { "type" => "boolean" },
+          "city" => { "type" => "string" },
+          "postal_code" => { "type" => "string" },
+          "country" => { "type" => "string" }
+        }
+      },
+      "Nursery::Container" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "short_name" => { "type" => "string" },
+          "volume_liters" => { "type" => "number", "nullable" => true },
+          "display_name" => { "type" => "string", "readOnly" => true }
+        }
+      },
+            # Administratio — recette. Montants en CENTS ; `vat_cents`/`total_incl_vat_cents`
+            # sont dérivés du HT et du taux côté serveur — sauf saisie TVA comprise
+            # (`vat_included`), où le TTC fait foi et la TVA s'en déduit.
+            "Revenue" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "category" => { "type" => "string" },
+          "legal_rubric" => { "type" => "string", "enum" => Revenue::LEGAL_RUBRICS, "description" => "Rubric of the annual accounts (small ASBL model). Guessed from the category when omitted" },
+          "status" => { "type" => "string", "enum" => Revenue::STATUSES },
+          "payment_method" => { "type" => "string", "enum" => Revenue::PAYMENT_METHODS },
+          "vat_rate" => { "type" => "string", "description" => "Hub-configured rate, exempt/intracom, or multi when lines exist" },
+          "date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "received_at" => { "type" => "string", "format" => "date", "nullable" => true },
+          "amount_excl_vat_cents" => { "type" => "integer" },
+          "vat_cents" => { "type" => "integer" },
+          "total_incl_vat_cents" => { "type" => "integer", "description" => "Writable: with vat_included true (implied when sent without amount_excl_vat_cents), it is kept to the cent and the VAT is deducted from it" },
+          "vat_included" => { "type" => "boolean", "description" => "true: the amount was entered VAT included — total_incl_vat_cents is authoritative, amount_excl_vat_cents = round(total / (1 + rate)), vat_cents = total − amount_excl_vat_cents. Lines then take total_incl_vat_cents too" },
+          "contribution_cents" => { "type" => "integer", "description" => "Part reversée au fonctionnement de l'ASBL" },
+          "piece_year" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "piece_number" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "piece_reference" => { "type" => "string", "nullable" => true, "readOnly" => true,
+                                 "description" => "Piece number (e.g. R-2026-0007): continuous per legal structure and year, given when the revenue leaves draft, never reused" },
+          "contact_id" => { "type" => "integer", "nullable" => true },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "project_id" => { "type" => "integer", "nullable" => true },
+          "lines" => {
+            "type" => "array",
+            "items" => {
+              "type" => "object",
+              "properties" => {
+                "id" => { "type" => "integer" },
+                "label" => { "type" => "string" },
+                "amount_excl_vat_cents" => { "type" => "integer" },
+                "total_incl_vat_cents" => { "type" => "integer", "writeOnly" => true, "description" => "Line amount VAT included, when the piece has vat_included true" },
+                "vat_rate" => { "type" => "string" },
+                "vat_cents" => { "type" => "integer" }
+              }
+            }
+          },
+          "notes" => { "type" => "string" }
+        }
+      },
+      # ISC-1569 — un lien utile d'un type de réunion.
+      "MeetingTypeLink" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "label" => { "type" => "string" },
+          "url" => { "type" => "string", "description" => "http(s)://… with a host, or an internal path starting with a single /" },
+          "position" => { "type" => "integer" },
+          "internal" => { "type" => "boolean", "description" => "true: opens in the same tab (internal path or our own host); false: new tab" }
+        }
+      },
+      "MeetingType" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "description" => { "type" => "string", "nullable" => true },
+          "links" => {
+            "type" => "array", "description" => "Useful links (\"Liens utiles\") shown on every meeting of this type, in display order — index AND show.",
+            "items" => { "$ref" => "#/components/schemas/MeetingTypeLink" }
+          },
+          "total_actions" => { "type" => "integer", "description" => "show only — actions across all visible editions" },
+          "settled_actions" => { "type" => "integer", "description" => "show only" },
+          "editions" => {
+            "type" => "array", "description" => "show only — newest first",
+            "items" => {
+              "type" => "object",
+              "properties" => {
+                "recording_id" => { "type" => "integer" },
+                "schedule_entry_id" => { "type" => "integer" },
+                "title" => { "type" => "string" },
+                "starts_at" => { "type" => "string", "format" => "date-time" },
+                "meeting_started_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+                "meeting_ended_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+                "actions_total" => { "type" => "integer" },
+                "actions_settled" => { "type" => "integer" },
+                "actions_outstanding" => { "type" => "integer" },
+                "completion_percent" => { "type" => "integer" },
+                "decisions" => { "type" => "array", "items" => { "type" => "string" } }
+              }
+            }
+          },
+          "decisions" => {
+            "type" => "array", "description" => "show only — the decisions register, flattened, newest first",
+            "items" => {
+              "type" => "object",
+              "properties" => {
+                "recording_id" => { "type" => "integer" },
+                "edition_title" => { "type" => "string" },
+                "starts_at" => { "type" => "string", "format" => "date-time" },
+                "decision" => { "type" => "string" }
+              }
+            }
+          }
+        }
+      },
+      "Structure" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "enterprise_number" => { "type" => "string" },
+          "vat_regime" => { "type" => "string", "enum" => %w[normal franchise] },
+          "default" => { "type" => "boolean" },
+          "position" => { "type" => "integer" },
+          "address" => { "type" => "string", "nullable" => true },
+          "email" => { "type" => "string", "nullable" => true },
+          "phone" => { "type" => "string", "nullable" => true },
+          "iban" => { "type" => "string", "nullable" => true },
+          "website" => { "type" => "string", "nullable" => true },
+          "terms_url" => { "type" => "string", "nullable" => true },
+          "ubo_confirmed_on" => { "type" => "string", "format" => "date", "nullable" => true, "description" => "Last confirmation of the UBO register" },
+          "next_invoice_number" => { "type" => "integer", "description" => "Number the next issued sales invoice takes (never below an issued one)" },
+          "recommand_company_id" => { "type" => "string", "description" => "Recommand.eu company id (c_…) used to send this structure's invoices; empty = RECOMMAND_COMPANY_ID for the default structure" },
+          "ubo_status" => { "type" => "string", "enum" => %w[never changed overdue ok], "readOnly" => true,
+                            "description" => "changed: the board changed since the last confirmation; overdue: more than a year ago" }
+        }
+      },
+      # Gouvernance (priorité 4) — un mandat au conseil d'administration.
+      "VatDeclaration" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "year" => { "type" => "integer" },
+          "quarter" => { "type" => "integer" },
+          "period" => { "type" => "string", "readOnly" => true, "description" => "e.g. 2026-T3" },
+          "filed_on" => { "type" => "string", "format" => "date" },
+          "paid_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "grids" => { "type" => "object", "readOnly" => true, "description" => "The non-zero grids as filed, in cents (frozen)" },
+          "balance_cents" => { "type" => "integer", "readOnly" => true, "description" => "Positive: due to the State (71); negative: due by the State (72)" },
+          "restitution_requested" => { "type" => "boolean" },
+          "notes" => { "type" => "string" },
+          "due_on" => { "type" => "string", "format" => "date", "readOnly" => true },
+          "late" => { "type" => "boolean", "readOnly" => true }
+        }
+      },
+      # TVA (2026-10-22) — une régularisation d'un trimestre.
+      "VatAdjustment" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "year" => { "type" => "integer" },
+          "quarter" => { "type" => "integer" },
+          "period" => { "type" => "string", "readOnly" => true, "description" => "e.g. 2026-T3" },
+          "grid" => { "type" => "string", "enum" => %w[61 62], "description" => "61: in favour of the State (adds to the balance due); 62: in favour of the declarant" },
+          "amount_cents" => { "type" => "integer", "description" => "Always positive; the grid gives the direction" },
+          "reason" => { "type" => "string" }
+        }
+      },
+      # Priorité 6 — le budget annuel d'une structure et ses lignes.
+      "Budget" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "year" => { "type" => "integer" },
+          "status" => { "type" => "string", "enum" => ::Budget::STATUSES, "readOnly" => true },
+          "approved_by_assembly_id" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "notes" => { "type" => "string" },
+          "revenues_cents" => { "type" => "integer", "readOnly" => true },
+          "expenses_cents" => { "type" => "integer", "readOnly" => true },
+          "result_cents" => { "type" => "integer", "readOnly" => true },
+          "comparison" => { "type" => "object", "nullable" => true, "readOnly" => true,
+                            "description" => "Show only: year_elapsed, totals, rows (line_id, kind, pole_id, pole, category, budget_cents, actual_cents, variance_cents, ratio, unfavorable, unbudgeted)" }
+        }
+      },
+      "VolunteerAllowance" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "user_id" => { "type" => "integer", "nullable" => true },
+          "volunteer_name" => { "type" => "string", "nullable" => true },
+          "volunteer_email" => { "type" => "string", "nullable" => true },
+          "volunteer" => { "type" => "string", "readOnly" => true },
+          "on" => { "type" => "string", "format" => "date" },
+          "days" => { "type" => "integer" },
+          "amount_cents" => { "type" => "integer" },
+          "special_category" => { "type" => "boolean" },
+          "purpose" => { "type" => "string", "nullable" => true },
+          "expense_id" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "created_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      "CodaImport" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "cash_account_id" => { "type" => "integer" },
+          "filename" => { "type" => "string" },
+          "account_iban" => { "type" => "string" },
+          "old_balance_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "old_balance_cents" => { "type" => "integer", "nullable" => true },
+          "new_balance_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "new_balance_cents" => { "type" => "integer", "nullable" => true },
+          "created_count" => { "type" => "integer" },
+          "adopted_count" => { "type" => "integer" },
+          "skipped_count" => { "type" => "integer" },
+          "ignored_count" => { "type" => "integer" },
+          "undone_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "created_at" => { "type" => "string", "format" => "date-time" },
+          "imported_by" => { "type" => "string", "nullable" => true },
+          "ledger_balance_cents" => { "type" => "integer", "nullable" => true, "description" => "Ledger balance of the account at new_balance_on" },
+          "balance_gap_cents" => { "type" => "integer", "nullable" => true, "description" => "ledger − bank; 0 when the ledger matches the statement" },
+          "transaction_ids" => { "type" => "array", "items" => { "type" => "integer" }, "nullable" => true, "description" => "show only" },
+          "adopted_transaction_ids" => { "type" => "array", "items" => { "type" => "integer" }, "nullable" => true, "description" => "show only" }
+        }
+      },
+      "AdministrativeDeadline" => {
+        "type" => "object",
+        "description" => "A state recorded on the administrative calendar (POST/PATCH responses)",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "key" => { "type" => "string", "enum" => ::AdministrativeCalendar::KEYS + [ ::AdministrativeDeadline::CUSTOM ] },
+          "year" => { "type" => "integer", "description" => "0 = every year" },
+          "period" => { "type" => "string" },
+          "status" => { "type" => "string", "enum" => ::AdministrativeDeadline::STATUSES },
+          "done_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "done_by" => { "type" => "string", "nullable" => true },
+          "title" => { "type" => "string" },
+          "due_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "notes" => { "type" => "string" }
+        }
+      },
+      "Subsidy" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "funder_id" => { "type" => "integer", "nullable" => true, "description" => "Contact of the funding body" },
+          "funder_name" => { "type" => "string" },
+          "title" => { "type" => "string" },
+          "reference" => { "type" => "string" },
+          "project_id" => { "type" => "integer", "nullable" => true },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "status" => { "type" => "string", "enum" => ::Subsidy::STATUSES },
+          "granted_cents" => { "type" => "integer" },
+          "decided_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "period_starts_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "period_ends_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "report_due_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "reported_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "notes" => { "type" => "string" },
+          "received_cents" => { "type" => "integer", "readOnly" => true },
+          "announced_cents" => { "type" => "integer", "readOnly" => true },
+          "to_receive_cents" => { "type" => "integer", "readOnly" => true },
+          "justified_cents" => { "type" => "integer", "readOnly" => true },
+          "to_justify_cents" => { "type" => "integer", "readOnly" => true },
+          "report_state" => { "type" => "string", "nullable" => true, "enum" => %w[done late soon later], "readOnly" => true },
+          "revenue_ids" => { "type" => "array", "items" => { "type" => "integer" }, "readOnly" => true },
+          "expense_ids" => { "type" => "array", "items" => { "type" => "integer" }, "readOnly" => true }
+        }
+      },
+      "BudgetLine" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "budget_id" => { "type" => "integer" },
+          "kind" => { "type" => "string", "enum" => ::BudgetLine::KINDS },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "category" => { "type" => "string", "nullable" => true },
+          "amount_cents" => { "type" => "integer" },
+          "position" => { "type" => "integer" },
+          "notes" => { "type" => "string" }
+        }
+      },
+      "BoardMandate" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "member_id" => { "type" => "integer", "nullable" => true },
+          "full_name" => { "type" => "string" },
+          "role" => { "type" => "string", "enum" => ::BoardMandate::ROLES },
+          "starts_on" => { "type" => "string", "format" => "date" },
+          "ends_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "appointed_by_assembly_id" => { "type" => "integer", "nullable" => true },
+          "published_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "ended_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "notes" => { "type" => "string" },
+          "current" => { "type" => "boolean", "readOnly" => true },
+          "alerts" => { "type" => "array", "items" => { "type" => "string", "enum" => %w[to_publish expired expiring] }, "readOnly" => true }
+        }
+      },
+      "Transaction" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "date" => { "type" => "string", "format" => "date" },
+          "amount_cents" => { "type" => "integer", "description" => "Signed; negative = outgoing" },
+          "currency" => { "type" => "string" },
+          "counterpart" => { "type" => "string" },
+          "memo" => { "type" => "string", "description" => "Full bank communication (CODA)" },
+          "status" => { "type" => "string", "enum" => %w[unmatched matched ignored] },
+          "source" => { "type" => "string" },
+          "cash_account_id" => { "type" => "integer" },
+          "cash_account_name" => { "type" => "string", "nullable" => true },
+          "reconciled_document_type" => { "type" => "string", "nullable" => true },
+          "reconciled_document_id" => { "type" => "integer", "nullable" => true },
+          "coda_import_id" => { "type" => "integer", "nullable" => true, "description" => "The CODA import that created this movement" },
+          "bank_ref" => { "type" => "string", "nullable" => true, "description" => "Bank fingerprint of the movement (unique per account), set by the CODA import" }
+        }
+      },
+      "Expense" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "name" => { "type" => "string" },
+          "supplier" => { "type" => "string" },
+          "supplier_contact_id" => { "type" => "integer", "nullable" => true },
+          "expense_type" => { "type" => "string", "enum" => ::Expense::EXPENSE_TYPES },
+          "status" => { "type" => "string", "enum" => ::Expense::STATUSES },
+          "payment_type" => { "type" => "string", "enum" => ::Expense::PAYMENT_TYPES },
+          "billing_zone" => { "type" => "string", "enum" => ::Expense::BILLING_ZONES },
+          "vat_rate" => { "type" => "string", "description" => "Rate configured on the hub, or exempt/intracom (ISC-222), or non_deductible (VAT paid but not recoverable, e.g. till receipt without invoice: amount_excl_vat = total, nothing in grid 59)" },
+          "eu_vat_rate" => { "type" => "string", "description" => "Belgian rate to self-assess (reverse charge). Piece from outside Belgium: \"\" = not yet checked (listed in the VAT checks), \"0\" = nothing to self-assess. Belgian piece (billing_zone belgium): building works invoiced without VAT under the contractor regime (« autoliquidation », grids 87/56/59) — requires vat_rate 0 or exempt; \"\" = no reverse charge" },
+          "eu_vat_cents" => { "type" => "integer", "readOnly" => true },
+          "supply_nature" => { "type" => "string", "enum" => ::Expense::SUPPLY_NATURES,
+                               "description" => "Goods or services: a reverse-charged purchase from another EU state goes to grid 86 (goods) or 88 (services); outside the EU, always grid 87" },
+          "invoice_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "payment_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "amount_excl_vat_cents" => { "type" => "integer" },
+          "vat_cents" => { "type" => "integer", "readOnly" => true },
+          "total_incl_vat_cents" => { "type" => "integer", "description" => "Writable: with vat_included true (implied when sent without amount_excl_vat_cents), it is kept to the cent and the VAT is deducted from it" },
+          "vat_included" => { "type" => "boolean", "description" => "true: the amount was entered VAT included — total_incl_vat_cents is authoritative, amount_excl_vat_cents = round(total / (1 + rate)), vat_cents = total − amount_excl_vat_cents. Lines then take total_incl_vat_cents too" },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "project_id" => { "type" => "integer", "nullable" => true },
+          "external_ref" => { "type" => "string", "description" => "Idempotency marker for automated imports (e.g. billit:{OrderID})" },
+          "notes" => { "type" => "string" },
+          "piece_year" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "piece_number" => { "type" => "integer", "nullable" => true, "readOnly" => true },
+          "piece_reference" => { "type" => "string", "nullable" => true, "readOnly" => true,
+                                 "description" => "Piece number (e.g. D-2026-0042): continuous per legal structure and year, given when the piece enters the books (not while planned), never reused" },
+          "document_attached" => { "type" => "boolean", "readOnly" => true },
+          "document_filename" => { "type" => "string", "nullable" => true, "readOnly" => true }
+        }
+      },
+      # Audit comptable 2026-10-20 — une ligne du journal des pièces (ajout seul,
+      # chaînée par empreintes SHA-256 au sein du hub).
+      "FinanceAuditEvent" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "sequence" => { "type" => "integer", "description" => "Position in the hub's journal, without gaps" },
+          "auditable_type" => { "type" => "string", "enum" => %w[Expense Revenue Transaction MileageClaim FiscalYear VatDeclaration VatAdjustment] },
+          "auditable_id" => { "type" => "integer" },
+          "piece_reference" => { "type" => "string", "nullable" => true, "description" => "Piece number at the time of the gesture" },
+          "structure_id" => { "type" => "integer", "nullable" => true },
+          "action" => { "type" => "string", "enum" => ::FinanceAuditEvent::ACTIONS },
+          "changeset" => { "type" => "object", "description" => "field => [before, after]" },
+          "snapshot" => { "type" => "object", "nullable" => true, "description" => "The whole piece when deleted (lines, kept receipts)" },
+          "reason" => { "type" => "string", "nullable" => true },
+          "user_id" => { "type" => "integer", "nullable" => true },
+          "actor_name" => { "type" => "string", "nullable" => true },
+          "source" => { "type" => "string", "enum" => ::FinanceAuditEvent::SOURCES },
+          "prev_hash" => { "type" => "string" },
+          "entry_hash" => { "type" => "string" },
+          "created_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      # 2026-10-27 — une facture de vente émise dans Administratif.
+      "SalesInvoice" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "kind" => { "type" => "string", "enum" => ::SalesInvoice::KINDS },
+          "status" => { "type" => "string", "enum" => ::SalesInvoice::STATUSES },
+          "number" => { "type" => "integer", "nullable" => true, "description" => "Legal number, taken at issue (continuous per structure)" },
+          "label" => { "type" => "string" },
+          "title" => { "type" => "string" },
+          "structure_id" => { "type" => "integer" },
+          "contact_id" => { "type" => "integer", "nullable" => true },
+          "pole_id" => { "type" => "integer", "nullable" => true },
+          "revenue_id" => { "type" => "integer", "nullable" => true, "description" => "The revenue it justifies (created at issue, or given; negative for a credit note)" },
+          "credited_invoice_id" => { "type" => "integer", "nullable" => true, "description" => "Credit note only: the issued invoice it cancels (create it with POST …/sales_invoices/{id}/credit_note)" },
+          "issue_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "due_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "issued_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "buyer" => { "type" => "object", "description" => "{name, vat_number, street, postal_code, city, country, email} — live from the contact while draft, frozen once issued" },
+          "buyer_reference" => { "type" => "string" },
+          "note" => { "type" => "string" },
+          "prices_include_vat" => { "type" => "boolean", "description" => "Writable. true: line unit prices are VAT included — the VAT-included total per rate is kept to the cent, its base = round(total / (1 + rate)), VAT = total − base, and each line's amount_excl_vat_cents is its share of that base" },
+          "lines" => { "type" => "array", "items" => { "type" => "object" }, "description" => "{id, description, quantity, unit_price_cents (excl. or incl. VAT per prices_include_vat), vat_rate, amount_excl_vat_cents}" },
+          "vat_breakdown" => { "type" => "array", "items" => { "type" => "object" }, "description" => "{rate, base_cents, vat_cents} per VAT rate" },
+          "amount_excl_vat_cents" => { "type" => "integer" },
+          "vat_cents" => { "type" => "integer" },
+          "total_incl_vat_cents" => { "type" => "integer" },
+          "structured_communication" => { "type" => "string", "nullable" => true, "description" => "Belgian structured payment reference" },
+          "issue_blockers" => { "type" => "array", "items" => { "type" => "string" }, "description" => "Draft only — what still prevents issuing" },
+          "pdf_url" => { "type" => "string", "nullable" => true },
+          "sent_at" => { "type" => "string", "format" => "date-time", "nullable" => true, "description" => "When it was sent to the client through Recommand.eu" },
+          "delivery_channel" => { "type" => "string", "enum" => %w[peppol email manual], "nullable" => true, "description" => "manual = sent outside My Semisto (mark_sent)" },
+          "delivery_address" => { "type" => "string", "nullable" => true, "description" => "Peppol address (0208:…) or email it was sent to" },
+          "delivery_status" => { "type" => "string", "enum" => ::SalesInvoice::DELIVERY_STATUSES, "nullable" => true, "description" => "As reported by Recommand (refreshed hourly)" },
+          "deliveries" => { "type" => "array", "items" => { "type" => "object" }, "description" => "Recommand deliveries {channel, address, status, failure}" },
+          "delivery_error" => { "type" => "string", "nullable" => true, "description" => "Last send error (validation messages from Recommand)" },
+          "send_blockers" => { "type" => "array", "items" => { "type" => "string" }, "description" => "What still prevents sending" },
+          "created_at" => { "type" => "string", "format" => "date-time" },
+          "updated_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      # 2026-10-20 — une facture de vente Billit à traiter.
+      "BillitInvoice" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "billit_order_id" => { "type" => "string" },
+          "order_number" => { "type" => "string", "nullable" => true },
+          "kind" => { "type" => "string", "enum" => ::BillitInvoice::KINDS },
+          "name" => { "type" => "string", "description" => "Label of the revenue it would become" },
+          "title" => { "type" => "string", "nullable" => true },
+          "counterparty" => { "type" => "string", "nullable" => true },
+          "order_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "paid" => { "type" => "boolean" },
+          "paid_date" => { "type" => "string", "format" => "date", "nullable" => true },
+          "amount_excl_vat_cents" => { "type" => "integer", "description" => "Negative for a credit note" },
+          "vat_cents" => { "type" => "integer" },
+          "total_incl_vat_cents" => { "type" => "integer" },
+          "vat_rate" => { "type" => "string", "nullable" => true },
+          "status" => { "type" => "string", "enum" => ::BillitInvoice::STATUSES },
+          "revenue_id" => { "type" => "integer", "nullable" => true, "description" => "The revenue created or attached" },
+          "processed_by_id" => { "type" => "integer", "nullable" => true },
+          "processed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "document_url" => { "type" => "string", "nullable" => true, "description" => "The invoice PDF" },
+          "candidates" => { "type" => "array", "description" => "show only, pending — revenues proposed for attach {id, name, date, total_incl_vat_cents, status, piece_reference}", "items" => { "type" => "object" } },
+          "created_at" => { "type" => "string", "format" => "date-time" }
+        }
+      },
+      # Audit comptable 2026-10-20 (priorité 2) — un exercice d'une structure.
+      "FiscalYear" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "structure_id" => { "type" => "integer" },
+          "label" => { "type" => "string", "description" => "\"2025\" for a calendar year, otherwise both dates" },
+          "starts_on" => { "type" => "string", "format" => "date" },
+          "ends_on" => { "type" => "string", "format" => "date" },
+          "status" => { "type" => "string", "enum" => ::FiscalYear::STATUSES },
+          "over" => { "type" => "boolean", "description" => "The last day has passed" },
+          "closed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "closed_by_id" => { "type" => "integer", "nullable" => true },
+          "revenues_cents" => { "type" => "integer", "description" => "Numbered revenues dated in the year (excl. VAT, or incl. VAT for a franchise structure); frozen once closed" },
+          "expenses_cents" => { "type" => "integer" },
+          "result_cents" => { "type" => "integer" },
+          "bilan" => { "type" => "object", "description" => "show only — totals, by category, treasury per account (opening/in/out/closing), debts and receivables at year end, piece span; the frozen snapshot once closed (with journal_seal)" },
+          "checks" => { "type" => "array", "description" => "show only, open years — pre-closing checks {key, level: blocking|warning, count, items[{type, id}]}", "items" => { "type" => "object" } },
+          "closable" => { "type" => "boolean" },
+          "legal" => { "type" => "object", "description" => "show only — annual accounts at the small ASBL model: revenues {cotisations, dons_legs, subsides, autres} and expenses " \
+                                                             "{marchandises, services_biens_divers, remunerations, autres_depenses} in cents, patrimoine {avoirs, dettes}, regles_evaluation, droits_engagements, informations; frozen once closed" },
+          "approval_stage" => { "type" => "string", "enum" => %w[running to_close to_approve to_file filed], "readOnly" => true,
+                                "description" => "Legal life after the year: close it, have the general assembly approve the accounts (within 6 months of the end), file them at the court registry (within 30 days)" },
+          "approval_late" => { "type" => "boolean", "readOnly" => true },
+          "approval_due_on" => { "type" => "string", "format" => "date", "readOnly" => true },
+          "approved_by_assembly_id" => { "type" => "integer", "nullable" => true },
+          "discharge_granted" => { "type" => "boolean", "description" => "Discharge granted to the directors by that assembly" },
+          "filed_on" => { "type" => "string", "format" => "date", "nullable" => true, "description" => "Accounts filed at the court registry" },
+          "annex" => { "type" => "object", "description" => "show only — what was entered for the annex (texts and manual patrimoine items in cents); writable via PATCH while open" }
+        }
+      },
+      # #372 — note de frais kilométriques. Le montant est dérivé (km × tarif
+      # copié du hub) ; décision et paiement passent par leurs routes dédiées.
+      "MileageClaim" => {
+        "type" => "object",
+        "properties" => {
+          "id" => { "type" => "integer" },
+          "reference" => { "type" => "string", "description" => "Human identifier KM-n, unique per hub", "readOnly" => true },
+          "sequence_number" => { "type" => "integer", "readOnly" => true },
+          # #405 — structure juridique porteuse de la note (défaut : structure par
+          # défaut du hub). La dépense de remboursement en hérite.
+          "structure_id" => { "type" => "integer", "description" => "Legal structure carrying the claim" },
+          "user_id" => { "type" => "integer", "nullable" => true, "description" => "The requester (null for a historical requester without an account)" },
+          "requester" => { "type" => "string", "readOnly" => true },
+          "external_requester_name" => { "type" => "string", "nullable" => true, "description" => "Requester without an account in the hub (historical Notion claims)" },
+          "external_requester_email" => { "type" => "string", "nullable" => true },
+          "kilometers" => { "type" => "number", "description" => "One decimal at most" },
+          "rate_cents" => { "type" => "integer", "description" => "Hub rate copied at submission time" },
+          "amount_cents" => { "type" => "integer", "description" => "kilometers × rate_cents", "readOnly" => true },
+          "period" => { "type" => "string", "description" => "Free text, e.g. 01-03/2026" },
+          "journey" => { "type" => "string", "nullable" => true },
+          "status" => { "type" => "string", "enum" => ::MileageClaim::STATUSES },
+          "decision_reason" => { "type" => "string", "nullable" => true },
+          "decided_by_id" => { "type" => "integer", "nullable" => true },
+          "decided_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "paid_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "expense_id" => { "type" => "integer", "nullable" => true, "description" => "Reimbursement expense generated when marked paid" }
+        }
+      }
+    }
+  end
+end

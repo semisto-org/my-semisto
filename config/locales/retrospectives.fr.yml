@@ -1,0 +1,215 @@
+# L'outil « Rétrospective » (2026-10-27) — la trame « Rétro de fin de projet —
+# Design Labs » de Michael, devenue un outil de projet. Les textes des consignes
+# reprennent ceux de la trame.
+fr:
+  activerecord:
+    models:
+      retrospective_board: Rétrospectives
+      retrospective: Rétrospective
+      retro_note: Post-it de rétro
+  activity:
+    article:
+      retrospective_board: l'
+      retrospective: la
+      retro_note: le
+  search:
+    types:
+      retrospective_board: Rétrospectives
+      retrospective: Rétrospective
+      retro_note: Post-it de rétro
+  ui:
+    tool_retrospective: Rétrospective
+  tool_blurb:
+    retrospective: Après la remise, l'équipe revient sur le projet — ce qui s'est passé, ce qu'on garde, ce qu'on change — et repart avec 3 tâches.
+  retrospectives:
+    tile_new: Nouvelle rétro
+    tile_new_aria: Préparer une nouvelle rétrospective
+    new_button: Nouvelle rétrospective
+    actions_list_title: "Tâches — %{title}"
+    hours_value:
+      one: "%{count} h"
+      other: "%{count} h"
+    default_title:
+      end_of_project: Rétro de fin de projet
+      follow_up: Rétro de suivi à 1 an
+    kinds:
+      end_of_project: Fin de projet
+      follow_up: Suivi
+    flash:
+      created: Rétrospective créée. La fiche projet est préremplie avec ce que My Semisto sait du projet.
+      saved: Enregistré.
+      follow_up_created: Rétro de suivi créée, avec la même trame.
+      no_votes_left:
+        one: "Tu as déjà posé ta gommette."
+        other: "Tu as déjà posé tes %{count} gommettes : retire-en une pour voter ailleurs."
+      actions_full:
+        one: "Une tâche au plus : c'est la règle de la trame."
+        other: "%{count} tâches au plus : c'est la règle de la trame."
+      action_title_required: Donne un intitulé à la tâche.
+      action_added: Tâche ajoutée au projet.
+    index:
+      intro: "Une séance de 1 h 30, 1 à 2 semaines après la remise, avec toute l'équipe projet. On comprend d'abord ce qui s'est passé, puis on décide ; on termine avec 3 tâches maximum."
+      empty: Aucune rétrospective pour l'instant.
+      empty_hint: Prépare la première 1 à 2 semaines après la remise, une fois le feedback client reçu.
+      actions_count:
+        zero: aucune tâche
+        one: "%{count} tâche"
+        other: "%{count} tâches"
+      notes_count:
+        zero: aucun post-it
+        one: "%{count} post-it"
+        other: "%{count} post-its"
+      no_date: date à fixer
+    new:
+      title: Nouvelle rétrospective
+      title_label: Titre
+      kind_label: Type de rétro
+      held_on_label: Date de la séance
+      held_on_hint: 1 à 2 semaines après la remise, une fois le feedback client reçu.
+      facilitator_label: Facilitateur·rice
+      facilitator_hint: Une personne qui n'est pas Project Manager ; elle garde le temps et distribue la parole.
+      nobody: "— à désigner —"
+      submit: Créer la rétrospective
+      cancel: Annuler
+    show:
+      save_state: Enregistré
+      saving: Enregistrement…
+      held_on: Séance
+      facilitator: Facilitation
+      no_facilitator: "à désigner"
+      nav_label: Étapes de la rétrospective
+      duration: "%{minutes} min"
+      title_label: Titre de la rétro
+      kind_label: Type
+      trash_confirm: Mettre cette rétrospective à la corbeille ?
+      previous: Précédent
+      next: Suivant
+      step_of: "Étape %{current} sur %{total}"
+      steps:
+        prep: Préparation
+        observations: Observations
+        timeline: Timeline
+        aar: After Action Review
+        kiss: KISS
+        decisions: Décisions
+        follow: Suivi
+      prep:
+        heading: Préparation
+        how_heading: Mode d'emploi
+        who: "Qui : toutes les personnes qui ont travaillé sur le projet (stagiaires compris)."
+        material: "Matériel : post-it de 3 couleurs, un grand mur ou un tableau, cette page ouverte."
+        rules_heading: Règles de la séance
+        rules:
+          - On parle des faits et du process, pas des personnes.
+          - "Chacun·e écrit en silence avant de partager : les plus discret·es s'expriment aussi."
+          - "Tout ce qui est dit reste dans l'équipe ; seules les tâches et les leçons sont partagées."
+        agenda_heading: Déroulé
+        sheet_heading: Fiche projet
+        sheet_intro: "À remplir par la ou le Project Manager avant la séance : ce sont les faits sur lesquels l'équipe s'appuie. My Semisto a prérempli ce qu'il sait du projet."
+        sheet_columns:
+          element: Élément
+          planned: Prévu
+          actual: Réel
+        sheet_rows:
+          client: Projet / client
+          client_type: Type de client (commune, école, particulier, entreprise)
+          dates: Dates (début → remise)
+          hours: Heures de travail
+          budget: Budget facturé (€)
+          deliverables: Livrables
+          team: Équipe projet
+        feedback_heading: Feedback client
+        feedback_intro: Le résumé du formulaire de feedback.
+        client_rating: Note globale
+        client_liked: Ce qu'il a apprécié
+        client_wished: Ce qu'il aurait voulu différemment
+      timeline:
+        heading: Timeline
+        intro: On reconstitue le projet de la première prise de contact à la remise, pour que tout le monde reparte des mêmes faits.
+        steps:
+          - "Tracer une ligne du temps avec les grandes phases : premier contact, visite de terrain, analyse du site, esquisse, présentation client, design final, remise."
+          - "En silence (5 min), chacun·e colle des post-its : vert pour un moment fort, rouge pour un moment difficile."
+          - "Tour de table (15 min) : chacun·e commente ses post-its en une phrase. On repère les moments où plusieurs post-its rouges se regroupent."
+        high: Moments forts
+        low: Moments difficiles
+        add_placeholder: Écrire un post-it…
+        add: Coller
+        key_moments: Les 2 ou 3 moments clés du projet
+        tensions: Les zones de tension
+      aar:
+        heading: After Action Review
+        intro: "On compare le prévu et le réel sur quatre axes, en partant de la fiche projet. L'objectif est de comprendre pourquoi il y a eu un écart, pas de chercher un·e coupable."
+        axis: Axe
+        columns:
+          planned: Qu'est-ce qui était prévu ?
+          happened: Qu'est-ce qui s'est passé ?
+          why: Pourquoi l'écart ?
+          lesson: Que retient-on ?
+        axes:
+          time_budget: Temps et budget
+          expectations: Attentes client vs livré
+          quality: Qualité du travail (terrain, palette végétale, phasage)
+          collaboration: Collaboration dans l'équipe
+        questions_heading: Questions pour creuser
+        questions:
+          - Qu'est-ce qu'on a sous-estimé dès le devis ?
+          - À quel moment aurait-on pu voir le problème venir ?
+          - Qu'est-ce que le client a compris différemment de nous ?
+      kiss:
+        heading: KISS
+        intro: "On transforme ce qu'on a compris en pistes concrètes. Chacun·e écrit en silence (10 min), puis on regroupe les post-its similaires et on en discute (20 min)."
+        tip: "Astuce : chaque piste commence par un verbe (« Faire valider la palette végétale avant le design final ») pour être directement actionnable."
+        columns:
+          keep: Keep — on garde
+          improve: Improve — on améliore
+          start: Start — on commence
+          stop: Stop — on arrête
+        votes_left:
+          zero: Tes gommettes sont toutes posées.
+          one: "Il te reste %{count} gommette."
+          other: "Il te reste %{count} gommettes."
+        vote: Voter pour cette piste
+        unvote: Retirer mon vote
+        votes:
+          one: "%{count} vote"
+          other: "%{count} votes"
+      decisions:
+        heading: Décisions et tâches
+        intro: "On choisit 3 tâches maximum parmi les pistes KISS, par vote (3 gommettes par personne). Une tâche sans responsable ni échéance n'est pas une tâche."
+        todo_note: "Chaque tâche rejoint le projet, dans la liste « %{list} » : elle arrive dans « Mes tâches » de la personne responsable."
+        todo_note_new: Chaque tâche rejoint le projet, dans une liste à son nom ; elle arrive dans « Mes tâches » de la personne responsable.
+        action: Tâche
+        assignee: Responsable
+        due_on: Échéance
+        done: Fait
+        title_placeholder: Commencer par un verbe…
+        nobody: "— personne —"
+        add: Ajouter la tâche
+        full: Les 3 tâches sont décidées.
+        empty: Aucune tâche décidée pour l'instant.
+        top_voted: "Pistes les plus votées :"
+        review: Le point est fait à la réunion d'équipe suivante.
+        open_list: Voir la liste de tâches
+      follow:
+        heading: Capitalisation et suivi
+        intro: "La rétro n'a de valeur que si les leçons changent la façon de travailler sur le projet suivant. Une personne désignée s'en charge dans la semaine."
+        checklist:
+          archive: Archiver cette rétro avec le projet, dans sa carte Semisto Designer
+          templates: Mettre à jour les modèles concernés (devis, checklist de visite, trame de présentation client)
+          playbook: Ajouter les leçons transversales au Playbook
+          thanks: Envoyer un mot de remerciement au client avec la suite prévue
+          follow_up_visit: Programmer la visite de suivi à 1 an (et idéalement à 3 ans)
+        follow_up_on: Date de la visite de suivi
+        observe_heading: "Lors de la visite de suivi, on observe :"
+        observe:
+          - le taux de reprise des plants et les espèces qui ont souffert ;
+          - l'appropriation du lieu par le client et l'entretien réellement fait ;
+          - ce qu'on concevrait différemment aujourd'hui.
+        observe_outro: Ces observations alimentent une courte rétro de suivi (30 min) avec la même trame.
+        start_follow_up: Préparer la rétro de suivi
+      observations:
+        heading: Observations de la visite de suivi
+        intro: Ce qu'on a vu en revenant sur le terrain ; c'est la matière de cette rétro de suivi.
+        survival: Taux de reprise des plants, espèces qui ont souffert
+        ownership: Appropriation du lieu par le client, entretien réellement fait
+        differently: Ce qu'on concevrait différemment aujourd'hui

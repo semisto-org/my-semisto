@@ -1,0 +1,142 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("ui.bonjour") %> <%= @user.full_name %>,</h1><%# #1063 (ISC-968 b) — nom complet %>
+
+<%# ── CE QUI T'ATTEND — boucle « emails utiles » (2026-09-27) ─────────────────
+    Michael : les pings/chats en attente sont « l'info en top priorité » du
+    quotidien. Ils passent donc AVANT tout ce qui s'est passé : quelqu'un attend
+    une réponse, c'est la seule ligne du mail qui demande un geste.
+    Les lignes sont celles de la section « À lire » de l'accueil (#1263) — même
+    objet (`ReadingQueue`), mêmes comptes, même règle d'extrait : le contenu d'un
+    fichier ne fuit jamais, on dit qu'un fichier a été partagé.
+    Chaque ligne mène DANS la conversation : `ping_url` rend la conversation en
+    page pleine (un mail n'a pas de barre latérale à ouvrir), `campfire_url` le
+    salon — l'ouverture pose le « lu » et la ligne disparaît du prochain mail. %>
+<% if @digest.waiting.any? %>
+  <p style="<%= tn_mail(:section) %>margin-top:8px;"><%= t("mailers.digest.waiting_heading") %></p>
+  <% plusieurs_hubs_attente = @digest.waiting.size > 1 %>
+  <% @digest.waiting.each do |attente| %>
+    <% file = attente[:queue] %>
+    <% if plusieurs_hubs_attente %>
+      <p style="margin:12px 0 0;<%= tn_mail(:meta) %>"><%= attente[:hub].name %></p>
+    <% end %>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <% file.pings.each do |ligne| %>
+        <tr>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
+            <a href="<%= ping_url(ligne.conversation) %>" style="<%= tn_mail(:lien) %>"><%= ligne.conversation.title_for(@user) %></a>
+            <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
+            <br>
+            <%# Un ping à deux porte déjà le nom de l'autre en titre : le répéter
+                devant l'extrait (« Camille · Camille · … ») n'apprend rien. %>
+            <span style="color:<%= tn_mail_couleur(:texte) %>;"><% if ligne.author && ligne.author.display_name != ligne.conversation.title_for(@user) %><strong><%= ligne.author.display_name %></strong> · <% end %><%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
+            <br>
+            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
+          </td>
+        </tr>
+      <% end %>
+      <% if file.pings_extra.positive? %>
+        <tr><td style="<%= tn_mail(:ligne) %><%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_more_pings", count: file.pings_extra) %></td></tr>
+      <% end %>
+      <% file.chats.each do |ligne| %>
+        <tr>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
+            <a href="<%= campfire_url(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= ligne.project.name %></a>
+            <span style="<%= tn_mail(:pastille) %>"><%= t("mailers.digest.waiting_chat") %></span>
+            <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
+            <br>
+            <span style="color:<%= tn_mail_couleur(:texte) %>;"><strong><%= ligne.author&.display_name %></strong> · <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
+            <br>
+            <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
+          </td>
+        </tr>
+      <% end %>
+      <% if file.chats_extra.positive? %>
+        <tr><td style="<%= tn_mail(:ligne) %><%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_more_chats", count: file.chats_extra) %></td></tr>
+      <% end %>
+    </table>
+  <% end %>
+<% end %>
+
+<%# ── DANS TES PROJETS — tour 2 de la boucle « emails utiles » (2026-09-27) ────
+    #803 posait l'ordre (un bloc par hub, un sous-bloc par projet, les ÉTOILÉS en
+    tête — celui de `ActivityDays#wrap_up`). Le tour 2 change CE QU'ON LIT :
+    sans mes propres gestes, seulement mes projets (membre ou étoilé), chaque
+    ligne dit QUI a fait QUOI, le plan et la palette se replient, cinq lignes par
+    projet puis un lien vers son activité. Les autres projets du hub ne sont plus
+    qu'une mention — une ligne, pas une liste. Le nom du hub n'est écrit que si
+    la personne en a plusieurs. %>
+<% plusieurs_hubs = @digest.blocks.size > 1 %>
+<% if @digest.touched_count.positive? %>
+  <p style="<%= tn_mail(:section) %>margin-top:28px;"><%= t("mailers.digest.moved_heading") %> · <%= l(@digest.blocks.first[:date], format: :long) %></p>
+<% end %>
+<% @digest.blocks.each do |bloc| %>
+  <% if plusieurs_hubs && bloc[:projects].any? %>
+    <p style="margin:16px 0 0;<%= tn_mail(:meta) %>font-weight:700;"><%= bloc[:hub].name %></p>
+  <% end %>
+  <% bloc[:projects].each do |projet| %>
+    <p style="margin:16px 0 4px;font-size:15px;line-height:21px;font-weight:700;color:<%= tn_mail_couleur(:encre) %>;">
+      <% if projet[:starred] %><span style="color:<%= tn_mail_couleur(:marque) %>;"><%= t("mailers.digest.starred_mark") %></span> <% end %>
+      <% if projet[:project] %>
+        <a href="<%= project_url(projet[:project]) %>" style="color:<%= tn_mail_couleur(:encre) %>;text-decoration:none;"><%= projet[:project].name %></a>
+      <% else %>
+        <%= t("mailers.digest.no_project") %>
+      <% end %>
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <% projet[:lines].each do |ligne| %>
+        <tr>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>color:<%= tn_mail_couleur(:texte) %>;">
+            <strong><%= digest_acteurs(ligne.actors) %></strong>
+            <%= digest_verbe(ligne) %>
+            <a href="<%= everything_item_url(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= digest_titre(ligne.recording) %></a>
+            <% if ligne.count == 1 %><span style="<%= tn_mail(:meta) %>">· <%= recordable_label(ligne.recording.recordable_type) %></span><% end %>
+          </td>
+        </tr>
+      <% end %>
+    </table>
+    <% if projet[:extra].positive? && projet[:project] %>
+      <p style="margin:6px 0 0;<%= tn_mail(:meta) %>">
+        <a href="<%= project_activity_url(projet[:project]) %>" style="<%= tn_mail(:lien) %>"><%= t("mailers.digest.project_more", count: projet[:extra]) %></a>
+      </p>
+    <% end %>
+  <% end %>
+  <%# AILLEURS : les projets où je ne suis pas. Une mention, pas une liste — le
+      corpus de prod y comptait jusqu'à 93 % des lignes d'un mail. %>
+  <% if bloc[:others].any? && @digest.touched_count.positive? %>
+    <% montres = bloc[:others].first(6) %>
+    <p style="margin:20px 0 0;<%= tn_mail(:meta) %>">
+      <%= t("mailers.digest.others_heading") %><%= " (#{bloc[:hub].name})" if plusieurs_hubs %> :
+      <% montres.each_with_index do |autre, i| %><a href="<%= project_activity_url(autre[:project]) %>" style="color:<%= tn_mail_couleur(:doux) %>;"><%= autre[:project].name %></a> (<%= autre[:total] %>)<%= ", " unless i == montres.size - 1 %><% end %><% if bloc[:others].size > montres.size %> <%= t("mailers.digest.others_more", count: bloc[:others].size - montres.size) %><% end %>
+    </p>
+  <% end %>
+<% end %>
+
+<% if @notifications.any? %>
+  <%# Second rideau : « ce qui t'attend », adressé à toi. Ça ne déclenche plus
+      l'envoi (AC 4 de #803) — mais le retirer aurait appauvri le mail. %>
+  <%# Boucle « emails utiles » (2026-09-27) — fraîches, sans les miennes, une par
+      objet (`DailyDigest#unread_notifications`), et CHACUNE MÈNE QUELQUE PART :
+      une ligne qu'on ne peut pas ouvrir n'est qu'un reproche. Un rappel ne
+      nomme pas son acteur — « Michael Brasseur Rappel : … » ne se lisait pas. %>
+  <p style="<%= tn_mail(:section) %>"><%= t("mailers.digest.notifications_heading") %></p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <% @notifications.each do |n| %>
+      <tr>
+        <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
+          <% unless n.kind == "reminder" || n.actor.nil? %><strong><%= n.actor.full_name %></strong><% end %>
+          <%= t("notifications.kinds.#{n.kind}", default: n.kind.humanize) %>
+          <% if n.recording %>
+            <a href="<%= everything_item_url(n.recording) %>" style="<%= tn_mail(:lien) %>"><%= n.recording.title.presence || recordable_label(n.recording.recordable_type) %></a>
+            <% if n.recording.bucket %><span style="<%= tn_mail(:pastille) %>"><%= n.recording.bucket.name %></span><% end %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>
+<% if @notifications_extra.positive? %>
+  <p style="margin:8px 0 0;<%= tn_mail(:meta) %>">
+    <a href="<%= notifications_url %>" style="<%= tn_mail(:lien) %>"><%= t("mailers.digest.notifications_more", count: @notifications_extra) %></a>
+  </p>
+<% end %>
+
+<p style="margin:28px 0 0;<%= tn_mail(:meta) %>"><%= t("ui.a_bientot") %><br><%= t("ui.bee_amp_terranova") %></p>

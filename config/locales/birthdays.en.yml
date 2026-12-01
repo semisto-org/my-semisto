@@ -1,0 +1,13 @@
+en:
+  birthdays:
+    account:
+      label: "Birthday"
+      day: "Day"
+      month: "Month"
+      day_blank: "Day"
+      month_blank: "Month"
+      hint: "Optional. Day and month only, no year: your birthday shows on the hub calendar."
+      invalid: "Pick a day and a month that exist together (e.g. 29 February, not 31 April), or leave both empty."
+    calendar:
+      label: "%{name}'s birthday"
+      short: "%{name}"

@@ -1,0 +1,8 @@
+<%# Combien de pièces portent ce libellé. locals : u (ligne de `usage_for`, ou nil), ft. %>
+<% depenses, recettes = u ? [ u[:expenses], u[:revenues] ] : [ 0, 0 ] %>
+<% if depenses.zero? && recettes.zero? %>
+  <span class="text-loam-400"><%= ft.(:unused) %></span>
+<% else %>
+  <span class="tabular-nums"><%= [ (ft.(:expenses_count, count: depenses) if depenses.positive?),
+                                   (ft.(:revenues_count, count: recettes) if recettes.positive?) ].compact.join(" · ") %></span>
+<% end %>

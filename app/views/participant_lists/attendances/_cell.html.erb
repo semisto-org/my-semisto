@@ -1,0 +1,25 @@
+<%# Une cellule éditable de la matrice de présences (ISC-244, déplacée par ISC-841).
+    locals: list, schedule_entry_recording_id, participant_recording_id, attendance (Attendance|nil).
+    3 états : présent (✓ feuille) · absent (✗ prune) · non renseigné (· loam). %>
+<% present = attendance&.persisted? ? attendance.present : nil %>
+<% state = present.nil? ? :unmarked : (present ? :present : :absent) %>
+<%
+  glyph = { present: "✓", absent: "✗", unmarked: "·" }.fetch(state)
+  label = { present: t("training.attendance.present"),
+            absent: t("training.attendance.absent"),
+            unmarked: t("training.attendance.unmarked") }.fetch(state)
+  swatch = {
+    present:  "bg-feuille-100 text-feuille-700 ring-1 ring-inset ring-feuille-300 hover:bg-feuille-200",
+    absent:   "bg-brand-100 text-brand-700 ring-1 ring-inset ring-brand-300 hover:bg-brand-200",
+    unmarked: "bg-loam-50 text-loam-300 ring-1 ring-inset ring-loam-200 hover:bg-loam-100 hover:text-loam-500"
+  }.fetch(state)
+%>
+<td id="<%= attendance_cell_id(schedule_entry_recording_id, participant_recording_id) %>"
+    class="px-2 py-1.5 text-center align-middle" data-testid="attendance-cell" data-state="<%= state %>">
+  <%= button_to toggle_participant_list_attendance_path(list,
+        schedule_entry_recording_id: schedule_entry_recording_id,
+        participant_recording_id: participant_recording_id),
+        class: "inline-flex h-8 w-8 items-center justify-center rounded-md text-base font-semibold leading-none transition #{swatch}",
+        aria: { label: label }, title: label,
+        form: { class: "inline-block", data: { testid: "attendance-toggle" } } do %><%= glyph %><% end %>
+</td>

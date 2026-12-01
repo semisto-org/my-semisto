@@ -1,0 +1,17 @@
+<%= render layout: "shared/tray_panel",
+      locals: { title: t("my_bar.events"), all_path: calendar_path(view: "agenda"),
+                frame_id: "tray-events", empty: t("ui.tray_events_empty") } do %>
+  <% @recordings.each do |r| %>
+    <% entry = r.recordable %>
+    <%# ISC-1040 (#1161) — le panneau montre l'événement annulé comme la page :
+        il reste, barré. Le faire disparaître du tray ferait croire à une soirée
+        libre alors que la question est réglée autrement. %>
+    <%= render "shared/tray_row", path: schedule_entry_path(r),
+          title: entry.cancelled? ? t("ui.event_cancelled_prefix", title: r.title) : r.title,
+          struck: entry.cancelled?,
+          past: tray_event_past?(entry),
+          ongoing: entry.ongoing?,
+          context: r.bucket.name,
+          meta: tray_event_when(entry) %>
+  <% end %>
+<% end %>

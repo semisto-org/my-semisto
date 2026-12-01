@@ -1,0 +1,74 @@
+<%# « Ce que j'ai confié » — le corps partagé par la page pleine et la popup
+    (#784).
+
+    #1032 — L'ÉCRAN DIT CE QU'IL MONTRE. Michael, 2026-09-02 : « Visuellement,
+    je ne sais pas si les tâches ont été réalisées. Je suppose que ça n'affiche
+    que des tâches non réalisées, mais je ne sais pas. » Sa supposition était
+    exacte, et c'était le défaut : le filtre était MUET. Un écran qui écarte
+    sans le dire fait douter de tout ce qu'il montre.
+
+    Deux réponses, et il fallait les deux. Le BANDEAU de section annonce le
+    périmètre — c'est le motif que `_content` emploie déjà pour « Tâches
+    prioritaires » et « Le reste de mes tâches », pas une invention pour cet
+    écran-ci. Et le DÉPLIANT des terminées rend ce que le filtre écartait :
+    déléguer se termine aussi par un oubli quand on ne sait pas que c'est fait.
+
+    Le bandeau vit ICI et pas dans le sous-titre de `assigned.html.erb` : la
+    popup n'a pas de sous-titre, et un périmètre annoncé sur une seule des deux
+    surfaces laisserait l'autre mentir.
+
+    locals : popup (bool) %>
+<%
+  chemin = ->(**args) do
+    popup ? my_tasks_popup_path(tab: "assigned", **args) : my_assigned_tasks_path(**args)
+  end
+%>
+
+<div class="mt-5 flex items-center gap-3">
+  <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-500" data-testid="assigned-scope"><%= t("ui.my_assigned_scope") %></span>
+  <% if @total.to_i.positive? %>
+    <span class="text-xs font-semibold tabular-nums text-loam-500" data-testid="assigned-scope-count"><%= @total %></span>
+  <% end %>
+  <span class="h-px flex-1 bg-loam-200"></span>
+</div>
+
+<% if @par_personne.any? %>
+  <div class="mt-3">
+    <%= render "my_tasks/assigned_group", groupes: @par_personne %>
+  </div>
+<% else %>
+  <%# L'état vide dit ce qui viendra ici, et il reste HONNÊTE maintenant que
+      l'écran est borné à ce qui reste : « rien en attente » n'affirme pas que
+      rien n'a jamais été confié — le dépliant ci-dessous est là pour ça. %>
+  <div class="mt-3 rounded-xl border border-dashed border-loam-200 px-5 py-6" data-testid="assigned-blank">
+    <p class="font-semibold text-loam-700"><%= t("ui.my_assigned_blank_title") %></p>
+    <p class="mt-1 text-sm text-loam-400"><%= t("ui.my_assigned_blank_body") %></p>
+  </div>
+<% end %>
+
+<%# Le dépliant — un lien, pas un onglet, et le MÊME geste qu'en face
+    (`params[:completed] == "1"`, replié par défaut). Il est rendu même quand
+    rien n'est en attente : c'est justement là qu'on veut voir ce qui a été
+    fait. %>
+<div class="mt-6">
+  <% if @confiees_terminees %>
+    <%= link_to t("ui.my_assigned_hide_completed"), chemin.call(q: @q.presence),
+          class: "text-sm text-brand-700 underline", data: { testid: "assigned-hide-completed" } %>
+    <div class="mt-3" data-testid="assigned-completed">
+      <% if @confiees_terminees.any? %>
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.my_assigned_completed_title") %></span>
+          <span class="h-px flex-1 bg-loam-100"></span>
+        </div>
+        <div class="mt-3">
+          <%= render "my_tasks/assigned_group", groupes: @par_personne_terminees, termine: true %>
+        </div>
+      <% else %>
+        <p class="text-sm text-loam-400" data-testid="assigned-completed-blank"><%= t("ui.my_assigned_completed_blank") %></p>
+      <% end %>
+    </div>
+  <% else %>
+    <%= link_to t("ui.my_assigned_show_completed"), chemin.call(q: @q.presence, completed: "1"),
+          class: "text-sm text-brand-700 underline", data: { testid: "assigned-show-completed" } %>
+  <% end %>
+</div>

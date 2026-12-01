@@ -1,0 +1,17 @@
+# 2026-10-08 (Michael) — les documents de l'Academy dans la lentille : le coffre
+# Docs & Files du projet « maison » du pôle Academy, rendu tel quel.
+fr:
+  academio:
+    tabs:
+      documents: "Documents"
+    documents:
+      title: "Documents"
+      subtitle: "Les Docs et fichiers du projet %{projet} : les mêmes fichiers, ici et dans le projet."
+      open_project: "Ouvrir dans le projet"
+      absent:
+        no_project: "Aucun projet du pôle Academy"
+        no_project_body: "Rattachez le projet de l'équipe Academy au pôle Academy (Réglages du projet) : son outil Docs et fichiers apparaîtra ici."
+        no_vault: "Le projet %{projet} n'a pas d'outil Docs et fichiers"
+        no_vault_body: "Ajoutez l'outil Docs et fichiers au projet : ses documents apparaîtront ici."
+        no_access: "Le projet %{projet} ne vous est pas ouvert"
+        no_access_body: "Ses documents apparaîtront ici dès qu'un·e membre du projet vous y aura invité·e."

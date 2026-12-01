@@ -1,0 +1,14 @@
+<%# #1140 / ISC-1449 — LE BOUTON de la page : « Pointer les heures » tant
+    qu'aucune ligne n'existe pour cette réunion, « Corriger les heures » dès
+    qu'il en existe — le modèle tranche (`group_timesheets_logged?`). Un
+    partial, parce qu'il se rend deux fois : au chargement de la page, et
+    REMPLACÉ par le stream de confirmation juste après un envoi, sans
+    rechargement — sinon le bouton dirait encore « Pointer » sur un lot qui
+    vient d'être posé, et un second clic ouvrirait bien la correction, mais
+    sous le mauvais nom.
+
+    locals : entry, recording %>
+<%= link_to new_schedule_entry_group_timesheet_path(recording),
+      id: dom_id(entry, :group_timesheets_open), class: "btn btn-secondary btn-sm tn-orga-link tn-orga-outline",
+      data: { turbo_frame: dom_id(entry, :group_timesheets), testid: "group-timesheets-open",
+              mode: entry.group_timesheets_logged? ? "correction" : "creation" } do %><%= t(entry.group_timesheets_logged? ? "meeting_timesheets.bouton_corriger" : "meeting_timesheets.bouton") %><% end %>

@@ -1,0 +1,257 @@
+class Payment < ApplicationRecord
+  STATUSES = %w[pending paid refunded].freeze
+  KINDS = %w[deposit balance full].freeze
+  # Modes de paiement proposés au formulaire d'inscription, portés par Stripe Checkout.
+  # `transfer` = virement bancaire SEPA via le solde client Stripe (asynchrone : le
+  # webhook `checkout.session.async_payment_succeeded` marque le paiement à réception).
+  CHECKOUT_METHODS = %w[bancontact card transfer].freeze
+
+  # Epic #355 (P3) — ce que paie ce Payment : l'inscription d'un Participant (Academy)
+  # ou une MembershipFee (cotisation ASBL) — ou, le temps d'être réglée, une
+  # MembershipApplication (adhésion en autonomie, re-pointée sur sa cotisation au
+  # paiement). `participant` reste l'association des
+  # chemins d'écriture Academy existants ; `payable` est la référence canonique
+  # (backfillée, posée automatiquement à la création).
+  belongs_to :participant, optional: true
+  belongs_to :payable, polymorphic: true, optional: true
+  # Échéancier — l'échéance que ce paiement reçoit, s'il en reçoit une.
+  has_one :payment_installment, dependent: :nullify
+
+  before_validation :default_payable_to_participant
+  validate :requires_a_payable
+
+  # P4 — INVARIANT MODÈLE : la transition vers `paid` notifie le payable QUEL QUE SOIT
+  # le chemin d'écriture. `mark_paid!` (webhook public, marquage manuel) mais AUSSI les
+  # chemins qui posent `status: "paid"` directement — encodage admin d'un paiement reçu
+  # (PaymentsController#create) et webhook API v1 (find_or_initialize + update!). Même
+  # argument que l'invariant P.1 du Participant : posé ici pour couvrir tous les chemins
+  # PAR CONSTRUCTION, pas contrôleur par contrôleur.
+  after_save :notify_payable_paid, if: -> { saved_change_to_status? && paid? }
+  # Compta automatique (décision Michael 2026-07-20) : tout paiement Stripe confirmé
+  # écrit sa transaction BRUTE + recette rapprochée sur le compte de trésorerie Stripe
+  # (StripeLedger). Même argument d'invariant modèle que P4 — tous les chemins couverts.
+  # Ne bloque JAMAIS la confirmation du paiement : la compta se rattrape par backfill.
+  after_save :record_in_stripe_ledger, if: -> { saved_change_to_status? && paid? && stripe_payment_intent_id.present? }
+  # Échéancier (2026-10-20) — un encaissement, quel que soit son chemin (Stripe,
+  # Rapprochement bancaire, encodage à la main), remet l'échéancier de
+  # l'inscription d'aplomb : les échéances qu'il couvre cessent de réclamer.
+  after_save :resync_payment_plan, if: -> { saved_change_to_status? && paid? && participant_id.present? }
+
+  # Jeton non devinable qui adresse la page de paiement publique (`/pay/:token`).
+  # Généré à la création ; les paiements existants sont backfillés par la migration.
+  has_secure_token :pay_token
+
+  validates :status, inclusion: { in: STATUSES }
+
+  # Rembourser un paiement qui ne l'est pas (pas encaissé, hors Stripe sans `manual`,
+  # refus de Stripe) : l'appelant — écran ou API — dit POURQUOI, jamais un 500 muet.
+  class NotRefundable < StandardError; end
+
+  def amount_euros = amount_cents.to_i / 100.0
+  def paid? = status == "paid"
+  def refunded? = status == "refunded"
+  # Passé par Stripe = un PaymentIntent connu (Checkout, Payment Element, ou préservé
+  # à l'import legacy — M4). C'est lui qui rend un remboursement possible d'ici.
+  def stripe? = stripe_payment_intent_id.present?
+
+  # Payable en ligne = en attente, avec un montant strictement positif — et pas
+  # pour une inscription annulée (Semisto Experience annulée à J-5, par exemple :
+  # sa page de paiement ne doit plus encaisser).
+  # Une cotisation (réglée ou demande d'adhésion en attente) ? Décide la catégorie
+  # comptable « Cotisations » plutôt que « Formations ».
+  def membership? = payable.is_a?(MembershipFee) || payable.is_a?(MembershipApplication)
+
+  def payable? = status == "pending" && amount_cents.to_i.positive? && participant&.status != "cancelled"
+
+  # Hub du paiement, pour le rapprochement bancaire : cotisation → hub direct ;
+  # inscription → hub du bucket du participant. Extrait du contrôleur des
+  # transactions (parité interface ↔ API, 2026-10-05) : l'écran et l'API
+  # bornent l'encaissement au hub courant par CETTE règle.
+  def hub_id_for_reconciliation
+    return payable.hub_id if payable.respond_to?(:hub_id) && !payable.is_a?(Participant)
+    participant&.bucket&.hub_id
+  end
+
+  # Libellé produit affiché sur Stripe Checkout et la page `/pay` — dépend de ce
+  # qui est payé. Même registre FR codé que l'existant (« Inscription — … »).
+  def description
+    case payable
+    when MembershipFee
+      "Cotisation #{payable.starts_on&.year} — #{payable.hub.name}".strip
+    when MembershipApplication, MarketplaceOrder then payable.payment_description
+    else
+      "Inscription — #{participant&.bucket&.name}".strip
+    end
+  end
+
+  # Email/nom du payeur, selon le payable.
+  def payer_email
+    case payable
+    when MembershipFee then payable.member_enrollment.member.email.presence
+    when MembershipApplication then payable.email.presence
+    when MarketplaceOrder then payable.buyer.email.presence
+    else participant&.contact&.email.presence
+    end
+  end
+
+  def payer_name
+    case payable
+    when MembershipFee then payable.member_enrollment.member.name.presence
+    when MembershipApplication then payable.name.presence
+    when MarketplaceOrder then payable.buyer.name.presence
+    else participant&.contact&.nom_civil # #1176 (ISC-1104) — pièce comptable : casse civile
+    end
+  end
+
+  # Crée une session Stripe Checkout (page hébergée) pour ce paiement, avec le mode
+  # choisi au formulaire. Renvoie la session (dont `.url` pour rediriger), ou nil si
+  # Stripe échoue — l'inscription reste valide, la page de remerciement propose alors
+  # le lien de paiement classique.
+  def start_checkout!(method:, success_url:, cancel_url:)
+    return nil unless payable? && CHECKOUT_METHODS.include?(method)
+
+    expire_open_checkout_session!
+
+    params = {
+      mode: "payment",
+      payment_method_types: [ method == "transfer" ? "customer_balance" : method ],
+      line_items: [ {
+        quantity: 1,
+        price_data: {
+          currency: "eur", unit_amount: amount_cents,
+          product_data: { name: description }
+        }
+      } ],
+      customer_email: payer_email,
+      success_url: success_url,
+      cancel_url: cancel_url,
+      metadata: { payment_id: id, participant_id: participant_id }
+    }
+    if method == "transfer"
+      # Virement SEPA : Stripe génère des coordonnées de virement (IBAN virtuel) et
+      # confirme la réception en asynchrone. Contraintes vérifiées en prod (2026-07-13) :
+      #   • `customer_balance` exige un Customer EXISTANT (`customer_creation: always`
+      #     ne suffit pas → « requires customer to be set ») ;
+      #   • `country` = pays de l'IBAN de RÉCEPTION fourni par Stripe — BE n'est pas
+      #     proposé (seuls DE/FR/IE/NL) ; FR convient : un virement SEPA belge vers
+      #     un IBAN français est un virement ordinaire.
+      customer = Stripe::Customer.create(
+        email: payer_email,
+        name: payer_name,
+        metadata: { payment_id: id, participant_id: participant_id }
+      )
+      params[:customer] = customer.id
+      params.delete(:customer_email) # incompatible avec `customer`
+      params[:payment_method_options] = {
+        customer_balance: {
+          funding_type: "bank_transfer",
+          bank_transfer: { type: "eu_bank_transfer", eu_bank_transfer: { country: "FR" } }
+        }
+      }
+    end
+
+    session = Stripe::Checkout::Session.create(params)
+    update!(stripe_checkout_session_id: session.id)
+    session
+  rescue Stripe::StripeError => e
+    Rails.logger.error("[Stripe] Checkout Session failed for payment ##{id}: #{e.class} — #{e.message}")
+    nil
+  end
+
+  # Idempotent : marque le paiement `paid` une seule fois et mémorise l'id du
+  # PaymentIntent Stripe. Un second appel (webhook rejoué) est un no-op. La propagation
+  # au payable (MembershipFee → email de confirmation P3 ; Participant → adhésion
+  # opt-in P4) passe par le callback `notify_payable_paid`, commun à tous les chemins.
+  def mark_paid!(payment_intent_id: nil)
+    return false if paid?
+    update!(status: "paid", paid_at: Time.current,
+      stripe_payment_intent_id: payment_intent_id.presence || stripe_payment_intent_id)
+    true
+  end
+
+  # Rembourse le paiement, INTÉGRALEMENT. Passé par Stripe, le remboursement est ÉMIS
+  # chez Stripe — l'argent repart vers le moyen de paiement d'origine (carte, Bancontact,
+  # ou le compte émetteur d'un virement SEPA) — puis le paiement passe `refunded` et la
+  # compta reçoit sa transaction négative (même tag que le webhook `charge.refunded`,
+  # qui devient un no-op). Encaissé HORS Stripe (virement direct, encodage manuel),
+  # rien ne peut partir d'ici : `manual: true` enregistre un remboursement déjà fait
+  # depuis la banque (ou depuis le dashboard Stripe). Irréversible — Stripe ne
+  # « dé-rembourse » pas — d'où un GESTE explicite, jamais un statut posé à la main,
+  # et une clé d'idempotence : un appel rejoué après une coupure ne rembourse pas deux
+  # fois. Seul un paiement encaissé se rembourse.
+  def refund!(manual: false)
+    raise NotRefundable, I18n.t("academio.payments.errors.not_paid") unless paid?
+
+    if manual
+      update!(status: "refunded", refunded_at: Time.current)
+    elsif stripe?
+      refund = Stripe::Refund.create(
+        { payment_intent: stripe_payment_intent_id, metadata: { payment_id: id } },
+        { idempotency_key: "payment-#{id}-refund" }
+      )
+      update!(status: "refunded", refunded_at: Time.current, stripe_refund_id: refund.id)
+      record_refund_in_stripe_ledger(refund)
+    else
+      raise NotRefundable, I18n.t("academio.payments.errors.no_stripe")
+    end
+    self
+  rescue Stripe::StripeError => e
+    Rails.logger.error("[Stripe] Refund failed for payment ##{id}: #{e.class} — #{e.message}")
+    raise NotRefundable, I18n.t("academio.payments.errors.stripe", message: e.message)
+  end
+
+  private
+
+  # La transaction négative « à rapprocher » du remboursement — écrite ICI, sans attendre
+  # le webhook, avec le tag qu'il poserait (`[stripe-refund:<charge>]`) : les deux chemins
+  # se neutralisent, aucun doublon. Ne bloque jamais le remboursement (l'argent est parti).
+  def record_refund_in_stripe_ledger(refund)
+    StripeLedger.record_refund!(
+      charge_id: refund.charge, amount_cents: refund.amount.to_i,
+      date: Date.current, description: description
+    )
+  rescue StandardError => e
+    Rails.logger.error("[StripeLedger] échec d'enregistrement du remboursement #{id}: #{e.class} #{e.message}")
+  end
+
+  # #704 — changer de moyen de paiement crée une NOUVELLE session Checkout ; sans
+  # ce ménage, la précédente reste vivante et deux pages de paiement répondent
+  # pour la même inscription. On n'expire que les sessions `open` (jamais
+  # abouties). Une session `complete` en attente de virement n'est JAMAIS touchée :
+  # les instructions sont déjà parties chez la personne et les fonds peuvent
+  # arriver des jours plus tard — l'invalider en silence perdrait le virement.
+  # Ne bloque jamais le paiement : au pire on laisse une session orpheline, ce
+  # que Stripe expire de lui-même après 24 h.
+  def expire_open_checkout_session!
+    return if stripe_checkout_session_id.blank?
+
+    previous = Stripe::Checkout::Session.retrieve(stripe_checkout_session_id)
+    Stripe::Checkout::Session.expire(stripe_checkout_session_id) if previous.status == "open"
+  rescue StandardError => e
+    Rails.logger.warn("[Stripe] expiration de la session #{stripe_checkout_session_id} impossible : #{e.class} — #{e.message}")
+  end
+
+  def notify_payable_paid
+    payable.handle_payment_paid!(self) if payable.respond_to?(:handle_payment_paid!)
+  end
+
+  def resync_payment_plan
+    PaymentPlan.find_by(participant_id: participant_id)&.resync_pending_payments!
+  end
+
+  def record_in_stripe_ledger
+    StripeLedger.record_payment!(self)
+  rescue StandardError => e
+    Rails.logger.error("[StripeLedger] échec d'enregistrement du paiement #{id}: #{e.class} #{e.message}")
+  end
+
+  # Back-compat : les chemins Academy créent toujours `participant.payments.create!` —
+  # le payable canonique est posé automatiquement.
+  def default_payable_to_participant
+    self.payable ||= participant
+  end
+
+  def requires_a_payable
+    errors.add(:payable, :blank) if payable.blank?
+  end
+end

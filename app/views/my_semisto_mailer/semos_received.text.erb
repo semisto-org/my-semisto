@@ -1,0 +1,9 @@
+<%= t("my_semisto.mailer.semos_received.heading", amount: @amount) %>
+
+<%= t("my_semisto.mailer.semos_received.intro", name: @from_name, amount: @amount) %>
+<%= t("my_semisto.mailer.semos_received.memo", memo: @entry.memo) %>
+
+<%= t("my_semisto.mailer.semos_received.button") %> :
+<%= @url %>
+
+<%= t("my_semisto.mailer.semos_received.footer") %>

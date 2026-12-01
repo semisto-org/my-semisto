@@ -1,0 +1,158 @@
+<% content_for :title, @mission.title %>
+
+<div class="mx-auto max-w-5xl">
+  <div class="flex flex-wrap items-center gap-3">
+    <%= link_to my_semisto_path("/missions"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+      <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("missions.back") %>
+    <% end %>
+    <% if @admin %>
+      <%= link_to my_semisto_path("/missions/#{@mission.id}/edit"),
+            class: "ml-auto inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-600 hover:text-brand-600",
+            data: { testid: "mission-edit" } do %>
+        <%= my_semisto_icon(:pen_line, size: 15) %><%= t("missions.show.edit") %>
+      <% end %>
+      <% if @mission.open? || @mission.filled? %>
+        <%= button_to my_semisto_path("/missions/#{@mission.id}/complete"), method: :post,
+              form: { data: { turbo_confirm: t("missions.life.complete_confirm") } },
+              class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+              data: { testid: "mission-complete" } do %>
+          <%= my_semisto_icon(:sparkles, size: 15) %><%= t("missions.life.complete") %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% unless @mission.member_visible? %>
+    <p class="my-fade-up mt-4 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-600" data-testid="mission-not-public"><%= t("missions.show.not_public") %></p>
+  <% end %>
+
+  <% if @mission.completed? %>
+    <% heroes = @mission.assignments.select { _1.end_kind == "completed" }.map { _1.member.first_name.presence || _1.member.display_name } %>
+    <div class="my-fade-up mt-4 flex items-center gap-4 rounded-2xl bg-brand-600 px-5 py-4 text-white" data-testid="mission-accomplished">
+      <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/15"><%= my_semisto_icon(:sparkles, size: 22) %></span>
+      <div>
+        <p class="my-serif text-xl"><%= t("missions.life.accomplished_title") %></p>
+        <% if heroes.any? %><p class="text-sm text-white/85"><%= t("missions.life.accomplished_thanks", names: heroes.to_sentence) %></p><% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= render "my_semisto/missions/hero_banner", mission: @mission, assignment: @assignment %>
+
+  <article class="my-fade-up mt-4" data-testid="mission">
+    <header>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <% if @mission.category %>
+          <span class="rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600" data-testid="mission-category"><%= t("missions.categories.#{@mission.category}") %></span>
+        <% end %>
+        <%= mission_status_pill(@mission) %>
+        <% if @mission.first_step? %>
+          <span class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700"><%= my_semisto_icon(:sprout, size: 12) %><%= t("missions.first_step") %></span>
+        <% end %>
+      </div>
+      <h1 class="my-serif mt-2 text-3xl text-[var(--my-forest)] md:text-4xl" data-testid="mission-title"><%= @mission.title %></h1>
+    </header>
+
+    <div class="mt-6 grid gap-8 md:grid-cols-5">
+      <div class="space-y-8 md:col-span-3">
+        <% if @mission.photos.any? %>
+          <div class="space-y-4" data-testid="mission-photos">
+            <% @mission.photos.each_with_index do |photo, i| %>
+              <% next unless photo.image.attached? %>
+              <figure>
+                <%= image_tag photo.image.variant(resize_to_limit: [ 1400, 1400 ]), alt: photo.caption.presence || t("missions.show.photo_alt", n: i + 1),
+                      loading: (i.zero? ? "eager" : "lazy"), class: "w-full rounded-xl border border-loam-200 object-cover", data: { testid: "mission-photo" } %>
+                <% if photo.caption.present? %>
+                  <figcaption class="mt-1.5 text-sm italic text-loam-500" data-testid="mission-photo-caption"><%= photo.caption %></figcaption>
+                <% end %>
+              </figure>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if @mission.description.present? %>
+          <div class="prose prose-loam max-w-none" data-testid="mission-description"><%= @mission.description %></div>
+        <% end %>
+
+        <% if @mission.outcomes.any? %>
+          <section data-testid="mission-outcomes">
+            <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.show.outcomes") %></h2>
+            <ul class="mt-3 space-y-2">
+              <% @mission.outcomes.each do |outcome| %>
+                <li class="flex items-start gap-2.5 text-sm text-loam-700" data-testid="mission-outcome">
+                  <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full <%= outcome.achieved? ? "bg-brand-600 text-white" : "border border-loam-300 text-transparent" %>">
+                    <%= my_semisto_icon(:check, size: 12, stroke_width: "3") %>
+                  </span>
+                  <span class="<%= "text-loam-500" if outcome.achieved? %>"><%= outcome.title %>
+                    <% if outcome.achieved? %><span class="ml-1 text-xs font-semibold text-brand-700" data-testid="mission-outcome-achieved"><%= t("missions.show.achieved") %></span><% end %>
+                  </span>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+
+        <% if @mission.indicators.any? %>
+          <section data-testid="mission-indicators">
+            <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.show.indicators") %></h2>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+              <% @mission.indicators.each do |indicator| %>
+                <li class="my-card p-4" data-testid="mission-indicator">
+                  <p class="text-sm font-medium text-loam-600"><%= indicator.name %></p>
+                  <p class="mt-1 text-2xl font-semibold tabular-nums text-[var(--my-forest)]">
+                    <% if indicator.target %>
+                      <%= t("missions.show.indicator_target", value: mission_number(indicator.value), target: mission_number(indicator.target)) %>
+                    <% else %>
+                      <%= mission_number(indicator.value) %>
+                    <% end %>
+                    <span class="text-sm font-normal text-loam-500"><%= indicator.unit %></span>
+                  </p>
+                  <% if (pct = indicator.percent) %>
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-loam-100" role="progressbar" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100">
+                      <div class="h-full rounded-full bg-brand-600" style="width: <%= pct %>%"></div>
+                    </div>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+
+        <%= render "my_semisto/missions/updates", mission: @mission, admin: @admin,
+              can_post: @mission.can_post_update?(current_member, admin: @admin) && !@mission.completed? && !@mission.archived? %>
+      </div>
+
+      <aside class="space-y-5 md:col-span-2">
+        <div class="my-card p-5" data-testid="mission-details">
+          <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("missions.show.details") %></p>
+          <ul class="mt-3 space-y-2.5 text-sm text-loam-700">
+            <li class="flex items-start gap-2"><%= my_semisto_icon(:calendar, size: 16, css: "mt-0.5 flex-none text-loam-400") %><span data-testid="mission-duration"><%= mission_duration_label(@mission) %></span></li>
+            <li class="flex items-start gap-2"><%= my_semisto_icon(@mission.remote? ? :video : :map_pin, size: 16, css: "mt-0.5 flex-none text-loam-400") %><span><%= mission_location_label(@mission) %></span></li>
+            <li class="flex items-start gap-2"><%= my_semisto_icon(:users, size: 16, css: "mt-0.5 flex-none text-loam-400") %><span data-testid="mission-places"><%= t("missions.places", count: @mission.places) %></span></li>
+            <% if (envelope = mission_envelope_label(@mission)) %>
+              <li class="flex items-start gap-2"><%= my_semisto_icon(:clock, size: 16, css: "mt-0.5 flex-none text-loam-400") %><span data-testid="mission-envelope"><%= t("missions.show.envelope") %> : <%= envelope %></span></li>
+            <% end %>
+          </ul>
+          <div class="mt-4 border-t border-loam-100 pt-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("missions.show.referent") %></p>
+            <% if @mission.referent %>
+              <div class="mt-2 flex items-center gap-3" data-testid="mission-referent">
+                <%= render "my_semisto/missions/avatar", member: @mission.referent %>
+                <%= link_to @mission.referent.display_name, my_semisto_path("/directory/#{@mission.referent_id}"), class: "font-semibold text-loam-800 hover:text-brand-700" %>
+              </div>
+            <% else %>
+              <p class="mt-2 text-sm text-loam-500"><%= t("missions.show.no_referent") %></p>
+            <% end %>
+          </div>
+        </div>
+
+        <%= render "my_semisto/missions/proposal_card", mission: @mission, admin: @admin if @mission.proposal? %>
+        <%= render "my_semisto/missions/crest", mission: @mission, admin: @admin && !@mission.proposed? %>
+        <%= render "my_semisto/missions/team", mission: @mission, admin: @admin,
+              assign_candidates: @assign_candidates, project_candidates: @project_candidates if (@admin && !@mission.proposed?) || @mission.assignments.any? %>
+        <%= render "my_semisto/missions/sown", mission: @mission, admin: @admin, can_review: @can_review if @mission.project || (@admin && !@mission.proposed?) %>
+        <%= render "my_semisto/missions/interest", mission: @mission, interest: @interest unless @assignment || @mission.proposed? %>
+      </aside>
+    </div>
+  </article>
+</div>

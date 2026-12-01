@@ -1,0 +1,17 @@
+<%# Les messages d'une conversation, du plus récent au plus ancien dans le DOM
+    (fil en `column-reverse`, voir `campfires/_lines`). Partagé par le fil
+    complet (`pings/_room`) et par les pages plus anciennes de la Messagerie.
+
+    locals : messages, conversation, unread_boundary_id, cut_day (voir
+             `campfires/_lines`). %>
+<% cut_day = local_assigns[:cut_day] %>
+<% messages.group_by { |m| m.created_at.to_date }.sort_by(&:first).reverse_each do |jour, du_jour| %>
+  <% du_jour.reverse_each do |message| %><%= render "ping_messages/message", message: message, conversation: conversation %><%#
+      #871 : le trait se rend APRÈS son message dans le DOM : en
+      `column-reverse`, « après » se lit « au-dessus ». %><% if message.id == local_assigns[:unread_boundary_id] %><%= render "pings/unread_divider", tag: "div" %><% end %><% end %>
+  <% unless cut_day && jour == cut_day %>
+    <header class="pt-1 text-center text-lg font-bold text-loam-400" data-testid="ping-day-divider">
+      <%= l(jour, format: "%A %-d %B").capitalize %>
+    </header>
+  <% end %>
+<% end %>

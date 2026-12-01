@@ -1,0 +1,134 @@
+<%# F5 (retour de Michael, 2026-08-12) — LES RÉGLAGES DE CONCEPTIO. « Il y aura
+    sûrement d'autres paramètres par la suite » : l'écran est donc fait de
+    sections, et il en porte une aujourd'hui.
+
+    Les calques du Géoportail wallon. Trois étaient écrits en dur dans la vue de
+    l'éditeur ; le SPW en publie des centaines, et un concepteur de jardin-forêt
+    en veut d'autres que l'ortho — la carte des sols avant de choisir des
+    espèces, l'aléa d'inondation avant de creuser une mare, les zones de captage
+    parce qu'elles contraignent ce qu'on a le droit de planter. %>
+<% content_for :title, t("conceptio.settings.title") %>
+<%# `theme_color_hex` plutôt que le hex en clair : le cliquet d'échelle visuelle
+    compte les vues qui écrivent une couleur à la main, et il a raison. %>
+<%= render "shared/interface_header", eyebrow: t("interface.conceptio"), accent: theme_color_hex,
+      title: t("conceptio.settings.title"), subtitle: t("conceptio.settings.subtitle") %>
+
+<div class="mt-6 flex flex-col gap-6">
+  <section class="rounded-2xl border border-loam-200 bg-white" data-testid="settings-layers">
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-loam-100 p-4">
+      <h2 class="text-sm font-bold text-loam-800"><%= t("conceptio.settings.layers_title") %></h2>
+      <span class="min-w-0 flex-1 text-xs text-loam-400"><%= t("conceptio.settings.layers_order_note") %></span>
+      <%# L'intitulé de la colonne se dit UNE fois, en tête. Répété sur quatorze
+          lignes en capitales, il pesait plus que les noms de calques — qui sont
+          la seule chose qu'on lit ici. %>
+      <span class="hidden flex-none text-xs font-bold uppercase tracking-wider text-loam-400 sm:block">
+        <%= t("conceptio.settings.opacity") %>
+      </span>
+    </div>
+
+    <% unless @editable %>
+      <p class="border-b border-loam-100 bg-amber-50 px-4 py-2 text-xs text-amber-800" data-testid="settings-readonly">
+        <%= t("conceptio.settings.admins_only") %>
+      </p>
+    <% end %>
+
+    <%= form_with url: conceptio_settings_path, method: :patch, class: "flex flex-col" do %>
+      <%= hidden_field_tag :section, "layers", id: nil %>
+      <div class="divide-y divide-loam-100">
+        <% @layers.each do |layer| %>
+          <% active = @chosen.key?(layer.key) %>
+          <div class="flex flex-wrap items-center gap-3 p-4" data-testid="layer-row-<%= layer.key.dasherize %>">
+            <label class="flex min-w-0 flex-1 items-start gap-3">
+              <%= check_box_tag "enabled[#{layer.key}]", "1", active, id: nil, disabled: !@editable,
+                    class: "mt-0.5 h-4 w-4 flex-none rounded border-loam-300 text-brand-600",
+                    data: { testid: "layer-enabled-#{layer.key.dasherize}" } %>
+              <span class="min-w-0">
+                <span class="block text-sm font-semibold text-loam-800"><%= layer.label %></span>
+                <% if layer.hint.present? %>
+                  <span class="block text-xs text-loam-500"><%= layer.hint %></span>
+                <% end %>
+                <%# `break-all` : l'identifiant du service est un mot de 38
+                    caractères sans espace (`RELIEF/WALLONIE_MNT_2021_2022_HILLSHADE`).
+                    En 390 px il se faisait couper net — et un identifiant amputé
+                    ne sert plus à rien, c'est justement la chaîne qu'on recopie
+                    pour aller voir la couche au Géoportail. Il passe à la ligne. %>
+                <span class="block break-all text-xs italic text-loam-400">
+                  <%= layer.computed ? t("conceptio.settings.computed_source") : layer.service %>
+                </span>
+              </span>
+            </label>
+            <label class="flex flex-none items-center gap-1.5">
+              <span class="sr-only"><%= "#{t('conceptio.settings.opacity')} — #{layer.label}" %></span>
+              <%= number_field_tag "opacity[#{layer.key}]", (active ? @chosen[layer.key] : layer.default_opacity),
+                    min: 0, max: 100, step: 5, id: nil, disabled: !@editable,
+                    class: "w-20 rounded-lg border border-loam-200 px-2 py-1 text-sm font-bold tabular-nums text-loam-800",
+                    data: { testid: "layer-opacity-#{layer.key.dasherize}" } %>
+              <span class="text-xs font-bold text-loam-400">%</span>
+            </label>
+          </div>
+        <% end %>
+      </div>
+      <% if @editable %>
+        <div class="flex items-center justify-between gap-3 border-t border-loam-100 p-4">
+          <span class="text-xs text-loam-400"><%= t("conceptio.settings.opacity_note") %></span>
+          <%= submit_tag t("conceptio.settings.save"), class: "btn btn-primary btn-sm", data: { testid: "settings-save" } %>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# ── VAGUE DEVIS — la politique commerciale (réponses 3, 6, 7, 8) ────────
+      Quatre nombres, tranchés par Michael. Ils sont LUS au moment de proposer
+      un devis ; une fois le devis écrit, ses termes sont les siens et ne
+      bougent plus — sinon un devis envoyé se relirait avec les règles
+      d'aujourd'hui. %>
+  <section class="rounded-2xl border border-loam-200 bg-white" data-testid="settings-quotes">
+    <div class="flex flex-wrap items-baseline gap-2 border-b border-loam-100 p-4">
+      <h2 class="flex-1 text-sm font-bold text-loam-800"><%= t("conceptio.settings.quotes_title") %></h2>
+      <span class="text-xs text-loam-400"><%= t("conceptio.settings.quotes_note") %></span>
+    </div>
+
+    <%= form_with url: conceptio_settings_path, method: :patch, class: "flex flex-col gap-4 p-4" do %>
+      <%= hidden_field_tag :section, "quotes", id: nil %>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <% [ [ "price_coefficient", 0.1, 10, 0.05 ], [ "validity_days", 1, 365, 1 ],
+             [ "deposit_percent", 0, 100, 5 ], [ "payment_days", 0, 180, 1 ] ].each do |key, min, max, step| %>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.settings.quotes.#{key}") %></span>
+            <%= number_field_tag "quotes[#{key}]", @quotes[key], min: min, max: max, step: step, id: nil, disabled: !@editable,
+                  class: "w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-bold tabular-nums text-loam-800",
+                  data: { testid: "quotes-#{key.dasherize}" } %>
+            <span class="text-xs text-loam-400"><%= t("conceptio.settings.quotes_hints.#{key}") %></span>
+          </label>
+        <% end %>
+      </div>
+
+      <%# L'ÉMETTEUR ne se règle pas ici : il vit sur la structure juridique
+          (Administratio), avec la compta qui en dépend. On dit où il en est et
+          on y mène — un devis sans IBAN se découvre trop tard. %>
+      <div class="flex flex-wrap items-center gap-2 rounded-xl border border-loam-200/80 p-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.settings.issuer_title") %></span>
+        <span class="min-w-0 flex-1 truncate text-sm font-semibold text-loam-800" data-testid="settings-issuer">
+          <%= @issuer&.name || t("conceptio.quotes.issuer_missing") %>
+        </span>
+        <% if @issuer&.missing_for_quoting&.any? %>
+          <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700" data-testid="settings-issuer-gaps">
+            <%= t("administratio.structures.missing_for_quoting",
+                  list: @issuer.missing_for_quoting.map { |f| t("administratio.structures.#{f}") }.join(", ")) %>
+          </span>
+        <% end %>
+        <%= link_to t("conceptio.settings.issuer_edit"), administratio_structures_path,
+              class: "flex-none text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+              data: { testid: "settings-issuer-link" } %>
+      </div>
+
+      <% if @editable %>
+        <div class="flex justify-end">
+          <%= submit_tag t("conceptio.settings.save_quotes"), class: "btn btn-primary btn-sm", data: { testid: "settings-save-quotes" } %>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+
+  <p class="text-xs text-loam-400" data-testid="settings-source"><%= t("conceptio.editor.data_layers.source") %></p>
+</div>

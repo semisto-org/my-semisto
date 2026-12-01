@@ -1,0 +1,60 @@
+<%# #891 — LES BADGES D'UNE TÂCHE : commentaires, notes, sous-tâches, assignés,
+    échéance. Extraits de `todosets/_todo_line` pour que « La totale » rende ses
+    tâches avec le MÊME traitement des avatars, des échéances et des états —
+    critère 2 de l'issue.
+
+    Ce qui reste dans `_todo_line` et ne peut PAS être partagé : la case à
+    cocher, la poignée de glissement, la case de sélection multiple et le menu
+    ···. Ce n'est pas de la présentation, c'est le COMPORTEMENT de l'écran
+    todoset — chacun de ces gestes est lié à l'état de CE todoset (le `?edition`,
+    le lot en cours, l'ordre manuel). Les emporter dans un agrégat qui traverse
+    dix todosets ferait pointer leurs URL sur un todoset arbitraire.
+
+    locals : todo (le Recording) · compte_commentaires · compte_sous_taches
+             (optionnels — l'écran todoset les précharge en masse, l'agrégat
+             ne les a pas et s'en passe plutôt que de faire N requêtes) %>
+<% tr = todo.recordable %>
+<% nb = local_assigns[:compte_commentaires].to_i %>
+<% st = local_assigns[:compte_sous_taches] %>
+<% if nb.positive? %>
+  <span class="flex-none rounded-full bg-brand-600 px-1.5 text-xs font-semibold leading-5 text-white" data-testid="todo-line-comments" title="<%= t("ui.commentaires") %>"><%= nb %></span>
+<% end %>
+<% if tr.try(:notes).present? %>
+  <span class="flex-none text-loam-400" data-testid="todo-line-notes-icon" title="<%= t("ui.notes") %>"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+<% end %>
+<%# LA PASTILLE DES SOUS-TÂCHES — et, sur un écran de liste, LA POIGNÉE DU
+    TIROIR (2026-08-28). Elle disait « ✔ 2/5 » et ne faisait rien : pour cocher
+    la sous-tâche qu'elle comptait, il fallait ouvrir la page de la tâche, la
+    cocher, revenir. Elle devient donc l'affordance : un clic déplie les
+    sous-tâches SOUS la ligne, où elles se cochent sur place.
+
+    Elle reste un `span` inerte là où le tiroir n'a pas de sens — « La totale »
+    agrège dix todosets et n'a ni cadre de ligne ni état de vue à porter : une
+    poignée qui ne déplie rien serait un bouton qui ment (#598).
+
+    locals (optionnels) : toggle_url · deplie (l'état, pour la flèche et aria) %>
+<% if st && st[:total].to_i > 0 %>
+  <% toggle_url = local_assigns[:toggle_url] %>
+  <% deplie = local_assigns[:deplie] %>
+  <% tout_fait = st[:done].to_i == st[:total].to_i %>
+  <% pastille = "inline-flex flex-none items-center gap-1 rounded-full py-0.5 pl-1 pr-1.5 text-xs tabular-nums transition" %>
+  <% teinte = deplie ? "bg-brand-600 text-white" : (tout_fait ? "bg-feuille-50 text-feuille-700" : "bg-loam-100 text-loam-600") %>
+  <% if toggle_url %>
+    <%= link_to toggle_url, class: "#{pastille} #{teinte} hover:bg-brand-600 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
+          data: { testid: "todo-line-subtasks", turbo_frame: "todo_line_#{todo.id}" },
+          title: t("ui.voir_les_sous_taches"), "aria-expanded": deplie.to_s,
+          "aria-controls": "todo_subtasks_#{todo.id}" do %>
+      <%# Le chevron PIVOTE : la même pastille dit l'état, sans second élément. %>
+      <svg class="h-3 w-3 transition-transform <%= "rotate-90" if deplie %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      <span><%= st[:done] %>/<%= st[:total] %></span>
+    <% end %>
+  <% else %>
+    <span class="<%= pastille %> <%= teinte %> pl-1.5" data-testid="todo-line-subtasks" title="<%= t("ui.sous_taches") %>"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><%= st[:done] %>/<%= st[:total] %></span>
+  <% end %>
+<% end %>
+<% Array(tr.try(:assignees)).first(2).each do |a| %>
+  <span class="inline-flex flex-none items-center gap-1 rounded-full bg-loam-100 py-0.5 pl-0.5 pr-0.5 text-xs text-loam-700 sm:pr-2" data-testid="todo-line-assignee" title="<%= a.display_name %>"><%= render "shared/avatar", user: a, size: "h-4 w-4 text-glyph" %><span class="hidden sm:inline"><%= prenom_initiale(a) %></span></span>
+<% end %>
+<% if tr.try(:due_on) %>
+  <span class="inline-flex flex-none items-center gap-1 rounded bg-humus-100 px-1.5 py-0.5 text-xs font-medium text-humus-700" data-testid="todo-line-due"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><%= tr.due_on.strftime("%d/%m") %></span>
+<% end %>

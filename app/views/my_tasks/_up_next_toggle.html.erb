@@ -1,0 +1,20 @@
+<%# La flèche ↑ de leur « Up Next » : « Click the arrow ↑ next to a task to move
+    it here. » Une bascule — un second clic la retire.
+
+    #784 — depuis la popup, le geste porte `popup=1` (plus l'état de la vue) : le
+    contrôleur renvoie alors le CONTENU de la popup, que Turbo remet dans la
+    frame intérieure. Sans ça, `redirect_back` ramènerait la page de fond et la
+    modale se viderait sous les doigts.
+
+    locals : recording · dans_la_liste (bool) · popup (bool, défaut false) %>
+<% popup = local_assigns.fetch(:popup, false) %>
+<%= button_to toggle_up_next_path(recording, popup: (popup ? "1" : nil),
+                                  tab: params[:tab], q: params[:q], completed: params[:completed]).to_s,
+      method: :patch,
+      class: "tn-tip shrink-0 rounded px-1.5 py-0.5 text-sm leading-none transition #{dans_la_liste ? "text-brand-600" : "text-loam-300 hover:text-brand-600"}",
+      form: { class: "inline", data: { turbo_frame: (popup ? "my-tasks-popup-content" : nil) }.compact },
+      aria: { label: dans_la_liste ? t("ui.up_next_remove") : t("ui.up_next_add") },
+      data: { tip: dans_la_liste ? t("ui.up_next_remove") : t("ui.up_next_add"),
+              testid: dans_la_liste ? "up-next-remove" : "up-next-add" } do %>
+  <%= dans_la_liste ? "↓" : "↑" %>
+<% end %>

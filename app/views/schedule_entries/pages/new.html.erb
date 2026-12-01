@@ -1,0 +1,23 @@
+<%# G9 — création de la page riche d'un événement (Document enfant). Page pleine
+    (le bouton « Créer la page » casse la frame de la modale via _top). Retour vers
+    l'événement, titre prérempli d'après l'événement, corps en éditeur riche. %>
+<%= link_to "← #{@entry_recording.title}", schedule_entry_path(@entry_recording),
+      class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.event_page_new") %></h1>
+
+<%= form_with model: @document, url: schedule_entry_page_path(@entry_recording),
+      class: "mt-6 max-w-2xl space-y-4" do |f| %>
+  <div>
+    <label class="block text-sm font-medium text-loam-700"><%= t("ui.titre") %></label>
+    <%= text_field_tag "document[title]", t("ui.event_page_default_title", title: @entry_recording.title),
+          required: true, class: "input w-full mt-1", data: { testid: "event-page-title" } %>
+  </div>
+  <div>
+    <%= f.label :body, t("ui.contenu"), class: "block text-sm font-medium text-loam-700" %>
+    <%= render "shared/rich_editor", form: f, method: :body, container_class: "mt-1" %>
+  </div>
+  <div class="flex items-center gap-3">
+    <%= f.submit t("ui.creer"), class: "btn btn-primary", data: { testid: "event-page-create-submit" } %>
+    <%= link_to t("ui.annuler"), schedule_entry_path(@entry_recording), class: "btn btn-secondary" %>
+  </div>
+<% end %>

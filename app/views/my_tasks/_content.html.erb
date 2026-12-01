@@ -1,0 +1,94 @@
+<%# #784 — le CORPS de « Mes tâches », rendu à l'identique par la page pleine
+    (/my/tasks) et par la popup de la barre du bas. Deux implémentations du même
+    écran divergeraient au premier changement — c'est déjà la raison d'être de
+    `MyTasksQuery`.
+
+    locals : popup (bool) %>
+
+<%# « Tâches prioritaires » (#884) — leur zone de priorités, EN TÊTE : ce qu'on a
+    décidé de faire ensuite, avant tout tri.
+
+    #884 — LA SÉPARATION EST NETTE. Michael, 2026-08-24 : « crée une séparation
+    nette entre les tâches à suivre et les suivantes ». La zone devient un BLOC
+    À PART — encadré, sur son fond — et non plus un titre suivi du reste. C'est
+    l'encadrement qui fait la frontière : un simple filet, dans un écran qui en
+    porte déjà par ligne, ne se voit pas. %>
+<%= render "my_tasks/quick_add", popup: popup %>
+<% if flash[:task_moved].is_a?(Hash) %>
+  <%= render "my_tasks/notice", fait: flash[:task_moved], testid: "task-moved" %>
+<% end %>
+
+<section class="mt-5 rounded-2xl border border-loam-200 bg-white p-4" data-testid="up-next">
+  <div class="flex items-center gap-3">
+    <span class="rounded-lg bg-loam-900 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-white"><%= t("ui.up_next_title") %></span>
+    <span class="h-px flex-1 bg-loam-200"></span>
+  </div>
+  <%# La phrase reste affichée MÊME quand la section n'est pas vide : chez eux
+      elle est permanente, et c'est elle qui apprend le geste de la flèche. %>
+  <p class="mt-3 text-sm text-loam-500" data-testid="up-next-blank"><%= t("ui.up_next_blank") %></p>
+  <% if @groupes_a_suivre.present? %>
+    <%= render "my_tasks/group", groupes: @groupes_a_suivre, popup: popup, dans_a_suivre: true %>
+  <% end %>
+</section>
+
+<%# 2026-10-27 — « Mes rappels » : ce qu'on s'est noté à soi, hors projet
+    (`PersonalReminder`). Juste sous les priorités : un rappel est une chose à
+    ne pas oublier, il ne se range pas sous un projet qui n'existe pas. %>
+<% if @rappels.any? %>
+  <section class="mt-6" data-testid="my-reminders">
+    <div class="flex items-center gap-3">
+      <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-500"><%= t("my_tasks.reminders.title") %></span>
+      <span class="h-px flex-1 bg-loam-200"></span>
+    </div>
+    <div class="mt-2">
+      <% @rappels.each do |rappel| %>
+        <%= render "my_tasks/reminder_row", rappel: rappel, popup: popup %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# …et LE RESTE porte son propre intitulé. Sans lui, la liste qui suit le bloc
+    prioritaire n'a pas de nom : on ne sait pas si elle continue la zone du
+    dessus ou si elle commence autre chose. %>
+<div class="mt-8" data-testid="my-tasks-groups">
+  <% if @groupes.present? %>
+    <div class="flex items-center gap-3">
+      <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-500" data-testid="my-tasks-others-title"><%= t("ui.my_tasks_others") %></span>
+      <span class="h-px flex-1 bg-loam-200"></span>
+    </div>
+  <% end %>
+  <%= render "my_tasks/group", groupes: @groupes, popup: popup %>
+  <% if @recordings.empty? && @up_next.empty? && @rappels.empty? %>
+    <p class="rounded-xl border border-loam-200 bg-white px-4 py-3 text-loam-500"><%= t("ui.aucune_tache_assignee") %></p>
+  <% end %>
+</div>
+
+<%# « Show my completed tasks… » — un lien, pas un onglet : il déplie dans la
+    popup, sans navigation. %>
+<div class="mt-6">
+  <% if @completed %>
+    <%= link_to t("ui.my_tasks_hide_completed"),
+          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence) : my_tasks_path(q: @q.presence)),
+          class: "text-sm text-brand-700 underline", data: { testid: "my-tasks-hide-completed" } %>
+    <div class="mt-2" data-testid="my-tasks-completed">
+      <% if @completed.any? || @rappels_termines.any? %>
+        <%= render "my_tasks/group", groupes: @groupes_completed, popup: popup, termine: true %>
+        <% if @rappels_termines.any? %>
+          <div class="mt-4" data-testid="my-reminders-completed">
+            <p class="text-sm font-bold text-loam-800"><%= t("my_tasks.reminders.title") %></p>
+            <% @rappels_termines.each do |rappel| %>
+              <%= render "my_tasks/reminder_row", rappel: rappel, popup: popup %>
+            <% end %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-loam-400" data-testid="my-tasks-completed-blank"><%= t("ui.my_tasks_completed_blank") %></p>
+      <% end %>
+    </div>
+  <% else %>
+    <%= link_to t("ui.my_tasks_show_completed"),
+          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence, completed: "1") : my_tasks_path(q: @q.presence, completed: "1")),
+          class: "text-sm text-brand-700 underline", data: { testid: "my-tasks-show-completed" } %>
+  <% end %>
+</div>

@@ -1,0 +1,43 @@
+<%# « Modifier les catégories… » — l'écran que Basecamp offre au bout de sa rangée
+    de catégories et que nous n'avions pas : une chaîne libre ne se renomme pas. %>
+<% perma_toolbar crumbs: recording_crumbs(@board) + [ [ @board.title, message_board_path(@board) ] ] %>
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("message_categories.manage_title") %></h1>
+  <%= link_to t("message_categories.back"), message_board_path(@board),
+        class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+</div>
+
+<div class="mt-6 max-w-2xl overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+  <% if @categories.any? %>
+    <ul class="divide-y divide-loam-100" data-testid="category-list">
+      <% @categories.each do |cat| %>
+        <li class="flex flex-wrap items-center gap-2 px-4 py-3" data-testid="category-row">
+          <%= form_with model: cat, url: message_board_category_path(@board, cat), method: :patch,
+                class: "flex flex-1 flex-wrap items-center gap-2" do |f| %>
+            <%= f.text_field :emoji, class: "input-sm w-16 text-center", "aria-label": t("message_categories.emoji"),
+                  data: { testid: "category-emoji" } %>
+            <%= f.text_field :name, class: "input-sm min-w-0 flex-1", "aria-label": t("message_categories.name"),
+                  data: { testid: "category-name" } %>
+            <%= f.submit t("message_categories.rename"), class: "btn btn-secondary btn-sm" %>
+          <% end %>
+          <%= button_to t("message_categories.delete"), message_board_category_path(@board, cat), method: :delete,
+                class: "rounded-lg px-2 py-1 text-sm font-medium text-danger-600 transition hover:bg-danger-50",
+                form: { class: "inline", data: { turbo_confirm: t("message_categories.delete_confirm") } },
+                data: { testid: "category-delete" } %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-4 py-6 text-center text-sm text-loam-400"><%= t("message_categories.empty") %></p>
+  <% end %>
+
+  <%= form_with model: @category, url: message_board_categories_path(@board),
+        class: "flex flex-wrap items-center gap-2 border-t border-loam-200 bg-loam-50/50 px-4 py-3" do |f| %>
+    <%= f.text_field :emoji, placeholder: "📢", class: "input-sm w-16 text-center",
+          "aria-label": t("message_categories.emoji"), data: { testid: "new-category-emoji" } %>
+    <%= f.text_field :name, placeholder: t("message_categories.name"), required: true,
+          class: "input-sm min-w-0 flex-1", data: { testid: "new-category-name" } %>
+    <%= f.submit t("message_categories.add"), class: "btn btn-primary btn-sm" %>
+  <% end %>
+</div>

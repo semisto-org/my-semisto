@@ -1,0 +1,95 @@
+<%# Avis de séance — soumission MEMBRE (ISC-270). Locals : `session` (ScheduleEntry),
+    `activity`, `registered` (bool), `my_feedback` (SessionFeedback ou nil). Visible
+    seulement pour un inscrit et pour une séance passée/en cours (jamais future). %>
+<% registered = false unless defined?(registered) %>
+<% my_feedback = nil unless defined?(my_feedback) %>
+<%
+  state = my_semisto_session_state(session)
+  can_give = registered && (state == :past || state == :ongoing)
+%>
+<% if my_feedback %>
+  <%# Déjà répondu — non modifiable. %>
+  <div class="mt-4 rounded-xl border border-[#2D6A4F]/20 bg-[#2D6A4F]/5 p-4" data-testid="feedback-done">
+    <div class="flex items-center gap-1.5 text-sm font-semibold text-[#1B4332]">
+      <span style="color:#2D6A4F"><%= my_semisto_icon(:check, size: 16) %></span>
+      <%= t("my_semisto.academy.feedback.thanks") %>
+    </div>
+    <div class="mt-2 flex items-center gap-0.5" aria-label="<%= t('my_semisto.academy.feedback.stars_aria', rating: my_feedback.rating) %>">
+      <% (1..5).each do |i| %>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="<%= i <= my_feedback.rating ? '#EF9B0D' : 'none' %>" stroke="#EF9B0D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      <% end %>
+    </div>
+    <% unless my_feedback.would_recommend.nil? %>
+      <p class="mt-2 text-sm font-medium" style="color: <%= my_feedback.would_recommend ? '#2D6A4F' : '#B01A19' %>">
+        <%= my_feedback.would_recommend ? t("my_semisto.academy.feedback.recommends") : t("my_semisto.academy.feedback.not_recommends") %>
+      </p>
+    <% end %>
+    <% if my_feedback.comment.present? %>
+      <p class="mt-1.5 text-sm italic text-loam-600" data-testid="feedback-comment">« <%= my_feedback.comment %> »</p>
+    <% end %>
+  </div>
+<% elsif can_give %>
+  <div class="mt-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="feedback-form"
+       data-controller="my-semisto-feedback"
+       data-my-semisto-feedback-rating-error-value="<%= t('my_semisto.academy.feedback.rating_required') %>"
+       data-my-semisto-feedback-recommend-error-value="<%= t('my_semisto.academy.feedback.recommend_required_client') %>">
+    <div class="flex items-center gap-1.5 text-sm font-semibold text-[#1B4332]">
+      <span style="color:#B01A19"><%= my_semisto_icon(:message_circle, size: 16) %></span>
+      <%= t("my_semisto.academy.feedback.title") %>
+    </div>
+
+    <%= form_with url: my_semisto_path("/academy/#{activity.id}/sessions/#{session.id}/feedback"), method: :post,
+          class: "mt-3 space-y-4", data: { my_semisto_feedback_target: "form", action: "submit->my-semisto-feedback#validate" } do %>
+      <input type="hidden" name="rating" data-my-semisto-feedback-target="ratingInput">
+      <input type="hidden" name="would_recommend" data-my-semisto-feedback-target="recommendInput">
+
+      <div>
+        <span class="block text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.academy.feedback.rating_label") %></span>
+        <div class="mt-1.5 flex items-center gap-1" role="group">
+          <% (1..5).each do |i| %>
+            <button type="button" data-my-semisto-feedback-target="star" data-value="<%= i %>"
+                    data-action="my-semisto-feedback#setRating" class="text-[#EF9B0D] transition-transform hover:scale-110" aria-label="<%= i %>">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EF9B0D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </button>
+          <% end %>
+        </div>
+      </div>
+
+      <div>
+        <span class="block text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.academy.feedback.recommend_label") %></span>
+        <div class="mt-1.5 flex items-center gap-2">
+          <button type="button" data-my-semisto-feedback-target="recommendYes" data-value="1"
+                  data-action="my-semisto-feedback#setRecommend"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-loam-200 px-3 py-1.5 text-sm font-medium text-loam-700 transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+            <%= t("my_semisto.academy.feedback.recommend_yes") %>
+          </button>
+          <button type="button" data-my-semisto-feedback-target="recommendNo" data-value="0"
+                  data-action="my-semisto-feedback#setRecommend"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-loam-200 px-3 py-1.5 text-sm font-medium text-loam-700 transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+            <%= t("my_semisto.academy.feedback.recommend_no") %>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-loam-400" for="feedback-comment-<%= session.id %>"><%= t("my_semisto.academy.feedback.comment_label") %></label>
+        <textarea id="feedback-comment-<%= session.id %>" name="comment" rows="3"
+                  placeholder="<%= t('my_semisto.academy.feedback.comment_placeholder') %>"
+                  class="mt-1.5 block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"></textarea>
+      </div>
+
+      <p class="hidden text-sm font-medium text-[#B01A19]" data-my-semisto-feedback-target="error" role="alert"></p>
+
+      <button type="submit" data-testid="feedback-submit"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-[#B01A19] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#8f1514]">
+        <%= t("my_semisto.academy.feedback.submit") %>
+      </button>
+    <% end %>
+  </div>
+<% end %>

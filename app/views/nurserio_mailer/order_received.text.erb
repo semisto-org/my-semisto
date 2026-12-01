@@ -1,0 +1,12 @@
+<%= t("nurserio.mailer.order_received.heading", number: @order.order_number) %>
+
+<%= t("nurserio.mailer.order_received.intro", name: @order.customer_name.presence || t("nurserio.mailer.common.a_member")) %>
+
+<%= t("nurserio.mailer.order_received.not_reserved") %>
+
+<%= t("nurserio.mailer.common.pickup_site") %> : <%= @site&.display_name %>
+<%= t("nurserio.mailer.common.contact") %> : <%= @order.customer_email.presence %> <%= @order.customer_phone.presence %>
+
+<% @order.order_lines.each do |line| %>- <%= line.quantity %> × <%= [ line.species_name, line.variety_name.presence, line.container_name.presence ].compact.join(" — ") %>
+<% end %>
+<%= t("nurserio.mailer.common.on_site_payment") %>

@@ -1,0 +1,186 @@
+<%# Phase 7b.1 (ISC-232) — la liste des designs du hub : les projets `kind: design`
+    vus par le pôle. Aucun nouveau modèle. Depuis la scission Demandes / Projets,
+    cet écran ne montre QUE les projets en cours (pré-design → terminé) : le
+    rail de phase situe chaque chantier dans le cycle, les stats de palette
+    (espèces, plants, part cataloguée — ISC-221) et les heures disent l'avancée
+    réelle, la prochaine étape s'écrit en place. Le triage des demandes vit sur
+    l'écran « Demandes ». %>
+<%# #1060 (ISC-953) — CET ÉCRAN SE LIT EN TABLEAU, PLUS EN CARTES. Depuis #1059
+    la lentille montre les trente-sept chantiers du hub, et c'est l'écran qu'on
+    ouvre en réunion opérationnelle. Trente-sept cartes sur trois colonnes,
+    chacune portant huit chiffres à des positions qui glissent selon la longueur
+    du nom et la présence des porteurs, ne se comparent pas : on les lit
+    trente-sept fois. Un tableau met les mêmes informations sur une grille où
+    l'œil DESCEND une colonne — c'est la forme d'une revue de portefeuille, pas
+    d'une galerie. Aucune information n'est perdue au passage : les huit chiffres
+    de la carte sont les huit colonnes du tableau.
+
+    Le motif est celui du dépôt (`administratio/members/index`) : conteneur
+    `overflow-x-auto rounded-2xl border`, `thead` en `bg-loam-50/80`, lignes
+    `border-b hover:bg-loam-50/60`. Pas un second style de tableau. Le seul
+    écart porte sur ce qui EST la raison d'être du tableau : les colonnes de
+    chiffres sont en `text-right tabular-nums`, pour que les unités s'empilent
+    sous les unités quand on descend la colonne. %>
+<%# 2026-10-28 (Michael) — plus de bouton « Nouveau jardin-forêt » ni
+    « Réglages de Design Morning » dans l'en-tête : un design se crée depuis
+    « Nouveau projet », et les réglages restent joignables depuis l'éditeur. %>
+<%= render "shared/interface_header", eyebrow: t("interface.conceptio"), accent: theme_color_hex,
+      title: t("conceptio.designs_title"), subtitle: t("conceptio.designs_subtitle") %>
+
+<%= render "conceptio/shared/tabs", active: :projects,
+      requests_count: @requests_count, projects_count: @phase_counts.values.sum %>
+
+<%# ISC-505 — filtre par phase du cycle de vie (compteurs avant filtre), borné
+    aux phases de projet : les phases de demande ont leur écran. %>
+<div class="mt-4 flex flex-wrap gap-1.5" data-testid="phase-filter">
+  <%= link_to conceptio_designs_path,
+        class: "rounded-full border px-3 py-1 text-xs font-bold transition #{@phase.nil? ? 'border-brand-600 bg-brand-600 text-white' : 'border-loam-200 bg-white text-loam-600 hover:border-brand-400'}",
+        data: { testid: "phase-chip-all" } do %>
+    <%= t("conceptio.lifecycle.all_phases") %> <span class="opacity-60"><%= @phase_counts.values.sum %></span>
+  <% end %>
+  <% (Project::DESIGN_PHASES - Project::DESIGN_REQUEST_PHASES).each do |phase| %>
+    <%= link_to conceptio_designs_path(phase: phase),
+          class: "rounded-full border px-3 py-1 text-xs font-bold transition #{@phase == phase ? 'border-brand-600 bg-brand-600 text-white' : 'border-loam-200 bg-white text-loam-600 hover:border-brand-400'}",
+          data: { testid: "phase-chip-#{phase}" } do %>
+      <%= Project.design_phase_label(phase) %> <span class="opacity-60"><%= @phase_counts[phase] || 0 %></span>
+    <% end %>
+  <% end %>
+  <%# #1061 (ISC-957) — « QU'EST-CE QUI DORT ? » TRAVERSE TOUTES LES PHASES.
+      Un chantier en veille garde son étape : c'est précisément pour ça qu'on ne
+      le retrouve pas en balayant les phases une à une. Ce chip est donc à part —
+      séparé par un filet, teinté ambre comme le reste des états d'attente du
+      dépôt, et exclusif de la phase. Il ne devient une septième colonne d'aucun
+      décompte : les compteurs par phase comptent toujours les projets en veille
+      dans LEUR phase, et le total reste le total. %>
+  <% if @on_hold_count.positive? || @on_hold %>
+    <span class="mx-1 w-px self-stretch bg-loam-200" aria-hidden="true"></span>
+    <%= link_to conceptio_designs_path(on_hold: 1),
+          class: "rounded-full border px-3 py-1 text-xs font-bold transition #{@on_hold ? 'border-amber-700 bg-amber-700 text-white' : 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'}",
+          data: { testid: "hold-chip" } do %>
+      <%= t("conceptio.hold.filter") %> <span class="opacity-60"><%= @on_hold_count %></span>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @designs.any? %>
+  <%# ISC-954 — le conteneur défile HORIZONTALEMENT sur petit écran, et rien qui
+      s'ouvre ne vit dedans : `overflow-x: auto` force aussi le rognage vertical
+      (#1053), un menu déroulant posé ici serait tranché par le bord de la boîte.
+      La « prochaine étape » est un champ, pas un menu — elle y reste. Le jour où
+      une action `···` s'ajoute à la ligne, elle vivra HORS de ce conteneur.
+
+      PAS d'`shadow-xs` ici, à la différence du tableau de référence : la règle du
+      trait unique (cliquet `TraitUniqueLintTest`) veut UN trait de chrome par
+      bloc de contenu, et ce conteneur en porte déjà deux — le filet et le fond.
+      Le plafond du cliquet ne se relève pas pour une ombre décorative. %>
+  <div class="mt-6 overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+    <table class="min-w-full border-collapse text-sm" data-testid="designs-table">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold tracking-wide text-loam-500 uppercase">
+          <th class="px-4 py-2.5"><%= t("conceptio.table.project") %></th>
+          <th class="px-4 py-2.5"><%= t("conceptio.table.phase") %></th>
+          <th class="px-4 py-2.5"><%= t("conceptio.table.holders") %></th>
+          <th class="px-4 py-2.5"><%= t("conceptio.table.pole") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("conceptio.palette_items") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("conceptio.table.plants") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("conceptio.hours") %></th>
+          <th class="px-4 py-2.5 text-right"><%= t("conceptio.table.area") %></th>
+          <%# `w-full` sur la DERNIÈRE colonne : en mise en page automatique, c'est
+              elle qui absorbe la largeur restante. Sans ça, le tableau se serrait
+              à la largeur de son contenu et le champ « prochaine étape » — celui
+              qu'on utilise le plus — se réduisait à une fente au milieu du vide. %>
+          <th class="w-full px-4 py-2.5"><%= t("conceptio.requests.next_step") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @designs.each do |design| %>
+          <% current_index = Project::DESIGN_PHASES.index(design.design_phase.presence || "reception") || 0 %>
+          <% holders = design.project_holders.map { |h| h.contact.display_name } %>
+          <% species = @palette_counts[design.id] || 0 %>
+          <% catalogued = @catalogued_counts[design.id] || 0 %>
+          <% planned = @planned_totals[design.id] || 0 %>
+          <tr class="group border-b border-loam-100 align-top transition last:border-0 hover:bg-loam-50/60" data-testid="design-row">
+            <%# ISC-954 — LE NOM EST LE LIEN, la ligne entière ne l'est pas : la
+                « prochaine étape » s'écrit dans cette ligne, et un clic pour
+                écrire ne doit pas naviguer. La colonne garde une largeur
+                plancher, pour rester lisible quand le tableau défile. %>
+            <td class="min-w-[11rem] px-4 py-2.5">
+              <%= link_to design.name, project_conception_path(design),
+                    class: "font-medium text-loam-800 transition hover:text-brand-700", data: { testid: "design-row-link" } %>
+            </td>
+            <td class="px-4 py-2.5">
+              <span class="inline-block rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-brand-700 ring-1 ring-inset ring-brand-200" data-testid="row-phase"><%= design.design_phase_label %></span>
+              <%# Le rail de phase : le cycle entier, la position du chantier
+                  dedans — plus parlant qu'un badge seul quand on balaie trente
+                  lignes. Version compacte : il tient sous le badge, dans la
+                  largeur de la colonne. %>
+              <div class="mt-1.5 flex w-24 gap-0.5" data-testid="phase-rail" title="<%= Project::DESIGN_PHASES.map { |p| Project.design_phase_label(p) }.join(" → ") %>">
+                <% Project::DESIGN_PHASES.each_with_index do |phase, i| %>
+                  <span class="h-1 flex-1 rounded-full <%= i <= current_index ? "bg-brand-500" : "bg-loam-100" %>"></span>
+                <% end %>
+              </div>
+              <%# #1061 (ISC-957) — LA VEILLE SE DIT SOUS LA PHASE, PAS À SA PLACE.
+                  Le badge de phase reste celui de l'étape réelle et le rail garde
+                  son sens ; la veille est le drapeau qui s'ajoute. « Depuis le … »
+                  est la moitié utile de l'information : un chantier arrêté depuis
+                  trois semaines et un arrêté depuis huit mois ne demandent pas le
+                  même geste. La raison est INTERNE — elle vit dans l'infobulle,
+                  jamais sur le portail du porteur.
+
+                  Le geste vit ici et pas dans un menu : `overflow-x: auto` sur le
+                  conteneur du tableau rogne aussi en vertical (#1053), et un
+                  panneau déroulant y serait tranché. Un `button_to` n'ouvre rien. %>
+              <% if design.design_on_hold? %>
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5" data-testid="row-hold">
+                  <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-amber-800 ring-1 ring-inset ring-amber-300"
+                        title="<%= design.design_on_hold_reason %>"><%= t("conceptio.hold.badge") %></span>
+                  <span class="text-xs whitespace-nowrap text-loam-400"><%= t("conceptio.hold.since", date: l(design.design_on_hold_since, format: "%-d %b %Y")) %></span>
+                </div>
+                <%= button_to t("conceptio.hold.wake"), project_design_hold_path(design, return_to: "designs"), method: :delete,
+                      class: "mt-1 text-xs font-semibold text-loam-400 underline-offset-2 transition hover:text-brand-700 hover:underline",
+                      form: { class: "inline" }, data: { testid: "wake-design" } %>
+              <% else %>
+                <%= button_to t("conceptio.hold.put"), project_design_hold_path(design, return_to: "designs"), method: :post,
+                      class: "mt-1.5 text-xs font-semibold text-loam-300 underline-offset-2 transition hover:text-amber-800 hover:underline",
+                      form: { class: "inline opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 max-md:opacity-100",
+                              data: { turbo_confirm: t("conceptio.hold.put_confirm") } },
+                      data: { testid: "put-on-hold" } %>
+              <% end %>
+            </td>
+            <td class="px-4 py-2.5 text-loam-500" data-testid="row-holders"><%= holders.any? ? holders.join(", ") : "—" %></td>
+            <td class="px-4 py-2.5 whitespace-nowrap text-loam-500" data-testid="row-pole"><%= design.pole&.label || "—" %></td>
+            <td class="px-4 py-2.5 text-right text-loam-700 tabular-nums">
+              <span data-testid="row-species"><%= species %></span>
+              <%# ISC-221 — seule une palette rattachée au catalogue se chiffre :
+                  la part cataloguée se lit sous le nombre d'espèces, et s'allume
+                  en ambre tant qu'elle est incomplète. Muette sur une palette vide. %>
+              <% if species.positive? %>
+                <div class="mt-0.5 text-xs font-medium <%= catalogued < species ? "text-amber-800" : "text-loam-400" %>" data-testid="row-catalogued"><%= catalogued %>/<%= species %></div>
+              <% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right text-loam-700 tabular-nums">
+              <span data-testid="row-plants"><%= @plants_totals[design] || 0 %></span>
+              <%# Le prévu de la palette, à côté du composé : sur une palette reprise
+                  d'une feuille de conception, la ligne lisait « 0 » alors que 479
+                  plants étaient commandés. Muet à zéro — une ligne n'a rien à dire
+                  d'un prévu que personne n'a saisi. %>
+              <% if planned.positive? %>
+                <div class="mt-0.5 text-xs whitespace-nowrap text-loam-400" data-testid="row-planned"><%= t("conceptio.table.planned_short", count: planned) %></div>
+              <% end %>
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap text-loam-700 tabular-nums" data-testid="row-hours"><%= number_with_precision(@hours_by_design[design.id] || 0, precision: 2, strip_insignificant_zeros: true) %> h</td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap text-loam-700 tabular-nums" data-testid="row-area"><%= design_area_badge(design.design_area_m2) || "—" %></td>
+            <%# La colonne que l'équipe tenait dans Notion : qui fait quoi,
+                maintenant. Elle garde une largeur plancher — sans elle le champ
+                se réduit à une fente dès qu'un nom de chantier est long. %>
+            <td class="w-full min-w-[15rem] px-4 py-2">
+              <%= render "conceptio/shared/next_step", design: design, return_to: "designs" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="mt-6 rounded-xl border border-loam-200 bg-white px-4 py-8 text-center text-sm text-loam-400" data-testid="designs-empty"><%= t("conceptio.designs_empty") %></p>
+<% end %>

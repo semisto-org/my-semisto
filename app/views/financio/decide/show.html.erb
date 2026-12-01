@@ -1,0 +1,126 @@
+<%# ISC-1542 → ISC-1546 — « Décider ensemble ». %>
+<%= render "financio/header", current: :decide, title: t(".title"), subtitle: t(".subtitle"), path: financio_decide_path %>
+
+<section class="mt-6" data-testid="financio-signals">
+  <%= render "shared/section_header", label: t(".signals.title"), icon: "activity", accent: FinancioHelper::ACCENT %>
+  <% if @signals.any? %>
+    <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <% @signals.each do |signal| %>
+        <% p = signal.params %>
+        <article class="flex flex-col gap-2.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="financio-signal-<%= signal.key %>">
+          <span class="self-start rounded-md px-2 py-1 text-xs font-bold uppercase tracking-[0.1em] <%= { watch: "bg-humus-50 text-humus-700", act: "bg-danger-50 text-danger-700", follow: "bg-brand-50 text-brand-700" }[signal.level] %>">
+            <%= t(".levels.#{signal.level}") %>
+          </span>
+          <% case signal.key
+             when :below_threshold %>
+            <h3 class="text-lg font-semibold leading-snug text-loam-900"><%= t(".below_threshold.title", month: financio_month(p[:month], format: :long)) %></h3>
+            <p class="text-sm leading-relaxed text-loam-700">
+              <%= t(".below_threshold.body", projected: eur(p[:projected_cents]), threshold: eur(p[:threshold_cents])) %>
+              <% if p[:planned_cents].positive? %><%= t(".below_threshold.planned", planned: eur(p[:planned_cents])) %><% end %>
+            </p>
+            <ul class="space-y-1 text-sm text-loam-800">
+              <% if @signals.any? { _1.key == :late_receivables } %><li>→ <%= t(".below_threshold.move_late") %></li><% end %>
+              <% if p[:planned_cents].positive? %><li>→ <%= link_to t(".below_threshold.move_planned"), financio_treasury_path(financio_link_params), class: "font-semibold text-brand-700 hover:text-brand-900" %></li><% end %>
+              <li>→ <%= t(".below_threshold.move_simulate") %></li>
+            </ul>
+          <% when :late_receivables %>
+            <h3 class="text-lg font-semibold leading-snug text-loam-900"><%= t(".late_receivables.title", count: p[:count], amount: eur(p[:amount_cents])) %></h3>
+            <ul class="space-y-1 text-sm text-loam-700">
+              <% p[:items].first(4).each do |item| %>
+                <li><%= item.document.name %> — <%= item.document.contact&.display_name %> · <%= t(".late_receivables.days", days: item.days_late) %> · <strong><%= eur(item.amount_cents) %></strong></li>
+              <% end %>
+            </ul>
+            <p class="text-sm text-loam-800">→ <%= t(".late_receivables.move") %></p>
+          <% when :pending_quotes %>
+            <h3 class="text-lg font-semibold leading-snug text-loam-900"><%= t(".pending_quotes.title", count: p[:count], amount: eur(p[:amount_cents])) %></h3>
+            <p class="text-sm leading-relaxed text-loam-700"><%= t(".pending_quotes.body") %></p>
+            <p class="text-sm">→ <%= link_to t(".pending_quotes.move"), conceptio_reporting_path, class: "font-semibold text-brand-700 hover:text-brand-900" %></p>
+          <% when :missing_documents %>
+            <h3 class="text-lg font-semibold leading-snug text-loam-900"><%= t(".missing_documents.title", count: p[:count]) %></h3>
+            <p class="text-sm leading-relaxed text-loam-700"><%= t(".missing_documents.body") %></p>
+            <p class="text-sm">→ <%= link_to t(".missing_documents.move"), financio_pieces_path(financio_link_params(kind: "expenses")), class: "font-semibold text-brand-700 hover:text-brand-900" %></p>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-3 rounded-2xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500"><%= t(".signals.none") %></p>
+  <% end %>
+</section>
+
+<% threshold = @treasury.safety_threshold_cents %>
+<% projection = @treasury.projection %>
+<% if threshold && !@scope.empty? %>
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-simulator"
+           data-controller="financio-simulator"
+           data-financio-simulator-ends-value="<%= projection.map(&:end_cents).to_json %>"
+           data-financio-simulator-threshold-value="<%= threshold %>"
+           data-financio-simulator-months-value="<%= projection.map { financio_month(_1.month, format: :long) }.to_json %>"
+           data-financio-simulator-labels-value="<%= { ok: t(".simulator.ok"), below: t(".simulator.below") }.to_json %>">
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h2 class="text-xl font-semibold text-loam-900"><%= t(".simulator.title") %></h2>
+      <span class="text-sm text-loam-500"><%= t(".simulator.hint", structure: @structure&.name || t("financio.structures.all")) %></span>
+    </div>
+    <div class="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-2">
+          <label for="financio-spend" class="flex justify-between text-sm font-semibold text-loam-900">
+            <span><%= t(".simulator.spend") %></span><span data-financio-simulator-target="spendLabel">0 €</span>
+          </label>
+          <input id="financio-spend" type="range" min="0" max="10000" step="100" value="0" class="w-full accent-brand-600"
+                 data-financio-simulator-target="spend" data-action="input->financio-simulator#update">
+          <span class="text-xs leading-snug text-loam-500"><%= t(".simulator.spend_hint") %></span>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="financio-extra" class="flex justify-between text-sm font-semibold text-loam-900">
+            <span><%= t(".simulator.extra") %></span><span data-financio-simulator-target="extraLabel">0 €</span>
+          </label>
+          <input id="financio-extra" type="range" min="0" max="15000" step="100" value="0" class="w-full accent-brand-600"
+                 data-financio-simulator-target="extra" data-action="input->financio-simulator#update">
+          <span class="text-xs leading-snug text-loam-500"><%= t(".simulator.extra_hint") %></span>
+        </div>
+        <div class="group rounded-xl border p-4 data-[state=ok]:border-feuille-200 data-[state=ok]:bg-feuille-50 data-[state=below]:border-danger-100 data-[state=below]:bg-danger-50"
+             data-financio-simulator-target="marginBox" data-testid="financio-simulator-margin">
+          <span class="text-xs font-bold uppercase tracking-[0.1em] text-loam-600"><%= t(".simulator.margin") %></span>
+          <span class="mt-1 block text-3xl font-semibold tabular-nums text-loam-900" data-financio-simulator-target="margin">—</span>
+          <span class="mt-1 block text-sm leading-relaxed text-loam-800" data-financio-simulator-target="marginText"></span>
+        </div>
+      </div>
+      <div>
+        <div class="relative flex h-64 items-end gap-6 border-b border-loam-200 px-4">
+          <% scale = [ projection.map(&:end_cents).max, threshold, 1 ].max * 1.1 %>
+          <div class="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-danger-500" style="bottom: <%= (threshold / scale * 220).round %>px"></div>
+          <span class="absolute right-0 text-xs font-bold text-danger-700" style="bottom: <%= (threshold / scale * 220).round + 4 %>px"><%= t(".simulator.threshold", amount: eur(threshold)) %></span>
+          <% projection.each do |m| %>
+            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+              <span class="text-sm font-bold tabular-nums text-loam-900" data-financio-simulator-target="barLabel"><%= eur(m.end_cents) %></span>
+              <div class="w-full max-w-28 rounded-t-lg <%= m.end_cents < threshold ? "bg-danger-100" : "bg-brand-300" %>" style="height: <%= [ (m.end_cents.clamp(0, Float::INFINITY) / scale * 220).round, 2 ].max %>px" data-financio-simulator-target="bar"></div>
+            </div>
+          <% end %>
+        </div>
+        <div class="mt-2 flex gap-6 px-4">
+          <% projection.each do |m| %><span class="flex-1 text-center text-sm font-semibold text-loam-700"><%= financio_month(m.month, format: :long) %></span><% end %>
+        </div>
+        <p class="mt-4 text-sm leading-relaxed text-loam-600"><%= t(".simulator.method") %></p>
+      </div>
+    </div>
+  </section>
+<% end %>
+
+<section class="mt-6 flex flex-col gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-5 sm:flex-row sm:items-center sm:p-6" data-testid="financio-decide-actions">
+  <div class="min-w-0 flex-1">
+    <h2 class="text-base font-semibold text-brand-900"><%= t(".actions.title") %></h2>
+    <p class="mt-1 text-sm leading-relaxed text-loam-700">
+      <%= t(".actions.body", months: financio_decimal(Financio::Settings.safety_months(current_hub), digits: 1)) %>
+    </p>
+  </div>
+  <div class="flex flex-none flex-wrap gap-2">
+    <%= link_to t(".actions.planned"), new_financio_planned_expense_path(financio_link_params),
+          class: "rounded-full border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-100", data: { testid: "financio-new-planned" } %>
+    <% board = current_hub.hq_project&.tools&.find_by(kind: "message_board")&.root_recording %>
+    <% if board %>
+      <%= link_to t(".actions.ask"), new_message_board_message_path(board),
+            class: "rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700", data: { testid: "financio-decide-ask" } %>
+    <% end %>
+  </div>
+</section>

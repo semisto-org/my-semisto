@@ -1,0 +1,33 @@
+<%# LE fil d'activité — un seul rendu, partagé (accueil, page dossier — H5).
+    Jours en étiquettes, lignes avatar + résumé + contexte + temps relatif.
+    Chaque ligne renvoie vers son item quand il est routable (parité Basecamp).
+
+    Locaux :
+      events     — Array<Event>, déjà scopés par l'APPELANT (visibilité comprise :
+                   le partial rend ce qu'on lui donne, il ne filtre rien)
+      testid     — identifiant du conteneur (`home-activity`, `folder-activity`)
+      empty_text — la phrase de l'état sans événement %>
+<div class="rounded-2xl border border-loam-200/50 bg-loam-50/60 px-3.5 pb-3.5 pt-1.5" data-testid="<%= testid %>">
+  <% if events.any? %>
+    <% events.group_by { |e| e.created_at.to_date }.each do |day, day_events| %>
+      <div class="px-1 pb-1 pt-3.5 text-xs font-bold uppercase tracking-[0.08em] text-loam-300"><%= l(day, format: :long) %></div>
+      <% day_events.each do |e| %>
+        <% path = activity_item_path(e) %>
+        <%= content_tag(path ? :a : :div, href: path, class: "tn-row flex gap-3 px-1.5 py-2", data: { testid: "activity-row" }) do %>
+          <%= render "shared/avatar", user: e.actor, size: "h-7 w-7 text-xs" %>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs leading-snug text-loam-700"><span class="font-bold"><%= e.actor.display_name %></span> <%= activity_summary(e) %></div>
+            <div class="mt-0.5 flex items-center gap-1.5 text-xs text-loam-500">
+              <span class="min-w-0 truncate"><%= activity_context_label(e) %></span>
+              <span class="ml-auto flex-none text-loam-300"><%= dash_time_ago(e.created_at) %></span>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <div class="px-2 py-10 text-center">
+      <p class="text-base text-loam-400"><%= empty_text %></p>
+    </div>
+  <% end %>
+</div>

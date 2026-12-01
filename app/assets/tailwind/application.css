@@ -1,0 +1,2025 @@
+@import "tailwindcss";
+/* Panneaux/tiroirs/accordéons (disclosure, sidebar notifications) — voir
+   l'en-tête du fichier pour le périmètre exact et ce qui en est exclu. */
+@import "./motion/panneaux.css";
+/* My Semisto — portail membre (ISC-261/262). Fichier dédié, classes `my-*`.
+   Importé ICI (position @import valide) ; ses règles d'état sont UNLAYERED à
+   dessein — en Tailwind v4 une règle hors @layer bat les utilitaires (cf. mémoire
+   projet « Tailwind v4 layer beats specificity »). */
+@import "./my_semisto.css";
+/* L'accueil vivant de l'Espace Membre (2026-11-04), classes `mh-*`. UNLAYERED. */
+@import "./my_semisto_home.css";
+@import "./my_semisto_card.css";
+@import "./my_semisto_pages.css";
+@import "./my_semisto_herbarium.css";
+@import "./my_semisto_directory.css";
+/* Redesign My Semisto (2026-10-24) — briques partagées, classes `tn-*`.
+   UNLAYERED, même raison que my_semisto.css. */
+@import "./redesign.css";
+
+/* 06-modal (transitions-dev) — la modale et les dialogs centrés gagnent leur
+   transition. Import séparé (comme les surfaces sœurs traitées en parallèle)
+   pour que les branches ne se percutent pas sur cette ligne. */
+@import "./motion/modales.css";
+/* Menus & popovers — surfaces ancrées qui grandissent depuis leur déclencheur
+   (docs/design-motion.md partie II). Fichier dédié pour ne pas entrer en
+   conflit avec les autres agents qui posent le même mouvement sur d'autres
+   familles de surfaces (cartes, panneaux, modales…). Même règle UNLAYERED
+   que my_semisto.css ci-dessus, même raison. */
+@import "./motion/menus.css";
+/* Mouvement des retours utilisateur (flash, secousse, coche) — skill
+   `transitions-dev`. UNLAYERED comme my_semisto.css ci-dessus, même piège
+   Tailwind v4 (une règle `@layer` perd face aux utilitaires). */
+@import "./motion/retours.css";
+/* #1274 (ISC-1354) — la ligne de notification qui change de section : sortie,
+   entrée, et la confirmation inline qui s'efface. Même règle UNLAYERED. */
+@import "./motion/lignes_notif.css";
+
+/* ── Semisto Design System — tokens (claude.ai/design "Semisto Design System") ──
+   Plum/Prune brand · Lato partout (titres compris) · warm neutrals ·
+   fruit & pôle accent palette. Derived from colors_and_type.css. */
+@theme {
+  /* Administratif façon Stripe (2026-10-20) — l'accent unique de la section :
+     entrée active de sa barre, carré de la structure, bouton « Créer ». */
+  --color-adm: #234766;
+  --color-adm-ink: #17324a;
+  /* ── Terranova — Design Tokens v2.0 (Humus & Prune) ───────────────────────
+     Plum gardé comme marque (encre des carnets botaniques) ; neutres = Loam
+     (terre humide chaude) ; vert = pôles + success ; amber = Humus (warning/
+     empty-states). Une seule famille — la serif EB Garamond est retirée
+     de toute l'application (#878, demande Michael du 2026-08-24 : elle se lit
+     mal, surtout en italique sur les petits titres de panneau). Cette famille
+     est Lato depuis le 2026-10-05 (demande Michael : « la font de Slack »),
+     auto-hébergée — voir app/assets/stylesheets/lato.css ; Instrument Sans
+     avant elle. */
+
+  /* Fonts */
+  --font-sans:    "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-stencil: "Major Mono Display", ui-monospace, "Courier New", monospace;
+
+  /* Lisibilité (demande Michael 2026-07-09) : les planchers typographiques
+     Tailwind sont relevés APP-WIDE — text-xs 12→13px, text-sm 14→15px.
+     Un seul point de changement pour ~1300 usages ; les vues print de
+     Nurserio ont leurs propres tailles en rem et ne bougent pas. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
+  /* Plancher typographique (redesign 2026-10-24) : plus AUCUN texte lu sous
+     13 px (`text-xs`). Les anciens crans `text-meta` (12,8), `text-badge` (11)
+     et `text-micro` (10) sont retirés, avec les `text-[9-12px]` des vues.
+     Seule exception : `text-glyph`, 10 px, réservé aux INITIALES d'un avatar
+     et aux pictogrammes dans une boîte de 14 à 24 px (`h-5 w-5`…) — ce n'est
+     pas du texte qu'on lit, le nom est dans `title` et le texte accessible.
+     Gardé par `test/integration/echelle_visuelle_lint_test.rb`. */
+  --text-glyph: 0.625rem;
+  --text-glyph--line-height: 0.75rem;
+
+  /* Le ··· d'une ligne de conversation — 25×25, mesuré sur Basecamp le
+     2026-08-02 (VISUAL-SPEC §3), posé dans la gouttière de 198 px que la bulle
+     bornée à 75 % lui laisse. Nous étions à `h-6` = 24 px : un pixel de moins,
+     et surtout un nombre qui ne disait pas d'où il venait. Token nommé plutôt
+     qu'un `h-[25px]` dans la vue — c'est la règle du projet. */
+  --spacing-dots: 25px;
+
+  /* Brand — Prune (Plum conservé, rampe complète) */
+  --color-brand-50:  #f4f3f8;
+  --color-brand-100: #e8e6f0;
+  --color-brand-200: #d1cce2;
+  --color-brand-300: #b4acce;
+  --color-brand-400: #9189b8;  /* plum-soft */
+  --color-brand-500: #726b9f;
+  --color-brand-600: #5b5781;  /* PLUM — primary */
+  --color-brand-700: #4a4668;
+  --color-brand-800: #3c3956;  /* plum-ink */
+  --color-brand-900: #2b2940;
+  --color-brand-950: #1a1829;
+
+  /* Le BLEU lien de Basecamp — l'affordance « ceci est cliquable » de leurs
+     déclencheurs textuels (« Add a to-do », 18/400 souligné). MESURÉ le
+     2026-08-19 sur le vrai Basecamp (compte 6223272) : leur `--color-blue`
+     vaut hsl(211.2, 71.4%, 48%) = rgb(35, 119, 210). Un seul cran : ce bleu
+     est un signal, pas une famille — il ne se décline pas. */
+  --color-link: var(--color-brand-600);  /* redesign 2026-10-24 : prune, était #2377d2 (4,09:1 sur beige) */
+
+  /* Named brand aliases */
+  --color-plum:      #5b5781;
+  --color-plum-ink:  #3c3956;
+  --color-plum-soft: #9189b8;
+
+  /* Neutral — Loam (remplace stone, terre humide chaude) */
+  --color-loam-50:  #f7f5f2;
+  --color-loam-100: #ede9e3;
+  --color-loam-200: #dbd3c9;
+  --color-loam-300: #c3b8aa;
+  --color-loam-400: #6e6355;
+  --color-loam-500: #554c3f;
+  --color-loam-600: #423a30;
+  --color-loam-700: #332d25;
+  --color-loam-800: #262119;
+  --color-loam-900: #1b1712;
+  --color-loam-950: #12100c;
+
+  /* Accent — Feuille (vert forêt : success + pôle design) */
+  --color-feuille-50:  #f0f5f0;
+  --color-feuille-100: #daeadb;
+  --color-feuille-200: #b6d4b8;
+  --color-feuille-300: #87b88a;
+  --color-feuille-400: #5a9a5e;
+  --color-feuille-500: #3d7d42;
+  --color-feuille-600: #2f6334;
+  --color-feuille-700: #264f2b;
+
+  /* Accent — Humus (amber : warning + empty-states + Hey!) */
+  --color-humus-50:  #fdf8ee;
+  --color-humus-100: #f9edcc;
+  --color-humus-200: #f3d98a;
+  --color-humus-300: #ebc24a;
+  --color-humus-400: #d9a527;
+  --color-humus-500: #b8851a;
+  --color-humus-600: #946614;
+  --color-humus-700: #724f10;
+
+  /* Accent — Lichen (vert-gris désaturé, badges passifs) */
+  --color-lichen-100: #e3e8dc;
+  --color-lichen-200: #c5cfbb;
+  --color-lichen-400: #899e79;
+  --color-lichen-600: #58684c;
+
+  /* 7b.4-V1 T2 — calques WASPA de l'éditeur Conception (couleurs du prototype). */
+  --color-waspa-water:     #2a6fdb;
+  --color-waspa-access:    #caa15e;
+  --color-waspa-structure: #8d89ad;
+  --color-waspa-plants:    #1f6b46;
+  --color-waspa-animals:   #ef9b0d;
+  --color-editor-bed:      #dfe1d3; /* lit du canvas hors scène */
+  --color-editor-scene:    #e9e7da; /* fond de scène sans image */
+
+  /* 7b.4-V1 T3 — les 7 strates canoniques (couleurs du prototype, PRD annexe C). */
+  --color-strata-canopy:       #1f6b46;
+  --color-strata-sub-canopy:   #4e8c2f;
+  --color-strata-shrub:        #afbd00;
+  --color-strata-herbaceous:   #ef9b0d;
+  --color-strata-ground-cover: #c8305e;
+  --color-strata-vine:         #7a4b8a;
+  --color-strata-root:         #8a5a2b;
+  --color-lichen-700: #45523b;
+
+  /* ── Redesign 2026-10-24 (proposition « Redesign My Semisto » v2) ─────────
+     Surfaces, bords de contrôle, accent « Mon espace », My Bar, pôles en
+     trois tons (aplat · encre lisible · teinte de fond) et couples sémantiques
+     tous vérifiés AA (≥ 4,5:1 texte, ≥ 3:1 bord de contrôle). */
+  --color-surface: #ffffff;
+  --color-line:    #e6e0d6;  /* filets seulement, jamais un bord de contrôle */
+  --color-control: #857b6e;  /* bord de champ : 4,15:1 sur blanc (WCAG 1.4.11) */
+  --color-espace:      #2d6a4f;  /* SEUL usage du vert : la section « Mon espace » */
+  --color-espace-tint: #e5f0ea;
+  --color-bar:     #3c3956;  /* My Bar : prune-encre */
+  --color-bar-fg:  #ffffff;
+  --color-bar-fg2: #dcdae6;  /* 9,1:1 sur la barre */
+  --color-pole-design-fill:  #afbd00;
+  --color-pole-design-ink:   #5c6600;
+  --color-pole-design-tint:  #f1f3d6;
+  --color-pole-academy-tint: #f8e6e5;
+  --color-pole-nursery-ink:  #8a5300;
+  --color-pole-nursery-tint: #fdf0d9;
+  --color-pole-heroes-tint:  #e6edf4;
+  --color-ok-fg:      #1f6b46;
+  --color-ok-bg:      #e7f2ea;
+  --color-alerte-fg:  #7a4f00;
+  --color-alerte-bg:  #fbefd0;
+  --color-erreur-fg:  #9d301f;
+  --color-erreur-bg:  #fbe8e4;
+  --color-info-fg:    #3c3956;
+  --color-info-bg:    #efeef6;
+  --color-disabled-fg: #8e8477;
+  --color-disabled-bg: #efebe4;
+  /* La serif revient pour UN rôle : le grand titre de page (Michael,
+     2026-10-24). Romain 500, jamais d'italique, jamais sous 24 px. */
+  --font-display: "EB Garamond", Georgia, "Times New Roman", serif;
+
+  /* Pôles (inchangés) */
+  --color-pole-design:  #6d7a00;  /* artichaud */
+  --color-pole-academy: #b01a19;  /* grenade */
+  --color-pole-nursery: #ef9b0d;  /* mangue */
+  --color-pole-heroes:  #234766;  /* myrtille */
+
+  /* Canvas + surfaces */
+  --color-canvas:    #f7f3ea;  /* beige clair de la charte (redesign 2026-10-24), était #f7f5f2 */
+  --color-vertpale:  #eef0dc;
+
+  /* Success — Germination */
+  --color-success-50:  #edfaf1;
+  --color-success-100: #d2f3dc;
+  --color-success-500: #1e9459;
+  --color-success-700: #135b38;
+
+  /* Danger — Argile rouge */
+  --color-danger-50:  #fdf2f0;
+  --color-danger-100: #fae0db;
+  --color-danger-500: #c03c28;
+  --color-danger-600: #9d301f;
+  --color-danger-700: #7a2518;
+
+  /* Radii (organiques) */
+  --radius-sm:   4px;
+  --radius-md:   8px;  /* charte : boutons, champs (redesign 2026-10-24) */
+  --radius-lg:   10px;
+  --radius-xl:   14px;
+  --radius-2xl:  20px;
+  --radius-pill: 9999px;
+
+  /* Shadows (teintées loam — émergent du sol) */
+  --shadow-xs:         0 1px 2px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-sm:         0 1px 3px color-mix(in srgb, #1b1712 8%, transparent), 0 1px 2px color-mix(in srgb, #1b1712 5%, transparent);
+  --shadow-card:       0 1px 2px color-mix(in srgb, #1b1712 4%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-card-hover: 0 2px 6px color-mix(in srgb, #1b1712 6%, transparent), 0 12px 32px color-mix(in srgb, #1b1712 9%, transparent);
+  --shadow-panel:      0 4px 24px color-mix(in srgb, #1b1712 10%, transparent), 0 1px 4px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-modal:      0 20px 60px color-mix(in srgb, #1b1712 18%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 8%, transparent);
+  --shadow-focus:      0 0 0 3px color-mix(in srgb, #5b5781 22%, transparent);
+  /* Le filet sous la barre permanente. Mesuré chez eux : `box-shadow 0 1px 0`,
+     et surtout PAS une `border-bottom` — une bordure ajouterait son pixel à la
+     boîte et la barre ne ferait plus ses 40 px exacts. */
+  --shadow-hairline:   0 1px 0 0 var(--color-loam-200);
+
+  /* ── Motion — l'échelle transitions.dev, adoptée le 2026-08-28 ────────────
+     Voir `docs/design-motion.md`. On a pris LEURS noms plutôt que de mapper :
+     les 32 snippets du skill se collent verbatim (ils sont réglés et testés),
+     et nos noms n'avaient presque aucun utilisateur. On choisit un token par
+     l'USAGE, jamais par le nombre — une fermeture relevée à 300 ms devient
+     `--duration-quick` (150 ms) parce que les deux sont « fermeture ». */
+  --duration-stagger:   40ms;   /* décalage d'un élément à l'autre */
+  --duration-micro:     80ms;   /* délai d'infobulle, segment de secousse */
+  --duration-hover:     200ms;  /* survol, appui, bascule (redesign 2026-10-24) */
+  --duration-quick:     150ms;  /* FERMETURES : modale, menu · échange de texte */
+  --duration-fast:      250ms;  /* OUVERTURES : modale, menu · icône, onglets, page */
+  --duration-medium:    350ms;  /* fermeture d'un panneau, d'un toast */
+  --duration-slow:      400ms;  /* ouverture d'un panneau, squelette, vidage de champ */
+  --duration-very-slow: 500ms;  /* emphase : pastille, révélation, coche de succès */
+
+  --ease-smooth-out:    cubic-bezier(0.22, 1, 0.36, 1);    /* le défaut : ouvrir, fermer, glisser, DÉPLACER */
+  --ease-in-out:        ease-in-out;                        /* échange d'icône ou de texte, révélation */
+  --ease-out:           ease-out;                           /* infobulle */
+  --ease-linear:        linear;                             /* chatoiement, pulsation, rotation */
+  --ease-bounce:        cubic-bezier(0.34, 1.36, 0.64, 1);  /* ce qui ARRIVE : pastille, ligne déposée */
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);  /* retour de survol appuyé */
+
+  --distance-micro:  4px;   /* échange de texte */
+  --distance-small:  6px;   /* secousse, petit segment */
+  --distance-base:   8px;   /* révélation en diagonale, glissement de page */
+  --distance-medium: 12px;  /* révélation de texte */
+  --distance-large:  30px;  /* apparition d'une pastille */
+
+  --scale-large:  0.96;  /* ouverture/fermeture de modale */
+  --scale-medium: 0.97;  /* ouverture de menu */
+  --scale-small:  0.98;  /* ouverture d'infobulle */
+  --scale-tiny:   0.99;  /* fermeture de menu — et la ligne SAISIE au glisser */
+
+  --blur-small:  2px;
+  --blur-medium: 3px;
+  --blur-large:  8px;
+
+  /* DÉPRÉCIÉS — l'ancienne échelle maison. Deux utilisateurs restants
+     (`reveal_controller.js`), gardés pour ne pas changer en silence le ressenti
+     d'une animation qui marche. Ils partent avec la passe `transitions refine`
+     (cf. docs/design-motion.md, partie IV) ; ne pas en ajouter d'usage. */
+  --duration-instant: 80ms;
+  --duration-base:    200ms;
+  --duration-enter:   240ms;
+  --easing-default:   cubic-bezier(0.25, 0.1, 0.25, 1);
+  --easing-spring:    cubic-bezier(0.34, 1.2, 0.64, 1);
+  --easing-exit:      cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+/* ── Base — serif plum display, Inter body, warm focus ───────────────────── */
+@layer base {
+  html { color-scheme: light; }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color: var(--color-loam-900);
+  }
+
+  /* Display headings : fonte d'interface, droite. #878 — la serif plum et
+     l'italique de h3 étaient la signature du design ; ils sont retirés au profit
+     de la lisibilité. La hiérarchie (couleur, tracking, interligne) ne bouge pas. */
+  h1, h2, h3 {
+    color: var(--color-brand-700);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+  }
+
+  a { transition: color var(--duration-quick) ease; }
+
+  :where(a, button, summary, [role="button"], input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection { background: var(--color-brand-600); color: #fff; }
+
+  /* Safety net: every native checkbox/radio is plum-tinted even if not converted */
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand-600); }
+
+  /* ActionText / Trix editor reads like an .input */
+  trix-editor {
+    border: 1.5px solid var(--color-control);
+    border-radius: 10px;
+    background: #fff;
+    min-height: 8rem;
+    padding: 0.75rem 0.875rem;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  trix-editor:focus { border-color: var(--color-brand-600); }
+  trix-toolbar .trix-button-group { border-color: rgb(26 26 26 / 0.18); }
+}
+
+/* ── Components — Semisto form & button library (charte fidelity) ──────────
+   Defined once here so every form across the app inherits identical styling.
+   text field/select/textarea: 1.5px border rgba(26,26,26,.22), 10px radius,
+   17px text, 48px min-height; select gets a custom plum chevron; checkbox/
+   radio are 22px custom controls with a plum checked state; buttons are
+   pills (primary plum, secondary outline, leaf, tertiary link). */
+@layer components {
+  /* Shared field appearance — white fill + subtle border on ALL fields,
+     incl. the compact -sm variants (which are size modifiers usable alone). */
+  .input, .input-sm, .textarea, .select, .select-sm {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+    color: var(--color-loam-900);
+    background-color: #fff;
+    border: 1.5px solid var(--color-control);
+    border-radius: 10px;
+    transition: border-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
+  }
+  .input::placeholder, .input-sm::placeholder, .textarea::placeholder { color: var(--color-loam-400); }
+  .input:hover, .input-sm:hover, .textarea:hover, .select:hover, .select-sm:hover { border-color: var(--color-loam-700); }
+
+  /* Default size */
+  .input, .textarea, .select {
+    font-size: 1.0625rem;          /* 17px */
+    line-height: 1.4;
+    padding: 0.75rem 0.875rem;     /* 12px 14px */
+    min-height: 3rem;              /* 48px */
+  }
+  .textarea { min-height: 6rem; line-height: 1.5; resize: vertical; }
+
+  /* Compact size (dense / inline rows) */
+  .input-sm, .select-sm {
+    font-size: 0.875rem; line-height: 1.3;
+    padding: 0.4375rem 0.625rem;   /* 7px 10px */
+    min-height: 2.25rem;           /* 36px */
+    border-radius: 8px;
+  }
+
+  /* Champ fichier — le contrôle natif nu (« Choisir un fichier ») jure avec le
+     design ; on style le bouton système via ::file-selector-button. */
+  .file-input {
+    font-size: 0.875rem;
+    color: var(--color-loam-500);
+  }
+  .file-input::file-selector-button {
+    margin-right: 0.75rem;
+    cursor: pointer;
+    border: 1.5px solid rgb(26 26 26 / 0.22);
+    border-radius: 9999px;
+    background-color: #fff;
+    padding: 0.4375rem 0.875rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-loam-700);
+    transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease;
+  }
+  .file-input::file-selector-button:hover {
+    border-color: rgb(26 26 26 / 0.34);
+    background-color: var(--color-loam-50);
+  }
+
+  /* Select chevron — both sizes (must follow the background-color rule above) */
+  .select, .select-sm {
+    appearance: none; -webkit-appearance: none; -moz-appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none' stroke='%233c3956' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 5 7 9 11 5'/></svg>");
+    background-repeat: no-repeat;
+    background-size: 14px 14px;
+  }
+  .select    { padding-right: 2.75rem; background-position: right 1rem center; }
+  .select-sm { padding-right: 2.25rem; background-position: right 0.625rem center; }
+
+  .form-label { display: block; margin-bottom: 0.5rem; font-size: 1rem; font-weight: 600; color: var(--color-loam-900); }
+  .form-help  { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-loam-500); line-height: 1.5; }
+
+  /* Disabled + error states (a11y / validation) */
+  .input:disabled, .input-sm:disabled, .textarea:disabled, .select:disabled, .select-sm:disabled {
+    background-color: var(--color-loam-100); color: var(--color-loam-400);
+    cursor: not-allowed; opacity: 1;
+  }
+  .input[aria-invalid="true"], .input-sm[aria-invalid="true"], .textarea[aria-invalid="true"],
+  .select[aria-invalid="true"], .select-sm[aria-invalid="true"],
+  .field_with_errors .input, .field_with_errors .input-sm,
+  .field_with_errors .select, .field_with_errors .select-sm, .field_with_errors .textarea {
+    border-color: var(--color-danger-500);
+  }
+  .field_with_errors { display: contents; }
+
+  /* Custom checkbox + radio — 22px, plum checked */
+  .checkbox, .radio {
+    appearance: none; -webkit-appearance: none;
+    width: 1.375rem; height: 1.375rem; flex: 0 0 auto;
+    border: 2px solid rgb(26 26 26 / 0.22);
+    background: #fff; cursor: pointer; margin: 0;
+    transition: background var(--duration-quick) ease, border-color var(--duration-quick) ease;
+  }
+  .checkbox { border-radius: 5px; }
+  .radio    { border-radius: 50%; }
+  .checkbox:checked, .radio:checked { background: var(--color-brand-600); border-color: var(--color-brand-600); }
+  .checkbox:checked {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 7 6 10 11 4'/></svg>");
+    background-size: 14px 14px; background-position: center; background-repeat: no-repeat;
+  }
+  .radio:checked { box-shadow: inset 0 0 0 4px #fff; }
+
+  /* Buttons — pills */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    font-family: var(--font-sans); font-size: 1rem; font-weight: 600; line-height: 1.2;
+    min-height: 2.75rem; padding: 0.625rem 1.25rem;   /* 44px tall */
+    border-radius: 999px; border: 0; cursor: pointer;
+    transition: background var(--duration-quick) ease, color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn-primary       { background: var(--color-brand-600); color: #fff; }
+  .btn-primary:hover { background: var(--color-brand-800); color: #fff; }
+  .btn-secondary       { background: transparent; color: var(--color-brand-600); border: 2px solid var(--color-brand-600); }
+  .btn-secondary:hover { background: var(--color-brand-600); color: #fff; }
+  .btn-leaf       { background: var(--color-pole-design); color: #fff; }
+  .btn-leaf:hover { background: #525c00; color: #fff; }
+  .btn-tertiary       { background: transparent; color: var(--color-brand-600); min-height: auto; padding: 0.5rem 0.5rem; text-decoration: underline; text-underline-offset: 3px; }
+  .btn-tertiary:hover { color: var(--color-brand-800); }
+  .btn-ghost       { background: transparent; color: var(--color-loam-500); border: none; }
+  .btn-ghost:hover { background: var(--color-loam-50); color: var(--color-loam-800); }
+  .btn-sm { min-height: 2.25rem; padding: 0.4375rem 1rem; font-size: 0.875rem; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+  /* Destructif — calme par défaut (texte danger), ne s'affirme qu'au survol.
+     Toujours accompagné d'une confirmation. */
+  .btn-danger       { background: transparent; color: var(--color-danger-600); }
+  .btn-danger:hover { background: var(--color-danger-50); color: var(--color-danger-700); }
+
+  /* Destructif ENGAGÉ — le bouton qui commet vraiment l'acte, DANS une modale de
+     confirmation (shared/_confirm_delete). Le déclencheur reste calme ; ici, on est déjà
+     venu chercher la suppression et on lit son coût : l'action doit être visuellement
+     principale, sinon « Annuler » (gris) domine le bouton qui agit et l'œil hésite. */
+  .btn-danger-solid       { background: var(--color-danger-600); color: #fff; }
+  .btn-danger-solid:hover { background: var(--color-danger-700); color: #fff; }
+
+  /* ── Système de formulaires (TnFormBuilder) — le vocabulaire de STRUCTURE.
+     Un champ = .field { .field-label + contrôle + .field-hint + .field-error }.
+     Labels chauds en bas-de-casse (jamais de CAPITALES criées), hint discret,
+     erreur inline sous le champ. Voir app/form_builders/tn_form_builder.rb et
+     docs/design-direction-basecamp.md § Formulaires. */
+  .field { display: block; min-width: 0; }
+  .field-label {
+    display: block; margin-bottom: 0.375rem;
+    font-size: 0.9375rem; font-weight: 600; line-height: 1.3;
+    color: var(--color-loam-800);
+  }
+  .field-hint  { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.45; color: var(--color-loam-400); }
+  .field-error { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.45; font-weight: 500; color: var(--color-danger-600); }
+  .field-check {
+    display: flex; align-items: center; gap: 0.625rem;
+    font-size: 0.9375rem; color: var(--color-loam-700); cursor: pointer;
+  }
+  .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
+
+  /* 2026-10-30 (Michael) — l'infobulle des petites icônes d'action (« Mes tâches ») :
+     le `title` natif met une seconde à venir, et beaucoup ne l'attendent pas. Le
+     texte vit dans `data-tip`, l'`aria-label` garde le nom accessible. Calée à
+     DROITE de l'icône : ces icônes sont en bout de ligne, et une bulle centrée
+     déborderait de la modale (`overflow-y: auto` rogne aussi en largeur). */
+  .tn-tip { position: relative; }
+  .tn-tip::after {
+    content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 30;
+    padding: 0.3125rem 0.5rem; border-radius: 6px; background: var(--color-loam-900); color: #fff;
+    font-size: 0.75rem; font-weight: 500; line-height: 1.3; white-space: nowrap;
+    pointer-events: none; opacity: 0; transform: translateY(2px);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .tn-tip:hover::after, .tn-tip:focus-visible::after { opacity: 1; transform: none; transition-delay: 150ms; }
+
+  /* 2026-11-01 (Michael) : l'infobulle d'un texte tronqué des listes (contrôleur
+     `infobulle`) : le texte entier, sur plusieurs lignes s'il le faut. `fixed`,
+     posée par le JS, pour échapper au cadre défilant de la liste. */
+  .tn-infobulle { position: fixed; z-index: 60; max-width: min(28rem, calc(100vw - 1rem));
+    padding: 0.375rem 0.5625rem; border-radius: 6px; background: var(--color-loam-900); color: #fff;
+    font-size: 0.75rem; font-weight: 500; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+    pointer-events: none; box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.1)); }
+  .tn-infobulle[hidden] { display: none; }
+
+  /* Modale <dialog> native — centrée par la feuille UA, backdrop humus assombri. */
+  /* margin:auto : le preflight Tailwind écrase le centrage UA du <dialog> natif. */
+  .tn-modal { margin: auto; border: none; border-radius: 16px; padding: 0; box-shadow: var(--shadow-modal); width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 4rem); overflow-y: auto; }
+  .tn-modal::backdrop { background: color-mix(in srgb, var(--color-loam-950) 44%, transparent); }
+  .tn-modal-box { background: #fff; border-radius: 16px; padding: 1.5rem; }
+  /* #784 — la popup « Mes tâches » n'est pas une boîte de dialogue de 28 rem :
+     chez eux c'est un overlay LARGE qui porte l'écran complet. Même coquille,
+     une seule mesure qui change. */
+  .tn-modal--wide { width: min(90vw, 72rem); max-height: min(85dvh, calc(100dvh - 4rem)); }
+  @media (width < 40rem) {
+    .tn-modal--wide { width: calc(100vw - 1rem); max-height: calc(100dvh - 5rem); }
+    .tn-modal--wide .tn-modal-box { padding: 1rem; }
+  }
+  /* Fiche d'une dépense / recette AVEC justificatif : plein écran, la pièce à
+     gauche, l'essentiel à droite (colonne fixe qui défile seule). Sous 64 rem,
+     les deux s'empilent et c'est la boîte entière qui défile. */
+  .tn-modal--document { width: calc(100vw - 2rem); height: calc(100dvh - 2rem); max-height: calc(100dvh - 2rem); overflow: hidden; }
+  .tn-modal--document .tn-modal-box { height: 100%; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 30rem; overflow: hidden; }
+  @media (width < 64rem) {
+    .tn-modal--document { overflow-y: auto; }
+    .tn-modal--document .tn-modal-box { height: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  }
+  /* Administratif façon Stripe, PR 4 — la fiche d'une pièce en PANNEAU LATÉRAL
+     (piece_drawer_controller) : collé à droite, pleine hauteur, au-dessus de la
+     barre du haut. Non modal en lg (`show()`, hors top layer : d'où le z-index),
+     modal et plein écran dessous (`showModal()`). Glisse depuis la droite. */
+  .tn-drawer { position: fixed; inset: 0 0 0 auto; z-index: 60; margin: 0; padding: 0; border: 0;
+    border-left: 1px solid var(--color-loam-100); background: #fff; box-shadow: var(--shadow-modal);
+    width: min(40rem, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto;
+    overscroll-behavior: contain; transform: translateX(100%); transition: transform var(--duration-quick, 150ms) ease-out; }
+  .tn-drawer.is-open { transform: translateX(0); }
+  .tn-drawer.is-closing { transform: translateX(100%); }
+  .tn-drawer::backdrop { background: transparent; }
+  @media (prefers-reduced-motion: reduce) { .tn-drawer { transition: none; } }
+  /* Administratif (2026-10-21) — édition EN LIGNE des listes Dépenses / Recettes
+     (cellule_controller) : au repos, du texte ; au survol (md+), un cadre fin dit
+     « cliquable » ; en édition, le contrôle natif à la même taille ; enregistrée,
+     un fond lichen qui s'efface en 1,5 s. */
+  .tn-cellule { position: relative; margin: -0.25rem -0.375rem; padding: 0.25rem 0.375rem; border-radius: var(--radius-md, 0.375rem); outline: none; }
+  @media (width >= 48rem) {
+    .tn-cellule:hover, .tn-cellule:focus-visible { background: #fff; box-shadow: inset 0 0 0 1px var(--color-loam-200); }
+    .tn-cellule:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-adm) 40%, transparent); }
+  }
+  /* 2026-11-01 (Michael) — une pièce liée à un pôle : un fond léger de sa couleur
+     (`--tn-pole`, posé sur la rangée par `liste_pole_teinte`), un peu plus
+     soutenu au survol. */
+  .tn-rangee-pole { background-color: color-mix(in srgb, var(--tn-pole) 7%, #fff); }
+  .tn-rangee-pole:hover { background-color: color-mix(in srgb, var(--tn-pole) 13%, #fff); }
+  /* Le pied des tableaux (totaux) reste visible juste au-dessus de la My bar. */
+  @media (width >= 64rem) { .tn-pied-colle { position: sticky; bottom: var(--tn-my-bar-h, 3.25rem); } }
+  /* Une cellule OUVERTE passe au-dessus du pied collant : sans ça, la liste de
+     résultats d'un sélecteur (client, fournisseur, projet) glisse SOUS les
+     totaux, et le clic sur l'option tombe sur le pied (z-10, plus loin dans le
+     document). */
+  [data-controller~="cellule"]:has(> .relative > form:not([hidden])) > .relative { z-index: 30; }
+  /* Le glisser d'un en-tête de colonne (table_columns_controller). */
+  [data-columns-table] th[draggable=true] { cursor: grab; }
+  [data-columns-table] th.tn-colonne-cible-avant { box-shadow: inset 2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
+  [data-columns-table] th.tn-colonne-cible-apres { box-shadow: inset -2px 0 0 var(--color-adm), inset 0 -1px 0 var(--color-loam-100); }
+  .tn-cellule-enregistree { animation: tn-cellule-flash 1.5s ease-out; }
+  @keyframes tn-cellule-flash { from { background: var(--color-lichen-100); } to { background: transparent; } }
+  /* Le ✓ s'efface avec le flash : il ne doit pas se lire, ensuite, comme le chevron d'un select. */
+  .tn-cellule-enregistree > [data-testid=cellule-enregistree] { animation: tn-cellule-coche 1.5s ease-out forwards; }
+  @keyframes tn-cellule-coche { 70% { opacity: 1; } to { opacity: 0; } }
+  .tn-cellule-controle { width: 100%; height: 100%; padding: 0 0.375rem;
+    border: 0; border-radius: var(--radius-md, 0.375rem); background: #fff; font-size: 0.75rem; color: var(--color-loam-900);
+    box-shadow: inset 0 0 0 2px var(--color-adm), var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.05)); outline: none; }
+  .tn-cellule-controle-erreur { box-shadow: inset 0 0 0 2px var(--color-danger-500); }
+  .tn-cellule-popover { position: absolute; z-index: 20; top: 0.25rem; left: 0.25rem; min-width: 11rem; padding: 0.25rem;
+    border: 0; border-radius: 0.5rem; background: #fff; box-shadow: var(--shadow-modal), 0 0 0 1px var(--color-loam-200); outline: none; }
+  @media (prefers-reduced-motion: reduce) { .tn-cellule-enregistree, .tn-cellule-enregistree > [data-testid=cellule-enregistree] { animation: none; } }
+  /* #1379 (ISC-1467) — les jours HORS DU MOIS de la grille du calendrier du hub
+     sont hachurés légèrement : ils se lisent comme « pas ce mois-ci » sans
+     disparaître (un bandeau peut y déborder). */
+  .tn-cal-hors-mois {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-loam-300) 22%, transparent) 6px 7px);
+  }
+  /* 2026-11-27 — « CARNET DE SAISON » (maquette C choisie par Michael). La
+     grille du hub : des tuiles, et des puces qui changent d'habit selon
+     qu'elles me concernent ou non. Voir `shared/_calendar_hub_chip`. */
+  .tn-cal-tuile.is-today { background-color: var(--color-brand-800); }
+  .tn-cal-puce {
+    display: block; border-radius: 0.5625rem; padding: 0.375rem 0.5rem;
+    font-size: var(--text-xs); line-height: 1.25; color: var(--color-loam-800);
+    transition: background-color 150ms, box-shadow 150ms;
+  }
+  .tn-cal-puce-titre { font-weight: 600; }
+  .tn-cal-pastille {
+    display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 3px;
+    margin-right: 0.375rem; vertical-align: 0.0625rem; background-color: var(--tn-pole, var(--color-brand-600));
+  }
+  .tn-cal-puce-meta {
+    margin-top: 0.1875rem; display: flex; min-width: 0; align-items: center; gap: 0.375rem;
+    overflow: hidden; color: var(--color-loam-600);
+  }
+  .tn-cal-puce-projet { color: var(--color-loam-400); }
+  .tn-cal-puce.is-mine {
+    background-color: #fff;
+    box-shadow: 0 0 0 1px var(--color-brand-200), 0 2px 6px -3px color-mix(in srgb, var(--color-brand-600) 40%, transparent);
+  }
+  .tn-cal-puce.is-mine:hover { box-shadow: 0 0 0 1px var(--color-brand-300), 0 4px 10px -4px color-mix(in srgb, var(--color-brand-600) 50%, transparent); }
+  .tn-cal-puce.is-other { background-color: transparent; padding-block: 0.25rem; }
+  .tn-cal-puce.is-other .tn-cal-puce-titre { font-weight: 500; color: var(--color-loam-600); }
+  .tn-cal-puce.is-other:hover { background-color: var(--color-loam-50); }
+  .tn-cal-puce.is-cancelled { background-color: transparent; padding-block: 0.25rem; }
+  .tn-cal-puce.is-cancelled .tn-cal-puce-titre { font-weight: 500; text-decoration: line-through; color: var(--color-loam-400); }
+  .tn-cal-puce.is-live { background-color: var(--color-feuille-50); box-shadow: 0 0 0 1.5px var(--color-feuille-500); }
+  .tn-cal-puce.is-archived { opacity: 0.7; }
+  .tn-cal-etiquette {
+    flex: none; border-radius: 9999px; padding: 0 0.375rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .tn-cal-etiquette.is-cancelled { background-color: var(--color-loam-200); color: var(--color-loam-500); }
+  .tn-cal-etiquette.is-archived { background-color: var(--color-loam-100); color: var(--color-loam-400); }
+  .tn-cal-etiquette.is-live { background-color: var(--color-feuille-500); color: #fff; }
+  /* Sur la tuile sombre d'aujourd'hui : ce qui ne me concerne pas passe en
+     encre claire ; mes cartes restent blanches. */
+  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-titre { color: var(--color-brand-100); }
+  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-meta,
+  .tn-cal-tuile.is-today .tn-cal-puce.is-other .tn-cal-puce-projet,
+  .tn-cal-tuile.is-today .tn-cal-puce.is-cancelled .tn-cal-puce-meta { color: var(--color-brand-200); }
+  .tn-cal-tuile.is-today .tn-cal-puce.is-cancelled .tn-cal-puce-titre { color: var(--color-brand-300); }
+  .tn-cal-tuile.is-today .tn-cal-puce.is-other:hover { background-color: color-mix(in srgb, #fff 10%, transparent); }
+  .tn-cal-tuile.is-today .tn-cal-plus { color: var(--color-brand-200); }
+  /* #1379 (ISC-1465) — la bulle d'un événement, sous 768 px : un panneau collé
+     en bas de l'écran, pleine largeur, coins hauts arrondis. Le contrôleur
+     `calendar-bubble` pose `data-sheet` ; la position vient d'ici. */
+  .tn-cal-bulle[data-sheet] {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    width: 100% !important; max-width: none !important; border-radius: 1rem 1rem 0 0 !important;
+    max-height: 80dvh; overflow-y: auto;
+  }
+  .fieldset { border: 1px solid var(--color-loam-200); border-radius: 12px; padding: 1rem; background: #fff; }
+  .fieldset-legend {
+    padding: 0 0.375rem; font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-loam-500);
+  }
+}
+
+/* Sur la tuile sombre d'aujourd'hui, l'anneau prune de l'organisateur se
+   fondait dans le fond. HORS COUCHE : l'utilitaire `ring-brand-600` vit dans la
+   couche utilities, qui bat la couche components quelle que soit la
+   spécificité (Tailwind v4). */
+.tn-cal-tuile.is-today .tn-cal-visages .ring-brand-600 { --tw-ring-color: var(--color-brand-200); }
+
+/* Drag-and-drop drop-zone highlight — UNLAYERED so it overrides the column's own
+   Tailwind utility bg/shadow (in v4, layer order beats selector specificity). */
+[data-card-drag-target="column"] {
+  transition: box-shadow var(--duration-quick) ease, background-color var(--duration-quick) ease;
+}
+[data-card-drag-target="column"].is-drag-over {
+  background-color: color-mix(in srgb, var(--color-brand-100) 75%, transparent) !important;
+  box-shadow: inset 0 0 0 2px var(--color-brand-500), 0 10px 28px color-mix(in srgb, var(--color-brand-700) 16%, transparent) !important;
+}
+
+/* ── La rangée de dossiers de l'accueil (#824) ───────────────────────────────
+   Même famille que ci-dessus, et UNLAYERED pour la même raison : la carte de
+   dossier porte son fond en utilitaire Tailwind, et en v4 l'ordre de layer bat
+   la spécificité. `.tn-drop` est la cible d'un lâcher : carte dossier (on y
+   range un projet) ou sortie « Sans dossier ». */
+.tn-drop {
+  border-radius: 0.75rem;
+  transition: box-shadow var(--duration-quick) ease, background-color var(--duration-quick) ease;
+}
+.tn-drop.is-drag-over {
+  background-color: color-mix(in srgb, var(--color-brand-100) 70%, transparent) !important;
+  box-shadow: inset 0 0 0 2px var(--color-brand-500) !important;
+}
+
+/* La sortie de dossier n'existe QUE le temps du glissement d'une carte projet :
+   un rectangle en pointillés posé là en permanence serait du bruit sur une
+   page qui vit de calme. `.is-filing` est posé sur la page par le contrôleur.
+
+   #1177 — le coffre a exactement le même besoin (« Remonter dans <dossier> »
+   pendant qu'on glisse, rien au repos) : il rejoint la règle plutôt que d'en
+   écrire une jumelle sous un autre nom. */
+.tn-unfiled { display: none; }
+[data-controller~="folders-board"].is-filing .tn-unfiled,
+[data-controller~="vault-drag"].is-filing .tn-unfiled { display: flex; }
+
+/* ── #889 — LE MESSAGE CITÉ, désigné à l'arrivée ─────────────────────────────
+   Cliquer une citation fait sauter au message cité. Arriver au bon endroit sans
+   rien voir bouger, c'est arriver nulle part : `:target` le désigne le temps
+   qu'on le regarde. Pas d'animation — un fil de conversation qui clignote fait
+   perdre la ligne qu'on lisait.
+
+   UNLAYERED, comme toutes les règles d'état du projet : en Tailwind v4 l'ordre
+   de layer bat la spécificité, et la ligne porte déjà ses utilitaires. */
+[id^="sidebar_ping_message_"]:target,
+[id^="ping_message_"]:target {
+  background-color: color-mix(in srgb, var(--color-humus-100) 70%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-humus-100) 70%, transparent);
+}
+
+/* ── La ligne visée par une ancre (#576) ─────────────────────────────────────
+   « Copier le lien » du ··· d'un message produit `/campfires/12#campfire_line_42`.
+   Le contrôleur `anchor` amène la ligne à l'écran puis pose cette classe 2,2 s :
+   arriver au bon endroit sans rien voir bouger, c'est arriver nulle part.
+
+   UNLAYERED, comme toutes les règles d'état de ce projet : en Tailwind v4
+   l'ordre de layer bat la spécificité, et la bulle porte déjà son fond
+   (`bg-loam-50`) en utilitaire — une règle posée dans `@layer components`
+   perdrait. Le dernier keyframe REPOSE le fond de la bulle plutôt que de le
+   laisser transparent : `both` maintient l'état final jusqu'au retrait de la
+   classe, et un fond transparent y ferait un clignotement. */
+.tn-anchor-flash [data-testid="campfire-line-bubble"],
+.tn-anchor-flash.tn-ping-line .tn-ping-bubble {
+  animation: tn-anchor-flash 2200ms ease-out both;
+}
+@keyframes tn-anchor-flash {
+  0%   { background-color: var(--color-humus-50); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-humus-300) 90%, transparent); }
+  12%  { background-color: var(--color-humus-50); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-humus-300) 90%, transparent); }
+  100% { background-color: var(--color-loam-50); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-humus-300) 0%, transparent); }
+}
+
+/* Sans mouvement : le signal reste, en statique, le temps que la classe vit. Le
+   retirer entièrement laisserait ces personnes sans aucune désignation. */
+@media (prefers-reduced-motion: reduce) {
+  .tn-anchor-flash [data-testid="campfire-line-bubble"],
+  .tn-anchor-flash.tn-ping-line .tn-ping-bubble {
+    animation: none;
+    background-color: var(--color-humus-50);
+    box-shadow: 0 0 0 3px var(--color-humus-200);
+  }
+}
+
+/* Registre tactile de la maquette (cartes qui se soulèvent, lignes teintées, liens).
+   UNLAYERED pour que les états :hover battent les utilitaires Tailwind (v4 : ordre de
+   layer > spécificité). Reproduit les classes .tn-card / .tn-row / .tn-link de la maquette. */
+.tn-card { transition: box-shadow var(--duration-quick) ease, transform var(--duration-quick) ease, border-color var(--duration-quick) ease; }
+.tn-card:hover { box-shadow: 0 10px 26px rgba(26, 26, 26, 0.10); transform: translateY(-2px); border-color: rgba(91, 87, 129, 0.28); }
+.tn-row { transition: background-color var(--duration-quick) ease; border-radius: 8px; }
+.tn-row:hover { background-color: rgba(91, 87, 129, 0.06); }
+.tn-link { transition: color var(--duration-quick) ease; cursor: pointer; }
+.tn-link:hover { color: var(--color-brand-800); }
+
+/* ── Confettis botaniques — célébration d'un paiement reçu ────────────────────
+   Semés par `confetti_controller.js` dans un calque fixe non interactif. UNLAYERED
+   (hors @layer) à dessein, comme le reste des règles d'état : en Tailwind v4 l'ordre
+   de layer bat la spécificité. Toutes les variables (--delay, --dur, --sway, --c,
+   --spin, --scale) sont posées en inline par le contrôleur.
+
+   Registre : graine, feuille, brin — palette Humus & Prune. Chute lente avec dérive
+   latérale (feuille morte), rotation propre à chaque pièce. */
+.tn-confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 60;
+}
+.tn-confetti-piece {
+  position: absolute;
+  top: -10vh;
+  will-change: transform;
+  animation: tn-confetti-fall var(--dur, 3200ms) cubic-bezier(.32, .04, .58, 1) var(--delay, 0ms) both;
+}
+.tn-confetti-shape {
+  display: block;
+  width: 9px;
+  height: 12px;
+  background: var(--c, var(--color-feuille-400));
+  transform-origin: 50% 50%;
+  animation: tn-confetti-spin var(--dur, 3200ms) linear var(--delay, 0ms) both;
+}
+/* Feuille : deux coins arrondis opposés — la silhouette d'une foliole. */
+.tn-confetti-leaf   { border-radius: 0 100% 0 100%; }
+/* Graine : ovale asymétrique, plus lourd en bas. */
+.tn-confetti-seed   { width: 8px; height: 10px; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; }
+/* Brin : éclat fin, apporte la vitesse et casse la régularité. */
+.tn-confetti-sliver { width: 3px; height: 14px; border-radius: 2px; }
+
+@keyframes tn-confetti-fall {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  10%  { opacity: 1; }
+  50%  { transform: translate3d(var(--sway, 30px), 52vh, 0); }
+  85%  { opacity: 1; }
+  100% { transform: translate3d(0, 118vh, 0); opacity: 0; }
+}
+@keyframes tn-confetti-spin {
+  from { transform: rotate(0deg) scale(var(--scale, 1)); }
+  to   { transform: rotate(var(--spin, 720deg)) scale(var(--scale, 1)); }
+}
+
+/* ── #1062 (ISC-962) — le vol de la mise en avant ─────────────────────────────
+   Une graine part du bord droit de la barre permanente et se pose sur le premier
+   crumb du fil d'Ariane. Le MOUVEMENT est piloté en JS (Web Animations API,
+   `spotlight_flight_controller.js`) parce qu'il dépend de deux positions
+   mesurées à l'écran ; ici ne vivent que la forme, la couleur et le calque.
+   UNLAYERED comme les autres règles de décor : en Tailwind v4, l'ordre de layer
+   bat la spécificité. */
+.tn-spotlight-flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.tn-spotlight-seed {
+  display: block;
+  width: 10px;
+  height: 13px;
+  margin: -7px 0 0 -5px; /* centré sur le point calculé */
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: var(--color-brand-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-300) 35%, transparent);
+}
+
+/* Le sceau « payé » : la coche se pose (pop court) puis une onde s'échappe une fois.
+   Décor pur — l'information reste dans le texte. */
+.tn-paid-seal { animation: tn-paid-pop 620ms cubic-bezier(.2, .9, .3, 1.35) both; }
+.tn-paid-seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-feuille-500) 45%, transparent);
+  animation: tn-paid-ring 1400ms ease-out 420ms both;
+}
+@keyframes tn-paid-pop {
+  0%   { transform: scale(.4) rotate(-12deg); opacity: 0; }
+  60%  { transform: scale(1.08) rotate(3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes tn-paid-ring {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-feuille-500) 45%, transparent); }
+  to   { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-feuille-500) 0%, transparent); }
+}
+
+/* Entrée décalée des blocs de la carte « paiement reçu » : le regard descend du
+   sceau vers la date d'échéance puis vers My Semisto. --i porte le rang. */
+.tn-paid-reveal { animation: tn-paid-reveal 520ms cubic-bezier(.22, .68, .3, 1) both; animation-delay: calc(180ms + var(--i, 0) * 120ms); }
+@keyframes tn-paid-reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-paid-seal,
+  .tn-paid-seal::after,
+  .tn-paid-reveal { animation: none; }
+}
+
+/* ── Print stylesheet (#31 — Basecamp art. 1135 « print-friendly ») ──────────
+   Ctrl/Cmd+P sur une page de contenu (message / document / to-dos / commentaires)
+   doit produire une page propre, SANS le shell : header, My Bar/footer, sidebar
+   de notifications, overlays, et SANS les contrôles interactifs (boutons, formulaires
+   de saisie, boosts). Le contenu (titre, corps ActionText, commentaires, métadonnées)
+   reste lisible et paginé proprement.
+
+   UNLAYERED (hors @layer) à dessein : en Tailwind v4 l'ordre de layer bat la
+   spécificité, donc des règles dans @layer seraient écrasées par les utilitaires
+   appliqués aux mêmes éléments. Toutes les règles sont sous @media print → AUCUN
+   effet à l'écran. Le filet `.print-hide` + sélecteurs de contrôles garantit que
+   même une vue future masque ses actions à l'impression sans nouveau code. */
+@media print {
+  /* Filet de sécurité : tout élément explicitement marqué disparaît à l'impression.
+     `print:hidden` (utilitaire Tailwind) couvre déjà ce cas ; `.print-hide` est
+     l'alias sémantique posé sur les blocs d'actions/saisie des vues de contenu. */
+  .print-hide,
+  [hidden] { display: none !important; }
+
+  /* Le chrome est masqué côté layout via print:hidden, mais on double la ceinture :
+     header sticky, footer fixed (My Bar), et overlays ne doivent jamais s'imprimer. */
+  body > header,
+  body > footer { display: none !important; }
+
+  /* Contrôles interactifs résiduels dans le contenu : boutons, soumissions et
+     formulaires de saisie n'ont aucun sens sur une page imprimée. On garde les
+     liens (références, fil d'Ariane) car ils portent de l'information. */
+  button,
+  [type="button"],
+  [type="submit"],
+  [role="button"],
+  .btn,
+  form { display: none !important; }
+
+  /* Exception `.print-keep` : certains formulaires PORTENT de l'information à
+     l'impression — typiquement la case d'une to-do (état coché/non coché). On les
+     réaffiche, on neutralise l'interaction, et on force l'impression du fond
+     (sinon la couleur d'état « coché » disparaîtrait sur la plupart des imprimantes). */
+  form.print-keep {
+    display: inline-block !important;
+    pointer-events: none;
+  }
+  form.print-keep, form.print-keep * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Réinitialise le shell pour libérer toute la largeur de page. */
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body { min-height: 0 !important; }
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Le panneau blanc signature (bordure-pôle + ombre + padding) : on retire ombre
+     et bordure colorée (gaspillage d'encre) tout en gardant un padding sobre. */
+  main > div[style*="border-top-color"] {
+    border-top: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  /* Cartes de contenu : à plat, sans ombre ni fond, pour économiser l'encre. */
+  article, section, .tn-card,
+  .rounded-xl, .rounded-lg {
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  /* Titres et corps en noir net ; on neutralise les teintes loam/brand de l'écran. */
+  h1, h2, h3, h4, .prose, .prose * {
+    color: #000 !important;
+  }
+
+  /* Liens conservés mais en noir, sans soulignement bruyant. */
+  a { color: #000 !important; text-decoration: none !important; }
+
+  /* Pagination : éviter de couper un commentaire ou un titre en deux. */
+  article, section, li, .tn-card { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+
+  /* Marges de page raisonnables pour l'export PDF navigateur. */
+  @page { margin: 1.5cm; }
+}
+
+/* Finitions To-dos (2026-08-05) — l'aplat d'une ligne TIENT tant que son menu
+   est ouvert (leur `selected`, VISUAL-SPEC §17) : le survol utilitaire
+   s'éteint dès que la souris quitte la ligne, panneau ouvert compris. HORS
+   @layer : un style d'état posé dans @layer components serait écrasé par les
+   utilitaires (leçon Tailwind v4 consignée en mémoire). */
+.todo-line:has([data-overflow-menu-target="panel"]:not([hidden])) {
+  background-color: var(--color-loam-50);
+}
+
+/* F2 (2026-08-13) — l'élément de calque SÉLECTIONNÉ sur la scène. Un halo par
+   `drop-shadow` plutôt qu'un `stroke` réécrit : les quatre natures d'élément
+   sont des formes différentes (polygone d'eau, double polyligne d'accès,
+   rectangle de structure, cercle de faune), et forcer leur contour effacerait
+   le liseré blanc de l'accès. Le halo enveloppe la forme, quelle qu'elle soit.
+   HORS @layer, comme toutes les règles d'état ici : en Tailwind v4 l'ordre de
+   couche bat la spécificité et ces formes portent des utilitaires fill-/stroke-. */
+.cn-feature-selected {
+  filter: drop-shadow(0 0 2px #fff)
+          drop-shadow(0 0 6px color-mix(in srgb, var(--color-brand-600) 85%, transparent));
+}
+
+
+/* ── #770 — la carte de pointage du panneau Timesheets ────────────────────────
+   HORS `@layer components`, et ce n'est pas un détail : en Tailwind v4, une
+   règle posée dans un layer est écrasée par n'importe quel utilitaire de la
+   classe (`w-full`, `text-xs`), et celles qui suivent sont précisément des
+   styles d'ÉTAT qui doivent gagner. Le piège est connu de ce projet ; on ne le
+   rejoue pas. */
+
+/* LE TAMPON DATEUR A VÉCU (ISC-898, 2026-09-02). `.tn-stamp` rendait la date nue
+   au repos — liseré transparent, 13 px, `loam-500` — au motif qu'un champ
+   prérempli à aujourd'hui se corrige plus qu'il ne se saisit. Mesuré dans le
+   tiroir ouvert : 286 × 28 px sans bordure visible, un objet que l'œil range
+   avec le texte de la carte et non avec ses champs. Michael : « on ne le voit
+   pas bien ». La date prend donc `.input`, le registre commun des champs de
+   l'app, et la classe part avec son unique usage — une règle CSS que plus
+   personne n'appelle est un piège pour qui la retrouvera en la croyant vivante. */
+
+/* Le HÉROS — le seul chiffre qu'on tape vraiment. Sérif, tabulaire, ~24 px,
+   aligné à gauche, sans le cadre d'un champ ordinaire : ce qui compte est le
+   nombre, pas la boîte autour. */
+.tn-hours {
+  box-sizing: border-box;
+  border: none;
+  border-bottom: 1.5px solid rgb(26 26 26 / 0.22);
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0 0 0.125rem;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  color: var(--color-loam-900);
+  transition: border-color var(--duration-quick) ease;
+}
+.tn-hours::placeholder { color: var(--color-loam-300); }
+.tn-hours:hover  { border-bottom-color: rgb(26 26 26 / 0.34); }
+.tn-hours:focus  { outline: none; border-bottom-color: var(--color-brand-600); }
+/* 2026-10-28 (Michael) — LE POINTAGE EN MODALE CENTRÉE. « Le formulaire de
+   timesheet est tout serré » : le panneau ancré de 320 px devient un `<dialog>`
+   de 32 rem (`shared/_my_bar_tray`), fond blanc, et ses champs prennent le
+   registre commun. Les variantes `-sm` du projet et de sa recherche y passent à
+   48 px / 17 px — SANS toucher à leur réserve de droite, celle du chevron de
+   fond, qui doit rester celle d'un `.select-sm` ordinaire (ISC-917). */
+.tn-modal--pointage { width: min(32rem, calc(100vw - 2rem)); background: #fff; }
+.tn-pointage-libelle {
+  display: block; margin-bottom: 0.375rem;
+  font-size: 0.875rem; font-weight: 600; color: var(--color-loam-700);
+}
+.tn-pointage .input-sm, .tn-pointage .select-sm {
+  font-size: 1.0625rem; line-height: 1.4; min-height: 3rem; border-radius: 10px;
+  padding-top: 0.75rem; padding-bottom: 0.75rem; padding-left: 0.875rem;
+}
+.tn-pointage .input-sm { padding-right: 0.875rem; }
+
+/* Les flèches natives volent la moitié de la largeur d'un champ de 24 px. */
+.tn-hours::-webkit-outer-spin-button,
+.tn-hours::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tn-hours { -moz-appearance: textfield; appearance: textfield; }
+
+/* FACTURABLE / SEMOS — CE QUI CHOISIT NE SE PEINT PAS COMME CE QUI AGIT.
+   Deux corrections successives, et il faut lire les deux ensemble pour ne pas
+   défaire l'une en appliquant l'autre.
+
+   2026-08-21 — le retenu était TROP DISCRET. La première version reprenait la
+   grammaire de la bascule Calendrier/Agenda : fond `brand-50`, texte
+   `brand-700`, liseré intérieur d'un pixel. Michael ne voyait pas ce qui était
+   sélectionné, et il avait raison : cette grammaire convient à une bascule de
+   confort, pas au contrôle qui décide si des heures partent en facturation. Un
+   état qu'on doit chercher est un état qu'on lira de travers, et ici se tromper
+   coûte une ligne de facture. Le retenu est donc passé en PLEIN.
+
+   2026-09-02 (ISC-899) — mais ce plein-là était `brand-600`, exactement celui du
+   bouton « Enregistrer » posé juste dessous. Mesuré au navigateur, les deux
+   rendaient `rgb(91, 87, 129)` au pixel près. Michael : « c'est problématique en
+   terme d'UX que le switch Facturable/Semos et le bouton pour enregistrer soient
+   de la même couleur. » Deux gestes de nature OPPOSÉE — l'un choisit, l'autre
+   commet — peints du même aplat : l'œil ne les sépare plus.
+
+   L'aplat de marque reste à celui qui AGIT. Le choix passe au registre de la
+   sélection : une GOUTTIÈRE `loam-100` (posée sur la barre, avec son padding
+   dans la vue) où le retenu est une pastille d'ENCRE — `loam-900`, le token du
+   texte fort de l'app —, texte blanc, poids 600.
+
+   La force du retenu n'est pas revenue en arrière pour autant, et c'est le point
+   qui compte : blanc sur encre pèse 17,83:1, blanc sur prune 6,72:1
+   (`TraySegmentContrastTest`, qui LIT les tokens dans ce fichier). On change de
+   teinte sans rien céder sur la lisibilité.
+
+   Hors `@layer components`, comme ses voisines : un style d'ÉTAT posé dans un
+   layer se fait écraser par le premier utilitaire venu en Tailwind v4. */
+.tn-segbar { background-color: var(--color-loam-100); }
+.tn-seg { color: var(--color-loam-500); background-color: transparent; }
+.tn-seg:hover { background-color: var(--color-loam-200); }
+.tn-seg:has(input:checked) {
+  background-color: var(--color-loam-900);
+  color: #fff;
+  font-weight: 600;
+}
+.tn-seg:has(input:checked):hover { background-color: var(--color-loam-800); }
+/* Le focus clavier reste visible dans les deux sens : un anneau d'encre sur la
+   gouttière claire, un anneau clair sur la pastille d'encre. */
+.tn-seg:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--color-loam-900); }
+.tn-seg:has(input:checked):has(input:focus-visible) { box-shadow: inset 0 0 0 2px #fff; }
+
+/* Une ligne du sélecteur de projet (`select-search`). Le projet courant se
+   signale par `aria-current` — l'attribut qui le dit déjà aux lecteurs d'écran
+   sert aussi de sélecteur CSS, plutôt qu'une classe parallèle à tenir. */
+.tn-pick { color: var(--color-loam-700); }
+.tn-pick:hover { background-color: var(--color-loam-100); }
+.tn-pick[aria-current="true"] { background-color: var(--color-brand-50); color: var(--color-brand-700); font-weight: 600; }
+
+/* L'accusé de réception est VISUEL, pas verbal : la ligne qui vient d'être
+   pointée entre en tête de liste. Pas de toast, pas de bandeau vert — le panneau
+   fait 320 px, et chaque pixel de chrome mange le registre. */
+@media (prefers-reduced-motion: no-preference) {
+  #tray-timesheets li:first-child { animation: tn-sheet-in 320ms cubic-bezier(.22, .68, .3, 1) both; }
+}
+@keyframes tn-sheet-in {
+  from { opacity: 0; transform: translateY(-6px); background-color: var(--color-brand-50); }
+  to   { opacity: 1; transform: none; background-color: transparent; }
+}
+
+
+/* ── #771 — le JETON de ping de la barre latérale ─────────────────────────────
+   Relevé le 2026-08-20 (VISUAL-SPEC §22) : `48.8 × 66 px`, `display: flex`,
+   colonne, `padding: 6px 4px 2px`, `border-radius: 4px 0 0 4px`. Chez eux les
+   pings ne sont pas une liste mais une rangée de jetons qui défile.
+
+   HORS `@layer components` : ce sont des styles d'ÉTAT (survol, non-lu), et en
+   Tailwind v4 un layer se fait écraser par le premier utilitaire venu. */
+.tn-ping-circle {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  padding: 6px 4px 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color var(--duration-quick) ease;
+}
+.tn-ping-circle:hover { background-color: var(--color-loam-100); }
+
+/* Le NON-LU — ISC-946/947 (#1056). Un signal d'APPEL, plus une teinte de confort.
+   Michael, capture à l'appui le 2026-09-02 : « on voit qu'il y a 1 ping non lu.
+   JE SUPPOSE que c'est celui avec un fond légèrement jaune. » Le marqueur était
+   `humus-50` posé sur un panneau blanc, 1,06:1 — le plancher de PERCEPTIBILITÉ
+   du cliquet, c'est-à-dire le minimum en dessous duquel un aplat n'existe plus.
+   On ne devine pas ce qui nous attend, on le voit.
+
+   Trois registres, chacun avec son seuil, tous mesurés dans
+   SidebarSurfacesContrastTest :
+     • le FOND passe de `humus-50` à `humus-100` — 1,06:1 → 1,17:1, au-dessus du
+       seuil des bulles (1,15) parce qu'un appel n'est pas moins structurant
+       qu'une prise de parole ;
+     • le TRAIT bas passe du jaune pâle littéral `rgb(255 232 139)` (1,22:1, hors
+       registre de tokens) à `humus-500` sur 3px — 3,28:1, c'est-à-dire le seuil
+       WCAG 1.4.11 des composants d'interface non textuels, celui qui garantit
+       qu'une ligne se voit sans être lue ;
+     • le CHIFFRE (badge prune du jeton, dans la vue) porte 6,72:1.
+   Toujours pas de pastille rouge : l'interface en compte déjà deux, et le rouge
+   y parle des NOTIFICATIONS. L'ambre reste la langue du non-lu de ce panneau. */
+.tn-ping-circle--unread {
+  border-bottom: 3px solid var(--color-humus-500);
+  border-radius: 4px 4px 0 0;
+  background-color: var(--color-humus-100);
+}
+/* Le survol ne DOIT PAS éteindre le marqueur. `.tn-ping-circle:hover` est plus
+   spécifique que `.tn-ping-circle--unread` (classe + pseudo-classe contre
+   classe seule) : sans cette règle, passer la souris sur un jeton non lu lui
+   repose le gris de survol et efface exactement ce qu'on vient de rendre
+   visible. Même famille que la garde de #872, à un étage plus bas : là-bas le
+   survol éteignait le non-lu en préchargeant, ici il l'éteignait en le
+   repeignant. Le survol RENFORCE : `humus-200`, 1,39:1. */
+.tn-ping-circle--unread:hover { background-color: var(--color-humus-200); }
+
+
+/* ── #1037 — LES DEUX VOIX D'UN FIL DE PING ───────────────────────────────────
+   Toutes les bulles portaient le même aplat, quel qu'en soit l'auteur : rien ne
+   disait ce qu'on avait écrit et ce qu'on avait reçu — la première chose que
+   l'œil cherche dans une conversation. Reçu à GAUCHE sur gris, envoyé à DROITE
+   sur blanc cerné d'un filet, comme sur la capture Basecamp de Michael.
+
+   POURQUOI DU CSS ET PAS DES UTILITAIRES CONDITIONNELS : le partiel est aussi
+   rendu HORS REQUÊTE par la diffusion temps réel (`PingMessage#diffuser_*`),
+   où `Current.user` est nul et où l'HTML produit est le MÊME pour tous les
+   abonnés. L'auteur ne peut donc pas décider du côté au rendu dans ce cas.
+   Le serveur pose `data-mine` quand il le sait ; le contrôleur Stimulus
+   `own-message` le pose (ou le retire) à la connexion pour les lignes arrivées
+   par diffusion. Un seul attribut à basculer, tout le dessin suit d'ici.
+
+   HORS `@layer components` : ce sont des styles d'ÉTAT (l'auteur de la ligne),
+   et en Tailwind v4 un layer se fait écraser par le premier utilitaire venu —
+   or la bulle porte justement ses utilitaires de « reçu » en classe. */
+.tn-ping-line[data-mine] { flex-direction: row-reverse; }
+
+.tn-ping-line[data-mine] .tn-ping-bubble {
+  /* Blanc sur blanc : c'est le FILET qui porte la bulle (1,48:1 contre le
+     blanc), doublé de l'alignement à droite. `box-shadow: inset` plutôt qu'une
+     `border` — une bordure ajouterait son pixel et décalerait le texte des
+     bulles reçues, qui n'en ont pas. */
+  background-color: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-loam-200);
+  border-radius: var(--radius-xl) var(--radius-sm) var(--radius-xl) var(--radius-xl);
+}
+
+/* Le coin aplati marque le côté de l'auteur — le seul « bec » qu'on se permet :
+   une pointe dessinée en ::after serait un ornement de plus à maintenir. */
+.tn-ping-line .tn-ping-bubble {
+  border-radius: var(--radius-sm) var(--radius-xl) var(--radius-xl) var(--radius-xl);
+}
+
+/* La méta (nom · heure) se range du côté de sa bulle. */
+.tn-ping-line[data-mine] .tn-ping-meta { justify-content: flex-end; }
+
+/* « Moi » remplace son propre nom : dans un fil à deux voix, se lire par son
+   nom à chaque ligne est du bruit. Les deux libellés sont rendus, le CSS
+   choisit — la diffusion ne sait pas encore qui lit. */
+.tn-ping-line .tn-ping-author-me { display: none; }
+.tn-ping-line[data-mine] .tn-ping-author { display: none; }
+.tn-ping-line[data-mine] .tn-ping-author-me { display: inline; }
+
+/* La gouttière du ··· passe du côté intérieur de la bulle. */
+.tn-ping-line[data-mine] .tn-ping-gutter { margin-left: 0; margin-right: 0.5rem; }
+
+
+/* ── #772 — la carte du lanceur « La totale » ─────────────────────────────────
+   Relevé le 2026-08-20 (VISUAL-SPEC §23) : `a.reports-grid__item` — 232 × 154,6,
+   colonne centrée, `padding: 10px 18px`, `border: 1px solid rgba(41,53,60,0.1)`,
+   `border-radius: 4px`, **`box-shadow: none`**. Un radius de 4 px et pas d'ombre :
+   ce n'est pas une carte arrondie moderne, c'est sobre et dense. On transpose la
+   GÉOMÉTRIE ; le liseré prend notre encre (`loam-900` à 10 %), pas la leur.
+
+   HORS `@layer components` — le survol et le focus sont des styles d'ÉTAT, et un
+   layer se fait écraser par le premier utilitaire venu en Tailwind v4. */
+.tn-launch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 232px;
+  min-height: 154.6px;
+  padding: 10px 18px;
+  border: 1px solid rgb(26 26 26 / 0.10);
+  border-radius: 4px;
+  box-shadow: none;
+  background-color: #fff;
+  transition: border-color var(--duration-quick) ease, background-color var(--duration-quick) ease;
+}
+/* Sous 232 + 232 + 8 de gouttière, la grille se replie (`flex-wrap`) ; au
+   téléphone une carte seule doit prendre la largeur plutôt que laisser un vide
+   à droite — sinon le lanceur a l'air cassé là où il est simplement à l'étroit. */
+@media (max-width: 520px) {
+  .tn-launch-card { width: 100%; }
+}
+.tn-launch-card:hover { border-color: var(--color-brand-300); background-color: var(--color-brand-50); }
+.tn-launch-card:focus-visible {
+  outline: none;
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 3px rgb(91 87 129 / 0.22);
+}
+/* L'icône fait le gros du poids visuel : 48 px de boîte, ~29 px de dessin. */
+.tn-launch-card__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 7.5px;
+}
+
+
+/* ── #773 — Activité : la passe design d'après le relevé mesuré ───────────────
+   VISUAL-SPEC §24, relevé le 2026-08-20 (viewport 1217×832 réel, thème clair).
+   On transpose la GÉOMÉTRIE de Basecamp aux couleurs de Semisto, jamais l'inverse.
+
+   HORS `@layer components` : ce sont des styles d'état et de composition, et un
+   layer se fait écraser par le premier utilitaire venu en Tailwind v4. */
+
+/* Le titre d'écran, à la mesure : 36 px / 41,4 px, poids 800, -0.855px. */
+.tn-perma-title {
+  line-height: 41.4px;
+  font-weight: 800;
+  letter-spacing: -0.855px;
+}
+
+/* #1030 — `.tn-day-label` (l'étiquette de date en texte) est retirée : la
+   journée est désormais datée par la PASTILLE (`shared/_date_chip`), calée à
+   gauche du bloc. Garder les deux aurait écrit la même date deux fois. */
+
+/* La PASTILLE DE PROJET du résumé. Mesurée : pilule SOMBRE, texte blanc,
+   `border-radius: 32px`, `padding: 6.4px 12.8px`, 16 px / 18,4 px poids 500.
+   Elle prend l'ENCRE (`loam-800`) et non le prune : le prune signale déjà l'état
+   actif un peu partout (onglets, segments), et une pilule permanente dans cette
+   couleur ferait lire « sélectionné » là où il n'y a rien à sélectionner. Une
+   seule des deux, partout la même — c'est la consigne. */
+.tn-project-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6.4px 12.8px;
+  border-radius: 32px;
+  background-color: var(--color-loam-800);
+  color: #fff;
+  font-size: 16px;
+  line-height: 18.4px;
+  font-weight: 500;
+  transition: background-color var(--duration-quick) ease;
+}
+.tn-project-pill:hover { background-color: var(--color-loam-900); }
+
+/* #1030 — la MÊME pastille, COLORÉE PAR SON PÔLE. Le fond (`pole_soft_bg`) et
+   l'encre (`pole_ink`) sont posés en style inline parce qu'ils sont CALCULÉS :
+   quatre classes en dur se désynchroniseraient de `POLE_HEX` au premier pôle
+   ajouté, et l'encre est assombrie jusqu'à 4,5:1 — deux des quatre pôles sont
+   illisibles à pleine teinte sur leur propre fond doux.
+
+   Il ne reste donc ici que ce qui ne dépend pas du pôle : un liseré tiré de
+   l'encre courante, et le retour au survol. Ce dernier passe par `filter` et non
+   par `background-color` : le fond inline bat toute règle de feuille, y compris
+   le `:hover` de la pastille neutre — qui, ici, ne s'appliquerait jamais.
+   Un projet SANS pôle garde la pastille neutre ci-dessus. */
+.tn-project-pill--pole {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+  transition: filter var(--duration-quick) ease;
+}
+.tn-project-pill--pole:hover { filter: brightness(0.96); }
+
+/* Le titre de journée du résumé : 24 px / 27,6 px poids 800, 8 px sous lui. */
+.tn-wrapup-heading {
+  font-size: 24px;
+  line-height: 27.6px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+/* La réserve du bas : leur `main` porte `padding: 40px 40px 144px`. Un fil qui
+   se termine collé à la My Bar donne l'impression d'être coupé. */
+.tn-activity-feed { padding-bottom: 144px; }
+
+/* #1030 — le vocabulaire de la FRISE du hub (`.tn-activity-rail`, sa puce et sa
+   ligne, posés par #881) est retiré avec elle : l'écran « Toute l'activité » ne
+   propose plus qu'une lecture, le résumé. Le motif du fil n'est pas perdu — il
+   vit dans « Mon activité » (`my_activity/_timeline`), qui le porte en
+   utilitaires Tailwind. Du CSS que plus aucune vue ne réclame se périme sans
+   bruit ; on ne le garde pas « au cas où ». */
+
+/* ── #885 — l'affordance de lien, globale ────────────────────────────────────
+   Michael, 2026-08-24 : « quand je passe sur un lien, je veux qu'il soit bleu et
+   souligné. C'est ce qui est le plus clair pour l'utilisateur. » Règle d'INTERFACE,
+   pas retouche d'écran : elle vaut partout, et elle doit survivre aux passes
+   suivantes.
+
+   HORS `@layer`, À DESSEIN. En Tailwind v4 une règle posée dans une couche est
+   écrasée par les utilitaires, quelle que soit sa spécificité — et les liens de
+   l'app portent massivement `text-loam-800`, `text-brand-700`, `hover:text-…`.
+   Écrite dans `@layer components`, cette règle serait ignorée sur la moitié des
+   écrans, SILENCIEUSEMENT. Hors couche, elle bat les utilitaires. C'est une
+   leçon déjà payée sur ce projet (mémoire « Tailwind v4 layer beats specificity »),
+   et le test de #885 la garde : il vise un lien PORTANT un utilitaire de couleur.
+
+   Le focus clavier reçoit exactement le même signalement que la souris — informer
+   la souris et oublier le clavier serait ne faire que la moitié du travail.
+   L'anneau de focus existant (`:focus-visible` plus haut) n'est pas touché.
+
+   EXCEPTIONS ASSUMÉES — ce sont des balises `a` qui ne sont pas des liens de
+   contenu, et que « bleu souligné » rendrait illisibles :
+     · `[role="menuitem"]` — entrées des menus ··· (elles ont leur propre aplat) ;
+     · `[role="tab"]`      — onglets (leur état actif porte déjà le signal) ;
+     · `[role="button"]`, `.btn` — boutons déguisés en liens ;
+     · `.tn-project-pill`  — le jeton de projet, une pastille pleine ;
+     · `.link-plain`       — l'opt-out explicite, posé sur les liens qui ENVELOPPENT
+       une tuile ou une carte entière : y appliquer la règle teindrait tout le bloc
+       en bleu au survol. Ces liens gardent le signalement propre de leur carte.
+     · `[class*="text-white"]` — ISC-886 (#1034), et c'est LA CAUSE d'un défaut
+       livré. Michael, 2026-09-02, capture à l'appui : « Nouveau projet » — le
+       bouton plein de l'accueil, `bg-brand-600 text-white hover:bg-brand-700` —
+       devenait BLEU ET SOULIGNÉ au survol. Rien dans son balisage ne changeait
+       la couleur du texte ; c'est CETTE RÈGLE-CI qui reprenait la main, parce
+       qu'elle est écrite hors couche et bat donc l'utilitaire `text-white`,
+       exactement comme elle a été conçue pour battre `text-loam-800`.
+
+       Le trou n'était pas dans la règle mais dans sa LISTE D'EXCEPTIONS : elle
+       nomme déjà « les boutons déguisés en liens » (`[role="button"]`, `.btn`),
+       et il se trouve que les boutons pleins de l'app n'en portent NI L'UN NI
+       L'AUTRE — ils sont écrits en utilitaires. Le défaut était donc GÉNÉRIQUE :
+       treize boutons pleins relevés dans `app/views`, tous atteints, et un
+       quatorzième le serait le jour où on l'écrirait.
+
+       Un lien qui déclare lui-même son encre BLANCHE est, par construction, posé
+       sur un aplat plein : le repeindre en bleu au survol est toujours faux, et
+       le souligner aussi. C'est un tell fiable — la mesure le confirme, TOUS les
+       liens à fond plein de l'app portent `text-white`, aucun n'en porte sans
+       fond plein. `[class*=…]` et non `[class~=…]` : la variante
+       `hover:text-white` (une pastille qui ne devient pleine QU'au survol, cf.
+       `todosets/_todo_badges`) est exactement le même cas.
+
+       On corrige donc UNE FOIS, à la cause, plutôt que treize fois au symptôme —
+       et surtout pas avec un `!important` posé sur un bouton, qui aurait laissé
+       les douze autres défectueux et le défaut repousser au suivant.
+   À l'impression, `a { color:#000 !important; text-decoration:none !important; }`
+   garde la main — et de toute façon `:hover` n'existe pas sur papier.
+   Épinglé par `test/integration/lien_survol_lint_test.rb` (la liste d'exceptions
+   ne se retouche pas sans le dire) et mesuré au navigateur par
+   `test/system/bouton_plein_survol_test.rb` (`getComputedStyle`, pas la classe). */
+a:not([role="menuitem"]):not([role="tab"]):not([role="button"]):not(.btn):not(.tn-project-pill):not(.link-plain):not([class*="text-white"]):hover,
+a:not([role="menuitem"]):not([role="tab"]):not([role="button"]):not(.btn):not(.tn-project-pill):not(.link-plain):not([class*="text-white"]):focus-visible {
+  color: var(--color-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 2px;
+}
+
+/* ── LE VOCABULAIRE DU GLISSER (2026-08-28) ──────────────────────────────────
+   Écrit UNE fois, hors `@layer` — en Tailwind v4 une règle non layerée bat les
+   utilitaires, et ces classes sont des états qui doivent gagner (mémoire projet
+   « Tailwind v4 layer beats specificity »).
+
+   Huit contrôleurs de glisser vivaient jusqu'ici avec pour seul retour un
+   `opacity-40` sur la ligne saisie : pas de trait de dépôt, pas de cible
+   allumée, pas d'atterrissage. On déplaçait à l'aveugle et on découvrait le
+   résultat après coup. Le contrat est dans `docs/design-motion.md` § III.
+
+   Les durées et les courbes viennent de l'échelle : un DÉPLACEMENT est un
+   changement de position, donc `--ease-smooth-out`. */
+
+/* La ligne SAISIE — elle se soulève, le reste de la liste ne bouge pas. */
+.tn-drag-lifted {
+  opacity: 0.6;
+  transform: scale(var(--scale-tiny));
+  box-shadow: var(--shadow-card-hover);
+  transition: opacity var(--duration-micro) var(--ease-smooth-out),
+              transform var(--duration-micro) var(--ease-smooth-out);
+}
+
+/* LE TRAIT DE DÉPÔT — un seul à l'écran, jamais deux. Il vit dans le flux (un
+   <li> de 0 px de haut qui porte son filet), donc il ne pousse aucune ligne :
+   pas de reflow, pas de saut sous le curseur. Son indentation dit l'INTENTION
+   d'imbriquer — c'est tout le geste, et il n'a besoin d'aucune légende. */
+.tn-drop-line {
+  position: relative;
+  height: 0;
+  margin-left: var(--tn-drop-indent, 0);
+  transition: margin-left var(--duration-fast) var(--ease-smooth-out);
+}
+.tn-drop-line::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-brand-600);
+}
+/* La pastille de tête : elle donne au filet un point de départ lisible, comme
+   le repère d'un curseur de texte. */
+.tn-drop-line::after {
+  content: "";
+  position: absolute;
+  left: 0; top: -4px;
+  width: 8px; height: 8px;
+  border-radius: 9999px;
+  background: var(--color-brand-600);
+}
+
+/* LA CIBLE D'ACCUEIL — la ligne s'allume comme un contenant. Elle ne s'allume
+   QUE si elle peut vraiment accueillir : un contenant qui refuse après coup est
+   pire qu'un contenant qui n'a jamais brillé. */
+.tn-drop-host {
+  background: var(--color-brand-50);
+  box-shadow: inset 2px 0 0 0 var(--color-brand-600);
+  transition: background-color var(--duration-fast) var(--ease-smooth-out),
+              box-shadow var(--duration-fast) var(--ease-smooth-out);
+}
+
+/* L'ATTERRISSAGE — la seule confirmation nécessaire. Pas de toast : la ligne
+   qui pulse à sa nouvelle place dit où elle est allée mieux qu'une phrase. */
+.tn-landed { animation: tn-landed var(--duration-very-slow) var(--ease-bounce) both; }
+@keyframes tn-landed {
+  0%   { background-color: var(--color-brand-100); }
+  100% { background-color: transparent; }
+}
+
+/* La garde naît avec l'animation, jamais dans la passe d'accessibilité d'après.
+   La règle est l'ÉTAT FINAL IMMÉDIAT — qui coupe le mouvement doit voir le
+   résultat, pas perdre le retour : le trait, la cible et l'atterrissage restent
+   VISIBLES, ils cessent seulement de bouger. */
+@media (prefers-reduced-motion: reduce) {
+  .tn-drag-lifted, .tn-drop-line, .tn-drop-host { transition: none; }
+  .tn-landed { animation: none; box-shadow: inset 2px 0 0 0 var(--color-brand-600); }
+}
+
+/* ── #1257 — L'INSET BAS DU TÉLÉPHONE (ISC-1279) ─────────────────────────────
+   La barre est collée au bord bas de l'écran. En PWA plein écran, ce bord est
+   occupé par la barre d'accueil d'iOS : sans ce padding, la rangée d'icônes se
+   lit SOUS elle et les cibles tactiles du bas deviennent difficiles à viser.
+   `env(safe-area-inset-bottom, 0px)` vaut 0 partout ailleurs — au navigateur de
+   bureau, au banc headless et sur un Android sans encoche, la barre ne bouge
+   donc pas d'un pixel. La réserve de place des deux layouts (`pb-24`, 96 px)
+   couvre la barre (une cinquantaine de pixels) ET le plus grand inset connu (34 px).
+
+   Ici et pas sur une classe utilitaire du gabarit : la règle vaut pour la barre
+   partout où elle est rendue, et elle l'est désormais dans les DEUX shells. */
+.tn-my-bar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* ── #1269 — LA BARRE NE DÉPASSE JAMAIS L'ÉCRAN, QUOI QUE FASSE LA PAGE ─────
+     `fixed inset-x-0` se résout sur le BLOC CONTENEUR INITIAL, et ce bloc n'est
+     PAS l'écran dès que la page déborde : Chrome l'élargit à la largeur de
+     défilement du document. Mesuré le 2026-09-18 sur `uploads#show` à 390 px
+     (émulation CDP, `SYSTEM_TEST_WORKERS=1`) :
+
+       document.documentElement.clientWidth   390    ← l'écran
+       document.documentElement.scrollWidth   401    ← la page déborde de 11 px
+       un `position: fixed; width: 100%`      401    ← le bloc conteneur a suivi
+       un `position: fixed; width: 100vw`     390    ← `vw`, lui, dit l'écran
+       .tn-my-bar (inset-x-0)                 401    ← la barre a suivi aussi
+
+     La barre héritait donc du débordement de la page — et l'emmenait dans TOUT
+     ce qui s'aligne sur elle : le voile (`inset-inline: 0`), la rangée d'icônes
+     (`mx-auto`), et surtout le panneau d'un tiroir ouvert, `absolute inset-x-0`
+     sur cette rangée, qui sortait de l'écran par la droite sans qu'aucune de ses
+     propres classes n'ait tort. `100vw` est la seule des deux mesures qui reste
+     celle de l'écran quand la page déborde ; la barre s'y borne.
+
+     Coût quand tout va bien : aucun. Sans débordement, `100vw` vaut la largeur
+     de l'écran et la borne ne mord pas — le rendu de bureau est inchangé. */
+  max-width: 100vw;
+}
+
+/* ── Redesign 2026-10-24 (PR 5) — LA MY BAR À L'ENCRE PRUNE ───────────────────
+   Michael : « My Bar est vraiment un chouette espace pour les membres actifs…
+   avec son fond blanc, elle reste très discrète. » Elle prend l'encre de la
+   marque (`--color-bar`, #3c3956), légèrement translucide pour garder le flou.
+
+   Contrastes (WCAG 2.2, mesurés sur #3c3956 opaque — la translucidité à 96 %
+   ne les déplace pas de plus de 0,1) :
+     libellé  #dcdae6 → 8,6:1   · survol/texte actif #fff → 11,4:1
+     onglet ouvert : #3c3956 sur blanc → 11,4:1
+     focus : anneau BLANC de 2 px, décalé — 11,4:1 contre la barre (≥ 3:1).
+
+   HORS `@layer` comme les autres règles d'état : elles doivent battre les
+   utilitaires que les partials posent encore (`group-open:*`, `hover:*`). */
+.tn-my-bar {
+  background-color: color-mix(in srgb, var(--color-bar) 96%, transparent);
+  color: var(--color-bar-fg2);
+  border-top: 1px solid color-mix(in srgb, #fff 8%, transparent);
+  box-shadow: 0 -8px 24px -12px color-mix(in srgb, var(--color-bar) 45%, transparent);
+}
+.tn-my-bar :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.tn-my-bar-moi { transition: background-color var(--duration-hover) var(--ease-smooth-out); }
+.tn-my-bar-moi:hover,
+details[open] > .tn-my-bar-moi { background-color: color-mix(in srgb, #fff 10%, transparent); }
+
+/* Une entrée : icône 18 px, libellé visible dès 90rem (1440 px — avec la barre
+   latérale du cadre, c'est la première largeur où les sept libellés tiennent
+   sans pousser le bouton « Pointer »). En dessous, le libellé reste le `title`
+   et l'`aria-label` de l'entrée : jamais un bouton muet. Cible : 40 px de haut. */
+.tn-my-bar-entree {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  min-width: 2.25rem;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  padding: 0.375rem 0.5rem;
+  font-weight: 600;
+  color: var(--color-bar-fg2);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--duration-hover) var(--ease-smooth-out), color var(--duration-hover) var(--ease-smooth-out);
+}
+.tn-my-bar-entree:hover {
+  background-color: color-mix(in srgb, #fff 12%, transparent);
+  color: #fff;
+}
+details[open] > .tn-my-bar-entree {
+  background-color: #fff;
+  color: var(--color-bar);
+}
+.tn-my-bar-libelle { display: none; white-space: nowrap; }
+@media (width >= 40rem) {
+  /* #1269 : à 390 px, la rangée tient au pixel près — 36 px par entrée sous
+     `sm`, 40 px au-dessus. */
+  .tn-my-bar-entree { min-width: 2.5rem; padding-inline: 0.625rem; }
+  .tn-my-bar-pointer { padding-inline: 0.875rem; }
+}
+@media (width >= 90rem) {
+  .tn-my-bar-libelle { display: inline; }
+}
+
+/* 2026-10-28 (Michael) — la boule d'un onglet : « Agenda » quand une réunion
+   d'aujourd'hui approche (jusqu'à 10 min après son début). Même rouge et même
+   liseré que la boule de la cloche, pour qu'un seul signe veuille dire
+   « quelque chose t'attend ». */
+.tn-my-bar-boule {
+  position: absolute;
+  top: -0.1875rem;
+  right: -0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background-color: var(--color-red-500);
+  box-shadow: 0 0 0 2px var(--color-bar);
+}
+details[open] > .tn-my-bar-entree .tn-my-bar-boule { box-shadow: 0 0 0 2px #fff; }
+
+/* Le bouton « Pointer » : le seul aplat blanc de la barre, parce que c'est le
+   geste de chaque jour. Le total du jour s'y lit dans une pastille prune. */
+.tn-my-bar-pointer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.375rem 0.625rem;
+  background-color: #fff;
+  color: var(--color-bar);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--duration-hover) var(--ease-smooth-out), box-shadow var(--duration-hover) var(--ease-smooth-out);
+}
+.tn-my-bar-pointer:hover { background-color: var(--color-brand-50); }
+details[open] > .tn-my-bar-pointer { box-shadow: 0 0 0 3px color-mix(in srgb, #fff 35%, transparent); }
+/* ── #1055 — LE VOILE DU PAD « MES NOTES » (ISC-942→944) ─────────────────────
+   Ouvrir l'éditeur de notes assombrit l'application ; la My Bar, elle, reste à
+   sa clarté normale. Demande de Michael, 2026-09-02 : « je veux que le
+   background de l'app soit rendu sombre, afin que le focus de l'utilisateur se
+   fasse sur cet élément. La "My Bar" doit toujours être bien visible (pas de
+   background sombre par-dessus). » Des deux lectures possibles — tout
+   s'assombrit, ou rien — c'est celle-là qui est retenue, et elle est écrite ici
+   plutôt que devinée.
+
+   LA TEINTE N'EST PAS NOUVELLE : c'est celle des modales de la maison,
+   `.tn-modal::backdrop` — le même `loam-950` à 44 %. Deux noirs différents pour
+   un même geste « le reste s'efface » apprendraient qu'il s'agit de deux gestes.
+
+   HORS `@layer`, comme toutes les règles d'ÉTAT du fichier : en Tailwind v4
+   l'ordre de couche bat la spécificité, et une règle posée dans
+   `@layer components` perdrait contre le `z-20` utilitaire de la barre — que la
+   règle d'ouverture ci-dessous doit précisément battre.
+
+   LA GÉOMÉTRIE, ET POURQUOI LE VOILE EST `absolute` DANS LA BARRE. Le pied porte
+   un `backdrop-blur` : il est donc bloc conteneur de ses descendants
+   positionnés. Un `fixed inset-0` posé dedans ne couvrirait pas la page, il se
+   replierait DANS la barre (piège déjà mesuré sur les panneaux ancrés). On
+   s'appuie sur ce même fait au lieu de le contourner : `bottom: 100%` colle le
+   bord bas du voile au bord haut de la barre, `height: 100dvh` le fait monter
+   au-delà du haut de l'écran. Aucune hauteur de barre n'est écrite à la main —
+   la barre peut grandir, le voile reste au-dessus d'elle et JAMAIS dessus. C'est
+   ce qui rend ISC-942 vrai par construction : la My Bar n'est pas « épargnée »
+   par un z-index, elle n'est simplement pas dans le rectangle assombri.
+
+   POURQUOI LA BARRE MONTE À `z-40` QUAND LE PAD EST OUVERT. Le voile hérite du
+   contexte d'empilement du pied (`z-20`), tandis que l'en-tête du shell est
+   `sticky z-30` : à `z-20`, l'en-tête resterait allumé au-dessus d'un voile
+   censé couvrir l'application. La barre entière — voile compris — passe donc
+   au-dessus de lui le temps de l'ouverture. Le panneau du pad est `z-40` DANS ce
+   contexte, donc toujours au-dessus du voile (ISC-943).
+
+   `[data-tray-wide]` et pas `[data-testid=tray-notes]` : c'est la FORME du
+   panneau qui justifie le voile — un éditeur qui prend les trois quarts de
+   l'écran — pas son nom. Un panneau ancré de 320 px n'assombrit rien (ISC-944). */
+.tn-my-bar-veil {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 100dvh;
+  background: color-mix(in srgb, var(--color-loam-950) 44%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-quick) var(--ease-smooth-out);
+}
+.tn-my-bar:has(details[data-tray-wide][open]) > .tn-my-bar-veil {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tn-my-bar:has(details[data-tray-wide][open]) {
+  z-index: 40;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* État final immédiat, jamais « rien ne se passe » : le voile s'affiche et
+     disparaît pour de bon, seule la transition est coupée. */
+  .tn-my-bar-veil { transition: none; }
+}
+
+/* ── #1256 (ISC-1268→1269) — LA PASTILLE VERS L'ÉVÉNEMENT EN COURS ──────────
+   Demande de Michael, 2026-09-16 : « un effet visuel toutes les 20 secondes
+   pour bien montrer que c'est important ».
+
+   2026-11-27 (Michael) : elle flottait au-dessus de la My Bar et couvrait le
+   contenu de la page. Elle est maintenant un élément de la RANGÉE de la My Bar,
+   poussé à droite (`margin-left: auto`) juste avant « Timesheet », qui perd
+   alors son propre `ml-auto` pour rester collé à elle. Sous `sm`, la rangée
+   d'icônes tient au pixel près à 390 px (#1269) : la pastille y prend sa propre
+   ligne, en tête de la barre (`order: -1`, `flex-basis: 100%`). Le quai ne
+   s'affiche que si l'un de ses liens est visible : sinon, rien ne bouge.
+
+   DEUX ÉTATS (Michael, 2026-11-27), portés par `data-state` :
+     · `soon` : la fenêtre est ouverte (20 min avant) mais l'heure prévue n'est
+       pas arrivée. « Bientôt », habit discret (contour clair sur la barre) ;
+     · `live` : l'événement a commencé. « En cours », pastille feuille pleine,
+       la plus voyante de la barre.
+
+   HORS `@layer`, comme toutes les règles d'état du fichier : en Tailwind v4
+   l'ordre de couche bat la spécificité. */
+.tn-current-event-dock {
+  display: none;
+  min-width: 0;
+  margin-left: auto;
+}
+.tn-current-event-dock:has(> a:not([hidden])) { display: flex; }
+/* C'est le TITRE de la pastille qui cède la place, jamais « Timesheet » ni les
+   onglets : le quai est le seul élément de la rangée qui rétrécit. */
+.tn-current-event-dock + details { margin-left: 0.25rem; flex: none; }
+@media (width >= 40rem) { .tn-current-event-dock { flex: 0 1 18rem; justify-content: flex-end; } }
+@media (width < 40rem) {
+  .tn-my-bar-rangee:has(> .tn-current-event-dock > a:not([hidden])) { flex-wrap: wrap; }
+  .tn-current-event-dock {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: center;
+  }
+  .tn-current-event-dock + details { margin-left: auto; }
+}
+@media print { .tn-current-event-dock { display: none; } }
+
+.tn-current-event {
+  position: relative;
+  min-height: 2rem;
+  /* Le corps de la My Bar « fil » (13 px, #1714), écrit ici plutôt qu'en
+     `text-[13px]` : la garde d'échelle (#1349) refuse les crans inventés. */
+  font-size: 0.8125rem;
+  /* `isolate` : le halo vit en `z-index: -1` DANS le lien. */
+  isolation: isolate;
+  background: var(--color-feuille-200);
+  color: var(--color-bar);
+  animation: tn-current-event-beat 20s var(--ease-linear) infinite;
+}
+.tn-current-event[data-state="soon"] {
+  background: color-mix(in srgb, #fff 10%, transparent);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 35%, transparent);
+}
+.tn-current-event[data-state="soon"] .tn-current-event-live,
+.tn-current-event[data-state="live"] .tn-current-event-soon { display: none; }
+.tn-current-event-title { opacity: 0.85; }
+/* L'anneau de focus se pose HORS de la pastille, donc sur la barre sombre :
+   il est blanc (ISC-1275). */
+.tn-current-event:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.tn-current-event-halo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-feuille-300);
+  opacity: 0;
+  animation: tn-current-event-halo 20s var(--ease-linear) infinite;
+}
+.tn-current-event-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 9999px;
+  /* Mesuré (`current_event_button_test`) : le point d'état tient 3:1 sur sa
+     pastille, dans les deux états. */
+  background: var(--color-feuille-600);
+}
+.tn-current-event[data-state="soon"] .tn-current-event-dot { background: var(--color-feuille-200); }
+
+/* 19,2 s de calme, 0,8 s de battement — le pic tient sous la seconde. SEULS
+   `transform` et `opacity` bougent : aucun reflow, rien ne se déplace autour. */
+@keyframes tn-current-event-beat {
+  0%, 96%, 100% { transform: scale(1); }
+  97.5%         { transform: scale(1.055); }
+}
+@keyframes tn-current-event-halo {
+  0%, 96%, 100% { transform: scale(1);    opacity: 0; }
+  97.5%         { transform: scale(1.28); opacity: 0.38; }
+}
+
+/* La garde naît avec l'animation, jamais dans la passe d'accessibilité d'après.
+   Un signal qui donne la nausée n'est pas un signal : le mouvement s'arrête, le
+   bouton reste parfaitement visible — il ne perd que son battement. */
+@media (prefers-reduced-motion: reduce) {
+  .tn-current-event, .tn-current-event-halo { animation: none; }
+  .tn-current-event-halo { opacity: 0; }
+}
+
+/* ── LA MESSAGERIE — le registre « façon Slack » (2026-10-05) ──────────────
+   Le panneau rend les MÊMES partiels que le salon et le ping (et reçoit les
+   mêmes diffusions) : tout ce qui distingue la Messagerie est donc écrit ICI,
+   sous `.tn-messagerie`, et nulle part dans les partiels. Hors de cette
+   classe, rien ne bouge.
+
+   Demande de Michael : un chat en flux continu, sans fils de discussion, et
+   des avatars CARRÉS à léger arrondi, comme Slack. */
+/* La Messagerie bord à bord (Michael, 2026-10-05) : le <main> ne réserve en
+   bas que la hauteur de la My Bar, mesurée par `messagerie_cadre_controller`
+   (la barre est `fixed`, et sa hauteur inclut déjà l'inset du téléphone). */
+.tn-plein-ecran { padding-bottom: var(--tn-my-bar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))); }
+
+/* Le bouton Pings de la My Bar est ACTIF dans la Messagerie (Michael,
+   2026-10-05). Lu sur la page et non rendu par le partial : le bouton est
+   remplacé par chaque diffusion du non-lu, qui ne sait pas où est le lecteur. */
+body:has([data-testid="messagerie"]) .tn-my-bar-pings,
+body:has(.tn-panneau-messagerie[data-ouvert]) .tn-my-bar-pings {
+  /* Redesign PR 5 : même état « ouvert » que les autres onglets de la barre. */
+  background-color: #fff;
+  color: var(--color-bar);
+}
+
+/* « Quelqu'un écrit » : trois points qui ondulent sous l'icône Pings. */
+.tn-ecrit {
+  position: absolute;
+  left: 50%;
+  bottom: -0.125rem;
+  transform: translateX(-50%);
+  display: inline-flex;
+  gap: 2px;
+  padding: 1px 3px;
+  border-radius: 9999px;
+  background-color: var(--color-brand-600);
+  box-shadow: 0 0 0 2px white;
+  pointer-events: none;
+}
+.tn-ecrit[hidden] { display: none; }
+.tn-ecrit-point {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: white;
+  animation: tn-ecrit 1.2s ease-in-out infinite;
+}
+.tn-ecrit-point:nth-child(3) { animation-delay: 0.15s; }
+.tn-ecrit-point:nth-child(4) { animation-delay: 0.3s; }
+@keyframes tn-ecrit {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-ecrit-point { animation: none; opacity: 1; }
+}
+
+.tn-messagerie .tn-avatar { border-radius: 0.375rem; }
+
+/* Flux continu : plus de bulle, tout le monde aligné à gauche, pleine largeur.
+   Le survol éclaire la ligne entière, comme sur Slack. */
+.tn-messagerie [data-testid="campfire-line"],
+.tn-messagerie [data-testid="chat-pending-line"],
+.tn-messagerie .tn-ping-line,
+.tn-messagerie .tn-ping-line[data-mine] {
+  flex-direction: row;
+  border-radius: var(--radius-sm);
+  padding: 0.125rem 0.5rem;
+}
+.tn-messagerie [data-testid="campfire-line"]:hover,
+.tn-messagerie .tn-ping-line:hover { background-color: var(--color-loam-50); }
+.tn-messagerie [data-testid="campfire-line-bubble"],
+.tn-messagerie .tn-ping-bubble,
+.tn-messagerie .tn-ping-line[data-mine] .tn-ping-bubble {
+  flex: 1 1 0%;
+  max-width: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.tn-messagerie .tn-ping-line[data-mine] .tn-ping-meta { justify-content: flex-start; }
+.tn-messagerie .tn-ping-line[data-mine] .tn-ping-author { display: inline; }
+.tn-messagerie .tn-ping-line[data-mine] .tn-ping-author-me { display: none; }
+.tn-messagerie #campfire_lines,
+.tn-messagerie #ping_messages { gap: 0.25rem; }
+
+/* « Répondre » (la citation, #796) ne s'offre pas ici : la Messagerie répond dans un fil (#1444). */
+.tn-messagerie [data-testid="campfire-line-reply"],
+.tn-messagerie [data-testid="ping-reply"] { display: none; }
+
+/* Fil compact (messagerie_fil_controller) : une ligne qui SUIT la précédente
+   de la même personne garde sa colonne d'avatar (l'alignement du texte ne
+   bouge pas) mais ni avatar ni nom ni heure. */
+.tn-messagerie .tn-suite > :first-child { visibility: hidden; height: 0; padding-top: 0; }
+.tn-messagerie .tn-suite [data-testid="campfire-line-bubble"] > :first-child,
+.tn-messagerie .tn-suite .tn-ping-meta { display: none; }
+/* 2026-11-04 — un message « gardé de côté » garde son en-tête dans une suite :
+   le repère est porté par lui, et le cacher ferait oublier la marque. */
+.tn-messagerie .tn-suite [data-testid="campfire-line-bubble"] > :first-child:has([data-testid="message-garde"]),
+.tn-messagerie .tn-suite .tn-ping-meta:has([data-testid="message-garde"]) { display: flex; }
+
+/* ── L'aperçu riche d'un lien (#1445) ───────────────────────────────────────
+   Le ✕ de retrait n'est qu'à l'auteur : `own-message` pose `data-mine` sur la
+   carte, y compris quand elle arrive par diffusion (rendue sans lecteur). */
+.tn-apercu-lien:not([data-mine]) .tn-apercu-retrait { display: none; }
+
+/* La Messagerie EN PANNEAU (Michael, 2026-10-07) : la My Bar l'ouvre par-dessus
+   la page courante, quasi pleine page, et la même icône la referme. Le panneau
+   s'arrête au bord HAUT de la My Bar (hauteur mesurée par
+   `messagerie_panneau_controller`) : l'icône reste visible et cliquable. Au-dessus
+   de l'en-tête (z-30), sous rien d'autre que les calques ouverts depuis lui. */
+.tn-panneau-messagerie[hidden] { display: none; }
+.tn-panneau-messagerie-voile {
+  position: fixed;
+  inset: 0 0 var(--tn-my-bar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))) 0;
+  z-index: 40;
+  background-color: rgb(28 25 23 / 0.35);
+}
+.tn-panneau-messagerie-cadre {
+  position: fixed;
+  z-index: 41;
+  inset: env(safe-area-inset-top, 0px) 0 var(--tn-my-bar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))) 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: #fff;
+  box-shadow: 0 20px 50px -12px rgb(28 25 23 / 0.35);
+}
+/* La poignée (2026-10-27) : le nom, « Sur le côté » ou « Agrandir », et ✕. */
+.tn-panneau-messagerie-poignee {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.375rem 0.25rem 0.875rem;
+  border-bottom: 1px solid var(--color-loam-200);
+  background-color: var(--color-canvas);
+}
+.tn-panneau-messagerie-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-loam-600);
+  transition: background-color 0.15s, color 0.15s;
+}
+.tn-panneau-messagerie-bouton:hover { background-color: var(--color-loam-100); color: var(--color-brand-700); }
+/* Un téléphone n'a pas de « côté » : la bascule n'existe qu'à partir de `md`. */
+.tn-panneau-messagerie-vers-cote,
+.tn-panneau-messagerie-vers-grand { display: none; }
+@media (min-width: 768px) {
+  .tn-panneau-messagerie-cadre {
+    inset: 1rem 1rem calc(var(--tn-my-bar-h, 3.25rem) + 0.75rem) 1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--color-loam-200);
+  }
+  .tn-panneau-messagerie:not([data-mode="cote"]) .tn-panneau-messagerie-vers-cote,
+  .tn-panneau-messagerie[data-mode="cote"] .tn-panneau-messagerie-vers-grand { display: inline-flex; }
+
+  /* SUR LE CÔTÉ (Michael, 2026-10-27) : une colonne flottante à droite, sans
+     voile — la page reste lisible et cliquable pendant qu'on discute. Large
+     comme le panneau d'un fil (26 rem) et un peu plus : la Messagerie y prend
+     sa mise en page d'une colonne, la liste OU la conversation. */
+  .tn-panneau-messagerie[data-mode="cote"] .tn-panneau-messagerie-voile { display: none; }
+  .tn-panneau-messagerie[data-mode="cote"] .tn-panneau-messagerie-cadre {
+    left: auto;
+    width: min(28rem, calc(100vw - 2rem));
+    box-shadow: 0 20px 50px -12px rgb(28 25 23 / 0.45), 0 0 0 1px rgb(28 25 23 / 0.04);
+  }
+}
+.tn-panneau-messagerie-scene {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+.tn-panneau-messagerie-cadre iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+/* La silhouette de la Messagerie (2026-11-16), sous le cadre tant qu'il charge. */
+.tn-panneau-messagerie-squelette {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background-color: #fff;
+}
+.tn-panneau-messagerie[data-chargement] .tn-panneau-messagerie-squelette {
+  display: flex;
+  animation: tn-squelette-pulse 1.6s ease-in-out infinite;
+}
+.tn-panneau-messagerie-squelette-colonne {
+  display: none;
+  width: 16rem;
+  flex: none;
+  padding: 0.75rem;
+  border-right: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+}
+@media (min-width: 768px) {
+  .tn-panneau-messagerie:not([data-mode="cote"]) .tn-panneau-messagerie-squelette-colonne { display: block; }
+}
+@keyframes tn-squelette-pulse { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .tn-panneau-messagerie[data-chargement] .tn-panneau-messagerie-squelette { animation: none; }
+}
+
+/* Administratif façon Stripe (2026-10-20) — LISIBILITÉ. Michael : « le texte est
+   trop clair ». Dans la coquille d'Administratif seulement, les gris de texte
+   montent de deux crans : loam-300 (tirets, icônes absentes) se lit, loam-400
+   prend la valeur de 600, loam-500 celle de 700 (un cran ne se voyait pas). Les filets restent en 100/200, donc
+   inchangés. On redéfinit les VARIABLES plutôt que de réécrire chaque vue : toutes
+   les utilités `text-loam-*` les lisent, les écrans pas encore refaits en
+   profitent aussi. Le lissage revient au rendu du système (le niveau de gris que
+   la base pose sur `body` amincit le Lato sur macOS). */
+.adm-coquille {
+  --color-loam-300: #8c8072;
+  --color-loam-400: #423a30;
+  --color-loam-500: #332d25;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* ── 2026-10-28 (Michael) — LA MY BAR EN « FIL » ──────────────────────────────
+   « Elle pourrait être un peu plus fine. » Deux propositions montrées (49 px
+   resserrée, 41 px en une ligne) : Michael a choisi le fil. Au-dessus de `sm`,
+   la barre passe de ~66 px à 41 px : une seule ligne de texte (13 px), icônes
+   16 px, avatar 24 px, cibles de 32 px (WCAG 2.2 en demande 24). Sous `sm`,
+   rien ne change : au téléphone, les cibles restent à la taille du pouce et
+   la rangée de #1269 garde sa mesure. Le prénom et l'éventuelle absence se
+   lisent sur la même ligne, séparés par un point médian. */
+@media (width >= 40rem) {
+  .tn-my-bar-rangee { padding-block: 0.25rem; font-size: 0.8125rem; }
+  .tn-my-bar-moi { padding-block: 0.125rem; gap: 0.5rem; }
+  .tn-my-bar-moi > :first-child { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
+  .tn-my-bar-qui { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+  .tn-my-bar-qui > :nth-child(2)::before { content: "·"; margin-right: 0.5rem; }
+  .tn-my-bar-entree,
+  .tn-my-bar-pointer { min-height: 2rem; padding-block: 0.1875rem; gap: 0.375rem; }
+  .tn-my-bar-entree svg,
+  .tn-my-bar-pointer svg { width: 16px; height: 16px; }
+  .tn-my-bar-cloche .my-nav-item { width: 2rem; height: 2rem; }
+  .tn-my-bar-cloche .my-nav-icon svg { width: 18px; height: 18px; }
+  .tn-my-bar-cloche [data-testid=cadre-notifications-dot] { top: 0.3rem; right: 0.35rem; }
+}

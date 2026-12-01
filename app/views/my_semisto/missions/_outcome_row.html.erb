@@ -1,0 +1,15 @@
+<% key = outcome&.id || index %>
+<div class="flex items-end gap-2" data-mission-rows-target="row" data-testid="mission-outcome-row">
+  <% if outcome %><input type="hidden" name="mission[outcomes][<%= key %>][id]" value="<%= outcome.id %>"><% end %>
+  <label class="min-w-0 flex-1">
+    <span class="sr-only"><%= t("missions.form.outcomes_legend") %></span>
+    <input type="text" name="mission[outcomes][<%= key %>][title]" value="<%= outcome&.title %>" maxlength="200" class="input"
+           placeholder="<%= t("missions.form.outcome_placeholder") %>" data-testid="mission-outcome-title">
+  </label>
+  <label class="field-check flex-none pb-2 text-sm">
+    <input type="hidden" name="mission[outcomes][<%= key %>][achieved]" value="0">
+    <input type="checkbox" class="checkbox" name="mission[outcomes][<%= key %>][achieved]" value="1" <%= "checked" if outcome&.achieved? %> data-testid="mission-outcome-achieved-box">
+    <span><%= t("missions.form.outcome_achieved") %></span>
+  </label>
+  <%= render "my_semisto/missions/row_buttons" %>
+</div>

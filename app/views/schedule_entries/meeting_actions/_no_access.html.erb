@@ -1,0 +1,19 @@
+<%# ISC-1058 (#1167) — « il ne verra pas cette tâche ».
+
+    On assigne une action à QUICONQUE du hub (c'était déjà la règle du modèle,
+    `designatable_ids`) — et la tâche qui en naît part potentiellement dans un
+    autre projet. Quand l'assigné n'a accès ni comme membre, ni par
+    `all_access`, ni comme admin du hub, la tâche existe pour lui sans qu'il
+    puisse l'ouvrir. Ce n'est pas un refus : c'est un fait qu'on DIT.
+
+    Aucun blocage, donc : l'assignation reste vraie, l'accès se règle à côté.
+    Le lien « Inviter au projet » vit dans la modale de détail (rendue par
+    utilisateur) : ce partial-ci est diffusé, il ne sait pas qui lit.
+
+    locals : meeting_action · classes (marges). %>
+<p class="<%= classes %> inline-flex items-start gap-1.5 text-xs text-humus-700" data-testid="meeting-action-assignee-noaccess">
+  <svg class="mt-px h-3.5 w-3.5 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+  <span><%= t("meeting_actions.assigne_sans_acces",
+              who: meeting_action.todo_assignee&.display_name.to_s.split(" ").first,
+              project: meeting_action.todo_recording&.bucket&.name) %></span>
+</p>

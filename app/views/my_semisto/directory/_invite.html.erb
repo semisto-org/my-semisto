@@ -1,0 +1,21 @@
+<%# 2026-10-28 — L'INVITATION À REJOINDRE L'ANNUAIRE, sur l'accueil et
+    l'annuaire, pour un membre qui n'y figure pas encore (`Member#directory_invite?`).
+    S'y ajouter = l'interrupteur de Mon Profil, en un clic ; « Plus tard » la
+    fait taire un mois. %>
+<section class="my-card my-fade-up mt-6 flex flex-col gap-4 border-l-4 border-l-feuille-600 p-5 sm:flex-row sm:items-center" data-testid="directory-invite">
+  <span class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-feuille-50 text-feuille-600">
+    <%= my_semisto_icon(:users, size: 22) %>
+  </span>
+  <div class="min-w-0 flex-1">
+    <h2 class="font-semibold text-loam-900"><%= t("my_semisto.directory.invite.title") %></h2>
+    <p class="mt-0.5 text-sm text-loam-600"><%= t("my_semisto.directory.invite.body") %></p>
+  </div>
+  <div class="flex flex-none items-center gap-2">
+    <%= button_to t("my_semisto.directory.invite.snooze"), my_semisto_directory_snooze_path,
+          class: "rounded-xl px-4 py-2.5 text-sm font-semibold text-loam-600 hover:bg-loam-100",
+          data: { testid: "directory-invite-snooze" } %>
+    <%= button_to t("my_semisto.directory.invite.join"), my_semisto_directory_join_path,
+          class: "my-btn-save rounded-xl px-4 py-2.5 text-sm font-semibold",
+          data: { testid: "directory-invite-join" } %>
+  </div>
+</section>

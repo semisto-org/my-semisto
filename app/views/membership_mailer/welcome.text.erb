@@ -1,0 +1,13 @@
+<%= t("mailers.membership.welcome.title") %>
+
+<%= t("mailers.membership.welcome.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("mailers.membership.welcome.body_text") %>
+
+--- <%= t("mailers.membership.welcome.offer_label") %> ---
+<%= t("mailers.membership.welcome.offer_text", date: (@offered_until ? l(@offered_until, format: "%-d %B %Y") : "—")) %>
+
+<%= t("mailers.membership.welcome.my_semisto_blurb") %>
+<%= t("mailers.membership.welcome.button") %> : <%= @my_semisto_url %>
+
+<%= t("mailers.membership.welcome.footer") %>

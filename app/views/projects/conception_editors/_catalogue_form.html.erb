@@ -1,0 +1,224 @@
+<%# #1323 (ISC-1359/1360) — CRÉER LA FICHE QUI MANQUE, EN MODALE.
+    Court par principe : le nom, le genre, le nom commun, le port, la strate —
+    et rien d'autre. La fiche s'enrichit ensuite dans Planto, qui est sa maison ;
+    demander ici les trente champs de la fiche ferait renoncer au geste, et
+    l'information notée sur le terrain serait perdue.
+
+    Modale chargée DANS la frame (patron maison `modal` + `openOnConnect`, le
+    même que le tiroir « Préciser la variété »). Le formulaire vise `_top` : en
+    cas de succès la palette se recharge à la même vue avec la ligne neuve mise
+    en évidence ; en cas de refus le contrôleur répond un Turbo Stream qui
+    remplace CETTE frame — la modale reste ouverte avec son message. %>
+<% titre = t("conceptio.editor.palette.catalogue.title_#{@kind}") %>
+<% back = @back.compact %>
+<%= turbo_frame_tag "catalogue-modal" do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-label="<%= titre %>" data-testid="catalogue-modal">
+      <div class="tn-modal-box flex flex-col gap-4">
+        <div class="flex items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <h3 class="text-lg text-brand-700"><%= titre %></h3>
+            <p class="mt-0.5 text-sm text-loam-500"><%= t("conceptio.editor.palette.catalogue.intro_#{@kind}") %></p>
+          </div>
+          <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                  data-action="modal#close" aria-label="<%= t("conceptio.editor.palette.catalogue.close") %>" data-testid="catalogue-close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <%# LE DOUBLON, PROPOSÉ PLUTÔT QUE REFUSÉ. « Ça existe déjà » sans le
+            geste qui suit obligerait à refermer, retaper la recherche et
+            retrouver la fiche à la main — pour un travail que le serveur vient
+            de faire. Le bouton passe par le MÊME chemin que le tiroir. %>
+        <% if @existing %>
+          <div class="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3" role="alert" data-testid="catalogue-duplicate">
+            <p class="text-sm text-loam-700">
+              <span class="font-semibold"><%= t("conceptio.editor.palette.catalogue.duplicate_#{@kind}", name: @existing.is_a?(Plant::Variety) ? @existing.full_latin_name : @existing.latin_name) %></span>
+              <%= t("conceptio.editor.palette.catalogue.duplicate_add") %>
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <%= form_with url: conception_nursery_path, method: :post, class: "flex", data: { turbo_frame: "_top" } do %>
+                <%= hidden_field_tag :design_id, @design.id, id: nil %>
+                <%= render "projects/conception_editors/picker_back_state", back: back, q_as: :back_q %>
+                <%= hidden_field_tag (@existing.is_a?(Plant::Variety) ? :variety_id : :species_id), @existing.id, id: nil %>
+                <button type="submit" class="btn btn-primary btn-sm" data-testid="catalogue-duplicate-add"><%= t("conceptio.editor.palette.catalogue.duplicate_submit") %></button>
+              <% end %>
+              <%= link_to t("conceptio.editor.palette.catalogue.complete"),
+                          @existing.is_a?(Plant::Variety) ? planto_variety_path(@existing) : planto_species_path(@existing),
+                          class: "text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+                          data: { turbo_frame: "_top", testid: "catalogue-duplicate-complete" } %>
+            </div>
+          </div>
+        <% end %>
+
+        <% if @kind == "species" %>
+          <%= render "planto/form/errors", record: @species %>
+          <%= form_with url: conception_catalogue_path, method: :post, class: "flex flex-col gap-3",
+                        data: { turbo_frame: "_top", testid: "catalogue-species-form" } do %>
+            <%= hidden_field_tag :design_id, @design.id, id: nil %>
+            <%= hidden_field_tag :kind, "species", id: nil %>
+            <%= hidden_field_tag :q, @query, id: nil %>
+            <%= render "projects/conception_editors/picker_back_state", back: back, q_as: :back_q %>
+            <% if @then %>
+              <%# ISC-1360 — le détour d'une variété : l'espèce créée, on REVIENT
+                  au cultivar, qui voyage ici sans qu'on ait à le retaper. %>
+              <%= hidden_field_tag :then, @then, id: nil %>
+              <%= hidden_field_tag :cultivar, @cultivar, id: nil %>
+              <p class="rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs text-brand-700" data-testid="catalogue-then-variety">
+                <%= t("conceptio.editor.palette.catalogue.then_variety", cultivar: @cultivar) %>
+              </p>
+            <% end %>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.latin_name") %></span>
+              <%= text_field_tag "species[latin_name]", @species.latin_name, id: nil, required: true, autofocus: true, autocomplete: "off",
+                    class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                    data: { testid: "catalogue-latin-name" } %>
+              <span class="text-xs text-loam-400"><%= t("conceptio.editor.palette.catalogue.latin_name_hint") %></span>
+            </label>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.genus") %></span>
+                <%= text_field_tag "species[genus_name]", @genus_name, id: nil, autocomplete: "off",
+                      class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                      data: { testid: "catalogue-genus" } %>
+                <span class="text-xs text-loam-400"><%= t("conceptio.editor.palette.catalogue.genus_hint") %></span>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.common_name") %></span>
+                <%= text_field_tag "species[common_names_fr]", @species.common_names_fr, id: nil, autocomplete: "off",
+                      class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                      data: { testid: "catalogue-common-name" } %>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.plant_type") %></span>
+                <%= select_tag "species[plant_type]",
+                      options_for_select(Plant::Species::PLANT_TYPES.map { |v| [ planto_value_label("plant_type", v), v ] }, @species.plant_type),
+                      id: nil, class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                      data: { testid: "catalogue-plant-type" } %>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.strate") %></span>
+                <%= select_tag "species[strate]",
+                      options_for_select([ [ t("conceptio.editor.palette.catalogue.strate_blank"), "" ] ] +
+                        Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
+                      id: nil, class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                      data: { testid: "catalogue-strate" } %>
+              </label>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <%= submit_tag t("conceptio.editor.palette.catalogue.submit"), class: "btn btn-primary btn-sm", data: { testid: "catalogue-submit" } %>
+            </div>
+          <% end %>
+
+        <% elsif @parent_species.nil? %>
+          <%# ISC-1360 — UNE VARIÉTÉ SANS SON ESPÈCE NE VEUT RIEN DIRE. Tant que
+              l'espèce n'est pas choisie, la modale cherche ; et si elle n'existe
+              pas non plus, elle enchaîne sur la création d'espèce. %>
+          <%# La frappe recharge la frame des CANDIDATES, pas la modale entière :
+              rejouer `showModal()` à chaque recherche renverrait le focus au
+              premier bouton, et les lettres tapées après la pause iraient dans
+              le vide. Le champ reste, la liste dessous se met à jour. %>
+          <%= form_with url: new_conception_catalogue_path, method: :get,
+                        data: { turbo_frame: "catalogue-species-results", controller: "live-search" } do %>
+            <%= hidden_field_tag :design_id, @design.id, id: nil %>
+            <%= hidden_field_tag :kind, "variety", id: nil %>
+            <%= hidden_field_tag :q, @query, id: nil %>
+            <%= render "projects/conception_editors/picker_back_state", back: back, q_as: :back_q %>
+            <%= search_field_tag :sq, @species_query, placeholder: t("conceptio.editor.palette.catalogue.species_search"), id: nil,
+                  class: "w-full rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                  data: { testid: "catalogue-species-search", action: "input->live-search#search" } %>
+          <% end %>
+
+          <%= turbo_frame_tag "catalogue-species-results", class: "flex flex-col gap-3" do %>
+          <% if @species_candidates.any? %>
+            <div class="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+              <% @species_candidates.each do |candidate| %>
+                <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-loam-50">
+                  <div class="min-w-0 flex-1">
+                    <span class="block truncate text-xs font-semibold text-loam-700"><%= candidate.common_names_fr.to_s.split(",").first&.strip.presence || candidate.latin_name %></span>
+                    <span class="block truncate text-xs italic text-loam-400"><%= candidate.latin_name %></span>
+                  </div>
+                  <%= link_to t("conceptio.editor.palette.catalogue.species_choose"),
+                              new_conception_catalogue_path(design_id: @design.id, kind: "variety", q: @query,
+                                                            species_id: candidate.id, view: back[:view],
+                                                            back_q: back[:q], strata: back[:strata]),
+                              class: "btn btn-secondary btn-sm flex-none",
+                              data: { turbo_frame: "catalogue-modal", testid: "catalogue-species-pick-#{candidate.id}" } %>
+                </div>
+              <% end %>
+            </div>
+          <% elsif @species_query.length >= 2 %>
+            <p class="text-xs text-loam-400" data-testid="catalogue-species-none"><%= t("conceptio.editor.palette.catalogue.species_none", q: @species_query) %></p>
+          <% else %>
+            <p class="text-xs text-loam-400"><%= t("conceptio.editor.palette.catalogue.species_search_hint") %></p>
+          <% end %>
+
+          <%# ISC-1360 — « l'espèce n'existe pas non plus » : on crée l'espèce
+              d'abord (`then=variety`), et la modale revient au cultivar. %>
+          <%= link_to t("conceptio.editor.palette.catalogue.species_missing"),
+                      new_conception_catalogue_path(design_id: @design.id, kind: "species",
+                                                    q: @species_query.presence || @query, then: "variety", cultivar: @query,
+                                                    view: back[:view], back_q: back[:q], strata: back[:strata]),
+                      class: "text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+                      data: { turbo_frame: "catalogue-modal", testid: "catalogue-species-missing" } %>
+          <% end %>
+
+        <% else %>
+          <%= render "planto/form/errors", record: @variety %>
+          <%= form_with url: conception_catalogue_path, method: :post, class: "flex flex-col gap-3",
+                        data: { turbo_frame: "_top", testid: "catalogue-variety-form" } do %>
+            <%= hidden_field_tag :design_id, @design.id, id: nil %>
+            <%= hidden_field_tag :kind, "variety", id: nil %>
+            <%= hidden_field_tag :q, @query, id: nil %>
+            <%= hidden_field_tag "variety[species_id]", @parent_species.id, id: nil %>
+            <%= render "projects/conception_editors/picker_back_state", back: back, q_as: :back_q %>
+
+            <% if @chained_species %>
+              <p class="rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs text-brand-700" data-testid="catalogue-chained">
+                <%= t("conceptio.editor.palette.catalogue.species_created_chain", name: @chained_species.latin_name) %>
+              </p>
+            <% end %>
+
+            <div class="flex items-center gap-2 rounded-xl border border-loam-200 bg-loam-50 px-3 py-2">
+              <div class="min-w-0 flex-1">
+                <span class="block text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.species") %></span>
+                <span class="block truncate text-sm font-semibold text-loam-700" data-testid="catalogue-parent-species"><%= @parent_species.latin_name %></span>
+              </div>
+              <%= link_to t("conceptio.editor.palette.catalogue.species_change"),
+                          new_conception_catalogue_path(design_id: @design.id, kind: "variety", q: @query,
+                                                        view: back[:view], back_q: back[:q], strata: back[:strata]),
+                          class: "flex-none text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+                          data: { turbo_frame: "catalogue-modal", testid: "catalogue-species-change" } %>
+            </div>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.cultivar") %></span>
+              <%= text_field_tag "variety[latin_name]", @variety.latin_name, id: nil, required: true, autofocus: true, autocomplete: "off",
+                    class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                    data: { testid: "catalogue-cultivar" } %>
+              <span class="text-xs text-loam-400"><%= t("conceptio.editor.palette.catalogue.cultivar_hint") %></span>
+            </label>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.catalogue.common_name") %></span>
+              <%= text_field_tag "variety[common_names_fr]", @variety.common_names_fr, id: nil, autocomplete: "off",
+                    class: "rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                    data: { testid: "catalogue-variety-common-name" } %>
+            </label>
+
+            <div class="flex justify-end pt-1">
+              <%= submit_tag t("conceptio.editor.palette.catalogue.submit"), class: "btn btn-primary btn-sm", data: { testid: "catalogue-submit" } %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

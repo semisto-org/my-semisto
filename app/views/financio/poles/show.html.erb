@@ -1,0 +1,145 @@
+<%# ISC-1529 → ISC-1531 — « Qui fait vivre quoi ». %>
+<%= render "financio/header", current: :poles, title: t(".title"), subtitle: t(".subtitle"), path: financio_poles_path %>
+<%= render "financio/period_switcher", path: financio_poles_path, current: @ledger.period %>
+
+<% unless @scope.empty? %>
+  <% coverage = @poles.coverage %>
+  <% steps = @poles.steps %>
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-waterfall">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t(".waterfall.title") %></h2>
+    <p class="mt-1 max-w-3xl text-sm leading-relaxed text-loam-600"><%= t(".waterfall.hint") %></p>
+    <%= render "financio/coverage_note", ratio: coverage.revenues_without_pole_ratio, key: "revenues_without_pole" %>
+    <%= render "financio/coverage_note", ratio: coverage.expenses_without_pole_ratio, key: "expenses_without_pole" %>
+    <% running = 0 %>
+    <% bounds = steps.map { |s| running += s.cents; running } + [ 0 ] %>
+    <% running = 0 %>
+    <% top = [ bounds.max, 1 ].max %>
+    <% bottom = [ bounds.min, 0 ].min %>
+    <% span = (top - bottom).to_f %>
+    <% px = ->(v) { ((v - bottom) / span * 240).round } %>
+    <div class="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <div class="relative mt-6 flex h-64 min-w-[560px] items-stretch gap-3 border-b border-loam-200">
+        <%# La ligne du zéro : sans elle, un pôle en négatif se lit comme une barre posée au sol. %>
+        <div class="pointer-events-none absolute inset-x-0 border-t border-loam-300" style="bottom: <%= px.(0) %>px" aria-hidden="true"></div>
+        <% steps.each do |step| %>
+          <% from = running %>
+          <% running += step.cents %>
+          <% lo, hi = [ from, running ].minmax %>
+          <div class="relative flex-1" data-testid="financio-step">
+            <div class="absolute inset-x-2 rounded-md <%= step.cents.negative? ? "bg-danger-100" : "bg-feuille-400" %>" style="bottom: <%= px.(lo) %>px; height: <%= [ px.(hi) - px.(lo), 2 ].max %>px"></div>
+            <div class="absolute inset-x-0 text-center text-sm font-bold tabular-nums <%= step.cents.negative? ? "text-danger-700" : "text-feuille-700" %>" style="bottom: <%= px.(hi) + 4 %>px"><%= financio_calcul(calcul_marche(@poles, step, @ledger.period), align: :left) { eur(step.cents, signed: true) } %></div>
+          </div>
+        <% end %>
+        <div class="relative flex-1" data-testid="financio-step-result">
+          <% result = @poles.result_cents %>
+          <div class="absolute inset-x-2 rounded-md bg-brand-700" style="bottom: <%= px.([ result, 0 ].min) %>px; height: <%= [ (px.([ result, 0 ].max) - px.([ result, 0 ].min)), 2 ].max %>px"></div>
+          <div class="absolute inset-x-0 text-center text-sm font-bold tabular-nums text-brand-900" style="bottom: <%= px.([ result, 0 ].max) + 4 %>px"><%= financio_calcul(calcul_resultat_poles(@poles)) { eur(result, signed: true) } %></div>
+        </div>
+      </div>
+      <div class="mt-2 flex min-w-[560px] gap-3">
+        <% steps.each do |step| %>
+          <span class="flex-1 text-center text-sm font-semibold leading-tight text-loam-800">
+            <%= step.kind == :pole ? step.label : t(".waterfall.#{step.kind}") %>
+          </span>
+        <% end %>
+        <span class="flex-1 text-center text-sm font-semibold leading-tight text-brand-900"><%= t(".waterfall.result") %></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+    <% @poles.cards.each do |card| %>
+      <%# Un pôle SANS AUCUNE recette rattachée n'est pas un pôle qui ne rapporte
+          rien : en prod le 28/09, la Pépinière-école affichait « 0 € » alors que
+          ses ventes ne créent pas de recette dans Terranova. Sa carte dit « — »
+          et pourquoi ; la cascade, elle, garde le montant exact, sous sa note de
+          couverture, puisqu'elle doit retomber sur le résultat. %>
+      <% unlinked = card.revenues_cents.zero? %>
+      <section class="flex flex-col gap-4 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="financio-pole-card" data-unlinked="<%= unlinked %>">
+        <h2 class="text-xl font-semibold tracking-tight text-loam-900"><%= card.pole.label %></h2>
+        <%# auto-fit et non trois colonnes fixes : à 390 px, « CONTRIBUTION » en capitales
+            espacées (112 px) débordait de sa colonne de 84 px. %>
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
+          <div><span class="block text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t(".card.revenues") %></span><span class="text-xl font-semibold tabular-nums text-feuille-700"><%= unlinked ? "—" : financio_calcul(calcul_pole_recettes(@poles, card, @ledger.period), align: :left) { eur(card.revenues_cents) } %></span></div>
+          <div><span class="block text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t(".card.direct") %></span><span class="text-xl font-semibold tabular-nums text-danger-700"><%= card.direct_expenses_cents.positive? ? financio_calcul(calcul_pole_depenses(@poles, card, @ledger.period), align: :left) { eur(card.direct_expenses_cents) } : eur(0) %></span></div>
+          <div><span class="block text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t(".card.contribution") %></span><span class="text-xl font-semibold tabular-nums text-loam-900"><%= unlinked ? "—" : financio_calcul(calcul_pole_contribution(card)) { eur(card.contribution_cents, signed: true) } %></span></div>
+        </div>
+        <% if unlinked %>
+          <p class="text-sm leading-relaxed text-humus-700" data-testid="financio-pole-unlinked"><%= t(".card.unlinked") %></p>
+        <% end %>
+        <% if card.hours.positive? %>
+          <div>
+            <div class="flex flex-wrap items-baseline gap-x-2 text-sm text-loam-700">
+              <span class="font-semibold"><%= t(".card.hours", hours: financio_hours(card.hours)) %></span>
+              <span class="flex-1"></span>
+              <span class="text-loam-500"><%= t(".card.split", billable: financio_hours(card.billable_hours), semos: financio_hours(card.semos_hours)) %></span>
+            </div>
+            <div class="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-loam-100">
+              <div class="bg-feuille-500" style="width: <%= (card.billable_hours / card.hours * 100).round(1) %>%"></div>
+              <div class="bg-humus-400" style="width: <%= (card.semos_hours / card.hours * 100).round(1) %>%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 rounded-lg bg-loam-50 px-3 py-2.5 text-sm">
+            <span class="text-loam-700"><%= t(".card.per_hour") %></span>
+            <span class="flex-1"></span>
+            <span class="font-bold tabular-nums text-loam-900"><%= unlinked ? "—" : financio_calcul(calcul_pole_par_heure(card)) { t(".card.per_hour_value", amount: eur(card.contribution_per_hour_cents)) } %></span>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-common">
+    <div class="flex flex-wrap items-baseline gap-3">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t(".common.title") %></h2>
+      <div class="flex-1"></div>
+      <span class="text-lg font-semibold tabular-nums text-danger-700"><%= eur(@poles.common_expenses_cents) %></span>
+    </div>
+    <p class="mt-1 max-w-3xl text-sm leading-relaxed text-loam-600"><%= t(".common.hint") %></p>
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <% total = [ @poles.common_expenses_cents, 1 ].max %>
+      <% @poles.common_lines.each do |category, cents| %>
+        <%= link_to financio_pieces_path(financio_link_params(kind: "expenses", period: @ledger.period, common: 1, category: category == Financio::Ledger::UNCLASSIFIED ? "none" : category)),
+              class: "flex flex-col gap-1 rounded-xl border border-loam-100 p-4 transition hover:border-brand-200" do %>
+          <span class="text-sm text-loam-700"><%= financio_category_label(category) %></span>
+          <span class="text-lg font-semibold tabular-nums text-loam-900"><%= eur(cents) %></span>
+          <span class="text-xs text-loam-500"><%= t(".common.share", percent: (cents * 100.0 / total).round) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# ── LES POTS (2026-10-07) ── ce que les bilans CLÔTURÉS de la période ont
+    versé au pot commun et laissé au pot de chaque pôle. Des enveloppes suivies
+    ici, pas des comptes : l'argent reste sur le compte de l'ASBL. Hors du bloc
+    « pas encore de comptes » : une clôture se lit même sans pièce importée. %>
+<section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-pots">
+  <h2 class="text-lg font-semibold text-loam-900"><%= t(".pots.title") %></h2>
+  <p class="mt-1 max-w-3xl text-sm leading-relaxed text-loam-600"><%= t(".pots.hint") %></p>
+  <% if @pots.any? %>
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="flex flex-col gap-1 rounded-xl border border-brand-200 bg-brand-50/40 p-4" data-testid="financio-pot-common">
+        <span class="text-sm font-semibold text-brand-900"><%= t(".pots.common") %></span>
+        <span class="text-lg font-semibold tabular-nums text-loam-900"><%= eur(@pots.common_cents) %></span>
+        <span class="text-xs text-loam-500"><%= t(".pots.closings", count: @pots.count) %></span>
+      </div>
+      <% @pots.pole_pots.each do |pot| %>
+        <div class="flex flex-col gap-1 rounded-xl border border-loam-100 p-4" data-testid="financio-pot-pole">
+          <span class="text-sm text-loam-700"><%= t(".pots.pole", pole: pot.pole.label) %></span>
+          <span class="text-lg font-semibold tabular-nums <%= pot.cents.negative? ? "text-danger-700" : "text-loam-900" %>"><%= eur(pot.cents) %></span>
+          <span class="text-xs text-loam-500"><%= t(".pots.closings", count: pot.count) %></span>
+        </div>
+      <% end %>
+      <% @pots.project_pots.each do |pot| %>
+        <div class="flex flex-col gap-1 rounded-xl border border-loam-100 p-4" data-testid="financio-pot-project">
+          <span class="text-sm text-loam-700"><%= t("experience_statement.project_pot", project: pot.project.name) %></span>
+          <span class="text-lg font-semibold tabular-nums text-loam-900"><%= eur(pot.cents) %></span>
+          <span class="text-xs text-loam-500"><%= t(".pots.closings", count: pot.count) %></span>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-4 text-sm text-loam-500" data-testid="financio-pots-empty"><%= t(".pots.empty") %></p>
+  <% end %>
+</section>

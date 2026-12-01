@@ -1,0 +1,7 @@
+<%# Une arrivée cochée : la ligne et le compteur, rien d'autre. %>
+<%= turbo_stream.replace "day-of-row-#{@rec.id}" do %>
+  <%= render "row", list: @list, seance: @seance, rec: @rec, attendance: @attendance[@rec.recordable_id], lecture: @lecture %>
+<% end %>
+<%= turbo_stream.replace "day-of-count" do %>
+  <%= render "count", arrived: @arrived, total: @people.size %>
+<% end %>

@@ -1,0 +1,21 @@
+<% content_for :title, t("builder.new.title") %>
+<div data-testid="builder-new-page">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.new.title"), subtitle: t("builder.new.subtitle") %>
+
+  <div class="mt-6 max-w-2xl">
+    <%# ISC-1144 — on arrive ici depuis la page de plantage, avec la page
+        concernée dans l'URL. On le DIT : sans ça, la personne raconterait une
+        page que le formulaire connaît déjà, ou pire, s'inquiéterait de ne pas
+        savoir la nommer. %>
+    <% if @page_screen.present? %>
+      <p class="mb-4 rounded-xl border border-loam-200 bg-loam-50 px-4 py-2.5 text-sm text-loam-600"
+         data-testid="builder-concerned-page">
+        <%= t("builder.context.concerned_page", screen: @page_screen) %>
+      </p>
+    <% end %>
+
+    <%= render "builder/requests/form", demande: @request, url: builder_requests_path,
+          method: :post, bouton: t("builder.new.submit") %>
+  </div>
+</div>

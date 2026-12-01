@@ -1,0 +1,88 @@
+<%# ISC-188 — « Vous avez des 🚀 Boosts ! » : tous les boosts reçus sur les
+    recordings (et messages chat/ping) de l'utilisateur courant, groupés par
+    date. Atteinte via My Bar / menu profil bas-gauche (et raccourci Shift+O).
+    ISC-189 — toggle opt-in « toutes les 3 h » (cohérent moteur calme ISC-44).
+    ISC-910/911 (#1040) — l'élément boosté est CLIQUABLE et la page groupe par
+    élément : une carte par chose boostée, ses boosts en pastilles à côté. %>
+<div class="mx-auto max-w-2xl">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight"><%= t("ui.boosts_page_title") %></h1>
+
+    <%# ISC-189 — opt-in batché 3 h (pas temps réel). %>
+    <% if Current.user.boost_notifications? %>
+      <%= button_to boost_notifications_path, method: :delete,
+            class: "inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs text-brand-700 hover:bg-brand-100",
+            form: { class: "inline" }, data: { testid: "boost-notify-toggle" } do %>
+        <%= nav_icon("bell", size: 13) %><%= t("ui.boost_notify_active") %>
+      <% end %>
+    <% else %>
+      <%= button_to boost_notifications_path, method: :post,
+            class: "inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-xs text-loam-600 hover:bg-loam-50",
+            form: { class: "inline" }, data: { testid: "boost-notify-toggle" } do %>
+        <%= nav_icon("bell_off", size: 13) %><%= t("ui.boost_notify_on") %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if @groups.empty? %>
+    <p class="mt-6 text-loam-500" data-testid="boosts-empty"><%= t("ui.boosts_page_empty") %></p>
+  <% else %>
+    <div class="mt-6 space-y-8">
+      <% @groups.each do |date, cartes| %>
+        <section data-testid="boost-date-group">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-400">
+            <%= l(date, format: :long) %>
+          </h2>
+          <%# #1040 — UNE CARTE PAR ÉLÉMENT BOOSTÉ, et non plus une ligne par
+              boost. Trois personnes qui boostent le même message rendaient trois
+              lignes qui se répétaient sans jamais montrer l'élément ; elles
+              rendent maintenant une carte — type, titre, extrait — et trois
+              pastilles.
+
+              Un seul trait de chrome sur la carte (le filet) : le `bg-white`
+              d'avant partait avec la ligne, la règle du trait unique vaut aussi
+              quand un bloc grossit. %>
+          <ul class="mt-2 space-y-2">
+            <% cartes.each do |boosts| %>
+              <% cible = boosts.first.boostable %>
+              <% chemin = boostable_path(cible) %>
+              <%# À 390 px la rangée s'enroule : les pastilles passent SOUS le
+                  titre plutôt que d'écraser une colonne de deux mots. %>
+              <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-xl border border-loam-200 p-3" data-testid="boost-card">
+                <div class="min-w-0 flex-1 basis-56">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400" data-testid="boost-card-type"><%= boostable_type_label(cible) %></p>
+                  <%# LE LIEN — le défaut réparé. Il passe par `boostable_path`,
+                      qui rend `nil` quand l'élément n'a plus d'écran : on écrit
+                      alors la mention plutôt qu'un lien mort. %>
+                  <% if chemin %>
+                    <%= link_to chemin, class: "mt-0.5 block break-words text-sm font-semibold text-loam-800 transition hover:text-brand-700 hover:underline", data: { testid: "boost-card-link" } do %>
+                      <%= boostable_title(cible) %>
+                    <% end %>
+                  <% else %>
+                    <p class="mt-0.5 break-words text-sm font-semibold text-loam-500" data-testid="boost-card-title"><%= boostable_title(cible) %></p>
+                    <p class="text-xs text-loam-400" data-testid="boost-unreachable"><%= t("ui.boost_unreachable") %></p>
+                  <% end %>
+                  <% extrait = boostable_excerpt(cible) %>
+                  <% if extrait.present? %>
+                    <p class="mt-1 break-words text-sm text-loam-500" data-testid="boost-excerpt"><%= extrait %></p>
+                  <% end %>
+                </div>
+                <%# LES PASTILLES — le registre de `shared/_boost_bar` : avatar du
+                    booster suivi de son emoji. Pas de ✕ ici : on ne retire pas le
+                    boost d'un autre, et cette page ne montre que ceux des autres. %>
+                <ul class="flex flex-wrap items-center gap-1.5">
+                  <% boosts.each do |b| %>
+                    <li class="inline-flex items-center gap-1 rounded-full bg-humus-50 px-2 py-0.5 text-sm ring-1 ring-inset ring-humus-200" title="<%= b.booster.display_name %>" data-testid="boost-badge">
+                      <%= render "shared/avatar", user: b.booster, size: "h-5 w-5 text-glyph" %>
+                      <span data-testid="boost-content"><%= b.content %></span>
+                    </li>
+                  <% end %>
+                </ul>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+</div>

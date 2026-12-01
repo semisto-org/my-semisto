@@ -1,0 +1,24 @@
+<%# Les nouveaux visages des dernières semaines, vers l'annuaire. Locals :
+    `newcomers` (membres visibles dans l'annuaire), `compact` (à côté du
+    bocal, quand la semaine n'a pas encore de mercis). %>
+<div class="mh-commu mh-fade <%= "mh-commu--compact" if compact %>" style="--i:2" data-testid="accueil-nouveaux">
+  <div class="mh-commu__text">
+    <p class="mh-eyebrow"><%= t("my_semisto.home.newcomers.eyebrow") %></p>
+    <h2 class="mh-commu__title"><%= newcomers.any? ? t("my_semisto.home.newcomers.title", count: newcomers.size) : t("my_semisto.home.newcomers.title_empty") %></h2>
+    <p><%= newcomers.any? ? t("my_semisto.home.newcomers.text") : t("my_semisto.home.newcomers.text_empty") %></p>
+    <%= link_to my_semisto_path("/directory"), class: "mh-btn-ghost link-plain" do %>
+      <%= t("my_semisto.home.newcomers.open") %><%= my_semisto_icon(:arrow_right, size: 16) %>
+    <% end %>
+  </div>
+  <% if newcomers.any? %>
+    <div class="mh-mosaic">
+      <% newcomers.each do |member| %>
+        <%= link_to my_semisto_path("/directory/#{member.id}"), class: "link-plain", data: { testid: "accueil-nouveau" } do %>
+          <%= my_semisto_home_face(member) %>
+          <span><%= my_semisto_first_name(member) %></span>
+          <% if member.city.present? %><small><%= member.city %></small><% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

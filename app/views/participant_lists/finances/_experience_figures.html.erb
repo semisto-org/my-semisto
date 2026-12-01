@@ -1,0 +1,28 @@
+<%# Les chiffres d'un décompte Experience — partagés par la page Bilan
+    (Terranova) et l'espace du formateur (My Semisto). locals : statement. %>
+<% s = statement %>
+<dl class="mt-3 divide-y divide-loam-100 rounded-xl border border-loam-200/70 bg-white text-sm" data-testid="experience-figures">
+  <% rows = [
+       [ :revenue, s.revenue_cents ],
+       [ :reimbursed, -s.reimbursed_cents ],
+       [ :net, s.net_cents ],
+       [ :trainer, s.trainer_cents, s.rule&.trainer_percent ],
+       [ :pole, s.pole_cents, s.rule&.pole_percent ],
+       [ :project, s.project_cents, s.rule&.project_percent ]
+     ] %>
+  <% rows.each do |key, cents, pct| %>
+    <div class="flex items-baseline justify-between gap-4 px-4 py-2.5 <%= "font-semibold text-loam-900" if key == :net %>" data-testid="experience-figure-<%= key %>">
+      <dt class="text-loam-600"><%= t("experience_statement.rows.#{key}", rate: pct, pot: s.pot_project&.name || t("experience_statement.no_pot")) %></dt>
+      <dd class="tabular-nums text-loam-900"><%= eur_cents(cents) %></dd>
+    </div>
+  <% end %>
+  <div class="flex items-baseline justify-between gap-4 bg-loam-50/60 px-4 py-3 font-semibold" data-testid="experience-figure-invoice">
+    <dt class="text-loam-800"><%= t("experience_statement.rows.invoice") %></dt>
+    <dd class="tabular-nums text-feuille-700"><%= eur_cents(s.invoice_cents) %></dd>
+  </div>
+</dl>
+<% if s.cancelled? %>
+  <p class="mt-2 text-xs text-loam-500"><%= t("experience_statement.cancelled") %></p>
+<% elsif s.uncovered_expenses_cents.positive? %>
+  <p class="mt-2 text-xs text-loam-500" data-testid="experience-uncovered"><%= t("experience_statement.uncovered", amount: eur_cents(s.uncovered_expenses_cents)) %></p>
+<% end %>

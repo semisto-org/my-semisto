@@ -1,0 +1,12 @@
+<%# Cases d'une facette, rendues en pastilles cliquables (cible tactile large,
+    état lisible d'un coup d'œil). %>
+<div class="flex flex-wrap gap-1.5">
+  <% Plant::Vocabulary.options(facet).each do |key, label| %>
+    <% checked = search.selected(facet).include?(key) %>
+    <label class="cursor-pointer">
+      <%= check_box_tag "#{facet}[]", key, checked, id: "#{facet}-#{key}", class: "peer sr-only",
+            data: { testid: "db-#{facet.to_s.dasherize}-#{key}" } %>
+      <span class="block rounded-full border border-loam-200 px-2.5 py-1 text-xs text-loam-600 transition peer-checked:border-[#6d7a00] peer-checked:bg-[#6d7a00]/12 peer-checked:font-semibold peer-checked:text-[#4b5400] peer-focus-visible:ring-2 peer-focus-visible:ring-[#6d7a00]/40"><%= label %></span>
+    </label>
+  <% end %>
+</div>

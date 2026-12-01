@@ -1,0 +1,53 @@
+<%# Semisto Experience — les présences d'une session, cochées par le formateur :
+    une colonne par séance, une ligne par inscrit. Une séance se coche à partir
+    de son jour. %>
+<% content_for :title, t("my_semisto.experience.attendance.title") %>
+<%= link_to my_semisto_path("/experience/#{@activity.id}"), class: "my-fade-up inline-flex items-center gap-1 text-sm text-loam-500 hover:text-pole-academy" do %>
+  <%= my_semisto_icon(:arrow_left, size: 15) %><%= t("my_semisto.experience.messages.back") %>
+<% end %>
+<div class="mt-3">
+  <%= render "my_semisto/experience/header", title: t("my_semisto.experience.attendance.title"), subtitle: @activity.name %>
+</div>
+
+<section class="my-card mt-6 p-6" data-testid="experience-attendance">
+  <% if @participants.empty? || @entries.empty? %>
+    <p class="text-sm text-loam-500"><%= t("my_semisto.experience.attendance.empty") %></p>
+  <% else %>
+    <% open = @entries.any? { |e| attendance_open?(e) } %>
+    <% unless open %>
+      <p class="mb-4 text-sm text-loam-500" data-testid="attendance-not-yet"><%= t("my_semisto.experience.attendance.not_yet") %></p>
+    <% end %>
+    <%= form_with url: my_semisto_path("/experience/#{@activity.id}/presences"), method: :post, data: { turbo: false } do %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs uppercase tracking-[0.1em] text-loam-400">
+              <th class="py-2 pr-4 font-semibold"><%= t("my_semisto.experience.registrants.title") %></th>
+              <% @entries.each do |entry| %>
+                <th class="px-2 py-2 text-center font-semibold"><%= entry.starts_at ? l(entry.starts_at.to_date, format: "%-d %b") : "—" %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-loam-100">
+            <% @participants.each do |participant| %>
+              <tr data-testid="attendance-row">
+                <td class="py-2.5 pr-4 text-loam-800"><%= participant.contact&.nom_civil %></td>
+                <% @entries.each do |entry| %>
+                  <td class="px-2 py-2.5 text-center">
+                    <%= check_box_tag "present[]", "#{entry.id}-#{participant.id}", @present.include?([ entry.id, participant.id ]),
+                          id: "present-#{entry.id}-#{participant.id}", disabled: !attendance_open?(entry),
+                          class: "h-5 w-5 accent-feuille-700", aria: { label: participant.contact&.nom_civil } %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if open %>
+        <p class="mt-4 text-sm text-loam-500"><%= t("my_semisto.experience.attendance.count", present: @present.size, total: @participants.size * @entries.count { |e| attendance_open?(e) }) %></p>
+        <%= submit_tag t("my_semisto.experience.attendance.save"), class: "my-btn-save mt-4 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold", data: { testid: "attendance-save" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

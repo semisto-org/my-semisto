@@ -1,0 +1,11 @@
+fr:
+  # 2026-10-28 (Michael) — la page « Outils d'équipe », dont les Sondages sont
+  # une sous-page.
+  team_tools:
+    title: "Outils d'équipe"
+    subtitle: "Les outils dont toute l'équipe se sert, sans accès particulier."
+    polls:
+      description: "Trouver une date ou recueillir des avis, par un lien ouvert auquel tout le monde peut répondre."
+      open:
+        one: "1 ouvert"
+        other: "%{count} ouverts"

@@ -1,0 +1,41 @@
+<%# #1204 — voir `_todo_line_menu` : la porte unique décide, pas la vue. %>
+<% return if lecture_seule?(group) %>
+<%# #649 — le grip d'un GROUPE, au registre de celui d'une liste (T-l) : même
+    gouttière, même panneau, mêmes gestes qui EXISTENT. Deux seulement ici —
+    Modifier (renommer) et Archiver (spine, EN BLOC : un groupe archivé emmène
+    ses tâches, sinon la recherche et l'API montrent des actives sous un parent
+    invisible). Déplacer/Copier un groupe : pas de besoin né, pas de bouton.
+
+    locals : group (le Recording du groupe) %>
+<div class="contents" data-controller="overflow-menu">
+  <button type="button"
+          data-overflow-menu-target="trigger"
+          data-action="overflow-menu#toggle"
+          aria-haspopup="true" aria-expanded="false"
+          aria-label="<%= t("ui.todo_group_menu") %>"
+          data-testid="todo-group-menu"
+          class="absolute left-0 top-0 flex h-5 w-4 items-center justify-center text-loam-400 opacity-0 transition hover:text-loam-700 focus:opacity-100 focus:outline-none group-hover:opacity-100 group-focus-within:opacity-100">
+    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+      <circle cx="6" cy="4" r="1.25"/><circle cx="10" cy="4" r="1.25"/>
+      <circle cx="6" cy="8" r="1.25"/><circle cx="10" cy="8" r="1.25"/>
+      <circle cx="6" cy="12" r="1.25"/><circle cx="10" cy="12" r="1.25"/>
+    </svg>
+  </button>
+  <div data-overflow-menu-target="panel" hidden role="menu"
+       data-testid="todo-group-menu-panel" data-origin="top-right"
+       class="tn-menu absolute right-0 top-5 z-30 min-w-[11rem] overflow-hidden rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
+    <div data-testid="todo-group-menu-group">
+      <%= link_to t("ui.modifier"),
+            todoset_screen_path(@todoset, edition_groupe: group.id, q: @q, display: params[:display],
+                         completed: completed_unfolded_ids.presence, anchor: "edition-groupe-#{group.id}"),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "todo-group-menu-edit" } %>
+    </div>
+    <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todo-group-menu-group">
+      <% retour = { retour: "todoset", q: @q.presence, display: params[:display].presence,
+                    completed: completed_unfolded_ids.presence }.compact %>
+      <%= button_to t("ui.archiver"), archive_recording_path(group), method: :patch, params: retour,
+            role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
+            data: { testid: "todo-group-menu-archive" } %>
+    </div>
+  </div>
+</div>

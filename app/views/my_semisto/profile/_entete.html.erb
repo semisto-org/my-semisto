@@ -1,0 +1,32 @@
+<%# L'en-tête de « Mon profil », partagé par ses deux onglets : le profil
+    (`profile/show`), l'adhésion (`membership/show`) et la carte de membre
+    (`member_card/show`). local : courant (:profile, :membership ou :card). %>
+  <%# ── En-tête ──────────────────────────────────────────────────────────────── %>
+  <%= render "my_semisto/shared/page_hero", eyebrow: t("my_semisto.profile.eyebrow"), title: t("my_semisto.profile.title"),
+        lead: t("my_semisto.profile.subtitle"), plant: "oxalis", testid: "profile-entete" do %>
+    <%# 2026-10-27 (Michael) — « Me déconnecter » quitte la barre latérale et
+        vit ici, sur la page de la personne. La route du portail ferme aussi
+        la session de l'app de ce navigateur. %>
+    <%= button_to my_semisto_path("/logout"), method: :delete, form: { class: "flex-none" },
+          class: "inline-flex items-center gap-2 rounded-lg border border-loam-300 px-3 py-2 text-sm font-medium text-loam-700 transition hover:border-pole-academy/40 hover:bg-pole-academy/5 hover:text-pole-academy",
+          data: { testid: "profile-logout" } do %>
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+      <%= t("my_semisto.nav.logout") %>
+    <% end %>
+  <% end %>
+  <section class="my-fade-up">
+    <%# 2026-10-27 (Michael) — « Mon adhésion » devient un onglet de « Mon
+        profil » : elle a quitté la barre latérale. %>
+    <div class="mt-5">
+      <%= render "shared/section_tabs", color: "var(--mh-prune)", label: t("my_semisto.profile.onglets.aria"),
+            tabs: [
+              { label: t("my_semisto.profile.onglets.profil"), path: my_semisto_path("/profile"),
+                current: courant == :profile, testid: "profile-tab-profile" },
+              { label: t("my_semisto.profile.onglets.adhesion"), path: my_semisto_path("/membership"),
+                current: courant == :membership, testid: "profile-tab-membership" },
+              # 2026-11-04 — la carte de membre animée, pour les membres de l'ASBL.
+              ({ label: t("my_semisto.profile.onglets.carte"), path: my_semisto_path("/card"),
+                 current: courant == :card, testid: "profile-tab-card" } if current_member&.asbl_member? || courant == :card)
+            ].compact %>
+    </div>
+  </section>

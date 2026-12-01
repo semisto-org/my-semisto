@@ -1,0 +1,9 @@
+<%# Inscriptions fermées pour cette activité. %>
+<% content_for :title, "Inscription — #{@activity&.name}" %>
+<div class="mx-auto max-w-lg px-4 py-20 text-center" data-testid="inscription-closed">
+  <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-humus-50 text-humus-600 ring-1 ring-inset ring-humus-200">
+    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </span>
+  <h1 class="mt-5 font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.inscription.closed_title") %></h1>
+  <p class="mt-2 text-loam-500"><%= t("public.inscription.closed_body") %></p>
+</div>

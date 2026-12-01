@@ -1,0 +1,38 @@
+<%# L'en-tête du tableau des Dépenses — partagé par la liste et par la page d'un
+    fournisseur (2026-10-21), qui rendent les mêmes rangées (`_rangee`).
+    2026-11-01 (Michael) : les colonnes suivent l'ordre choisi par la personne
+    (`table_columns`) ; dans la liste, un en-tête se glisse pour les réordonner. %>
+<thead>
+  <%# Collé sous la barre du haut dans la liste ; pas dans un tableau qui défile
+      horizontalement (page d'un fournisseur), où `sticky` le ferait flotter. %>
+  <% liste = !local_assigns[:sans_fournisseur] %>
+  <% th = "#{"lg:sticky lg:top-14 z-10 " if liste}whitespace-nowrap bg-white #{liste ? "px-3" : "px-2"} py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+  <% entete = ->(col, contenu, classe = th) {
+       tag.th(contenu, class: classe, draggable: (liste ? "true" : nil),
+              data: { col: col, testid: "table-head-#{col}",
+                      action: (liste ? "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" : nil) })
+     } %>
+  <% heads = {
+       "date" => entete.("date", t("administratio.expenses.date")),
+       "number" => entete.("number", t("administratio.liste.numero")),
+       # Colonne étroite (case seule) : elle élargit le tableau le moins possible.
+       "allocation" => entete.("allocation", tag.span(t("administratio.liste.ventilation.colonne"), class: "sr-only"), "#{th.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center"),
+       "supplier" => (entete.("supplier", t("administratio.expenses.supplier")) if liste),
+       "name" => entete.("name", t("administratio.liste.libelle")),
+       "category" => entete.("category", t("administratio.expenses.category")),
+       "poles" => entete.("poles", t("administratio.expenses.poles")),
+       "project" => entete.("project", t("administratio.expenses.project")),
+       "amount_excl_vat" => entete.("amount_excl_vat", t("administratio.liste.montant_htva"), "#{th} text-right"),
+       "vat_rate" => entete.("vat_rate", t("administratio.expenses.vat_rate_short")),
+       "status" => entete.("status", t("administratio.expenses.status")),
+       "payment_date" => entete.("payment_date", t("administratio.liste.en_ligne.champs.payment_date")),
+       "payment_type" => entete.("payment_type", table_column_label("payment_type")),
+       "piece" => entete.("piece", t("administratio.liste.piece"), "#{th} text-center"),
+       "total_incl_vat" => entete.("total_incl_vat", t("administratio.expenses.ttc"), "#{th} text-right")
+     } %>
+  <tr>
+    <%= table_open_head(th) %>
+    <%= table_columns_cells(:expenses, heads) %>
+    <th class="<%= th %>"><span class="sr-only"><%= t("ui.modifier") %></span></th>
+  </tr>
+</thead>

@@ -1,0 +1,62 @@
+<%# 2026-11-01 (Michael) — une facture du tableau « façon Airtable » : cellules
+    dans l'ordre choisi (`table_columns`), la ligne s'ouvre dans le panneau.
+    L'objet et l'échéance d'un brouillon s'éditent en ligne ; émise, la facture
+    est figée. Locals : invoice, courante, enregistre / erreur (retour de `champ`). %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% signe = invoice.credit_note? ? -1 : 1 %>
+<% figee = (t("administratio.sales_invoices.tableau.figee") unless invoice.draft?) %>
+<% edition = { piece: invoice, url: champ_administratio_sales_invoice_path(invoice), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: figee } %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% cells = {} %>
+<% cells["number"] = tag.td((invoice.reference || "—"), class: "#{td} whitespace-nowrap font-mono text-xs text-loam-600", data: { col: "number" }) %>
+<% cells["date"] = tag.td((invoice.issue_date ? invoice.issue_date.strftime("%d/%m/%Y") : "—"), class: "#{td} whitespace-nowrap tabular-nums text-loam-600", data: { col: "date" }) %>
+<% cells["client"] = tag.td(tag.span((invoice.buyer[:name].presence || "—"), class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "client" }) %>
+<% objet = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="block truncate font-medium text-loam-900" data-testid="sales-invoice-title-cell"><%= invoice.credit_note? ? "#{t("administratio.sales_invoices.kind.credit_note")} · #{invoice.title}" : invoice.title %></span>
+    <%= link_to administratio_sales_invoice_path(invoice), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink",
+          title: t("administratio.sales_invoices.tableau.ouvrir"), aria: { label: t("administratio.sales_invoices.tableau.ouvrir") },
+          data: { turbo_frame: "document_modal", testid: "sales-invoice-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+<% end %>
+<%# Émise : pas de cadenas sur chaque ligne, une cellule simple (le survol dit pourquoi). %>
+<% cells["title"] = if figee
+     tag.td(objet, class: "#{td} max-w-72", title: figee, data: { col: "title", testid: "sales-invoice-cell-title" })
+   else
+     render("administratio/cellule_editable", **edition, figee: nil, field: "title", kind: :texte, col: "title",
+            td_class: "#{td} max-w-72", valeur: invoice.title, testid: "sales-invoice-cell-title", affichage: objet)
+   end %>
+<% cells["structure"] = tag.td((invoice.structure&.name || "—"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "structure" }) %>
+<% cells["pole"] = tag.td((invoice.pole&.label || vide), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>
+<% cells["status"] = tag.td(render("status", invoice: invoice), class: "#{td} whitespace-nowrap", data: { col: "status" }) %>
+<% tones = { "delivered" => "bg-success-50 text-success-700", "failed" => "bg-danger-50 text-danger-700", "pending" => "bg-loam-100 text-loam-700" } %>
+<% cells["delivery"] = capture do %>
+  <td class="<%= td %> whitespace-nowrap text-xs" data-col="delivery" data-testid="sales-invoice-delivery-cell">
+    <% if invoice.delivery_channel == "manual" %>
+      <span class="rounded-full bg-success-50 px-2 py-0.5 font-medium text-success-700" data-testid="sales-invoice-delivery-manual">
+        <%= t("administratio.sales_invoices.delivery.channels.manual") %>
+      </span>
+    <% elsif invoice.delivery_status.present? %>
+      <span class="rounded-full px-2 py-0.5 font-medium <%= tones.fetch(invoice.delivery_status, tones["pending"]) %>">
+        <%= t("administratio.sales_invoices.delivery.channels.#{invoice.delivery_channel}", default: invoice.delivery_channel.to_s) %> · <%= t("administratio.sales_invoices.delivery.statuses.#{invoice.delivery_status}", default: invoice.delivery_status) %>
+      </span>
+    <% elsif invoice.issued? %>
+      <span class="text-loam-400"><%= t("administratio.sales_invoices.tableau.livraison.aucune") %></span>
+    <% else %><%= vide %><% end %>
+  </td>
+<% end %>
+<% echeance = invoice.due_date ? invoice.due_date.strftime("%d/%m/%Y") : vide %>
+<% cells["due_date"] = if figee
+     tag.td(echeance, class: "#{td} whitespace-nowrap tabular-nums text-loam-600", title: figee, data: { col: "due_date" })
+   else
+     render("administratio/cellule_editable", **edition, figee: nil, field: "due_date", kind: :date, col: "due_date",
+            td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: invoice.due_date&.iso8601, testid: "sales-invoice-cell-due_date", affichage: echeance)
+   end %>
+<% cells["amount_excl_vat"] = tag.td(eur_cents(signe * invoice.amount_excl_vat_cents.to_i), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "amount_excl_vat" }) %>
+<% cells["total"] = tag.td(eur_cents(signe * invoice.total_incl_vat_cents.to_i), class: "#{td} whitespace-nowrap text-right tabular-nums font-medium text-loam-900", data: { col: "total" }) %>
+<tr id="<%= dom_id(invoice, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="sales-invoice-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_sales_invoice_path(invoice) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_sales_invoice_path(invoice), td) %>
+  <%= table_columns_cells(:sales_invoices, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

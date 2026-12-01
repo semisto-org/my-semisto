@@ -1,0 +1,163 @@
+<%# Onglet Palette (ISC-489/490) — le « tableur vivant » qui remplace GSheets :
+    5 vues sur les mêmes specimens, colonnes botaniques LUES de Planto, édition
+    inline autosave. Libellés = prototype (PRD §6.2), « pépinière » partout (D14). %>
+<% base_params = { tab: "palette", q: @palette_q.presence, strata: @palette_strata.presence } %>
+<div class="min-h-0 flex-1 overflow-y-auto bg-canvas" data-testid="palette-tab">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl text-brand-700"><%= t("conceptio.editor.palette.title") %></h1>
+        <%# Le total PRÉVU à côté du compte de specimens : une palette reprise
+            d'une feuille de conception porte ses 479 plants commandés bien
+            avant qu'un seul ne soit composé sur le plan. Il suit les lignes
+            AFFICHÉES — la phrase décrit ce qu'on a sous les yeux, filtres
+            compris, comme le fait déjà « 138 specimens ». Muet à zéro : une
+            palette qu'on vient d'ouvrir n'annonce pas « 0 plant prévu ». %>
+        <% planned = @palette_rows.sum { |r| r.recordable.quantity.to_i } %>
+        <p class="mt-1 text-sm text-loam-500"><%= t("conceptio.editor.palette.subtitle", count: @palette_rows.size) %><% if planned.positive? %> · <span data-testid="palette-planned-total"><%= t("conceptio.editor.palette.planned_total", count: planned) %></span><% end %></p>
+      </div>
+      <div class="flex items-center gap-3">
+        <%# Exports tableur (ISC-492) — colonnes de la vue courante, filtres compris %>
+        <span class="flex items-center gap-1.5 text-xs text-loam-500" data-testid="palette-exports">
+          <%= t("conceptio.editor.palette.export") %>
+          <%# Même hauteur de cible que les exports de l'onglet Patches : à 18 px
+              ces deux liens se lisaient comme une note, pas comme une commande. %>
+          <%= link_to ".xlsx", project_palette_export_path(@design, format: :xlsx, view: @palette_view, q: @palette_q.presence, strata: @palette_strata.presence), class: "inline-flex h-9 items-center rounded-lg px-2 font-bold text-brand-600 transition hover:bg-brand-50 hover:text-brand-800", data: { testid: "export-xlsx", turbo: false } %>
+          <%= link_to ".csv", project_palette_export_path(@design, format: :csv, view: @palette_view, q: @palette_q.presence, strata: @palette_strata.presence), class: "inline-flex h-9 items-center rounded-lg px-2 font-bold text-brand-600 transition hover:bg-brand-50 hover:text-brand-800", data: { testid: "export-csv", turbo: false } %>
+        </span>
+        <%# Tiroir « Ajouter une espèce ou variété » (ISC-491 ; libellé rectifié
+            par #1323/ISC-1357 — il cherche le CATALOGUE, pas la pépinière). Le
+            `data-testid` garde son nom d'origine : trois bancs l'épinglent, et
+            le renommer ne changerait rien à ce que l'écran dit. %>
+        <details class="relative" data-controller="popover" data-testid="nursery-drawer">
+          <summary class="btn btn-primary btn-sm cursor-pointer list-none" data-testid="add-from-nursery"><%= t("conceptio.editor.palette.add_from_catalogue") %></summary>
+          <div class="absolute right-0 z-30 mt-2 flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-2 rounded-2xl border border-loam-200 bg-white p-4 shadow-xl">
+            <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.nursery.title") %></span>
+            <%# LA FRAPPE CHERCHE. Le champ ne partait qu'au `change` — donc à
+                Entrée ou en quittant le champ — alors que l'invite juste dessous
+                promet « Tape au moins 2 caractères pour chercher le catalogue ».
+                On tapait « pommier », rien ne bougeait, et le catalogue avait
+                l'air vide : 30 pommiers étaient là, à une touche près.
+
+                `live-search` et non `db-search` : la garde d'amorçage de ce
+                dernier avale la première frappe sur un tiroir qu'on ouvre pour
+                taper aussitôt (voir son en-tête). Entrée continue de soumettre,
+                nativement. %>
+            <%= form_with url: conception_nursery_path, method: :get,
+                          data: { turbo_frame: "nursery-results", controller: "live-search" } do %>
+              <%= hidden_field_tag :design_id, @design.id, id: nil %>
+              <%= hidden_field_tag :view, @palette_view, id: nil %>
+              <%# #1323 (ISC-1361) — L'ÉTAT DU TABLEUR VOYAGE AVEC LE TIROIR :
+                  la création d'une fiche doit ramener à la même vue et au même
+                  filtre. `back_q` et non `q` — `q` est la recherche du
+                  catalogue ici (même convention que « Préciser la variété »). %>
+              <%= hidden_field_tag :back_q, @palette_q.presence, id: nil %>
+              <% @palette_strata.each do |s| %><%= hidden_field_tag "strata[]", s, id: nil %><% end %>
+              <%= search_field_tag :q, "", placeholder: t("conceptio.editor.palette.nursery.search"), id: nil,
+                    class: "w-full rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                    data: { testid: "nursery-search", action: "input->live-search#search" } %>
+            <% end %>
+            <%= turbo_frame_tag "nursery-results" do %>
+              <p class="text-xs text-loam-400"><%= t("conceptio.editor.palette.nursery.hint") %></p>
+            <% end %>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <%# Recherche + chips strates + segmented 5 vues — tout l'état vit dans l'URL %>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= form_with url: project_conception_editor_path(@design), method: :get, class: "flex" do %>
+        <%= hidden_field_tag :tab, "palette", id: nil %>
+        <%= hidden_field_tag :view, @palette_view, id: nil %>
+        <% @palette_strata.each do |s| %><%= hidden_field_tag "strata[]", s, id: nil %><% end %>
+        <%= search_field_tag :q, @palette_q, placeholder: t("conceptio.editor.palette.search"), id: nil,
+              class: "w-56 rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+              data: { testid: "palette-search" }, onchange: "this.form.requestSubmit()" %>
+      <% end %>
+      <div class="flex flex-wrap gap-1" data-testid="strata-chips">
+        <% (PaletteItem::STRATA - [ "aquatic" ]).each do |s| %>
+          <% active = @palette_strata.include?(s) %>
+          <%= link_to project_conception_editor_path(@design, **base_params, view: @palette_view,
+                        strata: (active ? @palette_strata - [ s ] : @palette_strata + [ s ]).presence),
+                      class: "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition #{active ? 'border-brand-600 bg-brand-600 text-white' : 'border-loam-200 bg-white text-loam-600 hover:border-brand-400'}",
+                      data: { testid: "strata-chip-#{s}" } do %>
+            <span class="h-2 w-2 rounded-full <%= strata_chip_class(s) %>"></span><%= PaletteItem.strata_label(s) %>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex overflow-hidden rounded-lg border border-loam-200 bg-white" data-testid="palette-views">
+        <% Projects::ConceptionEditorsController::PALETTE_VIEWS.each do |view| %>
+          <%= link_to t("conceptio.editor.palette.views.#{view}"),
+                      project_conception_editor_path(@design, **base_params, view: view),
+                      class: "px-3 py-1.5 text-xs font-semibold transition #{view == @palette_view ? 'bg-brand-700 text-white' : 'text-loam-600 hover:bg-loam-50'}",
+                      data: { testid: "palette-view-#{view}" } %>
+        <% end %>
+      </div>
+    </div>
+
+    <%# #1323 (ISC-1359/1361) — LA FICHE NEUVE EST COURTE, ET ON DIT OÙ ON
+        L'ENRICHIT. La modale ne demande que l'épicentre (nom, genre, port) ;
+        tout le reste vit dans Planto, et le lien y mène tant que la ligne est
+        encore sous les yeux. %>
+    <% neuve = @palette_rows.find { |r| r.id == @palette_new_id } %>
+    <% if neuve && (fiche = neuve.recordable.variety || neuve.recordable.plant_species) %>
+      <p class="flex flex-wrap items-baseline gap-2 text-xs text-loam-500" data-testid="palette-new-note">
+        <%= t("conceptio.editor.palette.catalogue.complete_hint", name: neuve.recordable.display_name) %>
+        <%= link_to t("conceptio.editor.palette.catalogue.complete"),
+                    fiche.is_a?(Plant::Variety) ? planto_variety_path(fiche) : planto_species_path(fiche),
+                    class: "font-semibold text-brand-600 underline transition hover:text-brand-800",
+                    data: { testid: "palette-new-complete" } %>
+      </p>
+    <% end %>
+
+    <div class="overflow-x-auto rounded-2xl border border-loam-200 bg-white">
+      <table class="w-full min-w-[52rem] text-sm" data-testid="palette-table">
+        <thead>
+          <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-wider text-loam-400">
+            <% palette_columns(@palette_view).each do |key| %>
+              <th class="px-2 py-3"><%= t("conceptio.editor.palette.cols.#{key}") %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100">
+          <% if @palette_rows.empty? %>
+            <tr><td colspan="<%= palette_columns(@palette_view).size %>" class="px-4 py-6 text-center text-sm text-loam-400"><%= t("conceptio.editor.palette.empty") %></td></tr>
+          <% end %>
+          <% @palette_rows.each do |recording| %>
+            <%# #1323 (ISC-1361) — LA LIGNE QU'ON VIENT DE CRÉER SE VOIT. Sur un
+                tableur de 189 lignes triées par strate, la ligne neuve tombe au
+                milieu : sans l'anneau, « créé et ajouté » se prouve en
+                cherchant. L'anneau s'efface tout seul (motion/retours.css). %>
+            <% neuf = recording.id == @palette_new_id %>
+            <tr id="palette-row-<%= recording.id %>" class="<%= "t-row-new" if neuf %>"
+                data-testid="<%= neuf ? "palette-row-new" : "palette-row-#{recording.id}" %>">
+              <% palette_columns(@palette_view).each do |key| %>
+                <td class="px-2 py-2 align-middle"><%= render "projects/conception_editors/palette_cell", recording: recording, key: key %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <%# F8 — le point d'accueil du tiroir « Préciser la variété » : UNE modale
+        pour tout le tableau, chargée à la demande. Un <dialog> par ligne
+        coûterait 189 boîtes de dialogue dans le DOM pour un geste rare. %>
+    <%= turbo_frame_tag "palette-variety-picker" %>
+
+    <%# #1323 (ISC-1358) — le point d'accueil de la modale « Créer une espèce /
+        une variété », FRÈRE du tiroir et non enfant d'un `<p>` (un `<dialog>`
+        dans un paragraphe casse la structure HTML, et le navigateur le sort de
+        son conteneur). Vide au chargement : le formulaire n'arrive qu'au clic. %>
+    <%= turbo_frame_tag "catalogue-modal" %>
+
+    <% if @palette_view == "quantities" %>
+      <p class="text-xs italic text-loam-400" data-testid="quantities-note"><%= t("conceptio.editor.palette.quantities_note") %></p>
+    <% end %>
+    <% if @palette_view == "supply" && (freshest = (@availability || {}).values.map(&:fresh_at).max) %>
+      <p class="text-xs italic text-loam-400" data-testid="supply-freshness"><%= t("conceptio.editor.availability.note", time: l(freshest, format: :short)) %></p>
+    <% end %>
+  </div>
+</div>

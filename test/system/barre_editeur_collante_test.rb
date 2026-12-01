@@ -1,0 +1,113 @@
+require "application_system_test_case"
+
+# ── LA BARRE DE L'ÉDITEUR RESTE À L'ÉCRAN (Michael, 2026-10-13) ──────────────
+#
+# « Avec Lexxy, n'est-il pas possible que la ligne d'outils reste visible même
+# sur un éditeur qui prend plus d'une page de hauteur ? » Avant : la barre était
+# en tête du cadre, dans le flux — on descendait dans un long message et il
+# fallait remonter tout en haut pour mettre un mot en gras.
+#
+# Après : la barre colle sous l'en-tête de l'app tant que le cadre de l'éditeur
+# est à l'écran (rich_editor.css, `--tn-entete-collante`), et repart avec le
+# cadre quand on l'a dépassé. Mesuré desktop ET mobile : l'en-tête n'a pas la
+# même hauteur partout, c'est justement ce qu'on vérifie.
+class BarreEditeurCollanteTest < ApplicationSystemTestCase
+  CHAMP = "lexxy-editor.tn-editor-field".freeze
+
+  setup do
+    @user = users(:one)
+    @hub = @user.memberships.order(:created_at, :id).first.hub
+    @user.update!(full_name: "Michael Brasseur")
+    @project = Project.create!(hub: @hub, name: "Jardin-forêt école", kind: "design",
+                               creator: @user, pole: @hub.poles.first)
+    @project.project_memberships.create!(user: @user)
+    @project.install_tool!(kind: "message_board", creator: @user)
+    @board = @project.tools.find_by(kind: "message_board").root_recording
+  end
+
+  test "la barre colle sous l'en-tête quand le texte dépasse l'écran, desktop et mobile" do
+    sign_in_as @user
+    visit new_message_board_message_path(@board)
+    editeur_pret!(CHAMP)
+    remplir_longuement!
+
+    VUES_CAPTURE.each do |label, (largeur, hauteur), dpr, mobile|
+      emuler_viewport!(largeur, hauteur, dpr: dpr, mobile: mobile)
+
+      # Au milieu du texte : le haut du cadre est loin au-dessus de l'écran.
+      mesure = defiler_et_mesurer!(800)
+      assert mesure["cadreHaut"] < mesure["enteteBas"] - 200,
+        "#{label} : le haut du cadre devait être sorti de l'écran — #{mesure}"
+      assert_in_delta mesure["enteteBas"], mesure["barreHaut"], 1.5,
+        "#{label} : la barre doit coller juste sous l'en-tête — #{mesure}"
+
+      capturer_lecran!("barre-editeur-collante-#{label}")
+
+      # Le cadre dépassé : la barre repart avec lui, elle ne flotte pas sur la
+      # suite du formulaire.
+      fin = page.evaluate_script(<<~JS)
+        (() => {
+          const cadre = document.querySelector(".tn-editor")
+          window.scrollTo(0, cadre.getBoundingClientRect().bottom + window.scrollY - 20)
+          const barre = cadre.querySelector("lexxy-toolbar")
+          return { barreBas: barre.getBoundingClientRect().bottom,
+                   cadreBas: cadre.getBoundingClientRect().bottom }
+        })()
+      JS
+      assert fin["barreBas"] <= fin["cadreBas"] + 0.5,
+        "#{label} : la barre ne doit pas déborder sous son cadre — #{fin}"
+    end
+  ensure
+    rendre_la_fenetre_au_desktop!
+  end
+
+  test "en haut de page, la barre reste à sa place, en tête du cadre" do
+    sign_in_as @user
+    visit new_message_board_message_path(@board)
+    editeur_pret!(CHAMP)
+
+    mesure = defiler_et_mesurer!(nil)
+    assert_in_delta mesure["cadreHaut"] + 1, mesure["barreHaut"], 1.5,
+      "sans défilement, rien ne bouge — #{mesure}"
+  end
+
+  private
+
+  # L'écran tel qu'il est, défilé : pas `capturer_cadre!`, dont la capture
+  # au-delà du viewport recompose la page sur toute sa hauteur — et un élément
+  # `sticky` n'y colle plus à rien.
+  def capturer_lecran!(nom)
+    dir = Rails.root.join("tmp", "screenshots")
+    FileUtils.mkdir_p(dir)
+    image = page.driver.browser.execute_cdp("Page.captureScreenshot", format: "png")
+    File.binwrite(dir.join("#{nom}.png"), Base64.decode64(image["data"]))
+  end
+
+  # Trente paragraphes : plusieurs écrans, desktop comme mobile.
+  def remplir_longuement!
+    html = (1..30).map { |i| "<p>Paragraphe #{i} — la strate arbustive du jardin-forêt, " \
+                             "ses groseilliers, ses cassissiers et ses argousiers.</p>" }.join
+    page.execute_script("document.querySelector(arguments[0]).value = arguments[1]", CHAMP, html)
+    assert_eventually(true) do
+      page.evaluate_script("document.querySelector('.tn-editor').getBoundingClientRect().height > 1500")
+    end
+  end
+
+  # `decalage` : distance défilée sous le haut du cadre (nil = pas de défilement).
+  def defiler_et_mesurer!(decalage)
+    page.evaluate_script(<<~JS, decalage)
+      (() => {
+        const cadre = document.querySelector(".tn-editor")
+        const decalage = arguments[0]
+        if (decalage !== null) window.scrollTo(0, cadre.getBoundingClientRect().top + window.scrollY + decalage)
+        const entete = document.querySelector("header[data-tn-entete]")
+        return {
+          scrollY: window.scrollY,
+          enteteBas: entete ? entete.getBoundingClientRect().bottom : 0,
+          cadreHaut: cadre.getBoundingClientRect().top,
+          barreHaut: cadre.querySelector("lexxy-toolbar").getBoundingClientRect().top
+        }
+      })()
+    JS
+  end
+end

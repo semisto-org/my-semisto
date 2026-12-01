@@ -1,0 +1,56 @@
+<%# ISC-864/865 (#1024) — LA PROPOSITION DE RECHARGER, à la fin de la réunion.
+
+    Diffusé par `ScheduleEntry#broadcast_meeting_ended!` sur le flux de la page
+    de réunion (`[entry, :meeting]`), dans une cible étroite et dédiée. Ce n'est
+    pas un rechargement : c'est une information avec deux gestes, parce que
+    quelqu'un est peut-être en train de finir une note ou une action, et que
+    sur cette page une seule zone de saisie s'enregistre toute seule (« Mes
+    notes »). Un `location.reload()` d'office effacerait les quatre autres.
+
+    Rendu USER-AGNOSTIQUE : la diffusion part une fois pour tous les abonnés,
+    l'organisateur compris. C'est le contrôleur `meeting-ended-notice` qui
+    décide, dans chaque navigateur, d'après l'ÉTAT DU DOM — d'où l'attribut
+    `hidden` de départ : sur une page déjà en mode post-réunion, la bannière ne
+    doit pas apparaître ne serait-ce qu'une frame avant d'être retirée.
+
+    DEUX FLOTTANTS FRÈRES, chacun `fixed`, et pas un conteneur positionné qui
+    les porterait — pour deux raisons qui pointent dans le même sens. La règle
+    du trait unique (VISUAL-PARITY.md, #584) réserve le cumul fond + relief aux
+    objets FLOTTANTS, et son cliquet le lit sur la chaîne de classes de l'objet
+    lui-même. Et un ancêtre porteur d'un `transform` — `.t-toast` en pose un —
+    deviendrait le bloc contenant de ses descendants `fixed` : la bannière ne
+    serait plus calée sur la fenêtre mais sur un conteneur de hauteur nulle.
+    L'enveloppe ne fait donc rien d'autre que porter le contrôleur.
+
+    `bottom-16` les pose au-dessus de My Bar (barre du bas, ~49 px, z-20), et
+    aucun des deux ne recouvre un geste permanent de la page — le banc système
+    le mesure au point de clic, en 1440 px et en 390 px.
+
+    locals : entry (ScheduleEntry) · ended_by (User qui a terminé, ou nil). %>
+<div hidden
+     data-controller="meeting-ended-notice"
+     data-meeting-ended-notice-running-selector-value="[data-testid='meeting-banner']"
+     data-testid="meeting-ended-notice">
+  <div data-meeting-ended-notice-target="banner" role="status" aria-live="polite"
+       class="t-toast fixed inset-x-3 bottom-16 z-40 rounded-xl bg-white px-4 py-3.5 shadow-lg print:hidden sm:left-auto sm:right-6 sm:w-[26rem]"
+       data-testid="meeting-ended-banner">
+    <p class="text-sm font-semibold leading-snug text-loam-800" data-testid="meeting-ended-message">
+      <%= t("meeting_ended_notice.annonce", qui: ended_by&.display_name || t("meeting_ended_notice.quelqu_un")) %>
+    </p>
+    <p class="mt-1 text-xs leading-relaxed text-loam-500"><%= t("meeting_ended_notice.garantie") %></p>
+    <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+      <button type="button" class="btn btn-secondary btn-sm"
+              data-action="meeting-ended-notice#later" data-testid="meeting-ended-later"><%= t("meeting_ended_notice.plus_tard") %></button>
+      <button type="button" class="btn btn-primary btn-sm"
+              data-action="meeting-ended-notice#reload" data-testid="meeting-ended-reload"><%= t("meeting_ended_notice.recharger") %></button>
+    </div>
+  </div>
+  <%# « Plus tard » ne fait pas disparaître l'information : elle se réduit à
+      cette pastille, qui reste au même endroit et recharge au clic. %>
+  <button type="button" hidden data-meeting-ended-notice-target="pill"
+          class="fixed bottom-16 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-loam-800 px-3 py-1.5 text-xs font-semibold text-white shadow-lg transition hover:bg-loam-900 print:hidden sm:right-6"
+          data-action="meeting-ended-notice#reload" data-testid="meeting-ended-pill">
+    <span class="h-1.5 w-1.5 rounded-full bg-white/70" aria-hidden="true"></span>
+    <%= t("meeting_ended_notice.pastille") %>
+  </button>
+</div>

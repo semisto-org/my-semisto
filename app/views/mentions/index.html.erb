@@ -1,0 +1,25 @@
+<%# ISC-610 — le contrat de la source différée du typeahead : des
+    <lexxy-prompt-item> nus (Lexxy les extrait du fragment par querySelectorAll,
+    aucun conteneur requis). `search` = ce que le filtre client matche ;
+    template[menu] = la ligne du menu (avatar + nom, le dessin de leur art.
+    1086) ; template[editor] = le TEXTE inséré, que le serveur résout au
+    publish (`MentionParser` sur la spine, `MentionScan` dans les chats). %>
+<% @items.each do |item| %>
+<lexxy-prompt-item search="<%= item[:search] %>">
+  <template type="menu">
+    <span class="flex min-w-0 items-center gap-2" data-testid="mention-item">
+      <% if item[:user] %>
+        <%= render "shared/avatar", user: item[:user], size: "h-6 w-6 text-glyph" %>
+      <% else %>
+        <span class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-loam-200 text-glyph font-semibold text-loam-700"><%= item[:name].to_s.strip.first&.upcase %></span>
+      <% end %>
+      <span class="min-w-0 truncate text-sm font-medium text-loam-800"><%= item[:name] %></span>
+      <% if item[:count] %><span class="flex-none text-xs text-loam-500">(<%= item[:count] %>)</span><% end %>
+      <%# « hors projet » — la révélation à la frappe étiquette qui n'est pas
+          membre : on peut le citer (il voit), mais on sait qu'on sort du cercle. %>
+      <% if item[:tag] %><span class="flex-none text-xs italic text-loam-400"><%= item[:tag] %></span><% end %>
+    </span>
+  </template>
+  <template type="editor">@<%= item[:insert] %></template>
+</lexxy-prompt-item>
+<% end %>

@@ -1,0 +1,36 @@
+<% content_for :title, t("missions.proposals.form_title") %>
+<div class="mx-auto max-w-3xl">
+  <%= link_to my_semisto_path("/missions"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("missions.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("missions.proposals.form_title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.proposals.form_intro") %></p>
+  </section>
+
+  <%= tn_form_with model: @mission, url: my_semisto_path("/missions/proposals"), method: :post, scope: :mission,
+        class: "my-card my-fade-up mt-6 space-y-6 p-6", data: { testid: "proposal-form" } do |f| %>
+    <% if @mission.errors.any? %>
+      <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="proposal-errors"><%= @mission.errors.full_messages.uniq.to_sentence %></div>
+    <% end %>
+    <% if @hub_ids.size > 1 %>
+      <%= f.select_row :hub_id, Hub.where(id: @hub_ids).order(:name).map { [ _1.name, _1.id ] }, label: t("missions.form.hub") %>
+    <% end %>
+    <%= f.text_row :title, label: t("missions.form.title"), required: true, maxlength: 120,
+          placeholder: t("missions.proposals.title_placeholder"), data: { testid: "proposal-title" } %>
+    <%= f.rich_text_row :description, label: t("missions.proposals.description"), mentions: false,
+          hint: t("missions.proposals.description_hint"), data: { testid: "proposal-description" } %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <%= f.select_row :category, Mission::CATEGORIES.map { [ t("missions.categories.#{_1}"), _1 ] },
+            label: t("missions.form.category"), include_blank: t("missions.form.category_blank") %>
+      <%= f.select_row :duration_kind, Mission::DURATION_KINDS.map { [ t("missions.form.duration_kinds.#{_1}"), _1 ] },
+            label: t("missions.form.duration_legend") %>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700" data-testid="proposal-submit">
+        <%= my_semisto_icon(:sparkles, size: 15) %><%= t("missions.proposals.submit") %>
+      </button>
+    </div>
+  <% end %>
+</div>

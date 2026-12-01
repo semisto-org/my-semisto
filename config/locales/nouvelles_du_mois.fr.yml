@@ -1,0 +1,11 @@
+# Les nouvelles du mois par e-mail (Michael, 2026-10-20) — la copie que reçoit
+# chaque membre quand une nouvelle est publiée dans le fil du QG.
+fr:
+  mailers:
+    membership:
+      nouvelle_du_mois:
+        subject: "Les nouvelles de Semisto — %{titre}"
+        surtitre: "Les nouvelles du mois"
+        par: "%{date} · par %{auteur}"
+        bouton: "Lire sur My Semisto"
+        pourquoi: "Tu reçois ce message parce que tu es membre de Semisto. Toutes les nouvelles du mois se retrouvent aussi sur ton accueil My Semisto."

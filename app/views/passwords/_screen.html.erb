@@ -1,0 +1,49 @@
+<%# #1206 — LA COQUILLE DES ÉCRANS DE MOT DE PASSE.
+
+    Elle reprend celle de `sessions/new`, trait pour trait : logo, nom de l'app,
+    titre, sous-titre, puis la carte blanche `max-w-sm`. Écrite UNE fois et
+    partagée par les trois vues — trois copies d'un même habit dérivent au
+    premier changement, et c'est précisément le défaut que cette issue solde.
+
+    UN SEUL `h1`, ET C'EST LE TITRE DE L'ÉCRAN. Chez `sessions/new`, la grande
+    ligne porte le nom de l'app : il n'y a rien d'autre à annoncer. Ici chaque
+    écran a son propre titre — les bancs l'épinglent (« Ce lien a expiré »,
+    « Modifier ton mot de passe ») — et c'est lui qui prend la place de la
+    grande ligne. Le nom de l'app reste au-dessus, en retrait : il situe, il
+    n'annonce pas.
+
+    Le message vit DANS la carte (#1187 c) : la vue appelante pose
+    `content_for :message_in_view` et le layout se tait, sinon le même texte
+    paraît deux fois.
+
+    S'emploie EN LAYOUT : `render layout: "screen", locals: { … } do … end`,
+    le bloc étant le contenu de la carte. %>
+<% back = local_assigns.fetch(:back, false) %>
+<div class="mx-auto mt-10 w-full max-w-sm sm:mt-20">
+  <div class="mb-6 flex flex-col items-center text-center">
+    <%= image_tag "/my-semisto.svg", alt: t("app.name"), class: "h-12 w-12" %>
+    <p class="mt-3 text-sm font-medium tracking-wide text-loam-400"><%= t("app.name") %></p>
+    <h1 class="mt-1 text-2xl font-semibold tracking-tight text-loam-900"><%= title %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= subtitle %></p>
+  </div>
+
+  <div class="rounded-2xl border border-loam-200/80 bg-white p-6 shadow-card sm:p-8">
+    <% if alert = flash[:alert] %>
+      <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 ring-1 ring-inset ring-red-100" id="alert"><%= alert %></p>
+    <% end %>
+    <% if notice = flash[:notice] %>
+      <p class="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-100" id="notice"><%= notice %></p>
+    <% end %>
+
+    <%= yield %>
+  </div>
+
+  <%# Le retour vers la connexion, au même endroit et dans le même traitement
+      que le « Mot de passe oublié ? » de `sessions/new`. `passwords/edit` ne le
+      porte pas : on y vient pour finir un geste, pas pour hésiter. %>
+  <% if back %>
+    <p class="mt-5 text-center text-sm text-loam-500">
+      <%= link_to t("ui.back_to_sign_in"), new_session_path, class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
+    </p>
+  <% end %>
+</div>

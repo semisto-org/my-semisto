@@ -1,0 +1,26 @@
+<%# #772 — « La totale » est un LANCEUR, pas une page agrégée.
+
+    Relevé le 2026-08-20 sur le vrai Basecamp (VISUAL-SPEC §23) : leur
+    `/everything` ne montre QUE quatre cartes — `nav.reports-grid`, un flex qui
+    se replie (`gap: 8px`), cartes de 232×154,6 posées en colonne centrée,
+    liseré 1 px à 10 % d'opacité, radius 4 px, AUCUNE ombre, icône de 48 px qui
+    porte le poids visuel. C'est sobre et dense ; on transpose la géométrie, pas
+    les couleurs. Décision Michael du 2026-08-20 : on adopte leur lanceur. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"),
+      accent: "var(--color-brand-600)", title: t("nav.everything") %>
+
+<nav class="mt-8 flex flex-wrap gap-2" data-testid="everything-launcher"
+     aria-label="<%= t("nav.everything") %>">
+  <% @screens.each do |key| %>
+    <%= link_to send("everything_#{key}_path"), class: "tn-launch-card",
+          data: { testid: "everything-card-#{key}" } do %>
+      <span class="tn-launch-card__icon" aria-hidden="true">
+        <%= nav_icon(EverythingController::SCREEN_ICON.fetch(key), size: 29, css: "text-brand-600") %>
+      </span>
+      <h2 class="m-0 text-base font-bold leading-[18.4px] text-loam-800"><%= t("everything.screens.#{key}.title") %></h2>
+      <%# Largeur bornée à 194 px comme la leur : c'est ce qui fait casser le
+          sous-titre sur deux lignes au lieu de tirer la carte en largeur. %>
+      <p class="m-0 mt-1 max-w-[194px] text-sm font-normal leading-normal text-loam-500"><%= t("everything.screens.#{key}.subtitle") %></p>
+    <% end %>
+  <% end %>
+</nav>

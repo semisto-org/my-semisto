@@ -1,0 +1,10 @@
+<%# La pastille de projet de l'essentiel, au fond de son pôle (même règle que
+    le fil, `activity/_days`). `link: false` quand elle se pose DANS une ligne
+    déjà cliquable : un lien dans un lien est du HTML invalide, et le
+    navigateur le casse en deux. %>
+<% avec_pole = project.pole.present? %>
+<%= content_tag(local_assigns.fetch(:link, true) ? :a : :span, project.name,
+      href: (local_assigns.fetch(:link, true) ? project_path(project) : nil),
+      class: "tn-project-pill#{" tn-project-pill--pole" if avec_pole}",
+      style: (avec_pole ? "background-color: #{pole_soft_bg(project)}; color: #{pole_ink(project)}" : nil),
+      data: { testid: "digest-project-pill", turbo_frame: "_top" }) %>

@@ -1,0 +1,209 @@
+<%# Tableau de bord d'organisation — homepage (registre « Projet et homepage »).
+    Épicentre : « ce qui bouge aujourd'hui ». Rendu directement sur le canvas chaud,
+    hors du panneau blanc du shell. Voir docs/design-direction-basecamp.md. %>
+<% content_for :no_panel, true %>
+
+<%# ISC-924 (#1045) — la fête d'arrivée de qui vient de poser son mot de passe.
+    Le drapeau est posé par `WelcomeController#finish` et lu par `#index`, qui
+    ne le consomme qu'au rendu réellement affiché. %>
+<% if @welcome_celebration %><%= render "welcome/celebration" %><% end %>
+
+<%# #824 — `folders-board` : la rangée de dossiers accepte les cartes projet
+    (glisser pour ranger), la zone « Sans dossier » les en sort, et les cartes
+    de dossier se glissent entre elles pour se réordonner. %>
+<div data-controller="reveal folders-board" data-folders-board-reorder-url-value="<%= reorder_folders_path %>">
+  <%# ── En-tête — épicentre : salutation forte + phrase humaine sur l'état du jour ── %>
+  <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b border-loam-200/60 pb-7">
+    <div class="min-w-0">
+      <div class="mb-2 flex items-center gap-2">
+        <span class="h-2 w-2 shrink-0 rounded-full bg-pole-design"></span>
+        <%# La DATE est partie (Michael, 2026-09-09) : « la date à côté du nom du
+            hub n'est pas nécessaire ». La salutation dit déjà le moment du jour,
+            et le calendrier est à un lien d'ici. Reste le seul repère qui
+            manquait vraiment en arrivant : DANS QUEL HUB on est. %>
+        <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= current_hub.name %></span>
+      </div>
+      <h1 class="tn-titre-page font-sans text-4xl font-semibold leading-[1.05] tracking-tight text-brand-600 sm:text-[2.7rem]">
+        <%= dash_greeting %>, <%= dash_first_name %>
+      </h1>
+    </div>
+
+    <%# Nav rapide — liens calmes (retenue). Repos discret, réactifs au survol.
+        H3 (article 1159) : exactement les quatre vues transversales du compte,
+        dans l'ordre de l'article. Recherche vit dans le badge ⌘J de
+        l'en-tête, Tâches dans le My bar juste en dessous — pas de doublon. %>
+    <nav class="mt-4 flex flex-wrap items-center gap-1" aria-label="<%= t("home.quick_nav") %>" data-testid="home-quick-nav">
+      <%# 2026-10-28 (Michael) — Reporting et La totale quittent la nav rapide,
+          même pour les comptes en avant-première : leur porte reste le menu du
+          compte de la My bar. %>
+      <% [["activity", t("nav.activity"), activity_path],
+          ["calendar", t("nav.calendar"), calendar_path],
+          ["folder", t("nav.directory"), projects_directory_path]].each do |icon, label, path| %>
+        <%= link_to path, class: "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-white hover:text-brand-700" do %>
+          <span class="text-loam-400"><%= nav_icon(icon, size: 16) %></span><%= label %>
+        <% end %>
+      <% end %>
+    </nav>
+  </header>
+
+  <%# ── ISC-883 (#1031) — UNE SEULE COLONNE, pleine largeur ──────────────────
+      La colonne de droite portait le fil « Activité du compte » (330 px) et,
+      sous lui, les personnes actives des dernières 24 h. Le fil est parti sur
+      décision de Michael (2026-09-02) : on l'atteint par le lien « Activité »
+      de l'en-tête. Garder une gouttière de 330 px pour le seul petit bloc
+      restant aurait laissé la moitié de l'écran vide à côté des projets — la
+      page se RECOMPOSE donc : les projets prennent toute la largeur, et les
+      personnes actives deviennent une rangée discrète sous l'en-tête, là où
+      elles répondent à la question qu'on se pose en arrivant (« qui est
+      là ? ») sans coûter une colonne. %>
+  <div class="mt-8">
+    <div class="min-w-0">
+      <%# Barre d'action — un seul primaire (Nouveau projet) ; dossier en retrait. %>
+      <div class="mb-8 flex flex-wrap items-center gap-2.5">
+        <%= link_to new_project_path, class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-brand-700" do %>
+          <%= dash_icon("plus", size: 17) %><%= t("ui.nouveau_projet") %>
+        <% end %>
+        <details class="group relative" data-controller="popover">
+          <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-loam-500 transition hover:bg-white hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+            <%= dash_icon("folder-plus", size: 16) %><%= t("ui.nouveau_dossier") %>
+          </summary>
+          <%= form_with url: folders_path, class: "absolute left-0 top-full z-10 mt-2 flex w-72 flex-wrap items-center gap-2 rounded-xl border border-loam-200 bg-white p-2.5 shadow-md" do %>
+            <%# #824 — l'icône du dossier : un emoji, saisi à côté du nom. Un
+                champ court, facultatif ; sans lui, la chemise générique. %>
+            <%= text_field_tag "folder[icon]", nil, placeholder: "🌱", maxlength: 8,
+                  aria: { label: t("ui.icone_du_dossier") }, title: t("ui.icone_du_dossier"),
+                  class: "input-sm w-12 text-center" %>
+            <%= text_field_tag "folder[name]", nil, placeholder: t("ui.nouveau_dossier"), required: true, class: "input-sm min-w-0 flex-1" %>
+            <%= submit_tag t("ui.creer"), class: "btn btn-primary btn-sm" %>
+          <% end %>
+        </details>
+        <%# #894 — la goutte de teinte, à droite des actions et volontairement
+            plus discrète qu'elles : elle ne crée rien, elle règle un confort. %>
+        <%= render "shared/background_tint_picker" %>
+        <%# « Inviter des personnes » est PARTI (Michael, 2026-09-09 : « je sais
+            où aller »). C'était la deuxième action de leur accueil, mais elle
+            n'était offerte qu'aux admins — les seuls qui connaissent déjà
+            l'écran des membres du hub. Le chemin reste entier : Réglages du
+            hub → Personnes. %>
+
+        <%# ISC-883 — les personnes actives des dernières 24 h, à DROITE DE LA
+            MÊME RANGÉE que les actions. Elles occupaient une rangée pour elles
+            seules, alignée à droite : un vide large comme la page s'ouvrait à
+            leur gauche (relevé Michael, 2026-09-09). Même donnée, même règle,
+            zéro ligne de plus — la rangée d'action tenait déjà la largeur. %>
+        <div class="ml-auto">
+          <%= render "projects/active_people", people: @active_people, count: @active_count %>
+        </div>
+      </div>
+
+      <% a_lire = reading_queue %>
+      <%# Le QG — sa place à lui, avant les dossiers et avant les favoris. Collé
+          aux projets de pôle quand rien ne s'intercale : ils en sont la suite. %>
+      <% if @hq %>
+        <div class="<%= @featured.any? && !a_lire.any? ? "mb-3" : "mb-9" %>"><%= render "projects/hq_band", project: @hq %></div>
+      <% end %>
+
+      <%# #1263 — « À LIRE », juste sous le QG, avant les projets de pôle et les
+          dossiers. La place est celle que Michael a nommée le 2026-09-16 : « sous
+          le lien vers le QG du hub », et confirmée le 2026-09-30 quand les pôles
+          sont arrivés (« À lire » AVANT eux). Le bloc est rendu MÊME SANS QG
+          (hub sans QG) — la place est logique, pas relative à un bandeau qui
+          peut manquer. Il ne rend RIEN quand il n'y a rien à lire. %>
+      <%= render "projects/a_lire", a_lire: a_lire, viewer: Current.user %>
+
+      <%# Les projets mis en avant (un par pôle, Michael 2026-09-30) — après le
+          QG et « À lire », avant les dossiers. %>
+      <% if @featured.any? %>
+        <div class="mb-9"><%= render "projects/featured_band", projects: @featured %></div>
+      <% end %>
+
+      <%# Dossiers — aperçu discret avec compteurs. #824 : chaque carte est à la
+          fois une POIGNÉE (on la glisse pour réordonner la rangée) et une CIBLE
+          (on y lâche une carte projet pour l'y ranger). %>
+      <% if @folders.any? %>
+        <%= render "shared/section_header", label: t("ui.dossiers"), icon: "folder", accent: "#6e6355", top: "mt-0" %>
+        <div class="mb-9 flex flex-wrap gap-3" data-folders-board-target="strip" data-testid="home-folders">
+          <% @folders.each do |folder| %>
+            <% count = @projects.count { |p| p.folder_id == folder.id } %>
+            <div class="tn-drop cursor-grab" draggable="true"
+                 data-folders-board-target="folder" data-folder-id="<%= folder.id %>"
+                 data-testid="folder-card-<%= folder.id %>"
+                 data-action="dragstart->folders-board#startFolder dragend->folders-board#end dragover->folders-board#over dragleave->folders-board#leave drop->folders-board#dropOnFolder">
+              <%= link_to folder_path(folder), draggable: "false", class: "tn-card flex min-w-[190px] items-center gap-3 rounded-xl border border-loam-200/70 bg-white px-4 py-3" do %>
+                <span class="flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white" style="background: <%= folder_color(folder) %>">
+                  <%= folder_glyph(folder) %>
+                </span>
+                <div>
+                  <div class="text-sm font-bold text-loam-900"><%= folder.name %></div>
+                  <div class="text-xs text-loam-400"><%= t("ui.x_projets", count: count) %></div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <%# La sortie de dossier. Elle ne se montre QUE pendant le glissement
+              d'une carte projet (`.is-filing` posé par le contrôleur) : hors de
+              ce geste, elle n'aurait rien à dire. %>
+          <div class="tn-drop tn-unfiled flex min-w-[190px] items-center justify-center rounded-xl border border-dashed border-loam-300 px-4 py-3 text-sm font-medium text-loam-400"
+               data-folders-board-target="unfiled" data-testid="home-unfiled-dropzone"
+               data-action="dragover->folders-board#over dragleave->folders-board#leave drop->folders-board#dropOnUnfiled">
+            <%= t("ui.sans_dossier") %>
+          </div>
+        </div>
+      <% end %>
+
+      <%# 1159 — Favoris (épingles perso) en tête %>
+      <% if @favorites.any? %>
+        <%= render "shared/section_header", label: t("ui.favoris"), icon: "star", accent: "#d9a527", count: @favorites.size, top: "mt-0" %>
+        <div class="mb-10 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+          <%= render partial: "projects/project_card", collection: @favorites, as: :project, locals: { starred_ids: @starred_ids, reveal: true, filing: true } %>
+        </div>
+      <% end %>
+
+      <%# H4 (1159) — « Récemment visités » : dix au plus, récence de visite,
+          sans les étoilés (ils vivent dans Favoris). Pas de compteur : dix
+          affichés n'est pas dix existants, un compteur y mentirait. %>
+      <% if @recents.any? %>
+        <%= render "shared/section_header", label: t("ui.recemment_visites"), icon: "leaf", accent: "#6d7a00", top: "mt-0" %>
+        <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]" data-testid="home-recents">
+          <%= render partial: "projects/project_card", collection: @recents, as: :project, locals: { starred_ids: @starred_ids, reveal: true, filing: true } %>
+        </div>
+      <% end %>
+      <%# `@listables` et non `@projects` : le QG a quitté la grille, un hub qui
+          n'a que lui n'a donc encore aucun projet à montrer ici. %>
+      <% if @listables.empty? && @featured.empty? %>
+        <%# H7 — l'état vide du REGISTRE (shared/_empty, VISUAL-SPEC §14) : la
+            rangée mesurée, partout la même. La copie chaleureuse du design
+            reste — mêmes clés, même CTA — portée par les paramètres prévus. %>
+        <%= render "shared/empty", heading: t("home.empty_title"), body: t("home.empty_body"),
+              action_label: t("ui.nouveau_projet"), action_path: new_project_path %>
+      <% end %>
+
+      <%# La porte des projets rangés — discrète, seulement quand elle mène
+          quelque part (parité Basecamp : archiver sort du quotidien, sans
+          faire disparaître). %>
+      <% if @archived_count > 0 %>
+        <p class="mt-8">
+          <%= link_to t("ui.voir_projets_archives", count: @archived_count), archives_projects_path,
+                class: "text-sm text-loam-400 transition hover:text-brand-700", data: { testid: "home-archived-link" } %>
+        </p>
+      <% end %>
+
+      <%# Templates — repoussés en bas (cas rare, cf. principe « chemin commun »). %>
+      <% if @templates.any? %>
+        <%= render "shared/section_header", label: t("ui.creer_depuis_un_template") %>
+        <div class="flex flex-wrap gap-2">
+          <% @templates.each do |template| %>
+            <%= form_with url: from_template_projects_path, class: "flex items-center gap-1 rounded-xl border border-loam-200/70 bg-white p-2" do %>
+              <%= hidden_field_tag :template_id, template.id %>
+              <span class="text-sm font-medium text-loam-700"><%= template.name %></span>
+              <%= text_field_tag :name, nil, placeholder: t("ui.nom_du_nouveau_projet"), class: "input-sm" %>
+              <%= submit_tag t("ui.utiliser"), class: "btn btn-primary btn-sm" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+  </div>
+</div>

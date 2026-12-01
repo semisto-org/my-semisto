@@ -1,0 +1,10 @@
+<%= t("mailers.academy.payment_link.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.payment_link.body_text", activity: @activity.name) %>
+
+<%= t("mailers.academy.payment_link.amount") %> : <%= eur_cents(@amount_cents) %>
+
+<%= t("mailers.academy.payment_link.cta") %> :
+<%= @pay_url %>
+
+<%= t("mailers.academy.payment_link.footer") %>

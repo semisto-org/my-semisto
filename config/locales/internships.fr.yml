@@ -1,0 +1,64 @@
+# 2026-10-27 (Michael) — les stagiaires du Design Labs : la case sur la fiche
+# contact, la section « Stage » du profil My Semisto, l'onglet « Stagiaires »
+# de Design Labs et l'annonce de Nova dans #pole-bureau.
+fr:
+  activerecord:
+    attributes:
+      contact:
+        internship_invited: Stage
+    errors:
+      models:
+        contact:
+          attributes:
+            internship_invited:
+              person_only: ne s'adresse qu'à une personne, pas à une organisation
+              email_required: demande une adresse e-mail, pour que la personne puisse se connecter à My Semisto
+              member_taken: "impossible : cette adresse e-mail appartient déjà à une autre fiche du hub (doublon à fusionner)"
+        member:
+          internship_location_required: "Pour être disponible comme stagiaire, indique ta ville puis clique sur « Localiser »."
+  internships:
+    contact:
+      checkbox: Activer la possibilité de marquer son intérêt pour un stage
+      hint: La personne trouve une section « Stage » dans son profil My Semisto (connexion avec cette adresse e-mail) et peut s'y rendre disponible.
+      send_checkbox: Envoyer l'e-mail d'invitation à la personne
+      send_hint: Seulement si la case ci-dessus est cochée. L'e-mail contient un bouton qui la connecte directement à son profil My Semisto. Cocher à nouveau plus tard renvoie l'e-mail.
+      status_label: Stage
+      status_invited: Peut marquer son intérêt, pas encore disponible
+      status_available: Disponible pour un stage depuis le %{date}
+    profile:
+      title: Stage au Design Labs
+      status_on: Tu es disponible pour un stage depuis le %{date}.
+      status_off: Tu n'es pas disponible pour un stage pour l'instant.
+      aria: Disponible pour un stage
+      explain: L'équipe du Design Labs voit alors ta présentation, tes coordonnées et ta localisation sur sa carte des stagiaires. Tu peux retirer ta disponibilité à tout moment.
+      location_missing: Ta localisation est obligatoire pour te rendre disponible. Indique ta ville ci-dessous et clique sur « Localiser ».
+      enabled: Ta disponibilité pour un stage est activée. L'équipe du Design Labs est prévenue.
+      disabled: Ta disponibilité pour un stage est retirée.
+    index:
+      title: Stagiaires
+      subtitle: Les personnes invitées à marquer leur intérêt pour un stage, et celles qui sont disponibles.
+      map_title: Où sont-elles ?
+      available_title: Disponibles pour un stage
+      available_since: Disponible depuis le %{date}
+      empty_title: Personne n'est disponible pour l'instant
+      empty_body: Coche « Activer la possibilité de marquer son intérêt pour un stage » sur la fiche d'un contact. La personne active ensuite sa disponibilité depuis son profil My Semisto.
+      presentation: Présentation
+      no_presentation: Pas encore de présentation dans son profil.
+      contact_card: Fiche contact
+      waiting_title: Invité·es, pas encore disponibles
+      waiting_hint: Ces personnes peuvent activer leur disponibilité depuis leur profil My Semisto.
+    mailer:
+      subject: Un stage au Design Labs de Semisto ?
+      copy_subject: "[Copie] %{subject} (%{name})"
+      copy_note: "Copie de l'invitation envoyée à %{to}. Dans cette copie, le bouton mène à l'écran de connexion : le vrai bouton connecte la personne à son compte, il n'est donc pas recopié."
+      greeting: "Bonjour %{name},"
+      intro: Tu as manifesté ton intérêt pour participer à la dynamique du Design Labs de Semisto et nous serions heureux de t'accueillir en stage pour un prochain projet.
+      how: Si tu souhaites être contacté·e lors de la mise en route de nouveaux projets, connecte-toi à My Semisto via le bouton ci-dessous. Sur ton profil, active ta disponibilité pour un stage et indique ta localisation, quelques mots de présentation et tes coordonnées. L'équipe du Design Labs sera prévenue et reviendra vers toi si l'occasion de les rejoindre comme stagiaire se présente.
+      button: Ouvrir mon profil My Semisto
+      withdraw: Tu peux bien entendu retirer ta disponibilité à tout moment.
+      expiry: "Ce bouton est valable 7 jours. Ensuite, connecte-toi sur my.semisto.org avec cette adresse e-mail."
+      signoff: À bientôt,
+      signature: L'équipe Semisto
+    announcement:
+      text: "🌱 %{name} (%{city}) est disponible pour un stage au Design Labs."
+      link: Voir les stagiaires

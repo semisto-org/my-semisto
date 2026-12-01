@@ -1,0 +1,111 @@
+<% content_for :title, t("my_semisto.semos.title") %>
+
+<div class="mx-auto max-w-2xl">
+  <% if @wallet %>
+    <%= render "my_semisto/semos/header", title: t("my_semisto.semos.title"), subtitle: t("my_semisto.semos.subtitle") %>
+
+    <%# ── Nouvelle version de la charte à accepter ─────────────────────────── %>
+    <% if @needs_acceptance && @charter %>
+      <section class="my-card my-fade-up mt-6 border-[var(--my-pole-pep)]/40 p-5" data-testid="semos-new-charter">
+        <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("my_semisto.semos.new_version_title", version: @charter.version) %></h2>
+        <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.semos.new_version_intro") %></p>
+        <div class="mt-5"><%= render "my_semisto/semos/charter", charter: @charter %></div>
+        <%= render "my_semisto/semos/accept_form", charter: @charter, url: my_semisto_semos_charter_path, label: t("my_semisto.semos.accept_new") %>
+      </section>
+    <% end %>
+
+    <%# ── Le solde ─────────────────────────────────────────────────────────── %>
+    <section class="my-wallet-card my-fade-up mt-6 flex flex-col gap-2 p-6" data-testid="semos-balance">
+      <div class="text-sm text-white/75"><%= t("my_semisto.semos.balance_label") %></div>
+      <div class="text-4xl font-semibold tracking-tight"><%= t("my_semisto.semos.amount", amount: Semos.amount(@balance_cents)) %></div>
+      <% if @floor_cents&.negative? %>
+        <div class="text-sm text-white/75"><%= t("my_semisto.semos.floor_hint", floor: Semos.amount(@floor_cents)) %></div>
+      <% end %>
+      <% if @pending_cents.positive? %>
+        <div class="text-sm text-white/75" data-testid="semos-pending"><%= t("my_semisto.semos.pending_tonight", amount: Semos.amount(@pending_cents)) %></div>
+      <% end %>
+      <% if @held_cents.positive? %>
+        <div class="text-sm text-white/75" data-testid="semos-held"><%= t("my_semisto.semos.held", amount: Semos.amount(@held_cents)) %></div>
+      <% end %>
+      <% if @pending_client_share_cents.positive? %>
+        <div class="text-sm text-white/75" data-testid="semos-pending-client-share"><%= t("my_semisto.semos.pending_client_share", amount: Semos.amount(@pending_client_share_cents)) %></div>
+      <% end %>
+      <% if @next_demurrage&.amount_cents&.positive? %>
+        <div class="text-sm text-white/75" data-testid="semos-next-demurrage"><%= t("my_semisto.semos.next_demurrage", date: Semos.date(@next_demurrage.on, year: false), amount: Semos.amount(@next_demurrage.amount_cents)) %></div>
+      <% end %>
+      <% if @wallet.frozen_wallet? %>
+        <div class="mt-1 text-sm font-semibold text-white"><%= t("my_semisto.semos.frozen") %></div>
+      <% end %>
+    </section>
+
+    <%# ── Dépenser (phase 7) ───────────────────────────────────────────────── %>
+    <%= link_to my_semisto_path("/marketplace?filter=semisto"), class: "my-card my-fade-up mt-4 flex items-center justify-between gap-3 p-4 hover:border-[var(--my-brand)]", data: { testid: "semos-spend-link" } do %>
+      <span>
+        <span class="block font-semibold text-loam-800"><%= t("my_semisto.semos_outlets.title") %></span>
+        <span class="block text-sm text-loam-500"><%= t("my_semisto.semos_outlets.link_hint") %></span>
+      </span>
+      <span class="flex-none text-[var(--my-brand)]"><%= my_semisto_icon(:chevron_right, size: 18) %></span>
+    <% end %>
+
+    <%= link_to my_semisto_semos_transfer_path, class: "my-card my-fade-up mt-4 flex items-center justify-between gap-3 p-4 hover:border-[var(--my-brand)]", data: { testid: "semos-transfer-link" } do %>
+      <span>
+        <span class="block font-semibold text-loam-800"><%= t("my_semisto.semos_transfers.title") %></span>
+        <span class="block text-sm text-loam-500"><%= t("my_semisto.semos_transfers.link_hint") %></span>
+      </span>
+      <span class="flex-none text-[var(--my-brand)]"><%= my_semisto_icon(:chevron_right, size: 18) %></span>
+    <% end %>
+
+    <%= render "my_semisto/semos/recognized_history", plan: @history if @history %>
+
+    <%# ── L'historique ─────────────────────────────────────────────────────── %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="semos-history">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("my_semisto.semos.history_title") %></h2>
+      <% if @lines.empty? %>
+        <p class="mt-2 text-sm text-loam-500"><%= t("my_semisto.semos.history_empty") %></p>
+      <% else %>
+        <ul class="mt-3 divide-y divide-loam-200/70">
+          <% @lines.each do |line| %>
+            <li class="flex items-start gap-3 py-3" data-testid="semos-line">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium text-loam-800"><%= line.label %></p>
+                <p class="mt-0.5 text-xs text-loam-500">
+                  <%= l(line.entry.occurred_on, format: "%-d %B %Y") %><% if line.detail.present? %> · <%= line.detail %><% end %>
+                </p>
+              </div>
+              <div class="flex-none text-right">
+                <p class="text-sm font-semibold tabular-nums <%= line.amount_cents.negative? ? "text-[var(--my-pole-acad)]" : "text-[var(--my-brand)]" %>"><%= Semos.amount(line.amount_cents, signed: true) %></p>
+                <p class="mt-0.5 text-xs tabular-nums text-loam-400"><%= t("my_semisto.semos.balance_after", amount: Semos.amount(line.balance_cents)) %></p>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <p class="my-fade-up mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <%= render "my_semisto/semos/guide_link" %>
+      <%= link_to t("my_semisto.semos.reread_charter"), my_semisto_semos_charter_path, class: "font-semibold text-[var(--my-brand)] hover:underline" %>
+    </p>
+
+  <% elsif @charter %>
+    <%# ── Activer son portefeuille = accepter la charte ────────────────────── %>
+    <%= render "my_semisto/semos/header", title: t("my_semisto.semos.activate_title"), subtitle: t("my_semisto.semos.activate_subtitle") %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="semos-activation">
+      <p class="text-sm leading-relaxed text-loam-600"><%= t("my_semisto.semos.activate_intro") %></p>
+      <p class="mt-3 text-sm"><%= render "my_semisto/semos/guide_link" %></p>
+      <h2 class="my-serif mt-5 text-xl text-[var(--my-forest)]"><%= @charter.title %></h2>
+      <div class="mt-4"><%= render "my_semisto/semos/charter", charter: @charter %></div>
+      <% if @policy.initial_credit_cents.positive? && !SemosAccount.wallets.exists?(member_id: current_member.id) %>
+        <p class="mt-6 my-semos-note rounded-xl px-4 py-3 text-sm"><%= t("my_semisto.semos.initial_credit_hint", amount: Semos.amount(@policy.initial_credit_cents)) %></p>
+      <% end %>
+      <%= render "my_semisto/semos/accept_form", charter: @charter, url: my_semisto_semos_activation_path, label: t("my_semisto.semos.activate_button") %>
+    </section>
+
+  <% else %>
+    <%# ── Pas encore de Semos dans ce hub ──────────────────────────────────── %>
+    <%= render "my_semisto/semos/header", title: t("my_semisto.semos.title"), subtitle: t("my_semisto.semos.subtitle") %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="semos-not-open">
+      <p class="text-sm text-loam-600"><%= t("my_semisto.semos.not_open") %></p>
+    </section>
+  <% end %>
+</div>

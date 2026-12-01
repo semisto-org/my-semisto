@@ -1,0 +1,75 @@
+<% content_for :title, @order.order_number %>
+
+<div class="my-fade-up" data-testid="order-detail">
+  <%= link_to my_semisto_nursery_orders_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 hover:text-[#1B4332]" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.nursery.orders.back") %>
+  <% end %>
+
+  <%# ── En-tête : n° PEP + phrase de statut chaleureuse (pas de stepper) ─────── %>
+  <header class="mt-4">
+    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          style="<%= nursery_chip_style(nursery_order_status_color(@order.status)) %>">
+      <%= nursery_order_status_label(@order.status) %>
+    </span>
+    <h1 class="my-serif mt-2 text-3xl text-[#1B4332]"><%= @order.order_number %></h1>
+    <p class="mt-1 text-loam-600"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@order, number: false)) %></p>
+  </header>
+
+  <%# ── Résumé (confirmation) ────────────────────────────────────────────────── %>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div class="my-card p-4">
+      <p class="text-xs uppercase tracking-wide text-loam-400"><%= t("my_semisto.nursery.orders.pickup_label") %></p>
+      <p class="mt-1 flex items-center gap-1.5 text-sm font-medium text-[#1B4332]">
+        <%= my_semisto_icon(:map_pin, size: 16, css: "text-[#EF9B0D]") %>
+        <%= @order.pickup_site&.display_name.presence || t("my_semisto.nursery.orders.pickup_undefined") %>
+      </p>
+    </div>
+    <div class="my-card p-4">
+      <p class="text-xs uppercase tracking-wide text-loam-400"><%= t("my_semisto.nursery.orders.total_label") %></p>
+      <p class="mt-1 my-serif text-xl text-[#1B4332]"><%= nursery_euros(@order.total_cents) %></p>
+      <p class="text-xs text-loam-500"><%= t("my_semisto.nursery.orders.pay_on_pickup", total: nursery_euros(@order.total_cents)) %></p>
+    </div>
+  </div>
+
+  <% if @order.customer_email.present? %>
+    <%# <!--email_off--> : email en clair (pas d'obfuscation Cloudflare). %>
+    <!--email_off-->
+    <p class="mt-3 text-sm text-loam-500"><%= t("my_semisto.nursery.orders.copy_sent", email: @order.customer_email) %></p>
+    <!--/email_off-->
+  <% end %>
+
+  <%# Réservation partielle visible (§5) — jamais découverte au retrait. %>
+  <% if nursery_order_partial?(@order) %>
+    <div class="mt-4 rounded-xl border border-[#B01A19]/25 bg-[#B01A19]/8 px-4 py-3" data-testid="order-partial">
+      <p class="text-sm text-loam-700"><%= t("my_semisto.nursery.orders.partial_notice") %></p>
+    </div>
+  <% end %>
+
+  <%# ── Lignes ───────────────────────────────────────────────────────────────── %>
+  <section class="mt-8">
+    <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+      <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+      <%= t("my_semisto.nursery.orders.lines_title") %>
+    </h2>
+    <div class="mt-4 space-y-2">
+      <% @order.order_lines.each do |line| %>
+        <div class="my-card flex flex-wrap items-center gap-4 p-4" data-testid="order-line">
+          <div class="min-w-0 flex-1">
+            <p class="my-serif text-[#1B4332]"><%= [ line.species_name, line.variety_name.presence ].compact.join(" — ") %></p>
+            <p class="text-sm text-loam-500">
+              <%= line.container_name.presence %>
+              <span class="text-loam-400">· <%= t("my_semisto.nursery.cart.line_site", site: line.site_name) %></span>
+            </p>
+            <% if nursery_line_unreserved?(@order, line) %>
+              <p class="mt-1 text-xs font-medium text-[#B01A19]"><%= t("my_semisto.nursery.orders.line_unreserved") %></p>
+            <% end %>
+          </div>
+          <span class="text-sm text-loam-500">× <%= line.quantity %></span>
+          <span class="font-semibold text-[#1B4332]"><%= nursery_euros(line.total_cents) %></span>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <p class="mt-6 text-sm text-loam-500"><%= t("my_semisto.nursery.orders.change_hint") %></p>
+</div>

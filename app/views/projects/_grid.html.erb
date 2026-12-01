@@ -1,0 +1,12 @@
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <% projects.each do |project| %>
+    <% hex = pole_hex(project.kind) %>
+    <%= link_to project, class: "group block rounded-xl border border-loam-200/70 bg-white p-5 shadow-card transition duration-[var(--duration-quick)] ease-out hover:-translate-y-0.5 hover:shadow-card-hover", style: "border-left: 4px solid #{hex}" do %>
+      <span class="text-xs font-semibold uppercase tracking-widest" style="color: <%= hex %>"><%= project.kind %></span>
+      <h3 class="mt-1.5 text-xl font-semibold tracking-tight text-brand-800"><%= project.name %></h3>
+      <% if project.description.present? %>
+        <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-loam-500"><%= project.description.to_plain_text %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

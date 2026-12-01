@@ -1,0 +1,68 @@
+<%# Ligne du CATALOGUE en tableau (remplace la carte). group: MySemisto::PlantGroup ;
+    quantities: { batch_id => qté }. Bon de commande dense (CDO) : nom (latin serif +
+    FR) + type + pastille statut ; stepper d'ajout inline sur le lot par défaut (le
+    moins cher dispo, mécanisme #315) ; badge « X au panier » (total groupe, live).
+    Clic sur le nom → MODALE détail (Turbo Frame ms-nursery-modal). Colonne Prix
+    cachée < md : sur mobile le prix se replie dans la colonne nom (liste dense, pas
+    un tableau amputé — CDO). %>
+<% status = group.status %>
+<% default_batch = group.default_batch %>
+<tr class="group border-t border-loam-100"
+    data-testid="plant-row"
+    data-nursery-target="card"
+    data-nursery-name="<%= [ group.latin_name, group.common_name ].compact.join(' ').downcase %>"
+    data-nursery-status="<%= status %>">
+
+  <%# ── Colonne PLANTE : statut + nom + type ; prix replié en mobile ── %>
+  <td class="py-3 pl-4 pr-3 align-top">
+    <div class="flex items-start gap-2.5">
+      <span class="mt-1.5 h-2 w-2 flex-none rounded-full" style="background: <%= nursery_status_color(status) %>"
+            aria-hidden="true"></span>
+      <div class="min-w-0">
+        <%= link_to nursery_plant_path_for(group),
+              data: { turbo_frame: "ms-nursery-modal", testid: "plant-row-link" },
+              aria: { label: t("my_semisto.nursery.catalog.open_detail") },
+              class: "block" do %>
+          <span class="my-serif text-[15px] italic text-[#1B4332] transition-colors group-hover:text-[#2D6A4F]"><%= group.latin_name %></span>
+          <% if group.common_name.present? %>
+            <span class="ml-1.5 text-sm text-loam-500"><%= group.common_name %></span>
+          <% end %>
+        <% end %>
+        <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-loam-400">
+          <span><%= nursery_type_label(group) %></span>
+          <span class="text-loam-300" aria-hidden="true">·</span>
+          <span class="font-medium text-[#7a5200]"><%= nursery_status_label(status) %></span>
+          <%# Prix replié dans la colonne nom sur MOBILE (colonne Prix cachée < md). %>
+          <% if group.min_price_euros %>
+            <span class="text-loam-300 md:hidden" aria-hidden="true">·</span>
+            <span class="font-semibold text-[#1B4332] md:hidden"><%= nursery_from_price_short(group) %></span>
+          <% end %>
+        </p>
+        <%= render "my_semisto/nursery/line_cart_badge",
+              species_id: group.species_id, variety_id: group.variety_id,
+              count: group.cart_total(quantities) %>
+      </div>
+    </div>
+  </td>
+
+  <%# ── Colonne PRIX (desktop ≥ md) : « dès X € · N formats » ── %>
+  <td class="hidden whitespace-nowrap px-3 py-3 align-top md:table-cell">
+    <% if group.min_price_euros %>
+      <span class="text-sm font-semibold text-[#1B4332]"><%= nursery_from_price_short(group) %></span>
+      <% if group.formats_count > 1 %>
+        <span class="ml-1 text-xs text-loam-400"><%= t("my_semisto.nursery.catalog.formats_count", count: group.formats_count) %></span>
+      <% end %>
+    <% end %>
+  </td>
+
+  <%# ── Colonne AJOUTER : stepper inline (lot par défaut) ou « Disponible {date} » ── %>
+  <td class="py-3 pl-3 pr-4 align-top text-right">
+    <% if group.available? && default_batch %>
+      <div class="flex justify-end">
+        <%= render "my_semisto/nursery/batch_control", batch: default_batch, quantity: quantities[default_batch.id].to_i %>
+      </div>
+    <% elsif group.upcoming? && group.availability_hint.present? %>
+      <span class="inline-block text-xs font-medium text-[#7a5200]"><%= t("my_semisto.nursery.catalog.available_at", when: group.availability_hint) %></span>
+    <% end %>
+  </td>
+</tr>

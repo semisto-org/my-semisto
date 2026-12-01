@@ -1,0 +1,32 @@
+<%# ISC-923 (#1045) — TROIS DÉCOUVERTES, NOURRIES DU RÉEL ET SAUTABLES.
+    Aucune capture figée : le dépôt a déplacé la barre latérale, les outils et
+    le fil d'activité le 2 septembre — une image d'aujourd'hui mentirait dans
+    trois semaines. Chaque écran interroge donc la base du hub au moment où il
+    se rend, et le dit quand il n'y a rien à montrer.
+
+    « Passer » est visible à CHAQUE écran et mène exactement au même endroit
+    que la dernière découverte : `welcome#finish`. %>
+<% content_for :title, t("welcome.#{@step}.title") %>
+
+<p class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400">
+  <%= t("welcome.tour.eyebrow", current: @position.succ, total: WelcomeController::ETAPES.size) %>
+</p>
+<h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-loam-900"><%= t("welcome.#{@step}.title") %></h1>
+<p class="mt-2 text-sm text-loam-500"><%= t("welcome.#{@step}.subtitle") %></p>
+
+<div class="mt-6">
+  <%= render "welcome/#{@step}" %>
+</div>
+
+<div class="mt-7 flex items-center justify-between gap-4 border-t border-loam-200/60 pt-5">
+  <%= button_to t("welcome.tour.skip"), welcome_finish_path,
+        class: "text-sm font-medium text-loam-500 underline-offset-2 hover:text-loam-700 hover:underline",
+        form_class: "inline", data: { testid: "welcome-skip" } %>
+
+  <% if @next_path %>
+    <%= link_to t("welcome.tour.next"), @next_path, class: "btn btn-primary", data: { testid: "welcome-next" } %>
+  <% else %>
+    <%= button_to t("welcome.tour.finish"), welcome_finish_path,
+          class: "btn btn-primary", form_class: "inline", data: { testid: "welcome-finish" } %>
+  <% end %>
+</div>

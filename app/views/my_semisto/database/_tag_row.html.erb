@@ -1,0 +1,12 @@
+<%# Ligne d'étiquettes (parties comestibles, transformations, services rendus). %>
+<% values = Array(local_assigns[:values]).reject(&:blank?) %>
+<% if values.any? %>
+  <div>
+    <p class="mb-1.5 text-xs uppercase tracking-wider text-loam-400"><%= label %></p>
+    <div class="flex flex-wrap gap-1.5">
+      <% values.each do |value| %>
+        <span class="rounded-full bg-[#6d7a00]/8 px-2.5 py-0.5 text-xs text-[#4b5400]"><%= value %></span>
+      <% end %>
+    </div>
+  </div>
+<% end %>

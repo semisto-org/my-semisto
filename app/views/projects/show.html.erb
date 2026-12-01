@@ -1,0 +1,129 @@
+<%# Page projet (design « Projet et homepage »).
+    En-tête : eyebrow pôle + grand titre prune + bord de panneau coloré pôle. %>
+<% content_for :pole_color, pole_color(@project) %>
+
+<%# La barre permanente du PROJET — relevée sur « Cursus 2026-2027 » le
+    2026-08-01. Leur zone gauche n'y porte pas de fil (un projet est la racine)
+    mais les avatars des membres + « Invite people » et la jauge de santé ; leur
+    zone droite, le ··· des réglages : Project settings · Customize tools · Save
+    as a project template · Copy link · Leave this project · Set up webhooks ·
+    Delete this project. Pas de « Bookmark » — ils n'en mettent pas ici.
+
+    Chez nous, ce ··· vivait dans le contenu, et les membres se trouvaient tout en
+    bas de la page, sous les outils. %>
+<%# ISC-905 (#1031, demande Michael 2026-09-02) — UN SEUL LIEN, PAS DEUX.
+    La barre portait côte à côte le lien « avatars + Qui participe » et le badge
+    d'accès (#744). Le commentaire du badge le disait déjà : « les deux
+    répondent à la même question (qui voit ce projet ?) et mènent au même
+    écran ». Ils fusionnent : les avatars, puis le mode d'accès en un mot
+    (« Sur invitation » / « Tout le hub »), le tout survolé COMME UN BLOC —
+    exactement le survol qu'avait le lien « avatars + Qui participe ».
+    « Qui participe » disparaît de la barre ; l'écran, lui, garde son titre
+    « Qui participe à ce projet ? » — c'est la barre qui se raccourcit, pas
+    l'écran qui se renomme. Le libellé suit le mode d'accès et change avec lui.
+    `pt-project-access` reste posé sur le libellé (avec son `state`) : c'est la
+    même information au même endroit, elle change seulement de porteur. %>
+<% acces_invite_only = @project.access == "invite_only" %>
+<% perma_toolbar left: capture { %>
+  <%= link_to project_people_path(@project),
+        title: t(acces_invite_only ? "ui.pp_access_mode_invite_only" : "ui.pp_access_mode_all"),
+        class: "group/acces flex flex-none items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-loam-600 transition hover:bg-loam-100 hover:text-loam-800",
+        data: { testid: "pt-project-people" } do %>
+    <span class="flex -space-x-1.5">
+      <% @members.first(5).each do |m| %>
+<%# #882 A — LES CARRÉS BLANCS. Ce span portait `ring-2 ring-white` sans
+    aucun arrondi. Un `ring` Tailwind est une ombre portée qui suit le
+    RAYON DE BORDURE de son élément : sur un span carré, l'anneau est un
+    carré, et il déborde de l'avatar rond qu'il entoure.
+
+    Il était là depuis toujours ; on ne le voyait pas parce que blanc sur
+    blanc. Le lien parent porte `hover:bg-loam-100` — au survol le fond
+    fonce, et les carrés blancs apparaissent. D'où « au survol », qui
+    décrivait le moment où on les VOIT, pas celui où ils naissent.
+
+    `inline-flex` en plus de `rounded-full` : sans lui le span est un
+    conteneur en ligne dont la boîte ne colle pas à l'avatar, et
+    l'arrondi porterait sur une boîte plus haute que l'image. %>
+<span class="inline-flex rounded-full ring-2 ring-white" data-testid="pt-member-avatar"><%= render "shared/avatar", user: m, size: "h-6 w-6 text-glyph" %></span>
+      <% end %>
+    </span>
+    <%# Le mode d'accès prend la place du « Qui participe » : même destination,
+        une seule affordance. La pastille garde son vocabulaire de couleur
+        (ambre = sur invitation, brand = tout le hub) et réagit au survol du
+        BLOC entier, jamais du seul libellé. %>
+    <span class="inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition <%= acces_invite_only ? "bg-amber-50 text-amber-700 group-hover/acces:bg-amber-100" : "bg-brand-50 text-brand-700 group-hover/acces:bg-brand-100" %>"
+          data-testid="pt-project-access" data-state="<%= @project.access %>">
+      <%= nav_icon(acces_invite_only ? "lock" : "globe", size: 12) %>
+      <span><%= t(acces_invite_only ? "ui.pt_access_invite_only" : "ui.pt_access_all") %></span>
+    </span>
+  <% end %>
+  <%# Le chat du projet (2026-10-05) : il ne vit plus dans la grille d'outils,
+      il a son bouton ici, toujours visible — activé ou non. %>
+  <%= render "projects/chat_button", project: @project, salons: @salons, unread: @chat_unread if @chat_offert %>
+  <%# La jauge de santé (« On track / Some risk / Concerned ») est MASQUÉE depuis
+      le 2026-08-03, sur décision de Michael — « masque cette feature pour le
+      moment ». Le modèle, la route et le contrôleur restent en place et la
+      donnée déjà saisie reste en base : c'est une porte fermée, pas un mur
+      abattu. Ce qui disparaît, ce sont les deux seuls endroits d'où on la
+      posait ou la lisait — ici et Mission Control (`reports/index`). %>
+<% }, project: @project, menu: capture { render "projects/settings_menu", project: @project } %>
+
+<%# ISC-1071 (#1170) — LE BANDEAU DE LECTURE SEULE.
+    Decision Michael du 2026-09-09 : il n'y a pas de projet secret dans
+    Terranova. On entre donc ici sans etre membre, et il faut le DIRE, sans quoi
+    la page se lit comme un projet ordinaire dont tous les gestes auraient
+    disparu sans raison. Discret (un filet ambre, la couleur deja employee par
+    « Sur invitation »), et il porte la seule action qui ait du sens ici :
+    demander l'acces a qui peut le donner. %>
+<% if @read_only %>
+  <div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900"
+       data-testid="project-readonly-banner">
+    <span class="flex-none text-amber-600"><%= nav_icon("lock", size: 16) %></span>
+    <span class="min-w-0"><strong class="font-semibold"><%= t("ui.projet_lecture_seule_titre") %></strong>
+      <%= t("ui.projet_lecture_seule_corps", name: @project.name) %></span>
+    <%# « Demander l'acces » ouvre un Ping au premier admin du projet : le geste
+        existe deja, on ne batit rien a cote. A defaut d'interlocuteur
+        identifiable, le lien n'est pas rendu, parce que proposer un geste qui ne
+        mene nulle part est pire que ne rien proposer. %>
+    <% destinataire = project_access_contact(@project) %>
+    <% if destinataire&.email_address.present? %>
+      <%= link_to t("ui.projet_demander_l_acces"), project_access_request_mailto(@project, destinataire),
+            class: "flex-none font-semibold text-amber-900 underline underline-offset-2 transition hover:text-amber-700",
+            data: { testid: "project-request-access" } %>
+    <% end %>
+    <%= link_to t("ui.annuaire_tous_les_projets"), projects_directory_path,
+          class: "flex-none font-semibold text-amber-900 underline underline-offset-2 transition hover:text-amber-700",
+          data: { testid: "project-readonly-directory" } %>
+  </div>
+<% end %>
+
+<%# 2026-10-28 (Michael) — LES ONGLETS remplacent la grille de cartes
+    d'outils. La page du projet est l'onglet « Activité » : « Mis en avant »
+    puis le fil du projet. Chaque outil est un onglet, dans l'ordre, avec le
+    nom et l'affichage réglés dans « Réglages du projet », où l'on ajoute
+    aussi un outil. Le même en-tête se pose en tête de chaque outil
+    (`PermaToolbarHelper#project_tabs_header`). %>
+<%= render "projects/header", project: @project, read_only: @read_only %>
+
+<%# #1062 (ISC-961) — « Mis en avant » : une poignée de raccourcis vers ce qui
+    compte en ce moment. Aucune section quand rien n'est mis en avant. %>
+<%= render "projects/spotlights", project: @project %>
+
+<%# ISC-908 (#1038) — LE FIL D'ACTIVITÉ DU PROJET, contenu de l'onglet « Activité ».
+
+    Demande Michael du 2026-09-02 : « exactement la même vue que ce qu'on a sur
+    la page "Activité" globale, mais filtré sur ce projet ». La question
+    « qu'est-ce qui a bougé ici ? » se pose depuis le projet ; il fallait en
+    sortir, aller sur « Toute l'activité » et y poser un filtre.
+
+    UN CADRE PARESSEUX, et c'est le point de performance de l'issue : le rendu
+    de cette page ne charge AUCUN événement. Turbo va chercher le fil quand il
+    approche de l'écran, si bien que l'en-tête et ses onglets s'affichent
+    exactement aussi vite qu'avant.
+
+    Le contenu du cadre (moteur, journées, silences, pagination) est celui de
+    « Toute l'activité », réutilisé et non recopié — `Projects::ActivityController`
+    n'ajoute que la borne au bucket. %>
+<%= turbo_frame_tag "projet-activite", src: project_activity_path(@project), loading: :lazy, target: "_top", class: "block" do %>
+  <p class="py-10 text-center text-sm text-loam-400" data-testid="project-activity-loading"><%= t("ui.project_activity_loading") %></p>
+<% end %>

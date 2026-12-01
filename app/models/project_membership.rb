@@ -1,0 +1,134 @@
+class ProjectMembership < ApplicationRecord
+  belongs_to :project
+  belongs_to :user
+
+  validates :user_id, uniqueness: { scope: :project_id }
+
+  # #803 — l'étoile, nommée une fois. Elle était lue par `where(starred: true)`
+  # recopié dans quatre appelants ; le résumé quotidien en ajoutait un cinquième,
+  # hors des contrôleurs cette fois.
+  scope :starred, -> { where(starred: true) }
+
+  # Parité interface ↔ API — L'ÉTOILE, posée par UNE méthode. L'écran bascule
+  # (`starred: nil`), l'API pose une valeur explicite (idempotente : un script
+  # rejoué ne défait pas ce qu'il vient de poser). L'étoile est une épingle
+  # PERSONNELLE : la ligne d'appartenance se crée au besoin, comme à l'écran.
+  def self.etoiler!(project:, user:, starred: nil)
+    membership = project.project_memberships.find_or_create_by!(user: user)
+    membership.update!(starred: starred.nil? ? !membership.starred : starred)
+    membership
+  end
+
+  # #795 — l'appartenance aux salons SUIT l'appartenance au projet (parité
+  # Basecamp). Posé au MODÈLE et non aux contrôleurs : on rejoint un projet par
+  # plusieurs portes (invitation, ajout par un admin, API, import), et une règle
+  # écrite dans une seule d'entre elles serait fausse dans les autres.
+  #
+  # La cloche reste l'arbitre individuel : se désabonner d'un salon tient, on ne
+  # le ré-abonne pas à chaque sauvegarde — seule l'ARRIVÉE dans le projet abonne.
+  after_create_commit :abonner_aux_salons
+  after_destroy_commit :desabonner_des_salons
+
+  # ── #1021 (ISC-860) — D'OÙ VIENT CETTE APPARTENANCE ? ───────────────────────
+  #
+  # `direct: true` = invitée en propre (personne par personne) : elle ne bouge
+  # JAMAIS au gré des groupes. `direct: false` = apportée par un groupe lié : elle
+  # disparaît le jour où plus aucun groupe lié ne la porte. Sans cette provenance,
+  # sortir quelqu'un d'un groupe éjecterait une personne qui avait sa place à elle.
+  scope :directes, -> { where(direct: true) }
+  scope :derivees, -> { where(direct: false) }
+
+  # Faire ENTRER quelqu'un par un groupe. Rend `true` si la personne entre
+  # VRAIMENT — une membership déjà là garde son `direct` inchangé (une invitée en
+  # propre reste directe même si le groupe l'apporte aussi) et ne renvoie pas
+  # d'e-mail : lier un groupe de vingt personnes n'écrit pas vingt courriels à
+  # des gens déjà dans le projet.
+  def self.deriver!(project:, user:)
+    return false if user.ai? # Nova est membre de tout projet, hors mécanique de groupe
+    return false if exists?(project_id: project.id, user_id: user.id)
+
+    create!(project: project, user: user, direct: false)
+    prevenir(user, project)
+    true
+  end
+
+  # …et l'inverse : retirer l'accès DÉRIVÉ que plus aucun groupe lié ne porte.
+  # Appelée après la disparition de la source (lien délié, sortie de groupe) :
+  # elle relit la base, donc la source qui vient de partir n'y est plus.
+  def self.retirer_si_orpheline!(project:, user:)
+    pm = find_by(project_id: project.id, user_id: user.id)
+    return false if pm.nil? || pm.direct?
+    return false if project.groupes_porteurs(user).exists?
+
+    pm.destroy!
+    true
+  end
+
+  # ISC-863 — l'arrivée par groupe suit EXACTEMENT la politique d'e-mail de
+  # l'invitation individuelle (`Projects::PeopleController#attach!`), période
+  # calme comprise (ISC-614). Sans acteur connu (import, console, job), on ne
+  # prévient pas : le courriel dit « X t'a ajouté·e » et ne peut pas mentir.
+  def self.prevenir(user, project)
+    inviter = Current.user
+    return false if inviter.nil? || user.quiet_email?
+
+    ProjectInvitationMailer.invite(user, project, inviter).deliver_later
+    true
+  end
+
+  # ISC-862 — les groupes liés à ce projet qui contiennent cette personne. C'est
+  # la seule vérité que l'écran a besoin de nommer pour dire pourquoi un retrait
+  # individuel ne suffit pas — pas de liste d'exclusions, qui serait une
+  # troisième vérité à côté du direct et du dérivé.
+  def groupes_porteurs = project.groupes_porteurs(user)
+
+  # ISC-862 — et la règle est la MÊME quelle que soit la provenance : tant qu'un
+  # groupe lié contient la personne, l'accès existe PAR LUI, et un retrait
+  # individuel qui prétendrait le fermer mentirait. Y compris pour une membership
+  # `direct: true` : elle ne se détruit que par le déliage du groupe ou par la
+  # sortie du groupe.
+  #
+  # Posé au MODÈLE plutôt que dans les deux contrôleurs qui retirent (web et
+  # API) : une garde écrite dans une seule d'entre elles serait fausse dans
+  # l'autre. Les CASCADES en sont exemptées (`destroyed_by_association`) — un
+  # projet purgé emporte ses appartenances, ce n'est pas un geste de retrait.
+  before_destroy :refuser_le_retrait_porte_par_un_groupe
+
+  private
+
+  def refuser_le_retrait_porte_par_un_groupe
+    return if destroyed_by_association
+    return if (porteurs = groupes_porteurs.to_a).empty?
+
+    errors.add(:base, I18n.t("errors.project_membership.carried_by_groups",
+                             groups: porteurs.map(&:name).to_sentence))
+    throw :abort
+  end
+
+  def salons = project.recordings.where(recordable_type: "Campfire")
+
+  # #825 — les salons qui abonnent D'OFFICE. Un second Chat n'inclut pas tout le
+  # monde (parité Basecamp) : arriver dans le projet ne doit pas y inscrire non
+  # plus, sinon le réglage ne tiendrait que le jour de l'installation.
+  def salons_a_abonnement_auto
+    # #1025 — un hub qui a éteint le Chat n'abonne plus personne d'office : les
+    # salons ont quitté les docks, une notification y mènerait à un écran que le
+    # hub ne propose plus. Les abonnements DÉJÀ posés ne sont pas touchés —
+    # éteindre n'efface rien, et rallumer doit tout rendre à l'identique.
+    return salons.none unless Tool.hub_offers?("campfire", project.hub)
+
+    racines = project.tools.where(kind: "campfire").select(&:auto_subscribe?).map(&:root_recording_id).compact
+    salons.where(id: racines)
+  end
+
+  def abonner_aux_salons
+    return if user.ai? # Nova est membre de tout projet et ne lit pas de notifications
+
+    salons_a_abonnement_auto.each { |salon| salon.subscribe!(user) }
+  end
+
+  # Quitter le projet retire les abonnements : sans ça, une personne sortie
+  # continuerait de recevoir les notifications d'un salon qu'elle ne peut plus
+  # ouvrir — une notification qui mène à un 404.
+  def desabonner_des_salons = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
+end

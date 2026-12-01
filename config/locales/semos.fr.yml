@@ -1,0 +1,135 @@
+# Semos (epic #826) — le registre. Textes du grand livre et de ses refus.
+fr:
+  semos:
+    accounts:
+      kinds:
+        member: "Portefeuille"
+        pole: "Portefeuille du pôle"
+        emission: "Émission"
+        community_pot: "Pot commun"
+        burn: "Fonte"
+    entries:
+      kinds:
+        transfer: "Transfert"
+        purchase: "Achat"
+        initial_grant: "Crédit d'activation"
+        volunteer_grant: "Heures données"
+        history_grant: "Historique reconnu"
+        client_share: "Part offerte sur un projet"
+        invoice_fee: "Part des factures"
+        pot_payout: "Rétribution du pot commun"
+        demurrage: "Fonte"
+        pole_burn: "Semos honorés par le pôle"
+        closing: "Clôture"
+        reversal: "Contre-passation"
+    # Le contrôle nocturne (ISC-1610, D7) : ce qu'un signalement dit, en clair.
+    flags:
+      chain_title: "La chaîne du registre"
+      reasons:
+        day_total: "%{hours} h pointées le %{date}, au-delà de %{max} h dans une journée."
+        week_total: "%{hours} h pointées la semaine du %{week}, au-delà de %{max} h dans une semaine."
+        duplicate: "La même ligne existe déjà : %{hours} h sur %{project} le %{date}."
+        mission_envelope: "Au-delà du temps prévu pour la mission « %{mission} » (%{envelope} h%{period}) : le référent de la mission ou un admin du hub dit ok, et l'heure est créditée la nuit suivante."
+        chain_broken: "La chaîne du registre ne se vérifie plus à partir de l'écriture n° %{sequence} (%{why}). Aucune écriture n'est corrigée : il faut regarder ce qui a changé en base."
+      statuses:
+        pending: "À relire"
+        cleared: "Validée"
+        rejected: "Écartée"
+        lifted: "Levée"
+      errors:
+        not_pending: "ce signalement a déjà été traité"
+        note_required: "dis en un mot pourquoi tu écartes cette ligne : la personne le lira"
+      mailer:
+        to_review:
+          subject:
+            one: "Semos · une ligne d'heures à relire (%{hub})"
+            other: "Semos · %{count} signalements à relire (%{hub})"
+          heading:
+            one: "Une ligne d'heures à relire"
+            other: "%{count} signalements à relire"
+          intro: "Le contrôle de cette nuit a retenu ce qui suit dans %{hub}. Rien n'est crédité ni corrigé tant que le groupe de pilotage n'a pas relu."
+          button: "Relire dans Finances › Semos"
+          footer: "Tu reçois cet email parce que tu as le droit Finances dans ce hub. Avant d'écarter une ligne, prends contact avec la personne : elle est prévenue, et doit être entendue."
+    emission:
+      label: "%{project} · %{hours} h données le %{date}"
+      withdrawn: "Crédit retiré : la ligne d'heures « %{label} » a été corrigée, repassée en facturable ou supprimée."
+    transfer:
+      errors:
+        no_wallet: "active d'abord ton portefeuille"
+        no_recipient: "choisis un membre dont le portefeuille est ouvert"
+        self: "tu ne peux pas t'envoyer des Semos à toi-même"
+        other_hub: "ce membre n'utilise pas les Semos du même hub que toi"
+        amount: "indique un montant positif, au centième près (par exemple 2 ou 1,5)"
+        memo: "dis pour quoi tu envoies ces Semos"
+        memo_too_long: "l'objet tient en %{max} caractères au plus"
+    history:
+      label: "Mois %{month} sur %{spread} · tes %{hours} h données jusqu'au %{date}"
+    month_end:
+      demurrage: "%{rate} de ton solde de %{balance} Semos au %{date}"
+      pole_burn: "Semos encaissés jusqu'au %{date} : %{balance} Semos détruits"
+    invoices:
+      fee_label: "Facture « %{name} » · %{amount} HT encaissés le %{date}"
+      fee_withdrawn: "Part retirée : la recette « %{label} » a été corrigée, n'est plus encaissée ou a été supprimée."
+      client_share_label: "%{project} · ta facture de %{amount} HT payée le %{date}"
+      client_share_withdrawn: "Part retirée : « %{label} » a été corrigée, n'est plus encaissée ou a été supprimée."
+    wallet:
+      charter_label: "Charte Semos, version %{version}"
+      from: "de %{name}"
+      to: "à %{name}"
+      errors:
+        not_open: "les Semos ne sont pas encore ouverts pour toi"
+        no_wallet: "ton portefeuille Semos n'est pas encore ouvert"
+        already_active: "ton portefeuille Semos est déjà ouvert"
+        charter_not_accepted: "la charte a changé pendant ta lecture : relis la version actuelle avant de l'accepter"
+    purchase:
+      label: "%{quantity} × %{title} · %{pole} · bon %{code}"
+      cancelled_memo: "Bon %{code} annulé avant remise : %{title}"
+      promo_label: "Bon Semos : %{title} (%{name})"
+      errors:
+        quantity: "choisis une quantité entre 1 et 50"
+        other_hub: "ce débouché n'est pas proposé dans ton hub"
+        not_on_sale: "ce débouché n'est plus en vente"
+        sold_out: "il n'en reste plus en Semos"
+        stock:
+          one: "il n'en reste qu'un en Semos"
+          other: "il n'en reste que %{count} en Semos"
+        cap:
+          zero: "tu as atteint le plafond de %{cap} par an pour ce débouché"
+          one: "plafond de %{cap} par an : tu peux encore en prendre un"
+          other: "plafond de %{cap} par an : tu peux encore en prendre %{count}"
+        not_pending: "ce bon n'est plus en attente"
+        promo_used: "son code promo a déjà servi à une inscription : le bon ne s'annule plus"
+    outlets:
+      ratified:
+        young_plant:
+          title: "Godet ou jeune plant"
+          description: "Un plant de la pépinière-école, en saison."
+        fruit_tree:
+          title: "Arbre fruitier formé"
+          description: "Un fruitier formé de la pépinière-école, en saison."
+        surplus:
+          title: "Plant excédentaire de fin de saison"
+          description: "Les plants que la pépinière-école ne vendra plus cette saison : sans plafond, tant qu'il en reste."
+        training_day:
+          title: "Journée de module"
+          description: "Une place non vendue, ouverte en Semos 15 jours avant la session. Indique la session dans le titre et ouvre la vente à la bonne date."
+        visit:
+          title: "Visite de jardin-forêt"
+          description: "Une place à une visite guidée de jardin-forêt."
+    merge:
+      closing_memo: "Fusion de doublons : solde repris du portefeuille de %{name}"
+    errors:
+      immutable: "une écriture Semos ne se modifie pas et ne s'efface pas : on la contre-passe"
+      amount_positive: "le montant doit être strictement positif"
+      future_date: "une écriture ne peut pas être datée dans le futur"
+      same_account: "une écriture relie deux comptes différents"
+      unknown_kind: "sorte d'écriture inconnue : %{kind}"
+      kind_mismatch: "une écriture « %{kind} » ne va pas d'un compte %{debit} vers un compte %{credit}"
+      cross_hub: "les deux comptes doivent appartenir au même hub"
+      reversal_mismatch: "une contre-passation est le miroir exact de l'écriture qu'elle annule"
+      reversal_of_reversal: "une contre-passation ne se contre-passe pas : pose une nouvelle écriture"
+      already_reversed: "cette écriture a déjà été contre-passée"
+      closed_account: "le compte « %{account} » est clos"
+      frozen_account: "le compte « %{account} » est gelé : il ne peut plus dépenser"
+      no_policy: "le hub %{hub} n'a pas de règle Semos en vigueur"
+      floor_reached: "solde insuffisant sur « %{account} » : %{balance} Semos, plancher à %{floor} Semos"

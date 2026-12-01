@@ -1,0 +1,5 @@
+<%# Une ligne du fil de la semaine (page des missions et e-mail du lundi). %>
+<% name = ->(m) { m ? (m.first_name.presence || m.display_name) : t("missions.updates.someone") } %>
+<% title = linked ? link_to(item.mission.title, my_semisto_path("/missions/#{item.mission.id}"), class: "font-semibold text-[var(--my-brand)] hover:underline") : item.mission.title %>
+<%= t("missions.together.feed.#{item.kind}_html", name: name.call(item.member), other: name.call(item.other), mission: title) %>
+<% if item.text.present? %><span class="block text-xs italic text-loam-500" style="font-style:italic;">« <%= item.text %> »</span><% end %>

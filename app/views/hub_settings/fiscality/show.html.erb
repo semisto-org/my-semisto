@@ -1,0 +1,27 @@
+<%= link_to t("ui.hub_settings_retour"), hub_settings_root_path, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.fiscality_titre") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("ui.fiscality_desc") %></p>
+
+<%= form_with url: hub_settings_fiscality_path, method: :patch, class: "mt-4 max-w-lg" do %>
+  <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500" for="hub_vat_rates_text"><%= t("ui.fiscality_taux_label") %></label>
+  <%= text_field_tag "hub[vat_rates_text]", current_hub.vat_rates_text, id: "hub_vat_rates_text", required: true,
+        class: "input w-full tabular-nums", data: { testid: "fiscality-vat-rates" } %>
+  <p class="mt-1 text-xs text-loam-400"><%= t("ui.fiscality_taux_hint") %></p>
+
+  <label class="mt-4 mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500" for="hub_mileage_rate_euros"><%= t("ui.fiscality_mileage_label") %></label>
+  <%= text_field_tag "hub[mileage_rate_euros]", number_with_precision(current_hub.mileage_rate_euros, precision: 2, separator: ","), id: "hub_mileage_rate_euros", required: true,
+        inputmode: "decimal", class: "input w-full tabular-nums", data: { testid: "fiscality-mileage-rate" } %>
+  <p class="mt-1 text-xs text-loam-400"><%= t("ui.fiscality_mileage_hint") %></p>
+  <%# Priorité 8 — le plafond légal en vigueur (barème des volontaires). %>
+  <% plafond = BaremeVolontariat.km_voiture %>
+  <% if plafond %>
+    <% au_dessus = BaremeVolontariat.tarif_au_dessus?(current_hub.mileage_rate_cents) %>
+    <p class="mt-1 text-xs <%= au_dessus ? "font-semibold text-danger-700" : "text-loam-500" %>" data-testid="fiscality-mileage-ceiling">
+      <%= t(au_dessus ? "ui.fiscality_mileage_over" : "ui.fiscality_mileage_ceiling", amount: number_with_precision(plafond, precision: 4, separator: ",")) %>
+    </p>
+  <% end %>
+
+  <%= submit_tag t("ui.fiscality_enregistrer"), class: "btn btn-primary mt-3", data: { testid: "fiscality-save" } %>
+<% end %>
+
+<p class="mt-4 text-xs text-loam-400"><%= t("ui.fiscality_universels") %></p>

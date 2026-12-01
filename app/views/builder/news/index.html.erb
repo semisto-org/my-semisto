@@ -1,0 +1,66 @@
+<%# ISC-1160 (#1184) — LES NOUVEAUTÉS.
+    Le pendant du dépôt. Chaque entrée dit QUI avait demandé — « demandé par
+    Camille et 3 autres personnes » — parce que c'est la moitié de la valeur du
+    fil : on voit que ce qui sort vient de quelqu'un, pas d'un plan abstrait.
+
+    Le MOT DE LIVRAISON est rendu en rich text, pièces jointes comprises : B6 y
+    joindra les captures de la PR, et un rendu texte brut les effacerait.
+
+    Groupées par JOUR (date FR longue), la plus récente en tête. %>
+<% content_for :title, t("builder.news.title") %>
+
+<div data-testid="builder-news">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.news.title"), subtitle: t("builder.news.subtitle") %>
+
+  <%= render "builder/nav", courant: "news" %>
+
+  <% if @nouveautes.any? %>
+    <div class="mt-5 space-y-8">
+      <% @nouveautes.each do |jour, recordings| %>
+        <section data-testid="builder-news-day" data-day="<%= jour.iso8601 %>">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-400">
+            <%= l(jour, format: :long_with_weekday) %>
+          </h2>
+          <ul class="mt-2 space-y-3">
+            <% recordings.each do |recording| %>
+              <% demande = recording.recordable %>
+              <li class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="builder-news-entry" data-id="<%= recording.id %>">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= builder_kind_badge(demande.kind) %>
+                  <%# ISC-1160 — le repère « c'est neuf pour toi » : les demandes
+                      livrées APRÈS la dernière visite. Calculé avant que la
+                      visite ne repose la date (sinon il n'y aurait jamais rien
+                      de neuf à montrer). %>
+                  <% if @depuis.nil? || (demande.delivered_at && demande.delivered_at > @depuis) %>
+                    <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700"
+                          data-testid="builder-news-fresh"><%= t("ui.non_lu") %></span>
+                  <% end %>
+                </div>
+
+                <%= link_to recording.title, builder_request_path(recording),
+                      class: "mt-1 block font-medium text-loam-900 hover:text-brand-700",
+                      data: { testid: "builder-news-title" } %>
+
+                <p class="mt-0.5 text-xs text-loam-500" data-testid="builder-news-asked-by">
+                  <%= t("builder.news.asked_by", name: recording.creator.display_name) %><%
+                  %><% if demande.votes_count.positive? %> <%= t("builder.news.and_others", count: demande.votes_count) %><% end %>
+                </p>
+
+                <% mot = demande.delivery_comment %>
+                <% if mot %>
+                  <div class="prose mt-2 max-w-none text-sm" data-testid="builder-news-note">
+                    <%= mot.recordable.body %>
+                  </div>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="mt-6 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-loam-500"
+       data-testid="builder-news-empty"><%= t("builder.news.empty") %></p>
+  <% end %>
+</div>

@@ -1,0 +1,79 @@
+<%# Jump-to live panel (ISC-174). Rendered with layout:false, injected by
+    jump_to_controller. Matches projects / people / recent items / suggestions,
+    offers a "Search for this" link to widen. %>
+<div class="space-y-3 text-sm" data-testid="jump-to-panel">
+  <%# 2026-10-28 (Michael) — plus de tuiles d'accès rapide (Activité,
+      Calendrier, Rapports, La totale) : le panneau ne sert qu'à chercher. %>
+  <% if @jump[:projects].any? %>
+    <section>
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("search.jump.projects") %></p>
+      <% @jump[:projects].each do |p| %>
+        <%= link_to project_path(p), class: "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition hover:bg-brand-50" do %>
+          <span class="flex h-6 w-6 flex-none items-center justify-center rounded-full text-glyph font-semibold text-white" style="background-color: <%= pole_hex(p.kind) %>"><%= p.name.to_s.first(2).upcase %></span>
+          <span class="truncate text-loam-700"><%= p.name %></span>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @jump[:people].any? %>
+    <section>
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("search.jump.people") %></p>
+      <% @jump[:people].each do |u| %>
+        <%# Cliquer une personne ouvre le ping avec elle dans la Messagerie,
+            créé s'il n'existe pas (`one_on_one` retrouve l'existant). Un POST :
+            on peut créer la conversation. Moi-même ou une personne que je ne
+            peux pas pinguer reste une ligne inerte. %>
+        <% ligne = capture do %>
+          <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %>
+          <span class="truncate text-loam-700"><%= u.display_name %></span>
+        <% end %>
+        <% if @jump_pingable_ids&.include?(u.id) %>
+          <%= button_to pings_path, params: { user_id: u.id, from: "messagerie" },
+                class: "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition hover:bg-brand-50",
+                data: { testid: "jump-person-ping" } do %>
+            <%= ligne %>
+          <% end %>
+        <% else %>
+          <div class="flex items-center gap-2.5 rounded-md px-2 py-1.5"><%= ligne %></div>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @jump[:recents].any? %>
+    <section>
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("search.jump.recents") %></p>
+      <% @jump[:recents].each do |r| %>
+        <%# #822 — vers L'ÉLÉMENT, pas vers son projet : proposer « mes éléments
+            récemment consultés » et atterrir sur le projet ferait la moitié du
+            chemin. `everything_item_path` retombe sur le projet pour les types
+            sans page propre — aucun lien ne casse. %>
+        <%= link_to everything_item_path(r), class: "flex items-center gap-2.5 rounded-md px-2 py-1.5 transition hover:bg-brand-50" do %>
+          <%= recordable_icon(r.recordable_type) %>
+          <span class="truncate text-loam-700"><%= r.title.presence || recordable_label(r.recordable_type) %></span>
+          <span class="ml-auto truncate text-xs text-loam-400"><%= r.bucket.name %></span>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @jump[:suggestions].any? %>
+    <section>
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("search.jump.suggestions") %></p>
+      <div class="flex flex-wrap gap-1.5 px-1">
+        <% @jump[:suggestions].each do |s| %>
+          <%= link_to s, search_path(q: s), class: "rounded-full bg-loam-100 px-2.5 py-1 text-xs text-loam-600 transition hover:bg-brand-50 hover:text-brand-700" %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @q.present? %>
+  <%# « Search for this » — élargit la frappe en une vraie recherche (ISC-174). %>
+  <%= link_to search_path(q: @q), class: "flex items-center gap-2 rounded-md border-t border-loam-200/70 px-2 pt-2.5 font-medium text-brand-700 transition hover:underline", data: { testid: "search-for-this" } do %>
+    <%= nav_icon("everything", size: 16) %>
+    <%= t("search.search_for_this", q: @q) %>
+  <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,70 @@
+<%# ISC-1159 (#1184) — LA FEUILLE DE ROUTE.
+    Trois colonnes de lecture, triées par voix décroissantes. Pas de glisser-
+    déposer, pas de colonnes configurables : ce n'est pas un kanban (D2), c'est
+    la réponse à « qu'est-ce qui s'en vient ».
+
+    MOBILE — LES COLONNES S'EMPILENT, « EN COURS » EN PREMIER. Sur un téléphone
+    on ne balaie pas trois colonnes côte à côte ; et ce qu'on veut savoir en
+    premier, c'est ce qui est en train de se faire. L'ordre visuel change
+    (`order-*`), l'ordre du DOM ne bouge pas — le lecteur d'écran garde la
+    logique planifié → en cours → livré. %>
+<% content_for :title, t("builder.roadmap.title") %>
+
+<div data-testid="builder-roadmap">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.roadmap.title"), subtitle: t("builder.roadmap.subtitle") %>
+
+  <%= render "builder/nav", courant: "roadmap" %>
+
+  <div class="mt-5 grid gap-4 md:grid-cols-3">
+    <% { "planned" => "md:order-1 order-2", "in_progress" => "md:order-2 order-1",
+         "delivered" => "order-3" }.each do |statut, ordre| %>
+      <% demandes = @colonnes[statut] %>
+      <section class="<%= ordre %> rounded-xl border border-loam-200 bg-white" data-testid="builder-roadmap-column" data-status="<%= statut %>">
+        <header class="flex items-center justify-between gap-2 border-b border-loam-100 px-4 py-3">
+          <h2 class="flex items-center gap-2 text-sm font-semibold text-loam-800">
+            <%= builder_status_pill(statut) %>
+          </h2>
+          <span class="text-xs tabular-nums text-loam-400"><%= demandes.size %></span>
+        </header>
+
+        <% if statut == "delivered" %>
+          <p class="px-4 pt-2 text-xs text-loam-400"><%= t("builder.roadmap.delivered_window", days: @fenetre) %></p>
+        <% end %>
+
+        <% if demandes.any? %>
+          <ul class="divide-y divide-loam-100">
+            <% demandes.each do |recording| %>
+              <% demande = recording.recordable %>
+              <li class="px-4 py-3" data-testid="builder-roadmap-card" data-id="<%= recording.id %>">
+                <div class="flex items-start justify-between gap-2">
+                  <%= builder_kind_badge(demande.kind) %>
+                  <span class="inline-flex flex-none items-center gap-1 text-xs font-semibold text-loam-500"
+                        data-testid="builder-roadmap-votes">
+                    <%= dash_icon("users", size: 13, stroke: 1.8) %><%= demande.votes_count %>
+                  </span>
+                </div>
+                <%= link_to recording.title, builder_request_path(recording),
+                      class: "mt-1 block text-sm font-medium text-loam-900 hover:text-brand-700",
+                      data: { testid: "builder-roadmap-title" } %>
+                <% if demande.tags.any? %>
+                  <div class="mt-1.5 flex flex-wrap gap-1">
+                    <% demande.tags.each do |tag| %>
+                      <%= link_to tag.name, builder_requests_path(tag: tag.name),
+                            class: "rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600 transition hover:bg-loam-200",
+                            data: { testid: "builder-roadmap-tag" } %>
+                    <% end %>
+                  </div>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="px-4 py-6 text-center text-sm text-loam-400" data-testid="builder-roadmap-empty">
+            <%= t("builder.roadmap.empty.#{statut}", days: @fenetre) %>
+          </p>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</div>

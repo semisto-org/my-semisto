@@ -1,0 +1,12 @@
+<h1 class="<%= screen_title_class %>"><%= t("ui.my_assigned_title") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("ui.my_assigned_sub") %></p>
+
+<%# `completed:` reconduit comme sur `index` : le dépli des terminées survit à
+    la bascule d'onglet, il ne se referme pas dans le dos de celui qui l'ouvre. %>
+<%= render "my_tasks/tabs", courant: :assigned, q: @q, popup: false, completed: params[:completed] %>
+
+<%# Frame du filtre vivant — même id que l'onglet « Mes tâches » : le partial
+    des onglets nomme un seul frame, chaque page rend le sien. %>
+<turbo-frame id="mes-taches-resultats" target="_top" class="block">
+  <%= render "my_tasks/assigned_content", popup: false %>
+</turbo-frame>

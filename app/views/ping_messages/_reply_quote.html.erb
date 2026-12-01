@@ -1,0 +1,43 @@
+<%# #889 — LE CONTEXTE DE RÉPONSE, écrit UNE fois pour les deux surfaces.
+    Michael, 2026-08-24 : « j'ai répondu à un message de Mohammad, et je ne vois
+    pas son message d'origine dans la version "sidebar" du ping ».
+
+    Reproduit le 2026-08-27, et la cause est une DIVERGENCE DE PARTIAL :
+      · `ping_messages/_message` (vue complète) rendait bien une citation
+        (ISC-67), mais dans un `<div>` mort — elle ne menait nulle part ;
+      · `ping_messages/_compact` (sidebar) n'en rendait AUCUNE. Le message
+        d'origine n'y était visible que par accident, tant qu'il tombait dans la
+        fenêtre des trente derniers messages.
+
+    Les deux surfaces rendent donc maintenant CE partial. C'est ce qui empêche la
+    divergence de revenir — deux copies d'un même contexte finissent toujours par
+    ne plus dire la même chose.
+
+    ── L'ANCRE, ET POURQUOI ELLE EST PARAMÉTRÉE ────────────────────────────────
+    Le fil de la sidebar porte des id PRÉFIXÉS (`sidebar_ping_message_…`) parce
+    que les deux surfaces peuvent afficher la même conversation dans le même
+    document — la barre latérale vit sur toutes les pages, `/pings/:id` comprise.
+    Une ancre nue toucherait alors deux éléments. L'appelant donne donc l'id
+    qu'il faut viser.
+
+    locals : message · ancre (l'id DOM du message cité, sans le #) %>
+<% cite = message.reply_to %>
+<% if cite %>
+  <%# Un `<a>` et non un `<div>` : « cliquer une citation mène au message cité »
+      (critère 6). Le survol le dit, et `tn-anchor-flash` (le registre du
+      surlignage d'ancre, #576) met la ligne en évidence à l'arrivée. %>
+  <%# `data-turbo="false"` — SANS LUI, RIEN NE MARCHE. Cette citation vit à
+      l'intérieur de `turbo-frame#ping_quick_reply` : Turbo capterait l'ancre et
+      irait CHARGER la page courante dans le cadre, au lieu de faire défiler le
+      fil. Le navigateur, lui, sait sauter à une ancre de la même page depuis
+      toujours — on le laisse faire. %>
+  <a href="#<%= ancre %>" data-turbo="false"
+     class="tn-quote mb-1 mt-0.5 block border-l-2 border-loam-200 pl-2 text-xs text-loam-400 transition hover:border-brand-400 hover:text-loam-600"
+     data-testid="ping-reply-quote">
+    <span class="font-medium"><%= cite.creator.display_name %></span>
+    <%# `truncate` + `break-words` : une citation longue ne doit pas pousser la
+        bulle hors des 400 px de la sidebar. La coupure à 80 signes vient
+        d'ISC-67 ; le `break-words` est ce qui manquait pour un mot sans espace. %>
+    · <span class="break-words"><%= truncate(cite.body.to_s, length: 80) %></span>
+  </a>
+<% end %>

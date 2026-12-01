@@ -1,0 +1,28 @@
+<%# ISC-1140 (#1182) — LE PANNEAU DE CONFIRMATION, DANS LE FRAME.
+    La modale ne se referme pas toute seule après l'envoi : la personne vient de
+    donner du temps, elle a droit à une réponse, et surtout à DEUX SORTIES — sa
+    demande (pour la suivre) et la liste (pour voir ce que les autres ont dit).
+
+    `target="_top"` sur les deux liens : on est dans un frame, et sans lui la
+    fiche viendrait s'afficher DANS la modale, à 30 rem de large. %>
+<%= turbo_frame_tag "builder_capture" do %>
+  <div class="py-2 text-center" data-testid="builder-captured">
+    <%# La coche est écrite ICI, en clair, plutôt que tirée de `dash_icon` : le
+        registre ne porte que `check-square`, et une case à cocher dans une
+        pastille ronde dit « à faire » là où l'on veut dire « c'est noté ». %>
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-feuille-50 text-feuille-700" aria-hidden="true">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m5 13 4 4L19 7"/></svg>
+    </div>
+    <p class="mt-4 text-base font-medium text-loam-800">
+      <%= t("builder.capture.thanks_html", title: @request.title) %>
+    </p>
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <%= link_to t("builder.capture.see_mine"), builder_request_path(@request), target: "_top",
+            class: "btn btn-primary", data: { testid: "builder-captured-mine" } %>
+      <%= link_to t("builder.capture.see_all"), builder_requests_path, target: "_top",
+            class: "text-sm font-medium text-loam-500 transition hover:text-brand-700",
+            data: { testid: "builder-captured-all" } %>
+    </div>
+  </div>
+<% end %>

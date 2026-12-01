@@ -1,0 +1,33 @@
+<%# #264, révisé Epic #355 P6 — cellule « Membre ASBL » d'une ligne du tableau (et
+    cible du Turbo Stream). Le gate My Semisto étant l'adhésion, la cellule montre
+    l'état membre OU offre la PROMOTION en membre adhérent (une seule direction —
+    retirer une adhésion est un geste d'administration, pas un switch). Gate
+    identique : lentille Contacto + admin du hub + personne + e-mail requis.
+    locals : contact. %>
+<span id="<%= dom_id(contact, :portal_access) %>" class="inline-flex" data-testid="portal-access-cell">
+  <% if contacto_lens? && current_membership&.admin? && contact.person? %>
+    <% if contact.email.present? %>
+      <% if contact_asbl_member?(contact) %>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-1 text-xs font-semibold text-lichen-700" data-testid="portal-access-member">
+          <span class="h-1.5 w-1.5 rounded-full bg-lichen-700" aria-hidden="true"></span>
+          <%= t("ui.contacts_member_on") %>
+        </span>
+      <% else %>
+        <%= button_to portal_access_crm_contact_path(contact), method: :patch,
+              aria: { label: t("ui.contacts_promote_for", name: contact.display_name) },
+              class: "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-loam-200 bg-white px-2.5 py-1 text-xs font-semibold text-loam-500 transition hover:border-brand-300 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
+              data: { testid: "portal-access-toggle", turbo_confirm: t("ui.contacts_promote_confirm", name: contact.display_name) } do %>
+          <span class="h-1.5 w-1.5 rounded-full bg-loam-300" aria-hidden="true"></span>
+          <%= t("ui.contacts_promote") %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <span class="inline-flex items-center rounded-full border border-dashed border-loam-200 px-2.5 py-1 text-xs text-loam-300"
+            title="<%= t("ui.contacts_portal_no_email_hint") %>" data-testid="portal-access-disabled">
+        <%= t("ui.contacts_portal_no_email") %>
+      </span>
+    <% end %>
+  <% else %>
+    <span class="text-loam-300" aria-hidden="true">—</span>
+  <% end %>
+</span>

@@ -1,0 +1,36 @@
+<%# 2026-10-28 (Michael) — « Activité » = L'ESSENTIEL d'une période (voir
+    `activity/_digest`). Les filtres projet et personne sont ceux du fil
+    complet, mêmes sélecteurs partagés ; la période voyage en champ caché pour
+    qu'un changement de projet ne la remette pas à zéro. %>
+<% activity_actions = capture do %>
+  <%= form_with url: activity_path, method: :get, class: "flex min-h-10 flex-wrap items-center gap-2", data: { testid: "digest-filter" } do %>
+    <span class="text-sm text-loam-500"><%= t("activity_digest.showing") %></span>
+    <%= render "shared/project_field", projects: @projects, selected: @project_id,
+          blank_label: t("activity_digest.all_projects"), testid: "digest-project",
+          auto_submit: true, submit_label: t("ui.afficher"), width: "min-w-52" %>
+    <span class="text-sm text-loam-500"><%= t("activity_digest.by") %></span>
+    <div class="min-w-52">
+      <%= render "shared/people_field", candidates: @people, selected: Array(@person),
+            name: "person_id", single: true, auto_submit: true, invite: false,
+            testid: "digest-person", placeholder: t("activity_digest.everyone"),
+            blank_label: t("activity_digest.everyone"), submit_label: t("ui.afficher") %>
+    </div>
+    <%= hidden_field_tag :period, @digest.period %>
+    <% if @project_id || @person %>
+      <%= link_to activity_path(period: @digest.period),
+            class: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-brand-700",
+            title: t("activity_digest.clear_filters"), "aria-label": t("activity_digest.clear_filters"),
+            data: { testid: "digest-clear-filters" } do %>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "var(--color-brand-600)",
+      title: t("nav.activity"), actions: activity_actions, mesure: true %>
+
+<div class="tn-activity-feed mt-6">
+  <%= render "activity/digest", digest: @digest,
+        period_path: ->(jours) { activity_path(period: jours, project_id: @project_id, person_id: @person&.id) },
+        feed_path: activity_feed_path(project_id: @project_id, person_id: @person&.id) %>
+</div>

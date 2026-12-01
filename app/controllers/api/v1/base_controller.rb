@@ -1,0 +1,124 @@
+module Api
+  module V1
+    # Base for all private-API controllers: JSON-only, Bearer-token auth,
+    # mandatory hub scoping, consistent error envelope.
+    class BaseController < ActionController::API
+      # 2026-10-13 — the host of the signed file URLs (`FileDownload`): the API
+      # builds absolute ActiveStorage URLs from the request, as the screen does.
+      include ActiveStorage::SetCurrent
+
+      before_action :authenticate_api_token!
+      before_action :set_api_hub
+      before_action :confine_service_token!
+
+      # 2026-10-18 — les scopes de SERVICE (`ApiToken::SERVICE_SCOPES`, ex.
+      # `asbl:standing`) n'ouvrent QUE les contrôleurs qui les déclarent ici. Un
+      # jeton qui ne porte que des scopes de service est refusé partout ailleurs —
+      # y compris sur les routes qui ne demandent aucun scope et se contentent de
+      # `require_api_admin!` (l'API ASBL) : sans cette garde, le jeton de remise
+      # membre détenu par Semisto Terranova, émis par un admin, aurait lu toutes
+      # les cotisations du hub, noms compris.
+      class_attribute :service_scopes_served, instance_writer: false, default: [].freeze
+
+      attr_reader :current_api_token
+
+      rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+      rescue_from ActiveRecord::RecordInvalid, with: :render_invalid
+      rescue_from ActionController::ParameterMissing, with: :render_param_missing
+
+      # ISC-1072 (#1170) — l'écriture refusée sur un projet qu'on ne fait que
+      # LIRE sort sous son propre code. 403 et non 404 : le projet existe pour ce
+      # porteur de jeton, `GET` le lui rend en `writable: false` — un 404 serait
+      # un mensonge sur ce qu'il vient de lire.
+      rescue_from Project::ReadOnlyAccess, with: :render_read_only_project
+
+      private
+
+      def authenticate_api_token!
+        raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
+        @current_api_token = ApiToken.authenticate(raw)
+        return render_error("unauthorized", :unauthorized) unless @current_api_token
+        Current.user = @current_api_token.user
+      end
+
+      # Resolve the hub from X-Hub-Id (or the token's default hub), validated
+      # against the user's memberships. This is the API-side isolation guard.
+      def set_api_hub
+        return if performed?
+        hub_id = request.headers["X-Hub-Id"].presence || @current_api_token.hub_id
+        membership = Current.user.memberships.find_by(hub_id: hub_id) if hub_id
+        return render_error("hub_required", :unprocessable_content) unless membership
+        Current.hub = membership.hub
+      end
+
+      def current_hub = Current.hub
+      def hub_projects = Project.in_hub(Current.hub)
+
+      # ISC-374 — ce que le porteur du jeton a le droit de voir. `hub_projects`
+      # ne dit que « dans ce hub » : il ne suffit à aucun contrôleur qui expose du
+      # contenu, puisqu'un projet `invite_only` appartient au hub sans être ouvert
+      # à tous ses membres. Toute lecture ou écriture de contenu passe par l'un de
+      # ces deux scopes — l'API ne donne jamais plus que l'UI au même utilisateur.
+      def accessible_projects = Project.accessible_to(Current.user, Current.hub)
+      def visible_recordings = Recording.visible_to(Current.user, Current.hub)
+
+      # #1170 (ISC-1071/1076) — la LECTURE ouverte du hub, à côté de la spine et
+      # jamais dedans. `GET /projects?scope=hub` et `GET /projects/{id}` d'un
+      # projet simplement lisible passent par ici ; toute écriture reste bornée
+      # par `accessible_projects` et par la garde du modèle.
+      def openable_projects = Project.openable_by(Current.user, Current.hub)
+      def openable_recordings = Recording.openable_by(Current.user, Current.hub)
+
+      # ISC-225/372/373 — refuse la requête si le token ne porte pas le scope requis
+      # **ou si son porteur n'a pas le droit correspondant**. `ApiToken#scope?`
+      # intersecte les deux à chaque appel : un jeton `administratio` émis par un
+      # membre sans grant est inerte, et retirer le grant referme le jeton à la
+      # requête suivante sans qu'on ait à le révoquer.
+      def require_scope!(scope)
+        return if performed?
+        return if @current_api_token.scope?(scope, Current.hub)
+        render_error("insufficient_scope", :forbidden, required: scope.to_s)
+      end
+
+      def confine_service_token!
+        return if performed? || @current_api_token.nil?
+        carried = Array(@current_api_token.scopes).map(&:to_s)
+        return unless carried.any? && (carried - ApiToken::SERVICE_SCOPES).empty?
+        return if carried.intersect?(service_scopes_served)
+        render_error("insufficient_scope", :forbidden)
+      end
+
+      # ISC-202 — opérations réservées aux admins du hub courant.
+      def require_api_admin!
+        return if performed?
+        membership = Current.user.memberships.find_by(hub_id: Current.hub&.id)
+        render_error("forbidden", :forbidden) unless membership&.admin?
+      end
+
+      def render_error(code, status, **extra)
+        render json: { error: { code: code, **extra } }, status: status
+      end
+
+      def render_not_found = render_error("not_found", :not_found)
+      def render_read_only_project = render_error("read_only_project", :forbidden)
+      def render_param_missing(e) = render_error("param_missing", :bad_request, param: e.param)
+
+      # #704 — un invariant de spine nommé sort sous SON code, pas sous le
+      # `invalid` fourre-tout : un client qui reçoit `participant_already_registered`
+      # sait quoi proposer (reprendre l'inscription existante) là où « invalid »
+      # ne lui laisse qu'un message français à afficher. Le registre est explicite
+      # (`Recording::ERROR_CODES`) — tout le reste garde le comportement d'avant.
+      def render_invalid(e)
+        code = spine_error_code(e.record)
+        return render_error(code.to_s, :unprocessable_content) if code
+        render_error("invalid", :unprocessable_content, messages: e.record.errors.full_messages)
+      end
+
+      def spine_error_code(record)
+        return nil unless record.is_a?(Recording)
+        record.errors.details.values.flatten.filter_map { |d| d[:error] }
+              .find { |type| Recording::ERROR_CODES.include?(type) }
+      end
+    end
+  end
+end

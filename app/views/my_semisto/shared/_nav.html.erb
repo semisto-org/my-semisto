@@ -1,0 +1,24 @@
+<%# Les entrées de nav (ordre + accent par pôle). Semos = « bientôt » tant que les Semos ne sont pas ouverts pour le membre. %>
+<% scope = local_assigns.fetch(:badge_scope, "desktop") %>
+<% my_semisto_nav_items.each do |item| %>
+  <% label = t("my_semisto.nav.#{item[:label_key] || item[:key]}") %>
+  <% if item[:enabled] %>
+    <% active = my_semisto_nav_active?(item) %>
+    <%= link_to my_semisto_path(item[:subpath]),
+          class: "my-nav-item #{'is-active' if active}",
+          style: "--accent: #{item[:color]}",
+          aria: { current: (active ? "page" : nil) } do %>
+      <span class="my-nav-icon"><%= my_semisto_nav_icon(item[:key]) %></span>
+      <span><%= label %></span>
+      <% if item[:key] == :nursery %>
+        <span id="nursery-badge-<%= scope %>" class="ml-auto"><%= render "my_semisto/nursery/cart_badge", count: nursery_cart_count(current_member) %></span>
+      <% end %>
+    <% end %>
+  <% else %>
+    <span class="my-nav-item is-disabled" style="--accent: <%= item[:color] %>"
+          title="<%= t('my_semisto.nav.soon_hint') %>" aria-disabled="true">
+      <span class="my-nav-icon"><%= my_semisto_nav_icon(item[:key]) %></span>
+      <span><%= label %></span>
+    </span>
+  <% end %>
+<% end %>

@@ -1,0 +1,109 @@
+<% content_for :title, "#{@chapter.title} · #{t("semos.guide.title")}" %>
+
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_semos_guide_path, class: "my-fade-up inline-flex items-center gap-1 text-sm font-semibold text-[var(--my-brand)] hover:underline" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("semos.guide.title") %>
+  <% end %>
+
+  <article class="mt-4" data-testid="semos-guide-chapter">
+    <header class="my-fade-up">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("semos.guide.chapter_number", number: @chapter.number) %></p>
+      <h1 class="my-serif mt-1 text-3xl text-[var(--my-forest)]"><%= @chapter.title %></h1>
+      <p class="mt-1 text-loam-500"><%= @chapter.summary %></p>
+      <hr class="my-section-divider mt-6">
+    </header>
+
+    <%= render "my_semisto/semos_guide/personal", chapter: @chapter %>
+
+    <section class="my-card my-fade-up mt-6 space-y-4 p-5 text-base leading-relaxed text-loam-700">
+      <% @chapter.paragraphs.each do |paragraph| %>
+        <p data-testid="semos-guide-paragraph"><%= paragraph.text %><% if paragraph.soon %><%= render "my_semisto/semos_guide/soon" %><% end %></p>
+      <% end %>
+
+      <% case @chapter.key %>
+      <% when "charter" %>
+        <h2 class="my-serif pt-2 text-xl text-[var(--my-forest)]"><%= @guide.charter.title %></h2>
+        <%= render "my_semisto/semos/charter", charter: @guide.charter %>
+      <% when "spend" %>
+        <% outlets = @guide.outlets %>
+        <% if outlets.empty? %>
+          <p class="text-loam-500" data-testid="semos-guide-outlets-empty"><%= t("semos.guide.outlets.empty") %></p>
+        <% else %>
+          <div class="-mx-5 overflow-x-auto px-5">
+            <table class="w-full min-w-[480px] text-sm" data-testid="semos-guide-outlets">
+              <thead>
+                <tr class="border-b border-loam-200 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+                  <th class="py-2 pr-3"><%= t("semos.guide.outlets.outlet") %></th>
+                  <th class="py-2 pr-3"><%= t("semos.guide.outlets.pole") %></th>
+                  <th class="py-2 pr-3 text-right"><%= t("semos.guide.outlets.price") %></th>
+                  <th class="py-2"><%= t("semos.guide.outlets.cap") %></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-loam-200/70">
+                <% outlets.each do |outlet| %>
+                  <tr data-testid="semos-guide-outlet">
+                    <td class="py-2 pr-3 font-medium text-loam-800"><%= outlet.title %></td>
+                    <td class="py-2 pr-3 text-loam-600"><%= outlet.pole.label %></td>
+                    <td class="py-2 pr-3 text-right tabular-nums text-loam-800"><%= Semos.amount(outlet.price_cents) %></td>
+                    <td class="py-2 text-loam-600"><%= [
+                          (outlet.member_yearly_cap && t(outlet.pole_wide_cap? ? "semos.guide.outlets.cap_shared" : "semos.guide.outlets.cap_own", cap: outlet.member_yearly_cap, pole: outlet.pole.label)),
+                          (t("semos.guide.outlets.stock", count: outlet.stock) unless outlet.stock.nil?)
+                        ].compact.join(" · ").presence || t("semos.guide.outlets.no_cap") %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <p><%= link_to t("semos.guide.outlets.spend"), my_semisto_path("/marketplace?filter=semisto"), class: "font-semibold text-[var(--my-brand)] hover:underline" %></p>
+        <% end %>
+      <% when "journal" %>
+        <p><%= t("semos.guide.journal.intro") %></p>
+        <% entries = @guide.journal %>
+        <% if entries.empty? %>
+          <p class="text-loam-500"><%= t("semos.guide.journal.empty") %></p>
+        <% else %>
+          <ol class="divide-y divide-loam-200/70">
+            <% entries.each do |entry| %>
+              <li class="py-3" data-testid="semos-guide-journal-entry">
+                <p class="text-xs font-semibold uppercase tracking-wide text-loam-500">
+                  <%= l(entry.date, format: "%-d %B %Y") %>
+                  <% if entry.upcoming %><span class="my-semos-soon ml-1 rounded-full px-2 py-0.5 normal-case tracking-normal"><%= t("semos.guide.journal.upcoming") %></span><% end %>
+                </p>
+                <% entry.lines.each do |line| %><p class="mt-1"><%= line %></p><% end %>
+              </li>
+            <% end %>
+          </ol>
+        <% end %>
+      <% when "faq" %>
+        <div class="divide-y divide-loam-200/70">
+          <% @guide.questions.each do |question| %>
+            <details class="group py-3" data-testid="semos-guide-question">
+              <summary class="flex cursor-pointer list-none items-start gap-2 font-semibold text-loam-800">
+                <span class="mt-0.5 flex-none text-loam-400 transition group-open:rotate-90"><%= my_semisto_icon(:chevron_right, size: 16) %></span>
+                <span><%= question.question %></span>
+              </summary>
+              <p class="mt-2 pl-6"><%= question.answer %></p>
+            </details>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+
+    <nav class="my-fade-up mt-6 grid gap-3 sm:grid-cols-2" aria-label="<%= t("semos.guide.contents") %>">
+      <% if @previous %>
+        <%= link_to my_semisto_semos_guide_chapter_path(@previous.key), class: "my-card flex flex-col p-4 hover:border-[var(--my-brand)]", data: { testid: "semos-guide-previous" } do %>
+          <span class="inline-flex items-center gap-1 text-xs text-loam-500"><%= my_semisto_icon(:arrow_left, size: 14) %><%= t("semos.guide.previous") %></span>
+          <span class="mt-1 font-semibold text-loam-800"><%= @previous.title %></span>
+        <% end %>
+      <% else %>
+        <span class="hidden sm:block"></span>
+      <% end %>
+      <% if @next %>
+        <%= link_to my_semisto_semos_guide_chapter_path(@next.key), class: "my-card flex flex-col items-end p-4 text-right hover:border-[var(--my-brand)]", data: { testid: "semos-guide-next" } do %>
+          <span class="inline-flex items-center gap-1 text-xs text-loam-500"><%= t("semos.guide.next") %><%= my_semisto_icon(:arrow_right, size: 14) %></span>
+          <span class="mt-1 font-semibold text-loam-800"><%= @next.title %></span>
+        <% end %>
+      <% end %>
+    </nav>
+  </article>
+</div>

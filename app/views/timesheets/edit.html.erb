@@ -1,0 +1,134 @@
+<%# #770 — l'écran d'édition d'une ligne d'heures. Il n'existait NULLE PART avant :
+    `create` était la seule action, et une heure mal pointée ne se corrigeait
+    qu'en la supprimant. Ici on reprend tout — y compris la description et la
+    phase, que le panneau ne demande pas (il est fait pour la vitesse ; les
+    détails se posent après, ici). %>
+<% projet = @recording.bucket %>
+<%# L'accent passe par le TOKEN plutôt que par un hex écrit ici. Deux raisons,
+    et la seconde compte plus que la première : le banc `echelle_visuelle` est un
+    CLIQUET (`assert_equal` sur le plafond, pas seulement `<=`), donc une 145e vue
+    portant une couleur en dur le fait tomber ; et surtout, `#5b5781` recopié dans
+    une vue de plus est une valeur qui ne suivra pas le jour où la charte bouge.
+    `accent` finit dans un `style="background: …"` — une var CSS y est valide. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"),
+      accent: "var(--color-brand-600)", title: t("ui.timesheet_edit_titre") %>
+
+<p class="mt-1 text-sm text-loam-500">
+  <%= t("ui.timesheet_edit_contexte", project: projet&.name) %>
+</p>
+
+<div class="mt-6 max-w-xl rounded-xl border border-loam-200 bg-white p-5">
+  <%= form_with model: @timesheet, url: timesheet_path(@recording), method: :patch,
+        class: "flex flex-col gap-4", data: { testid: "timesheet-edit-form" } do |f| %>
+    <%# ISC-1460 — le retour voyage AVEC le formulaire : sans lui, un
+        enregistrement (ou un refus de validation) ramènerait dans « Mes heures »
+        alors qu'on corrige une ligne depuis la fiche d'un événement. %>
+    <% if @retour %><%= hidden_field_tag :retour, @retour.id %><% end %>
+
+    <% if @timesheet.errors.any? %>
+      <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600"
+         role="alert" data-testid="timesheet-edit-error"><%= @timesheet.errors.full_messages.to_sentence %></p>
+    <% end %>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label>
+        <span class="form-label"><%= t("ui.tray_timesheet_date") %></span>
+        <%= f.date_field :worked_on, class: "input", required: true,
+              data: { testid: "timesheet-edit-date" } %>
+      </label>
+      <label>
+        <span class="form-label"><%= t("ui.heures") %></span>
+        <%= f.number_field :hours, step: "0.25", min: "0.25", required: true, class: "input tabular-nums",
+              data: { testid: "timesheet-edit-hours" } %>
+      </label>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label>
+        <span class="form-label"><%= t("ui.kilometres") %></span>
+        <%# #749 — le verrou anti-double-remboursement. Une ligne déjà ramassée
+            par une note de frais ne laisse plus toucher ses kilomètres : on le
+            DIT à l'écran (champ désactivé + explication) plutôt que d'accepter
+            la saisie et de l'ignorer en silence. Le serveur l'ignore de toute
+            façon — un champ désactivé n'est pas une garde. %>
+        <%= f.number_field :kilometers, step: 1, min: 0, class: "input tabular-nums",
+              disabled: @timesheet.mileage_claim_id?,
+              data: { testid: "timesheet-edit-km" } %>
+        <% if @timesheet.mileage_claim_id? %>
+          <span class="form-help" data-testid="timesheet-km-locked"><%= t("ui.timesheet_km_verrouilles") %></span>
+        <% end %>
+      </label>
+      <fieldset data-controller="timesheet-nature" data-action="change->timesheet-nature#refresh">
+        <legend class="form-label"><%= t("ui.tray_timesheet_nature") %></legend>
+        <div class="inline-flex overflow-hidden rounded-lg border border-loam-200 text-sm">
+          <% [ [ "1", t("ui.facturable_maj"), @timesheet.billable?, "billable" ],
+               [ "0", t("ui.semos"), !@timesheet.billable?, "volunteer" ] ].each_with_index do |(valeur, libelle, actif, cle), i| %>
+            <label class="tn-seg flex-1 cursor-pointer px-4 py-2 text-center transition <%= "border-l border-loam-200" if i.positive? %>">
+              <%= radio_button_tag "timesheet[billable]", valeur, actif, class: "sr-only",
+                    data: { testid: "timesheet-edit-#{cle}", timesheet_nature_target: "radio" } %>
+              <span><%= libelle %></span>
+            </label>
+          <% end %>
+        </div>
+
+        <%# ISC-1236 (#1242) — la même case que le tiroir, à la même règle : elle
+            ne se montre que sous « Facturable », et le passage au Semos la
+            décoche. Elle reflète ici la valeur ENREGISTRÉE. %>
+        <label class="mt-3 flex items-start gap-2 text-sm text-loam-600"
+               data-timesheet-nature-target="beyond" data-testid="timesheet-edit-beyond-row">
+          <%= check_box_tag "timesheet[beyond_package]", "1", @timesheet.beyond_package?,
+                class: "mt-0.5 h-4 w-4 flex-none rounded border-loam-300",
+                data: { testid: "timesheet-edit-beyond", timesheet_nature_target: "beyondCheckbox" } %>
+          <span><%= t("ui.hors_forfait_client") %></span>
+        </label>
+      </fieldset>
+    </div>
+
+    <label>
+      <span class="form-label"><%= t("ui.description") %></span>
+      <%= f.text_field :description, class: "input", data: { testid: "timesheet-edit-description" } %>
+    </label>
+
+    <label>
+      <span class="form-label"><%= t("ui.timesheet_phase") %></span>
+      <%= f.text_field :phase, class: "input", data: { testid: "timesheet-edit-phase" } %>
+    </label>
+
+    <%# Le PROJET ne se change pas ici : déplacer une ligne d'heures revient à
+        déplacer un Recording de bucket. Hors périmètre #770 — on supprime et on
+        ressaisit, ce que le panneau rend rapide. %>
+    <p class="text-xs text-loam-400"><%= t("ui.timesheet_projet_fige") %></p>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <%= f.submit t("ui.enregistrer"), class: "btn btn-primary", data: { testid: "timesheet-edit-submit" } %>
+      <%= link_to t("ui.annuler"), @retour ? schedule_entry_path(@retour) : my_timesheets_path,
+            class: "btn btn-secondary", data: { testid: "timesheet-edit-cancel" } %>
+    </div>
+  <% end %>
+
+  <%# La suppression est DEHORS du formulaire d'édition, et ce n'est pas une
+      question de mise en page : `button_to` rend un `<form>`, et un formulaire
+      imbriqué dans un autre est du HTML invalide — le navigateur (comme
+      Nokogiri) jette celui de l'intérieur, et le bouton finit par soumettre le
+      formulaire d'édition. Attrapé par le banc, qui ne trouvait plus le bouton
+      alors qu'il était bien dans la source.
+
+      Elle réutilise la CORBEILLE de la spine (`recordings#trash`) plutôt qu'un
+      `destroy` parallèle : une ligne d'heures est un recording comme les
+      autres, et elle doit être restaurable comme les autres. Confirmée — règle
+      du projet, toute suppression se confirme. %>
+  <%#
+      Le retour suit l'écran d'où l'on vient (`evenement`, résolu côté serveur),
+      comme l'enregistrement. Une ligne déjà remboursée ne se supprime plus :
+      on le DIT à la place du bouton, plutôt que d'offrir un geste refusé. %>
+  <div class="mt-4 flex justify-end border-t border-loam-100 pt-4">
+    <% if @timesheet.trashable_by?(Current.user) %>
+      <%= button_to t("ui.supprimer"), trash_recording_path(@recording, evenement: @retour&.id), method: :patch,
+            class: "text-sm text-loam-400 transition hover:text-danger-600",
+            form: { data: { testid: "timesheet-delete",
+                            turbo_confirm: t("ui.timesheet_supprimer_confirm") } } %>
+    <% else %>
+      <p class="text-xs text-loam-400" data-testid="timesheet-delete-locked"><%= t("ui.timesheet_suppression_verrouillee") %></p>
+    <% end %>
+  </div>
+</div>

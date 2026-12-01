@@ -1,0 +1,35 @@
+<%# Photos de la fiche, groupées par ce qu'elles montrent : un concepteur cherche
+    d'abord le port de la plante, puis la fleur ou le fruit selon la saison qu'il
+    dessine. L'attribution accompagne l'image — ces photos viennent de Wikimedia
+    et consorts, leur licence se respecte.
+    Cliquer ouvre l'original en grand dans un nouvel onglet. %>
+<% grouped = photos.group_by { |p| p.role.presence || "general" } %>
+<% ordered = (Plant::Photo::ROLES & grouped.keys) + (grouped.keys - Plant::Photo::ROLES) %>
+<section class="border-b border-loam-100 py-5" data-testid="db-photos">
+  <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500">
+    <%= t("my_semisto.database.photos") %> <span class="text-loam-300">· <%= photos.size %></span>
+  </h3>
+  <% ordered.each do |role| %>
+    <div class="mb-4 last:mb-0">
+      <p class="mb-1.5 text-xs uppercase tracking-wider text-loam-400"><%= t("my_semisto.database.photo_roles.#{role}", default: role.humanize) %></p>
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <% grouped[role].each do |photo| %>
+          <% src = photo.display_url %>
+          <% next if src.blank? %>
+          <a href="<%= src %>" target="_blank" rel="noopener noreferrer"
+             class="group relative block aspect-square overflow-hidden rounded-lg border border-loam-200 bg-loam-50"
+             title="<%= [ photo.caption.presence, photo.attribution_author.presence, photo.license.presence ].compact.join(' · ') %>"
+             data-testid="db-photo">
+            <img src="<%= src %>" alt="<%= photo.caption %>" loading="lazy"
+                 class="h-full w-full object-cover transition group-hover:scale-105">
+            <% if photo.license.present? || photo.attribution_author.present? %>
+              <span class="absolute inset-x-0 bottom-0 truncate bg-black/45 px-1.5 py-0.5 text-xs text-white">
+                <%= [ photo.attribution_author.presence, photo.license.presence ].compact.join(' · ') %>
+              </span>
+            <% end %>
+          </a>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</section>

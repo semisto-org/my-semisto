@@ -1,0 +1,48 @@
+<%# 2026-10-27 — UN rappel personnel, sur le gabarit de `my_tasks/_row` : la case,
+    le titre, l'échéance (en rouge une fois dépassée). Cocher le range dans les
+    terminées ; décocher depuis les terminées le rend à la liste.
+
+    locals : rappel (PersonalReminder) · popup (bool) %>
+<% fait = rappel.completed? %>
+<div class="flex flex-wrap items-center gap-2 py-1 text-sm"
+     data-testid="<%= fait ? "my-reminder-completed" : "my-reminder" %>">
+  <%= button_to toggle_personal_reminder_path(rappel, popup: (popup ? "1" : nil), q: params[:q].presence,
+                                              completed: params[:completed].presence),
+        method: :patch, class: "shrink-0",
+        form: { class: "inline", data: { turbo_frame: (popup ? "my-tasks-popup-content" : nil) }.compact },
+        title: t(fait ? "my_tasks.reminders.reopen" : "my_tasks.reminders.complete"),
+        aria: { label: t(fait ? "my_tasks.reminders.reopen" : "my_tasks.reminders.complete") },
+        data: { testid: "my-reminder-toggle" } do %>
+    <% if fait %>
+      <span class="block text-feuille-600" aria-hidden="true">✓</span>
+    <% else %>
+      <span class="block h-4 w-4 rounded-[5px] border border-loam-300 hover:border-feuille-500"></span>
+    <% end %>
+  <% end %>
+  <span class="shrink-0 text-loam-400" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  </span>
+  <span class="min-w-0 truncate <%= fait ? "text-loam-400 line-through" : "text-loam-800" %>"><%= rappel.title %></span>
+  <%# 2026-11-04 — un rappel né d'un message « gardé de côté » ramène au message. %>
+  <% if rappel.saved_message %>
+    <%= link_to t("messagerie.gardes.voir_le_message"), saved_message_path(rappel.saved_message),
+          class: "shrink-0 text-xs text-brand-700 hover:underline", data: { turbo_frame: "_top", turbo_prefetch: false, testid: "my-reminder-message" } %>
+  <% end %>
+  <% if fait %>
+    <span class="text-xs text-loam-400"><%= l(rappel.completed_at.to_date, format: "%-d %b") %></span>
+  <% elsif rappel.due_on %>
+    <span class="text-xs <%= rappel.due_on < Date.current ? "font-semibold text-danger-700" : "text-loam-400" %>"
+          data-testid="my-reminder-due"><%= l(rappel.due_on, format: "%-d %b") %></span>
+  <% end %>
+  <%# 2026-10-28 — l'inbox se trie : un rappel se range dans une liste, où il
+      devient une tâche (`TaskMove#file_reminder!`). %>
+  <% unless fait %>
+    <span class="ml-auto flex items-center gap-0.5">
+      <%= render "my_tasks/move_toggle", key: "reminder-#{rappel.id}", popup: popup %>
+    </span>
+    <% if params[:move] == "reminder-#{rappel.id}" %>
+      <%= render "my_tasks/move_form", url: move_personal_reminder_path(rappel), popup: popup, reminder: true,
+            exclude: nil %>
+    <% end %>
+  <% end %>
+</div>

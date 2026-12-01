@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ISC-1437 (2026-09-21) — reconstruit vendor/javascript/collab-vendor.js, le
+# module vendu de la co-édition (Yjs + ProseMirror + y-prosemirror), depuis
+# vendor/collab-vendor/entry.js. Versions épinglées dans
+# vendor/collab-vendor/package.json ; l'installation se fait dans un dossier
+# jetable, rien n'entre dans le dépôt à part le bundle.
+set -euo pipefail
+racine="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cp "$racine/vendor/collab-vendor/package.json" "$racine/vendor/collab-vendor/entry.js" "$tmp/"
+( cd "$tmp" && bun install --silent && bun build entry.js --format esm --minify --target browser --outfile "$racine/vendor/javascript/collab-vendor.js" )
+echo "[collab-vendor] $(wc -c < "$racine/vendor/javascript/collab-vendor.js") octets → vendor/javascript/collab-vendor.js"

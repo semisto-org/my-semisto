@@ -1,0 +1,44 @@
+<%# T6 (ISC-817/D14) — LE DÉTAIL D'UNE PERSONNE, en modale : on ne quitte
+    jamais la page. Le bilan dit « 6 faites sur 8 » ; ici on voit lesquelles.
+
+    Sobre par principe — c'est un aparté, pas un écran : la liste des actions
+    que CETTE personne portait à l'édition précédente, chacune avec son état en
+    un mot. Aucun geste : reprendre se fait dans l'encart, où l'on voit les
+    actions ouvertes de TOUT LE MONDE d'un coup.
+
+    Chargée paresseusement dans la frame par utilisateur (patron de la modale de
+    promotion T5) : elle s'ouvre seule à l'arrivée, se VIDE à la fermeture — le
+    second clic rejoue tout, état à jour compris. %>
+<%= turbo_frame_tag dom_id(@entry, :last_time_person) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="last-time-person-title" data-testid="last-time-person-modal">
+      <div class="tn-modal-box">
+        <div class="mb-4 flex items-center gap-2.5">
+          <%= render "shared/avatar", user: @person, size: "h-7 w-7 text-xs" %>
+          <h3 id="last-time-person-title" class="font-sans text-lg font-semibold text-loam-900"><%= t("meeting_recap.detail_titre", name: @person.display_name) %></h3>
+          <button type="button" class="ml-auto flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                  data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="last-time-person-close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <p class="mb-3 text-sm text-loam-500"><%= t("meeting_recap.detail_sous_titre", titre: @recap.previous_recording.title) %></p>
+        <ul class="flex list-none flex-col gap-2.5" data-testid="last-time-person-actions">
+          <% @person_actions.each do |action| %>
+            <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-loam-100 pb-2.5 last:border-0 last:pb-0" data-testid="last-time-person-action">
+              <span class="min-w-0 flex-1 text-sm text-loam-800"><%= action.body %></span>
+              <% solde = action.settled? %>
+              <span class="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold <%= solde ? "bg-feuille-50 text-feuille-700" : "bg-humus-100 text-humus-700" %>"
+                    data-testid="last-time-person-state" data-state="<%= action.state %>">
+                <%= t("meeting_recap.etats.#{action.state}") %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+        <div class="mt-5 flex justify-end">
+          <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.fermer") %></button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

@@ -1,0 +1,112 @@
+<%# Covoiturage (ISC-272/273/274) — réservé aux INSCRITS, masqué si l'activité est
+    entièrement passée. Locals : `activity`, `my_participant` (Participant du membre),
+    `carpooling` ({ drivers:, seekers: } anonymisés). ANCRE #covoiturage. %>
+<section id="covoiturage" class="my-fade-up mt-8" data-testid="carpooling">
+  <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+    <span style="color:#2D6A4F"><%= my_semisto_icon(:map_pin, size: 16) %></span>
+    <%= t("my_semisto.academy.carpooling.title") %>
+  </h2>
+
+  <%# ── Mon trajet (lecture + formulaire d'édition, disclosure natif) ─────────── %>
+  <% status = my_participant.carpooling %>
+  <details class="my-card mt-4 overflow-hidden" data-controller="my-semisto-disclosure" data-testid="carpooling-mytrip">
+    <summary class="flex cursor-pointer flex-wrap items-center gap-3 p-4">
+      <span class="flex h-8 w-8 flex-none items-center justify-center rounded-lg" style="background:#2D6A4F15;color:#2D6A4F"><%= my_semisto_icon(:map_pin, size: 16) %></span>
+      <div class="min-w-[9rem] flex-1">
+        <div class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.academy.carpooling.my_trip") %></div>
+        <div class="text-sm font-medium text-loam-800" data-testid="carpooling-place">
+          <%= my_semisto_carpool_place(city: my_participant.departure_city, postal: my_participant.departure_postal_code, country: my_participant.departure_country) %>
+        </div>
+      </div>
+      <span class="flex-none rounded-full px-2.5 py-1 text-xs font-medium" style="background: <%= my_semisto_carpool_color(status) %>15; color: <%= my_semisto_carpool_color(status) %>" data-testid="carpooling-status">
+        <%= t("my_semisto.academy.carpooling.status.#{status}") %>
+      </span>
+      <span class="flex-none text-sm font-semibold text-[#2D6A4F]"><%= t("my_semisto.academy.carpooling.edit") %></span>
+    </summary>
+
+    <%= form_with url: my_semisto_path("/academy/#{activity.id}/carpooling"), method: :patch, class: "space-y-4 border-t border-loam-100 p-4" do %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-loam-400" for="carpool-city"><%= t("my_semisto.academy.carpooling.city_label") %></label>
+          <input type="text" id="carpool-city" name="departure_city" value="<%= my_participant.departure_city %>"
+                 placeholder="<%= t('my_semisto.academy.carpooling.city_placeholder') %>"
+                 class="mt-1.5 block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-loam-400" for="carpool-postal"><%= t("my_semisto.academy.carpooling.postal_label") %></label>
+          <input type="text" id="carpool-postal" name="departure_postal_code" value="<%= my_participant.departure_postal_code %>"
+                 placeholder="<%= t('my_semisto.academy.carpooling.postal_placeholder') %>"
+                 class="mt-1.5 block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-loam-400" for="carpool-country"><%= t("my_semisto.academy.carpooling.country_label") %></label>
+        <select id="carpool-country" name="departure_country"
+                class="mt-1.5 block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]">
+          <%= options_for_select(my_semisto_carpool_country_options, my_participant.departure_country.presence || "BE") %>
+        </select>
+      </div>
+      <fieldset class="space-y-2">
+        <% Participant::CARPOOLINGS.each do |option| %>
+          <label class="flex items-center gap-2.5 text-sm text-loam-700">
+            <input type="radio" name="carpooling" value="<%= option %>" <%= "checked" if status == option %>
+                   class="h-4 w-4 border-loam-300 text-[#2D6A4F] focus:ring-[#2D6A4F]">
+            <span class="inline-flex h-2 w-2 rounded-full" style="background: <%= my_semisto_carpool_color(option) %>"></span>
+            <%= t("my_semisto.academy.carpooling.status.#{option}") %>
+          </label>
+        <% end %>
+      </fieldset>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-[#2D6A4F] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1B4332]"><%= t("my_semisto.academy.carpooling.save") %></button>
+        <button type="button" data-action="my-semisto-disclosure#close" class="rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:text-loam-700"><%= t("my_semisto.academy.carpooling.cancel") %></button>
+      </div>
+    <% end %>
+  </details>
+
+  <%# ── Listes anonymisées (ISC-273) : conducteurs / chercheurs ───────────────── %>
+  <% drivers = carpooling[:drivers] %>
+  <% seekers = carpooling[:seekers] %>
+  <% if drivers.empty? && seekers.empty? %>
+    <p class="mt-4 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-6 text-center text-sm text-loam-500" data-testid="carpooling-empty">
+      <%= t("my_semisto.academy.carpooling.empty") %>
+    </p>
+  <% else %>
+    <div class="mt-4 grid gap-5 md:grid-cols-2">
+      <% { drivers: drivers, seekers: seekers }.each do |group, riders| %>
+        <div data-testid="carpooling-<%= group %>">
+          <h3 class="text-xs font-semibold uppercase tracking-wide" style="color: <%= group == :drivers ? '#2D6A4F' : '#EF9B0D' %>">
+            <%= t("my_semisto.academy.carpooling.#{group == :drivers ? 'drivers_title' : 'seekers_title'}", count: riders.size) %>
+          </h3>
+          <div class="mt-2 space-y-2">
+            <% riders.each do |rider| %>
+              <div class="my-card p-3" data-testid="carpooling-rider">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium text-loam-800"><%= rider.first_name %></div>
+                    <div class="text-xs text-loam-500"><%= my_semisto_carpool_place(city: rider.city, postal: rider.postal, country: rider.country) %></div>
+                  </div>
+                  <% if rider.contactable %>
+                    <details class="flex-none" data-controller="my-semisto-disclosure">
+                      <summary class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-loam-200 px-2.5 py-1 text-xs font-semibold text-[#2D6A4F] transition hover:bg-[#2D6A4F]/10"><%= t("my_semisto.academy.carpooling.contact") %></summary>
+                      <%= form_with url: my_semisto_path("/academy/#{activity.id}/carpooling/contact"), method: :post, class: "mt-2 space-y-2" do %>
+                        <input type="hidden" name="participant_id" value="<%= rider.id %>">
+                        <textarea name="message" rows="3" required
+                                  placeholder="<%= t('my_semisto.academy.carpooling.contact_placeholder', name: rider.first_name) %>"
+                                  class="block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"></textarea>
+                        <p class="text-xs text-loam-400"><%= t("my_semisto.academy.carpooling.contact_hint") %></p>
+                        <div class="flex items-center gap-2">
+                          <button type="submit" class="rounded-lg bg-[#2D6A4F] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1B4332]"><%= t("my_semisto.academy.carpooling.send") %></button>
+                          <button type="button" data-action="my-semisto-disclosure#close" class="px-2 py-1.5 text-xs font-medium text-loam-500 transition hover:text-loam-700"><%= t("my_semisto.academy.carpooling.cancel") %></button>
+                        </div>
+                      <% end %>
+                    </details>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>

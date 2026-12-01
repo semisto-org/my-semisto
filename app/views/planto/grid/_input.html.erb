@@ -1,0 +1,28 @@
+<%# Phase 7 — champ d'édition d'une cellule selon le type de colonne. Nom = value
+    (lu par Griddable#cell_param). locals: column, record. %>
+<% current = record.public_send(column[:key]) %>
+<% base = "w-full min-w-[6rem] rounded border border-brand-300 bg-white px-1.5 py-1 text-sm text-loam-800 shadow-focus focus:outline-none" %>
+<% case column[:type] %>
+<% when :textarea %>
+  <%= text_area_tag :value, current, rows: 2, autofocus: true, class: "#{base} min-w-[16rem]", data: { planto_cell_target: "field" } %>
+<% when :select %>
+  <%= select_tag :value,
+        options_for_select([ [ t("planto.blank_option"), "" ] ] + column[:options].map { |v, _| [ planto_value_label(column[:scope], v), v ] }, current.to_s),
+        class: base, data: { planto_cell_target: "field", action: "change->planto-cell#submit" } %>
+<% when :assoc %>
+  <%= select_tag :value,
+        options_for_select([ [ t("planto.blank_option"), "" ] ] + column[:options], current.to_s),
+        class: "#{base} min-w-[10rem]", data: { planto_cell_target: "field", action: "change->planto-cell#submit" } %>
+<% when :rating %>
+  <%= select_tag :value,
+        options_for_select([ [ t("planto.blank_option"), "" ] ] + (1..5).map { |n| [ "#{n}/5", n ] }, current.to_s),
+        class: base, data: { planto_cell_target: "field", action: "change->planto-cell#submit" } %>
+<% when :boolean %>
+  <%= select_tag :value,
+        options_for_select([ [ "oui", "true" ], [ "non", "false" ] ], current ? "true" : "false"),
+        class: base, data: { planto_cell_target: "field", action: "change->planto-cell#submit" } %>
+<% when :number %>
+  <%= number_field_tag :value, current, autofocus: true, class: base, data: { planto_cell_target: "field" } %>
+<% else %>
+  <%= text_field_tag :value, current, autofocus: true, autocomplete: "off", class: base, data: { planto_cell_target: "field" } %>
+<% end %>

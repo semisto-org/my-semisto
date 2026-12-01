@@ -1,0 +1,71 @@
+<%# Table de mouvements (grand livre). locals : movements ; show_account (bool). %>
+<div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+  <table class="min-w-full border-collapse text-sm" data-testid="movements-table">
+    <thead>
+      <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+        <th class="px-4 py-2.5"><%= t("administratio.transactions.date") %></th>
+        <% if local_assigns[:show_account] %><th class="px-4 py-2.5"><%= t("administratio.transactions.account") %></th><% end %>
+        <th class="px-4 py-2.5"><%= t("administratio.transactions.counterpart") %></th>
+        <th class="px-4 py-2.5"><%= t("administratio.transactions.category") %></th>
+        <th class="px-4 py-2.5 text-right"><%= t("administratio.transactions.amount") %></th>
+        <th class="w-16 px-4 py-2.5"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% movements.each do |tx| %>
+        <tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="movement-row">
+          <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= l(tx.date, format: "%-d %b %Y").capitalize %></td>
+          <% if local_assigns[:show_account] %>
+            <td class="px-4 py-2.5">
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600">
+                <%= dash_icon(tx.cash_account.caisse? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
+              </span>
+            </td>
+          <% end %>
+          <td class="px-4 py-2.5">
+            <div class="font-medium text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "—" %></div>
+            <% if tx.counterpart.present? && tx.memo.present? %><div class="text-xs text-loam-400"><%= tx.memo %></div><% end %>
+            <%# Statut de rapprochement — relie le grand livre à l'écran de rapprochement. %>
+            <% if tx.cash_generated? %>
+              <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-humus-50 px-1.5 py-0.5 text-xs font-medium text-humus-600"><%= dash_icon("package", size: 10) %><%= t("administratio.transactions.rec_cash") %></span>
+            <% elsif tx.reconciled? %>
+              <% doc = tx.reconciled_document %>
+              <% doc_path = case doc
+                            when Expense then edit_administratio_expense_path(doc)
+                            when Revenue then edit_administratio_revenue_path(doc)
+                            else rapprochement_lien_piece(doc)
+                            end %>
+              <%= link_to doc_path, class: "mt-1 inline-flex items-center gap-1 rounded-full bg-feuille-50 px-1.5 py-0.5 text-xs font-medium text-feuille-700 transition hover:bg-feuille-100", data: { testid: "movement-reconciled" } do %>
+                <%= dash_icon("check-square", size: 10) %><%= t("administratio.transactions.rec_matched") %> · <%= truncate(doc.name.presence || "—", length: 22) %>
+              <% end %>
+            <% elsif tx.status == "ignored" %>
+              <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-loam-100 px-1.5 py-0.5 text-xs font-medium text-loam-500"><%= t("administratio.transactions.rec_ignored") %></span>
+            <% end %>
+            <%# Les mouvements manuels non rapprochés ne sont PAS signalés ici (pas de
+                harcèlement dans le grand livre) : le rapprochement est un onglet dédié
+                avec son compteur. %>
+          </td>
+          <td class="px-4 py-2.5">
+            <% if tx.category.present? %><span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700"><%= tx.category %></span><% end %>
+          </td>
+          <td class="whitespace-nowrap px-4 py-2.5 text-right"><%= tx_amount(tx) %></td>
+          <td class="px-4 py-2.5">
+            <div class="flex items-center justify-end gap-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
+              <%= link_to edit_administratio_transaction_path(tx), class: "text-loam-400 transition hover:text-brand-700", title: t("ui.modifier"), data: { testid: "edit-movement" } do %>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <% end %>
+              <%# Audit comptable 2026-10-20 — un mouvement saisi se supprime depuis sa
+                  fiche, avec un motif ; rapproché ou né d'une pièce payée en
+                  espèces, il ne se supprime pas d'ici. %>
+              <% unless tx.cash_generated? || tx.reconciled? %>
+                <%= link_to edit_administratio_transaction_path(tx, anchor: "suppression"), class: "text-loam-400 transition hover:text-danger-500", title: t("ui.supprimer"), data: { testid: "delete-movement" } do %>
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <% end %>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

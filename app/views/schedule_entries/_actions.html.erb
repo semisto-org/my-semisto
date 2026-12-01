@@ -1,0 +1,57 @@
+<%# Barre d'actions d'un événement (art. 1120) — Modifier / Ouvrir / Supprimer.
+    Locals : recording · modal (bool).
+    - modal : « Modifier » recharge le composer DANS la modale (frame) et « Ouvrir »
+      donne le permalien pleine page ; les suppressions cassent la frame (_top) pour
+      rediriger vers la page calendrier après coup.
+    - suppression scope-aware pour les séries (ISC-171) — réutilise le backend. %>
+<% e = recording %>
+<% recurring = e.recordable.recurring? %>
+<% form_data = modal ? { turbo_frame: "_top" } : {} %>
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-loam-100 pt-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <%= link_to t("ui.modifier"), edit_schedule_entry_path(e), class: "btn btn-primary btn-sm",
+          data: { turbo_frame: (modal ? "schedule_modal" : nil), testid: "event-edit" }.compact %>
+    <% if modal %>
+      <%= link_to t("ui.cal_open"), schedule_entry_path(e), class: "btn btn-secondary btn-sm",
+            data: { turbo_frame: "_top", testid: "event-open" } %>
+    <% end %>
+    <%# G9 — page riche liée : ouvrir si elle existe, sinon la créer. Toujours en
+        _top pour sortir de la modale et atterrir sur l'éditeur Document pleine page. %>
+    <% if e.recordable.page? %>
+      <%= link_to t("ui.event_page_open"), document_path(e.recordable.page.recording),
+            class: "btn btn-secondary btn-sm", data: { turbo_frame: "_top", testid: "event-open-page" } %>
+    <% else %>
+      <%= link_to t("ui.event_page_create"), new_schedule_entry_page_path(e),
+            class: "btn btn-secondary btn-sm", data: { turbo_frame: "_top", testid: "event-create-page" } %>
+    <% end %>
+  </div>
+
+  <%# ISC-1039 (#1161) — ANNULER, juste avant Supprimer : le geste réversible se
+      rencontre en premier. Le formulaire casse la frame en `_top` comme les
+      suppressions — la fiche se rend ensuite en page pleine, avec son bandeau. %>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= render "schedule_entries/cancel_gesture", recording: e, entry: e.recordable,
+          modal: modal, item_class: "btn btn-secondary btn-sm" %>
+
+  <% if recurring %>
+    <details class="group" data-testid="event-delete">
+      <summary class="btn btn-danger btn-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden"><%= t("ui.supprimer") %>…</summary>
+      <div class="mt-2 flex flex-col items-stretch gap-1">
+        <%= button_to t("ui.cal_delete_scope_this"), schedule_entry_path(e, recurring_scope: "this"), method: :delete,
+              class: "btn btn-danger btn-sm justify-start",
+              form: { data: { turbo_confirm: t("ui.supprimer_evenement_confirm"), **form_data } } %>
+        <%= button_to t("ui.cal_delete_scope_following"), schedule_entry_path(e, recurring_scope: "following"), method: :delete,
+              class: "btn btn-danger btn-sm justify-start",
+              form: { data: { turbo_confirm: t("ui.supprimer_evenement_confirm"), **form_data } } %>
+        <%= button_to t("ui.cal_delete_scope_all"), schedule_entry_path(e, recurring_scope: "all"), method: :delete,
+              class: "btn btn-danger btn-sm justify-start",
+              form: { data: { turbo_confirm: t("ui.supprimer_serie_confirm", default: t("ui.supprimer_evenement_confirm")), **form_data } } %>
+      </div>
+    </details>
+  <% else %>
+    <%= button_to t("ui.supprimer"), schedule_entry_path(e), method: :delete,
+          class: "btn btn-danger btn-sm", data: { testid: "event-delete" },
+          form: { data: { turbo_confirm: t("ui.supprimer_evenement_confirm"), **form_data } } %>
+  <% end %>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<%# #742 — le panneau « Mon activité » de la My Bar. Il ne passe PAS par
+    `shared/_tray_panel` : celui-là enveloppe son contenu dans un `<ul>` de
+    lignes, et la frise n'est pas une liste de lignes — elle a ses jours, ses
+    silences et ses extraits. On garde en revanche son CHROME à l'identique (le
+    bandeau titre + « Voir tout ») pour que les cinq panneaux se ressemblent.
+
+    Le champ « Filtrer… » est en tête, comme sur la capture. Il re-rend CE frame
+    et lui seul (filtrage vivant) — le panneau reste ouvert pendant la frappe. %>
+<turbo-frame id="tray-my-activity">
+  <div class="flex items-center justify-between gap-3 border-b border-loam-100 px-4 py-3">
+    <h3 class="text-base font-semibold text-brand-800"><%= t("ui.my_activity_title") %></h3>
+    <%= link_to t("ui.tray_see_all"), my_activity_path,
+          class: "rounded-lg border border-loam-200 px-2.5 py-1 text-xs font-semibold text-loam-600 transition hover:border-brand-300 hover:text-brand-700",
+          data: { testid: "tray-see-all", turbo_frame: "_top" } %>
+  </div>
+  <div class="border-b border-loam-100 px-4 py-2">
+    <%= render "shared/list_filter", url: my_activity_tray_path, q: @q,
+          clear_url: my_activity_tray_path, testid: "my-activity-filter",
+          frame: "tray-my-activity", push_url: false %>
+  </div>
+  <% if @days.any? %>
+    <div class="max-h-96 overflow-y-auto">
+      <%= render "my_activity/timeline", days: @days, compact: true %>
+    </div>
+  <% else %>
+    <p class="px-4 py-6 text-center text-sm text-loam-400" data-testid="tray-empty"><%= t("ui.my_activity_empty") %></p>
+  <% end %>
+</turbo-frame>

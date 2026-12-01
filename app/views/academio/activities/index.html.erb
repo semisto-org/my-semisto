@@ -1,0 +1,36 @@
+<%# Academio — ACTIVITÉS, l'accueil de la lentille (2026-10-28, Michael).
+    En tête, la frise de la saison sur dix mois ; dessous, les sessions, à venir
+    puis passées (repliées). Deux gestes : « Ajouter une activité » ouvre le
+    formulaire complet d'une session, « Ajouter un type d'activité » celui d'une
+    entrée du catalogue.
+    locals : @zone_upcoming, @zone_past, @inscrits_par_session,
+             @categories_quota_by_activity, @workflow_lines, @this_week
+             + ceux de `_frise`. %>
+<% content_for :title, t("academio.title") %>
+
+<%= render "academio/header", current: :activities,
+      actions: safe_join([
+        link_to(t("academio.types.new"), new_academio_type_path,
+                class: "btn btn-secondary btn-sm", data: { testid: "new-activity-type" }),
+        link_to(t("academio.new_session"), new_academio_activity_path,
+                class: "btn btn-primary btn-sm", data: { testid: "new-activity" })
+      ], " ") %>
+
+<%= render "academio/activities/frise" %>
+
+<%= render "academio/activities/this_week", runs: @this_week %>
+
+<div class="mt-10" data-testid="academio-sessions">
+  <% if @zone_upcoming.any? || @zone_past.any? %>
+    <%= render "academio/activities/sessions", upcoming: @zone_upcoming, past: @zone_past,
+          inscrits: @inscrits_par_session, quotas: @categories_quota_by_activity, workflow_lines: @workflow_lines,
+          label: t("academio.catalogue.sessions_title"), accent: AcademioHelper::ACADEMIO_ACCENT %>
+  <% else %>
+    <div class="rounded-2xl border border-loam-200/70 bg-white">
+      <%= render "shared/empty", heading: t("academio.catalogue.sessions_empty_heading"),
+            body: t("academio.catalogue.sessions_empty_body"),
+            action_label: t("academio.new_session"),
+            action_path: new_academio_activity_path %>
+    </div>
+  <% end %>
+</div>

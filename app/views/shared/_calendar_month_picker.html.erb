@@ -1,0 +1,67 @@
+<%# #887 (B) — LE SÉLECTEUR DE MOIS. Michael, 2026-08-24 : « quand on clique sur
+    le nom du mois et de l'année du calendrier, on a un sélecteur qui permet
+    d'accéder rapidement à un mois de l'année en cours et de la suivante ».
+
+    Aujourd'hui, atteindre mars prochain demandait sept clics sur la flèche — le
+    genre de friction qui fait qu'on n'utilise pas le calendrier au-delà du mois
+    courant.
+
+    Dessin d'après la capture : un panneau sous le titre, DEUX lignes (l'année
+    affichée et la suivante), douze mois abrégés par ligne, le mois courant mis
+    en évidence, et des flèches latérales pour reculer ou avancer d'une année.
+
+    `<details>` et non un contrôleur Stimulus maison : le clavier (Entrée/Espace
+    pour ouvrir, Tab pour parcourir, Échap pour fermer) et la sémantique sont
+    natifs. Sans JS, le panneau s'ouvre quand même et ses liens marchent — c'est
+    le repli le plus solide qui soit. Un contrôleur minuscule ajoute seulement ce
+    que le natif ne fait pas : refermer au clic extérieur.
+
+    Les mois viennent de `I18n.l` : ils suivent la locale, jamais l'anglais.
+
+    locals :
+      mois       — le Date du mois affiché (premier du mois)
+      ancre      — l'année de gauche du panneau (Date, premier janvier)
+      url_pour   — lambda(Date) → l'URL du calendrier pour ce mois %>
+<% ancre = local_assigns.fetch(:ancre) { Date.new(mois.year, 1, 1) } %>
+<details class="relative" data-controller="popover" data-testid="cal-month-picker">
+  <%# `calendar-title` reste sur le TEXTE seul, et pas sur le `<summary>` : le
+      chevron est une affordance, pas une partie du titre — et les bancs qui
+      lisent « Août 2026 » depuis toujours ne doivent pas se mettre à lire
+      « Août 2026 ▾ ». Un test qu'on doit retoucher pour un chevron est un test
+      qu'on a cassé pour rien. %>
+  <summary class="flex cursor-pointer list-none items-center gap-1 rounded-lg px-2 py-1 text-loam-800 transition hover:bg-loam-50 [&::-webkit-details-marker]:hidden"
+           aria-haspopup="dialog" data-testid="cal-month-picker-toggle">
+    <span class="font-display text-4xl font-medium leading-none tracking-tight text-brand-900" data-testid="calendar-title"><%= l(mois, format: "%B").capitalize %> <span class="text-loam-300"><%= mois.year %></span></span>
+    <span class="text-sm text-loam-400" aria-hidden="true">▾</span>
+  </summary>
+  <div class="absolute left-0 top-full z-20 mt-2 w-[22rem] rounded-xl border border-loam-200 bg-white p-3 shadow-lg"
+       role="dialog" aria-label="<%= t("ui.cal_month_picker") %>" data-testid="cal-month-picker-panel">
+    <div class="mb-2 flex items-center justify-between">
+      <%# Les flèches d'ANNÉE — distinctes des flèches de mois de la barre : elles
+          déplacent la fenêtre de deux ans du panneau, elles ne naviguent pas. %>
+      <%= link_to "←", url_pour.call(Date.new(ancre.year - 1, mois.month, 1)),
+            class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
+            aria: { label: t("ui.cal_year_prev") }, data: { testid: "cal-year-prev" } %>
+      <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.cal_month_picker") %></span>
+      <%= link_to "→", url_pour.call(Date.new(ancre.year + 1, mois.month, 1)),
+            class: "rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-50",
+            aria: { label: t("ui.cal_year_next") }, data: { testid: "cal-year-next" } %>
+    </div>
+    <%# DEUX lignes : l'année de la fenêtre, et la suivante. %>
+    <% [ ancre.year, ancre.year + 1 ].each do |annee| %>
+      <div class="mb-2 last:mb-0" data-testid="cal-year-row-<%= annee %>">
+        <div class="mb-1 text-xs font-semibold text-loam-500"><%= annee %></div>
+        <div class="grid grid-cols-6 gap-1">
+          <% (1..12).each do |m| %>
+            <% cible = Date.new(annee, m, 1) %>
+            <% actif = cible.year == mois.year && cible.month == mois.month %>
+            <%= link_to l(cible, format: "%b").sub(".", ""), url_pour.call(cible),
+                  class: "rounded-lg px-1 py-1.5 text-center text-xs capitalize transition #{actif ? "bg-brand-600 font-bold text-white" : "text-loam-600 hover:bg-loam-100"}",
+                  aria: { current: (actif ? "true" : nil) }.compact,
+                  data: { testid: "cal-month-#{cible.strftime("%Y-%m")}" } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</details>

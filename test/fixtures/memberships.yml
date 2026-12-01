@@ -1,0 +1,14 @@
+one_wallonie:
+  user: one
+  hub: wallonie
+  role: admin
+
+one_catalunya:
+  user: one
+  hub: catalunya
+  role: admin
+
+two_wallonie:
+  user: two
+  hub: wallonie
+  role: member

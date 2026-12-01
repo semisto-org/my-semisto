@@ -1,0 +1,8 @@
+<% unless ro %>
+  <%= form_with url: retrospective_retro_notes_path(recording), scope: :retro_note, class: "mt-2 flex gap-1.5", data: { testid: "retro-note-form-#{kind}" } do |f| %>
+    <%= f.hidden_field :kind, value: kind %>
+    <%= f.text_field :text, placeholder: t("retrospectives.show.timeline.add_placeholder"), class: "input-sm min-w-0 flex-1",
+          required: true, "aria-label": label, autocomplete: "off" %>
+    <%= f.submit t("retrospectives.show.timeline.add"), class: "btn btn-secondary btn-sm" %>
+  <% end %>
+<% end %>

@@ -1,0 +1,22 @@
+<%= render layout: "retrospectives/section", locals: { anchor: "etape-3", number: 3, title: t("retrospectives.show.steps.kiss"),
+      minutes: 30, intro: t("retrospectives.show.kiss.intro") } do %>
+  <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+    <p class="text-loam-500"><%= t("retrospectives.show.kiss.tip") %></p>
+    <% unless ro %>
+      <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="retro-votes-left"><%= t("retrospectives.show.kiss.votes_left", count: votes_left) %></span>
+    <% end %>
+  </div>
+  <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+    <% RetroNote::KISS_KINDS.each do |kind| %>
+      <div class="rounded-lg bg-loam-50 p-3" data-testid="retro-column-<%= kind %>">
+        <h3 class="text-sm font-semibold text-loam-800"><%= t("retrospectives.show.kiss.columns.#{kind}") %></h3>
+        <div class="mt-2 space-y-2">
+          <% Array(notes[kind]).sort_by { |r| [ -r.recordable.votes_count, r.created_at ] }.each do |note| %>
+            <%= render "retrospectives/note", note: note, ro: ro %>
+          <% end %>
+        </div>
+        <%= render "retrospectives/note_form", recording: recording, kind: kind, ro: ro, label: t("retrospectives.show.kiss.columns.#{kind}") %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

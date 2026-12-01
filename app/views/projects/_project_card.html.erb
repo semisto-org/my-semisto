@@ -1,0 +1,106 @@
+<%#
+  Carte projet « riche » du tableau de bord (registre « Projet et homepage »).
+  Bordure haute = couleur du pôle ; pastille initiale, badge pôle, avatars
+  empilés, icônes d'outils. Données réelles (pôle, membres, outils).
+  Survol élevé via `.tn-card` (motion tokens, non-layered → bat les utilitaires v4).
+  local `reveal:` → marque la carte comme cible d'entrée en cascade (Stimulus reveal).
+%>
+<% color = pole_color(project) %>
+<% starred = local_assigns[:starred_ids]&.include?(project.id) %>
+<%# local `filing:` — #824 : sur l'accueil, la carte se GLISSE sur un dossier
+    pour s'y ranger (ou sur « Sans dossier » pour en sortir). Ailleurs, la carte
+    ne bouge pas : ni poignée, ni formulaire caché. %>
+<% filing = local_assigns[:filing] %>
+<div class="group relative<%= " cursor-grab" if filing %>"<%= " data-reveal-target=\"item\"".html_safe if local_assigns[:reveal] %>
+     <%= tag.attributes(draggable: "true",
+                        data: { folders_board_target: "project",
+                                testid: "project-card-#{project.id}",
+                                action: "dragstart->folders-board#startProject dragend->folders-board#end" }) if filing %>>
+  <% if filing %>
+    <%# Le formulaire que le glisser-déposer soumet — le geste sans souris, lui,
+        reste le `select` du menu réglages du projet. %>
+    <%= form_with url: filing_project_path(project), method: :patch, data: { folder_filing: true }, class: "hidden" do %>
+      <%= hidden_field_tag :folder_id, project.folder_id, id: nil %>
+    <% end %>
+  <% end %>
+  <%# 1159 — bouton favori : hors de l'ancre (HTML valide), visible au survol ou si épinglé %>
+  <%= button_to star_project_path(project), method: :patch,
+        class: "absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full transition #{starred ? "text-humus-400 opacity-100" : "text-loam-300 opacity-0 max-md:opacity-100 group-hover:opacity-100 hover:bg-loam-100"}",
+        title: starred ? t("ui.retirer_des_favoris") : t("ui.ajouter_aux_favoris"),
+        aria: { label: starred ? t("ui.retirer_des_favoris") : t("ui.ajouter_aux_favoris") } do %>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="<%= starred ? "currentColor" : "none" %>" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+    </svg>
+  <% end %>
+  <%= link_to project_path(project), draggable: "false", class: "tn-card block overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs" do %>
+  <span class="block h-1.5 w-full" style="background: <%= color %>"></span>
+  <div class="px-5 pb-4 pt-4">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-3">
+        <%# ISC-596 — le registre des pastilles projet : image uploadée quand
+            elle existe, sinon exactement la pastille d'initiale d'avant. %>
+        <%= render "shared/project_icon", project: project, size: "h-10 w-10 text-base font-bold" %>
+        <div class="min-w-0">
+          <div class="truncate text-base font-bold text-loam-900"><%= project.name %></div>
+          <div class="mt-0.5 flex items-center gap-1.5">
+            <% if pole_label(project).present? %>
+              <span class="rounded-full px-2 py-0.5 text-xs font-semibold" style="color: <%= color %>; background: <%= pole_soft_bg(project) %>"><%= pole_label(project) %></span>
+            <% end %>
+            <span class="h-1.5 w-1.5 rounded-full <%= project.status == "active" ? "bg-success-500" : "bg-loam-300" %>" title="<%= project.status %>"></span>
+            <%= render "shared/demo_badge", project: project %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%# ISC-878 (#1031, relevé Michael 2026-09-02) — LE DESCRIPTIF N'EST PLUS
+        RENDU ICI. Une carte sert à RETROUVER un projet ; deux lignes de prose
+        sous chaque carte allongent la grille sans aider à choisir, et le nom,
+        le pôle, les visages et les icônes d'outils disent déjà de quoi il
+        s'agit. Le descriptif n'est ni supprimé ni vidé : il reste sur la page
+        du projet, dans son écran d'édition et dans l'API — c'est sa PLACE ici
+        qui change, pas son existence (gardé par `projects_web_test`).
+        Le préchargement `with_rich_text_description` part du contrôleur de
+        l'accueil avec ce paragraphe : plus rien n'y lit la description, et un
+        préchargement qui ne sert plus est une requête qu'on paie pour rien. %>
+    <div class="mt-4 flex items-center justify-between gap-2">
+      <div class="flex items-center">
+        <% members = project.members.first(3) %>
+        <% members.each do |m| %>
+          <%# L'anneau blanc du chevauchement reste au POSTE, le rendu de la
+              personne vient du registre (shared/_avatar) : image uploadée
+              quand elle existe, initiales sinon. %>
+          <span class="-ml-1.5 flex h-6 w-6 flex-none overflow-hidden rounded-full border-2 border-white first:ml-0">
+            <%= render "shared/avatar", user: m, size: "h-full w-full text-xs" %>
+          </span>
+        <% end %>
+        <% extra = project.members.size - members.size %>
+        <% if extra > 0 %><span class="ml-2 text-xs text-loam-400">+<%= extra %></span><% end %>
+      </div>
+      <div class="flex items-center gap-1.5 text-loam-300 transition group-hover:text-loam-400">
+        <%# `shown?` et non le scope `visible` : la collection est préchargée
+            (includes(:tools) sur l'accueil) — le scope relancerait une requête
+            par carte. Même porte, à l'instance (Tool#shown?). %>
+        <%# #1262 (ISC-1325) — UN POINT, SANS NOMBRE, sur l'icône Chat quand des
+            lignes m'attendent. Sans nombre : à cette taille (15 px) un chiffre
+            ne se lit pas, et la carte sert à REPÉRER un projet — le compte
+            exact se lit sur la tuile de sa page. Les nombres de TOUS les projets
+            de l'accueil viennent d'UNE requête (`@chat_unread`, posé par le
+            contrôleur) : une carte ne compte jamais pour son compte. Local
+            optionnel — la grille d'un dossier rend la même carte sans lui. %>
+        <% chat_unread = local_assigns.fetch(:chat_unread) { @chat_unread || {} } %>
+        <%# Le Calendrier n'a plus d'icône : il vit au calendrier du hub (`Tool::OFF_TAB_KINDS`). %>
+        <% project.tools.select { |t| t.shown? && Tool::OFF_TAB_KINDS.exclude?(t.kind) }.first(5).each do |tool| %>
+          <% nouveau = chat_unread[tool.id].to_i.positive? %>
+          <span class="relative" title="<%= nouveau ? t("ui.chat_unread_icon", count: chat_unread[tool.id].to_i) : (tool.name.presence || tool.kind) %>" data-testid="card-tool-icon">
+            <%= nav_icon(tool.kind, size: 15) %>
+            <% if nouveau %>
+              <span class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" data-testid="card-tool-unread-dot"></span>
+            <% end %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  <% end %>
+</div>

@@ -1,0 +1,79 @@
+<%# ISC-184 — COMPOSEUR de boost, écrit une seule fois (Basecamp art. 1099) : le
+    déclencheur 🚀 ouvre une bande de quick-emoji (`Boost::QUICK`) ET un champ de
+    texte court plafonné à `Boost::MAX_LENGTH` (ISC-185). Le champ accepte
+    n'importe quel emoji — via le sélecteur de l'app (`shared/emoji_picker`, ISC-65)
+    comme via le picker du système d'exploitation, qui écrit dans un input texte.
+
+    Rendu par `shared/_boost_bar` (donc par message, carte, réponse de check-in…)
+    ET par la fiche to-do : un seul composeur, deux écrans, divergence impossible.
+
+    ISC-887 (#1034, relevé Michael 2026-09-02) — LE BOUTON « BOOSTER » EST LE
+    MÊME PARTOUT, et sa forme est celle de la capture de Michael : pilule à fond
+    crème, texte brun foncé, icône fusée, libellé qui NOMME LA PERSONNE
+    (« Booster Michael »).
+
+    Ce qu'il en était avant, et pourquoi il fallait le solder : trois libellés
+    coexistaient dans les locales (`ui.booster` = « 🙌 Booster », `ui.boost_open`
+    = « 🚀 Booster », `ui.booster_x` = « Booster %{name} »), et l'habillage était
+    passé en local par chaque écran — si bien que la page d'une tâche montrait la
+    pilule crème quand celle d'un document montrait un `button_to` bordé qui
+    postait un 🙌 figé, sans même ouvrir le composeur. Trois formes, deux
+    comportements, une seule fonction.
+
+    LA FORME CANONIQUE EST DÉSORMAIS LE DÉFAUT DE CE PARTIAL, pas une chaîne que
+    chaque appelant recopie : plus aucun écran ne passe `label`, `icon` ni
+    `summary_class`, et un appelant qui en passerait un le ferait EXPRÈS. C'est
+    la seule façon qu'une forme unique le reste — une valeur par défaut ne
+    diverge pas, treize copies si.
+
+    Le nom vient du CRÉATEUR du recording boosté (`recording.creator`) : c'est la
+    personne qu'on soutient. Sans nom lisible, on retombe sur le libellé nu.
+
+    locals : recording (le boostable) · compact (bool → pastille seule, variante
+    DÉCLARÉE de ce même partial pour les endroits où la place manque) · label,
+    placeholder, icon, summary_class (surcharges, à n'utiliser qu'à dessein). %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% porteur = recording.try(:creator) %>
+<% prenom = porteur && dash_first_name(porteur) %>
+<% label = local_assigns.fetch(:label, nil) ||
+     (compact ? "" : (prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu"))) %>
+<% placeholder = local_assigns.fetch(:placeholder, nil) ||
+     (prenom.present? ? t("ui.boost_placeholder", name: prenom) : t("ui.boost_placeholder_generic")) %>
+<%# L'icône fusée fait partie de la forme : en compact elle EST le bouton. %>
+<% icon = local_assigns.fetch(:icon, true) %>
+<% summary_class = local_assigns.fetch(:summary_class, nil) ||
+     (compact ? "rounded-full bg-humus-50 px-2 py-1.5 text-sm font-semibold text-humus-700 hover:bg-humus-100"
+              : "rounded-full bg-humus-50 px-3 py-1.5 text-sm font-semibold text-humus-700 hover:bg-humus-100") %>
+<details class="relative inline-block" data-testid="boost-composer" data-preserve-scroll>
+  <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 transition [&::-webkit-details-marker]:hidden <%= summary_class %>"
+           title="<%= prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu") %>"
+           aria-label="<%= prenom.present? ? t("ui.booster_x", name: prenom) : t("ui.booster_nu") %>"
+           data-testid="boost-button">
+    <% if icon %>
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+    <% end %>
+    <% if label.present? %><%= label %><% end %>
+  </summary>
+  <div class="absolute left-0 top-full z-20 mt-2 w-72 rounded-2xl border border-loam-200 bg-white p-3 shadow-lg">
+    <%# Bande de quick-emoji : chaque emoji poste directement son boost. %>
+    <div class="mb-2 flex flex-wrap gap-1">
+      <% Boost::QUICK.each do |emoji| %>
+        <%= button_to emoji, boosts_path(recording_id: recording.id, content: emoji),
+              class: "cursor-pointer rounded-lg px-2 py-1 text-lg transition hover:bg-loam-100",
+              form: { class: "inline" }, data: { testid: "boost-quick" } %>
+      <% end %>
+    </div>
+    <%# Champ court : tout autre emoji, ou un mot. Le plafond est posé sur le champ
+        (maxlength) ET côté modèle/contrôleur — ISC-185 ne dépend pas du navigateur. %>
+    <%= form_with url: boosts_path, html: { class: "flex items-center gap-2", data: {
+          testid: "boost-form", controller: "emoji-picker",
+          action: "click@window->emoji-picker#close keydown@window->emoji-picker#closeOnEscape" } } do %>
+      <%= hidden_field_tag :recording_id, recording.id %>
+      <%= text_field_tag :content, nil, placeholder: placeholder, maxlength: Boost::MAX_LENGTH,
+            class: "input-sm min-w-0 flex-1", data: { "emoji-picker-target": "field" } %>
+      <%= render "shared/emoji_picker" %>
+      <%= submit_tag "→", class: "btn btn-primary btn-sm" %>
+    <% end %>
+    <div class="mt-1.5 text-xs text-loam-400"><%= t("ui.boost_max_chars", n: Boost::MAX_LENGTH) %></div>
+  </div>
+</details>

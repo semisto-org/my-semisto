@@ -1,0 +1,53 @@
+<%# 2026-11-27 (Michael) — LE POINTAGE DU JOUR J, pensé pour le téléphone :
+    une grande case par inscrit·e, le compteur des présent·es, l'export CSV,
+    puis le message de remerciement aux présent·es et aux excusé·es. %>
+<% content_for :title, t("event_registrations.check_in.page_title", event: @recording.title) %>
+<% presents = @registrations.count(&:checked_in?) %>
+<% excuses = @registrations.count(&:excused?) %>
+<% a_remercier = @registrations.count(&:thankable?) %>
+<%= link_to "← #{@recording.title}", schedule_entry_path(@recording, anchor: "inscriptions"), class: "text-sm text-loam-400 hover:underline" %>
+
+<div class="mx-auto mt-4 max-w-xl" data-testid="check-in-page">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight"><%= t("event_registrations.check_in.heading") %></h1>
+      <p class="mt-1 text-sm text-loam-500">
+        <%= t("event_registrations.check_in.counter_html", present: tag.span(presents, id: "check-in-count", class: "font-semibold text-feuille-700", data: { testid: "check-in-count" }), total: @registrations.size) %>
+        <span id="check-in-excused" data-testid="check-in-excused"><%= t("event_registrations.check_in.excused_count", count: excuses) %></span>
+      </p>
+    </div>
+    <%= link_to t("event_registrations.check_in.export"), schedule_entry_registrations_path(@recording, format: :csv),
+          class: "btn btn-secondary px-3 py-1.5 text-sm", data: { turbo: false, testid: "registrations-csv" } %>
+  </div>
+
+  <% flash.each do |type, message| %>
+    <div class="mt-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <% if @registrations.empty? %>
+    <p class="mt-6 rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500"><%= t("event_registrations.section.empty") %></p>
+  <% else %>
+    <ul class="mt-5 space-y-2" data-testid="check-in-list">
+      <% @registrations.each do |reg| %>
+        <%= render "schedule_entries/registrations/check_in_row", registration: reg, recording: @recording %>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <section id="remercier" class="mt-10 rounded-3xl bg-white px-5 py-6 shadow-panel ring-1 ring-loam-200/60" data-testid="thank-attendees">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t("event_registrations.thanks.heading") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("event_registrations.thanks.hint", count: a_remercier) %></p>
+    <%= form_with url: thank_schedule_entry_registrations_path(@recording), method: :post, class: "mt-4 space-y-4",
+          data: { turbo_confirm: t("event_registrations.thanks.confirm", count: a_remercier), testid: "thank-form" } do %>
+      <div>
+        <%= label_tag :subject, t("event_registrations.thanks.subject"), class: "field-label" %>
+        <%= text_field_tag :subject, t("event_registrations.thanks.default_subject", event: @recording.title), class: "input mt-1", required: true %>
+      </div>
+      <div>
+        <%= label_tag :body, t("event_registrations.thanks.body"), class: "field-label" %>
+        <%= text_area_tag :body, t("event_registrations.thanks.default_body", event: @recording.title), rows: 6, class: "textarea mt-1", required: true %>
+      </div>
+      <%= submit_tag t("event_registrations.thanks.send", count: a_remercier), class: "btn btn-primary", disabled: a_remercier.zero?, data: { testid: "thank-send" } %>
+    <% end %>
+  </section>
+</div>

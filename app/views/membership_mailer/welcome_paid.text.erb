@@ -1,0 +1,13 @@
+<%= t("mailers.membership.welcome_paid.title") %>
+
+<%= t("mailers.membership.welcome_paid.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("mailers.membership.welcome_paid.body") %>
+
+--- <%= t("mailers.membership.welcome_paid.member_label") %> ---
+<%= t("mailers.membership.welcome_paid.member_until", date: (@paid_through ? l(@paid_through, format: "%-d %B %Y") : "—")) %>
+
+<%= t("mailers.membership.welcome_paid.my_semisto_blurb") %>
+<%= t("mailers.membership.welcome_paid.button") %> : <%= @my_semisto_url %>
+
+<%= t("mailers.membership.welcome_paid.footer") %>

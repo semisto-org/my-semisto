@@ -1,0 +1,12 @@
+<%# #891 — LA PROVENANCE : le projet, le contenant, la date. C'est la SEULE
+    chose qu'une vue agrégée ajoute à ce que l'outil montre — et elle est
+    nécessaire : deux tâches « Commander le paillage » dans deux listes
+    s'afficheraient sinon avec le même titre et seraient indiscernables (E4,
+    ISC-46). Écrite une fois, sous chaque famille. %>
+<p class="mt-1 pl-1 text-xs text-loam-400" data-testid="everything-provenance">
+  <span data-testid="everything-bucket"><%= r.bucket.name %></span>
+  <% if (contenant = search_holder_label(r)) %>
+    · <span data-testid="everything-holder"><%= contenant %></span>
+  <% end %>
+  · <%= r.creator.display_name %> · <%= l(r.created_at.to_date) %>
+</p>

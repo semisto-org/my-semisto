@@ -1,0 +1,15 @@
+<%# 2026-11-01 (Michael) — le justificatif AU-DESSUS du formulaire, dans le
+    panneau d'édition : on corrige la pièce en la lisant. Repliable, ouvert par
+    défaut. Sans fichier, rien : le champ « Justificatifs » du formulaire invite
+    à en joindre un. Locals : attachments, testid_prefix. %>
+<% if attachments.any? %>
+  <details open class="group mb-6 rounded-lg border border-loam-100" data-testid="<%= testid_prefix %>-justificatif">
+    <summary class="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-sm font-semibold text-loam-900 [&::-webkit-details-marker]:hidden">
+      <svg class="h-3.5 w-3.5 text-loam-500 transition group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      <%= t("administratio.fiche.justificatif") %>
+    </summary>
+    <div class="flex h-[45dvh] overflow-hidden border-t border-loam-100 [&>section]:flex-1">
+      <%= render "administratio/document_viewer", attachments: attachments, testid_prefix: testid_prefix %>
+    </div>
+  </details>
+<% end %>

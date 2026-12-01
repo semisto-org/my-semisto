@@ -1,0 +1,10 @@
+<%# La pastille de modération : « Validée », « Pas encore validée », ou « Retirée ». %>
+<% if listing.withdrawn? %>
+  <span class="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700" data-testid="marketplace-status-withdrawn"><%= t("marketplace.status.withdrawn") %></span>
+<% elsif listing.archived? %>
+  <span class="rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-500" data-testid="marketplace-status-archived"><%= t("marketplace.status.archived") %></span>
+<% elsif listing.validated? %>
+  <span class="inline-flex items-center gap-1 rounded-full bg-feuille-50 px-2 py-0.5 font-medium text-feuille-700" data-testid="marketplace-status-validated"><%= my_semisto_icon(:badge_check, size: 13) %><%= t("marketplace.status.validated") %></span>
+<% else %>
+  <span class="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800" data-testid="marketplace-status-pending"><%= t("marketplace.status.not_validated") %></span>
+<% end %>

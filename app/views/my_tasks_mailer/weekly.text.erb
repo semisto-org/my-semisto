@@ -1,0 +1,38 @@
+<%= t("ui.bonjour") %> <%= @user.full_name %>,<%# #1063 (ISC-968 b) — nom complet %>
+<%# Boucle « emails utiles » (2026-09-27) — même histoire que le HTML : la semaine
+    (en retard, prioritaires, d'ici dimanche), dix lignes par pile, le reste en
+    un nombre. %>
+<% if @a_faire.positive? %>
+
+<%= t("mailers.weekly_tasks.intro", count: @a_faire) %>
+<% end %>
+<% if @en_retard.positive? %>
+<%= t("mailers.weekly_tasks.late", count: @en_retard) %>
+<% end %>
+<% @par_hub.each do |hub, sections| %>
+
+== <%= hub.name %> ==
+<% [ [ :en_retard, t("mailers.weekly_tasks.section_late") ],
+     [ :prioritaires, t("mailers.weekly_tasks.section_priority") ],
+     [ :cette_semaine, t("mailers.weekly_tasks.section_week") ] ].each do |cle, intitule| %>
+<% lignes = sections[cle].first(10) %>
+<% next if lignes.empty? %>
+<%= intitule %>
+<% lignes.each do |r| %>- <%= r.title %> — <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: date_echeance(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
+  <%= everything_item_url(r) %>
+<% end %>
+<% if sections[cle].size > lignes.size %>  <%= t("mailers.weekly_tasks.section_more", count: sections[cle].size - lignes.size) %>
+<% end %>
+<% end %>
+<% if sections[:en_retard].empty? && sections[:prioritaires].empty? && sections[:cette_semaine].empty? %>
+<%= t("mailers.weekly_tasks.nothing_urgent") %>
+<% end %>
+<% end %>
+<% if @autres.positive? %>
+
+<%= t("mailers.weekly_tasks.others_line", count: @autres) %>
+<% end %>
+<%= t("mailers.weekly_tasks.cta") %> : <%= my_tasks_url %>
+
+<%= t("ui.a_bientot") %>
+<%= t("ui.bee_amp_terranova") %>

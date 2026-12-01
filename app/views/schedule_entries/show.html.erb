@@ -1,0 +1,501 @@
+<%# Détail d'un événement (art. 1120). Deux rendus : modale (Turbo Frame, au clic
+    sur une entrée du calendrier) ou page permalien (« Ouvrir » / accès direct). %>
+<% content_for :title, @recording.title %>
+<% recurring = @entry.recurring? %>
+<%# ISC-1041 (#1161) — l'état d'annulation gouverne les DEUX rendus : bandeau en
+    tête, titre barré, et aucun geste de réunion. Ce qui a déjà été écrit (ODJ,
+    notes) reste lisible, et le fil de commentaires reste ouvert — c'est là
+    qu'on discute du report. %>
+<% annule = @entry.cancelled? %>
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal_frame",
+        locals: { labelledby: "event-detail-title", testid: "event-detail-modal" } do %>
+    <% if annule %><%= render "schedule_entries/cancelled_banner", entry: @entry %><% end %>
+    <div class="mb-4 flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 id="event-detail-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600 <%= "line-through decoration-2" if annule %>" data-testid="event-title"><%= @recording.title %></h2>
+        <% if recurring %>
+          <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-500" data-testid="event-recurrence">↻ <%= @entry.recurrence_label %></span>
+        <% end %>
+      </div>
+      <button type="button" class="-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <%= render "schedule_entries/details", entry: @entry %>
+    <%= render "schedule_entries/actions", recording: @recording, modal: true %>
+  <% end %>
+<% else %>
+  <%# Le fil et les gestes vivent dans la barre permanente — « Bookmark · Modifier
+      · ··· », exactement leur barre, mais collante sous l'en-tête au lieu de
+      défiler avec la page. %>
+  <%# Phase 12 T1 (D9) — la fiche sait si SON lecteur organise : le bouton de
+      démarrage et celui de fin ne se rendent qu'à un organisateur. La garde
+      réelle vit au modèle — ceci n'est que l'affordance. %>
+  <% organizer = @entry.organized_by?(Current.user) %>
+  <% running = @entry.meeting_running? %>
+  <%# ISC-1257/1258 (#1255) — LE MODE RÉUNION gouverne huit surfaces de cette
+      page. Hors mode, elles ne sont pas MASQUÉES : elles ne sont pas RENDUES —
+      un `hidden` laisserait l'affordance dans le DOM et l'écriture ouverte. Ce
+      qui reste (notes, notes de séance, commentaires, boosts, relevé d'actions,
+      participants, logistique, lien de visio, présences et pointage des heures)
+      est exactement ce qui sert à une visite de terrain. %>
+  <% mode = @entry.meeting_mode? %>
+  <% perma_toolbar crumbs: recording_crumbs(@recording),
+       recording: @recording,
+       menu: capture { render "schedule_entries/menu", recording: @recording },
+       actions: capture {
+         if organizer && !annule && mode && @entry.meeting_upcoming?
+           # D9 — démarrage MANUEL, discret dans la zone d'en-tête : un simple
+           # geste de toolbar, pas une bannière — la réunion n'a pas commencé.
+           concat button_to(meeting_start_schedule_entry_path(@recording),
+             class: "tn-orga-link rounded-lg px-2 py-1.5 text-sm font-medium transition",
+             data: { testid: "meeting-start" }) { safe_join([ t("ui.meeting_start"), render("shared/organizer_mark") ]) }
+         end
+         if running
+           # T10 (ISC-830) — LE MUR. Dans un nouvel onglet : l'écran de la salle
+           # et celui de la personne qui pilote ne sont pas le même écran, et
+           # naviguer dans la fiche ne doit pas emporter la projection.
+           concat link_to(t("meeting_projection.bouton"), schedule_entry_projection_path(@recording),
+             class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+             target: "_blank", rel: "noopener",
+             data: { turbo_frame: "_top", testid: "meeting-projection-link" })
+         end
+         concat link_to(t("ui.modifier"), edit_schedule_entry_path(@recording),
+           class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+           data: { testid: "event-edit" }) } %>
+
+  <%# T3 (ISC-819/828) — l'abonnement Turbo de la page réunion : la section
+      Participants (présence) et le fragment « Point n sur N » du bandeau
+      arrivent par ce flux. Inutile tant que la réunion n'a pas commencé. %>
+  <% unless @entry.meeting_upcoming? %>
+    <%= turbo_stream_from @entry, :meeting %>
+  <% end %>
+
+  <%# ISC-864/865 (#1024) — la CIBLE DÉDIÉE de la fin de réunion, vide tant que
+      la réunion tourne. Étroite par exigence : `end_meeting!` y diffuse une
+      proposition de recharger, et diffuser un remplacement de la page ou d'une
+      large section serait un rechargement déguisé — il emporterait l'action ou
+      le commentaire qu'on est en train de taper (seule « Mes notes »
+      s'enregistre toute seule). Elle vit HORS du bandeau « réunion en cours »,
+      qui sert justement de repère d'état au contrôleur Stimulus. %>
+  <div id="<%= dom_id(@entry, :meeting_ended_notice) %>" data-testid="meeting-ended-slot"></div>
+
+  <%# ISC-1041 (#1161) — LE BANDEAU, à la place exacte du bandeau vert « réunion
+      en cours » : c'est le repère d'état de cette page, et les deux ne peuvent
+      jamais coexister (on n'annule pas une réunion en cours). %>
+  <% if annule %>
+    <div class="mt-5 max-w-3xl"><%= render "schedule_entries/cancelled_banner", entry: @entry %></div>
+  <% end %>
+
+  <%# Phase 12 T1 (ISC-818/D9/D14) + T3 (ISC-823) — le bandeau « réunion en
+      cours » : durée écoulée qui vit (meeting-clock, tick 30 s), point courant
+      en direct (cible rediffusée avec l'ODJ), emplacement « Rejoindre la
+      visio » (T9 le remplira), « Terminer la réunion » en MODALE de
+      confirmation (<dialog> natif — jamais confirm()), frère du paragraphe et
+      non son enfant (piège connu : un <dialog> dans un <p> casse la structure). %>
+  <%# ISC-448 — la fiche en PAGE PLEINE, relevée sur le Basecamp de Michael :
+      pastille de date à gauche du titre, « ajouté par », les actions en haut à
+      droite, et le fil de commentaires en bas.
+
+      T3 (ISC-819/D12) — PENDANT la réunion, la page passe en DEUX COLONNES :
+      colonne principale (fiche + ODJ — les notes arriveront en T4) et sidebar
+      (emplacement du panneau Actions T5, section Participants dessous).
+      `lg:grid-cols-3` + `col-span-2`, jamais un `w-[Npx]` fixe (piège connu :
+      mémoire « Interface-layout aside flex bug »). Avant/après : la colonne de
+      lecture historique, Participants sous l'en-tête une fois la réunion
+      terminée (D12). %>
+  <%# Retouche Michael (2026-09-21) : 3/5 – 2/5, et non plus 2/3 – 1/3 — la
+      colonne de notes est un éditeur, elle doit respirer. %>
+  <div class="<%= running ? "mt-4 lg:grid lg:grid-cols-5 lg:items-start lg:gap-8" : "mt-5 max-w-3xl" %>"
+       <% if running %>data-testid="meeting-columns" data-controller="notes-panel"<% end %>>
+    <div class="<%= "lg:col-span-3 min-w-0" if running %>">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <div class="flex min-w-0 items-start gap-4">
+        <%# La pastille de date : on sait QUAND avant même de lire le titre. Un
+            événement de plusieurs jours en porte DEUX, séparées d'un tiret — la
+            forme relevée sur la fiche d'événement de Basecamp (« Aug 9 – Aug 15 »).
+            Une seule pastille sur un chantier d'une semaine ne dit que son début. %>
+        <div class="mt-1 flex flex-none items-center gap-1.5" data-testid="event-date-chip">
+          <%= render "schedule_entries/date_chip", date: @entry.starts_at.to_date %>
+          <% if @entry.multi_day? && @entry.ends_at %>
+            <span class="text-loam-300" aria-hidden="true">–</span>
+            <%= render "schedule_entries/date_chip", date: @entry.ends_at.to_date %>
+          <% end %>
+        </div>
+        <div class="min-w-0">
+<h1 class="font-sans text-3xl font-semibold leading-tight tracking-tight text-brand-600 <%= "line-through decoration-2" if annule %>" data-testid="event-title"><%= @recording.title %></h1>
+<%# Retouche Michael (2026-09-21, 14 h 30) : plus de bandeau vert. La
+    LIGNE DE RÉUNION vit ici, sous le nom, à droite de la date : depuis
+    combien de temps on est en réunion (meeting-clock, tick 30 s), le
+    point en cours (cible rediffusée avec l'ODJ), « Rejoindre la
+    visio », et « Terminer la réunion » en MODALE de confirmation
+    (<dialog> natif — jamais confirm()). Le conteneur garde le testid
+    `meeting-banner` : c'est le repère d'état de la page, celui que
+    `meeting_ended_notice` et une vingtaine de bancs regardent. %>
+<% if running %>
+  <div class="mt-2" data-controller="modal" data-testid="meeting-banner">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-loam-600">
+      <span class="relative flex h-2.5 w-2.5" aria-hidden="true"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-feuille-500/60"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-feuille-500"></span></span>
+      <%# Retouche Michael (2026-09-21, 16 h 30) : rouge au-delà de la durée
+          prévue de la réunion, orange cinq minutes avant (`meeting_running_tone`,
+          puis meeting-clock au tick). Sans heure de fin, pas de seuil. %>
+      <span class="font-semibold text-feuille-700 <%= meeting_running_tone(@entry) %>" data-testid="meeting-running-since" data-controller="meeting-clock"
+            data-meeting-clock-since-value="<%= @entry.meeting_started_at.iso8601 %>"
+            data-meeting-clock-label-value="<%= t("ui.meeting_running_since", duration: "{duration}") %>"
+            data-meeting-clock-limit-minutes-value="<%= @entry.event_duration_minutes.to_i %>"
+            data-meeting-clock-warn-minutes-value="<%= [ @entry.event_duration_minutes.to_i - 5, 0 ].max %>"
+            data-meeting-clock-over-class-value="agenda-depassement"
+            data-meeting-clock-warn-class-value="agenda-alerte"><%= t("ui.meeting_running_since", duration: meeting_elapsed_label(@entry)) %></span>
+      <span id="<%= dom_id(@entry, :meeting_visio_slot) %>" data-testid="meeting-visio-slot">
+        <% if (visio = @entry.meeting_url) %>
+          <%= link_to visio, target: "_blank", rel: "noopener",
+                class: "inline-flex items-center gap-1.5 rounded-full bg-feuille-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-feuille-700",
+                data: { turbo_frame: "_top", testid: "meeting-join-visio" } do %>
+            <%= nav_icon("video", size: 13) %> <%= t("meeting_link.rejoindre") %>
+          <% end %>
+          <%= render "shared/copy_icon_button", url: visio, testid: "meeting-copy-visio", css: "ml-1" %>
+          <%= render "schedule_entries/meet_presence", entry: @entry, slot: "banner", css: "ml-1" %>
+        <% end %>
+      </span>
+      <% if organizer %>
+        <button type="button" class="tn-orga-link tn-orga-outline inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-0.5 text-xs font-semibold transition"
+                data-action="modal#open" data-testid="meeting-end"><%= t("ui.meeting_end") %></button>
+      <% end %>
+    </div>
+    <% if organizer %>
+      <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+              aria-labelledby="meeting-end-title" data-testid="meeting-end-modal">
+        <div class="tn-modal-box">
+          <h3 id="meeting-end-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("ui.meeting_confirm_title") %></h3>
+          <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("ui.meeting_confirm_body") %></p>
+          <div class="flex items-center justify-end gap-3">
+            <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.annuler") %></button>
+            <%= button_to t("ui.meeting_end"), meeting_end_schedule_entry_path(@recording),
+                  class: "btn btn-primary", data: { testid: "meeting-end-confirm" } %>
+          </div>
+        </div>
+      </dialog>
+    <% end %>
+  </div>
+<% end %>
+          <%# Retouche Michael (2026-09-21, sur la page en réunion) : « Ajouté par »
+              n'a rien à faire pendant la réunion — chaque ligne du haut de page
+              est pour l'ODJ et les notes. Avant et après, elle ne bouge pas. %>
+          <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
+            <% unless running %>
+            <%= render "shared/avatar", user: @recording.creator, size: "h-6 w-6 text-glyph" %>
+            <span data-testid="event-author"><%= t("ui.event_added_by", who: @recording.creator.display_name) %></span>
+            <% end %>
+            <% if recurring %>
+              <span class="inline-flex items-center gap-1 rounded-full bg-loam-100 px-2 py-0.5 text-xs" data-testid="event-recurrence">↻ <%= @entry.recurrence_label %></span>
+            <% end %>
+            <%# Phase 12 T1 — mention DISCRÈTE d'une réunion terminée (mockup
+                Après : badge « Terminée » sous le titre). %>
+            <% if mode && @entry.meeting_ended? %>
+              <span class="inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500" data-testid="meeting-ended-badge"><%= t("ui.meeting_ended_badge") %></span>
+            <% end %>
+          </p>
+          <% if mode && @entry.meeting_ended? %>
+            <p class="mt-1.5 text-xs text-loam-400" data-testid="meeting-ended-times"><%= meeting_ended_times(@entry) %></p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <%# Phase 12 T1 (ISC-810) — les éditions voisines du même type, en haut de
+        page comme sur le mockup Après : « ← Semisto Day — été · 5 juin » à
+        gauche, « Semisto Day — hiver · 4 décembre → » à droite. Bornées à ce
+        que CE lecteur peut voir (garde au modèle). %>
+    <% if @previous_meeting || @next_meeting %>
+      <nav class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" data-testid="meeting-neighbors"
+           aria-label="<%= @entry.meeting_type.name %>">
+        <% if @previous_meeting %>
+          <%= link_to meeting_neighbor_label(@previous_meeting, :previous), schedule_entry_path(@previous_meeting.recording),
+                class: "font-medium text-brand-600 hover:underline", data: { testid: "meeting-prev" } %>
+        <% end %>
+        <% if @next_meeting %>
+          <%= link_to meeting_neighbor_label(@next_meeting, :next), schedule_entry_path(@next_meeting.recording),
+                class: "ml-auto font-medium text-brand-600 hover:underline", data: { testid: "meeting-next" } %>
+        <% end %>
+      </nav>
+    <% end %>
+
+    <%# T3 (ISC-820/D12) — APRÈS la réunion, la section Participants remonte
+        sous l'en-tête (mockup Après) : ronds de présence encore vivants,
+        présents réels mémorisés. PENDANT, elle vit dans la sidebar.
+
+        ISC-1036 (#1113) — LES DEUX POINTS D'APPEL S'EXCLUENT PAR L'ÉTAT, PAS PAR
+        UN POINT DE RUPTURE. Rien ne le disait, et deux `render` du même partial
+        dans un fichier de 300 lignes ressemblent à une duplication. Ils n'en
+        sont pas une : `meeting_ended?` (ici) exige `meeting_ended_at`, et
+        `meeting_running?` (la sidebar, plus bas) exige `meeting_ended_at.nil?` —
+        les deux ne peuvent jamais être vrais ensemble, à AUCUNE largeur. C'est
+        aussi ce qui garde l'id de diffusion (`participants_stream`) unique dans
+        la page. Mesuré à l'écran par `meeting_density_test`, dans les trois
+        saisons. %>
+    <%# ISC-1443/1444 (2026-09-21) — PENDANT aussi, désormais, et en BANDEAU
+        COMPACT : « les infos dans la sidebar ne sont pas très utiles pendant la
+        réunion. Uniquement qui est là » (Michael, après le premier CA). La
+        sidebar n'existe plus pendant la réunion ; la présence vit sous le
+        titre, et la colonne de droite est la note du point en cours. Un seul
+        point d'appel de `_participants` pour les deux saisons : l'id de
+        diffusion reste unique. %>
+    <%# Retouche Michael (2026-09-21, 14 h) : pendant la réunion, « Qui est là »
+        vit dans la colonne de droite, SOUS les notes du point — plus en bandeau
+        ici. Après, elle remonte sous l'en-tête comme avant (D12). %>
+    <% if @entry.meeting_ended? %>
+      <div class="mt-7">
+        <%= render "schedule_entries/participants", entry: @entry, recording: @recording %>
+      </div>
+    <% end %>
+
+    <%# T10 (retour de vérification prod, 2026-09-01) — « CETTE RÉUNION A EU
+        LIEU ». Une réunion tenue sans que personne n'ait cliqué « Démarrer »
+        (le cas de TOUTES les réunions d'avant cette vague) ne pouvait plus
+        jamais atteindre « terminée » : compte rendu, tri des actions et « La
+        dernière fois » de l'édition suivante lui étaient fermés pour toujours.
+
+        Discret par construction : la carte n'existe que sur un événement PASSÉ
+        jamais démarré, et seulement pour un organisateur. Le `<dialog>` est
+        FRÈRE du paragraphe, jamais son enfant (piège connu). %>
+    <% if organizer && !annule && @entry.can_record_past_meeting? %>
+      <div class="mt-6 rounded-xl bg-humus-50 px-4 py-3.5" data-controller="modal" data-testid="meeting-held">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="text-sm text-loam-600"><%= t("meeting_held.corps") %></p>
+          <button type="button" class="btn btn-secondary btn-sm"
+                  data-action="modal#open" data-testid="meeting-held-open"><%= t("meeting_held.bouton") %></button>
+        </div>
+        <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+                aria-labelledby="meeting-held-title" data-testid="meeting-held-modal">
+          <div class="tn-modal-box">
+            <h3 id="meeting-held-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("meeting_held.titre") %></h3>
+            <%= tn_form_with url: meeting_held_schedule_entry_path(@recording), method: :post,
+                  scope: :schedule_entry, class: "space-y-4", data: { testid: "meeting-held-form" } do |f| %>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <%= f.date_time_row :meeting_started_at, label: t("meeting_held.debut"), value: @entry.starts_at, required: true %>
+                <%= f.date_time_row :meeting_ended_at, label: t("meeting_held.fin"), value: @entry.ends_at || @entry.starts_at %>
+              </div>
+              <%# On ne prétend pas connaître les présents : aucun battement de
+                  présence n'a eu lieu, et en inventer serait écrire un fait faux. %>
+              <p class="text-xs text-loam-500" data-testid="meeting-held-no-attendees"><%= t("meeting_held.sans_presents") %></p>
+              <div class="flex items-center justify-end gap-3">
+                <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.annuler") %></button>
+                <%= submit_tag t("meeting_held.confirmer"), class: "btn btn-primary", data: { testid: "meeting-held-confirm" } %>
+              </div>
+            <% end %>
+          </div>
+        </dialog>
+      </div>
+    <% end %>
+
+    <%# #1140 — POINTER LES HEURES DE TOUS LES PARTICIPANTS, en un geste, juste
+        sous la section Participants de la saison Après : c'est là qu'on vient de
+        lire qui était là, donc là qu'on décide qui pointe. Réservé à un
+        organisateur (ou son repli — créateur, admin du hub) ; la garde réelle
+        vit au modèle, ceci n'est que l'affordance.
+
+        La frame est VIDE au rendu : la modale se charge au clic, et se vide à la
+        fermeture — un second clic recalcule les défauts (présences, doublons)
+        plutôt que de rejouer un état vieux de dix minutes. %>
+    <% if organizer && @entry.group_timesheets_available? %>
+      <div class="mt-6" data-testid="group-timesheets">
+        <div id="<%= dom_id(@entry, :group_timesheets_flash) %>" class="empty:hidden mb-3"></div>
+        <%= render "schedule_entries/group_timesheets/bouton", entry: @entry, recording: @recording %>
+        <%= turbo_frame_tag dom_id(@entry, :group_timesheets) %>
+      </div>
+    <% end %>
+
+    <%# ISC-1052 (#1167) — PENDANT LA RÉUNION, LA COLONNE PRINCIPALE NE PORTE
+        QUE CE QU'ON TRAVAILLE : l'ordre du jour, le relevé d'actions, les notes.
+        La fiche (logistique), la barre de boost et « La dernière fois » passent
+        dans la sidebar, avec les présences. C'est le retour d'usage du
+        2026-09-09 : le composer d'action doit être atteignable en un défilement
+        court, et six blocs de lecture au-dessus de lui le renvoyaient sous la
+        ligne de flottaison.
+
+        Même frontière que les deux points d'appel de `_participants` (ISC-1036) :
+        les blocs ci-dessous et ceux de la sidebar s'excluent PAR L'ÉTAT
+        (`running`), à aucune largeur ils ne coexistent. %>
+    <% unless running %>
+    <div class="mt-8">
+      <%# T9 (ISC-821) — `meeting_link:` n'est offert que depuis la PAGE, et
+          à toute personne qui voit l'événement : dans la modale du calendrier, le
+          `button_to` posterait depuis une frame. %>
+      <%# ISC-1035/1036 (#1113) — `skip_participants:` suit exactement `skip_minutes:`
+          et pour la même raison : dès qu'une SECTION de la page dit la même chose
+          en mieux, la ligne de la fiche s'efface plutôt que de la répéter. Pendant
+          et après la réunion, la section Participants montre les mêmes personnes
+          AVEC leur présence ; la ligne « Participants » de la fiche, juste
+          au-dessus, redonnait la liste nue sous le même intitulé. Avant la
+          réunion — et dans la modale du calendrier, et sur un événement
+          ordinaire — elle ne bouge pas d'un pouce. %>
+      <%# G1 (ISC-1086) — `relegate_ics` : sur la PAGE, quand la synchro Google
+          est active pour ce hub, « Ajouter à mon agenda » descend dans le ···
+          (l'événement arrive tout seul dans l'agenda des invités ; le `.ics`
+          devient un secours). La modale du calendrier, elle, n'a pas de ··· :
+          elle garde la pastille. %>
+      <%= render "schedule_entries/details", entry: @entry, skip_minutes: @entry.meeting_ended?, public_share: true,
+            skip_participants: @entry.meeting_ended? || running,
+            relegate_ics: GoogleCalendarSync.enabled?(@entry.google_sync_hub),
+            meeting_link: @entry.can_create_meeting_link?(Current.user) && !annule %>
+    </div>
+
+    <div class="mt-7">
+      <%= render "shared/boost_bar", recording: @recording %>
+    </div>
+
+    <%# T6 (ISC-810/817/D5) — « La dernière fois » : l'essentiel du CR précédent,
+        le bilan des actions PAR PERSONNE et les seules actions restées
+        ouvertes. Juste au-dessus de l'ordre du jour, comme au mockup : on se
+        rappelle où on en était AVANT de décider de quoi on parle aujourd'hui.
+        Rien du tout sans type de réunion ni édition précédente visible (D1). %>
+    <% if @recap %>
+      <%= render "schedule_entries/last_times/section", entry: @entry, recording: @recording, recap: @recap %>
+    <% end %>
+    <% end %>
+
+    <%# ISC-1257 — L'ORDRE DU JOUR, et avec lui le formulaire d'ajout, le total
+        et le drag : rien de tout ça ne se rend hors mode réunion. Les points
+        déjà saisis restent en base (ISC-1263) et reviennent intacts si l'on
+        réactive. %>
+    <% if mode %>
+      <%= render "schedule_entries/agenda_items/section", entry: @entry, recording: @recording %>
+      <%= render "schedule_entries/agenda_proposals/section", entry: @entry, recording: @recording %>
+    <% end %>
+    <%# Retour Michael (2026-10-26) — PENDANT la réunion, « Qui est là » vit
+        dans la colonne principale, sous l'ODJ ; le relevé d'actions passe
+        dans la colonne de droite, sous la note du point en cours. Hors
+        réunion, le relevé reprend sa place historique, en pleine largeur sous
+        le compte rendu (plus bas dans ce fichier). %>
+    <% if running %>
+      <div class="mt-7">
+        <%= render "schedule_entries/participants", entry: @entry, recording: @recording %>
+      </div>
+    <% end %>
+    <%= render("schedule_entries/meeting_notes/section", entry: @entry, recording: @recording) unless running %>
+    </div>
+
+    <% if running %>
+      <%# ISC-1444/1445 (2026-09-21) — LA COLONNE DE DROITE EST LA NOTE DU POINT
+          EN COURS (le tiers de la largeur, comme Michael l'a demandé), et rien
+          d'autre : la fiche, les boosts et « La dernière fois » descendent
+          sous la grille. La frame se charge sur le point courant s'il y en a
+          un, sinon rend le panneau vide avec ses puces ; ensuite c'est le
+          contrôleur `notes-panel` qui la fait suivre ou la laisse épinglée. %>
+      <% point_courant = @entry.current_agenda_item %>
+      <% point_courant = nil unless point_courant&.point? %>
+      <% points = @entry.agenda_items.ordered.where(kind: "point").includes(:owner).to_a %>
+      <aside class="mt-9 min-w-0 lg:col-span-2 lg:mt-0" data-testid="meeting-notes-column">
+        <%= turbo_frame_tag dom_id(@entry, :agenda_note_panel), data: { notes_panel_target: "frame" } do %>
+          <%= render "schedule_entries/agenda_notes/panel", entry: @entry, recording: @recording,
+                item: point_courant, note: point_courant&.note, points: points %>
+        <% end %>
+        <div id="<%= dom_id(@entry, :meeting_actions_slot) %>" class="mt-7" data-testid="meeting-actions-slot"><%= render "schedule_entries/meeting_actions/section", entry: @entry, recording: @recording %></div>
+        <%# Retour Michael (2026-09-29) : PENDANT la réunion, les liens utiles du
+            type montent ici, sous le relevé d'actions — c'est là qu'on les
+            cherche en séance. Ils quittent alors la fiche de bas de page
+            (`skip_links`) : un déplacement, jamais un doublon. %>
+        <%= render "meeting_type_links/section", type: (@entry.meeting_type if @entry.meeting_mode?), top: "mt-7" %>
+      </aside>
+    <% end %>
+  </div>
+
+  <%# ISC-1444 — ce qui a quitté la sidebar pendant la réunion : sous la ligne
+      de flottaison, dans l'ordre où on en a besoin (ses propres notes, puis la
+      logistique). Rien n'est supprimé, tout descend. %>
+  <% if running %>
+    <div class="max-w-3xl" data-testid="meeting-below-fold">
+      <%= render "schedule_entries/meeting_notes/section", entry: @entry, recording: @recording %>
+      <div class="mt-9 border-t border-loam-100 pt-6">
+        <%= render "schedule_entries/details", entry: @entry, skip_minutes: @entry.meeting_ended?,
+              skip_participants: true, meeting_link: @entry.can_create_meeting_link?(Current.user) && !annule, skip_links: true %>
+      </div>
+      <div class="mt-7">
+        <%= render "shared/boost_bar", recording: @recording %>
+      </div>
+      <% if @recap %>
+        <%= render "schedule_entries/last_times/section", entry: @entry, recording: @recording, recap: @recap %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# T7 (ISC-816/824/825) — « Enregistrement et transcript », juste avant le
+      compte rendu (ordre du mockup Après : transcript → compte rendu →
+      actions). Une fois la réunion TERMINÉE — c'est là qu'on dépose (D8) — ou
+      dès qu'un transcript existe, quelle que soit la façon dont il est arrivé. %>
+  <% if mode && !annule && (@entry.meeting_ended? || @entry.meeting_transcript) %>
+    <%= render "schedule_entries/transcripts/section", entry: @entry, recording: @recording %>
+  <% end %>
+
+  <%# T8 (ISC-815/831/832) — le COMPTE RENDU, entre le transcript et le tri des
+      actions (mockup Après) : la carte badgée « Rédigé par Nova », le geste de
+      rédaction pour les organisateurs, et les actions oubliées qu'elle suggère.
+      Uniquement une fois la réunion TERMINÉE — avant, il n'y a rien à rédiger,
+      et `_details` continue d'afficher un compte-rendu saisi à la main. %>
+  <% if mode && @entry.meeting_ended? %>
+    <%= render "schedule_entries/minutes/section", entry: @entry, recording: @recording %>
+  <% end %>
+
+  <%# T5 (ISC-813/814) — HORS réunion, la section Actions vit dans la colonne
+      de lecture : « Le tri des actions » après (mockup Après), discrète avant
+      (D1). Pendant, elle est déjà dans la sidebar — jamais deux fois. %>
+  <%= render("schedule_entries/meeting_actions/section", entry: @entry, recording: @recording) unless running %>
+
+  <%# T10 (ISC-833) — PLANIFIER LA PROCHAINE. Ici et pas ailleurs : c'est juste
+      après le tri des actions qu'on sait ce qui reste à porter, et donc qu'on a
+      envie de reposer une date. Le geste OUVRE le composer prégarni — la date
+      y reste vide (décision Michael) — il ne crée rien tout seul. %>
+  <%# ISC-1450 — … et le callout SAIT quand elle existe déjà. Vécu au premier
+      CA : la prochaine édition (26/10) était en lien dans l'en-tête, et ce bloc
+      disait encore « Planifier la prochaine » — deux affirmations contraires
+      sur la même page. `next_meeting` ne renvoie que des éditions qui
+      démarrent APRÈS celle-ci, bornées à ce que ce lecteur voit ; on le
+      revérifie ici parce que c'est la condition qui donne son sens au bloc. %>
+  <% if mode && @entry.meeting_ended? && @entry.meeting_type %>
+    <% prochaine = @next_meeting if @next_meeting&.starts_at && @entry.starts_at && @next_meeting.starts_at > @entry.starts_at %>
+    <div class="mt-8 max-w-3xl rounded-xl bg-loam-50 px-4 py-3.5" data-testid="meeting-next-edition"
+         data-state="<%= prochaine ? 'planned' : 'open' %>">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <% if prochaine %>
+          <p class="text-sm text-loam-600" data-testid="meeting-next-edition-known">
+            <%= t("meeting_next.prochaine_connue") %>
+            <%= link_to l(prochaine.starts_at.to_date, format: :long_with_weekday), schedule_entry_path(prochaine.recording),
+                  class: "font-medium text-brand-600 hover:underline",
+                  data: { turbo_frame: "_top", testid: "meeting-next-edition-existing" } %>
+          </p>
+        <% else %>
+          <p class="text-sm text-loam-600"><%= t("meeting_next.hint", type: @entry.meeting_type.name) %></p>
+          <%= link_to t("meeting_next.bouton"), new_schedule_entry_next_edition_path(@recording),
+                class: "btn btn-secondary btn-sm",
+                data: { turbo_frame: "_top", testid: "meeting-next-edition-link" } %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ISC-1457→1459 — « HEURES POINTÉES » : ce que cette fiche porte réellement,
+      juste avant le fil de commentaires. Ici et pas dans la saison « Après » de
+      la réunion : la question qu'elle répond n'est pas « qu'avons-nous décidé »
+      mais « puis-je jeter cette fiche », et elle se pose sur TOUS les
+      événements — réunion ou non, organisateur ou non. %>
+  <%# 2026-11-27 (Michael) — l'INSCRIPTION PUBLIQUE, rendue seulement quand un
+      formulaire a été ouvert (menu ··· « Ouvrir les inscriptions publiques »). %>
+  <% if (registration_form = @entry.registration_form) %>
+    <%= render "schedule_entries/registrations/section", form: registration_form, recording: @recording %>
+  <% end %>
+
+  <%= render "schedule_entries/timesheets/section", entry: @entry, recording: @recording,
+        skip_linked: @entry.meeting_ended? %>
+
+  <%# ISC-449 — le fil hérité de la spine, UN et visible dans les trois états
+      (D11). T3 (ISC-829/D15) — les séparateurs « Pendant / Après la réunion »
+      s'y glissent au rendu, dérivés des horodatages de la réunion : aucune
+      donnée nouvelle sur les commentaires. %>
+  <div class="mt-9 max-w-3xl border-t border-loam-100 pt-2">
+    <%= render "shared/comment_thread", comments: @comments, recording: @recording,
+          url: schedule_entry_comments_path(@recording),
+          separators: meeting_thread_separators(@entry) %>
+  </div>
+<% end %>

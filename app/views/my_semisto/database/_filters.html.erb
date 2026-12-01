@@ -1,0 +1,97 @@
+<%# Panneau de filtres. L'ordre suit la façon dont on conçoit un jardin-forêt :
+    d'abord l'étage qu'on cherche à remplir, puis ce qu'on veut y récolter, puis
+    les conditions du lieu, et seulement ensuite les critères de détail. %>
+<%# Contenu du tiroir latéral : une colonne de facettes, dans l'ordre où l'on
+    dessine un jardin-forêt — l'étage d'abord, puis ce qu'on veut y récolter, puis
+    les conditions du lieu, les détails ensuite. Le tiroir porte son propre
+    en-tête (titre, « tout effacer », fermeture). %>
+<div>
+  <div class="space-y-6">
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :plant_type,
+        title: t("my_semisto.database.facets.plant_type"), icon: :layers %>
+
+  <%# Comestible : la question première d'une forêt comestible. %>
+  <div>
+    <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-loam-500">
+      <%= my_semisto_icon(:utensils, size: 13) %><%= t("my_semisto.database.facets.edible_parts") %>
+    </p>
+    <label class="mb-2 flex items-center gap-2 text-sm text-loam-700">
+      <%= f.check_box :edible_only, { checked: search.flag?(:edible_only), class: "my-checkbox", data: { testid: "db-edible-only" } }, "1", nil %>
+      <%= t("my_semisto.database.edible_only") %>
+    </label>
+    <%= render "my_semisto/database/facet_boxes", f: f, search: search, facet: :edible_parts %>
+    <%= render "my_semisto/database/unknown_note", field: :edible_parts %>
+  </div>
+
+  <div>
+    <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-loam-500">
+      <%= my_semisto_icon(:calendar, size: 13) %><%= t("my_semisto.database.facets.harvest_months") %>
+    </p>
+    <%# Grille 12 mois : on choisit un creux de récolte à combler, pas une liste. %>
+    <div class="grid grid-cols-6 gap-1">
+      <% Plant::Vocabulary.month_options.each do |key, label| %>
+        <% checked = search.selected_months.include?(key) %>
+        <label class="cursor-pointer">
+          <%= check_box_tag "harvest_months[]", key, checked, id: "month-#{key}", class: "peer sr-only" %>
+          <span class="block rounded-md border border-loam-200 py-1 text-center text-xs text-loam-600 peer-checked:border-[#6d7a00] peer-checked:bg-[#6d7a00]/12 peer-checked:font-semibold peer-checked:text-[#4b5400]"><%= label %></span>
+        </label>
+      <% end %>
+    </div>
+    <%= render "my_semisto/database/unknown_note", field: :harvest_months %>
+  </div>
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :exposures,
+        title: t("my_semisto.database.facets.exposures"), icon: :sun %>
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :soil_moisture,
+        title: t("my_semisto.database.facets.soil_moisture"), icon: :droplet %>
+
+  <%# Rusticité : un seuil, pas une liste — « ça tient chez moi » est une question
+      binaire une fois la zone connue. La Belgique est en 7-8. %>
+  <div>
+    <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-loam-500">
+      <%= my_semisto_icon(:snowflake, size: 13) %><%= t("my_semisto.database.facets.hardiness") %>
+    </p>
+    <%= f.select :zone, (3..9).map { |z| [ t("my_semisto.database.zone_option", zone: z), z ] },
+          { include_blank: t("my_semisto.database.any"), selected: search.hardiness_zone },
+          class: "my-input py-2 text-sm", data: { testid: "db-zone" } %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("my_semisto.database.hardiness_hint") %></p>
+    <%= render "my_semisto/database/unknown_note", field: :hardiness %>
+  </div>
+
+  <div>
+    <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-loam-500">
+      <%= my_semisto_icon(:ruler, size: 13) %><%= t("my_semisto.database.facets.height") %>
+    </p>
+    <%= f.select :height_max, [ 0.5, 1, 2, 4, 8, 15 ].map { |m| [ t("my_semisto.database.height_option", m: m), m ] },
+          { include_blank: t("my_semisto.database.any"), selected: search.height_max_m },
+          class: "my-input py-2 text-sm", data: { testid: "db-height" } %>
+    <%= render "my_semisto/database/unknown_note", field: :height %>
+  </div>
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :eco_services_provided,
+        title: t("my_semisto.database.facets.eco_services"), icon: :leaf %>
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :foliage_type,
+        title: t("my_semisto.database.facets.foliage_type"), icon: :leaf %>
+
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :life_cycle,
+        title: t("my_semisto.database.facets.life_cycle"), icon: :clock %>
+
+  <%# Pollinisation : décisive pour une palette — un cultivar autostérile planté
+      seul ne donnera jamais de fruit. %>
+  <%= render "my_semisto/database/facet", f: f, search: search, facet: :fertility,
+        title: t("my_semisto.database.facets.fertility"), icon: :sprout %>
+
+  </div>
+
+  <div class="mt-6 space-y-2 border-t border-loam-100 pt-4">
+    <% %i[documented_only native_only exclude_invasive with_varieties].each do |flag| %>
+      <label class="flex items-center gap-2 text-sm text-loam-700">
+        <%= f.check_box flag, { checked: search.flag?(flag), class: "my-checkbox", data: { testid: "db-#{flag.to_s.dasherize}" } }, "1", nil %>
+        <%= t("my_semisto.database.flags.#{flag}") %>
+      </label>
+    <% end %>
+  </div>
+</div>

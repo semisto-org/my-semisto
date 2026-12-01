@@ -1,0 +1,56 @@
+<%# ISC-1266→1276 (#1256) : LA PASTILLE VERS L'ÉVÉNEMENT EN COURS.
+
+    Demande de Michael, 2026-09-16 : accéder facilement à la page de
+    l'événement auquel on participe, avec un effet visuel toutes les 20
+    secondes. 2026-11-27 (Michael) : la pastille flottait au-dessus de la My
+    Bar et couvrait le contenu de la page ; elle vit maintenant DANS la rangée
+    de la My Bar (partial `shared/_my_bar`, juste avant « Timesheet »). Plus de
+    `fixed`, donc plus de piège du `backdrop-blur` : elle est un élément de la
+    rangée comme les onglets. Sous `sm`, elle prend sa propre ligne en tête de
+    la barre (la rangée d'icônes tient au pixel près à 390 px, #1269).
+
+    « BIENTÔT » PUIS « EN COURS » (Michael, 2026-11-27). La pastille s'allume
+    20 minutes avant le début (`CurrentEventsQuery::AVANCE`) : avant l'heure
+    prévue elle dit « Bientôt », à l'heure prévue « En cours ». Les deux
+    libellés sont rendus, `data-state` choisit (CSS) ; le contrôleur Stimulus
+    bascule l'état à l'horloge locale, nom accessible compris.
+
+    TOUTES LES FENÊTRES DU JOUR SONT RENDUES, UNE SEULE EST VISIBLE (ISC-1272).
+    Le contrôleur Stimulus décide laquelle montrer, à l'horloge LOCALE, sans un
+    seul sondage réseau. Un `<a>` par fenêtre : le lien reste un LIEN
+    (ISC-1268), et son nom accessible vient du serveur, traduit.
+
+    L'ORDRE DES FENÊTRES EST LA RÈGLE D'ARBITRAGE (ISC-1270) : du début le plus
+    récent au plus ancien, la PREMIÈRE qui couvre l'instant gagne. %>
+<% fenetres = current_event_windows %>
+<% if fenetres.any? %>
+  <% maintenant = Time.current %>
+  <% actuelle = fenetres.find { |f| f.opens_at <= maintenant && maintenant < f.closes_at } %>
+  <div class="tn-current-event-dock" data-controller="current-event" data-testid="current-event-dock">
+    <% fenetres.each do |fenetre| %>
+      <% etat = maintenant < fenetre.starts_at ? "soon" : "live" %>
+      <%= link_to schedule_entry_path(fenetre.recording_id),
+            class: "tn-current-event link-plain inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-3 pr-3.5 font-semibold",
+            hidden: fenetre != actuelle,
+            aria: { label: t("current_event.aria_label_#{etat}", title: fenetre.title) },
+            data: { current_event_target: "event",
+                    state: etat,
+                    starts_at: fenetre.starts_at.iso8601,
+                    opens_at: fenetre.opens_at.iso8601,
+                    closes_at: fenetre.closes_at.iso8601,
+                    aria_soon: t("current_event.aria_label_soon", title: fenetre.title),
+                    aria_live: t("current_event.aria_label_live", title: fenetre.title),
+                    testid: "current-event-link" } do %>
+        <%# Le halo du battement : un calque, pas une ombre qui grossit : seuls
+            `transform` et `opacity` sont animés (ISC-1269). %>
+        <span class="tn-current-event-halo" aria-hidden="true"></span>
+        <span class="tn-current-event-dot" aria-hidden="true"></span>
+        <span class="tn-current-event-soon shrink-0" data-testid="current-event-soon"><%= t("current_event.soon") %></span>
+        <span class="tn-current-event-live shrink-0" data-testid="current-event-live"><%= t("current_event.label") %></span>
+        <%# `min-w-0` EST INDISPENSABLE : sans lui, un élément flex garde
+            `min-width: auto` et `truncate` ne tronque rien. %>
+        <span class="tn-current-event-title min-w-0 truncate font-medium" data-testid="current-event-title"><%= fenetre.title %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

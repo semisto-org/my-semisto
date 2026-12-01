@@ -1,0 +1,62 @@
+<%# ISC-1153 (#1183) — LA LIGNE DE LISTE PREND SON HABIT.
+    Ce qu'on doit pouvoir décider SANS ouvrir la fiche : de quoi il s'agit
+    (badge de type), ce que c'est (titre + extrait), combien de gens en ont
+    besoin (bouton de vote + compteur), où ça en est (pastille de statut),
+    combien on en a parlé (commentaires), de quoi ça parle (tags), où ça se
+    passe (écran), qui l'a demandé et quand.
+
+    ÉCART ASSUMÉ AVEC L'ART. 1162 (« chaque ligne est un lien »). La ligne
+    portait un `link_to` qui enveloppait tout ; depuis B3 elle porte des GESTES
+    (voter, cliquer un tag), et un <form> ou un <a> dans un <a> est du HTML
+    invalide que le navigateur défait tout seul. Le lien couvre donc le BLOC
+    titre + extrait — la plus grande cible de la ligne, et la seule qui mène à
+    la fiche.
+
+    UNE COLONNE SOUS `sm`. Mesuré à 390 px avant correction : la zone d'actions
+    prenait sa largeur naturelle, le titre tombait à « L… » et la date
+    s'enroulait sur cinq lignes. En bloc sous `sm`, les actions passent EN
+    DESSOUS et chaque chose garde sa largeur ; en `flex` à partir de `sm`, on
+    retrouve la ligne de tableau. %>
+<% demande = recording.recordable %>
+<li class="border-t border-loam-100 first:border-0" data-testid="builder-row" data-id="<%= recording.id %>">
+  <div class="px-4 py-3 transition hover:bg-loam-50 sm:flex sm:flex-wrap sm:items-start sm:gap-x-3">
+    <div class="min-w-0 sm:flex-1">
+      <div class="flex items-start gap-2">
+        <span class="flex-none pt-0.5"><%= builder_kind_badge(demande.kind) %></span>
+        <%# `builder-row-title` : la ligne porte plusieurs liens depuis B3 (le
+            titre, les pastilles de tags, le chip de l'écran). Sans un repère
+            propre, un banc qui vise « le lien de la ligne » en trouve trois. %>
+        <%= link_to builder_request_path(recording), class: "block min-w-0 flex-1",
+              data: { testid: "builder-row-title" } do %>
+          <span class="block truncate font-medium text-loam-900"><%= recording.title %></span>
+          <% extrait = builder_excerpt(demande) %>
+          <% if extrait.present? %>
+            <span class="mt-0.5 block truncate text-sm text-loam-500" data-testid="builder-row-excerpt"><%= extrait %></span>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-loam-500">
+        <span data-testid="builder-row-author"><%= recording.creator.full_name %></span>
+        <span aria-hidden="true">·</span>
+        <time datetime="<%= recording.created_at.iso8601 %>"><%= t("builder.index.ago", duree: time_ago_in_words(recording.created_at)) %></time>
+        <% if demande.screen.present? %>
+          <span aria-hidden="true">·</span>
+          <%= link_to demande.screen, builder_requests_path(screen: demande.screen),
+                class: "rounded-full bg-loam-100 px-2 py-0.5 text-loam-600 transition hover:bg-loam-200",
+                data: { testid: "builder-row-screen" } %>
+        <% end %>
+        <%= render "builder/requests/tags", recording: recording, compact: true %>
+      </div>
+    </div>
+
+    <div class="mt-2 flex flex-wrap items-center gap-2 sm:mt-0 sm:flex-none sm:justify-end sm:self-center">
+      <%= render "builder/requests/vote", recording: recording, compact: true %>
+      <span class="inline-flex items-center gap-1 text-xs text-loam-500" data-testid="builder-row-comments"
+            title="<%= t("ui.commentaires") %>">
+        <%= dash_icon("message-circle", size: 14, stroke: 1.8) %><%= recording.comments.size %>
+      </span>
+      <%= builder_status_pill(demande.status) %>
+    </div>
+  </div>
+</li>

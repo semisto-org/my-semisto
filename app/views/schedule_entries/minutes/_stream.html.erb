@@ -1,0 +1,36 @@
+<%# T8 Réunions (ISC-815/832) — l'étage DIFFUSÉ de la carte « Compte rendu » :
+    le badge « Rédigé par Nova », l'horodatage, le gabarit appliqué, et le corps.
+    Rendu par la page ET rejoué tel quel par `ScheduleEntry#broadcast_minutes!`
+    chez tous les abonnés du flux [entry, :minutes] — user-agnostique par
+    construction : aucun `Current.user` ici, aucun geste, aucun jeton CSRF.
+    Les affordances (rédiger, re-rédiger, partager, modifier) vivent dans le
+    wrapper `_section`, rendu PAR UTILISATEUR.
+
+    locals : entry (ScheduleEntry). %>
+<% if entry.minutes? %>
+  <%# Règle du trait unique (#584) : la carte porte le FILET, pas l'ombre en
+      plus. Le bandeau de tête a son propre aplat — à l'intérieur du cadre, il
+      ne cumule rien avec lui. %>
+  <div class="overflow-hidden rounded-xl border border-loam-200" data-testid="meeting-minutes-card">
+    <% if entry.nova_minutes? || entry.nova_minutes_retouched? %>
+      <div class="flex items-center gap-3 border-b border-brand-100 bg-brand-50 px-4 py-3">
+        <span class="inline-flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-100" aria-hidden="true">
+          <svg class="h-4 w-4 text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l0.9 2.6L22.5 18.5l-2.6 0.9L19 22l-0.9-2.6L15.5 18.5l2.6-0.9z"/></svg>
+        </span>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-brand-800" data-testid="meeting-minutes-nova-badge"><%= t("meeting_minutes.badge_nova") %></p>
+          <p class="text-xs text-loam-500" data-testid="meeting-minutes-stamp"><%= minutes_stamp(entry) %></p>
+          <% if entry.nova_minutes_retouched? %>
+            <p class="text-xs font-medium text-loam-700" data-testid="meeting-minutes-retouche"><%= minutes_edit_stamp(entry, "retouche") %></p>
+          <% end %>
+        </div>
+      </div>
+      <%= render "schedule_entries/minutes/sources", entry: entry if entry.nova_minutes_sources.present? %>
+    <% elsif entry.minutes_edited_at.present? %>
+      <p class="border-b border-loam-100 px-5 py-2.5 text-xs text-loam-500" data-testid="meeting-minutes-hand-stamp"><%= minutes_edit_stamp(entry, "ecrit_par") %></p>
+    <% end %>
+    <div class="prose prose-sm max-w-none px-5 py-5 text-loam-800" data-testid="meeting-minutes-body"><%= entry.minutes %></div>
+  </div>
+<% else %>
+  <p class="rounded-xl bg-loam-50 px-4 py-4 text-sm text-loam-500" data-testid="meeting-minutes-empty"><%= t("meeting_minutes.vide") %></p>
+<% end %>

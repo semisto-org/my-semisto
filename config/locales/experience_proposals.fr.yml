@@ -1,0 +1,255 @@
+# Semisto Experience (2026-10-07) — étape 2 : les formateurs invités, leur lien
+# personnel, la convention versionnée et les propositions sur les dates.
+fr:
+  activerecord:
+    models:
+      experience_proposal: "Proposition Semisto Experience"
+      experience_trainer: "Formateur·rice Semisto Experience"
+      experience_agreement: "Convention Semisto Experience"
+    attributes:
+      experience_proposal:
+        title: "Titre"
+        summary: "Résumé"
+        program: "Déroulé"
+        audience: "Public visé"
+        what_to_bring: "À prévoir"
+        min_participants: "Minimum de participants"
+        max_participants: "Maximum de participants"
+        price_cents: "Prix par participant"
+        billing_name: "Nom de facturation"
+        billing_number: "Numéro d'entreprise ou de TVA (si tu factures)"
+        agreement_accepted_at: "Accord avec la convention"
+        experience_slot: "Date"
+        status: "Statut"
+      experience_agreement:
+        body: "Texte de la convention"
+        version: "Version"
+      experience_trainer:
+        contact: "Contact"
+    errors:
+      models:
+        experience_proposal:
+          attributes:
+            max_participants:
+              below_min: "doit être d'au moins %{min}, le minimum fixé par Semisto"
+            experience_slot:
+              not_accepting: "n'accepte plus de propositions"
+            base:
+              foreign: "Cette proposition mélange des éléments de deux hubs"
+        experience_trainer:
+          attributes:
+            contact:
+              foreign: "doit être un contact de ce hub"
+              taken: "est déjà invité"
+            contact_id:
+              taken: "est déjà invité"
+        experience_slot:
+          attributes:
+            status:
+              assigned_without_project: "« Attribuée » demande une session"
+              already_assigned: "ne peut plus changer : une proposition a été retenue"
+            project:
+              foreign: "doit être une session de ce hub"
+
+  academio:
+    experience:
+      subnav:
+        dates: "Dates"
+        trainers: "Formateur·rices"
+        agreement: "Convention"
+      has_proposals: "Cette date a reçu des propositions : fermez-la plutôt que de la supprimer."
+      states:
+        assigned: "Attribuée"
+      trainers:
+        title: "Formateur·rices Semisto Experience"
+        subtitle: "Chaque formateur·rice invité·e reçoit un lien personnel pour voir les dates ouvertes, proposer son activité et accepter la convention."
+        new: "Inviter un·e formateur·rice"
+        from_directory: "Depuis l'annuaire Academy"
+        someone_new: "Une personne nouvelle"
+        first_name: "Prénom"
+        last_name: "Nom"
+        email: "Email"
+        invite: "Inviter"
+        member: "Membre de l'ASBL"
+        not_member: "Pas encore membre"
+        requested: "Cotisation demandée"
+        no_email: "Pas d'email : copiez le lien et transmettez-le."
+        sent_on: "lien envoyé le %{date}"
+        link: "Lien personnel"
+        copy: "Copier le lien"
+        copied: "Copié ✓"
+        send: "Envoyer par email"
+        regenerate: "Nouveau lien"
+        regenerate_confirm: "L'ancien lien cessera de fonctionner. Continuer ?"
+        empty_heading: "Aucun·e formateur·rice invité·e"
+        empty_body: "Invitez un contact de l'annuaire Academy ou une personne nouvelle : son lien personnel lui permettra de proposer une activité."
+      agreement:
+        title: "Convention Semisto Experience"
+        subtitle: "Le texte que le ou la formateur·rice accepte en proposant. Chaque publication crée une version ; une proposition garde celle qu'elle a acceptée."
+        current: "Version %{version} en vigueur depuis le %{date}"
+        none: "Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer."
+        hint: "Titres, listes, gras et liens : mettez la convention en forme comme sur papier."
+        publish: "Publier une nouvelle version"
+        publish_confirm: "Les prochaines propositions accepteront cette nouvelle version. Publier ?"
+        versions: "Versions"
+      proposals:
+        title: "Propositions"
+        count:
+          one: "%{count} proposition"
+          other: "%{count} propositions"
+        empty: "Aucune proposition sur cette date pour l'instant."
+        assigned_to: "Session créée :"
+        group: "Groupe"
+        group_range: "%{min} à %{max} personnes"
+        price: "Prix par participant"
+        costs: "Frais prévus"
+        details: "Voir le détail"
+        billing: "Rémunération :"
+        billing_modes:
+          invoice: "Facture"
+          volunteer: "Volontariat + Semos"
+        min_label: "Minimum fixé par Semisto"
+        fill: "%{count} inscrits pour un minimum de %{min}"
+        cancel: "Annuler la session"
+        cancel_confirm: "Annuler la session ? Les %{count} inscriptions sont annulées, les paiements en ligne remboursés, et chacun est prévenu par email."
+        cancelled_on: "Session annulée le %{date}."
+        not_cancellable: "Cette session n'est pas à annuler."
+        contact: "Contact public :"
+        email_hidden: "email masqué"
+        agreement: "Convention v%{version} acceptée le %{date}"
+        select: "Retenir"
+        select_confirm: "Retenir cette proposition crée la session et décline les autres propositions de la date. Continuer ?"
+        decline: "Décliner"
+        statuses:
+          submitted: "À examiner"
+          selected: "Retenue"
+          declined: "Non retenue"
+          withdrawn: "Retirée"
+        not_selectable:
+          not_submitted: "Cette proposition n'est plus à examiner."
+          slot_taken: "Une proposition a déjà été retenue pour cette date."
+
+  flash:
+    experience_trainers:
+      created: "%{name} est invité·e. Copiez son lien ou envoyez-le par email."
+      sent: "Lien envoyé à %{email}."
+      regenerated: "Nouveau lien pour %{name} : l'ancien ne fonctionne plus."
+    experience_agreements:
+      created: "Convention v%{version} publiée."
+    experience_proposals:
+      selected: "« %{title} » est retenue : la session est créée."
+      declined: "« %{title} » est déclinée."
+      updated: "« %{title} » est mise à jour."
+      cancelled: "La session « %{title} » est annulée : les inscrits sont prévenus."
+
+  public:
+    experience:
+      eyebrow: "Semisto Experience"
+      title: "Semisto Experience"
+      hello: "Bonjour %{name}"
+      intro: "Chaque mois, une activité au jardin-forêt pédagogique de Naninne, proposée et animée par un·e formateur·rice. Choisis une date ouverte et propose la tienne."
+      membership_notice: "L'adhésion à l'ASBL Semisto (membre effectif ou adhérent) fait partie de la convention. Tu peux proposer dès maintenant, même sans être encore membre : si ta proposition est retenue, tu reçois la demande de cotisation avec la réponse."
+      my_proposals: "Mes propositions"
+      statuses:
+        submitted: "Envoyée"
+        selected: "Retenue"
+        declined: "Non retenue"
+        withdrawn: "Retirée"
+      edit: "Modifier"
+      open_slots: "Dates ouvertes"
+      open_slots_hint: "Le thème est une piste de saison, pas une obligation."
+      no_slots: "Aucune date n'est ouverte pour l'instant. Reviens bientôt : ce lien reste le tien."
+      propose: "Proposer"
+      read_agreement: "Lire la convention (version %{version})"
+      agreement_title: "Convention Semisto Experience"
+      agreement_version: "Version %{version}, du %{date}"
+      no_agreement: "La convention n'est pas encore publiée : les propositions ouvriront bientôt."
+      back: "Retour à mes dates"
+      new_title: "Proposer une activité"
+      edit_title: "Modifier ma proposition"
+      slot_unavailable: "Cette date n'accepte plus de propositions."
+      agreement_required: "Merci d'accepter la convention pour envoyer ta proposition."
+      created: "Merci ! Ta proposition pour le %{date} est envoyée. La coordination te répondra par email."
+      updated: "Ta proposition est mise à jour."
+      withdrawn: "Ta proposition est retirée."
+      locked: "Cette proposition ne se modifie plus : la coordination l'a examinée ou les propositions sont closes."
+      withdraw: "Retirer ma proposition"
+      withdraw_hint: "Tu ne peux plus l'animer ? Retire-la : la coordination en sera informée."
+      withdraw_confirm: "Retirer cette proposition ?"
+      form:
+        content: "L'activité"
+        required_note: "Les champs marqués d'un astérisque (*) sont obligatoires."
+        base_note: "Le titre et le résumé servent de base : Semisto les relit et les complète pour le site."
+        title: "Titre"
+        title_placeholder: "Greffer ses fruitiers"
+        summary: "Résumé"
+        summary_hint: "Deux ou trois phrases. Par exemple : « Apprends à greffer tes fruitiers en fente et en écusson, puis repars avec ton porte-greffe greffé. »"
+        program: "Déroulé"
+        program_placeholder: "10h théorie, 11h pratique au jardin, 14h atelier…"
+        program_hint: "Horaires fixes de chaque Semisto Experience : cercle d'ouverture au début, repas de 12 h 30 à 13 h 30, cercle de clôture à la fin. Décris ce qui se passe entre les deux."
+        audience_note: "Public : Semisto Experience s'adresse aux débutant·es en jardin-forêt. Pas besoin de connaissances préalables."
+        what_to_bring: "À prévoir"
+        what_to_bring_default: "Un pique-nique, des chaussures d'extérieur et des vêtements adaptés à la météo."
+        what_to_bring_hint: "Complète si ton activité demande autre chose."
+        group: "Groupe"
+        max_participants: "Maximum de participants"
+        fixed_terms: "Fixés par Semisto pour toutes les activités Semisto Experience : %{price} par participant (TVA comprise) et un minimum de %{min} participants."
+        min_hint: "Si le minimum n'est pas atteint, Semisto décide avec toi d'annuler ou non, et prévient les participants au plus tard cinq jours avant. En cas d'annulation, les participants sont remboursés, et tes frais décidés ensemble aussi."
+        costs: "Frais prévus"
+        costs_hint: "Matériel, plants, déplacement… Tu les présentes ici, puis on les décide ensemble avant tout achat : Semisto a parfois du stock ou une source moins chère. La facture d'un achat est au nom de l'ASBL Semisto, pour récupérer la TVA."
+        cost_label: "Frais"
+        cost_label_placeholder: "Porte-greffes (20 pièces)"
+        cost_amount: "Montant"
+        billing: "Rémunération"
+        billing_hint: "Après l'activité, tu reçois ta part (70 % du bénéfice net). Choisis comment."
+        billing_modes:
+          invoice: "Je facture"
+          volunteer: "Volontariat"
+        billing_modes_hint:
+          invoice: "j'envoie une facture à Semisto, à mon nom ou à celui de ma société, avec mon numéro d'entreprise ou de TVA."
+          volunteer: "je ne peux pas facturer : Semisto me verse l'indemnité légale de volontariat pour la journée, et le solde de ma part en Semos."
+        billing_name: "Nom ou société"
+        billing_number: "Numéro d'entreprise ou de TVA"
+        billing_number_placeholder: "BE 0123.456.789"
+        contact: "Contact des participants"
+        contact_hint: "Les participants t'écrivent par la messagerie Semisto, sans voir ton adresse. Tu peux aussi la montrer."
+        show_email: "Montrer mon email aux participants (%{email})"
+        public_phone: "Téléphone à montrer aux participants (facultatif)"
+        public_phone_placeholder: "+32 470 12 34 56"
+        accept: "J'ai lu et j'accepte la convention (version %{version})."
+        accepted_on: "Convention v%{version} acceptée le %{date}."
+        submit: "Envoyer ma proposition"
+        save: "Enregistrer"
+
+  mailers:
+    experience:
+      fallback: "Si le bouton ne marche pas, copie ce lien :"
+      decided_cta: "Ouvrir mon espace"
+      invitation:
+        subject: "Semisto Experience : propose ton activité"
+        title: "Semisto Experience"
+        hello: "Bonjour %{name},"
+        body: "Des dates Semisto Experience sont ouvertes au jardin-forêt pédagogique de Naninne. Nous te proposons d'y animer ton activité : sur ton lien personnel, tu choisis une date et tu nous envoies ta proposition."
+        keep: "Ce lien est personnel : garde-le, il te servira pour toutes tes propositions."
+        cta: "Voir les dates ouvertes"
+      proposal_received:
+        subject: "Nouvelle proposition Semisto Experience : %{name}, %{date}"
+        title: "Nouvelle proposition"
+        body: "%{name} propose « %{title} » pour le %{date}."
+        cta: "Voir les propositions de la date"
+      proposal_acknowledged:
+        subject: "Ta proposition « %{title} » est bien reçue"
+        title: "Proposition bien reçue"
+        body: "Merci ! Ta proposition « %{title} » pour le %{date} est bien reçue. L'équipe Academy va la regarder et te répondra par email."
+        hint: "Tu peux la modifier sur ton lien personnel tant qu'elle n'est pas examinée."
+      selected:
+        subject: "Ta proposition « %{title} » est retenue"
+        title: "Ta proposition est retenue"
+        body: "Bonne nouvelle : « %{title} » est retenue pour le %{date}. La session est créée ; la coordination revient vers toi pour la suite."
+      membership_request:
+        body: "Pour animer, il faut être membre de l'ASBL Semisto : c'est ce qui te couvre par notre assurance, et ça t'ouvre les avantages des membres, dont les Semos. Ta cotisation d'un an est de %{amount}, à régler en ligne."
+        cta: "Payer ma cotisation"
+      declined:
+        subject: "Ta proposition « %{title} »"
+        title: "Merci pour ta proposition"
+        body: "« %{title} » n'a pas été retenue pour le %{date}. D'autres dates s'ouvrent régulièrement sur ton lien personnel."

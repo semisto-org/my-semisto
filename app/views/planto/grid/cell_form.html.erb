@@ -1,0 +1,22 @@
+<%# Phase 7 — édition inline d'une cellule (Turbo Frame). Soumission → l'action
+    update re-rend `planto/grid/_cell` dans ce même frame (retour lecture). %>
+<%= turbo_frame_tag dom_id(@record, "cell_#{@column[:key]}") do %>
+  <%= form_with url: grid_update_path(@record), method: :patch,
+        data: { controller: "planto-cell", action: "keydown.esc->planto-cell#cancel",
+                turbo_frame: dom_id(@record, "cell_#{@column[:key]}") },
+        class: "flex items-center gap-1" do %>
+    <%= hidden_field_tag :field, @column[:key] %>
+    <%= render "planto/grid/input", column: @column, record: @record %>
+    <button type="submit" class="shrink-0 rounded bg-brand-600 px-1.5 py-1 text-white transition hover:bg-brand-700" title="<%= t('planto.save') %>" data-testid="cell-save">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+    </button>
+    <%= link_to grid_cell_path(@record, @column[:key], mode: "read"),
+          class: "shrink-0 rounded px-1.5 py-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+          title: t("planto.cancel"), data: { planto_cell_target: "cancel" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <% end %>
+  <% end %>
+  <% if @error.present? %>
+    <p class="mt-0.5 text-xs text-danger-500"><%= @error %></p>
+  <% end %>
+<% end %>

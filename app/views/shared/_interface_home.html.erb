@@ -1,0 +1,13 @@
+<%# ISC-201 — page d'accueil d'interface minimale (squelette). Le contenu métier
+    arrive aux phases 6-9 ; ici on prouve le shell + l'accès + le switcher. %>
+<% key = Current.interface %>
+<div class="mx-auto max-w-2xl py-10 text-center" data-testid="interface-home" data-interface="<%= key %>">
+  <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200">
+    <span class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>
+  </span>
+  <h1 class="mt-5 text-3xl text-loam-900"><%= t("interface.#{key}") %></h1>
+  <p class="mt-2 text-loam-500"><%= t("interface.tagline.#{key}") %></p>
+  <p class="mt-6 inline-block rounded-full bg-humus-50 px-3 py-1 text-sm font-medium text-humus-500 ring-1 ring-inset ring-humus-200">
+    <%= t("interface.coming_soon") %>
+  </p>
+</div>

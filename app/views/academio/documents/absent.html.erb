@@ -1,0 +1,10 @@
+<%# La lentille sans coffre à montrer : pas de projet du pôle, pas d'outil
+    Docs & Files, ou un projet qui ne vous est pas ouvert. La phrase dit lequel. %>
+<% content_for :title, t("academio.documents.title") %>
+<%= render "academio/header", current: :documents %>
+
+<div class="mt-6">
+  <%= render "shared/empty", testid: "academio-documents-absent",
+        heading: t("academio.documents.absent.#{@absence}", projet: @projet&.name),
+        body: t("academio.documents.absent.#{@absence}_body") %>
+</div>

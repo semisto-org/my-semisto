@@ -1,0 +1,19 @@
+<%# SANS GABARIT (demande de Michael, 2026-10-24) : le texte tel qu'écrit, en
+    police système, comme un email tapé dans Gmail — pas de logo, pas de cadre.
+    Le pied tient en deux lignes discrètes. %>
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8"></head>
+  <body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;">
+    <div><%= @message.body %></div>
+    <p style="margin:24px 0 0;font-size:12px;line-height:1.5;color:#777777;">
+      --<br>
+      <%= t("training_messages.mail.footer_page") %> <a href="<%= @activity_url %>" style="color:#777777;"><%= @activity_url %></a><br>
+      <% if @login_email.present? %>
+        <%= t("training_messages.mail.footer_login_address", email: @login_email) %>
+      <% else %>
+        <%= t("training_messages.mail.footer_login") %>
+      <% end %>
+    </p>
+  </body>
+</html>

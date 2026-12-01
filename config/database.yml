@@ -1,0 +1,174 @@
+# PostgreSQL. Versions 9.5 and up are supported.
+#
+# Install the pg driver:
+#   gem install pg
+# On macOS with Homebrew:
+#   gem install pg -- --with-pg-config=/opt/homebrew/bin/pg_config
+# On Windows:
+#   gem install pg
+#       Choose the win32 build.
+#       Install PostgreSQL and put its /bin directory on your path.
+#
+# Configure Using Gemfile
+# gem "pg"
+#
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  # For details on connection pooling, see Rails configuration guide
+  # https://guides.rubyonrails.org/configuring.html#database-pooling
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+
+development:
+  <<: *default
+  # ── #1250 — LA BASE DE DÉV EST PARTAGÉE, ET C'EST ASSUMÉ ────────────────────
+  #
+  # `terranova_2026_development` est commune au dépôt principal, au clone
+  # nocturne et à tous leurs worktrees. On NE la dérive PAS du chemin comme les
+  # bases de test (#968) : une base de dév porte un décor (hub, projets, pièces
+  # jointes saisis à la main) qu'un renommage rendrait orphelin, et ~60
+  # worktrees par nuit demanderaient chacun un `db:prepare` + `db:seed` complet
+  # pour un décor dont l'agent ne se sert presque jamais. Le ramassage de #1191
+  # ne les reprendrait pas non plus : il est verrouillé sur le préfixe des bases
+  # de TEST, exprès.
+  #
+  # Ce qui est refusé, c'est le seul acte dangereux : DUMPER `db/schema.rb`
+  # depuis cette base — voir `lib/garde_dump_schema.rb`, et `bin/schema-dump`
+  # qui est le chemin sanctionné.
+  #
+  # `TN_BASE_DEV` reste la porte pour qui veut sa propre base de dév isolée —
+  # opt-in, une variable, aucun effet sur les autres. C'est ce dont se sert
+  # `bin/schema-dump` pour viser sa base jetable.
+  database: <%= ENV.fetch("TN_BASE_DEV", "terranova_2026_development") %>
+
+  # The specified database role being used to connect to PostgreSQL.
+  # To create additional roles in PostgreSQL see `$ createuser --help`.
+  # When left blank, PostgreSQL will use the default role. This is
+  # the same name as the operating system user running Rails.
+  #username: terranova_2026
+
+  # The password associated with the PostgreSQL role (username).
+  #password:
+
+  # Connect on a TCP socket. Omitted by default since the client uses a
+  # domain socket that doesn't need configuration. Windows does not have
+  # domain sockets, so uncomment these lines.
+  #host: localhost
+
+  # The TCP port the server listens on. Defaults to 5432.
+  # If your server runs on a different port number, change accordingly.
+  #port: 5432
+
+  # Schema search path. The server defaults to $user,public
+  #schema_search_path: myapp,sharedapp,public
+
+  # Minimum log levels, in increasing order:
+  #   debug5, debug4, debug3, debug2, debug1,
+  #   log, notice, warning, error, fatal, and panic
+  # Defaults to warning.
+  #min_messages: notice
+
+# Warning: The database defined as "test" will be erased and
+# re-generated from your development database when you run "rake".
+# Do not set this db to the same as development or production.
+test:
+  # ── #968 — LA BASE DE TEST EST PROPRE À CHAQUE RÉPERTOIRE DE TRAVAIL ────────
+  #
+  # Plusieurs agents travaillent en même temps sur cette machine : l'agent
+  # nocturne dans son clone (`~/code/nightly/repos/`), une session interactive
+  # dans le dépôt principal, parfois un worktree en plus. Tant que le nom de
+  # base était fixe, les trois écrivaient AU MÊME ENDROIT — et Rails ajoutant
+  # seulement l'index du worker, `terranova_2026_test_0` était le même pour
+  # tout le monde.
+  #
+  # Mesuré le 2026-08-27 : 60 erreurs (interblocages PostgreSQL entre deux PID
+  # distincts, violations de clé étrangère) avec l'agent nocturne actif ; 0 sur
+  # base dédiée, et la suite de 435 s à 201 s.
+  #
+  # Le nom se dérive donc du CHEMIN du dépôt. Deux clones ne se croisent plus
+  # sans que personne n'ait rien à poser ; deux exécutions dans le MÊME
+  # répertoire réutilisent la même base, donc sans recharger le schéma.
+  #
+  # Pourquoi pas le PID : ça donnerait une base NEUVE par exécution — 175 tables
+  # à charger à chaque lancement, et des bases orphelines qui s'accumulent. La
+  # machine en portait déjà sept d'une tentative précédente (`_576`, `_577`,
+  # `_582`, `_584`, `_865_0/1/2`), retirées avec cette PR.
+  #
+  # Le nom garde le NOM DU RÉPERTOIRE en clair — on doit pouvoir lire un
+  # `psql -l` et savoir à qui appartient quoi — plus une empreinte du chemin
+  # complet, parce que deux répertoires peuvent porter le même nom.
+  #
+  # `TEST_DATABASE` prime toujours : il reste la porte pour viser une base
+  # précise (débogage, CI, réutilisation d'un dump).
+  #
+  # ── #1092 — LA FILE EST UNE BASE, EN TEST AUSSI ────────────────────────────
+  #
+  # La production tient Solid Queue dans SA base (`queue`, plus bas) ; le test
+  # n'en avait aucune, si bien que `SolidQueue::Job` y visait la base primaire,
+  # où les tables n'existent pas. Conséquence : impossible d'écrire un test qui
+  # regarde ce que la file SAIT d'un job mort — et c'est exactement ce que
+  # demande le ramassage des transcriptions abandonnées. La base de file suit
+  # donc la même règle que la base primaire (un répertoire de travail, une
+  # base) et son schéma vient de `db/queue_schema.rb`, celui-là même que la
+  # production charge.
+  <%
+    base_de_test = ENV.fetch("TEST_DATABASE") do
+      racine = Rails.root.to_s
+      nom = File.basename(racine).downcase.gsub(/[^a-z0-9]+/, "_")[0, 24]
+      "terranova_2026_test_#{nom}_#{Zlib.crc32(racine).to_s(16)}"
+    end
+  %>
+  primary:
+    <<: *default
+    database: <%= base_de_test %>
+  queue:
+    <<: *default
+    database: <%= base_de_test %>_queue
+    migrations_paths: db/queue_migrate
+
+# As with config/credentials.yml, you never want to store sensitive information,
+# like your database password, in your source code. If your source code is
+# ever seen by anyone, they now have access to your database.
+#
+# Instead, provide the password or a full connection URL as an environment
+# variable when you boot the app. For example:
+#
+#   DATABASE_URL="postgres://myuser:mypass@localhost/somedatabase"
+#
+# If the connection URL is provided in the special DATABASE_URL environment
+# variable, Rails will automatically merge its configuration values on top of
+# the values provided in this file. Alternatively, you can specify a connection
+# URL environment variable explicitly:
+#
+#   production:
+#     url: <%= ENV["MY_APP_DATABASE_URL"] %>
+#
+# Connection URLs for non-primary databases can also be configured using
+# environment variables. The variable name is formed by concatenating the
+# connection name with `_DATABASE_URL`. For example:
+#
+#   CACHE_DATABASE_URL="postgres://cacheuser:cachepass@localhost/cachedatabase"
+#
+# Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
+# for a full overview on how database connection configuration can be specified.
+#
+production:
+  primary: &primary_production
+    <<: *default
+    database: terranova_2026_production
+    username: terranova_2026
+    password: <%= ENV["TERRANOVA_2026_DATABASE_PASSWORD"] %>
+  # Additional databases provisioned by Hatchbox, exposed as colour-named URLs.
+  cache:
+    <<: *default
+    url: <%= ENV["RED_DATABASE_URL"] %>
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    url: <%= ENV["BLUE_DATABASE_URL"] %>
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    url: <%= ENV["GREEN_DATABASE_URL"] %>
+    migrations_paths: db/cable_migrate

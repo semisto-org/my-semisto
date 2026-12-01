@@ -1,0 +1,144 @@
+<%# Une rangée de la liste des Recettes — partagée par la liste et par la réponse
+    de l'édition en ligne (`champ`, 2026-10-21), qui ne remplace qu'elle.
+    Locals : rev, reconciled_count, poles (du hub, pour l'édition), courante
+    (rangée ouverte dans le panneau), enregistre / erreur (retour de `champ`).
+
+    2026-11-01 (Michael, tableau « façon Airtable ») : chaque cellule porte sa
+    colonne (`data-col`) et sort dans l'ordre choisi par la personne ; presque
+    toutes s'éditent en ligne ; une recette liée à un pôle a un fond léger de sa
+    couleur. Le libellé s'édite au clic, la flèche à côté ouvre la fiche. %>
+<% td = "px-2 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
+<% sans_fournisseur = local_assigns[:sans_fournisseur] %>
+<% url = champ_administratio_revenue_path(rev) %>
+<% badge_cls, status_label = revenue_status_badge(rev.status) %>
+<% edition = { sans_fournisseur: sans_fournisseur, piece: rev, url: url, enregistre: enregistre, erreur: erreur } %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% multi_taux = rev.vat_rate == Revenue::MULTI_RATE %>
+<% teinte = liste_pole_teinte(rev.pole) %>
+<% cells = {} %>
+<% pole_titre = liste_pole_titre(rev.pole) %>
+<% cells["date"] = render("administratio/cellule_editable", **edition, field: "date", kind: :date, col: "date",
+      td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: rev.date&.iso8601, testid: "revenue-cell-date",
+      affichage: safe_join([ (rev.date ? rev.date.strftime("%d/%m/%Y") : "—"), (tag.span(pole_titre, class: "sr-only") if pole_titre) ])) %>
+<% cells["number"] = capture do %>
+  <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500" data-col="number">
+    <% if rev.numbered? %><span data-testid="revenue-piece-number"><%= rev.piece_reference %></span><% else %><span class="text-loam-300">—</span><% end %>
+  </td>
+<% end %>
+<%# 2026-10-22 (Michael) — case pleine = ventilée sur au moins un projet. %>
+<% cells["allocation"] = tag.td(liste_ventilation(rev, "revenue"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "revenue-ventilation-cell" }) %>
+<% cells["pole"] = render("administratio/cellule_editable", **edition, field: "pole_id", kind: :select, col: "pole",
+      td_class: "#{td} whitespace-nowrap", valeur: rev.pole_id, testid: "revenue-cell-pole",
+      options: [ [ t("administratio.liste.sans_pole"), "" ] ] + poles.map { |p| [ p.label, p.id ] },
+      affichage: (rev.pole ? tag.span(class: "inline-flex items-center gap-1.5 text-xs text-loam-700") { tag.span(class: "inline-block h-2 w-2 rounded-full", style: "background:#{pole_color_of(rev.pole)}") + rev.pole.label } : vide)) %>
+<%# 2026-10-21 (Michael) — le HTVA juste après le pôle : c'est ce que l'on ventile. %>
+<% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: liste_montant_saisie(rev.amount_excl_vat_cents), testid: "revenue-ht-cell",
+      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(rev.amount_excl_vat_cents)) %>
+<% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "revenue-category-options",
+      td_class: "#{td} min-w-24 max-w-40 text-xs text-loam-600", valeur: rev.category, testid: "revenue-cell-category",
+      affichage: (rev.category.present? ? tag.span(rev.category, class: "block truncate") : vide)) %>
+<%# #404 — le libellé ; 2026-11-01 : il s'édite au clic, la flèche ouvre la fiche
+    (modale ; page pleine sans JS). Tronqué, il se lit en entier au survol. %>
+<% libelle = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="block truncate font-medium text-loam-900" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher focusin->infobulle#montrer focusout->infobulle#cacher" data-testid="revenue-name"><%= rev.name.presence || "—" %></span>
+    <%= link_to administratio_revenue_path(rev), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink focus-visible:text-adm-ink",
+          title: t("administratio.liste.en_ligne.ouvrir_piece"), aria: { label: t("administratio.liste.en_ligne.ouvrir_piece") },
+          data: { turbo_frame: "document_modal", testid: "revenue-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+<% end %>
+<% cells["name"] = render("administratio/cellule_editable", **edition, field: "name", kind: :texte, col: "name",
+      td_class: "#{td} max-w-52", valeur: rev.name, testid: "revenue-cell-name", affichage: libelle) %>
+<% unless sans_fournisseur %>
+  <%# 2026-11-01 (Michael) : le client s'édite en ligne : recherche dynamique parmi
+      les contacts du hub ; la petite flèche ouvre toujours sa fiche. %>
+  <% client = capture do %>
+    <span class="flex min-w-0 items-center gap-1.5">
+      <% if rev.contact %>
+        <span class="truncate" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher" data-testid="revenue-client-name"><%= rev.contact.display_name %></span>
+        <%= link_to administratio_fournisseur_path(rev.contact), class: "link-plain flex-none text-loam-300 opacity-0 transition hover:text-adm-ink group-hover:opacity-100 focus-visible:opacity-100",
+              title: t("administratio.liste.en_ligne.ouvrir_contact"), aria: { label: t("administratio.liste.en_ligne.ouvrir_contact") },
+              data: { turbo_frame: "_top", testid: "revenue-client-link" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+      <% elsif !rev.cash? %><span class="text-loam-300">—</span><% end %>
+      <% if rev.cash? %><span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 text-xs font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.revenues.paid_cash") %></span><% end %>
+    </span>
+  <% end %>
+  <% cells["client"] = render("administratio/cellule_editable", **edition, sans_fournisseur: false, field: "contact_id", kind: :contact, col: "client",
+        td_class: "#{td} max-w-40 text-loam-700", valeur: rev.contact_id, contact: rev.contact, testid: "revenue-cell-contact", affichage: client) %>
+<% end %>
+<%# 2026-11-01 — le projet de la ventilation : un projet (tout le HT) se choisit
+    d'ici ; plusieurs projets se répartissent depuis la fiche. %>
+<% projets = rev.allocations.map { |a| a.project&.name }.compact %>
+<% cells["project"] = render("administratio/cellule_editable", **edition, field: "project_id", kind: :project, col: "project",
+      td_class: "#{td} max-w-36 text-xs text-loam-600", valeur: (rev.allocations.size == 1 ? rev.allocations.first.project_id : nil), testid: "revenue-cell-project",
+      figee: (t("administratio.liste.en_ligne.plusieurs_projets") if rev.allocations.size > 1),
+      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "revenue-project" }) : vide)) %>
+<%# #404 — taux TVA : mono-taux tel quel, multi-taux = taux distincts + pastille. %>
+<% taux = capture do %>
+  <%= vat_rate_cell(rev) %>
+  <% if multi_taux %>
+    <span class="ml-1 rounded-md bg-brand-50 px-1.5 text-xs font-semibold leading-4 text-brand-700" data-testid="revenue-vat-multi"><%= t("administratio.filters.vat_multi") %></span>
+  <% end %>
+<% end %>
+<% cells["vat_rate"] = render("administratio/cellule_editable", **edition, field: "vat_rate", kind: :select, col: "vat_rate",
+      td_class: "#{td} whitespace-nowrap text-xs tabular-nums text-loam-500", valeur: rev.vat_rate, testid: "revenue-vat-cell",
+      options: current_hub.vat_rate_options.map { |r| [ vat_rate_label(r), r ] },
+      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: taux) %>
+<% cells["status"] = render("administratio/cellule_editable", **edition, field: "status", kind: :select, col: "status",
+      td_class: "#{td} whitespace-nowrap", valeur: rev.status, testid: "revenue-cell-status",
+      options: Revenue::STATUSES.map { |st| [ revenue_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
+<% cells["received_at"] = render("administratio/cellule_editable", **edition, field: "received_at", kind: :date, col: "received_at",
+      td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: rev.received_at&.iso8601, testid: "revenue-cell-received-at",
+      affichage: (rev.received_at ? l(rev.received_at, format: "%d/%m/%Y") : vide)) %>
+<% cells["payment_method"] = render("administratio/cellule_editable", **edition, field: "payment_method", kind: :select, col: "payment_method",
+      td_class: "#{td} whitespace-nowrap text-xs text-loam-600", valeur: rev.payment_method, testid: "revenue-cell-payment-method",
+      options: Revenue::PAYMENT_METHODS.map { |pm| [ t("administratio.revenues.payment_label.#{pm}"), pm ] },
+      affichage: t("administratio.revenues.payment_label.#{rev.payment_method}", default: rev.payment_method.to_s)) %>
+<% cells["piece"] = capture do %>
+  <td class="<%= td %>" data-col="piece">
+    <span class="flex items-center justify-center gap-1">
+      <%= render "administratio/cellule_justificatif", piece: rev, prefix: "revenue", path: administratio_revenue_path(rev) %>
+      <%= render "administratio/reconcile_cell", path: administratio_revenue_path(rev),
+            count: reconciled_count, kind: "revenue", accounts: local_assigns[:reconciled_accounts] %>
+    </span>
+  </td>
+<% end %>
+<% ttc = capture do %>
+  <span class="font-semibold text-loam-900"><%= eur_cents(rev.total_incl_vat_cents) %></span>
+  <%# #388 — contribution au fonctionnement : mention discrète sous le TTC. %>
+  <% if rev.contribution_cents.to_i.positive? %>
+    <span class="block text-xs font-normal text-loam-500" data-testid="revenue-contribution-cell"
+          title="<%= t("administratio.revenues.contribution") %>"><%= t("administratio.revenues.contribution_short", amount: eur_cents(rev.contribution_cents)) %></span>
+  <% end %>
+<% end %>
+<% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :montant, col: "total_incl_vat",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: liste_montant_saisie(rev.total_incl_vat_cents), testid: "revenue-ttc-cell",
+      figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: ttc) %>
+<%# Le liseré de pôle (4 px, PR 5a) et le fond teinté (2026-11-01) se posent sur
+    la RANGÉE : ils restent en tête quelle que soit la première colonne visible. %>
+<tr id="<%= dom_id(rev, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ liste_pole_style(rev.pole), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="revenue-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_revenue_path(rev) %>" data-row-link-frame-value="document_modal"
+    data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_revenue_path(rev), td) %>
+  <%= table_columns_cells(:revenues, cells) %>
+  <td class="<%= td %>">
+    <div class="flex items-center justify-end gap-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
+      <%= link_to edit_administratio_revenue_path(rev), class: "link-plain text-loam-400 transition hover:text-adm-ink", title: t("ui.modifier"), data: { turbo_frame: "document_modal", testid: "edit-revenue" } do %>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <% end %>
+      <%# Audit comptable 2026-10-20 — une pièce numérotée ou rapprochée se
+          supprime depuis sa fiche (motif, garde) ; un brouillon, ici. %>
+      <% if rev.numbered? || reconciled_count.to_i.positive? %>
+        <%= link_to administratio_revenue_path(rev), class: "link-plain text-loam-400 transition hover:text-danger-500", title: t("ui.supprimer"), data: { turbo_frame: "document_modal", testid: "revenue-delete-from-detail" } do %>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <% end %>
+      <% else %>
+        <%= button_to administratio_revenue_path(rev), method: :delete, class: "text-loam-400 transition hover:text-danger-500", form: { class: "inline", data: { turbo_confirm: t("administratio.revenues.confirm_delete") } }, title: t("ui.supprimer") do %>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <% end %>
+      <% end %>
+    </div>
+  </td>
+</tr>

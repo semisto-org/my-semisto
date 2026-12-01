@@ -1,0 +1,15 @@
+<%# Documents rattachés à une session (dans la vedette + les lignes de timeline).
+    Locals : `documents` (array TrainingDocument), `activity`, `can_upload`. %>
+<% if documents.any? %>
+  <div class="mt-4" data-testid="session-documents">
+    <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+      <span style="color:#B01A19"><%= my_semisto_icon(:file_text, size: 15) %></span>
+      <%= t("my_semisto.academy.documents.session_title") %>
+    </div>
+    <div class="mt-2 space-y-2">
+      <% documents.each_with_index do |document, i| %>
+        <%= render "my_semisto/academy/document_item", document: document, index: i, activity: activity, can_upload: can_upload %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

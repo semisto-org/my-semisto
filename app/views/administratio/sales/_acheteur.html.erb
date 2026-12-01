@@ -1,0 +1,24 @@
+<%# Comptoir — l'ACHETEUR d'une vente (Michael, 2026-10-21) : soit une « vente
+    comptoir » (anonyme, ou un simple nom en texte), soit un contact du hub —
+    recherché, ou créé d'ici s'il n'existe pas. Sans JS, les deux blocs restent
+    visibles et le choix radio décide au serveur. locals : f, sale ; @contacts. %>
+<% mode = sale.contact_id.present? ? "contact" : "comptoir" %>
+<fieldset class="block" data-controller="sale-buyer" data-testid="sale-buyer">
+  <legend class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.buyer") %></legend>
+  <div class="inline-flex rounded-full border border-loam-200 bg-loam-50 p-0.5 text-sm" role="radiogroup">
+    <% %w[comptoir contact].each do |value| %>
+      <label class="cursor-pointer rounded-full px-3 py-1 font-medium text-loam-600 transition has-[:checked]:bg-white has-[:checked]:text-loam-900 has-[:checked]:shadow-xs">
+        <%= radio_button_tag :buyer, value, mode == value, class: "sr-only",
+              data: { action: "change->sale-buyer#sync", sale_buyer_target: "choice", testid: "sale-buyer-#{value}" } %>
+        <%= t("administratio.sales.buyer_kind.#{value}") %>
+      </label>
+    <% end %>
+  </div>
+  <div class="mt-3" data-sale-buyer-target="panel" data-mode="comptoir">
+    <%= f.text_field :customer_label, class: "input w-full", placeholder: t("administratio.sales.customer_ph"), data: { testid: "sale-customer-label" } %>
+  </div>
+  <div class="mt-3" data-sale-buyer-target="panel" data-mode="contact">
+    <%= render "administratio/contact_picker", f: f, field: :contact_id, contacts: @contacts,
+          label: nil, create_kind: "person" %>
+  </div>
+</fieldset>

@@ -1,0 +1,38 @@
+<%# Le formulaire d'AJOUT inline — un point OU une pause, choisi au premier
+    champ. Le contrôleur Stimulus `agenda-form` adapte le reste : une pause n'a
+    pas de porteur (D10) et son titre devient optionnel. Rendu par utilisateur
+    (organisateurs seulement, via `_section`) — jamais diffusé, donc jamais
+    clobbé par le live pendant qu'on tape.
+
+    locals : entry · recording · item (AgendaItem neuf, ou invalide à rejouer). %>
+<div id="<%= dom_id(entry, :agenda_form) %>">
+  <%= form_with model: item, url: schedule_entry_agenda_items_path(recording), scope: :agenda_item,
+        data: { controller: "agenda-form", testid: "agenda-form" },
+        class: "mt-2 rounded-xl border border-loam-200/70 bg-white p-3" do |f| %>
+    <%# Michael, 2026-11-10 : le formulaire vit EN HAUT, le point rejoint la FIN
+        de la liste, parfois hors de l'écran. Une ligne dit où il est allé. %>
+    <% if local_assigns[:added] %>
+      <p class="mb-2 text-xs font-medium text-feuille-600" data-testid="agenda-form-added" role="status"><%= t("agenda.ajoute", titre: added.display_title) %></p>
+    <% end %>
+    <% if item.errors.any? %>
+      <p class="mb-2 text-xs font-medium text-humus-700" data-testid="agenda-form-errors"><%= item.errors.full_messages.to_sentence %></p>
+    <% end %>
+    <div class="flex flex-wrap items-end gap-2">
+      <%= f.select :kind, AgendaItem::KINDS.map { |k| [ t("agenda.kind_#{k}"), k ] }, {},
+            class: "select-sm", data: { agenda_form_target: "kind", action: "agenda-form#kindChanged", testid: "agenda-kind" } %>
+      <%= f.text_field :title, placeholder: t("agenda.titre_placeholder"), class: "input-sm min-w-48 flex-1",
+            data: { agenda_form_target: "title", testid: "agenda-title",
+                    point_placeholder: t("agenda.titre_placeholder"), pause_placeholder: t("agenda.titre_pause_placeholder") } %>
+      <%= f.select :owner_id, recording.bucket.people_candidates.map { |u| [ u.display_name, u.id ] },
+            { include_blank: t("agenda.porteur_vide") },
+            class: "select-sm", data: { agenda_form_target: "owner", testid: "agenda-owner" } %>
+      <%= f.number_field :duration_minutes, min: 1, placeholder: t("agenda.duree_placeholder"), class: "input-sm w-24",
+            data: { testid: "agenda-duration" } %>
+      <%= f.submit t("agenda.ajouter_bouton"), class: "btn btn-primary btn-sm", data: { testid: "agenda-submit" } %>
+    </div>
+    <%# #1254 — le DESCRIPTIF, SOUS la ligne et replié : le formulaire compact
+        reste ce qu'il était, et l'éditeur ne se déplie que si on le demande. %>
+    <%= render "schedule_entries/agenda_items/description_field",
+          form: f, item: item, bucket_id: recording.bucket_id %>
+  <% end %>
+</div>

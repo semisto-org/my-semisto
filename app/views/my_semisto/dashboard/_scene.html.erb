@@ -1,0 +1,100 @@
+<%# L'accueil vivant (2026-11-04) — la scène pleine largeur. Le ciel suit le
+    moment (`MySemisto::Home.moment`), les strates de la personne sont
+    épinglées sur l'illustration aquarelle du Design System, ses racines sont
+    écrites dans le sol. Locals : `home` (MySemisto::Home), `moment`. %>
+<% now = Time.current %>
+<% night = moment == :nuit %>
+<% root = home.root %>
+<% first_ticket = home.tickets.first %>
+<section class="mh-scene" data-moment="<%= moment %>" data-testid="accueil-scene" aria-labelledby="accueil-salut">
+  <% if night %>
+    <% my_semisto_home_stars.each do |(x, y, delay)| %>
+      <span class="mh-star" style="left:<%= x %>%;top:<%= y %>%;animation-delay:<%= delay %>s" aria-hidden="true"></span>
+    <% end %>
+  <% end %>
+  <span class="mh-astre" aria-hidden="true"></span>
+
+  <div class="mh-scene__inner">
+    <div class="mh-hello">
+      <p class="mh-eyebrow"><%= l(now.to_date, format: "%A %-d %B").capitalize %></p>
+      <h1 class="mh-title" id="accueil-salut">
+        <%= t("my_semisto.home.greeting.#{moment}", name: my_semisto_first_name(current_member)) %>
+      </h1>
+      <p class="mh-lead" data-testid="accueil-saison">
+        <%= t("my_semisto.home.seasons.m#{now.month}") %>
+        <% if first_ticket && first_ticket.starts_at && first_ticket.starts_at.to_date <= Date.current + 7 %>
+          <%= my_semisto_home_next_line(first_ticket) %>
+        <% end %>
+      </p>
+      <div class="mh-ctas">
+        <a class="mh-cta mh-cta--main" href="#ce-qui-t-attend"><%= t("my_semisto.home.cta.waiting") %></a>
+        <%= link_to t("my_semisto.home.cta.people"), my_semisto_path("/directory"), class: "mh-cta mh-cta--ghost link-plain" %>
+      </div>
+
+      <%# Les strates, en liste sur le téléphone (les épingles n'y tiennent pas). %>
+      <div class="mh-strates-list">
+        <% home.strates.each do |strate| %>
+          <%= link_to my_semisto_home_strate_path(strate), class: "link-plain" do %>
+            <b><%= t("my_semisto.home.strates.#{strate.key}.name") %></b>
+            <span><%= my_semisto_home_strate_detail(strate) %></span>
+          <% end %>
+        <% end %>
+      </div>
+
+      <% month = now.month %>
+      <ol class="mh-months" aria-label="<%= t("my_semisto.home.months.aria") %>">
+        <% MySemisto::Home::DAYLIGHT_HOURS.each_with_index do |hours, i| %>
+          <li <%= "aria-current=date" if i + 1 == month %> title="<%= t("my_semisto.home.months.title", month: t("date.month_names")[i + 1], hours: number_with_precision(hours, precision: 1, strip_insignificant_zeros: true)) %>">
+            <i style="height:<%= (hours * 2.6).round %>px" aria-hidden="true"></i><%= t("date.month_names")[i + 1].first %>
+          </li>
+        <% end %>
+      </ol>
+      <p class="mh-months__caption"><%= t("my_semisto.home.months.caption", hours: number_with_precision(MySemisto::Home::DAYLIGHT_HOURS[month - 1], precision: 1, strip_insignificant_zeros: true)) %></p>
+    </div>
+
+    <div class="mh-forest">
+      <%= image_tag "my_semisto/foret-comestible.webp", alt: t("my_semisto.home.illustration_alt"), width: 1600, height: 1217, fetchpriority: "high" %>
+      <% if night %>
+        <% [ [ 52, 62, 0 ], [ 60, 46, 2.1 ], [ 70, 70, 4.4 ], [ 78, 54, 1.2 ], [ 86, 66, 3.3 ], [ 30, 72, 5.1 ], [ 40, 58, 6.2 ] ].each do |(x, y, delay)| %>
+          <span class="mh-fly" style="left:<%= x %>%;top:<%= y %>%;animation-delay:<%= delay %>s" aria-hidden="true"></span>
+        <% end %>
+      <% end %>
+      <% pins = { canopee: [ 47, 12, false ], arbustes: [ 22, 44, true ], herbacees: [ 47, 74, false ] } %>
+      <% home.strates.each do |strate| %>
+        <% x, y, right = pins.fetch(strate.key) %>
+        <div class="mh-pin <%= "mh-pin--right" if right %>" style="left:<%= x %>%;top:<%= y %>%" data-testid="accueil-strate-<%= strate.key %>">
+          <%= link_to my_semisto_home_strate_path(strate), class: "mh-pin__label link-plain" do %>
+            <span class="mh-pin__name"><%= t("my_semisto.home.strates.#{strate.key}.name") %></span>
+            <%= my_semisto_home_strate_detail(strate) %>
+          <% end %>
+          <span class="mh-pin__line" aria-hidden="true"></span>
+          <span class="mh-pin__dot" aria-hidden="true"></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mh-sol" data-testid="accueil-racines">
+    <svg viewBox="0 0 520 84" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+      <path d="M260 0c-4 22-30 32-62 42s-60 24-72 42M260 0c6 24 36 28 70 40s58 28 66 44M260 0c0 28-4 50-14 84M200 44c-16 4-30 13-40 28M330 42c18 0 32 8 44 20M246 58c-16 9-22 18-26 26"/>
+      <path d="M110 0c-2 18-20 30-40 40M110 0c4 20 22 28 38 42M430 0c-2 15-16 26-34 33M430 0c6 18 20 26 36 37" opacity=".7"/>
+    </svg>
+    <p class="mh-sol__text">
+      <span class="mh-sol__label"><%= t("my_semisto.home.strates.racines.name") %></span>
+      <span class="mh-sol__main">
+        <%= root.since ? t("my_semisto.home.roots.since", date: l(root.since, format: "%B %Y")) : t("my_semisto.home.roots.member") %>
+      </span>
+      <span>
+        <%= [ (t("my_semisto.home.roots.effectif") if root.effectif),
+              (t("my_semisto.home.roots.charter") if root.charter),
+              root.city ].compact.join(" · ") %>
+      </span>
+      <%# 2026-11-04 — les racines mènent à la carte de membre. %>
+      <% if current_member.asbl_member? %>
+        <%= link_to my_semisto_path("/card"), class: "mh-sol__card link-plain", data: { testid: "accueil-carte" } do %>
+          <%= t("my_semisto.home.roots.card") %><%= my_semisto_icon(:arrow_right, size: 14) %>
+        <% end %>
+      <% end %>
+    </p>
+  </div>
+</section>

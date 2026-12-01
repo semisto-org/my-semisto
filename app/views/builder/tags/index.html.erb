@@ -1,0 +1,58 @@
+<%# ISC-1150 (#1183) — LE VOCABULAIRE DU BUILDER, RANGÉ.
+    Ce qu'on vient y faire : voir quels mots servent (et combien), corriger une
+    faute de frappe sans perdre les demandes qui portent le mot, et retirer un
+    mot qui ne veut plus rien dire.
+
+    SUPPRIMER DÉTACHE. La modale de confirmation dit le prix exact — « 7 demandes
+    perdront cette étiquette » — parce que « es-tu sûr ? » n'informe de rien. %>
+<% content_for :title, t("builder.tags.screen_title") %>
+
+<div data-testid="builder-tags-screen">
+  <%= render "shared/interface_header", eyebrow: t("interface.builder"), accent: builder_accent,
+        title: t("builder.tags.screen_title"), subtitle: t("builder.tags.screen_subtitle"),
+        actions: capture {
+          link_to t("builder.tags.back"), builder_requests_path,
+            class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" } %>
+
+  <%= render "builder/nav", courant: "tags" %>
+
+  <% if @tags.any? %>
+    <ul class="mt-4 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="builder-tags-list">
+      <% @tags.each do |etiquette| %>
+        <li class="flex flex-wrap items-center gap-3 border-t border-loam-100 px-4 py-3 first:border-0"
+            data-testid="builder-tags-row" data-id="<%= etiquette.id %>">
+          <% if can_build? %>
+            <%# Le renommage est INLINE : un écran d'édition pour un mot de huit
+                lettres ferait deux navigations pour corriger une faute de frappe. %>
+            <%= form_with url: builder_tag_path(etiquette), method: :patch, class: "flex min-w-0 flex-1 items-center gap-2" do %>
+              <%= text_field_tag :name, etiquette.name, class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1 text-sm",
+                    data: { testid: "builder-tag-name" } %>
+              <%= submit_tag t("builder.tags.rename"), class: "btn btn-secondary btn-sm",
+                    data: { testid: "builder-tag-rename" } %>
+            <% end %>
+          <% else %>
+            <span class="min-w-0 flex-1 font-medium text-loam-800"><%= etiquette.name %></span>
+          <% end %>
+
+          <%= link_to t("builder.tags.count", count: etiquette.demandes_count),
+                builder_requests_path(tag: etiquette.name),
+                class: "text-sm text-loam-500 underline-offset-2 hover:underline",
+                data: { testid: "builder-tag-usage" } %>
+
+          <% if can_build? %>
+            <%= render "shared/confirm_delete",
+                  heading: t("builder.tags.delete_heading", name: etiquette.name),
+                  impact: t("builder.tags.delete_impact", count: etiquette.demandes_count),
+                  confirm_label: t("builder.tags.delete_confirm"),
+                  trigger_label: t("builder.tags.delete"),
+                  url: builder_tag_path(etiquette),
+                  testid: "builder-tag-delete" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-6 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-loam-500"
+       data-testid="builder-tags-empty"><%= t("builder.tags.screen_empty") %></p>
+  <% end %>
+</div>

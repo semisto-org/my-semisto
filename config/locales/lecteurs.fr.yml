@@ -1,0 +1,17 @@
+# Qui a consulté la page d'un message (Michael, 2026-10-09) — `shared/_readers`.
+fr:
+  lecteurs:
+    resume_aucun: Pas encore vu
+    resume_vus:
+      one: "Vu par %{count} personne"
+      other: "Vu par %{count} personnes"
+    resume_pas_vus:
+      one: "%{count} pas encore"
+      other: "%{count} pas encore"
+    resume_aucun_sur:
+      one: "par %{count} membre"
+      other: "par %{count} membres"
+    vu_par: Vu par
+    pas_encore_vu: Pas encore vu
+    personne: Personne ne l'a encore ouvert.
+    premiere_fois: "Vu pour la première fois le %{date}"

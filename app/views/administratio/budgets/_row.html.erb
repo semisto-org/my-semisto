@@ -1,0 +1,57 @@
+<%# Une rangée du budget contre réalisé. Une ligne budgétée de brouillon se
+    corrige sur place (le montant s'enregistre en quittant le champ) ; une
+    rangée « hors budget » se budgète d'un clic, au montant réalisé.
+    locals : row (BudgetComparison::Row), budget, editable, elapsed. %>
+<% ratio = row.ratio %>
+<% ecart_class = row.variance_cents.zero? ? "text-loam-500" : (row.unfavorable? ? "text-danger-700" : "text-lichen-700") %>
+<tr data-testid="budget-row" data-kind="<%= row.kind %>" data-unbudgeted="<%= row.unbudgeted? %>">
+  <td class="px-4 py-2 text-loam-700"><%= row.pole&.label || t("administratio.budgets.no_pole") %></td>
+  <td class="px-4 py-2 text-loam-800">
+    <%= row.category || tag.span(t(row.unbudgeted? ? "administratio.budgets.no_category" : "administratio.budgets.rest_of_pole"), class: "italic text-loam-500") %>
+    <% if row.unbudgeted? %>
+      <span class="ml-1 rounded-full bg-humus-100 px-2 py-0.5 text-xs font-semibold text-humus-700" data-testid="budget-unbudgeted"><%= t("administratio.budgets.unbudgeted") %></span>
+    <% end %>
+  </td>
+  <td class="whitespace-nowrap px-4 py-1.5 text-right tabular-nums">
+    <% if editable && row.line %>
+      <%= form_with scope: :budget_line, url: administratio_budget_line_path(row.line), method: :patch, class: "inline" do |f| %>
+        <%= f.text_field :amount, value: budget_euros(row.budget_cents), inputmode: "decimal",
+              class: "w-28 rounded-lg border border-transparent bg-transparent px-2 py-1 text-right tabular-nums hover:border-loam-200 focus:border-brand-400 focus:bg-white focus:outline-none",
+              onchange: "this.form.requestSubmit()", "aria-label": t("administratio.budgets.amount_of", label: row.category || row.pole&.label.to_s),
+              data: { testid: "budget-amount" } %>
+      <% end %>
+    <% elsif editable && row.unbudgeted? %>
+      <%= button_to t("administratio.budgets.add_unbudgeted"), administratio_budget_lines_path(budget_id: budget.id),
+            params: { budget_line: { kind: row.kind, pole_id: row.pole&.id, category: row.category, amount: budget_euros((row.actual_cents / 100.0).round * 100) } },
+            class: "text-xs font-semibold text-brand-700 hover:underline", data: { testid: "budget-add-unbudgeted" } %>
+    <% else %>
+      <%= eur_cents(row.budget_cents) %>
+    <% end %>
+  </td>
+  <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-loam-900"><%= eur_cents(row.actual_cents) %></td>
+  <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums <%= ecart_class %>" data-testid="budget-variance">
+    <%= eur_cents(row.variance_cents) %>
+  </td>
+  <td class="px-4 py-2">
+    <% if ratio %>
+      <div class="flex items-center gap-2">
+        <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-loam-100">
+          <div class="absolute inset-y-0 left-0 rounded-full <%= row.unfavorable? && ratio > 1 ? "bg-danger-500" : "bg-brand-500" %>" style="width: <%= [ ratio * 100, 100 ].min.round %>%"></div>
+          <div class="absolute inset-y-0 w-px bg-loam-500" style="left: <%= (elapsed * 100).round %>%" title="<%= t("administratio.budgets.elapsed_marker") %>"></div>
+        </div>
+        <span class="w-10 text-right text-xs tabular-nums text-loam-500"><%= (ratio * 100).round %> %</span>
+      </div>
+    <% end %>
+  </td>
+  <% if editable %>
+    <td class="px-2 py-2 text-right">
+      <% if row.line %>
+        <%= button_to administratio_budget_line_path(row.line), method: :delete, class: "text-loam-400 transition hover:text-danger-500",
+              form: { data: { turbo_confirm: t("administratio.budgets.remove_confirm", label: row.category || t("administratio.budgets.rest_of_pole"), amount: eur_cents(row.budget_cents)) } },
+              title: t("ui.supprimer"), data: { testid: "budget-remove" } do %>
+          <%= dash_icon("x", size: 14) %>
+        <% end %>
+      <% end %>
+    </td>
+  <% end %>
+</tr>

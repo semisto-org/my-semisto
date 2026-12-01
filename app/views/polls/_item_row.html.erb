@@ -1,0 +1,31 @@
+<%# Une ligne du formulaire d'un sondage : un créneau (date + plage horaire)
+    ou une question. locals : poll, item (PollItem ou nil), index. %>
+<% name = "poll[items][#{index}]" %>
+<div class="flex items-end gap-2" data-poll-items-target="row" data-testid="poll-item-row">
+  <% if item&.persisted? %><%= hidden_field_tag "#{name}[id]", item.id, id: nil %><% end %>
+  <% if poll.dates? %>
+    <label class="flex flex-col gap-1">
+      <span class="text-xs font-medium text-loam-500"><%= t("polls.form.date") %></span>
+      <%= date_field_tag "#{name}[date]", item&.date, id: nil, class: "input-sm w-40", data: { testid: "poll-item-date" } %>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="text-xs font-medium text-loam-500"><%= t("polls.form.start_time") %></span>
+      <%= time_field_tag "#{name}[start_time]", item&.start_time.presence, id: nil, class: "input-sm w-28", data: { testid: "poll-item-start" } %>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="text-xs font-medium text-loam-500"><%= t("polls.form.end_time") %></span>
+      <%= time_field_tag "#{name}[end_time]", item&.end_time.presence, id: nil, class: "input-sm w-28", data: { testid: "poll-item-end" } %>
+    </label>
+  <% else %>
+    <label class="flex min-w-0 flex-1 flex-col gap-1">
+      <span class="text-xs font-medium text-loam-500"><%= t("polls.form.question") %></span>
+      <%= text_field_tag "#{name}[label]", item&.label, id: nil, maxlength: 500, class: "input-sm w-full",
+            placeholder: t("polls.form.question_placeholder"), data: { testid: "poll-item-label" } %>
+    </label>
+  <% end %>
+  <button type="button" data-action="poll-items#remove" title="<%= t("polls.form.remove") %>" aria-label="<%= t("polls.form.remove") %>"
+          class="mb-1 inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-danger-600"
+          data-testid="poll-item-remove">
+    <%= dash_icon("x", size: 16) %>
+  </button>
+</div>

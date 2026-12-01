@@ -1,0 +1,30 @@
+<%# ISC-1566 — la section « Liens utiles » d'une réunion (et de la page de son
+    type). Pas d'interrupteur (décision Michael, 2026-09-29) : sans lien, rien —
+    pas même l'intitulé ; dès le premier lien, la section apparaît.
+
+    Le type n'est lu qu'en MODE RÉUNION côté fiche d'événement (ISC-1257) —
+    c'est l'appelant qui passe `type: nil` hors réunion, et ce partial n'a qu'une
+    question à se poser : « y a-t-il des liens ? ».
+    locals : type (MeetingType ou nil), top (classe de marge haute, opt.). %>
+<% links = type ? type.links.to_a : [] %>
+<% if links.any? %>
+  <section data-testid="meeting-type-links-section" aria-labelledby="meeting-type-links-<%= type.id %>">
+    <div class="<%= local_assigns.fetch(:top, "mt-0") %> mb-3 flex items-center gap-2.5">
+      <h2 id="meeting-type-links-<%= type.id %>" class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("meeting_type_links.section_titre") %></h2>
+      <span class="text-xs text-loam-300"><%= links.size %></span>
+      <span class="h-px flex-1 bg-loam-200/60"></span>
+    </div>
+    <ul class="flex list-none flex-col gap-2 text-sm" data-testid="meeting-type-links">
+      <% links.each do |link| %>
+        <li class="flex min-w-0 items-start gap-2" data-testid="meeting-type-link-item">
+          <span class="mt-0.5 flex-none text-loam-300" aria-hidden="true">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+          </span>
+          <span class="min-w-0 break-words">
+            <%= render "meeting_type_links/link", link: link, internal: link.internal?(request&.host) %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

@@ -1,0 +1,15 @@
+<%# Administratif façon Stripe, PR 3 — le vide d'une liste : rien du tout (le
+    vide d'accueil), ou rien DANS ce filtre (avec de quoi l'effacer).
+    locals : aucun (bool), heading, body, filtre (texte), reset_path. %>
+<% if aucun %>
+  <div class="mt-6 rounded-xl border border-loam-100 bg-white">
+    <%= render "shared/empty", heading: heading, body: body %>
+  </div>
+<% else %>
+  <div class="border-b border-loam-100 py-12 text-center">
+    <p class="text-sm text-loam-600"><%= filtre %></p>
+    <% if reset_path %>
+      <%= link_to t("administratio.liste.effacer"), reset_path, class: "link-plain mt-2 inline-block text-xs font-medium text-adm hover:text-adm-ink", data: { testid: "liste-vide-filtres" } %>
+    <% end %>
+  </div>
+<% end %>

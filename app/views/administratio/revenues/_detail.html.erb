@@ -1,0 +1,146 @@
+<%# #404 — fiche d'une RECETTE : l'essentiel de la pièce + les mouvements qui la
+    soldent. Partagée par le panneau latéral (liste, PR 4 façon Stripe) et la page
+    pleine (URL directe). Locals : revenue, transactions, reconciled_cents,
+    tiroir (panneau : en-tête collé, ×, justificatif dans la fiche), attachments. %>
+<% badge_cls, status_label = revenue_status_badge(revenue.status) %>
+<% attachments = local_assigns[:attachments] || [] %>
+<% fait = "text-xs text-loam-500" %>
+
+<header class="<%= tiroir ? "sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]" : "border-b border-loam-100 pb-4" %>">
+  <div class="flex items-center gap-2 text-xs text-loam-600">
+    <%# Audit comptable 2026-10-20 — le numéro de pièce (journal chronologique). %>
+    <% if revenue.numbered? %>
+      <span class="font-mono text-loam-700" title="<%= t("finance_audit.piece_number_hint") %>" data-testid="revenue-detail-piece-number"><%= revenue.piece_reference %></span>
+    <% end %>
+    <%= liste_badge(badge_cls, status_label) %>
+    <%# 2026-11-01 — retour du formulaire du panneau (DrawerEditing) : la fiche le dit. %>
+    <% if @drawer_saved %>
+      <span class="inline-flex flex-none items-center gap-1 rounded-md bg-feuille-50 px-1.5 font-medium leading-5 text-feuille-700" role="status" data-testid="drawer-saved"><%= dash_icon("check", size: 11) %><%= t("administratio.drawer.saved_badge") %></span>
+    <% end %>
+    <% if (who = revenue.contact&.display_name) %><%= liste_fournisseur_lien(who, contact: revenue.contact, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
+    <% if revenue.cash? %>
+      <span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.revenues.paid_cash") %></span>
+    <% end %>
+    <% if tiroir %>
+      <span class="ml-auto flex flex-none items-center gap-1">
+        <%= link_to administratio_revenue_path(revenue), target: "_top", title: t("administratio.fiche.ouvrir_en_page"),
+              class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+              aria: { label: t("administratio.fiche.ouvrir_en_page") }, data: { turbo_frame: "_top", testid: "fiche-ouvrir-en-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </span>
+    <% end %>
+  </div>
+  <h2 id="revenue-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none"
+      <%= "data-piece-drawer-target=title" if tiroir %> data-testid="revenue-detail-name"><%= revenue.name.presence || "—" %></h2>
+  <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+    <div data-testid="revenue-detail-amounts">
+      <p class="text-2xl font-bold tabular-nums text-loam-900" data-testid="revenue-detail-ttc"><%= eur_cents(revenue.total_incl_vat_cents) %></p>
+      <p class="mt-0.5 text-xs tabular-nums text-loam-600">
+        <%= t("administratio.liste.ht") %> <%= eur_cents(revenue.amount_excl_vat_cents) %> · <%= t("administratio.fiche.tva") %> <%= eur_cents(revenue.vat_cents) %> (<%= vat_rate_cell(revenue) %>)
+      </p>
+      <%# 2026-10-27 — sa facture de vente : la voir, ou l'émettre depuis ses montants. %>
+      <% invoice = revenue.sales_invoices.max_by(&:id) %>
+      <p class="mt-1 text-xs" data-testid="revenue-detail-invoice">
+        <% if invoice %>
+          <%= link_to invoice.label, administratio_sales_invoice_path(invoice), target: "_top", data: { turbo_frame: "_top" }, class: "font-medium text-adm-ink hover:underline" %>
+        <% else %>
+          <%= link_to t("administratio.sales_invoices.issue_from_revenue"), new_administratio_sales_invoice_path(revenue_id: revenue.id), target: "_top",
+                data: { turbo_frame: "_top", testid: "revenue-detail-issue-invoice" }, class: "font-medium text-adm-ink hover:underline" %>
+        <% end %>
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <%# 2026-10-22 — « Dupliquer » : nouvelle pièce pré-remplie depuis celle-ci.
+          2026-11-27 (Michael) — une recette qui porte une FACTURE se duplique par
+          sa facture : client, objet et lignes repris dans un brouillon neuf, dont
+          l'émission fera la nouvelle recette. %>
+      <% if invoice && !invoice.credit_note? %>
+        <%= link_to t("administratio.sales_invoices.duplicate.button_from_revenue"), new_administratio_sales_invoice_path(duplicate: invoice.id), target: "_top",
+              title: t("administratio.sales_invoices.duplicate.button_title"),
+              class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50",
+              data: { turbo_frame: "_top", testid: "revenue-detail-duplicate-invoice" } %>
+      <% else %>
+        <%= link_to t("administratio.duplication.bouton"), new_administratio_revenue_path(dupliquer: revenue.id), target: "_top",
+              title: t("administratio.duplication.titre_bouton"),
+              class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50",
+              data: { turbo_frame: "_top", testid: "revenue-detail-duplicate" } %>
+      <% end %>
+      <%# 2026-11-01 (Michael) — dans le panneau, « Modifier » y ouvre le formulaire. %>
+      <%= link_to t("ui.modifier"), edit_administratio_revenue_path(revenue), target: (tiroir ? nil : "_top"),
+            class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink",
+            data: { turbo_frame: (tiroir ? "document_modal" : "_top"), testid: "revenue-detail-edit" } %>
+    </div>
+  </div>
+</header>
+
+<div class="<%= tiroir ? "px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" : "pt-4" %>">
+  <%# Ventilation par taux quand la pièce est multi-taux. %>
+  <% if revenue.vat_rate == Revenue::MULTI_RATE && revenue.lines.any? %>
+    <h3 class="mb-2 text-sm font-semibold text-loam-900"><%= t("administratio.fiche.lignes") %></h3>
+    <ul class="mb-5 divide-y divide-loam-100 rounded-lg border border-loam-100 text-sm" data-testid="revenue-detail-lines">
+      <% revenue.lines.each do |line| %>
+        <li class="flex items-center justify-between gap-3 px-3 py-1.5">
+          <span class="truncate text-loam-700"><%= line.label.presence || "—" %></span>
+          <span class="flex-none text-loam-600"><%= vat_rate_label(line.vat_rate) %> · <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(line.amount_excl_vat_cents) %></span></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%# ── Rattachements et dates ── %>
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+    <div>
+      <dt class="<%= fait %>"><%= t("administratio.revenues.date") %></dt>
+      <dd class="tabular-nums text-loam-800"><%= revenue.date ? revenue.date.strftime("%d/%m/%Y") : "—" %></dd>
+    </div>
+    <div>
+      <dt class="<%= fait %>"><%= t("administratio.revenues.received_at") %></dt>
+      <dd class="tabular-nums text-loam-800"><%= revenue.received_at ? revenue.received_at.strftime("%d/%m/%Y") : "—" %></dd>
+    </div>
+    <div>
+      <dt class="<%= fait %>"><%= t("administratio.revenues.category") %></dt>
+      <dd class="text-loam-800"><%= revenue.category.presence || "—" %></dd>
+    </div>
+    <div>
+      <dt class="<%= fait %>"><%= t("administratio.revenues.pole") %></dt>
+      <dd class="text-loam-800">
+        <% if revenue.pole %>
+          <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="background:<%= pole_color_of(revenue.pole) %>" aria-hidden="true"></span><%= revenue.pole.label %></span>
+        <% else %>—<% end %>
+      </dd>
+    </div>
+    <% if revenue.structure && revenue.hub.structures.many? %>
+      <div>
+        <dt class="<%= fait %>"><%= t("administratio.fiche.structure") %></dt>
+        <dd class="text-loam-800"><%= revenue.structure.name %></dd>
+      </div>
+    <% end %>
+    <div>
+      <dt class="<%= fait %>"><%= t("administratio.revenues.contribution") %></dt>
+      <dd class="tabular-nums text-loam-800" data-testid="revenue-detail-contribution"><%= revenue.contribution_cents.to_i.positive? ? eur_cents(revenue.contribution_cents) : "—" %></dd>
+    </div>
+    <%# Vide, la ventilation ne prend pas une ligne pour un « — » (revue PR 4). %>
+    <% if revenue.allocations.any? %>
+      <div class="col-span-2">
+        <dt class="<%= fait %>"><%= t("administratio.revenues.allocations") %></dt>
+        <dd class="text-loam-800" data-testid="revenue-detail-allocations">
+          <%= revenue.allocations.map { |a| "#{a.project.name} — #{eur_cents(a.amount_cents)}" }.join(" · ") %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% if tiroir %>
+    <%= render "administratio/fiche_justificatif", attachments: attachments, testid_prefix: "revenue",
+          ajouter_path: edit_administratio_revenue_path(revenue) %>
+  <% end %>
+
+  <%= render "administratio/document_transactions", transactions: transactions,
+        reconciled_cents: reconciled_cents, total_cents: revenue.total_incl_vat_cents %>
+
+  <%= render "administratio/piece_journal", piece: revenue %>
+  <%= render "administratio/piece_deletion", piece: revenue, path: administratio_revenue_path(revenue), kind: :piece %>
+</div>

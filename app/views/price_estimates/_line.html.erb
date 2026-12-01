@@ -1,0 +1,27 @@
+<%# Une ligne de coût du calcul du prix. locals : line (PriceEstimate::Line ou nil
+    pour le gabarit), index, per. Le gabarit porte « INDEX », remplacé à l'ajout. %>
+<% kind = line&.kind || "other" %>
+<% name = "price_estimate[lines][#{index}]" %>
+<div class="grid grid-cols-[minmax(0,1fr)_7.5rem_8.5rem_6.5rem_2rem] items-center gap-2" data-price-calculator-row data-testid="price-line">
+  <%= hidden_field_tag "#{name}[kind]", kind, id: nil %>
+  <%= hidden_field_tag "#{name}[per]", per, id: nil %>
+  <%= text_field_tag "#{name}[label]", line&.label, class: "input-sm", id: nil, required: true,
+        placeholder: t("price_estimate.kinds.other"), aria: { label: t("price_estimate.columns.label") }, data: { testid: "price-line-label" } %>
+  <div class="flex items-center gap-1.5">
+    <%= number_field_tag "#{name}[quantity]", line ? line.quantity.to_d.to_s("F").sub(/\.0\z/, "") : 1, step: "any", min: 0, class: "input-sm w-full text-right tabular-nums", id: nil,
+          aria: { label: t("price_estimate.columns.quantity") },
+          data: { price_calculator_quantity: true, action: "input->price-calculator#recompute", testid: "price-line-quantity" } %>
+    <span class="w-9 shrink-0 text-xs text-loam-400"><%= price_estimate_unit(kind) %></span>
+  </div>
+  <div class="relative">
+    <%= number_field_tag "#{name}[unit_euros]", line ? format("%.2f", line.unit_euros) : nil, step: "0.01", min: 0, class: "input-sm w-full pr-6 text-right tabular-nums", id: nil,
+          placeholder: "0,00", aria: { label: t("price_estimate.columns.unit") },
+          data: { price_calculator_unit: true, action: "input->price-calculator#recompute", testid: "price-line-unit" } %>
+    <span class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-loam-400">€</span>
+  </div>
+  <span class="text-right text-sm font-medium tabular-nums text-loam-700" data-price-calculator-total><%= price_estimate_eur(line&.total_cents || 0) %></span>
+  <button type="button" class="flex h-7 w-7 items-center justify-center rounded-md text-loam-400 transition hover:bg-loam-100 hover:text-danger-600"
+          data-action="price-calculator#remove" title="<%= t("price_estimate.columns.remove") %>" aria-label="<%= t("price_estimate.columns.remove") %>" data-testid="price-line-remove">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+</div>

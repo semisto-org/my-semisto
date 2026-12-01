@@ -1,0 +1,53 @@
+<%# ISC-1156 (#1184) — LA FRISE DES STATUTS.
+    Rendue depuis l'ACTIVITÉ de la spine (`status_timeline` → les `Event`), pas
+    depuis une table de statuts (D6). Ce qui se lit ici est donc exactement ce
+    que l'onglet Activité raconte — il n'y a pas deux récits à tenir d'accord.
+
+    Le premier pas est TOUJOURS le dépôt : sans lui, une demande passée une seule
+    fois à « À l'étude » afficherait un pas orphelin, sans dire d'où elle part.
+
+    locals : recording · demande %>
+<% pas = demande.status_timeline %>
+<section class="mt-5 rounded-xl border border-loam-200 bg-loam-50/60 px-4 py-3" data-testid="builder-timeline">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.status.timeline_title") %></h2>
+
+  <ol class="mt-2.5 space-y-2.5">
+    <li class="flex items-start gap-2.5 text-sm" data-testid="builder-timeline-step" data-step="created">
+      <span class="mt-1 h-2 w-2 flex-none rounded-full bg-loam-300" aria-hidden="true"></span>
+      <span class="min-w-0">
+        <span class="font-medium text-loam-800"><%= t("builder.status.timeline_created") %></span>
+        <span class="text-loam-500">
+          <%= t("builder.status.timeline_by", name: recording.creator.display_name) %>
+          · <time datetime="<%= recording.created_at.iso8601 %>"><%= l(recording.created_at, format: :short) %></time>
+        </span>
+      </span>
+    </li>
+
+    <% pas.each do |event| %>
+      <% details = event.details.is_a?(Hash) ? event.details : {} %>
+      <% vers = details["to"].to_s %>
+      <li class="flex items-start gap-2.5 text-sm" data-testid="builder-timeline-step" data-step="<%= vers %>">
+        <span class="mt-1 h-2 w-2 flex-none rounded-full bg-brand-500" aria-hidden="true"></span>
+        <span class="min-w-0">
+          <% if event.action == "builder.reopened" %>
+            <span class="font-medium text-loam-800"><%= t("builder.status.timeline_reopened") %></span>
+          <% else %>
+            <%= builder_status_pill(vers) %>
+          <% end %>
+          <span class="text-loam-500">
+            <%= t("builder.status.timeline_by", name: event.actor&.display_name) %>
+            · <time datetime="<%= event.created_at.iso8601 %>"><%= l(event.created_at, format: :short) %></time>
+          </span>
+          <%# Le mot de ce pas, s'il y en a un. Il vit AUSSI dans le fil (c'est un
+              commentaire signé) ; ici il n'est qu'un rappel court — la
+              discussion, elle, se passe plus bas. %>
+          <% if details["note"].present? %>
+            <span class="mt-0.5 block text-loam-600" data-testid="builder-timeline-note">
+              « <%= builder_note_excerpt(details["note"]) %> »
+            </span>
+          <% end %>
+        </span>
+      </li>
+    <% end %>
+  </ol>
+</section>

@@ -1,0 +1,69 @@
+# Administratif façon Stripe, PR 2 (2026-10-20) — l'accueil d'Administratif.
+fr:
+  administratio:
+    accueil:
+      periode:
+        aria: "Période des indicateurs"
+        trimestre: "Ce trimestre"
+        exercice: "Exercice %{year}"
+      kpis:
+        resultat: "Résultat"
+        contributions: "dont pot commun %{amount}"
+        delta: "%{signe}%{pct} % vs %{year} à date"
+      a_traiter:
+        titre: "À traiter"
+        sous_titre:
+          one: "%{count} élément demande un geste"
+          other: "%{count} éléments demandent un geste"
+        vide: "Rien à traiter, tout est à jour."
+        lignes:
+          mouvements: "Mouvements à rapprocher"
+          depenses_sans_justificatif: "Dépenses sans justificatif"
+          recettes_sans_justificatif: "Recettes sans justificatif"
+          frais_km_submitted: "Frais kilométriques à valider"
+          frais_km_approved: "Frais kilométriques à rembourser"
+          exercices_a_cloturer: "Exercices à clôturer"
+          cotisations_overdue: "Cotisations échues"
+          cotisations_pending: "Cotisations à régler"
+          devenir_effectif: "Demandes « devenir effectif »"
+        hints:
+          devenir_effectif_ag: "À présenter à l'AG du %{date}"
+          exercice_a_cloturer:
+            one: "%{exercice} · %{structure}"
+            other: "Le plus ancien : %{exercice} · %{structure}"
+      outstanding:
+        count:
+          zero: "Aucune pièce"
+          one: "%{count} pièce"
+          other: "%{count} pièces"
+        overdue_summary:
+          one: "%{count} en retard (%{amount})"
+          other: "%{count} en retard (%{amount})"
+        processing_summary:
+          one: "dont %{count} en traitement"
+          other: "dont %{count} en traitement"
+        processing: "En traitement"
+        late:
+          one: "En retard de %{count} jour"
+          other: "En retard de %{count} jours"
+        due: "Échéance %{date}"
+        see_all: "Voir la liste"
+        more:
+          one: "Et %{count} autre pièce"
+          other: "Et %{count} autres pièces"
+        payables:
+          title: "Paiements à faire"
+          empty: "Rien à payer, tout est réglé."
+          unnamed: "Dépense sans libellé"
+        receivables:
+          title: "Recettes en attente de paiement"
+          empty: "Aucune recette en attente."
+          unnamed: "Recette sans libellé"
+      echeances:
+        titre: "Échéances"
+        tva: "Déclaration TVA %{quarter}"
+        ag: "Assemblée générale"
+        proche: "Dans %{count} j"
+        aujourd_hui: "Aujourd'hui"
+      pieces:
+        titre: "Pièces récentes"

@@ -1,0 +1,161 @@
+<%# ISC-800 — le tableau de bord du catalogue : ce que la base SAIT, et où elle
+    se tait. Chaque critère muet mène au tableur des espèces pré-filtré
+    (`unknown=<field>`) : le diagnostic débouche toujours sur le geste. %>
+<% content_for :title, t("planto.home.title") %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+
+<div data-testid="planto-home">
+  <%= render "shared/interface_header", eyebrow: t("interface.planto"), accent: planto_accent,
+        title: t("planto.home.title"), subtitle: t("planto.home.subtitle") %>
+
+  <%= render "planto/grid/tabs", resource_key: :overview %>
+
+  <%# ISC-1499/1500 — ce que Nova a en cours et ce qui attend une relecture. %>
+  <%= turbo_stream_from :planto_documentations %>
+  <% waiting = Plant::Suggestion.pending.count %>
+  <% batches = Plant::DocumentationBatch.active.to_a %>
+  <% if waiting.positive? || batches.any? %>
+    <%= link_to planto_suggestions_path, class: "mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50/60 px-4 py-3 text-sm transition hover:bg-brand-50", data: { testid: "planto-nova-callout" } do %>
+      <%= render "shared/avatar", user: User.nova, size: "h-6 w-6 text-glyph" %>
+      <span class="min-w-0 flex-1 text-loam-700">
+        <% if waiting.positive? %><span class="font-semibold text-loam-900"><%= t("planto.home.nova_waiting", count: waiting) %></span><% end %>
+        <% batches.each do |batch| %>
+          <span class="block text-xs text-loam-500"><%= t("planto.home.nova_batch", label: batch.scope_label, done: batch.finished_count, total: batch.total) %></span>
+        <% end %>
+      </span>
+      <span class="flex-none text-xs font-semibold text-feuille-700"><%= t("planto.home.nova_review_cta") %> →</span>
+    <% end %>
+  <% end %>
+
+  <%# ── L'état du catalogue en trois familles de fiches ─────────────────────── %>
+  <% total = @stats[:total] %>
+  <div class="mt-6 grid gap-3 sm:grid-cols-3" data-testid="planto-levels">
+    <% { documented: %w[bg-feuille-50 text-feuille-700 ring-feuille-200],
+         partial: %w[bg-humus-50 text-humus-600 ring-humus-200],
+         undocumented: %w[bg-loam-50 text-loam-500 ring-loam-200] }.each do |level, (bg, text, ring)| %>
+      <% count = @stats[:levels][level] %>
+      <%# Trait unique (VISUAL-PARITY) : le cadre seul suffit, ni fond ni ombre. %>
+      <div class="rounded-xl border border-loam-200 p-4" data-testid="level-<%= level %>">
+        <div class="flex items-baseline justify-between">
+          <span class="inline-flex items-center rounded-full <%= bg %> px-2.5 py-0.5 text-xs font-semibold <%= text %> ring-1 ring-inset <%= ring %>">
+            <%= t("planto.home.levels.#{level}") %>
+          </span>
+          <span class="text-xs text-loam-400"><%= total.zero? ? 0 : (100.0 * count / total).round %> %</span>
+        </div>
+        <p class="mt-2 text-3xl font-semibold tracking-tight text-loam-900"><%= count %></p>
+        <p class="mt-1 text-xs text-loam-500"><%= t("planto.home.levels.#{level}_help") %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Où le catalogue se tait, critère par critère ─────────────────────────── %>
+  <section class="mt-8">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t("planto.home.gaps_title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("planto.home.gaps_help", total: total) %></p>
+    <div class="mt-3 overflow-hidden rounded-xl border border-loam-200">
+      <ul data-testid="planto-gaps">
+        <% @stats[:unknown_by_field].sort_by { |_, n| -n }.each do |field, unknown| %>
+          <% known_pct = total.zero? ? 0 : (100.0 * (total - unknown) / total).round %>
+          <li class="flex items-center gap-4 border-b border-loam-100 px-4 py-2.5 last:border-0" data-testid="gap-<%= field %>">
+            <span class="w-44 flex-none text-sm font-medium text-loam-800"><%= t("planto.fields.#{field}") %></span>
+            <span class="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-loam-100 sm:block" aria-hidden="true">
+              <span class="block h-full rounded-full bg-feuille-500/80" style="width: <%= known_pct %>%"></span>
+            </span>
+            <span class="w-28 flex-none text-right text-xs text-loam-500"><%= t("planto.home.known_share", percent: known_pct) %></span>
+            <% if unknown.positive? %>
+              <%= link_to planto_species_index_path(unknown: field),
+                    class: "flex-none rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-semibold text-feuille-700 transition hover:border-feuille-300 hover:bg-feuille-50",
+                    data: { testid: "complete-#{field}" } do %>
+                <%= t("planto.home.complete_cta", count: unknown) %>
+              <% end %>
+            <% if unknown.positive? && can_edit_planto? %>
+              <%# ISC-1497 — Nova documente toutes les fiches muettes sur ce critère. %>
+              <%= button_to planto_documentation_batches_path(scope_kind: "criterion", field: field),
+                    class: "flex-none rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100",
+                    form: { class: "flex-none" }, data: { testid: "nova-criterion-#{field}" },
+                    title: t("planto.home.nova_criterion_help", count: [ unknown, Plant::DocumentationBatch::CAP ].min) do %>
+                <span class="hidden sm:inline"><%= t("planto.home.nova_prefix") %> </span><%= t("planto.home.nova_name") %>
+              <% end %>
+            <% end %>
+            <% else %>
+              <span class="flex-none text-xs font-medium text-feuille-600">✓</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+
+  <%# ── ISC-807 : les chantiers par genre — où une heure de travail rapporte le
+      plus. Chaque ligne ouvre le tableur filtré sur le genre. %>
+  <% if @workbench.any? %>
+    <section class="mt-8">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("planto.home.workbench.title") %></h2>
+      <p class="mt-1 text-sm text-loam-500"><%= t("planto.home.workbench.help") %></p>
+      <div class="mt-3 overflow-hidden rounded-xl border border-loam-200">
+        <ul data-testid="planto-workbench">
+          <% @workbench.each do |row| %>
+            <% pct = row[:total].zero? ? 0 : (100.0 * row[:documented] / row[:total]).round %>
+            <li class="flex items-center gap-4 border-b border-loam-100 px-4 py-2.5 last:border-0" data-testid="workbench-genus">
+              <span class="w-44 flex-none truncate">
+                <span class="text-sm font-medium italic text-loam-800"><%= row[:latin_name] %></span>
+                <% if row[:common_name].present? %><span class="ml-1 text-xs text-loam-400"><%= row[:common_name] %></span><% end %>
+              </span>
+              <span class="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-loam-100 sm:block" aria-hidden="true">
+                <span class="block h-full rounded-full bg-feuille-500/80" style="width: <%= pct %>%"></span>
+              </span>
+              <span class="w-36 flex-none text-right text-xs text-loam-500"><%= t("planto.home.workbench.documented_ratio", documented: row[:documented], total: row[:total]) %></span>
+              <%= link_to t("planto.home.workbench.open", count: row[:undocumented]), planto_species_index_path(genus_id: row[:genus_id]),
+                    class: "flex-none rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-semibold text-feuille-700 transition hover:border-feuille-300 hover:bg-feuille-50",
+                    data: { testid: "workbench-open-#{row[:genus_id]}" } %>
+              <% if row[:undocumented].positive? && can_edit_planto? %>
+                <%# ISC-1498 — Nova documente les fiches muettes du genre. %>
+                <%= button_to planto_documentation_batches_path(scope_kind: "genus", genus_id: row[:genus_id]),
+                      class: "flex-none rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100",
+                      form: { class: "flex-none" }, data: { testid: "nova-genus-#{row[:genus_id]}" } do %>
+                  <span class="hidden sm:inline"><%= t("planto.home.nova_prefix") %> </span><%= t("planto.home.nova_name") %>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+  <% end %>
+
+  <%# ── ISC-802 : le fil des dernières contributions — la base est un travail
+      d'équipe, on voit qui documente quoi. Nourri des Events planto.*. %>
+  <section class="mt-8">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t("planto.home.activity.title") %></h2>
+    <% if @recent_events.any? %>
+      <ul class="mt-3 overflow-hidden rounded-xl border border-loam-200" data-testid="planto-activity">
+        <% @recent_events.each do |event| %>
+          <% target = event.target %>
+          <li class="flex items-center gap-2.5 border-b border-loam-100 px-4 py-2 text-sm last:border-0" data-testid="planto-activity-entry">
+            <%= render "shared/avatar", user: event.actor, size: "h-5 w-5 text-glyph" %>
+            <span class="min-w-0 flex-1 truncate text-loam-700">
+              <span class="font-medium text-loam-900"><%= event.actor.display_name %></span>
+              <% field = event.details&.dig("field") %>
+              <% if event.action == "planto.created" %>
+                <%= t("planto.home.activity.created") %>
+              <% elsif event.action == "planto.suggested" %>
+                <%# Nova PROPOSE : rien n'est écrit dans la fiche tant qu'un humain n'a pas accepté. %>
+                <%= t("planto.home.activity.suggested", count: event.details&.dig("count").to_i) %>
+              <% elsif field.present? %>
+                <%= t("planto.home.activity.updated", field: planto_field_label(field).downcase) %>
+              <% else %>
+                <%= t("planto.home.activity.updated_generic") %>
+              <% end %>
+              <% if target %>
+                <%= link_to target.latin_name, planto_target_path(target), class: "font-medium italic text-feuille-700 hover:text-feuille-800 hover:underline" %>
+              <% end %>
+            </span>
+            <span class="flex-none text-xs text-loam-400"><%= t("planto.home.activity.ago", delay: time_ago_in_words(event.created_at)) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="mt-3 text-sm text-loam-400" data-testid="planto-activity-empty"><%= t("planto.home.activity.empty") %></p>
+    <% end %>
+  </section>
+</div>

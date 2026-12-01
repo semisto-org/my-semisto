@@ -1,0 +1,150 @@
+<%# #1379 (ISC-1468) — L'AGENDA DU CALENDRIER DU HUB, SANS VIDE.
+
+    Relevé du 2026-09-22 : septembre 2026 rendait 22 lignes « Rien de prévu. »
+    pour 14 événements. L'agenda d'un projet (`shared/_calendar_agenda`,
+    parité Basecamp §12) montre chaque jour, vide ou pas — sur UN chantier,
+    trois jours vides sont une information. Sur tout le collectif, c'est du
+    bruit : il faut défiler deux écrans pour trouver la réunion de jeudi.
+
+    D'où ce partial PROPRE AU HUB (l'agenda de projet n'est pas touché) :
+      · les jours consécutifs sans rien se replient en UNE ligne grise —
+        « mar. 1 · rien de prévu », « 23 – 24 sept. · rien de prévu » ;
+      · aujourd'hui reste toujours visible, même vide ;
+      · les jours se groupent sous « Semaine du 7 septembre » ;
+      · un événement est une CARTE sans border-radius (décision Michael),
+        liseré gauche de 3 px à la couleur du pôle, fond teinté si j'y
+        participe (ISC-1464) : heure | titre + « Projet · organisé par X, Y » |
+        visages ;
+      · les jours passés sont atténués.
+
+    Les ancres `agenda-AAAA-MM-JJ` existent pour CHAQUE jour, y compris ceux
+    d'une plage repliée : le mini-mois (ISC-1469) y fait défiler.
+
+    locals : window (Array de Date, requis) · items_by_day (requis)
+             testid (optionnel) — `calendar-agenda` pour la vue Agenda ;
+             `calendar-agenda-mobile` quand l'agenda n'est là que pour le
+             téléphone, sous la grille (vue Calendrier).
+             holiday_ranges (optionnel) — les congés scolaires du hub
+             ([premier, dernier, libellé]), annoncés sous l'en-tête de chaque
+             semaine qu'ils touchent (2026-10-28).
+             birthdays_by_day (optionnel) — { Date => [User] } : les
+             anniversaires des membres, en tête du jour (2026-10-28). Un jour
+             qui n'a qu'un anniversaire n'est PAS vide. %>
+<% testid = local_assigns.fetch(:testid, "calendar-agenda") %>
+<% holiday_ranges = local_assigns.fetch(:holiday_ranges, []) %>
+<% birthdays_by_day = local_assigns.fetch(:birthdays_by_day, {}) %>
+<% vide = ->(d) { items_by_day.fetch(d, []).empty? && birthdays_by_day.fetch(d, []).empty? } %>
+<% today = Date.current %>
+<div class="mt-3" data-testid="<%= testid %>">
+  <% window.group_by { |d| d.beginning_of_week(:monday) }.each do |lundi, jours| %>
+    <section class="mb-4" data-testid="agenda-week-<%= lundi.iso8601 %>">
+      <h3 class="border-b border-loam-200 pb-1 text-xs font-bold uppercase tracking-wide text-loam-400" data-testid="agenda-week"><%= cal_hub_week_label(lundi) %></h3>
+      <% (holiday_ranges.select { |first, last, _| first <= lundi + 6 && last >= lundi }).each do |first, last, label| %>
+        <div class="mt-1.5 flex items-center gap-1.5 bg-humus-50/70 px-2 py-1 text-xs text-humus-700" data-testid="agenda-school-holiday">
+          <%= dash_icon("palm-tree", size: 13, css: "flex-none") %>
+          <span class="font-semibold"><%= t("school_holidays.calendar_label") %></span>
+          <span class="min-w-0 truncate"><%= [ label, (first == last ? l(first, format: :short_day) : "#{l(first, format: :short_day)} – #{l(last, format: :short_day)}") ].compact.join(" · ") %></span>
+        </div>
+      <% end %>
+      <%# Les jours de la semaine, découpés en segments : un jour peuplé, une
+          plage de jours vides, ou « aujourd'hui » vide — qui interrompt une
+          plage plutôt que de s'y fondre. %>
+      <% segments = jours.slice_when { |a, b|
+           vide_a = vide.(a) && a != today
+           vide_b = vide.(b) && b != today
+           !(vide_a && vide_b)
+         } %>
+      <% segments.each do |seg| %>
+        <% passe = seg.last < today %>
+        <% jour = seg.first %>
+        <% items = items_by_day.fetch(jour, []) %>
+        <% if seg.size > 1 || (vide.(jour) && jour != today) %>
+          <div class="py-1.5 text-sm text-loam-400 <%= "opacity-60" if passe %>" data-testid="agenda-empty-run">
+            <% seg.each do |d| %><span id="agenda-<%= d.iso8601 %>" class="scroll-mt-24" aria-hidden="true"></span><% end %>
+            <span><%= cal_hub_empty_run(seg) %></span>
+          </div>
+        <% elsif vide.(jour) %>
+          <div id="agenda-<%= jour.iso8601 %>" class="scroll-mt-24 py-2 text-sm font-semibold text-brand-700"
+               data-testid="agenda-day-<%= jour.iso8601 %>" aria-current="date">
+            <span data-testid="agenda-today-empty"><%= t("ui.cal_hub_today_nothing") %></span>
+          </div>
+        <% else %>
+          <div id="agenda-<%= jour.iso8601 %>" class="scroll-mt-24 flex gap-3 py-2 <%= "opacity-60" if passe %>"
+               data-testid="agenda-day-<%= jour.iso8601 %>"<% if jour == today %> aria-current="date"<% end %>>
+            <div class="w-10 flex-none pt-1 text-center <%= jour == today ? "text-brand-700" : "text-loam-800" %>" data-testid="agenda-day-label">
+              <span class="block text-xl font-bold leading-none"><%= jour.day %></span>
+              <span class="block text-xs font-semibold uppercase <%= jour == today ? "text-brand-600" : "text-loam-400" %>"><%= l(jour, format: "%a").delete_suffix(".") %></span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <% birthdays_by_day.fetch(jour, []).each do |u| %>
+                <%= render "calendar/birthday", user: u, agenda: true %>
+              <% end %>
+              <% items.each do |item| %>
+                <% if item[:kind] == :event %>
+                  <% mien = item[:mine] %>
+                  <% orgas = Array(item[:organizers]) %>
+                  <%# 2026-11-27 (Michael) — l'événement EN COURS ressort : fond
+                      feuille, anneau, mention « En cours » (`ScheduleEntry#ongoing?`). %>
+                  <% en_cours = !item[:cancelled] && item[:entry].respond_to?(:ongoing?) && item[:entry].ongoing? %>
+                  <%= link_to item[:href] || "#",
+                        class: "flex items-center gap-3 rounded-none border px-3 py-2 text-sm transition #{en_cours ? "border-feuille-500 bg-feuille-50 ring-1 ring-feuille-500 hover:border-feuille-600" : "border-loam-200 hover:border-loam-300 #{mien ? "bg-brand-50" : "bg-white"}"} #{"opacity-70" if item[:archived]}",
+                        style: "border-left: 3px solid #{item[:color]};",
+                        title: item[:recording]&.title,
+                        data: { testid: "agenda-event", mine: mien.to_s, calendar_item: "", ongoing: (true if en_cours),
+                                action: "calendar-bubble#open", calendar_bubble_id_param: item[:recording].id } do %>
+                    <span class="w-14 flex-none font-bold text-loam-700" data-testid="agenda-time">
+                      <% if item[:spans] && item[:starts_here] && item[:entry] %>
+                        <span class="text-xs font-semibold" data-testid="agenda-range"><%= l(item[:entry].starts_at.to_date, format: "%-d %b") %> – <%= l((item[:entry].ends_at || item[:entry].starts_at).to_date, format: "%-d %b") %></span>
+                      <% else %>
+                        <%= item[:time_label] || t("ui.cal_hub_all_day") %>
+                      <% end %>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-semibold <%= item[:cancelled] ? "text-loam-400 line-through" : "text-loam-800" %>"><%= item[:recording]&.title %></span>
+                      <span class="block truncate text-xs text-loam-500">
+                        <%= item[:project]&.name %><% if orgas.any? %> · <span data-testid="agenda-organizers"><%= t("ui.cal_hub_organized_by_names", names: orgas.map(&:display_name).join(", ")) %></span><% end %>
+                      </span>
+                      <% if en_cours %>
+                        <span class="mt-0.5 inline-flex items-center gap-1 rounded-full bg-feuille-500 px-2 text-xs font-semibold text-white"
+                              data-testid="agenda-event-ongoing"><span class="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true"></span><%= t("current_event.label") %></span>
+                      <% end %>
+                      <% if item[:cancelled] %>
+                        <span class="mt-0.5 inline-flex rounded-full bg-loam-100 px-2 text-xs font-semibold uppercase tracking-wide text-loam-500"
+                              data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+                      <% end %>
+                      <% if item[:archived] %>
+                        <span class="ml-1 mt-0.5 inline-flex rounded-full bg-loam-100 px-2 text-xs font-semibold uppercase tracking-wide text-loam-400"
+                              data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
+                      <% end %>
+                    </span>
+                    <% people = Array(item[:people]) %>
+                    <% if people.any? %>
+                      <span class="hidden flex-none items-center gap-0.5 sm:flex" data-testid="agenda-people">
+                        <% people.first(5).each do |u, organise| %>
+                          <%= render "shared/avatar", user: u,
+                                title: (organise ? t("ui.cal_hub_organizes_suffix", name: u.display_name) : u.display_name),
+                                size: "h-5 w-5 rounded-full text-glyph #{organise ? "ring-2 ring-brand-600 ring-offset-1" : "ring-1 ring-white"}" %>
+                        <% end %>
+                        <% if people.size > 5 %><span class="pl-0.5 text-xs text-loam-400">+<%= people.size - 5 %></span><% end %>
+                      </span>
+                    <% end %>
+                  <% end %>
+                <% else %>
+                  <%# Une TÂCHE garde son registre propre (feuille + ✓) : #1379 ne
+                      touche pas au rendu des tâches. %>
+                  <%= content_tag(item[:project] ? :a : :div, href: (item[:project] && project_path(item[:project])),
+                        class: "flex items-center gap-2 bg-feuille-50 px-3 py-1.5 text-sm text-feuille-700",
+                        title: item[:recording]&.title, data: { testid: "agenda-item" }) do %>
+                    <span aria-hidden="true">✓</span>
+                    <span class="min-w-0 flex-1 truncate"><%= item[:recording]&.title %></span>
+                    <span class="flex-none truncate text-xs text-loam-400"><%= item[:project]&.name %></span>
+                  <% end %>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

@@ -1,0 +1,59 @@
+<% content_for :title, @chapitre.title %>
+<% chapitre = @chapitre.recordable %>
+<%= render layout: "playbook/mise_en_page", locals: { courant: @chapitre } do %>
+  <header class="max-w-3xl">
+    <%= link_to t("playbook.titre"), playbook_path, class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
+    <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
+      <h1 class="text-3xl font-semibold text-loam-900"><%= @chapitre.title %></h1>
+      <div class="flex flex-wrap gap-2">
+        <% if chapitre.editable_by?(Current.user) %>
+          <%= link_to t("playbook.nouvelle_page"), new_playbook_chapter_playbook_page_path(@chapitre), class: "btn btn-primary btn-sm", data: { testid: "playbook-nouvelle-page" } %>
+        <% end %>
+        <% if playbook_manager? %>
+          <%= link_to t("playbook.modifier_chapitre"), edit_playbook_chapter_path(@chapitre), class: "btn btn-secondary btn-sm" %>
+        <% end %>
+      </div>
+    </div>
+    <% if chapitre.description.present? %>
+      <div class="trix-content mt-3 text-loam-600"><%= chapitre.description %></div>
+    <% end %>
+    <% if chapitre.coauthors.any? %>
+      <p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-loam-500">
+        <%= t("playbook.coauteurs_lbl") %>
+        <% chapitre.coauthors.each do |u| %>
+          <span class="inline-flex items-center gap-1.5"><%= render "shared/avatar", user: u, size: "h-6 w-6 text-xs" %><%= u.display_name %></span>
+        <% end %>
+      </p>
+    <% end %>
+  </header>
+
+  <% if @pages.empty? %>
+    <p class="mt-8 text-loam-500"><%= t("playbook.chapitre_vide") %></p>
+  <% else %>
+    <ol class="mt-8 max-w-3xl divide-y divide-loam-200 rounded-xl border border-loam-200 bg-white" data-testid="playbook-pages">
+      <% @pages.each_with_index do |page, i| %>
+        <% p = page.recordable %>
+        <li class="flex items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-2">
+              <%= link_to page.title, playbook_page_path(page), class: "font-medium text-loam-800 hover:text-brand-700" %>
+              <% unless p.published? %><%= render "playbook/statut", page: p %><% end %>
+              <% if p.key_page %><span class="text-xs font-medium text-amber-700"><%= t("playbook.page_cle") %></span><% end %>
+            </div>
+            <p class="mt-0.5 text-sm text-loam-500"><%= p.authors.map(&:display_name).to_sentence %></p>
+          </div>
+          <% if chapitre.editable_by?(Current.user) %>
+            <div class="flex flex-none gap-1">
+              <% if i.positive? %>
+                <%= button_to "↑", deplacer_playbook_page_path(page, sens: "haut"), method: :patch, class: "rounded px-2 py-1 text-loam-400 hover:bg-loam-100 hover:text-loam-700", title: t("playbook.monter"), "aria-label": t("playbook.monter") %>
+              <% end %>
+              <% if i < @pages.size - 1 %>
+                <%= button_to "↓", deplacer_playbook_page_path(page, sens: "bas"), method: :patch, class: "rounded px-2 py-1 text-loam-400 hover:bg-loam-100 hover:text-loam-700", title: t("playbook.descendre"), "aria-label": t("playbook.descendre") %>
+              <% end %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+<% end %>

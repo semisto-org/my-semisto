@@ -1,0 +1,35 @@
+<%# Stepper catalogue/fiche/MODALE → reflète la quantité CAPÉE sans casser le focus (CDO) :
+    - stepping ≥1→≥1 : on ne remplace QUE le nombre (les boutons +/− gardent le focus) ;
+    - transition d'état (0↔≥1) : on remplace le contrôle entier (Ajouter ↔ − n +).
+    Le MÊME lot peut être rendu à DEUX endroits à la fois (ligne du tableau ET modale de
+    détail) : on cible les DEUX portées DOM (nil = tableau/fiche, "modal" = modale). La
+    portée absente est un no-op silencieux ; les deux présentes restent synchronisées.
+    Toujours : badge « X au panier » de la ligne (total groupe), barre panier mobile,
+    badges de nav, région live. %>
+<% [ nil, "modal" ].each do |scope| %>
+  <% if @previous.to_i.positive? && @quantity.positive? %>
+    <%= turbo_stream.replace nursery_qty_input_id(@batch, scope) do %>
+      <%= render "my_semisto/nursery/batch_qty_input", batch: @batch, quantity: @quantity, scope: scope %>
+    <% end %>
+  <% else %>
+    <%= turbo_stream.replace nursery_batch_control_id(@batch, scope) do %>
+      <%= render "my_semisto/nursery/batch_control", batch: @batch, quantity: @quantity, scope: scope %>
+    <% end %>
+  <% end %>
+<% end %>
+<%= turbo_stream.replace nursery_line_cart_dom_id(@batch.species_id, @batch.variety_id) do %>
+  <%= render "my_semisto/nursery/line_cart_badge",
+        species_id: @batch.species_id, variety_id: @batch.variety_id, count: @cart.group_quantity(@batch) %>
+<% end %>
+<%= turbo_stream.replace "nursery-cart-bar" do %>
+  <%= render "my_semisto/nursery/cart_bar", cart: @cart %>
+<% end %>
+<%= turbo_stream.update "nursery-badge-desktop" do %>
+  <%= render "my_semisto/nursery/cart_badge", count: @cart.plant_count %>
+<% end %>
+<%= turbo_stream.update "nursery-badge-mobile" do %>
+  <%= render "my_semisto/nursery/cart_badge", count: @cart.plant_count %>
+<% end %>
+<%= turbo_stream.update "nursery-live" do %>
+  <%= nursery_cart_live_message(@batch, @quantity, requested: params[:quantity]) %>
+<% end %>

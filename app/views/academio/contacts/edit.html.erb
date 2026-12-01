@@ -1,0 +1,8 @@
+<% content_for :title, t("ui.modifier_le_contact") %>
+<% academio_perma_toolbar :contacts, [ @contact.display_name, academio_contact_path(@contact) ] %>
+<div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("ui.modifier_le_contact") %></h1>
+</div>
+
+<%= render "contacts/form", contact: @contact, url: academio_contact_path(@contact), method: :patch,
+      submit_label: t("ui.enregistrer"), organisations: @organisations %>

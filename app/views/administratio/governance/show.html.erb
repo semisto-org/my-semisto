@@ -1,0 +1,152 @@
+<%# Audit comptable 2026-10-20 (priorité 4) — la GOUVERNANCE d'une structure :
+    le conseil d'administration, le registre UBO et le registre des membres.
+    Chaque bloc dit ce qui est à faire (publier, renouveler, confirmer, compléter). %>
+<% content_for :title, t("administratio.governance.title") %>
+<% gt = ->(key, **args) { t("administratio.governance.#{key}", **args) } %>
+
+<%= render "administratio/header", current: :governance, title: gt.(:title),
+      subtitle: gt.(:subtitle, structure: @structure.name) %>
+
+<%# ── Conseil d'administration ───────────────────────────────────────── %>
+<%= render "shared/section_header", label: gt.(:board_title), icon: "users" %>
+<p class="-mt-1 mb-3 max-w-3xl text-sm text-loam-500"><%= gt.(:board_hint) %></p>
+<div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white" data-testid="governance-board">
+  <table class="w-full min-w-2xl text-sm">
+    <thead>
+      <tr class="border-b border-loam-100 text-left text-xs font-semibold uppercase tracking-wide text-loam-400">
+        <th class="px-4 py-2.5"><%= gt.(:"columns.name") %></th>
+        <th class="px-4 py-2.5"><%= gt.(:"columns.role") %></th>
+        <th class="px-4 py-2.5"><%= gt.(:"columns.since") %></th>
+        <th class="px-4 py-2.5"><%= gt.(:"columns.until") %></th>
+        <th class="px-4 py-2.5"><%= gt.(:"columns.published") %></th>
+        <th class="px-4 py-2.5"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @current_mandates.each do |mandate| %>
+        <tr class="border-b border-loam-50 last:border-0" data-testid="board-mandate" data-mandate="<%= mandate.id %>">
+          <td class="px-4 py-2.5 font-medium text-loam-900"><%= mandate.full_name %></td>
+          <td class="px-4 py-2.5 text-loam-700"><%= gt.(:"roles.#{mandate.role}") %></td>
+          <td class="px-4 py-2.5 tabular-nums text-loam-600">
+            <%= l(mandate.starts_on) %>
+            <% if mandate.appointed_by_assembly %>
+              <span class="block text-xs text-loam-400"><%= gt.(:appointed_by, date: l(mandate.appointed_by_assembly.held_on)) %></span>
+            <% end %>
+          </td>
+          <td class="px-4 py-2.5 tabular-nums text-loam-600"><%= mandate.ends_on ? l(mandate.ends_on) : gt.(:indefinite) %></td>
+          <td class="px-4 py-2.5 tabular-nums text-loam-600"><%= mandate.published_on ? l(mandate.published_on) : "—" %></td>
+          <td class="px-4 py-2.5 text-right">
+            <% mandate.alerts.each do |alert| %>
+              <span class="mr-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <%= alert == :expiring ? "bg-humus-100 text-humus-700" : "bg-danger-50 text-danger-700" %>"
+                    data-testid="mandate-alert" data-alert="<%= alert %>"><%= gt.(:"alerts.#{alert}") %></span>
+            <% end %>
+            <% if hub_admin? %>
+              <%= link_to gt.(:edit), edit_administratio_board_mandate_path(mandate), class: "text-xs font-medium text-loam-500 hover:text-brand-700" %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+      <% if @current_mandates.empty? %>
+        <tr><td colspan="6" class="px-4 py-3 text-loam-400" data-testid="governance-board-empty"><%= gt.(:board_empty) %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <% if hub_admin? %>
+    <%= link_to new_administratio_board_mandate_path(structure_id: @structure.id),
+          class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2 text-sm font-semibold text-loam-700 hover:text-brand-700",
+          data: { testid: "board-mandate-new" } do %>
+      <%= dash_icon("plus", size: 15) %><%= gt.(:mandate_new) %>
+    <% end %>
+  <% end %>
+  <% if @past_mandates.any? %>
+    <details class="text-sm" data-testid="governance-past-mandates">
+      <summary class="cursor-pointer text-loam-500"><%= gt.(:past_mandates, count: @past_mandates.size) %></summary>
+      <ul class="mt-2 space-y-1 text-loam-600">
+        <% @past_mandates.each do |mandate| %>
+          <li>
+            <%= mandate.full_name %> · <%= gt.(:"roles.#{mandate.role}") %> ·
+            <%= l(mandate.starts_on) %> → <%= l(mandate.ended_on || mandate.ends_on || mandate.starts_on) %>
+            <% if hub_admin? %>· <%= link_to gt.(:edit), edit_administratio_board_mandate_path(mandate), class: "text-xs text-loam-500 hover:text-brand-700" %><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>
+
+<%# ── Approbation des comptes (AG, décharge, dépôt) ──────────────────────── %>
+<%= render "shared/section_header", label: gt.(:accounts_title), icon: "file-text" %>
+<div class="overflow-hidden rounded-2xl border border-loam-200/70 bg-white" data-testid="governance-accounts">
+  <% @accounts_years.each do |year| %>
+    <% stage = year.approval_stage %>
+    <%= link_to administratio_fiscal_year_path(year, anchor: "approbation"),
+          class: "link-plain flex flex-wrap items-center justify-between gap-2 border-b border-loam-50 px-4 py-3 text-sm last:border-0 hover:bg-loam-50/60",
+          data: { testid: "governance-accounts-year", stage: stage, late: year.approval_late? } do %>
+      <span class="font-semibold text-loam-900"><%= t("administratio.fiscal_years.year_title", label: year.label) %></span>
+      <span class="<%= year.approval_late? ? "text-danger-700" : (stage == :filed ? "text-lichen-700" : "text-loam-600") %>">
+        <%= t("administratio.fiscal_years.approval_stage.#{stage}",
+              due: l(year.approval_due_on, format: :long),
+              filing_due: (l(year.filing_due_on, format: :long) if year.filing_due_on),
+              assembly: (l(year.approved_by_assembly.held_on, format: :long) if year.approved_by_assembly),
+              filed: (l(year.filed_on, format: :long) if year.filed_on)) %>
+      </span>
+    <% end %>
+  <% end %>
+  <% if @accounts_years.empty? %>
+    <p class="px-4 py-3 text-sm text-loam-400"><%= gt.(:accounts_empty) %></p>
+  <% end %>
+</div>
+
+<%# ── Registre UBO ─────────────────────────────────────────────────────── %>
+<% ubo = @structure.ubo_status %>
+<%= render "shared/section_header", label: gt.(:ubo_title), icon: "lock" %>
+<div class="rounded-2xl border border-loam-200/70 bg-white p-4" data-testid="governance-ubo" data-status="<%= ubo %>">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-2xl">
+      <p class="text-sm font-semibold <%= ubo == :ok ? "text-lichen-700" : "text-danger-700" %>">
+        <%= gt.(:"ubo.#{ubo}", date: (l(@structure.ubo_confirmed_on, format: :long) if @structure.ubo_confirmed_on),
+                due: (l(@structure.ubo_due_on, format: :long) if @structure.ubo_due_on)) %>
+      </p>
+      <p class="mt-1 text-sm text-loam-500"><%= gt.(:ubo_hint) %></p>
+    </div>
+    <% if hub_admin? %>
+      <%= form_with url: confirm_ubo_administratio_governance_path(structure_id: @structure.id), method: :post,
+            class: "flex flex-wrap items-end gap-2", data: { testid: "ubo-confirm-form" } do %>
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= gt.(:ubo_date) %></span>
+          <%= date_field_tag :confirmed_on, Date.current, class: "input" %>
+        </label>
+        <%= submit_tag gt.(:ubo_confirm), class: "btn btn-primary", data: { testid: "ubo-confirm" } %>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Registre des membres ─────────────────────────────────────────────── %>
+<%= render "shared/section_header", label: gt.(:register_title), icon: "id-card" %>
+<div class="rounded-2xl border border-loam-200/70 bg-white p-4" data-testid="governance-register">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-2xl">
+      <p class="text-sm font-semibold text-loam-800"><%= gt.(:register_count, count: @register.current_rows.size) %></p>
+      <p class="mt-1 text-sm text-loam-500"><%= gt.(:register_hint) %></p>
+    </div>
+    <%= link_to registre_administratio_governance_path(structure_id: @structure.id), target: "_blank", rel: "noopener",
+          class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700",
+          data: { turbo: false, testid: "register-pdf" } do %>
+      <%= nav_icon("download", size: 15) %><%= gt.(:register_download) %>
+    <% end %>
+  </div>
+  <% if (missing = @register.missing_address).any? %>
+    <div class="mt-3 border-t border-loam-100 pt-3" data-testid="register-missing-address">
+      <p class="text-sm font-semibold text-danger-700"><%= gt.(:missing_address, count: missing.size) %></p>
+      <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <% missing.each do |row| %>
+          <li><%= link_to row.name, edit_registry_administratio_member_path(row.enrollment, return_to: administratio_governance_path(structure_id: @structure.id)),
+                    class: "text-brand-700 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,4 @@
+Nom,Demandeur,Kilomètres,Tarif/km,Montant,Période,Statut,Date de création
+KM-1,one@example.com,120,"0,42","50,40",01-03/2025,Payée,2025-04-02T09:15:00.000+02:00
+KM-2,two@example.com,340,"0,42","142,80",04-06/2025,À payer,2025-07-01T08:00:00.000+02:00
+KM-3,inconnu@example.com,50,"0,42","21,00",07-09/2025,À payer,2025-10-01T08:00:00.000+02:00

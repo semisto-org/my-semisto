@@ -1,0 +1,67 @@
+<%# Une proposition de rapprochement : ce qu'est la pièce, QUAND elle date par rapport
+    au mouvement, à qui elle se rapporte, son statut, et pourquoi elle est proposée
+    (raisons en vert, alertes en ambre). La meilleure évidente porte le bouton plein
+    et répond à Entrée. `compact` : une ligne, pour les peu probables repliées.
+    locals : tx, proposition, meilleure, compact (opt.). %>
+<% p = proposition %>
+<% dv = "administratio.reconciliation.deux_volets" %>
+<% chemin, params_action, verbe = rapprochement_action(tx, p) %>
+<% lien = rapprochement_lien_piece(p.record) %>
+<% if local_assigns[:compact] %>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-3 py-2 hover:bg-loam-50" data-testid="reconcile-proposition" data-niveau="<%= p.niveau %>">
+    <span class="min-w-0 flex-[1_1_260px] text-xs text-loam-700">
+      <span class="font-semibold tabular-nums text-loam-900" data-testid="reconcile-proposition-date"><%= p.date&.strftime("%d/%m/%Y") %></span>
+      <span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span>
+      · <%= lien ? link_to(p.titre, lien, class: "hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : p.titre %>
+      <% [ p.tiers, p.statut ].compact_blank.each do |bout| %> · <%= bout %><% end %>
+    </span>
+    <% p.alertes.each do |alerte| %>
+      <span class="inline-flex items-center gap-1 rounded-full bg-humus-100 px-2 py-px text-xs font-bold text-humus-800" data-testid="reconcile-alerte"><%= dash_icon("alert-triangle", size: 11) %><%= alerte %></span>
+    <% end %>
+    <%= button_to verbe, chemin, params: params_action, form: { data: { turbo_frame: "_top" }, class: "flex-none" },
+          class: "min-h-8 rounded-lg border border-loam-200 bg-white px-3 text-xs font-bold text-loam-800 hover:bg-loam-50",
+          data: { testid: "reconcile-suggestion" } %>
+  </div>
+<% else %>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 <%= meilleure ? "border-2 border-adm" : "border border-loam-200" %>"
+     data-testid="reconcile-proposition" data-niveau="<%= p.niveau %>">
+  <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="rounded bg-loam-100 px-1.5 py-px text-xs font-semibold text-loam-600"><%= t("administratio.reconciliation.kind.#{p.kind}") %></span>
+      <% if lien %>
+        <%= link_to p.titre, lien, class: "min-w-0 truncate text-sm font-bold text-loam-900 hover:text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
+      <% else %>
+        <span class="min-w-0 truncate text-sm font-bold text-loam-900"><%= p.titre %></span>
+      <% end %>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-600" data-testid="reconcile-proposition-meta">
+      <% if p.date %>
+        <span class="font-semibold tabular-nums text-loam-800" data-testid="reconcile-proposition-date"><%= p.date.strftime("%d/%m/%Y") %></span>
+        <span class="text-loam-500">(<%= rapprochement_ecart(p.date, tx.date) %>)</span>
+      <% end %>
+      <% [ p.tiers, (p.reference && t("#{dv}.ref", reference: p.reference)), p.statut ].compact_blank.each do |bout| %>
+        <span aria-hidden="true">·</span><span><%= bout %></span>
+      <% end %>
+    </div>
+    <div class="mt-0.5 flex flex-wrap gap-1.5">
+      <% p.raisons.each do |raison| %>
+        <span class="rounded-full bg-feuille-50 px-2 py-px text-xs font-bold text-feuille-800"><%= raison %></span>
+      <% end %>
+      <% p.alertes.each do |alerte| %>
+        <span class="inline-flex items-center gap-1 rounded-full bg-humus-100 px-2 py-px text-xs font-bold text-humus-800" data-testid="reconcile-alerte"><%= dash_icon("alert-triangle", size: 11) %><%= alerte %></span>
+      <% end %>
+    </div>
+  </div>
+  <span class="flex flex-col items-end">
+    <span class="text-base font-black tabular-nums text-loam-900"><%= eur_cents(p.montant_cents) %></span>
+    <% if p.approchante? %>
+      <span class="text-xs font-semibold text-humus-700" data-testid="reconcile-ecart-montant"><%= t("administratio.reconciliation.deux_volets.ecart_montant", montant: "#{p.ecart_cents.positive? ? "+" : "−"}#{eur_cents(p.ecart_cents.abs)}") %></span>
+    <% end %>
+    <span class="text-xs font-semibold uppercase tracking-wide <%= p.sur? ? "text-feuille-700" : (p.faible? ? "text-loam-500" : "text-humus-700") %>"><%= t("administratio.reconciliation.niveau.#{p.niveau}") %></span>
+  </span>
+  <%= button_to verbe, chemin, params: params_action,
+        form: { data: { turbo_frame: "_top" }, class: "flex-none" },
+        class: "min-h-9 rounded-lg px-3.5 text-xs font-bold transition #{meilleure ? "bg-adm text-white hover:bg-adm-ink" : "border border-loam-200 bg-white text-loam-800 hover:bg-loam-50"}",
+        data: { testid: "reconcile-suggestion", rapprochement_target: (meilleure ? "meilleure" : nil) } %>
+</div>
+<% end %>

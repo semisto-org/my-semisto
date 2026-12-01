@@ -1,0 +1,81 @@
+<%# Sous-navigation d'Academio. Passe UX/CDO 2026-07-14 — NEUF onglets ramenés à CINQ.
+
+    Avant : Activités · Planning · Packs · Reporting · Bilan · Lieux · Types · Congés · Idées.
+    Neuf pastilles côte à côte, sans hiérarchie — alors que quatre d'entre elles (Lieux,
+    Types, Congés) sont des RÉFÉRENTIELS qu'on règle une fois par an, pas du travail
+    quotidien ; et que « Packs » n'était pas un onglet mais une SECONDE liste d'activités,
+    un index dupliqué (les packs vivent désormais dans la fiche de l'activité).
+
+    Désormais : cinq onglets de TRAVAIL, et un menu « Réglages » pour les référentiels.
+    C'est le geste de retenue le plus rentable de la lentille.
+    locals : current (symbole de section).
+
+    ── LE PIÈGE, ET LA RAISON DE LA FORME CI-DESSOUS (#1053) ────────────────────
+    LA RÈGLE : un panneau positionné en ABSOLU à l'intérieur d'un conteneur
+    `overflow-x-auto` est rogné VERTICALEMENT, parce que CSS calcule alors
+    `overflow-y` à `auto` — deux valeurs de débordement ne peuvent pas être l'une
+    non-`visible` et l'autre `visible` (CSS Overflow 3 : la `visible` est ramenée
+    à `auto`).
+
+    Ce que ça a coûté : le menu « Réglages » vivait DANS la `<nav>` qui défile. Il
+    s'ouvrait parfaitement — `open-value` false→true, `visibility` hidden→visible,
+    124 px de haut — et personne ne le voyait : rendu de 319 à 443 px quand la
+    boîte de la nav s'arrêtait à 317, il tombait tout entier hors du scrollport.
+    Ni visible, ni cliquable : `document.elementFromPoint` en son centre retournait
+    le contenu de la page. Aucun `assert_selector` ne pouvait l'attraper — les
+    nœuds étaient là, `visible`, avec une hauteur non nulle.
+
+    LE REMÈDE, et pourquoi celui-là : SORTIR le menu du conteneur qui défile.
+    Seuls les onglets défilent ; le menu leur est un FRÈRE dans la rangée flex.
+    Retirer `overflow-x-auto` était exclu — à 390 px les cinq onglets ne tiennent
+    pas côte à côte, le défilement y est nécessaire ; et un `sm:overflow-visible`
+    aurait laissé le mobile cassé, précisément là où le défilement sert.
+
+    À NE PAS CASSER DEMAIN : `nurserio/_nav` et `administratio/_nav` portent le
+    même `overflow-x-auto`. Elles ne portent aucun panneau ancré aujourd'hui —
+    rien à corriger chez elles (vérifié le 2026-09-03) — mais le jour où l'une
+    reçoit un menu, il devra naître HORS de la barre, comme ici. %>
+<%# 2026-10-28 (Michael) — « Aujourd'hui » et la « Saison » ne sont plus des
+    onglets ; « Idées », « Annuaire », « Reporting » et « Réglages » le
+    deviennent, et chaque onglet qui regroupe plusieurs pages les montre en
+    ONGLETS SECONDAIRES, du même style partout (la structure vit dans
+    `AcademioHelper::ACADEMIO_TABS`). « Réglages » n'est plus un menu
+    déroulant : le piège de #1053 ci-dessus ne se pose donc plus ici.
+    locals : current (clé de la page : onglet ou sous-onglet). %>
+<% tab = academio_tab_for(current) %>
+<% subs = academio_subtabs_for(current) %>
+
+<%# `section-tabs` : un clic d'onglet garde la position de défilement — seule la
+    partie sous les onglets change (retour terrain du 2026-10-05). %>
+<%# Redesign 2026-10-24 (PR 8) — onglets SOULIGNÉS (`.tn-onglet`, redesign.css) :
+    une ligne, l'onglet courant souligné de 3 px à l'encre du pôle Academy. %>
+<nav class="mt-6 flex items-end gap-1.5 border-b border-line" aria-label="<%= t("academio.nav_label") %>" data-controller="section-tabs"
+     style="--onglet: <%= section_tabs_couleur(:academy) %>">
+  <div class="-ml-4 flex min-w-0 flex-1 gap-0.5 overflow-x-auto pl-4 sm:ml-0 sm:pl-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <% AcademioHelper::ACADEMIO_TABS.each do |key, spec| %>
+      <% active = tab == key %>
+      <%= link_to academio_section_path(key),
+            class: "tn-onglet link-plain flex-none",
+            data: { testid: "academio-tab-#{key}", action: "click->section-tabs#remember" }, "aria-current": (active ? "page" : nil) do %>
+        <span class="<%= active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(spec[:icon], size: 15) %></span>
+        <%= t("academio.tabs.#{key}") %>
+      <% end %>
+    <% end %>
+  </div>
+</nav>
+
+<%# ── Onglets SECONDAIRES ── les pages d'un même onglet, en pastilles. %>
+<% if subs.any? %>
+  <div class="-ml-4 mt-4 overflow-x-auto pb-1 pl-4 sm:ml-0 sm:pl-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav class="inline-flex rounded-full bg-loam-100 p-1 text-sm font-semibold" aria-label="<%= t("academio.tabs.#{tab}") %>"
+         data-testid="academio-subtabs">
+      <% subs.each do |key| %>
+        <% active = current == key %>
+        <%= link_to t("academio.subtabs.#{key}"), academio_section_path(key),
+              "aria-current": (active ? "page" : nil),
+              class: "whitespace-nowrap rounded-full px-4 py-1.5 transition #{active ? "bg-white text-loam-900 shadow-xs" : "text-loam-600 hover:text-brand-700"}",
+              data: { testid: "academio-subtab-#{key}" } %>
+      <% end %>
+    </nav>
+  </div>
+<% end %>

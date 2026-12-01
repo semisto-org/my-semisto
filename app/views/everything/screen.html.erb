@@ -1,0 +1,124 @@
+<%# #772 — l'un des quatre écrans derrière le lanceur. Le contenu qui vivait sur
+    la page agrégée n'a pas disparu, il a déménagé ici — avec ce qui avait été
+    gagné pour lui (ISC-46, écarts E1→E5) : les cartes à côté des tâches, le lien
+    cloud parmi les fichiers, une limite PROPRE à l'écran, le contenant d'une
+    tâche ou d'une carte, et des libellés français. %>
+<% filtre = capture do %>
+  <%= form_with url: send("everything_#{@key}_path"), method: :get, class: "flex items-center gap-2" do %>
+    <label for="person_id" class="text-xs uppercase tracking-wide text-loam-400"><%= t("everything.filter_by_person") %></label>
+    <select id="person_id" name="person_id" onchange="this.form.requestSubmit()"
+            class="select-sm w-auto" data-testid="everything-person-filter">
+      <option value="" <%= "selected" unless @person_id %>><%= t("everything.all_people") %></option>
+      <% @people.each do |person| %>
+        <option value="<%= person.id %>" <%= "selected" if @person_id.to_s == person.id.to_s %>><%= person.display_name %></option>
+      <% end %>
+    </select>
+  <% end %>
+<% end %>
+
+<%# La barre permanente porte l'ancêtre « La totale » : ces quatre écrans sont
+    ses enfants, et on doit pouvoir y remonter d'un clic. %>
+<% perma_toolbar crumbs: [ [ t("nav.everything"), everything_path ],
+                           [ t("everything.screens.#{@key}.title"), nil ] ] %>
+
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"),
+      accent: "var(--color-brand-600)", title: t("everything.screens.#{@key}.title"),
+      subtitle: t("everything.screens.#{@key}.subtitle"), actions: filtre %>
+
+<section class="mt-6" data-testid="everything-screen" data-screen="<%= @key %>">
+  <% if @items.empty? %>
+    <p class="text-sm text-loam-500" data-testid="everything-empty"><%= t("everything.nothing_yet") %></p>
+  <% else %>
+    <p class="text-sm text-loam-400"><%= t("everything.count", count: @items.size) %></p>
+
+    <%# ── #891 — CHAQUE FAMILLE EST RENDUE PAR LE PARTIAL DE SON OUTIL ────────
+        Michael, 2026-08-24 : « l'UI/UX de ces différentes vues reste à faire sur
+        base des évolutions dans les outils correspondants ».
+
+        Une seule ligne générique rendait les quatre familles : un message, un
+        document, une tâche et un commentaire s'y ressemblaient tous, et aucun ne
+        ressemblait à ce que son outil affiche. Le principe qui gouverne cette
+        passe — et qui évite qu'elle soit à refaire à chaque évolution d'outil —
+        est que la vue agrégée RÉUTILISE les partials de l'outil d'origine.
+
+        Le rattachement des types est celui de #772 et ne bouge pas :
+        `InboxForward` avec les messages, `Answer` avec les commentaires. Un type
+        rattaché n'a pas de partial à lui : il prend celui de sa famille, qui
+        sait se passer de ce qu'il n'a pas (`try` sur les champs propres). %>
+    <ul class="mt-3 <%= @key == "messages" ? "" : "space-y-1" %>" data-testid="everything-list">
+      <% @items.each do |r| %>
+        <% case @key %>
+        <% when "messages" %>
+          <%# Le tableau de messages et l'agrégat rendent LA MÊME ligne. `projet:`
+              nomme le projet — ici deux messages peuvent venir de deux endroits. %>
+          <%= render "messages/row", message: r, projet: true, testid: "everything-row" %>
+
+        <% when "files" %>
+          <li data-testid="everything-row" data-kind="<%= r.recordable_type.underscore %>">
+            <%# Les cartes DU COFFRE, telles quelles. `selectable: false` : la
+                case de lot est reliée à `form#vault-bulk`, qui n'existe pas ici.
+                `vault: r.parent` : chaque élément apporte SON coffre — l'écran
+                du coffre n'en a qu'un, l'agrégat en traverse dix. %>
+            <% carte = { "Document" => "vaults/document_card", "CloudLink" => "vaults/cloud_link_card",
+                         "Upload" => "vaults/upload_card" }[r.recordable_type] %>
+            <% if carte %>
+              <%# `preview: false` : cet écran ne monte pas la lightbox — le titre
+                  mène à la page du fichier, qui montre tout, et non à un
+                  déclencheur d'aperçu sans modale derrière. %>
+              <%= render carte, r: r, drag: false, selectable: false, preview: false, vault: r.parent,
+                    item_card: "flex items-center justify-between gap-2 rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm" %>
+            <% else %>
+              <%= render "everything/generic_row", r: r %>
+            <% end %>
+            <%= render "everything/provenance", r: r %>
+          </li>
+
+        <% when "tasks" %>
+          <li class="rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm"
+              data-testid="everything-row" data-kind="<%= r.recordable_type.underscore %>">
+            <div class="flex items-center gap-2">
+              <%# L'état d'achèvement, comme l'outil le montre : coché ou non.
+                  Une CASE CLIQUABLE n'a pas sa place ici — cocher depuis
+                  l'agrégat demanderait le contexte du todoset (ordre, lot,
+                  édition en cours) que cet écran n'a pas. L'état, lui, se lit. %>
+              <% fini = r.recordable.try(:completed?) || r.recordable.try(:done?) %>
+              <span class="flex h-5 w-5 flex-none items-center justify-center rounded border-2 <%= fini ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>"
+                    aria-hidden="true" data-testid="everything-task-state">
+                <% if fini %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %>
+              </span>
+              <%= link_to r.title.presence || recordable_label(r.recordable_type), everything_item_path(r),
+                    class: "min-w-0 truncate #{fini ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}" %>
+              <%# LES BADGES DU PARTIAL PARTAGÉ : mêmes avatars, mêmes échéances,
+                  mêmes états que dans la liste de tâches de son projet. %>
+              <%= render "todosets/todo_badges", todo: r %>
+            </div>
+            <%= render "everything/provenance", r: r %>
+          </li>
+
+        <% when "comments" %>
+          <li data-testid="everything-row" data-kind="<%= r.recordable_type.underscore %>">
+            <%# `shared/_comment_line` — la ligne de commentaire de la spine, la
+                même que sur les douze écrans qui portent un fil. Elle n'a AUCUNE
+                dépendance d'écran, c'est ce qui la rend réutilisable telle quelle.
+
+                Un `Answer` (rattaché à cette famille en #772) n'est PAS un
+                commentaire : il ne répond ni à `editable_by?` ni à
+                `trashable_by?`, et lui appliquer la ligne de commentaire le
+                ferait planter — constaté au premier passage des bancs. Il prend
+                donc le repli sobre, et le rattachement de #772 est conservé
+                comme demandé : il reste dans CETTE famille. %>
+            <% if r.recordable_type == "Comment" %>
+              <%= render "shared/comment_line", comment: r, boxed: true %>
+            <% else %>
+              <%= render "everything/generic_row", r: r %>
+            <% end %>
+            <%= render "everything/provenance", r: r %>
+          </li>
+
+        <% else %>
+          <li data-testid="everything-row"><%= render "everything/generic_row", r: r %></li>
+        <% end %>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

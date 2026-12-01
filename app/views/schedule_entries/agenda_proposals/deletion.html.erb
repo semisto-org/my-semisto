@@ -1,0 +1,26 @@
+<%# ISC-1581 — LA CONFIRMATION de suppression d'une proposition (règle
+    Michael : toute destruction se confirme), dans la frame des modales, avec
+    le patron de la suppression d'une action de réunion : une modale qui NOMME
+    ce qui part, jamais un `confirm()` natif. Deux voix : l'organisateur
+    « supprime », l'auteur « retire » la sienne. Rendue par utilisateur : le
+    `button_to` porte un vrai jeton CSRF. %>
+<% auteur = @proposal.author_id == Current.user&.id && !@entry.organized_by?(Current.user) %>
+<%= turbo_frame_tag dom_id(@entry, :proposal_modal) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="proposal-delete-title" data-testid="proposal-delete-modal">
+      <div class="tn-modal-box">
+        <h3 id="proposal-delete-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= auteur ? t("agenda_proposals.suppression_auteur") : t("agenda_proposals.suppression_orga") %></h3>
+        <p class="mb-3 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-700" data-testid="proposal-delete-subject"><%= @proposal.title %></p>
+        <p class="mb-5 text-sm text-loam-600"><%= t("agenda_proposals.suppression_aide") %></p>
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <button type="button" class="btn btn-secondary min-h-11 lg:min-h-0" data-action="modal#close"><%= t("ui.annuler") %></button>
+          <%= button_to (auteur ? t("agenda_proposals.retirer") : t("agenda_proposals.supprimer")),
+                schedule_entry_agenda_proposal_path(@recording, @proposal),
+                method: :delete, class: "btn btn-danger min-h-11 lg:min-h-0",
+                data: { testid: "proposal-delete-confirm" } %>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

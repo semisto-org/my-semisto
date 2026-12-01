@@ -1,0 +1,66 @@
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781", title: t("ui.nouveau_projet") %>
+
+<%# La provenance voyage en champ caché : sans elle, la création lancée depuis une
+    lentille y perd le fil (cf. `ProjectsController::RETURN_LENSES`). %>
+<%= form_with model: @project, url: projects_path(return_to: params[:return_to].presence), class: "mt-6 max-w-lg space-y-4", data: { controller: "project-time-tracking" } do |f| %>
+  <% if @project.errors.any? %>
+    <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700"><%= @project.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, "Nom", class: "block text-sm font-medium text-loam-700" %>
+    <%= f.text_field :name, class: "input w-full mt-1" %>
+  </div>
+
+  <%# Depuis une lentille (Academy, Conception), le type est imposé : pas de choix
+      à offrir, il voyage en champ caché. %>
+  <% if @kind_locked %>
+    <%= f.hidden_field :kind, data: { testid: "project-kind-locked" } %>
+    <%# Une session organisée depuis la page de son activité (Academy). %>
+    <% if @project.training_type %>
+      <%= f.hidden_field :training_type_id %>
+      <p class="text-sm text-loam-600" data-testid="project-training-type">
+        <%= t("academio.catalogue.session_of", activity: @project.training_type.name) %>
+      </p>
+    <% end %>
+  <% else %>
+    <div>
+      <%= f.label :kind, "Type", class: "block text-sm font-medium text-loam-700" %>
+      <%= f.select :kind, Project::FORM_KINDS.map { |k| [ enum_label(:project_kind, k), k ] }, {}, class: "select w-full mt-1",
+                   data: { action: "project-time-tracking#kindChanged" } %>
+    </div>
+  <% end %>
+
+  <%# Pas de description à la création (Michael, 2026-10-28) : elle se renseigne
+      ensuite dans « Nom et description ». %>
+  <%# Michael, 2026-10-28 — activer les timesheets dès la création, pour tout
+      membre (basculer ensuite reste un geste d'admin, #112). Cochée par défaut
+      pour un design (qui naît pointable, #1284) : le contrôleur Stimulus suit le
+      type choisi tant qu'on n'a pas touché la case. %>
+  <label class="flex items-center gap-2 text-sm text-loam-700" data-testid="project-time-tracking">
+    <%= f.check_box :time_tracking_enabled,
+          { checked: @project.design?, class: "checkbox",
+            data: { project_time_tracking_target: "checkbox", action: "project-time-tracking#touch" } } %>
+    <%= t("ui.project_time_tracking_label") %>
+  </label>
+
+  <%# 1176 — picker d'outils à la création (parité Basecamp). Pré-cochés par défaut. %>
+  <fieldset data-testid="project-tools-picker">
+    <legend class="text-sm font-medium text-loam-700"><%= t("ui.project_tools_legend") %></legend>
+    <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <% @pickable_tools.each do |kind, default_name| %>
+        <%# Le Calendrier n'est plus un choix : tout projet entre au calendrier du hub (`Tool::OFF_TAB_KINDS`). %>
+        <% if Tool::OFF_TAB_KINDS.include?(kind) %>
+          <%= hidden_field_tag "tools[]", kind, id: nil %>
+          <% next %>
+        <% end %>
+        <label class="flex items-center gap-2 rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-700 hover:bg-loam-50">
+          <%= check_box_tag "tools[]", kind, true, class: "checkbox", data: { testid: "project-tool-#{kind}" } %>
+          <%= t("ui.tool_#{kind}", default: default_name) %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <%= f.submit t("ui.creer_le_projet"), class: "btn btn-primary" %>
+<% end %>

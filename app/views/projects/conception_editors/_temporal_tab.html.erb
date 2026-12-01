@@ -1,0 +1,195 @@
+<%# T6 (ISC-525→527, PRD §6.6) — la vue Temporelle. Tous les NOMBRES affichés
+    viennent du serveur, image par image (`TemporalScene`) ; le navigateur ne
+    calcule que le rayon des disques, qui est de la géométrie d'affichage. %>
+<% payload = @scene.to_payload %>
+<div class="flex min-h-0 flex-1 flex-col" data-controller="temporal-scene"
+     data-temporal-scene-payload-value="<%= payload.to_json %>"
+     data-temporal-scene-mode-value="<%= @mode %>"
+     data-cover-word="<%= t("conceptio.editor.temporal.cover_word") %>"
+     data-state-open="<%= t("conceptio.editor.temporal.cover_states.open") %>"
+     data-state-closing="<%= t("conceptio.editor.temporal.cover_states.closing") %>"
+     data-state-almost-closed="<%= t("conceptio.editor.temporal.cover_states.almost_closed") %>"
+     data-state-closed="<%= t("conceptio.editor.temporal.cover_states.closed") %>"
+     data-testid="temporal">
+
+  <%# ── Barre de contrôle ─────────────────────────────────────────────────── %>
+  <div class="flex flex-wrap items-center gap-3 border-b border-loam-200/80 bg-white px-5 py-2">
+    <div class="flex items-center gap-1 rounded-lg bg-loam-100 p-0.5" role="group" aria-label="<%= t("conceptio.editor.temporal.mode_label") %>">
+      <% %w[presentation analysis].each do |mode| %>
+        <%= link_to t("conceptio.editor.temporal.modes.#{mode}"),
+                    project_conception_editor_path(@design, tab: "temporal", horizon: @horizon, mode: mode),
+                    class: class_names("flex h-11 items-center rounded-md px-3 text-xs font-semibold md:h-7",
+                                       "bg-white text-brand-700 shadow-sm" => @mode == mode,
+                                       "text-loam-500" => @mode != mode),
+                    data: { testid: "temporal-mode-#{mode}" } %>
+      <% end %>
+    </div>
+
+    <label class="flex items-center gap-2 text-xs font-semibold text-loam-500">
+      <%= t("conceptio.editor.temporal.horizon_label") %>
+      <span class="flex items-center gap-1">
+        <% TemporalScene::HORIZONS.each do |years| %>
+          <%= link_to t("conceptio.editor.temporal.horizon_option", years: years),
+                      project_conception_editor_path(@design, tab: "temporal", horizon: years, mode: @mode),
+                      class: class_names("flex h-11 items-center rounded-md px-2 md:h-7",
+                                         "bg-brand-600 text-white" => @horizon == years,
+                                         "bg-loam-100 text-loam-600" => @horizon != years),
+                      data: { testid: "temporal-horizon-#{years}" } %>
+        <% end %>
+      </span>
+    </label>
+
+    <div class="flex-1"></div>
+    <%# ISC-534 — l'ancrage sur le réel, quand il existe. %>
+    <% if payload[:observed] %>
+      <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700" data-testid="temporal-observed">
+        <%= t("conceptio.editor.temporal.observed", count: payload[:observed][:alive], recorded: payload[:observed][:recorded], planned: payload[:observed][:planned]) %>
+      </span>
+    <% end %>
+    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800" data-testid="temporal-indicative"><%= t("conceptio.editor.temporal.indicative") %></span>
+  </div>
+
+  <% if @scene.specimens.empty? %>
+    <p class="p-6 text-sm text-loam-400" data-testid="temporal-empty"><%= t("conceptio.editor.temporal.empty") %></p>
+  <% else %>
+    <% unless @concept.recordable.calibrated? %>
+      <p class="border-b border-amber-200 bg-amber-50 px-5 py-2 text-xs font-semibold text-amber-800" data-testid="temporal-uncalibrated"><%= t("conceptio.editor.temporal.uncalibrated") %></p>
+    <% end %>
+
+    <%# UN SEUL DÉFILEMENT pour les trois panneaux.
+        Le duo (couvert + coupe) portait `flex-1 overflow-auto` et la 3D venait
+        APRÈS, en frère, à sa hauteur naturelle de 607 px : dans les 698 px du
+        corps, la 3D prenait tout et le duo tombait à 40 px de haut. Le designer
+        ouvrait l'onglet Temporel et voyait deux liserés blancs à la place des
+        deux panneaux dont l'onglet parle — le reste défilait dans une fente de
+        40 px que rien ne signalait. C'est le conteneur qui défile maintenant ;
+        chaque panneau garde sa hauteur. %>
+    <div class="flex min-h-0 flex-1 flex-col overflow-auto">
+    <div class="grid flex-none gap-4 p-5 lg:grid-cols-2">
+      <%# ── Couvert au sol (ISC-525) ──────────────────────────────────────── %>
+      <section class="rounded-xl border border-loam-200 bg-white p-4" data-testid="temporal-cover">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.editor.temporal.cover_title") %></h2>
+          <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700" data-temporal-scene-target="globalCover" data-template="<%= t("conceptio.editor.temporal.global_cover", percent: "{n}") %>" data-testid="temporal-global-cover"></span>
+        </div>
+
+        <svg viewBox="0 0 1000 620" class="mt-3 w-full rounded-lg bg-loam-50" data-temporal-scene-target="plan" role="img">
+          <g data-temporal-scene-target="patchLayer">
+            <% payload[:patches].each do |patch| %>
+              <% points = Array(patch[:vertices]).map { |v| "#{v[0].to_f * 1000},#{v[1].to_f * 620}" }.join(" ") %>
+              <polygon points="<%= points %>" fill="<%= patch[:color] %>" fill-opacity="0.14" stroke="<%= patch[:color] %>" stroke-width="2" />
+            <% end %>
+          </g>
+          <%# Les disques de canopée : un par plant placé, redimensionné par le
+              navigateur à chaque image (rayon = envergure/2 × fraction). %>
+          <g data-temporal-scene-target="canopyLayer" fill-opacity="0.28"></g>
+          <g data-temporal-scene-target="labelLayer"></g>
+        </svg>
+
+        <% unless payload[:markers].any? %>
+          <p class="mt-2 text-xs italic text-loam-400" data-testid="temporal-no-markers"><%= t("conceptio.editor.temporal.no_markers") %></p>
+        <% end %>
+
+        <ul class="mt-3 flex flex-wrap gap-3 text-xs text-loam-500" data-testid="temporal-legend">
+          <% %w[canopy sub_canopy shrub].each do |strata| %>
+            <li class="flex items-center gap-1.5">
+              <span class="inline-block h-3 w-3 rounded-full" style="background: var(--color-strata-<%= strata.dasherize %>)"></span>
+              <%= PaletteItem.strata_label(strata) %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+
+      <%# ── Coupe de strates dans le temps (ISC-526) ──────────────────────── %>
+      <section class="rounded-xl border border-loam-200 bg-white p-4" data-testid="temporal-section">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.editor.temporal.section_title") %></h2>
+
+        <svg viewBox="0 0 1000 460" class="mt-3 w-full rounded-lg bg-gradient-to-b from-sky-50 to-loam-50" role="img">
+          <%# Grille métrique : une ligne par mètre, cotée. %>
+          <g stroke="currentColor" class="text-loam-200" stroke-width="1">
+            <% (0..@scene.max_height_m).each do |m| %>
+              <% y = 420 - (m.to_f / @scene.max_height_m * 400) %>
+              <line x1="40" y1="<%= y.round(1) %>" x2="1000" y2="<%= y.round(1) %>" />
+              <text x="4" y="<%= (y + 4).round(1) %>" class="fill-loam-400" font-size="12" stroke="none"><%= m %> m</text>
+            <% end %>
+          </g>
+          <line x1="40" y1="420" x2="1000" y2="420" stroke="currentColor" class="text-loam-500" stroke-width="2" />
+          <g data-temporal-scene-target="profileLayer"></g>
+        </svg>
+
+        <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-loam-400" data-temporal-scene-target="fillTitle" data-template="<%= t("conceptio.editor.temporal.strata_fill_title", year: "{year}") %>"></h3>
+        <ul class="mt-2 flex flex-col gap-1.5" data-testid="temporal-strata-fill">
+          <% PaletteItem::STRATA.each do |strata| %>
+            <% next if payload[:strata_fill][strata].to_a.max.to_i.zero? %>
+            <li class="flex items-center gap-2 text-xs">
+              <span class="w-28 flex-none text-loam-500"><%= PaletteItem.strata_label(strata) %></span>
+              <span class="h-2 flex-1 overflow-hidden rounded-full bg-loam-100">
+                <span class="block h-full rounded-full bg-brand-500" data-temporal-scene-target="fillBar" data-strata="<%= strata %>" style="width: 0%"></span>
+              </span>
+              <span class="w-10 flex-none text-right font-mono text-loam-600" data-temporal-scene-target="fillValue" data-strata="<%= strata %>"></span>
+            </li>
+          <% end %>
+        </ul>
+
+        <p class="mt-3 flex flex-col gap-0.5 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-700" data-temporal-scene-target="insight" data-testid="temporal-insight"
+           data-shading-template="<%= t("conceptio.editor.temporal.shading", percent: "{n}") %>"
+           data-advice-light="<%= t("conceptio.editor.temporal.advice.light") %>"
+           data-advice-closing="<%= t("conceptio.editor.temporal.advice.closing") %>"
+           data-advice-shaded="<%= t("conceptio.editor.temporal.advice.shaded") %>"
+           data-narration-young="<%= t("conceptio.editor.temporal.narration.young") %>"
+           data-narration-growing="<%= t("conceptio.editor.temporal.narration.growing") %>"
+           data-narration-mature="<%= t("conceptio.editor.temporal.narration.mature") %>"></p>
+      </section>
+    </div>
+
+    <%# ── 3D légère, LECTURE SEULE (ISC-536, D4) ─────────────────────────── %>
+    <section class="mx-5 mb-4 flex-none rounded-xl border border-loam-200 bg-white p-4" data-testid="temporal-3d">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.editor.temporal.relief_title") %></h2>
+        <span class="text-xs italic text-loam-400"><%= t("conceptio.editor.temporal.relief_readonly") %></span>
+      </div>
+
+      <% if payload[:relief].present? %>
+        <svg viewBox="0 0 1000 420" class="mt-2 w-full rounded-lg bg-gradient-to-b from-sky-50 to-loam-50" role="img" data-testid="relief-svg">
+          <g data-temporal-scene-target="reliefLayer"></g>
+          <g data-temporal-scene-target="volumeLayer" fill-opacity="0.45"></g>
+        </svg>
+        <p class="mt-1 text-xs text-loam-400" data-testid="relief-source"><%= t("conceptio.editor.temporal.relief_source") %></p>
+      <% else %>
+        <%# Dégradation propre : on DIT pourquoi il n'y a rien, on ne rend pas un
+            cadre noir dont personne ne saurait quoi penser. %>
+        <p class="mt-2 text-sm text-loam-500" data-testid="relief-missing"><%= t("conceptio.editor.temporal.relief_missing") %></p>
+      <% end %>
+    </section>
+    </div>
+
+    <%# ── Timeline & jalons (ISC-527) ───────────────────────────────────────── %>
+    <div class="flex-none border-t border-loam-200/80 bg-white px-5 py-3" data-testid="temporal-timeline">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-lg text-loam-800" data-temporal-scene-target="yearLabel" data-template="<%= t("conceptio.editor.temporal.year_cursor", year: "{year}", horizon: "{horizon}") %>" data-testid="temporal-year"></span>
+        <button type="button" class="btn btn-secondary btn-sm h-11 md:h-8" data-action="temporal-scene#toggle" data-temporal-scene-target="playButton" data-play-label="<%= t("conceptio.editor.temporal.play") %>" data-pause-label="<%= t("conceptio.editor.temporal.pause") %>" data-testid="temporal-play"><%= t("conceptio.editor.temporal.play") %></button>
+        <button type="button" class="btn btn-secondary btn-sm h-11 md:h-8" data-action="temporal-scene#rewind" data-testid="temporal-rewind" title="<%= t("conceptio.editor.temporal.rewind") %>">↺</button>
+        <input type="range" min="0" max="<%= payload[:frames].size - 1 %>" step="1" value="<%= ((payload[:current_year] || 1) / TemporalScene::STEP).to_i %>"
+               class="min-w-48 flex-1" data-temporal-scene-target="slider" data-action="input->temporal-scene#scrub"
+               aria-label="<%= t("conceptio.editor.temporal.year_cursor", year: 1, horizon: @horizon) %>" data-testid="temporal-slider">
+        <span class="rounded-full bg-loam-100 px-3 py-1 text-xs font-semibold text-loam-600" data-temporal-scene-target="productionCounter" data-template="<%= t("conceptio.editor.temporal.production_counter", reached: "{reached}", total: "{total}") %>" data-testid="temporal-production"></span>
+      </div>
+
+      <% if payload[:milestones].any? %>
+        <div class="mt-2 flex flex-wrap gap-1.5" data-testid="temporal-milestones">
+          <% payload[:milestones].each do |milestone| %>
+            <button type="button"
+                    class="rounded-full border border-loam-200 px-2.5 py-1 text-left text-xs text-loam-600 hover:border-brand-400"
+                    data-action="temporal-scene#jump" data-year="<%= milestone[:year] %>"
+                    data-temporal-scene-target="milestone"
+                    data-testid="temporal-milestone-<%= milestone[:year] %>">
+              <span class="font-bold" data-temporal-scene-target="milestoneCheck"></span>
+              <%= t("conceptio.editor.temporal.milestone_chip", year: milestone[:year]) %> —
+              <%= milestone[:species].first(4).join(", ") %><%= milestone[:species].size > 4 ? "…" : "" %>
+            </button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

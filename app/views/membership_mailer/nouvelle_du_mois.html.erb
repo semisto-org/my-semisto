@@ -1,0 +1,18 @@
+<div style="font-family: Lato, Arial, sans-serif; color: #1b1712; max-width: 560px; margin: 0 auto;">
+  <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: #2D6A4F; margin-bottom: 6px;"><%= t("mailers.membership.nouvelle_du_mois.surtitre") %></div>
+  <h1 style="font-family: Georgia, serif; font-weight: normal; color: #1b1712; font-size: 24px; margin: 0 0 6px;"><%= @recording.title %></h1>
+  <p style="font-size: 13px; color: #6e6355; margin: 0 0 20px;">
+    <%= t("mailers.membership.nouvelle_du_mois.par", date: l(@recording.created_at.to_date, format: "%-d %B %Y"), auteur: @recording.creator&.display_name) %>
+  </p>
+
+  <div style="font-size: 16px; line-height: 1.6; color: #332d25;"><%= @corps_html.html_safe %></div>
+
+  <div style="margin: 26px 0 22px;">
+    <a href="<%= @nouvelle_url %>"
+       style="display: inline-block; background: #2D6A4F; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px;">
+      <%= t("mailers.membership.nouvelle_du_mois.bouton") %>
+    </a>
+  </div>
+
+  <p style="font-size: 13px; line-height: 1.5; color: #6e6355;"><%= t("mailers.membership.nouvelle_du_mois.pourquoi") %></p>
+</div>

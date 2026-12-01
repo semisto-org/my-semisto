@@ -1,0 +1,45 @@
+<%# ISC-1161 (#1184) — « RÉSOLU POUR TOI ? »
+    Le panneau ne s'adresse qu'à L'AUTEUR, et seulement sur une demande livrée.
+    C'est la boucle qui se ferme là où elle s'est ouverte : personne d'autre ne
+    peut dire à sa place que son problème est réglé — surtout pas celui qui vient
+    de livrer.
+
+    Une fois répondu, le panneau laisse la place à la RÉPONSE : on doit pouvoir
+    relire ce qu'on a dit, mais un formulaire qui reste ouvert donne l'impression
+    que rien n'a été enregistré.
+
+    locals : recording · demande %>
+<% if demande.delivered? && recording.creator_id == Current.user&.id %>
+  <section class="mt-5 rounded-xl border border-feuille-200 bg-feuille-50 px-4 py-4" data-testid="builder-resolution">
+    <% if demande.author_resolution.present? %>
+      <p class="text-sm font-medium text-feuille-800" data-testid="builder-resolution-answered">
+        <%= t("builder.resolution.answered.#{demande.author_resolution}") %>
+      </p>
+    <% else %>
+      <h2 class="text-sm font-semibold text-feuille-800"><%= t("builder.resolution.title") %></h2>
+      <p class="mt-0.5 text-xs text-feuille-700"><%= t("builder.resolution.hint") %></p>
+
+      <%= form_with url: builder_request_resolution_path(recording), method: :post, class: "mt-3 space-y-3" do %>
+        <div>
+          <label class="block text-xs font-medium text-feuille-800" for="builder-resolution-comment">
+            <%= t("builder.resolution.comment_label") %>
+          </label>
+          <textarea id="builder-resolution-comment" name="comment" rows="2"
+                    data-testid="builder-resolution-comment"
+                    placeholder="<%= t("builder.resolution.comment_placeholder") %>"
+                    class="mt-1 w-full rounded-lg border border-feuille-200 px-3 py-2 text-sm"></textarea>
+        </div>
+        <%# DEUX boutons dans UN formulaire, distingués par la valeur envoyée : le
+            commentaire facultatif doit partir avec l'un comme avec l'autre, et
+            deux formulaires l'auraient laissé dans celui qu'on n'a pas soumis. %>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="submit" name="resolved" value="1" class="btn btn-primary btn-sm"
+                  data-testid="builder-resolution-yes"><%= t("builder.resolution.yes") %></button>
+          <button type="submit" name="resolved" value="0"
+                  class="rounded-full border border-loam-200 bg-white px-4 py-2 text-sm font-semibold text-loam-700 transition hover:bg-loam-50"
+                  data-testid="builder-resolution-no"><%= t("builder.resolution.no") %></button>
+        </div>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>

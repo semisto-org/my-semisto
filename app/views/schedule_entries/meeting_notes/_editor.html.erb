@@ -1,0 +1,57 @@
+<%# L'éditeur « Mes notes » — MA note, la seule que j'écris (D7). Sauvegarde
+    CONTINUE comme le bloc-notes de la barre du bas : on tape, c'est enregistré
+    (débattu à 800 ms par le contrôleur `meeting-notes`, qui écoute
+    `lexxy:change` en remontée depuis ce wrapper — la note naît en base à la
+    première écriture). Pièges connus respectés : l'éditeur n'est JAMAIS dans
+    un <label>, et le partial partagé compose barre + éditeur dans le bon ordre.
+
+    ISC-1047/1048 (#1162) — ce wrapper porte AUSSI le geste « Importer depuis
+    Word… » et sa modale. Il est REMPLACÉ EN ENTIER par la réponse d'un import
+    réussi (`import.turbo_stream.erb`), ce qui fait trois choses d'un coup :
+    l'éditeur se remplit du contenu importé, la ligne d'état accuse réception,
+    et la modale — qui vit dedans — se referme parce qu'elle est remplacée par
+    une neuve. Il lui faut donc un id STABLE, d'où le `dom_id`.
+
+    locals : entry · recording · note (MeetingNote ou nil)
+             statut (String, l'accusé d'import) · avertissements (Array)
+             imported (Boolean — dit au contrôleur Stimulus de reprendre son
+             `lastSent` sur le contenu qui vient d'arriver). %>
+<% statut = local_assigns[:statut] %>
+<% avertissements = local_assigns[:avertissements] || [] %>
+<div id="<%= dom_id(entry, :meeting_note_mine) %>" class="mt-3" data-testid="meeting-note-mine"
+     data-controller="modal" data-meeting-notes-target="mine"
+     data-meeting-notes-imported="<%= local_assigns[:imported] ? "true" : "false" %>"
+     data-action="lexxy:change->meeting-notes#changed">
+  <%= render "shared/rich_editor",
+        name: "meeting_note[body]", value: note&.body,
+        placeholder: t("meeting_notes.placeholder"), testid: "meeting-note-editor",
+        mention_scope: recording.bucket_id %>
+  <div class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-loam-400">
+    <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span data-meeting-notes-target="status" data-testid="meeting-note-status"><%=
+        if statut.present?
+          statut
+        elsif note&.persisted?
+          t("meeting_notes.saved_ago", delay: time_ago_in_words(note.updated_at))
+        else
+          t("meeting_notes.autosave_hint")
+        end
+      %></span>
+      <% avertissements.each do |avertissement| %>
+        <span data-testid="meeting-note-import-warning" class="text-loam-500"><%=
+          t("meeting_notes.import.#{avertissement[:key]}", count: avertissement[:count])
+        %></span>
+      <% end %>
+      <%# Le geste vit SUR la ligne d'état, sous l'éditeur : c'est là qu'on
+          regarde quand on vient de finir d'écrire — et il suit l'éditeur
+          partout où il est rendu (section pleine pendant la réunion, ou
+          derrière le dépliant « Mes notes » avant/après). %>
+      <button type="button" data-action="modal#open" data-testid="meeting-note-import"
+              class="font-medium text-brand-600 transition hover:text-brand-700"><%= t("meeting_notes.import.lien") %></button>
+    </span>
+    <span><%= t("meeting_notes.visible_hint") %></span>
+  </div>
+  <p data-meeting-notes-target="error" hidden role="alert" data-testid="meeting-note-error"
+     class="mt-1 text-sm text-red-700"><%= t("meeting_notes.save_error") %></p>
+  <%= render "schedule_entries/meeting_notes/import_modal", entry: entry, recording: recording, note: note %>
+</div>

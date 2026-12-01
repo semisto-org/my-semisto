@@ -1,0 +1,217 @@
+fr:
+  activerecord:
+    models:
+      event_registration: "Inscription"
+      event_registration_form: "Formulaire d'inscription"
+    attributes:
+      event_registration:
+        first_name: "Prénom"
+        last_name: "Nom"
+        email: "Adresse e-mail"
+        phone: "Téléphone"
+      event_registration_form:
+        fields: "Champs"
+        title: "Titre"
+    errors:
+      models:
+        event_registration:
+          attributes:
+            email:
+              already_registered: "est déjà inscrite à cet événement"
+            base:
+              answer_required: "La question « %{label} » est obligatoire"
+        event_registration_form:
+          attributes:
+            fields:
+              too_many: "ne peuvent pas dépasser %{count}"
+              label_missing: "ont chacun besoin d'une question"
+              options_missing: ": « %{label} » a besoin d'au moins une option"
+
+  flash:
+    event_registration_forms:
+      opened: "Les inscriptions publiques sont ouvertes."
+      closed: "Les inscriptions publiques sont fermées."
+      saved: "Formulaire d'inscription enregistré."
+    event_registrations:
+      cancelled: "%{name} est désinscrit·e."
+      thanks_missing: "Le message de remerciement a besoin d'un objet et d'un texte."
+      thanked:
+        zero: "Personne à remercier : pointe d'abord les présent·es."
+        one: "Message de remerciement envoyé à 1 personne."
+        other: "Message de remerciement envoyé à %{count} personnes."
+
+  event_registration_forms:
+    menu:
+      open: "Ouvrir les inscriptions publiques"
+      configure: "Formulaire d'inscription"
+    kinds:
+      short_text: "Texte court"
+      long_text: "Texte long"
+      single_choice: "Choix unique"
+      multiple_choice: "Choix multiples"
+      dropdown: "Liste déroulante"
+      checkbox: "Case à cocher"
+      number: "Nombre"
+      date: "Date"
+    phone:
+      hidden: "Ne pas demander"
+      optional: "Facultatif"
+      required: "Obligatoire"
+    editor:
+      page_title: "Formulaire d'inscription · %{event}"
+      heading: "Formulaire d'inscription"
+      preview: "Voir le formulaire public ↗"
+      title: "Titre du formulaire"
+      description: "Descriptif"
+      description_placeholder: "Le programme, ce qu'on va faire ensemble, pour qui…"
+      base_field: "Champ de base, toujours demandé"
+      kind: "Type de champ"
+      move_up: "Monter"
+      move_down: "Descendre"
+      remove: "Retirer ce champ"
+      label_placeholder: "Ta question"
+      help_placeholder: "Texte d'aide (facultatif)"
+      options_placeholder: "Une option par ligne"
+      required: "Obligatoire"
+      add_field: "Ajouter un champ"
+      submit_label: "Texte du bouton d'envoi"
+      thanks_heading: "Page de remerciement"
+      thanks_hint: "Ce que la personne voit juste après s'être inscrite. Sans texte, un message chaleureux par défaut."
+      thanks_title: "Titre"
+      thanks_message: "Message"
+      email_heading: "E-mail de confirmation"
+      email_hint: "Envoyé à chaque inscription, avec la date, le lieu, l'itinéraire et un lien pour se désinscrire."
+      practical_info: "Infos pratiques"
+      practical_info_placeholder: "Quoi apporter, comment se garer, le repas…"
+      enabled: "Inscriptions ouvertes au public"
+      save: "Enregistrer"
+
+  event_registrations:
+    answer_yes: "Oui"
+    maps: "Google Maps"
+    waze: "Waze"
+    section:
+      title: "Inscriptions"
+      copy_emails:
+        one: "Copier l'e-mail"
+        other: "Copier les %{count} e-mails"
+      emails_copied: "E-mails copiés"
+      configure: "Configurer le formulaire"
+      check_in: "Pointer les présences"
+      export: "Exporter (CSV)"
+      open: "Inscriptions ouvertes"
+      closed:
+        disabled: "Inscriptions fermées"
+        cancelled: "Événement annulé : inscriptions fermées"
+        over: "Événement passé : inscriptions fermées"
+      close: "Fermer les inscriptions"
+      reopen: "Rouvrir les inscriptions"
+      empty: "Personne ne s'est encore inscrit. Partage le lien public ci-dessus."
+      name: "Nom"
+      email: "E-mail"
+      phone: "Téléphone"
+      date: "Inscrit·e le"
+      actions: "Actions"
+      remove: "Désinscrire"
+      remove_confirm: "Désinscrire %{name} ? La personne ne recevra plus les e-mails de cet événement."
+      cancelled:
+        one: "1 désinscription"
+        other: "%{count} désinscriptions"
+
+    csv:
+      first_name: "Prénom"
+      last_name: "Nom"
+      email: "E-mail"
+      phone: "Téléphone"
+      registered_at: "Inscrit·e le"
+      checked_in: "Présent·e"
+      "yes": "Oui"
+      excused: "Excusé·e"
+    check_in:
+      page_title: "Présences · %{event}"
+      heading: "Présences du jour"
+      counter_html: "%{present} présent·es sur %{total} inscrit·es"
+      present_at: "Présent·e · %{time}"
+      absent: "Pas encore là"
+      excused: "Excusé·e"
+      excuse: "Excusé·e"
+      excuse_title: "Absent·e mais a prévenu : reçoit le remerciement comme les présent·es"
+      unexcuse_title: "Retirer l'excuse"
+      excused_count:
+        zero: ""
+        one: "· 1 excusé·e"
+        other: "· %{count} excusé·es"
+      export: "Exporter (CSV)"
+    thanks:
+      heading: "Remercier les présent·es et les excusé·es"
+      hint:
+        zero: "Pointe les présent·es et les excusé·es ci-dessus : le message part à chacun·e, une seule fois."
+        one: "Le message part à la personne pointée, une seule fois."
+        other: "Le message part aux %{count} personnes pointées, une seule fois."
+      subject: "Objet"
+      body: "Message"
+      default_subject: "Merci : %{event}"
+      default_body: "Merci d'avoir fait partie de « %{event} » ! Grâce à toutes et tous, la forêt comestible a bien grandi.\n\nÀ très bientôt,\nL'équipe Semisto"
+      confirm:
+        zero: "Personne à remercier pour l'instant."
+        one: "Envoyer le message à 1 personne ?"
+        other: "Envoyer le message aux %{count} personnes ?"
+      send:
+        zero: "Envoyer"
+        one: "Envoyer à 1 personne"
+        other: "Envoyer aux %{count} personnes"
+
+  event_registration_mailer:
+    event: "L'événement"
+    meeting_point: "Point de rendez-vous"
+    practical_info: "Infos pratiques"
+    packing_list: "À emporter"
+    add_to_calendar: "Ajouter à mon agenda"
+    unsubscribe_intro: "Un empêchement ? Libère ta place :"
+    unsubscribe: "se désinscrire"
+    confirmation:
+      subject: "Inscription confirmée : %{event}"
+      heading: "Merci %{name}, c'est noté !"
+      intro: "Ton inscription à « %{event} » est bien enregistrée. Voici ce qu'il faut savoir."
+
+    reminder:
+      subject: "C'est demain : %{event}"
+      heading: "%{name}, c'est demain !"
+      intro: "Petit rappel : on t'attend demain pour « %{event} ». Voici l'adresse et l'itinéraire."
+    thank_you:
+      heading: "Merci %{name} !"
+
+  public:
+    event_registration:
+      eyebrow: "Inscription"
+      when: "Quand"
+      where: "Où"
+      meeting_point: "Rendez-vous"
+      first_name: "Prénom"
+      last_name: "Nom"
+      email: "Adresse e-mail"
+      phone: "Téléphone"
+      optional: "(facultatif)"
+      choose: "Choisir…"
+      honeypot: "Site web"
+      submit: "Je m'inscris"
+      sending: "Envoi…"
+      too_many: "Trop d'inscriptions en peu de temps. Réessaie dans quelques minutes."
+      closed:
+        title: "Les inscriptions sont fermées"
+        disabled: "Les inscriptions à « %{event} » ne sont pas ouvertes pour le moment."
+        cancelled: "« %{event} » est annulé. Merci de ton intérêt !"
+        over: "« %{event} » a déjà eu lieu. Merci de ton intérêt !"
+      thanks:
+        title: "Merci, c'est noté !"
+        title_named: "Merci %{name}, c'est noté !"
+        body: "Ton inscription à « %{event} » est bien enregistrée. On a hâte de t'y retrouver."
+        add_to_calendar: "Ajouter à mon agenda"
+        email_sent: "Un e-mail de confirmation part vers %{email}."
+    event_unregistration:
+      title: "Se désinscrire"
+      question: "%{name}, tu ne pourras finalement pas venir à « %{event} » ?"
+      confirm: "Oui, je me désinscris"
+      done_title: "Désinscription enregistrée"
+      done_body: "Ta place à « %{event} » est libérée. Merci de nous avoir prévenus !"
+      register_again: "Je me réinscris"

@@ -1,0 +1,18 @@
+<%# Phase 7 — références bibliographiques / liens d'une fiche. locals: record. %>
+<% refs = record.references.to_a %>
+<% if refs.any? %>
+  <ul class="space-y-1.5">
+    <% refs.each do |ref| %>
+      <li class="flex items-start gap-2.5">
+        <span class="mt-0.5 text-feuille-500"><%= dash_icon("link", size: 14) %></span>
+        <div class="min-w-0">
+          <%= link_to ref.title, ref.url, target: "_blank", rel: "noopener",
+                class: "text-[15px] font-medium text-brand-700 underline-offset-2 hover:underline" %>
+          <% if ref.source.present? %>
+            <span class="text-[13px] text-loam-400">· <%= ref.source %></span>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

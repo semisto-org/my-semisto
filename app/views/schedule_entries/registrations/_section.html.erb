@@ -1,0 +1,97 @@
+<%# 2026-11-27 (Michael) — LES INSCRIPTIONS d'un événement, sur sa fiche : le
+    lien public à partager, « Copier les e-mails » (prêts à coller dans Gmail),
+    et la liste. locals : form, recording. %>
+<% actives = form.active_registrations.to_a %>
+<% annulees = form.registrations.cancelled.to_a %>
+<% emails = form.emails_for_copy %>
+<section id="inscriptions" class="mt-9 max-w-3xl scroll-mt-24" data-testid="event-registrations">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold text-loam-900">
+      <%= t("event_registrations.section.title") %>
+      <span class="ml-1 rounded-full bg-loam-100 px-2 py-0.5 text-sm font-medium text-loam-600" data-testid="event-registrations-count"><%= actives.size %></span>
+    </h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <% if actives.any? %>
+        <span data-controller="clipboard" data-clipboard-copied-value="<%= t("event_registrations.section.emails_copied") %>" data-testid="event-registrations-copy-emails">
+          <input type="hidden" data-clipboard-target="source" value="<%= emails %>" data-testid="event-registrations-emails">
+          <button type="button" data-action="clipboard#copy" class="btn btn-secondary px-3 py-1.5 text-sm" data-testid="event-registrations-copy-emails-btn">
+            <%= nav_icon("copy", size: 15, css: "-ml-0.5 mr-1.5 inline") %><span data-clipboard-target="label"><%= t("event_registrations.section.copy_emails", count: actives.size) %></span>
+          </button>
+        </span>
+      <% end %>
+      <% if actives.any? %>
+        <%= link_to t("event_registrations.section.check_in"), schedule_entry_registrations_path(recording),
+              class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { testid: "event-registrations-check-in" } %>
+        <%= link_to t("event_registrations.section.export"), schedule_entry_registrations_path(recording, format: :csv),
+              class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { turbo: false, testid: "event-registrations-csv" } %>
+      <% end %>
+      <%= link_to t("event_registrations.section.configure"), edit_schedule_entry_registration_form_path(recording),
+            class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { testid: "event-registrations-configure" } %>
+    </div>
+  </div>
+
+  <%# Le lien public, et l'état du formulaire. %>
+  <div class="mt-3 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm <%= form.open? ? "bg-feuille-50 ring-1 ring-inset ring-feuille-200" : "bg-loam-50 ring-1 ring-inset ring-loam-200" %>" data-testid="event-registrations-status">
+    <% if form.open? %>
+      <span class="inline-flex items-center gap-1.5 font-semibold text-feuille-700"><span class="h-2 w-2 rounded-full bg-feuille-500"></span><%= t("event_registrations.section.open") %></span>
+      <%= link_to public_event_registration_url(form.token), public_event_registration_url(form.token), target: "_blank", rel: "noopener",
+            class: "min-w-0 flex-1 truncate text-brand-600 hover:underline", data: { testid: "event-registrations-public-link" } %>
+      <%= render "shared/copy_icon_button", url: public_event_registration_url(form.token), testid: "event-registrations-copy-link" %>
+    <% else %>
+      <span class="inline-flex items-center gap-1.5 font-semibold text-loam-600"><span class="h-2 w-2 rounded-full bg-loam-400"></span><%= t("event_registrations.section.closed.#{form.closed_reason || :disabled}") %></span>
+    <% end %>
+    <% unless form.closed_reason.in?(%i[cancelled over]) %>
+      <%= button_to (form.enabled? ? t("event_registrations.section.close") : t("event_registrations.section.reopen")),
+            schedule_entry_registration_form_path(recording, enabled: !form.enabled?), method: :patch,
+            class: "ml-auto rounded-lg px-2 py-1 text-sm font-medium text-loam-500 transition hover:bg-white hover:text-loam-800",
+            form: { class: "ml-auto", data: { testid: "event-registrations-toggle-form" } }, data: { testid: "event-registrations-toggle" } %>
+    <% end %>
+  </div>
+
+  <% if actives.empty? %>
+    <p class="mt-4 rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500" data-testid="event-registrations-empty"><%= t("event_registrations.section.empty") %></p>
+  <% else %>
+    <div class="mt-4 overflow-x-auto rounded-xl border border-loam-200">
+      <table class="min-w-full divide-y divide-loam-100 text-sm" data-testid="event-registrations-table">
+        <thead class="bg-loam-50 text-left text-xs font-semibold text-loam-500">
+          <tr>
+            <th class="whitespace-nowrap px-3 py-2"><%= t("event_registrations.section.name") %></th>
+            <th class="whitespace-nowrap px-3 py-2"><%= t("event_registrations.section.email") %></th>
+            <% if form.phone_shown? %><th class="whitespace-nowrap px-3 py-2"><%= t("event_registrations.section.phone") %></th><% end %>
+            <% form.fields.each do |field| %><th class="whitespace-nowrap px-3 py-2"><%= field["label"] %></th><% end %>
+            <th class="whitespace-nowrap px-3 py-2"><%= t("event_registrations.section.date") %></th>
+            <th class="whitespace-nowrap px-3 py-2"><span class="sr-only"><%= t("event_registrations.section.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100 bg-white">
+          <% actives.each do |reg| %>
+            <tr data-testid="event-registration-row">
+              <td class="whitespace-nowrap px-3 py-2 font-medium text-loam-900"><%= reg.full_name %></td>
+              <td class="whitespace-nowrap px-3 py-2"><%= mail_to reg.email, reg.email, class: "text-brand-600 hover:underline" %></td>
+              <% if form.phone_shown? %><td class="whitespace-nowrap px-3 py-2 text-loam-600"><%= reg.phone %></td><% end %>
+              <% form.fields.each do |field| %><td class="min-w-[8rem] px-3 py-2 text-loam-600"><%= reg.answer_text(field) %></td><% end %>
+              <td class="whitespace-nowrap px-3 py-2 text-loam-400"><%= l(reg.created_at, format: "%-d %b, %Hh%M") %></td>
+              <td class="px-3 py-2 text-right">
+                <%= button_to t("event_registrations.section.remove"), schedule_entry_registration_path(recording, reg), method: :delete,
+                      class: "text-xs text-loam-400 hover:text-danger-700",
+                      form: { data: { turbo_confirm: t("event_registrations.section.remove_confirm", name: reg.full_name) } },
+                      data: { testid: "event-registration-remove" } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if annulees.any? %>
+    <details class="mt-3 text-sm text-loam-500" data-testid="event-registrations-cancelled">
+      <summary class="cursor-pointer"><%= t("event_registrations.section.cancelled", count: annulees.size) %></summary>
+      <ul class="mt-2 space-y-1 pl-4">
+        <% annulees.each do |reg| %>
+          <li><span class="line-through"><%= reg.full_name %></span> · <%= reg.email %> · <%= l(reg.cancelled_at, format: "%-d %b") %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</section>

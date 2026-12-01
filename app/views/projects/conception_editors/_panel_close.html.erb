@@ -1,0 +1,34 @@
+<%# #1193 — LA CROIX DE FERMETURE DES PANNEAUX DU PLAN, écrite UNE FOIS.
+
+    « Tout panneau qui apparaît sur le plan devrait pouvoir être masqué » —
+    Michael, 2026-09-10. C'était une RÈGLE, pas huit rustines : huit panneaux
+    flottaient au-dessus du plan et trois seulement savaient se fermer, chacun
+    à sa façon (un « Annuler », un `<details>` à re-cliquer, et rien du tout
+    pour le panneau de sélection, qui tenait 320 px jusqu'au rechargement).
+
+    Ce partiel est le geste unique. Il se pose dans la carte qui recouvre le
+    plan — celle qui porte `data-canvas-panel` — et le contrôleur du canvas
+    remonte de la croix jusqu'à elle (`closest`) pour la fermer : la croix ne
+    sait RIEN du panneau qu'elle ferme, et c'est ce qui permet au neuvième
+    panneau de n'écrire aucune ligne de JavaScript.
+
+    Le panneau hôte doit établir un bloc conteneur (`absolute`, `fixed` ou
+    `relative`) — c'est le cas des huit, qui sont tous positionnés.
+
+    Locals :
+      panel — le nom du panneau, pour `data-testid="close-<panel>"`.
+      placement — "corner" (défaut, les cartes : coin haut-droit) ou
+        "inline" (l'aide au tracé, qui est une pilule d'une seule ligne et
+        n'a pas de coin où poser quoi que ce soit). Même icône, même nom
+        accessible, même action : seule la place change. %>
+<% placement = local_assigns.fetch(:placement, "corner") %>
+<% extra_class = local_assigns.fetch(:extra_class, "") %>
+<button type="button"
+        data-action="concept-canvas#closePanel"
+        data-panel-close
+        data-testid="close-<%= panel %>"
+        title="<%= t("conceptio.editor.panels.close") %>"
+        aria-label="<%= t("conceptio.editor.panels.close") %>"
+        class="<%= placement == "inline" ? "opacity-70 hover:opacity-100" : "absolute right-1.5 top-1.5 text-loam-400 hover:bg-loam-100 hover:text-loam-700" %> <%= extra_class %> z-10 flex h-7 w-7 flex-none items-center justify-center rounded-full transition">
+  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>

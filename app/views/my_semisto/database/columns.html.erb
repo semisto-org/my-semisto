@@ -1,0 +1,40 @@
+<%# Réglage des colonnes — en modale, parce qu'on l'ouvre au milieu d'une
+    recherche et qu'on veut y revenir. Les colonnes sont cochées dans l'ordre où
+    elles apparaîtront ; le choix vit sur le PROFIL, donc il suit le membre d'un
+    poste à l'autre. %>
+<%= turbo_frame_tag MySemisto::DatabaseController::MODAL_FRAME do %>
+  <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
+    <dialog class="my-fiche" data-testid="db-columns-modal"
+            data-my-semisto-modal-target="dialog"
+            data-action="click->my-semisto-modal#backdrop"
+            aria-label="<%= t("my_semisto.database.columns_title") %>">
+      <div class="flex items-center justify-between border-b border-loam-100 px-6 py-3">
+        <p class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.database.columns_title") %></p>
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-loam-400 hover:bg-loam-100 hover:text-loam-700"
+                data-action="my-semisto-modal#close" aria-label="<%= t("my_semisto.database.close") %>">
+          <%= my_semisto_icon(:x, size: 18) %>
+        </button>
+      </div>
+
+      <%= form_with url: my_semisto_database_columns_path, method: :patch, data: { turbo_frame: "_top" } do %>
+        <div class="max-h-[60vh] overflow-y-auto px-6 py-4">
+          <p class="mb-3 text-xs text-loam-500"><%= t("my_semisto.database.columns_hint") %></p>
+          <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            <% Plant::TableColumns::KEYS.each do |key| %>
+              <label class="flex items-center gap-2 text-sm text-loam-700">
+                <%= check_box_tag "columns[]", key, @columns.include?(key), class: "my-checkbox",
+                      id: "column-#{key}", data: { testid: "db-column-#{key}" } %>
+                <%= Plant::TableColumns.label(key) %>
+              </label>
+            <% end %>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-3 border-t border-loam-100 px-6 py-3">
+          <%= submit_tag t("my_semisto.database.columns_save"),
+                class: "cursor-pointer rounded-lg bg-[#6d7a00] px-4 py-2 text-sm font-semibold text-white",
+                data: { testid: "db-columns-save" } %>
+        </div>
+      <% end %>
+    </dialog>
+  </div>
+<% end %>

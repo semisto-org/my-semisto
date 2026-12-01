@@ -1,0 +1,25 @@
+# Semisto Experience (2026-10-12) — la coordination lit les fils relais dans
+# Academio et peut répondre à un inscrit à la place du formateur.
+fr:
+  academio:
+    experience:
+      subnav:
+        conversations: "Messages"
+      conversations:
+        title: "Messages Semisto Experience"
+        subtitle: "Les échanges entre les formateur·rices et leurs inscrits. Vous pouvez répondre à un inscrit quand le ou la formateur·rice n'est pas disponible."
+        show_subtitle: "%{activity} · formateur·rice : %{trainer}"
+        empty: "Aucun message échangé pour l'instant."
+        awaiting: "À répondre"
+        by_coordination: "Coordination (%{name})"
+        reply: "Répondre à la place du ou de la formateur·rice"
+        reply_hint: "Votre message part à %{name} au nom de la coordination Semisto, sans montrer votre adresse. Le ou la formateur·rice en reçoit une copie et le retrouve dans son fil."
+        closed: "Ce fil est fermé : l'inscription est annulée ou la session n'a plus de formateur."
+  my_semisto:
+    experience:
+      messages:
+        from_coordination: "Coordination Semisto"
+  mailers:
+    experience:
+      relay:
+        coordination: "La coordination Semisto"

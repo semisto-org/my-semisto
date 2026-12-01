@@ -1,0 +1,80 @@
+# Audit comptable (priorité 7) — l'import des extraits bancaires CODA.
+fr:
+  administratio:
+    coda_imports:
+      title: "Import CODA"
+      subtitle: "Les extraits de la banque, versés dans le grand livre sans doublon"
+      open: "Importer un extrait CODA"
+      back: "Tous les imports"
+      upload_title: "Importer un extrait"
+      upload_hint: "Le fichier .cod que la banque exporte (Triodos : Comptes › Extraits › CODA). Un export qui en chevauche un autre ne crée aucun doublon."
+      file: "Fichier CODA"
+      account: "Compte bancaire"
+      no_bank_account: "Aucun compte bancaire dans Administratif. Crée d'abord le compte de la banque."
+      preview_submit: "Voir l'aperçu"
+      preview_title: "Aperçu de l'import"
+      preview_hint: "Rien n'est encore écrit. Vérifie, puis importe."
+      confirm_submit:
+        zero: "Rien à créer : enregistrer l'import"
+        one: "Importer 1 mouvement"
+        other: "Importer %{count} mouvements"
+      cancel: "Annuler"
+      iban_will_be_set: "Le compte n'a pas encore d'IBAN : il recevra %{iban}, celui du fichier."
+      period: "Du %{from} au %{to}"
+      balances: "Ancien solde %{old} · nouveau solde %{new}"
+      counts:
+        create: "à créer"
+        adopt: "déjà saisis, reconnus"
+        skip: "déjà importés"
+        ignored: "versements Stripe écartés"
+      actions:
+        create: "Créé"
+        adopt: "Reconnu"
+        skip: "Déjà là"
+        ignored: "Créé, écarté (Stripe)"
+      created:
+        one: "Extrait importé : 1 mouvement créé."
+        other: "Extrait importé : %{count} mouvements créés."
+      undone: "Import défait : ses mouvements sont retirés du grand livre."
+      undo: "Défaire cet import"
+      undo_confirm: "Défaire cet import ? Les %{count} mouvements qu'il a créés sont retirés du grand livre (avec motif au journal), les mouvements reconnus restent."
+      undo_blocked:
+        one: "1 mouvement créé par cet import est déjà rapproché : défais d'abord ce rapprochement."
+        other: "%{count} mouvements créés par cet import sont déjà rapprochés : défais d'abord ces rapprochements."
+      undo_reason: "Annulation de l'import CODA n° %{id}"
+      undone_badge: "Défait"
+      history: "Imports précédents"
+      empty: "Aucun extrait importé pour l'instant."
+      col:
+        date: "Importé le"
+        account: "Compte"
+        period: "Période"
+        result: "Résultat"
+        control: "Contrôle"
+        by: "Par"
+      result_created:
+        one: "1 créé"
+        other: "%{count} créés"
+      result_adopted:
+        one: "1 reconnu"
+        other: "%{count} reconnus"
+      result_skipped: "%{count} déjà là"
+      control:
+        title: "Contrôle du solde"
+        ok: "Le grand livre tombe juste : %{amount} au %{date}, comme la banque."
+        gap: "Écart de %{gap} au %{date} : la banque dit %{bank}, le grand livre %{ledger}."
+        gap_hint: "Un écart qui reste le même d'un import à l'autre vient d'avant le premier extrait importé (solde d'ouverture ou mouvements plus anciens)."
+        short_ok: "Juste"
+        short_gap: "Écart %{gap}"
+      movements: "Mouvements de l'extrait"
+      file_link: "Télécharger le fichier"
+      err:
+        invalid: "Ce fichier n'est pas un extrait CODA lisible (%{detail})."
+        other_account: "Ce fichier est celui du compte %{file}, pas de %{account}."
+        unbalanced: "L'extrait ne tombe pas juste (ancien solde + mouvements ≠ nouveau solde) : fichier tronqué ?"
+        cash_account: "La caisse ne reçoit pas d'extrait bancaire."
+        reconciled:
+          one: "1 mouvement créé par cet import est déjà rapproché : défais d'abord ce rapprochement."
+          other: "%{count} mouvements créés par cet import sont déjà rapprochés : défais d'abord ces rapprochements."
+        undone: "Cet import est déjà défait."
+        no_file: "Choisis un fichier CODA."

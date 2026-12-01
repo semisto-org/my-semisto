@@ -1,0 +1,141 @@
+module Api
+  module V1
+    # « Mon compte » par l'API — le miroir de `::AccountController`. Comme à
+    # l'écran, il n'y a pas d'`:id` dans le chemin : le compte est TOUJOURS
+    # celui du porteur du jeton, et rien d'autre.
+    #
+    # Chaque geste écrit les mêmes colonnes, sous les mêmes validations du
+    # modèle `User` (langue livrée, format d'heure, teinte de la palette, fuseau
+    # connu — un refus est un 422 `invalid`) :
+    #   PATCH  /account                    → prénom, nom, fuseau
+    #   PATCH  /account/language           → `locale`
+    #   PATCH  /account/preferences        → `time_format`
+    #   PATCH  /account/notifications      → « Work Can Wait » (#108/#132)
+    #   PATCH  /account/daily_digest       → le résumé quotidien, SEUL
+    #   PATCH  /account/weekly_tasks_email → l'e-mail du lundi, SEUL
+    #   PATCH  /account/away · DELETE      → l'absence (#823)
+    #   PATCH  /account/background_tint    → la teinte de fond (#894)
+    #   DELETE /account/avatar             → retour aux initiales
+    #
+    # Ce qui n'est PAS ici, et pourquoi : le mot de passe et les jetons API
+    # (des portes d'authentification), le dépôt d'un avatar (un fichier), et
+    # l'ADRESSE E-MAIL — la changer par jeton suffirait à prendre le compte,
+    # puisque le lien de réinitialisation partirait à la nouvelle adresse. Un
+    # jeton volé ne doit pas pouvoir se convertir en compte volé.
+    class AccountController < BaseController
+      before_action { require_scope!(:projecto) }
+
+      def show
+        render json: { account: account_json }
+      end
+
+      def update
+        return render_error("email_not_settable", :forbidden) if params.key?(:email_address)
+
+        user.update!(params.permit(:first_name, :last_name, :timezone, :birthday_day, :birthday_month))
+        render json: { account: account_json }
+      end
+
+      def language
+        user.update!(locale: params.require(:locale))
+        render json: { account: account_json }
+      end
+
+      def preferences
+        user.update!(time_format: params.require(:time_format))
+        render json: { account: account_json }
+      end
+
+      # Contrairement au formulaire — qui renvoie TOUTES les cases et recalcule
+      # donc tout — l'API ne touche que ce qu'on lui envoie : un client qui
+      # coupe les rappels d'échéance ne doit pas, au passage, sourdiner tous les
+      # types de notification. Les deux listes gardent la sémantique de l'écran :
+      #   notify_kinds      — les types à GARDER ; les autres sont sourdinés
+      #   quiet_hours_days  — les jours TRAVAILLÉS (0 = dimanche)
+      def notifications
+        user.assign_attributes(params.permit(
+          :boost_notifications, :web_push_enabled,
+          :quiet_hours_enabled, :quiet_hours_start, :quiet_hours_end,
+          :notification_scope, :event_reminders, :deadline_reminders, :daily_digest_enabled
+        ))
+        if params.key?(:notify_kinds)
+          kept = Array(params[:notify_kinds]).map(&:to_s)
+          user.muted_notification_kinds = User::MUTABLE_NOTIFICATION_KINDS - kept
+        end
+        if params.key?(:quiet_hours_days)
+          user.quiet_hours_days = Array(params[:quiet_hours_days]).map(&:to_i).uniq.sort
+        end
+        user.save!
+        render json: { account: account_json }
+      end
+
+      def daily_digest
+        user.update!(daily_digest_enabled: boolean(params.fetch(:enabled)))
+        render json: { account: account_json }
+      end
+
+      def weekly_tasks_email
+        user.update!(weekly_tasks_email_enabled: boolean(params.fetch(:enabled)))
+        render json: { account: account_json }
+      end
+
+      def away
+        user.update!(params.permit(:away_from, :away_until, :away_message))
+        render json: { account: account_json }
+      end
+
+      def clear_away
+        user.update!(away_from: nil, away_until: nil, away_message: nil)
+        render json: { account: account_json }
+      end
+
+      # `""` ou `null` remet la teinte à nil : le retour au fond par défaut,
+      # comme le bouton « aucune » de la goutte. Hors palette → 422.
+      def background_tint
+        user.update!(background_tint: params.fetch(:background_tint).presence)
+        render json: { account: account_json }
+      end
+
+      def remove_avatar
+        user.avatar.purge
+        render json: { account: account_json }
+      end
+
+      private
+
+      def user = Current.user
+
+      def boolean(value) = ActiveModel::Type::Boolean.new.cast(value) ? true : false
+
+      def account_json
+        u = user.reload
+        {
+          id: u.id, name: u.full_name, first_name: u.first_name, last_name: u.last_name,
+          email: u.email_address, timezone: u.timezone, locale: u.locale,
+          birthday: (u.birthday? ? { day: u.birthday_day, month: u.birthday_month } : nil),
+          # 2026-10-21 — en LECTURE seulement : ajouter une adresse qui ouvre la
+          # porte est une porte d'authentification (même raison que l'adresse
+          # principale, ci-dessus) ; cela se fait à l'écran, connecté.
+          secondary_emails: (u.member&.secondary_emails || []).map { |me| { id: me.id, email: me.email, confirmed: me.confirmed? } },
+          available_locales: User::LOCALES,
+          time_format: u.time_format, background_tint: u.background_tint,
+          background_tints: User::BACKGROUND_TINT_KEYS, avatar: u.avatar.attached?,
+          away: { from: u.away_from, until: u.away_until, message: u.away_message },
+          notifications: {
+            boost_notifications: u.boost_notifications, web_push_enabled: u.web_push_enabled,
+            notification_scope: u.notification_scope,
+            event_reminders: u.event_reminders, deadline_reminders: u.deadline_reminders,
+            daily_digest_enabled: u.daily_digest_enabled,
+            weekly_tasks_email_enabled: u.weekly_tasks_email_enabled,
+            quiet_hours_enabled: u.quiet_hours_enabled,
+            quiet_hours_start: u.quiet_hours_start&.strftime("%H:%M"),
+            quiet_hours_end: u.quiet_hours_end&.strftime("%H:%M"),
+            quiet_hours_days: u.quiet_hours_days,
+            muted_kinds: u.muted_notification_kinds,
+            mutable_kinds: User::MUTABLE_NOTIFICATION_KINDS
+          }
+        }
+      end
+    end
+  end
+end

@@ -1,0 +1,93 @@
+<%# #1325 (ISC-1375) — AJUSTER LA POSE D'UN FOND.
+    La scène ne bouge pas : ni les plants, ni les patches, ni les croquis, ni les
+    épingles. C'est le FOND qui vient à eux. Le geste est à l'œil — le GPS d'un
+    drone sans RTK se trompe de 2 à 5 m, aucun calcul ne rattrape ça — donc tout
+    se voit en direct et s'enregistre tout seul (PATCH JSON).
+
+    Les mètres passent par l'étendue de la scène (`width_m`/`height_m`), comme
+    `rescale_by!` et `nudge_anchor!` : un mètre saisi est un mètre au sol.
+
+    #1384 (ISC-1490) — CE PANNEAU NE SE FERME QU'À SA CROIX. On cale un fond en
+    REGARDANT le plan : on clique dessus, on zoome, on ouvre un tiroir de la
+    bande, on presse Échap — et chacun de ces gestes le refermait, fond rétabli
+    à pleine opacité, au milieu du calage. `data-panel-sticky` le sort de la
+    fermeture collective (`dismissPanels`) : une exclusion déclarée ici, pas un
+    cas particulier caché dans le contrôleur. Sa croix, elle, passe toujours
+    par `closePanel` → `closePosePanel`, qui rend aussi l'opacité du fond.
+
+    #1384 (ISC-1489) — le décalage avance d'1 m par clic (5 m jusque-là) : on
+    cale au mètre. Scène non calée : 1 % de la scène par pas, inchangé. %>
+<div class="absolute right-4 top-16 z-20 hidden w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 rounded-2xl bg-white p-3 shadow-xl"
+     data-canvas-panel="background-pose" data-testid="background-pose-panel"
+     data-concept-canvas-target="posePanel" data-panel-dismiss="closePosePanel" data-panel-sticky
+     data-width-m="<%= concept.width_m.to_f %>" data-height-m="<%= concept.height_m.to_f %>">
+  <%= render "projects/conception_editors/panel_close", panel: "background-pose" %>
+
+  <div class="flex flex-col gap-0.5 pr-8">
+    <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.backgrounds.pose.title") %></span>
+    <span class="truncate text-sm font-bold text-loam-800" data-concept-canvas-target="poseName" data-testid="pose-name"></span>
+  </div>
+
+  <p class="text-xs leading-relaxed text-loam-400"><%= t("conceptio.editor.backgrounds.pose.subtitle") %></p>
+
+  <%# L'échelle : le fond grandit ou rétrécit autour du centre de la scène. %>
+  <div class="flex flex-col gap-1.5">
+    <span class="text-xs font-bold text-loam-500"><%= t("conceptio.editor.backgrounds.pose.scale") %></span>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <% [ -5, -1, 1, 5 ].each do |step| %>
+        <button type="button" data-action="concept-canvas#nudgePoseScale" data-step="<%= step %>"
+                data-testid="pose-scale-<%= step %>"
+                class="rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+          <%= step.positive? ? "+#{step} %" : "#{step} %" %>
+        </button>
+      <% end %>
+      <span class="ml-auto text-xs font-bold text-loam-700" data-concept-canvas-target="poseScaleLabel" data-testid="pose-scale-value"></span>
+    </div>
+  </div>
+
+  <%# Le décalage, en mètres au sol — est/ouest et nord/sud. %>
+  <div class="flex flex-col gap-1.5">
+    <span class="text-xs font-bold text-loam-500"><%= t("conceptio.editor.backgrounds.pose.offset") %></span>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <% [ [ -1, 0 ], [ 1, 0 ], [ 0, -1 ], [ 0, 1 ] ].each do |dx, dy| %>
+        <button type="button" data-action="concept-canvas#nudgePoseOffset"
+                data-dx="<%= dx %>" data-dy="<%= dy %>" data-testid="pose-offset-<%= dx %>-<%= dy %>"
+                class="rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+          <%= t("conceptio.editor.backgrounds.pose.#{dx.negative? ? 'west' : dx.positive? ? 'east' : dy.negative? ? 'north' : 'south'}") %>
+        </button>
+      <% end %>
+      <span class="ml-auto text-xs font-bold text-loam-700" data-concept-canvas-target="poseOffsetLabel" data-testid="pose-offset-value"></span>
+    </div>
+  </div>
+
+  <%# La rotation : le demi-degré pour affiner, le quart de tour pour redresser. %>
+  <div class="flex flex-col gap-1.5">
+    <span class="text-xs font-bold text-loam-500"><%= t("conceptio.editor.backgrounds.pose.rotation") %></span>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <% [ -90, -0.5, 0.5, 90 ].each do |step| %>
+        <button type="button" data-action="concept-canvas#nudgePoseRotation" data-step="<%= step %>"
+                data-testid="pose-rotate-<%= step %>"
+                class="rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+          <%= step.positive? ? "+#{number_with_precision(step, precision: 1, strip_insignificant_zeros: true)}°" : "#{number_with_precision(step, precision: 1, strip_insignificant_zeros: true)}°" %>
+        </button>
+      <% end %>
+      <span class="ml-auto text-xs font-bold text-loam-700" data-concept-canvas-target="poseRotationLabel" data-testid="pose-rotation-value"></span>
+    </div>
+  </div>
+
+  <%# La pose que le vol propose — PROPOSÉE, jamais appliquée d'office : le GPS
+      d'un drone se trompe de 2 à 5 m, et l'œil voit mieux que la métadonnée. %>
+  <div class="hidden flex-col gap-1.5 rounded-lg bg-brand-50 px-2 py-1.5"
+       data-concept-canvas-target="poseSuggestion" data-testid="pose-suggestion">
+    <span class="text-xs text-brand-700"><%= t("conceptio.editor.backgrounds.pose.from_drone_body") %></span>
+    <button type="button" data-action="concept-canvas#applySuggestedPose" data-testid="pose-from-drone"
+            class="w-fit rounded-full border border-brand-500 bg-white px-2 py-0.5 text-xs font-bold text-brand-700 transition hover:bg-brand-100">
+      <%= t("conceptio.editor.backgrounds.pose.from_drone") %>
+    </button>
+  </div>
+
+  <button type="button" data-action="concept-canvas#resetPose" data-testid="pose-reset"
+          class="w-fit rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+    <%= t("conceptio.editor.backgrounds.pose.reset") %>
+  </button>
+</div>

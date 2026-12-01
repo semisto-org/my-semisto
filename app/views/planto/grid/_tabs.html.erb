@@ -1,0 +1,22 @@
+<%# Phase 7 — bascule entre les trois tableurs du catalogue, en pastilles (registre
+    « Projet et homepage » : mêmes pilules que la nav rapide). L'active porte le plum
+    plein ; défilent horizontalement sur mobile. locals: resource_key. %>
+<nav class="-mx-4 mt-5 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+     data-testid="planto-tabs">
+  <% [ [ :overview, planto_root_path, "bar-chart" ],
+       [ :species, planto_species_index_path, "sprout" ], [ :genera, planto_genera_index_path, "layers" ],
+       [ :varieties, planto_varieties_path, "grid" ],
+       [ :review, planto_suggestions_path, "check-square" ] ].each do |key, path, icon| %>
+    <% active = resource_key == key %>
+    <%= link_to path,
+          class: "inline-flex flex-none items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition #{active ? "bg-brand-600 text-white shadow-sm" : "border border-loam-200/70 bg-white text-loam-600 hover:border-feuille-300 hover:text-feuille-700"}",
+          data: { testid: "tab-#{key}" }, "aria-current": (active ? "page" : nil) do %>
+      <span class="<%= active ? "text-white/80" : "text-feuille-500" %>"><%= dash_icon(icon, size: 15) %></span>
+      <%= t("planto.tabs.#{key}") %>
+      <%# ISC-1500 — l'espace « À valider » dit combien de propositions attendent. %>
+      <% if key == :review && (waiting = Plant::Suggestion.pending.count).positive? %>
+        <span class="rounded-full px-1.5 text-xs font-semibold tabular-nums <%= active ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700" %>" data-testid="review-count"><%= waiting %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>

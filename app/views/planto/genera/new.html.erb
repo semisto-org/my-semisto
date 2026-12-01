@@ -1,0 +1,47 @@
+<%# Phase 7 — ajout d'un GENRE. La racine de la hiérarchie : nom latin, nom
+    commun, description, Wikipédia. %>
+<% content_for :title, t("planto.form.new_genus_title") %>
+
+<div class="mx-auto max-w-xl">
+  <%= link_to planto_genera_index_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700" do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_genera") %>
+  <% end %>
+
+  <div class="mb-2 mt-3 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_genus") %></span>
+  </div>
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("planto.form.new_genus_title") %></h1>
+  <p class="mt-2 text-loam-600"><%= t("planto.form.new_genus_help") %></p>
+
+  <%= form_with model: @genus, scope: :genus, url: planto_genera_index_path, class: "mt-6 space-y-5" do |f| %>
+    <%= render "planto/form/errors", record: @genus %>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div>
+        <%= f.label :latin_name, t("planto.columns.genera.latin_name"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.text_field :latin_name, class: "input", autofocus: true, autocomplete: "off",
+              placeholder: "Malus", "aria-invalid": @genus.errors[:latin_name].any? %>
+      </div>
+      <div>
+        <%= f.label :common_name, t("planto.columns.genera.common_name"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.text_field :common_name, class: "input", autocomplete: "off", placeholder: "Pommier" %>
+      </div>
+    </div>
+
+    <div>
+      <%= f.label :description, t("planto.columns.genera.description"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.text_area :description, class: "textarea", rows: 3 %>
+    </div>
+
+    <div>
+      <%= f.label :wikipedia_url, t("planto.columns.genera.wikipedia_url"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.url_field :wikipedia_url, class: "input", autocomplete: "off", placeholder: "https://fr.wikipedia.org/wiki/Malus" %>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <%= f.submit t("planto.form.create_genus"), class: "btn btn-primary" %>
+      <%= link_to t("planto.cancel"), planto_genera_index_path, class: "btn btn-ghost" %>
+    </div>
+  <% end %>
+</div>

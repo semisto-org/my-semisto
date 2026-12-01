@@ -1,0 +1,29 @@
+<%# UNE TÂCHE dans l'onglet « Tâches » d'une session (refonte, étape 6). La case
+    coche et décoche par la porte de l'outil (`TodosController#update`, qui
+    revient ici) ; le titre ouvre la page de la tâche (notes, sous-tâches,
+    commentaires). Une SÉRIE ne se coche pas : c'est le planning, pas le travail.
+    locals : rec (Recording de la tâche), lecture. %>
+<% todo = rec.recordable %>
+<li class="flex items-center gap-3 px-4 py-2.5" data-testid="session-task">
+  <% box_class = "flex h-5 w-5 flex-none items-center justify-center rounded border-2 transition #{todo.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 hover:border-brand-400"}" %>
+  <% check = capture do %>
+    <% if todo.completed? %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><% end %>
+  <% end %>
+  <% if todo.series? %>
+    <span class="flex h-5 w-5 flex-none items-center justify-center text-brand-600" title="<%= todo.recurrence_label %>">↻</span>
+  <% elsif lecture %>
+    <span class="<%= box_class %>"><%= check %></span>
+  <% else %>
+    <%= button_to todo_path(rec), method: :patch, class: box_class, form_class: "flex-none",
+          "aria-label": t("academio.session.tasks.toggle", title: rec.title), data: { testid: "session-task-toggle" } do %>
+      <%= check %>
+    <% end %>
+  <% end %>
+  <%= link_to rec.title, todo_path(rec), class: "link-plain min-w-0 flex-1 truncate text-sm #{todo.completed? ? "text-loam-400" : "text-loam-800 hover:text-brand-700"}" %>
+  <% if todo.assignees.any? %>
+    <span class="hidden flex-none text-xs text-loam-500 sm:inline"><%= todo.assignees.map(&:display_name).to_sentence %></span>
+  <% end %>
+  <% if todo.due_on %>
+    <span class="flex-none text-xs tabular-nums <%= !todo.completed? && todo.due_on < Date.current ? "font-semibold text-danger-700" : "text-loam-500" %>"><%= l(todo.due_on, format: "%-d %b") %></span>
+  <% end %>
+</li>

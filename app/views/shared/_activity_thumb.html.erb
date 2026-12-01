@@ -1,0 +1,30 @@
+<%# La vignette d'une pièce jointe dans un fil.
+
+    Relevé sur leur « Latest Activity » le 2026-08-02 : sous « Michael uploaded 2
+    files to Docs & Files », les deux images s'affichent en petit
+    (`.inline_media_box`, ~58 px de large, hauteur libre). On voit CE QUI a été
+    déposé sans ouvrir le fichier — sur un fil de chantier, c'est la différence
+    entre « quelqu'un a mis une photo » et « voilà l'état de la parcelle ».
+
+    Ne rend rien quand il n'y a pas d'image : un cadre vide serait pire que rien.
+
+    locals : recording. %>
+<% fichier = recording.recordable.try(:file) %>
+<%# `variable?` et non `content_type.start_with?("image/")` : un plan AutoCAD est
+    déclaré `image/vnd.dwg`, passe le filtre « image/ », et `variant` lève alors
+    `ActiveStorage::InvariableError` — le fil entier répondait 500
+    (TERRANOVA-2026-Q). Seules les images qu'on sait transformer ont une vignette. %>
+<% if fichier&.attached? && fichier.variable? %>
+  <span class="mt-1.5 block w-fit overflow-hidden rounded-lg border border-loam-200 bg-white" data-testid="activity-thumb">
+    <%# `variant` plutôt que l'original : une photo de 4 Mo affichée en 64 px
+        coûterait 4 Mo à chaque ligne du fil. %>
+    <%# PAS de `loading="lazy"` ici, et c'est mesuré : la variante n'a pas de
+        dimensions déclarées (sa hauteur dépend du ratio de la photo), donc la
+        boîte fait 0×0 avant chargement — et Chrome ne déclenche alors jamais le
+        chargement différé. Vérifié dans la page : `complete: false` indéfiniment
+        avec l'attribut, `128×85` à la seconde où on le retire. Une vignette qui
+        n'arrive jamais coûte plus que les quelques kilo-octets qu'elle économise. %>
+    <%= image_tag fichier.variant(resize_to_limit: [ 128, 128 ]),
+          class: "block max-h-16 w-auto", alt: recording.title.to_s %>
+  </span>
+<% end %>

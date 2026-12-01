@@ -1,0 +1,102 @@
+<%# L'étage DIFFUSÉ de la section Participants (T3, ISC-819/820) — rendu par la
+    page ET rejoué tel quel par `ScheduleEntry#broadcast_participants!` chez
+    tous les abonnés : user-agnostique par construction, tout se dérive de
+    l'entry. Rond vert = battement de présence frais (délai de grâce compris),
+    dit au survol (retour Michael 2026-10-26 : la légende « Rond vert : … »
+    ne prend plus de ligne).
+
+    APRÈS la réunion (retour Michael 2026-10-26) :
+    • « présent pendant la réunion » n'est plus une phrase sous la liste mais
+      une coche sur l'avatar de chaque présent réel, expliquée au survol ;
+    • les HEURES POINTÉES rattachées à l'événement vivent ici, sur la ligne de
+      chacun — la section « Heures pointées » de bas de page ne garde que les
+      lignes présumées. Le lien « Modifier » est rendu pour chaque ligne et ne
+      s'affiche que chez son auteur (`own-message` pose `data-mine` à la
+      connexion) : la diffusion envoie le MÊME HTML à tout le monde.
+
+    locals : entry (ScheduleEntry). %>
+<% presents = entry.present_user_ids %>
+<% organizer_ids = entry.organizer_ids %>
+<% people = (entry.organizers.to_a + entry.participants.to_a).uniq %>
+<% apres = entry.meeting_ended? %>
+<% attended_ids = apres ? entry.attended_users.pluck(:id) : [] %>
+<% sheets_by_user = apres ? entry.timesheets_rattaches.to_a.group_by(&:user_id) : {} %>
+<%# ISC-1443 (2026-09-21) — « AUSSI LÀ » : qui REGARDE la page sans y être invité.
+    Vécu au premier CA : Camille, membre du projet mais pas dans la liste,
+    participait — et rien ne le montrait. La présence est enregistrée pour tout
+    le monde (`touch_presence!`), la liste ne parcourait que les invités. Les
+    présents non invités suivent donc, avec le même rond vert et un habit qui
+    dit qu'ils ne sont pas de la liste. Les absents non invités, eux, n'ont
+    rien à faire ici : on ne liste pas qui n'est ni attendu ni là. Après la
+    réunion, on y ajoute ceux qui ont été VUS pendant, et ceux qui ont pointé
+    des heures sur l'événement sans être de la liste. %>
+<% aussi_la = User.where(id: (presents + attended_ids + sheets_by_user.keys).uniq - people.map(&:id)).par_nom.to_a %>
+<% invites = people.map { |u| [ u, true ] } + aussi_la.map { |u| [ u, false ] } %>
+<div class="<%= apres ? "divide-y divide-loam-100" : "flex flex-wrap items-center gap-x-5 gap-y-3" %>" data-testid="meeting-presence-list">
+  <% invites.each do |u, invite| %>
+    <% present = presents.include?(u.id) %>
+    <% attended = attended_ids.include?(u.id) %>
+    <% sheets = sheets_by_user[u.id] || [] %>
+    <span class="flex items-center gap-2 <%= "flex-wrap justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0" if apres %> <%= "opacity-70" if invite && !present && !attended && !apres %>"
+          data-testid="meeting-participant" data-user-id="<%= u.id %>" data-present="<%= present %>"
+          <% if apres %>data-attended="<%= attended %>"<% end %> <% unless invite %>data-invited="false"<% end %>>
+      <span class="flex min-w-0 items-center gap-2">
+        <span class="relative inline-flex flex-none rounded-full p-0.5 ring-2 <%= present ? "ring-feuille-500" : "ring-loam-200" %>"
+              <% if present %>title="<%= t("ui.meeting_presence_now") %>"<% end %>>
+          <%= render "shared/avatar", user: u, size: "h-8 w-8 text-xs" %>
+          <% if attended %>
+            <span class="absolute -bottom-1 -right-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-feuille-600 text-white ring-2 ring-white"
+                  title="<%= t("ui.meeting_attended_mark") %>" data-testid="meeting-attended-mark">
+              <svg class="h-2.5 w-2.5" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.5l2.25 2.25L9.5 3.5"/></svg>
+              <span class="sr-only"><%= t("ui.meeting_attended_mark") %></span>
+            </span>
+          <% end %>
+        </span>
+        <span class="text-sm <%= present || attended || !invite ? "text-loam-700" : "text-loam-500" %>"><%= u.display_name.split(" ").first %></span>
+        <% if organizer_ids.include?(u.id) %>
+          <%# Retouche Michael (2026-09-21) : la clé des organisateurs, ici aussi — le même signe que sur leurs gestes. %>
+          <span class="inline-flex items-center rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700" data-testid="meeting-organizer-badge"><%= t("ui.meeting_organise_badge") %><%= render "shared/organizer_mark" %></span>
+        <% end %>
+        <% unless invite %>
+          <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-500" data-testid="meeting-also-here-badge"><%= t("ui.meeting_aussi_la") %></span>
+        <% end %>
+      </span>
+      <% if apres %>
+        <span class="flex flex-none flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-loam-400" data-testid="meeting-participant-hours">
+          <% sheets.each do |sheet| %>
+            <span class="group/own flex items-center gap-2" data-testid="event-timesheet-row" data-user-id="<%= sheet.user_id %>"
+                  data-controller="own-message" data-own-message-creator-id-value="<%= sheet.user_id %>"
+                  <% if sheet.user_id == Current.user&.id %>data-mine<% end %>>
+              <%# La date seulement quand elle diffère du jour de l'événement :
+                  sur la ligne de chacun, la redire serait du bruit. %>
+              <% if sheet.worked_on != entry.starts_at.to_date %>
+                <span class="text-loam-500" data-testid="event-timesheet-date"><%= l(sheet.worked_on, format: :long_day) %></span> ·
+              <% end %>
+              <span class="tabular-nums text-loam-600"><%= hours_label(sheet.hours) %></span>
+              · <span data-testid="event-timesheet-nature"><%= sheet.billable? ? (sheet.beyond_package? ? t("ui.facturable_hors_forfait") : t("ui.facturable")) : t("ui.benevole") %></span>
+              <% if sheet.kilometers.to_i.positive? %>
+                · <span data-testid="event-timesheet-km"><%= t("ui.n_kilometres", count: sheet.kilometers) %></span>
+              <% end %>
+              <span class="hidden group-data-[mine]/own:inline">·</span>
+              <%= link_to t("ui.modifier"), edit_timesheet_path(sheet.recording, retour: entry.recording.id),
+                    class: "hidden font-medium text-brand-600 transition hover:underline group-data-[mine]/own:inline",
+                    data: { turbo_frame: "_top", testid: "event-timesheet-edit" } %>
+            </span>
+          <% end %>
+          <% if sheets.empty? %>
+            <span class="text-xs" data-testid="meeting-participant-no-hours"><%= t("ui.meeting_pas_d_heures") %></span>
+          <% end %>
+        </span>
+      <% end %>
+    </span>
+  <% end %>
+  <% if invites.empty? %>
+    <span class="text-sm text-loam-400" data-testid="meeting-participants-empty"><%= t("ui.cal_nobody_invited") %></span>
+  <% end %>
+</div>
+<% if apres && sheets_by_user.any? %>
+  <% lignes = sheets_by_user.values.flatten %>
+  <p class="mt-3 text-xs text-loam-500" data-testid="event-timesheets-count">
+    <%= t("ui.meeting_heures_total", lignes: t("event_timesheets.compte", count: lignes.size, hours: hours_label(lignes.sum(&:hours)))) %>
+  </p>
+<% end %>

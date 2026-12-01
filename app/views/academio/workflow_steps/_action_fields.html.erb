@@ -1,0 +1,72 @@
+<%# Une chose que l'étape crée — tâche, email ou événement — dans son cadre.
+    locals : af (fields_for), action. %>
+<div class="space-y-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="workflow-action-fields-<%= action.kind %>">
+  <div class="flex items-center gap-2">
+    <span class="rounded-md px-2 py-0.5 text-sm font-semibold <%= workflow_chip_class(action.kind) %>"><%= t("academio.workflow.kinds.#{action.kind}") %></span>
+    <span class="flex-1"></span>
+    <% if action.persisted? %>
+      <label class="field-check text-sm text-loam-600">
+        <%= af.check_box :_destroy, class: "checkbox" %>
+        <span><%= t("academio.workflow.action.remove") %></span>
+      </label>
+    <% end %>
+  </div>
+  <%= af.hidden_field :kind %>
+  <%= af.hidden_field :position %>
+
+  <% case action.kind %>
+  <% when "task" %>
+    <%= af.text_row :title, label: t("academio.workflow.action.task_title"), data: { testid: "workflow-task-title" } %>
+    <div class="space-y-4">
+      <%= af.select_row :assignee_role, WorkflowAction::ROLES.map { |r| [ t("academio.workflow.roles.#{r}"), r ] },
+            label: t("academio.workflow.action.assignee"), include_blank: t("academio.workflow.action.nobody") %>
+      <%= af.number_row :due_offset_days, label: t("academio.workflow.action.due"), hint: t("academio.workflow.action.due_hint"), min: 0, max: 365 %>
+    </div>
+    <%= af.select_row :auto_check, WorkflowAction::AUTO_CHECKS.map { |c| [ t("academio.workflow.auto_checks.#{c}"), c ] },
+          label: t("academio.workflow.action.auto_check"), include_blank: t("academio.workflow.action.manual"),
+          hint: t("academio.workflow.action.auto_check_hint") %>
+  <% when "email" %>
+    <%= af.text_row :title, label: t("academio.workflow.action.email_title"), data: { testid: "workflow-email-title" } %>
+    <fieldset class="field">
+      <legend class="field-label"><%= t("academio.workflow.action.recipients") %></legend>
+      <%= hidden_field_tag "#{af.object_name}[recipients][]", "", id: nil %>
+      <div class="flex flex-wrap gap-x-5 gap-y-2">
+        <% WorkflowAction::RECIPIENTS.each do |r| %>
+          <label class="field-check">
+            <%= check_box_tag "#{af.object_name}[recipients][]", r, action.recipients.include?(r), id: "#{af.object_name.parameterize(separator: '_')}_recipients_#{r}", class: "checkbox" %>
+            <span><%= t("academio.workflow.recipients.#{r}") %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <p class="text-sm text-loam-500"><%= t("academio.workflow.action.sender") %></p>
+    <%= af.text_row :subject, label: t("academio.workflow.action.subject"), data: { testid: "workflow-email-subject" } %>
+    <%= af.rich_text_row :body, label: t("academio.workflow.action.body"), mentions: false, data: { testid: "workflow-email-body" } %>
+    <p class="text-sm text-loam-500">
+      <%= t("academio.workflow.action.variables") %>
+      <% WorkflowAction::VARIABLES.each do |v| %>
+        <code class="rounded bg-brand-50 px-1 text-brand-700">{<%= v %>}</code>
+      <% end %>
+    </p>
+    <% if action.unknown_variables.any? %>
+      <p class="text-sm font-semibold text-danger-700" role="alert" data-testid="workflow-unknown-variables">
+        <%= t("academio.workflow.action.unknown_variables", list: action.unknown_variables.map { |v| "{#{v}}" }.to_sentence) %>
+      </p>
+    <% end %>
+    <div class="space-y-4">
+      <%= af.select_row :send_mode, WorkflowAction::SEND_MODES.map { |m| [ t("academio.workflow.send_mode_options.#{m}"), m ] },
+            label: t("academio.workflow.action.send_mode") %>
+      <div>
+        <%= af.check_row :catch_up, label: t("academio.workflow.action.catch_up") %>
+      </div>
+    </div>
+  <% when "event" %>
+    <div class="space-y-4">
+      <div>
+        <%= af.text_row :title, label: t("academio.workflow.action.event_title"), data: { testid: "workflow-event-title" } %>
+      </div>
+      <%= af.number_row :duration_minutes, label: t("academio.workflow.action.duration"), min: 15, max: 1440, step: 15 %>
+    </div>
+    <p class="text-sm text-loam-500"><%= t("academio.workflow.action.event_hint") %></p>
+  <% end %>
+</div>

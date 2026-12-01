@@ -1,0 +1,11 @@
+<%= link_to "← #{@contact.display_name}", contacto_contact_path(@contact), class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-brand-600"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("interface.contacto") %></span>
+  </div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("ui.modifier_le_contact") %></h1>
+</div>
+
+<%= render "contacts/form", contact: @contact, url: contacto_contact_path(@contact), method: :patch,
+      submit_label: t("ui.enregistrer"), organisations: @organisations %>

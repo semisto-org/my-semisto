@@ -1,0 +1,34 @@
+<%# #812 — l'étape qui suit l'invitation : où met-on ces gens ? Sans elle, une
+    personne ajoutée au hub ouvre une application vide et ne sait pas quoi en
+    faire. Toujours sautable — on invite parfois quelqu'un avant de savoir où le
+    mettre. %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ],
+                           [ t("ui.personnes_et_roles"), hub_settings_people_path ] ] %>
+<h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.invite_assign_title") %></h1>
+<p class="mt-1 text-sm text-loam-500">
+  <%= t("ui.invite_assign_intro", count: @users.size,
+        people: @users.map(&:full_name).to_sentence) %><%# #1063 — Adminland : écran d'identité, nom complet %>
+</p>
+
+<%= form_with url: hub_settings_invitation_assignments_path, class: "mt-5 max-w-2xl", data: { testid: "invite-assign-form" } do %>
+  <% @users.each do |u| %><%= hidden_field_tag "user_ids[]", u.id, id: nil %><% end %>
+
+  <% if @projects.any? %>
+    <div class="divide-y divide-loam-100 rounded-xl border border-loam-200 bg-white">
+      <% @projects.each do |projet| %>
+        <label class="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm hover:bg-loam-50" data-testid="invite-assign-project">
+          <%= check_box_tag "project_ids[]", projet.id, false, id: nil, class: "h-4 w-4 rounded border-loam-300" %>
+          <span class="h-2.5 w-2.5 flex-none rounded-full" style="background: <%= pole_color(projet) %>"></span>
+          <span class="font-medium text-loam-800"><%= projet.name %></span>
+        </label>
+      <% end %>
+    </div>
+    <div class="mt-4 flex items-center gap-3">
+      <%= submit_tag t("ui.invite_assign_submit"), class: "btn btn-primary", data: { testid: "invite-assign-submit" } %>
+      <%= link_to t("ui.invite_assign_skip"), hub_settings_people_path, class: "text-sm text-loam-500 hover:text-loam-700", data: { testid: "invite-assign-skip" } %>
+    </div>
+  <% else %>
+    <%= render "shared/empty", heading: t("ui.invite_assign_no_projects") %>
+    <%= link_to t("ui.invite_assign_skip"), hub_settings_people_path, class: "text-sm text-loam-500 hover:text-loam-700", data: { testid: "invite-assign-skip" } %>
+  <% end %>
+<% end %>

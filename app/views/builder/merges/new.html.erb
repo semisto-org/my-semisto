@@ -1,0 +1,70 @@
+<%# ISC-1151 (#1183) — LA MODALE DE FUSION.
+    Chargée dans le Turbo Frame `builder_merge` de la fiche : elle n'existe pas
+    tant qu'on ne la demande pas, et son champ de recherche interroge l'endpoint
+    `similar` de B2 plutôt qu'un second moteur écrit pour l'occasion.
+
+    DEUX CHEMINS vers la maîtresse, parce que les gens s'y prennent de deux
+    façons : chercher par mots, ou coller le lien d'un onglet déjà ouvert.
+
+    La CONFIRMATION nomme les deux titres et dit que c'est IRRÉVERSIBLE. Une
+    modale qui demanderait « es-tu sûr ? » n'informerait de rien ; celle-ci dit
+    ce qui va se passer et ce qu'on ne pourra pas défaire. %>
+<%= turbo_frame_tag "builder_merge" do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true" class="contents">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="builder-merge-heading" data-testid="builder-merge-modal">
+      <div class="tn-modal-box">
+        <h2 id="builder-merge-heading" class="text-xl text-loam-900"><%= t("builder.merge.title") %></h2>
+        <p class="mt-1 text-sm text-loam-500"><%= t("builder.merge.subtitle", title: @request.title) %></p>
+
+        <%# `data-turbo-frame="_top"` : le formulaire vit DANS le frame de la
+            modale, et sans lui Turbo tenterait de rendre la redirection vers la
+            maîtresse À L'INTÉRIEUR de la fenêtre — une page entière dans une
+            boîte de 30 rem, quand elle ne se perd pas faute de frame homonyme
+            dans la réponse. Mesuré au banc système : « Aussi demandé via »
+            n'apparaissait jamais après une fusion pourtant réussie en base. %>
+        <%= form_with url: builder_request_merge_path(@request), method: :post, class: "mt-4 space-y-4",
+              data: { turbo_frame: "_top" } do |f| %>
+          <div data-controller="builder-similar"
+               data-builder-similar-url-value="<%= similar_builder_requests_path(pick: 1, except: @request.id) %>">
+            <label class="block text-sm font-medium text-loam-700" for="builder-merge-search">
+              <%= t("builder.merge.search_label") %>
+            </label>
+            <input type="search" id="builder-merge-search" autocomplete="off"
+                   data-builder-similar-target="input" data-action="input->builder-similar#search"
+                   data-testid="builder-merge-search"
+                   placeholder="<%= t("builder.merge.search_placeholder") %>"
+                   class="mt-1 w-full rounded-lg border border-loam-200 px-3 py-2 text-sm">
+            <%# Les candidates arrivent ici en fragment HTML : chaque ligne porte
+                un bouton radio qui pose `into`. %>
+            <div class="mt-2" data-builder-similar-target="results"></div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-loam-700" for="builder-merge-url">
+              <%= t("builder.merge.url_label") %>
+            </label>
+            <input type="text" id="builder-merge-url" name="url" autocomplete="off"
+                   data-testid="builder-merge-url"
+                   placeholder="<%= t("builder.merge.url_placeholder") %>"
+                   class="mt-1 w-full rounded-lg border border-loam-200 px-3 py-2 text-sm">
+          </div>
+
+          <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="builder-merge-warning">
+            <%= t("builder.merge.irreversible") %>
+          </p>
+
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" data-action="modal#close"
+                    class="rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100">
+              <%= t("shared.confirm_delete.cancel") %>
+            </button>
+            <%= f.submit t("builder.merge.submit"), class: "btn btn-primary btn-sm",
+                  data: { testid: "builder-merge-submit",
+                          turbo_confirm: t("builder.merge.confirm", title: @request.title) } %>
+          </div>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

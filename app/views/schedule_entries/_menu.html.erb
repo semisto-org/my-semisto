@@ -1,0 +1,137 @@
+<%# Le menu ··· de la fiche d'événement en page pleine — parité Basecamp, où la
+    barre du haut ne porte que « Bookmark · Edit · ··· » et où tout le reste (lien,
+    page, suppression) se replie derrière les trois points.
+
+    Ce qui vivait auparavant en bas de page dans une barre à filet : un bouton
+    primaire « Modifier » au milieu de la lecture, un « Créer la page » de même
+    poids, et un « Supprimer » rouge en permanence sous les yeux. Une fiche
+    d'événement est un écran de LECTURE : rien n'y mérite un bouton plein.
+
+    locals : recording. %>
+<% entry = recording.recordable %>
+<%= render "shared/overflow_menu", label: t("ui.event_actions"), panel_class: "w-64 py-1" do %>
+  <%# L'abonnement d'abord, comme dans le ··· du calendrier Basecamp : « qui sera
+      prévenu quand quelqu'un commente » est une information, pas une commande. %>
+  <div class="px-3 py-2"><%= render "shared/subscribers", recording: recording %></div>
+
+  <div class="my-1 h-px bg-loam-100"></div>
+
+  <%# Sans pictogrammes : les entrées d'un ··· se lisent en une colonne de texte,
+      et « Copier le lien » (partial partagé) n'en porte pas. %>
+  <% if entry.page? %>
+    <%= link_to t("ui.event_page_open"), document_path(entry.page.recording), role: "menuitem",
+          class: overflow_menu_item_class, data: { testid: "event-open-page" } %>
+  <% else %>
+    <%= link_to t("ui.event_page_create"), new_schedule_entry_page_path(recording), role: "menuitem",
+          class: overflow_menu_item_class, data: { testid: "event-create-page" } %>
+  <% end %>
+
+  <%# 2026-11-27 (Michael) — l'inscription publique (chantiers participatifs,
+      journées bénévoles) : l'ouvrir, puis la configurer. %>
+  <% if entry.registration_form %>
+    <%= link_to t("event_registration_forms.menu.configure"), edit_schedule_entry_registration_form_path(recording), role: "menuitem",
+          class: overflow_menu_item_class, data: { testid: "event-registration-configure" } %>
+  <% elsif !entry.cancelled? %>
+    <%= button_to t("event_registration_forms.menu.open"), schedule_entry_registration_form_path(recording), method: :post,
+          role: "menuitem", class: overflow_menu_item_class,
+          form: { class: "block", data: { testid: "event-registration-open-form" } },
+          data: { testid: "event-registration-open" } %>
+  <% end %>
+
+  <%# G1 Phase 14 (ISC-1085/1086, #1172) — LE VOLET GOOGLE AGENDA du menu, rendu
+      seulement quand la bascule du hub est allumée. Deux entrées :
+        · « Ajouter à mon agenda (.ics) », RELÉGUÉ ici depuis la ligne de date —
+          il n'est pas supprimé, il devient un secours (ISC-1086) ;
+        · « Renvoyer vers Google Agenda », aux ORGANISATEURS seulement
+          (l'affordance suit la garde du contrôleur, qui suit celle du modèle). %>
+  <% if GoogleCalendarSync.enabled?(entry.google_sync_hub) %>
+    <div class="my-1 h-px bg-loam-100"></div>
+    <%= link_to t("ui.cal_add_to_my_calendar"), ical_schedule_entry_path(recording), role: "menuitem",
+          class: overflow_menu_item_class, data: { testid: "event-add-to-calendar-menu", turbo: false } %>
+    <% if entry.actionable_by?(Current.user) %>
+      <%= button_to t("google_calendar.renvoyer"), schedule_entry_google_sync_path(recording), method: :post,
+            role: "menuitem", class: overflow_menu_item_class,
+            form: { class: "block", data: { testid: "google-sync-resend-form" } },
+            data: { testid: "google-sync-resend" } %>
+    <% end %>
+  <% end %>
+
+  <%# ISC-1091 (#1173) — REGÉNÉRER LE RÉSUMÉ que lira « La dernière fois » de
+      l'édition suivante. Rendu seulement quand il y a un compte rendu à résumer,
+      et seulement aux ORGANISATEURS (l'affordance suit la garde du contrôleur).
+      C'est le geste de rattrapage d'un compte rendu écrit à la main, ou d'une
+      réunion antérieure au résumé narratif. %>
+  <%# ISC-1255 (#1255) — ACTIVER / DÉSACTIVER LE MODE RÉUNION. Réservée aux
+      ORGANISATEURS, comme « Renvoyer vers Google Agenda » plus haut : un lecteur
+      ne voit pas l'entrée, et la vraie garde vit au modèle (ISC-1260).
+      Rien pendant la réunion (ISC-1256 : l'affordance suit la garde) ni sur un
+      événement annulé (`actionable_by?` exclut déjà les annulés).
+
+      PATCH avec la valeur VOULUE, jamais une bascule aveugle : rejouer le même
+      geste deux fois laisse le même état.
+
+      La confirmation n'apparaît que dans UN sens et que s'il y a de la matière à
+      masquer (ODJ, transcript, compte rendu) — activer n'enlève rien, et donc ne
+      se confirme pas. Le texte dit ce qui se passe VRAIMENT : c'est un masquage,
+      pas une suppression. %>
+  <% if entry.actionable_by?(Current.user) && !entry.meeting_running? %>
+    <div class="my-1 h-px bg-loam-100"></div>
+    <% desactiver = entry.meeting_mode? %>
+    <%= button_to(desactiver ? t("meeting_mode.desactiver") : t("meeting_mode.activer"),
+          meeting_mode_schedule_entry_path(recording, enabled: !desactiver), method: :patch,
+          role: "menuitem", class: overflow_menu_item_class,
+          form: { class: "block",
+                  data: { testid: "meeting-mode-form",
+                          **((desactiver && entry.meeting_data?) ? { turbo_confirm: t("meeting_mode.confirmation") } : {}) } },
+          data: { testid: desactiver ? "meeting-mode-off" : "meeting-mode-on" }) %>
+  <% end %>
+
+  <%# ISC-1257 (#1255) — la régénération du résumé narratif est une surface de
+      RÉUNION : elle ne se rend pas hors mode. %>
+  <% if entry.meeting_mode? && entry.minutes? && entry.actionable_by?(Current.user) %>
+    <div class="my-1 h-px bg-loam-100"></div>
+    <%= button_to t("meeting_recap.resume_regenerer"), schedule_entry_recap_summary_path(recording), method: :post,
+          role: "menuitem", class: overflow_menu_item_class,
+          form: { class: "block", data: { testid: "recap-summary-form" } },
+          data: { testid: "recap-summary-regenerate" } %>
+  <% end %>
+
+  <%# ISC-172 — la gestion de la spine, écrite une fois pour tous les recordables
+      (shared/_recording_management) : remonter, copier le lien, journal des
+      modifications, prévenus, déplacer, archiver, corbeille. L'événement n'en
+      avait aucune : le bloc était recopié à la main dans les autres écrans, et un
+      manque recopié est indiscernable d'un écran qui n'en aurait pas besoin. %>
+  <div class="my-1 h-px bg-loam-100"></div>
+  <%= render "shared/recording_management", recording: recording, url: schedule_entry_url(recording) %>
+
+  <div class="my-1 h-px bg-loam-100"></div>
+
+  <%# ISC-1039 (#1161) — ANNULER, AVANT le bloc Supprimer. L'ordre porte la
+      règle : annuler garde l'événement (et prévient tout le monde), supprimer
+      l'efface. Celui qui hésite entre les deux tombe d'abord sur le geste
+      réversible. Rien n'est rendu sur un parent de série. %>
+  <%= render "schedule_entries/cancel_gesture", recording: recording, entry: entry,
+        modal: false, item_class: overflow_menu_item_class %>
+
+  <div class="my-1 h-px bg-loam-100"></div>
+
+  <%# Suppression scope-aware pour les séries (ISC-171) — le backend est le même,
+      seule la présentation change : trois entrées explicites plutôt qu'un bouton
+      rouge qui déplie une sous-liste. %>
+  <% if entry.recurring? %>
+    <p class="px-3 pb-0.5 pt-1 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.supprimer") %></p>
+    <span data-testid="event-delete">
+      <% [ [ "this", t("ui.cal_delete_scope_this"), t("ui.supprimer_evenement_confirm") ],
+           [ "following", t("ui.cal_delete_scope_following"), t("ui.supprimer_evenement_confirm") ],
+           [ "all", t("ui.cal_delete_scope_all"), t("ui.supprimer_serie_confirm", default: t("ui.supprimer_evenement_confirm")) ] ].each do |scope, label, confirm| %>
+        <%= button_to label, schedule_entry_path(recording, recurring_scope: scope), method: :delete, role: "menuitem",
+              class: overflow_menu_item_class(danger: true),
+              form: { class: "block", data: { turbo_confirm: confirm } } %>
+      <% end %>
+    </span>
+  <% else %>
+    <%= button_to t("ui.supprimer"), schedule_entry_path(recording), method: :delete, role: "menuitem",
+          class: overflow_menu_item_class(danger: true), data: { testid: "event-delete" },
+          form: { class: "block", data: { turbo_confirm: t("ui.supprimer_evenement_confirm") } } %>
+  <% end %>
+<% end %>

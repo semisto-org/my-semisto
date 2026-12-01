@@ -1,0 +1,7 @@
+<%= t("mailers.membership.effectif_request.title") %>
+
+<%= t("mailers.membership.effectif_request.hello", name: @member.name.presence || @member.email) %>
+
+<% if @next_assembly %><%= t("mailers.membership.effectif_request.body_with_ag_text", date: l(@next_assembly.held_on, format: "%-d %B %Y")) %><% else %><%= t("mailers.membership.effectif_request.body_no_ag_text") %><% end %>
+
+<%= t("mailers.membership.effectif_request.footer") %>

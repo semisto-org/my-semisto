@@ -1,0 +1,117 @@
+<%# En-tête d'app / de lentille — registre visuel « Projet et homepage » (Projecto).
+    Eyebrow (pastille accent + intitulé en capitales espacées) · grand titre sans
+    en plum · tagline chaude. C'est la signature d'identité reprise sur chaque page
+    d'une lentille (Academio, Contacto, Planto…) — l'équivalent Terranova de l'en-tête
+    d'outil de Basecamp : identité constante en haut, section indiquée par la sous-nav.
+    locals : eyebrow, accent (hex), title ; subtitle (opt.), actions (HTML opt., à droite),
+             mesure (opt., #773 — voir ci-dessous), crumbs (opt., le fil complet). %>
+<%# #773 — `mesure: true` rend le titre à la GÉOMÉTRIE RELEVÉE sur Basecamp
+    (VISUAL-SPEC §24 : 36 px / 41,4 px, poids 800, `letter-spacing: -0.855px`).
+    Une variante et non un changement global : notre h1 est en poids 600 partout,
+    et le passer à 800 d'un coup changerait trente écrans que personne n'a
+    mesurés. Les écrans qui ONT un relevé l'appellent ; les autres gardent le
+    leur, et l'écart reste visible plutôt que dilué. %>
+<%# #577 — sous une LENTILLE, ce partial ne rend plus ni l'eyebrow ni les actions :
+    il les DÉLÈGUE à la barre permanente, qui les rend permanents.
+
+    Pourquoi ce déplacement plutôt qu'un ajout : l'eyebrow disait déjà le nom de la
+    lentille et la barre dit la chaîne des ancêtres — les deux répondaient à « où
+    suis-je ? ». Garder les deux, c'eût été deux mécanismes pour une seule question,
+    et l'un des deux (l'eyebrow) disparaît au premier défilement. Rien n'est perdu :
+    le nom passe dans le fil, la couleur d'accent passe sur la bordure haute du
+    panneau (`content_for :pole_color`), les actions passent à droite de la barre.
+    Le H1 reste : lui répond à « QUE regarde-t-on ? » — « Activités », pas « Academio ».
+
+    Hors lentille (layout `application` : rapports, adminland, notifications…), rien
+    ne change : ces écrans gardent leur eyebrow en place et déclarent eux-mêmes leur
+    barre quand ils en veulent une. Le garde est `Current.interface`, qui vaut
+    « projecto » par défaut (cf. Current#interface). %>
+<% lens = Current.interface.to_s %>
+<% under_lens = lens.present? && lens != "projecto" %>
+<% if under_lens %>
+  <%# `unless content_for?` : `content_for` CONCATÈNE. Deux en-têtes sur une même
+      page produiraient « #b01a19#b01a19 » — une couleur invalide, donc une bordure
+      noire, sans erreur. Le premier en-tête gagne. %>
+  <% content_for :pole_color, accent unless content_for?(:pole_color) %>
+  <%# Le rail d'actions est BORNÉ et défilant. Mesuré à 390 px : la zone d'actions
+      de `shared/_perma_toolbar` est `flex-none` — elle prend la largeur naturelle
+      de son contenu et refuse de rétrécir. Les actions d'une lentille sont des
+      boutons de PAGE (pastilles `px-4 py-2.5`) : deux d'entre elles font 375 px
+      dans une barre de 358, et /administratio/members en faisait **705**. Le fil,
+      lui, est `flex-1` sur une base nulle : il tombait à **0 px** — la barre ne
+      disait donc plus rien, et Chrome élargissait silencieusement le viewport
+      (390 demandé, 404 obtenus sur Contacto, 722 sur Membres). `scrollX` restait
+      à 0 : l'oracle de débordement ne voit rien quand c'est le viewport lui-même
+      qui cède ; c'est `innerWidth` qui trahit.
+
+      Une borne DÉFINIE sur l'enfant contraint le calcul de largeur du parent
+      `flex-none` — mais elle doit être absolue. Premier essai à `max-w-[68vw]` :
+      pire (407 px puis 733), parce que le viewport élargi élargit le `vw`, qui
+      élargit le rail. Une borne relative au viewport ne peut pas arbitrer le
+      viewport. D'où des rem, et trois paliers calés sur la largeur de barre
+      disponible : 240 px sous `sm` (barre 350), 448 px de `sm` à `lg`
+      (barre ≥ 600), 768 px au-delà (barre ≥ 896). Le reste défile — aucune
+      action n'est perdue —, barre de défilement masquée comme sur le fil.
+
+      `[&>*]:shrink-0` + `[&>*]:whitespace-nowrap` : sans eux, borner le rail ne
+      déplace pas le problème, il l'aggrave. Mesuré à 390 px : « Fusionner des
+      contacts » s'enroulait sur TROIS lignes et mesurait **88 px** de haut dans
+      une barre de 40 — de 61 à 149 alors que la barre va de 85 à 125, donc à
+      cheval sur le filet ET sur le titre. Une barre d'une seule ligne exige des
+      étiquettes d'une seule ligne : ce qui ne rentre pas défile, il ne s'empile
+      pas. Ni `white-space` ni `flex-shrink` ne sont posés par les pastilles
+      elles-mêmes — aucune bataille de spécificité, on comble un vide.
+
+      `[&>:is(a,button)]:py-1.5!` + `min-h-0!` : les deux seules règles qui
+      écrasent quelque chose, et le `!` est délibéré. Les pastilles de lentille
+      sont dimensionnées pour la PAGE — `py-2.5` fait 40 px (44 avec bordure) et
+      `.btn` impose `min-height: 2.75rem`, soit 44 px : dans une barre de 40 px
+      elles débordaient de 2 px en haut comme en bas, à cheval sur le filet.
+      Mesuré chez eux (VISUAL-SPEC §1) : leur rangée d'actions fait **32 px dans
+      une barre de 40**. Sans le `!`, `py-1.5` et `py-2.5` ont la même
+      spécificité et c'est l'ordre de sortie de Tailwind qui trancherait — un
+      tirage au sort. La règle appartient au rail, pas à la pastille : ce qui
+      entre ici prend l'échelle de la barre, quelle que soit la vue qui l'a écrit.
+
+      Et elle vise `a`/`button`, pas `*` : mesuré sur `/administratio/vat`, dont
+      les actions sont un `<form>` de sélecteurs, `[&>*]:py-1.5` ajoutait 12 px
+      AUTOUR du formulaire et le portait à **51 px** — la règle censée faire
+      rentrer les boutons faisait sortir le formulaire. On dimensionne ce qui est
+      un bouton ; le reste garde sa taille naturelle (39 px, qui rentre). %>
+  <% rail = capture do %>
+    <div class="flex max-w-60 items-center gap-2 overflow-x-auto sm:max-w-md lg:max-w-3xl [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap [&>:is(a,button)]:min-h-0! [&>:is(a,button)]:py-1.5! [&::-webkit-scrollbar]:hidden">
+      <%= local_assigns[:actions] %>
+    </div>
+  <% end if local_assigns[:actions].present? %>
+  <%# `crumbs` (opt.) : une lentille qui a des rubriques donne son fil complet
+      (Academy › Activités…, cf. `academio_crumbs`) ; sinon, le seul nom. %>
+  <% perma_toolbar crumbs: local_assigns[:crumbs] || [ [ eyebrow, Interface.path(lens) ] ], actions: rail %>
+<% end %>
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <% unless under_lens %>
+      <div class="mb-2 flex items-center gap-2">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: <%= accent %>"></span>
+        <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= eyebrow %></span>
+      </div>
+    <% end %>
+    <%# Redesign 2026-10-24 (PR 7) — `tn-titre-page` : la serif du grand titre
+        (EB Garamond romaine 500), qui prime sur le registre ci-dessus. Les
+        classes de registre restent, lues par `header_registry_web_test`. %>
+    <h1 class="tn-titre-page font-sans text-4xl text-brand-600 <%= local_assigns[:mesure] ? "tn-perma-title" : "font-semibold tracking-tight" %>"><%= title %></h1>
+    <% if local_assigns[:subtitle].present? %>
+      <p class="mt-2 max-w-2xl text-loam-600"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <% if !under_lens && local_assigns[:actions].present? %>
+    <%# `min-w-0` et NON `flex-none` : `flex: none` fait prendre à la boîte la
+        largeur naturelle de son contenu et lui interdit de rétrécir. Une rangée
+        d'actions un peu fournie — deux sélecteurs, deux onglets, un champ —
+        mesurait donc 706 px sur un écran de 390, et `flex-wrap` n'avait jamais
+        l'occasion d'enrouler : c'est la PAGE qui défilait de côté. Mesuré à
+        390 px, `scrollX` restait à 200 après un `scrollTo(200, 0)`.
+        Le défaut vivait dans ce partial PARTAGÉ : il attendait qu'une lentille
+        ait assez d'actions pour se voir. %>
+    <div class="flex min-w-0 flex-wrap items-center gap-2"><%= actions %></div>
+  <% end %>
+</div>

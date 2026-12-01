@@ -1,0 +1,12 @@
+<%= t("semos.flags.mailer.to_review.heading", count: @flags.size) %>
+
+<%= t("semos.flags.mailer.to_review.intro", hub: @hub.name) %>
+
+<% @flags.each do |flag| -%>
+- <%= flag.chain? ? t("semos.flags.chain_title") : "#{flag.user&.full_name} · #{flag.line_label}" %>
+  <%= flag.reason %>
+<% end -%>
+
+<%= t("semos.flags.mailer.to_review.button") %> : <%= @url %>
+
+<%= t("semos.flags.mailer.to_review.footer") %>

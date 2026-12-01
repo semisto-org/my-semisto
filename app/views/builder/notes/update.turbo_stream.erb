@@ -1,0 +1,8 @@
+<%# ISC-1152 — L'ACCUSÉ EST DISCRET : une ligne d'état, pas un bandeau.
+    L'ÉDITEUR N'EST PAS REJOUÉ, et c'est le point : le rejouer remplacerait ce
+    que la personne est peut-être déjà en train d'écrire par ce que le serveur
+    vient d'enregistrer — on lui volerait ses deux dernières phrases. %>
+<%= turbo_stream.replace "builder_notes_status_#{@request.id}" do %>
+  <span id="builder_notes_status_<%= @request.id %>" class="text-xs text-loam-400"
+        data-builder-notes-target="status" data-testid="builder-notes-status"><%= t("builder.notes.saved") %></span>
+<% end %>

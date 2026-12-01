@@ -1,0 +1,64 @@
+<%# ISC-1574→1588 — la section « Propositions », SŒUR de l'ordre du jour, juste
+    en dessous. Deux étages, et la frontière est celle de l'ODJ :
+    • l'étage DIFFUSÉ (`_stream` : en-tête + liste) est user-agnostique — le
+      modèle le rejoue chez tous les abonnés à chaque mutation ;
+    • l'étage PAR UTILISATEUR (ce wrapper) pose `data-proposals-organizer`,
+      l'aide, le formulaire « Proposer un point » et la frame des modales —
+      jamais diffusés.
+    Les gestes d'organisateur (valider, reporter, supprimer) sont dans le HTML
+    diffusé pour tout le monde et ne se RÉVÈLENT que sous
+    `[data-proposals-organizer="true"]` ; « Retirer » ne se révèle qu'à l'auteur,
+    par le contrôleur `agenda-proposals` qui compare `data-author-id` au lecteur.
+    La vraie garde est au modèle (`AgendaProposal`) : l'écran ne fait que ne pas
+    montrer un geste qui finirait en 403.
+
+    RENDUE SEULEMENT s'il y a des propositions ou si le lecteur peut proposer —
+    mais toujours ABONNÉE : la section vide d'un simple lecteur est masquée par
+    CSS (`:has`), si bien qu'une première proposition arrivant en direct
+    l'affiche sans rechargement.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
+<% viewer = Current.user %>
+<% organise = entry.organized_by?(viewer) %>
+<% peut_proposer = entry.proposable_by?(viewer) %>
+<section id="propositions" class="<%= entry.meeting_running? ? "mt-6 pt-3" : "mt-8 pt-5" %> scroll-mt-24 border-t border-loam-100"
+         data-testid="proposals-section"
+         data-proposals-organizer="<%= organise %>"
+         data-proposals-can-propose="<%= peut_proposer %>"
+         data-controller="agenda-proposals"
+         data-agenda-proposals-viewer-value="<%= viewer&.id %>">
+  <%= turbo_stream_from entry, :proposals %>
+  <div id="<%= dom_id(entry, :proposals_stream) %>">
+    <%= render "schedule_entries/agenda_proposals/stream", entry: entry %>
+  </div>
+
+  <% if entry.cancelled? %>
+    <p class="mt-2 text-xs text-loam-400" data-testid="proposals-cancelled"><%= t("agenda_proposals.annulee") %></p>
+  <% elsif entry.proposals_closed? %>
+    <%# Décision Michael 29/09 — le formulaire se ferme avec la réunion ; les
+        gestes sur ce qui reste, eux, demeurent (c'est là qu'on reporte). %>
+    <p class="mt-2 text-xs text-loam-400" data-testid="proposals-closed"><%= t("agenda_proposals.closes") %></p>
+  <% end %>
+
+  <% if peut_proposer %>
+    <div data-controller="disclosure" class="mt-1">
+      <button type="button" data-action="disclosure#toggle" data-testid="proposal-add-toggle"
+              class="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-medium text-brand-600 transition hover:text-brand-700 lg:min-h-0 lg:py-2">
+        <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <%= t("agenda_proposals.proposer") %>
+      </button>
+      <div data-disclosure-target="panel" class="tn-acc-panel">
+        <div class="tn-acc-panel-inner">
+          <%= render "schedule_entries/agenda_proposals/form", entry: entry, recording: recording, proposal: entry.agenda_proposals.new %>
+        </div>
+      </div>
+    </div>
+    <p class="mt-2 text-xs text-loam-400 <%= "hidden" if entry.meeting_running? %>" data-testid="proposals-hint"><%= t("agenda_proposals.hint") %></p>
+  <% end %>
+
+  <%# La frame PAR UTILISATEUR des deux modales (report, suppression) et de
+      l'avis qui les remplace une fois le geste fait. Hors de tout panneau
+      repliable : un `<dialog>` sous un panneau replié hériterait de son
+      `visibility: hidden` (piège payé en #1113). %>
+  <%= turbo_frame_tag dom_id(entry, :proposal_modal) %>
+</section>

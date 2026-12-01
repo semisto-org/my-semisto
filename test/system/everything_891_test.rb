@@ -1,0 +1,73 @@
+require "application_system_test_case"
+
+# #891 — les quatre vues de « La totale », au navigateur : ce que l'intégration
+# ne peut pas dire, c'est qu'aucune ne déborde en largeur mobile.
+class Everything891SystemTest < ApplicationSystemTestCase
+  setup do
+    @user = users(:one)
+    @hub = @user.memberships.order(:created_at, :id).first.hub
+    @user.memberships.where.not(hub_id: @hub.id).delete_all
+    @user.update!(full_name: "Michael Brasseur")
+    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @projet.project_memberships.find_or_create_by!(user: @user)
+
+    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    msg = Recording.compose!(bucket: @projet, creator: @user, parent: board,
+                             recordable: Message.new(body: "Le point de la semaine, avec un corps assez long pour être tronqué proprement dans la ligne"),
+                             title: "Point météo de la semaine — préparation du chantier d'automne")
+    Recording.compose!(bucket: @projet, creator: @user, parent: msg,
+                       recordable: Comment.new(body: "Bien noté, je m'en occupe"), title: "Comment")
+
+    todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    liste = Recording.compose!(bucket: @projet, creator: @user, parent: todoset,
+                               recordable: Todolist.new, title: "Chantier d'automne")
+    t = Recording.compose!(bucket: @projet, creator: @user, parent: liste,
+                           recordable: Todo.new(due_on: Date.current + 3),
+                           title: "Tailler les pommiers de la parcelle nord avant les gelées")
+    TodoAssignment.create!(todo: t.recordable, user: @user, assigner: @user)
+
+    vault = @projet.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
+    Recording.compose!(bucket: @projet, creator: @user, parent: vault,
+                       recordable: Document.new, title: "Compte-rendu du chantier participatif")
+  end
+
+  def capture(nom)
+    dir = Rails.root.join("tmp", "screenshots")
+    FileUtils.mkdir_p(dir)
+    page.save_screenshot(dir.join("#{nom}.png").to_s)
+  end
+
+  ECRANS = %w[messages files tasks comments].freeze
+
+  test "les quatre vues rendent leurs éléments, et aucune ne déborde à 390 px" do
+    sign_in_as @user
+
+    ECRANS.each do |ecran|
+      visit send("everything_#{ecran}_path")
+      assert_selector "[data-testid=everything-screen][data-screen=#{ecran}]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=everything-row], [data-testid=everything-list] li", minimum: 1,
+                      wait: ATTENTE_SERVEUR
+      capture("891-#{ecran}-desktop")
+
+      # 900 px de haut, pas les 844 du socle : hauteur propre à ce banc,
+      # conservée telle quelle au passage au `en_mobile` du socle (#1225).
+      en_mobile(hauteur: 900) do |largeur|
+        assert_equal 390, largeur, "l'émulation CDP a bien pris (#{ecran})"
+        assert page.evaluate_script(
+          "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+        ), "#{ecran} : la vue déborde horizontalement à 390 px"
+        assert_equal 0, page.evaluate_script("window.scrollX"), ecran
+        capture("891-#{ecran}-mobile")
+      end
+    end
+  end
+
+  test "le lanceur à quatre cartes de #772 n'a pas bougé" do
+    sign_in_as @user
+    visit everything_path
+    # Hors périmètre, et surtout : #891 ne doit pas défaire #772. Le lanceur
+    # porte QUATRE portes — c'est ce que la refonte du 2026-08-20 a livré.
+    assert_selector "[data-testid=everything-launcher]"
+    ECRANS.each { |e| assert_selector "a[href='#{send("everything_#{e}_path")}']" }
+  end
+end

@@ -1,0 +1,87 @@
+<%# T-k — LA PAGE DE LISTE, relevée le 2026-08-05 sur « Newsletter updates »
+    (leur permalien /todolists/<id>) : H1 au gabarit d'écran, camembert + la
+    fraction RENDUE (« 2/4 Completed » — sur le todoset elle reste un libellé
+    d'accessibilité), les restantes avec tous leurs gestes de ligne, l'ajout,
+    les accomplies VISIBLES sans pli, et le fil de commentaires de la liste.
+    Les gestes du menu (édition, insertion, déplacement, copie) renvoient à
+    l'écran To-dos, où leurs formulaires vivent — écart consigné. %>
+<% perma_toolbar crumbs: recording_crumbs(@list), recording: @list, management: { url: todolist_url(@list) } %>
+
+<%# Michael, 2026-10-09 — le NOM de la liste s'édite depuis sa page, comme le
+    titre d'une tâche (`todos/show`) : un `<details>` dont le `<summary>` est le
+    titre, remplacé à l'ouverture par le champ. Même choix, mêmes raisons — le
+    geste survit sans JavaScript. Un double-clic l'ouvre aussi : le premier
+    clic suffit, le second tombe dans le champ. %>
+<% if lecture_seule?(@list) %>
+  <h1 class="<%= screen_title_class %> mt-4" data-testid="todolist-title"><%= @list.title %></h1>
+<% else %>
+  <details class="mt-4 [&[open]>summary]:hidden" data-testid="todolist-title-edit">
+    <summary class="cursor-text list-none [&::-webkit-details-marker]:hidden"
+             title="<%= t("ui.todolist_title_edit_hint") %>">
+      <h1 class="<%= screen_title_class %> transition hover:text-brand-700" data-testid="todolist-title"><%= @list.title %></h1>
+    </summary>
+    <%= form_with url: rename_todolist_path(@list, retour: "todolist"), method: :patch,
+          class: "flex flex-wrap items-center gap-2", data: { testid: "todolist-title-form" } do %>
+      <%# `basis-full` : sur téléphone le champ prend sa ligne, les boutons passent dessous. %>
+      <%= text_field_tag "todolist[title]", @list.title, required: true, autofocus: true,
+            class: "input min-w-0 basis-full sm:basis-0 flex-1 font-sans text-2xl font-bold tracking-tight",
+            "aria-label": t("ui.todolist_title_edit_hint"), data: { testid: "todolist-title-field" } %>
+      <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "todolist-title-submit" } %>
+      <%= link_to t("ui.annuler"), todolist_path(@list), class: "text-sm text-loam-500 hover:text-loam-700",
+            data: { testid: "todolist-title-cancel" } %>
+    <% end %>
+  </details>
+<% end %>
+
+<% total = @restantes.size + @accomplies.size %>
+<%# La fraction, rendue — camembert de 20 px puis « n/m accomplies ». %>
+<div class="mt-3 flex items-center gap-2 text-sm text-loam-500" data-testid="todolist-fraction">
+  <span class="relative h-5 w-5 flex-none rounded-full"
+        style="background: conic-gradient(var(--color-feuille-600) <%= total > 0 ? (@accomplies.size * 360 / total) : 0 %>deg, var(--color-loam-200) 0deg)">
+    <span class="absolute inset-[3px] rounded-full bg-white"></span>
+  </span>
+  <%= t("ui.fraction_accomplies", done: @accomplies.size, total: total) %>
+</div>
+
+<% if @list.recordable.description.present? %>
+  <div class="prose prose-sm mt-3 max-w-none text-loam-500"><%= @list.recordable.description %></div>
+<% end %>
+
+<%# Finitions 2026-08-05 — les boosts de la LISTE, rendus. La spine les portait
+    (une liste se booste par l'API) mais aucun écran ne les montrait.
+    ISC-887 (#1034) — et ils passent par la BARRE PARTAGÉE, comme la page tâche
+    et comme tout le reste : un seul balisage, un seul déclencheur. %>
+<div class="mt-4">
+  <%= render "shared/boost_bar", recording: @list %>
+</div>
+
+<%# ISC-613 — la page de liste porte le MÊME drag que l'écran To-dos : une
+    instance pour la liste et ses groupes, les ul rendus même vides pour rester
+    des réceptacles de lâcher. %>
+<div class="mt-5" data-print-content data-controller="todo-drag">
+  <%# #649 — les non groupées d'abord, puis chaque GROUPE dans son ordre. Ici
+      l'en-tête de groupe est MUETTE : les gestes (renommer, archiver, ajouter)
+      vivent sur l'écran To-dos, comme ceux de la liste elle-même. %>
+  <% hors_groupe = @restantes.select { |t| t.parent_id == @list.id } %>
+  <ul id="todo_container_<%= @list.id %>" class="mt-1 <%= "min-h-7" if hors_groupe.empty? %>" data-todo-drag-container-id="<%= @list.id %>"
+      data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
+    <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
+  </ul>
+  <% @groups.each_value do |groupe| %>
+    <% group_todos = @restantes.select { |t| t.parent_id == groupe.id } %>
+    <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-feuille-600" data-testid="todo-group-title"><%= groupe.title %></div>
+    <ul id="todo_container_<%= groupe.id %>" class="mt-1 <%= "min-h-7" if group_todos.empty? %>" data-todo-drag-container-id="<%= groupe.id %>"
+        data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
+      <%= render partial: "todosets/todo_line", collection: group_todos, as: :todo %>
+    </ul>
+  <% end %>
+  <%= render "todosets/todo_add", list: @list, retour: "todolist",
+        cancel_url: todolist_path(@list) %>
+  <%# Les accomplies : VISIBLES d'office ici (mesuré — pas de pli sur cette
+      page), sous les restantes, à la même densité. %>
+  <% if @accomplies.any? %>
+    <ul class="mt-5" data-testid="todolist-accomplies"><%= render partial: "todosets/todo_line", collection: @accomplies, as: :todo %></ul>
+  <% end %>
+</div>
+
+<%= render "shared/recording_comments", comments: @comments, recording: @list, post_url: todolist_comments_path(@list) %>

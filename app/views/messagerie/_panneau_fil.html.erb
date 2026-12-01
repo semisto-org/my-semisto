@@ -1,0 +1,53 @@
+<%# Le panneau d'un fil de discussion (#1444) : à droite du canal sur un grand
+    écran, à sa place sur un téléphone. La racine en tête, ses réponses dans
+    l'ordre, le composer au pied. Les réponses arrivent en direct
+    (`[racine, :fil]`) ; leurs ids sont préfixés `fil_` pour ne pas doubler ceux
+    du flux, où une réponse « aussi dans le canal » paraît aussi.
+
+    « Ne plus suivre » / « Suivre le fil » (2026-10-28, comme Slack) : pour soi
+    seulement, les réponses ne notifient plus ; une @mention passe quand même,
+    et répondre dans le fil le fait suivre de nouveau. Le bandeau le dit tant
+    que le fil n'est pas suivi — sans lui, un fil muet ressemble à un fil mort.
+
+    locals : racine · reponses · fermer (chemin du canal) · canal (son nom) ·
+             ligne (lambda qui rend un message, `en_fil: true`) · composer ·
+             suivi (chemin de « ne plus suivre », POST/DELETE) %>
+<% suit = racine.suivi_par?(Current.user) %>
+<%# Le bouton n'a de sens que pour qui suit le fil (auteur de la racine ou d'une
+    réponse) ou a cessé de le suivre : les autres n'en reçoivent rien. %>
+<% concerne = !suit || racine.creator_id == Current.user.id || reponses.any? { |r| r.creator_id == Current.user.id } %>
+<aside class="flex min-h-0 w-full flex-none flex-col border-loam-200 bg-white md:w-[26rem] md:border-l" data-testid="fil-panneau">
+  <header class="flex flex-none items-center gap-3 border-b border-loam-200 px-4 py-2.5">
+    <div class="min-w-0 flex-1">
+      <h2 class="text-lg font-bold text-loam-900"><%= t("messagerie.fil.titre") %></h2>
+      <p class="truncate text-sm text-loam-400"><%= canal %></p>
+    </div>
+    <% if concerne %>
+    <%= button_to suivi, method: (suit ? :post : :delete), params: params[:panneau].present? ? { panneau: params[:panneau] } : {},
+          form_class: "flex-none", form: { data: { preserve_scroll: true } },
+          class: "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm transition hover:bg-loam-100 #{suit ? "text-loam-500 hover:text-brand-700" : "text-brand-700"}",
+          title: (suit ? t("messagerie.fil.ne_plus_suivre_aide") : t("messagerie.fil.suivre_aide")),
+          data: { testid: "fil-suivi", suivi: suit } do %>
+      <%= nav_icon(suit ? "bell" : "bell_off", size: 15) %><span><%= suit ? t("messagerie.fil.ne_plus_suivre") : t("messagerie.fil.suivre") %></span>
+    <% end %>
+    <% end %>
+    <%= link_to "✕", fermer, class: "flex-none rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+          aria: { label: t("messagerie.fil.fermer") }, title: t("messagerie.fil.fermer"), data: { testid: "fil-fermer", turbo_prefetch: false } %>
+  </header>
+  <% unless suit %>
+    <p class="flex-none border-b border-loam-200 bg-loam-50 px-4 py-2 text-sm text-loam-600" data-testid="fil-non-suivi">
+      <%= t("messagerie.fil.non_suivi") %>
+    </p>
+  <% end %>
+  <%= turbo_stream_from racine, :fil %>
+  <div id="thread_content" class="min-h-0 flex-1 overflow-y-auto px-3 py-3" data-controller="lightbox" data-testid="fil-contenu">
+    <div class="border-b border-loam-100 pb-3" data-testid="fil-racine"><%= ligne.call(racine) %></div>
+    <%# Pas de compteur ici : il ne suivrait pas les réponses qui arrivent en
+        direct. La liste elle-même dit combien il y en a. %>
+    <div id="fil_reponses_<%= racine.id %>" class="flex flex-col gap-1 pt-3" data-testid="fil-reponses">
+      <% reponses.each { |reponse| %><%= ligne.call(reponse) %><% } %>
+    </div>
+    <%= render "shared/lightbox" %>
+  </div>
+  <div class="flex-none px-3 pb-3"><%= composer %></div>
+</aside>

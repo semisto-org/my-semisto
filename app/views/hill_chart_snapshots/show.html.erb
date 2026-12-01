@@ -1,0 +1,49 @@
+<% perma_toolbar crumbs: recording_crumbs(@snapshot), recording: @snapshot, link_url: hill_chart_snapshot_url(@snapshot),
+     menu_items: capture {
+       link_to t("ui.hill_progress"), hill_chart_history_path(@todoset), class: overflow_menu_item_class, role: "menuitem" } %>
+
+<% points = @snapshot.recordable.positions.filter_map { |list_id, pos|
+     list = @lists_by_id[list_id.to_i]
+     next unless list
+     { position: pos, label: list.title, color: list.recordable.hill_color_or_default } } %>
+
+<article class="mt-2 rounded-xl border border-loam-200 bg-white p-6">
+  <h1 class="text-xl font-bold tracking-tight"><%= t("ui.hill_chart") %></h1>
+  <div class="mt-1 flex items-center gap-2 text-xs text-loam-400">
+    <%= render "shared/avatar", user: @snapshot.creator, size: "h-7 w-7 text-xs" %>
+    <span><span class="font-semibold text-loam-700"><%= @snapshot.creator.display_name %></span> · <%= l(@snapshot.created_at, format: :short) %></span>
+  </div>
+  <% if points.any? %>
+    <div class="mt-3"><%= render "hill_charts/hill", points: points %></div>
+  <% end %>
+  <% if @snapshot.recordable.note.present? %>
+    <div class="prose mt-3 max-w-none"><%= @snapshot.recordable.note %></div>
+  <% end %>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <%= button_to subscriptions_path(recording_id: @snapshot.id),
+          class: "inline-flex cursor-pointer items-center gap-1 rounded-full border border-loam-200 px-3 py-0.5 text-sm hover:bg-loam-50", form: { class: "inline", data: { preserve_scroll: true } } do %><%= nav_icon(@snapshot.subscribed?(Current.user) ? "bell" : "bell_off", size: 13) %><%= @snapshot.subscribed?(Current.user) ? t("ui.tg_suivi") : t("ui.tg_suivre") %><% end %>
+    <span class="text-xs text-loam-400"><%= t("ui.abonnes_count", count: @snapshot.subscriptions.count) %></span>
+  </div>
+</article>
+
+<section class="mt-6">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.commentaires") %></h2>
+  <div class="mt-3 space-y-3">
+    <% @comments.each do |c| %>
+      <div class="flex gap-2.5 rounded-lg border border-loam-200 bg-white p-4">
+        <%= render "shared/avatar", user: c.creator, size: "h-8 w-8 text-xs" %>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs text-loam-400"><span class="font-semibold text-loam-700"><%= c.creator.display_name %></span> · <%= c.created_at.strftime("%d/%m %H:%M") %></div>
+          <div class="prose mt-1 max-w-none"><%= c.recordable.body %></div>
+        </div>
+      </div>
+    <% end %>
+    <% if @comments.empty? %><p class="text-loam-500"><%= t("ui.aucun_commentaire") %></p><% end %>
+  </div>
+
+  <%= form_with model: Comment.new, url: hill_chart_snapshot_comments_path(@snapshot), class: "mt-4 max-w-2xl space-y-2" do |f| %>
+    <%= render "shared/rich_editor", form: f, method: :body %>
+    <%= f.submit t("ui.commenter"), class: "btn btn-primary" %>
+  <% end %>
+</section>

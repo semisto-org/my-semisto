@@ -1,0 +1,123 @@
+<%# 2026-11-27 (Michael) — L'ÉDITEUR du formulaire d'inscription publique,
+    inspiré de Tally : on écrit le formulaire tel qu'il sera lu. Un grand titre,
+    le descriptif, les champs de base (fixes), puis des blocs qu'on ajoute,
+    réordonne et rend obligatoires. Sous le formulaire, la page de remerciement
+    et les infos pratiques de l'e-mail de confirmation. %>
+<% content_for :title, t("event_registration_forms.editor.page_title", event: @recording.title) %>
+<%= link_to "← #{@recording.title}", schedule_entry_path(@recording, anchor: "inscriptions"),
+      class: "text-sm text-loam-400 hover:underline", data: { testid: "form-builder-back" } %>
+
+<div class="mx-auto mt-4 max-w-2xl">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight"><%= t("event_registration_forms.editor.heading") %></h1>
+    <% if @form.persisted? %>
+      <%= link_to t("event_registration_forms.editor.preview"), public_event_registration_path(@form.token),
+            target: "_blank", rel: "noopener", class: "text-sm font-medium text-brand-600 hover:underline", data: { testid: "form-builder-preview" } %>
+    <% end %>
+  </div>
+
+  <% flash.each do |type, message| %>
+    <div class="mt-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <%= form_with model: @form, scope: :event_registration_form, url: schedule_entry_registration_form_path(@recording), method: :patch,
+        class: "mt-6 space-y-10", data: { controller: "registration-form-builder", action: "submit->registration-form-builder#renumber", testid: "form-builder" } do |f| %>
+
+    <section class="rounded-3xl bg-white px-6 py-7 shadow-panel ring-1 ring-loam-200/60 sm:px-9">
+      <p class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= t("public.event_registration.eyebrow") %></p>
+      <%= f.text_area :title, placeholder: @recording.title, rows: 2,
+            class: "mt-2 w-full resize-none border-0 bg-transparent p-0 leading-tight font-sans text-4xl font-semibold tracking-tight text-brand-600 placeholder:text-brand-300 focus:ring-0",
+            "aria-label": t("event_registration_forms.editor.title"), data: { testid: "form-builder-title" } %>
+      <div class="mt-4">
+        <span class="field-label"><%= t("event_registration_forms.editor.description") %></span>
+        <%= render "shared/rich_editor", form: f, method: :description, mentions: false,
+              placeholder: t("event_registration_forms.editor.description_placeholder"), container_class: "mt-1" %>
+      </div>
+
+      <%# Les champs de base : toujours là, dans cet ordre. Seul le téléphone se règle. %>
+      <div class="mt-8 space-y-3" data-testid="form-builder-base-fields">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <% %w[first_name last_name].each do |key| %>
+            <div class="rounded-2xl border border-dashed border-loam-200 bg-loam-50/50 px-5 py-3">
+              <span class="text-lg font-semibold text-loam-700"><%= t("public.event_registration.#{key}") %> *</span>
+              <span class="mt-0.5 block text-xs text-loam-400"><%= t("event_registration_forms.editor.base_field") %></span>
+            </div>
+          <% end %>
+        </div>
+        <div class="rounded-2xl border border-dashed border-loam-200 bg-loam-50/50 px-5 py-3">
+          <span class="text-lg font-semibold text-loam-700"><%= t("public.event_registration.email") %> *</span>
+          <span class="mt-0.5 block text-xs text-loam-400"><%= t("event_registration_forms.editor.base_field") %></span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-loam-200 bg-loam-50/50 px-5 py-3">
+          <span class="text-lg font-semibold text-loam-700"><%= t("public.event_registration.phone") %></span>
+          <%= f.select :phone_requirement,
+                EventRegistrationForm::PHONE_REQUIREMENTS.map { |r| [ t("event_registration_forms.phone.#{r}"), r ] },
+                {}, class: "select-sm w-auto", data: { testid: "form-builder-phone" } %>
+        </div>
+      </div>
+
+      <div class="mt-3 space-y-3" data-registration-form-builder-target="list" data-testid="form-builder-fields">
+        <% @form.fields.each do |field| %>
+          <%= render "schedule_entries/registration_forms/field_block", field: field %>
+        <% end %>
+      </div>
+
+      <template data-registration-form-builder-target="template">
+        <%= render "schedule_entries/registration_forms/field_block", field: nil %>
+      </template>
+
+      <%# La palette « + » : un clic, un bloc du bon type, prêt à écrire. %>
+      <div class="mt-5 rounded-2xl bg-loam-50 px-4 py-4" data-testid="form-builder-palette">
+        <p class="text-sm font-semibold text-loam-600"><%= t("event_registration_forms.editor.add_field") %></p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <% EventRegistrationForm::KINDS.each do |kind| %>
+            <button type="button" class="rounded-full border border-loam-200 bg-white px-3 py-1.5 text-sm text-loam-700 transition hover:border-brand-400 hover:text-brand-700"
+                    data-action="registration-form-builder#add" data-kind="<%= kind %>" data-testid="form-builder-add-<%= kind %>">
+              + <%= event_registration_kind_label(kind) %>
+            </button>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <%= f.label :submit_label, t("event_registration_forms.editor.submit_label"), class: "field-label" %>
+        <%= f.text_field :submit_label, placeholder: t("public.event_registration.submit"), class: "input mt-1 max-w-xs" %>
+      </div>
+    </section>
+
+    <section class="rounded-3xl bg-white px-6 py-7 shadow-panel ring-1 ring-loam-200/60 sm:px-9" data-testid="form-builder-thanks">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("event_registration_forms.editor.thanks_heading") %></h2>
+      <p class="mt-1 text-sm text-loam-500"><%= t("event_registration_forms.editor.thanks_hint") %></p>
+      <div class="mt-4">
+        <%= f.label :thank_you_title, t("event_registration_forms.editor.thanks_title"), class: "field-label" %>
+        <%= f.text_field :thank_you_title, placeholder: t("public.event_registration.thanks.title"), class: "input mt-1" %>
+      </div>
+      <div class="mt-4">
+        <span class="field-label"><%= t("event_registration_forms.editor.thanks_message") %></span>
+        <%= render "shared/rich_editor", form: f, method: :thank_you_message, mentions: false,
+              placeholder: t("public.event_registration.thanks.body", event: @recording.title), container_class: "mt-1" %>
+      </div>
+    </section>
+
+    <section class="rounded-3xl bg-white px-6 py-7 shadow-panel ring-1 ring-loam-200/60 sm:px-9" data-testid="form-builder-email">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("event_registration_forms.editor.email_heading") %></h2>
+      <p class="mt-1 text-sm text-loam-500"><%= t("event_registration_forms.editor.email_hint") %></p>
+      <div class="mt-4">
+        <span class="field-label"><%= t("event_registration_forms.editor.practical_info") %></span>
+        <%= render "shared/rich_editor", form: f, method: :practical_info, mentions: false,
+              placeholder: t("event_registration_forms.editor.practical_info_placeholder"), container_class: "mt-1" %>
+      </div>
+    </section>
+
+    <div class="flex flex-wrap items-center gap-4 border-t border-loam-200 pt-5">
+      <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-loam-700">
+        <%= f.check_box :enabled, class: "checkbox", data: { testid: "form-builder-enabled" } %>
+        <%= t("event_registration_forms.editor.enabled") %>
+      </label>
+      <div class="ml-auto flex items-center gap-3">
+        <%= link_to t("ui.annuler"), schedule_entry_path(@recording, anchor: "inscriptions"), class: "btn btn-ghost" %>
+        <%= f.submit t("event_registration_forms.editor.save"), class: "btn btn-primary", data: { testid: "form-builder-save" } %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,216 @@
+<%# La colonne de gauche de la Messagerie — le pendant de celle de Slack.
+    Ordre demandé par Michael (2026-10-05) : les Favoris en haut, puis les
+    salons du QG (« Semisto HQ », 2026-10-07), puis les canaux rangés par dossier, puis les Messages directs.
+
+    Tous les liens portent `turbo_prefetch: false` : ouvrir un canal le MARQUE
+    LU, et Turbo 8 précharge au survol (#872).
+
+    locals : messagerie (Messagerie) · actif (le Recording du salon ou la
+    PingConversation ouverts, ou nil) %>
+<% lien_canal = lambda do |canal, court = false|
+     courant = actif == canal.recording
+     classes = [ "flex items-center gap-2 rounded-md px-2 py-1 text-base leading-6 transition" ]
+     classes << (courant ? "bg-info-bg font-semibold text-brand-800" : "hover:bg-loam-100")
+     # Sourdine (issue 1447) : grisé, jamais en gras, sans pastille, une cloche barrée.
+     classes << (courant ? "" : (canal.sourdine ? "text-loam-400" : (canal.unread.positive? ? "font-bold text-loam-900" : "text-loam-600")))
+     link_to messagerie_salon_path(canal.recording), class: classes.join(" "),
+             aria: { current: (courant ? "page" : nil) },
+             data: { turbo_prefetch: false, testid: "messagerie-canal", unread: canal.unread, sourdine: canal.sourdine, list_filter_target: "row" } do
+       safe_join([
+         tag.span("#", class: "w-4 flex-none text-center opacity-70"),
+         # `court` : dans la section du QG, le titre dit déjà « Semisto HQ » —
+         # la ligne ne porte que le salon. Le nom complet reste dans le texte
+         # (caché) pour que « Aller à » trouve « HQ ».
+         (court ? tag.span(class: "min-w-0 flex-1 truncate") { safe_join([ tag.span("#{canal.project.name} · ", class: "hidden"), canal.recording.title ]) } : tag.span(canal.nom, class: "min-w-0 flex-1 truncate")),
+         (tag.span(nav_icon("bell_off", size: 14), class: "flex-none opacity-70", title: t("messagerie.en_sourdine"), data: { testid: "messagerie-sourdine-icone" }) if canal.sourdine),
+         (tag.span(canal.unread, class: "flex-none rounded-full bg-brand-600 px-1.5 text-xs font-bold leading-5 text-white",
+                   aria: { label: t("messagerie.non_lus", count: canal.unread) },
+                   data: { testid: "messagerie-non-lus" }) if canal.unread.positive? && !courant && !canal.sourdine)
+       ].compact)
+     end
+   end %>
+<% lien_direct = lambda do |direct|
+     conv = direct.conversation
+     courant = actif == conv
+     link_to messagerie_ping_path(conv),
+             class: "flex items-center gap-2 rounded-md px-2 py-1 text-base leading-6 transition #{courant ? "bg-info-bg font-semibold text-brand-800" : "hover:bg-loam-100"} #{courant ? "" : (direct.sourdine ? "text-loam-400" : (direct.unread.positive? ? "font-bold text-loam-900" : "text-loam-600"))}",
+             aria: { current: (courant ? "page" : nil) },
+             data: { turbo_prefetch: false, testid: "messagerie-direct", unread: direct.unread, sourdine: direct.sourdine, list_filter_target: "row" } do
+       safe_join([
+         render("pings/conversation_face", conversation: conv, viewer: Current.user, size: "h-5 w-5 text-xs"),
+         # « En ligne » (Michael, 2026-10-14) : la pastille verte à droite du
+         # prénom, pour un message direct à DEUX seulement — un groupe n'a pas
+         # « une » personne en ligne. Toujours rendue (cachée hors ligne) pour
+         # que `presence_controller.js` puisse l'allumer sans recharger.
+         tag.span(class: "flex min-w-0 flex-1 items-center gap-1.5") do
+           autres = conv.group? ? [] : conv.participants - [ Current.user ]
+           safe_join([
+             tag.span(conv.title_for(Current.user), class: "truncate"),
+             (if autres.one?
+                tag.span("", class: "inline-block h-2 w-2 flex-none rounded-full bg-green-500",
+                         hidden: !autres.first.en_ligne?, title: t("messagerie.en_ligne"),
+                         aria: { label: t("messagerie.en_ligne") },
+                         data: { presence_user_id: autres.first.id, testid: "messagerie-en-ligne" })
+              end)
+           ].compact)
+         end,
+         (tag.span(nav_icon("bell_off", size: 14), class: "flex-none opacity-70", title: t("messagerie.en_sourdine"), data: { testid: "messagerie-sourdine-icone" }) if direct.sourdine),
+         (tag.span(direct.unread, class: "flex-none rounded-full bg-brand-600 px-1.5 text-xs font-bold leading-5 text-white",
+                   aria: { label: t("messagerie.non_lus", count: direct.unread) },
+                   data: { testid: "messagerie-non-lus" }) if direct.unread.positive? && !courant && !direct.sourdine)
+       ].compact)
+     end
+   end %>
+<%# `marque` : ce qui précède le titre (Michael, 2026-10-07) — l'étoile jaune
+    des favoris, un cercle blanc plein pour le QG, un cercle de la couleur du
+    dossier pour chaque dossier. %>
+<% pastille = ->(testid, couleur: nil, classe: nil) { tag.span("", class: [ "inline-block h-2.5 w-2.5 flex-none rounded-full", classe ].compact.join(" "), style: ("background-color: #{couleur}" if couleur), aria: { hidden: true }, data: { testid: testid }) } %>
+<% titre_section = lambda do |titre, testid, marque = nil|
+     tag.h3(class: "mb-1 mt-4 flex items-center gap-1.5 px-2 text-xs font-bold text-loam-500", data: { testid: testid }) do
+       safe_join([ marque, tag.span(titre, class: "truncate") ].compact)
+     end
+   end %>
+
+<nav class="flex h-full flex-col overflow-y-auto px-2 pb-4" aria-label="<%= t("messagerie.titre") %>"
+     data-controller="list-filter messagerie" data-action="keydown->messagerie#naviguer" data-testid="messagerie-sommaire">
+  <%# Trouver un canal ou une personne en tapant — la recherche des
+      conversations (ISC-74) qui vivait dans la rangée de la barre latérale. %>
+  <div class="sticky top-0 z-10 -mx-2 flex items-center gap-1.5 bg-canvas px-2 pb-1 pt-3">
+    <input type="search" autocomplete="off" data-action="input->list-filter#filter keydown->messagerie#clavier"
+           data-messagerie-target="recherche" data-testid="messagerie-recherche"
+           placeholder="<%= t("messagerie.aller_a") %>" aria-label="<%= t("messagerie.rechercher") %>"
+           class="w-full min-w-0 flex-1 rounded-md border border-control bg-white px-2.5 py-1.5 text-sm text-loam-900 placeholder:text-loam-500 focus:border-brand-600">
+    <%# Créer un canal (Michael, 2026-10-28) : la modale se charge dans la
+        frame ci-dessous ; le projet du canal ouvert est présélectionné. À
+        droite, comme tout bouton de création. %>
+    <% if Tool.hub_offers?("campfire", current_hub) %>
+      <%= link_to new_messaging_channel_path(project_id: (actif.bucket_id if actif.is_a?(Recording))),
+            class: "grid h-8 w-8 flex-none place-items-center rounded-md border border-control bg-white text-lg leading-none text-loam-600 transition hover:bg-loam-100 hover:text-loam-900",
+            title: t("messaging_channels.new"), aria: { label: t("messaging_channels.new") },
+            data: { turbo_frame: "new_channel_modal", turbo_prefetch: false, testid: "messagerie-nouveau-canal" } do %>+<% end %>
+    <% end %>
+  </div>
+  <% if content_for?(:new_channel_modal) %>
+    <%= yield :new_channel_modal %>
+  <% else %>
+    <%= turbo_frame_tag "new_channel_modal" %>
+  <% end %>
+  <%# 2026-11-04 — l'entrée « Gardés de côté » (le « Plus tard » de Slack) :
+      toujours là, pour qu'on sache que le geste existe ; la pastille compte
+      ceux qui restent à traiter. %>
+  <% courant_gardes = actif == :saved %>
+  <%= link_to messagerie_saved_path,
+        class: "mt-2 flex items-center gap-2 rounded-md px-2 py-1 text-base leading-6 transition #{courant_gardes ? "bg-info-bg font-semibold text-brand-800" : "text-loam-600 hover:bg-loam-100"}",
+        aria: { current: (courant_gardes ? "page" : nil) },
+        data: { turbo_prefetch: false, testid: "messagerie-entree-gardes", count: messagerie.gardes_a_traiter } do %>
+    <span class="w-4 flex-none text-center opacity-70"><%= nav_icon("bookmark", size: 14) %></span>
+    <span class="min-w-0 flex-1 truncate"><%= t("messagerie.gardes.entree") %></span>
+    <% if messagerie.gardes_a_traiter.positive? %>
+      <span class="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-bold leading-5 text-loam-700"
+            aria-label="<%= t("messagerie.gardes.a_traiter_compte", count: messagerie.gardes_a_traiter) %>" data-testid="messagerie-gardes-compte"><%= messagerie.gardes_a_traiter %></span>
+    <% end %>
+  <% end %>
+  <%# #1444 — l'entrée « Fils » : les fils de discussion que je suis, et leurs
+      non-lus. Elle n'apparaît qu'une fois qu'il en existe un. %>
+  <% if messagerie.fils.liste.any? %>
+    <% courant = actif == :fils %>
+    <%= link_to messagerie_fils_path,
+          class: "mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-base leading-6 transition #{courant ? "bg-info-bg font-semibold text-brand-800" : "hover:bg-loam-100"} #{courant ? "" : (messagerie.fils.non_lus.positive? ? "font-bold text-loam-900" : "text-loam-600")}",
+          aria: { current: (courant ? "page" : nil) },
+          data: { turbo_prefetch: false, testid: "messagerie-entree-fils", unread: messagerie.fils.non_lus } do %>
+      <span class="w-4 flex-none text-center opacity-70"><%= nav_icon("comment", size: 14) %></span>
+      <span class="min-w-0 flex-1 truncate"><%= t("messagerie.fils.entree") %></span>
+      <% if messagerie.fils.non_lus.positive? && !courant %>
+        <span class="flex-none rounded-full bg-brand-600 px-1.5 text-xs font-bold leading-5 text-white"
+              aria-label="<%= t("messagerie.non_lus", count: messagerie.fils.non_lus) %>" data-testid="messagerie-fils-non-lus"><%= messagerie.fils.non_lus %></span>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Les NON LUS en tête (Michael, 2026-10-05), canaux et messages directs
+      mêlés, le plus récent d'abord. %>
+  <% if messagerie.non_lus.any? %>
+    <section data-testid="messagerie-non-lus-section" data-list-filter-target="group">
+      <%= titre_section.call(t("messagerie.non_lus_titre"), "messagerie-titre-non-lus") %>
+      <% messagerie.non_lus.each do |ligne| %>
+        <%= ligne.is_a?(Messagerie::Canal) ? lien_canal.call(ligne) : lien_direct.call(ligne) %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if messagerie.favoris.any? %>
+    <section data-testid="messagerie-favoris" data-list-filter-target="group">
+      <%= titre_section.call(t("messagerie.favoris"), "messagerie-titre-favoris", tag.span("★", class: "text-yellow-400", data: { testid: "messagerie-etoile-favoris" })) %>
+      <% messagerie.favoris.each { |c| %><%= lien_canal.call(c) %><% } %>
+    </section>
+  <% end %>
+
+  <%# Le QG du hub (« Semisto HQ », Michael, 2026-10-07) : les salons de tout
+      le monde, sous les favoris et avant les dossiers. %>
+  <% if (qg = messagerie.qg) %>
+    <section data-testid="messagerie-qg" data-cle="qg" data-list-filter-target="group">
+      <%= titre_section.call(qg.titre, "messagerie-titre-qg", pastille.call("messagerie-pastille-qg", classe: "bg-brand-600")) %>
+      <% qg.canaux.each { |c| %><%= lien_canal.call(c, true) %><% } %>
+    </section>
+  <% end %>
+
+  <% messagerie.sections.each do |section| %>
+    <section data-testid="messagerie-dossier" data-cle="<%= section.cle %>" data-list-filter-target="group">
+      <%= titre_section.call(section.titre || t("messagerie.autres_canaux"), "messagerie-titre-dossier", (pastille.call("messagerie-pastille-dossier", couleur: folder_color(section.dossier)) if section.dossier)) %>
+      <% section.canaux.each { |c| %><%= lien_canal.call(c) %><% } %>
+    </section>
+  <% end %>
+
+  <% if messagerie.canaux.empty? %>
+    <p class="mt-4 px-2 text-sm text-loam-500" data-testid="messagerie-aucun-canal"><%= t("messagerie.aucun_canal") %></p>
+  <% end %>
+
+  <section class="relative" data-testid="messagerie-directs">
+    <div class="mb-1 mt-4 flex items-center justify-between px-2">
+      <h3 class="text-xs font-bold text-loam-500"><%= t("messagerie.messages_directs") %></h3>
+      <%# Démarrer un message direct : le sélecteur des pings, chargé à la
+          première ouverture seulement (même mécanique que les panneaux de la
+          My Bar). La conversation créée s'ouvre ICI, pas dans la barre.
+          Le panneau s'ancre sur la SECTION, pas sur le « + » : ancré au bouton
+          (bord droit de la colonne), ses 18rem débordaient de la colonne de
+          16rem et la conversation le coupait (Michael, 2026-10-05). %>
+      <details data-controller="tray" data-tray-src-value="<%= composer_pings_path(from: "messagerie") %>"
+               data-action="toggle->tray#load keydown->tray#closeOnEsc" data-testid="messagerie-nouveau-direct">
+        <summary class="grid h-6 w-6 cursor-pointer list-none place-items-center rounded-md text-lg leading-none text-loam-600 transition hover:bg-loam-100 hover:text-loam-900 [&::-webkit-details-marker]:hidden"
+                 title="<%= t("messagerie.nouveau_message_direct") %>" aria-label="<%= t("messagerie.nouveau_message_direct") %>">+</summary>
+        <div class="absolute inset-x-0 top-11 z-20 rounded-lg border border-loam-200 bg-white py-2 text-loam-700 shadow-lg">
+          <turbo-frame id="ping_composer">
+            <p class="px-4 py-2 text-sm text-loam-400"><%= t("ui.tray_loading") %></p>
+          </turbo-frame>
+        </div>
+      </details>
+    </div>
+    <% messagerie.directs_lus.each { |d| %><%= lien_direct.call(d) %><% } %>
+    <% if messagerie.directs.empty? %>
+      <p class="px-2 text-sm text-loam-500"><%= t("messagerie.aucun_direct") %></p>
+    <% end %>
+  </section>
+
+  <%# Les canaux des projets ARCHIVÉS (Michael, 2026-10-07) : absents de la
+      colonne au quotidien, ils n'apparaissent que quand on les CHERCHE —
+      `data-list-filter-en-recherche` les garde cachés tant que le champ est
+      vide. Ils viennent en dernier : Entrée ouvre d'abord un canal vivant.
+      Celui qu'on lit en ce moment, lui, reste affiché pour qu'on sache où
+      l'on est. %>
+  <% if messagerie.archives.any? %>
+    <% courant_archive = messagerie.archives.any? { |c| actif == c.recording } %>
+    <section data-testid="messagerie-archives" data-list-filter-target="group" <%= "hidden" unless courant_archive %>>
+      <%= titre_section.call(t("messagerie.archives_titre"), "messagerie-titre-archives") %>
+      <% messagerie.archives.each do |canal| %>
+        <% courant = actif == canal.recording %>
+        <%= link_to messagerie_salon_path(canal.recording),
+              class: "flex items-center gap-2 rounded-md px-2 py-1 text-base leading-6 transition #{courant ? "bg-info-bg font-semibold text-brand-800" : "text-loam-500 hover:bg-loam-100"}",
+              aria: { current: (courant ? "page" : nil) }, hidden: !courant,
+              data: { turbo_prefetch: false, testid: "messagerie-canal-archive", list_filter_target: "row", list_filter_en_recherche: (courant ? nil : "") } do %>
+          <span class="w-4 flex-none text-center opacity-70"><%= nav_icon("lock", size: 13, css: "inline") %></span>
+          <span class="min-w-0 flex-1 truncate"><%= canal.nom %></span>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</nav>

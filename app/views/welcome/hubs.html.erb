@@ -1,0 +1,19 @@
+<%# #1045 — le cas qui n'existe pas aujourd'hui : PLUSIEURS hubs ont allumé.
+    Le périmètre de l'issue dit « un simple écran de choix suffit » — donc pas
+    de multi-hub élaboré, juste une porte par équipe. %>
+<% content_for :title, t("welcome.hubs.title") %>
+
+<h1 class="text-2xl font-semibold tracking-tight text-loam-900"><%= t("welcome.hubs.title") %></h1>
+<p class="mt-2 text-sm text-loam-500"><%= t("welcome.hubs.subtitle") %></p>
+
+<ul class="mt-6 space-y-2" data-testid="welcome-hubs">
+  <% @hubs.each do |hub| %>
+    <li>
+      <%= link_to welcome_path(hub: hub.slug),
+            class: "flex items-center justify-between gap-3 rounded-xl border border-loam-200/80 bg-white px-4 py-3.5 font-semibold text-loam-900 transition hover:border-brand-300 hover:bg-brand-50/40" do %>
+        <%= hub.name %>
+        <svg class="h-5 w-5 flex-none text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

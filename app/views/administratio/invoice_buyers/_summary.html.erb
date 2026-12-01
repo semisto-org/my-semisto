@@ -1,0 +1,35 @@
+<%# 2026-10-28 — ce que la facture saura du client : n° de TVA (Peppol), adresse
+    (obligatoire pour émettre, sauf pour un particulier), email (envoi). Une coche ou un avertissement par
+    champ ; « Modifier la fiche » ouvre la modale. locals : contact (ou nil). %>
+<% scope = "administratio.invoice_buyers" %>
+<%= turbo_frame_tag "sales-invoice-buyer", data: { testid: "sales-invoice-buyer", invoice_buyer_target: "frame" } do %>
+  <% if contact %>
+    <% address = [ contact.street, [ contact.postal_code, contact.city ].compact_blank.join(" ") ].compact_blank.join(", ") %>
+    <% address_complete = contact.street.present? && contact.postal_code.present? && contact.city.present? %>
+    <%# Un particulier (sans n° de TVA) peut n'avoir aucune adresse : elle n'est exigée que pour Peppol. %>
+    <% address_ok = address_complete || contact.vat_number.blank? %>
+    <% address_text = if address_complete then address
+                     elsif contact.vat_number.blank? then address.presence || t("#{scope}.no_address_optional")
+                     else t("#{scope}.no_address") end %>
+    <% rows = [
+         [ :vat, contact.vat_number.present?, contact.vat_number.presence || t("#{scope}.no_vat") ],
+         [ :address, address_ok, address_text ],
+         [ :email, contact.email.present?, contact.email.presence || t("#{scope}.no_email") ]
+       ] %>
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3 rounded-xl bg-loam-50 px-3 py-2.5 text-sm">
+      <ul class="min-w-0 space-y-1">
+        <% rows.each do |key, ok, text| %>
+          <li class="flex items-center gap-2 <%= ok ? "text-loam-700" : "text-warning-800" %>" data-testid="sales-invoice-buyer-<%= key %>" data-ok="<%= ok %>">
+            <span class="<%= ok ? "text-success-600" : "text-warning-600" %>"><%= dash_icon(ok ? "check" : "alert-triangle", size: 15) %></span>
+            <span class="text-xs text-loam-500"><%= t("#{scope}.#{key}") %></span>
+            <span class="truncate"><%= text %></span>
+          </li>
+        <% end %>
+      </ul>
+      <%= link_to edit_administratio_invoice_buyer_path(contact), data: { turbo_frame: "buyer_modal", testid: "sales-invoice-buyer-edit" },
+            class: "link-plain inline-flex shrink-0 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-3 py-1 text-xs font-semibold text-loam-700 transition hover:border-adm/40" do %>
+        <%= dash_icon("pencil", size: 13) %><%= t("#{scope}.edit") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

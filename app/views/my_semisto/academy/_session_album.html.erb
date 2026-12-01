@@ -1,0 +1,38 @@
+<%# Album photo d'une session (ISC-269). Locals : `session` (ScheduleEntry),
+    `activity`, `can_upload`. Lien si présent ; formulaire inline (ajouter/modifier)
+    seulement pour un formateur. Blanc = retire le lien. `from` (optionnel). %>
+<% from = nil unless defined?(from) %>
+<% if session.photo_album_url.present? || can_upload %>
+  <div class="mt-4" data-testid="session-album">
+    <% if session.photo_album_url.present? %>
+      <%= link_to session.photo_album_url, target: "_blank", rel: "noopener",
+            class: "inline-flex items-center gap-1.5 text-sm font-medium text-[#2D6A4F] transition hover:text-[#1B4332]" do %>
+        <%= my_semisto_icon(:images, size: 16) %>
+        <span><%= t("my_semisto.academy.album") %></span>
+        <%= my_semisto_icon(:external_link, size: 14) %>
+      <% end %>
+    <% end %>
+
+    <% if can_upload %>
+      <details class="mt-1.5">
+        <summary class="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-loam-400 transition hover:text-[#2D6A4F]">
+          <%# Crayon (pas de coche) : l'icône doit dire « éditer », pas « fait ». %>
+          <%= my_semisto_icon(session.photo_album_url.present? ? :pen_line : :plus, size: 13) %>
+          <%= session.photo_album_url.present? ? t("my_semisto.academy.album_form.edit") : t("my_semisto.academy.album_form.add") %>
+        </summary>
+        <%= form_with url: my_semisto_path("/academy/#{activity.id}/sessions/#{session.id}/photo-album"),
+              method: :patch, class: "mt-2 flex flex-wrap items-center gap-2" do |f| %>
+          <% if from %><%= hidden_field_tag :from, from %><% end %>
+          <%= f.url_field :photo_album_url, value: session.photo_album_url,
+                placeholder: t("my_semisto.academy.album_form.url_placeholder"),
+                class: "min-w-0 flex-1 rounded-lg border border-loam-200 bg-white px-3 py-1.5 text-sm text-loam-800 focus:border-[#2D6A4F] focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]",
+                data: { testid: "album-url" } %>
+          <button type="submit"
+                  class="flex-none rounded-lg bg-[#2D6A4F] px-3 py-1.5 text-sm font-medium text-white transition hover:bg-[#1B4332]"
+                  data-testid="album-submit"><%= t("my_semisto.academy.album_form.save") %></button>
+        <% end %>
+        <p class="mt-1 text-xs text-loam-400"><%= t("my_semisto.academy.album_form.url_hint") %></p>
+      </details>
+    <% end %>
+  </div>
+<% end %>

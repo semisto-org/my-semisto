@@ -1,0 +1,54 @@
+<% content_for :title, "#{t('my_semisto.membership.assemblies.title')} — #{l(@assembly.held_on, format: '%-d %B %Y')}" %>
+
+<div class="mx-auto max-w-xl">
+  <%= link_to my_semisto_membership_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-[#2D6A4F]", data: { testid: "assembly-back" } do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.assembly.back") %>
+  <% end %>
+
+  <%# ── En-tête AG ───────────────────────────────────────────────────────────── %>
+  <section class="my-fade-up mt-4">
+    <div class="flex items-start gap-3">
+      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background:#5B578115;color:#5B5781">
+        <%= my_semisto_icon(:calendar, size: 24) %>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-loam-400"><%= t("my_semisto.assembly.eyebrow") %></p>
+        <h1 class="my-serif text-3xl text-[#1B4332]"><%= l(@assembly.held_on, format: "%-d %B %Y").capitalize %></h1>
+        <% if @assembly.display_title %><p class="mt-1 text-sm text-loam-500"><%= @assembly.display_title %></p><% end %>
+      </div>
+    </div>
+    <hr class="my-section-divider mt-6">
+  </section>
+
+  <%# ── Notes / ordre du jour ────────────────────────────────────────────────── %>
+  <% if @assembly.notes.present? %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="assembly-notes">
+      <h2 class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("my_semisto.assembly.notes_label") %></h2>
+      <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-loam-700"><%= @assembly.notes %></p>
+    </section>
+  <% end %>
+
+  <%# ── Documents (PV, comptes, convocation…) ────────────────────────────────── %>
+  <section class="my-card my-fade-up mt-6 p-5" data-testid="assembly-documents">
+    <h2 class="my-serif text-xl text-[#1B4332]"><%= t("my_semisto.assembly.documents_label") %></h2>
+    <% if @assembly.documents.attached? %>
+      <ul class="mt-3 divide-y divide-loam-200/60">
+        <% @assembly.documents.each do |document| %>
+          <li>
+            <%= link_to rails_blob_path(document, disposition: "attachment"),
+                  class: "-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[#2D6A4F]/[0.04]",
+                  data: { testid: "assembly-doc" } do %>
+              <span class="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-loam-100 text-loam-500">
+                <%= my_semisto_icon(:file_text, size: 16) %>
+              </span>
+              <span class="min-w-0 flex-1 truncate text-sm font-medium text-loam-700"><%= document.filename %></span>
+              <%= my_semisto_icon(:download, size: 17, css: "flex-none text-loam-400") %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="mt-2 text-sm text-loam-400"><%= t("my_semisto.assembly.no_documents") %></p>
+    <% end %>
+  </section>
+</div>

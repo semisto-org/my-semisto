@@ -1,0 +1,109 @@
+<%# L'EN-TÊTE D'UNE SESSION et sa barre d'onglets (refonte, étape 6 — 2026-10-16).
+    Partagé par la page de l'outil « Formation » et toutes ses sous-pages : on
+    change d'onglet, on ne quitte pas la session (design « Périmètre de
+    Terranova », écran 2). Avant, les sous-pages s'ouvraient par une rangée de
+    « portes » en bas de la page, et chacune était une impasse : pour passer des
+    présences au bilan, il fallait remonter.
+
+    Ce qu'il dit, dans l'ordre où on le lit : l'état du PARCOURS (dérivé, cf.
+    Project#academy_stage), le nom de la session, quand / où / avec qui, et deux
+    jauges — les places prises (#1077 : une place n'est prise qu'à l'acompte) et
+    l'encaissé. Les onglets gardent les `data-testid` des anciennes portes, et
+    leurs chiffres (#1015, #1017, #1018).
+    locals : header (Academio::SessionHeader), current (onglet actif),
+             heading (true sur la page principale : le nom est son h1). %>
+<% activity = header.activity %>
+<% list = header.list %>
+<% badge, stage_label = academy_stage_badge(header.stage) %>
+<% lecture = lecture_seule?(list) %>
+<% capacity = header.capacity %>
+<% tag_name = local_assigns[:heading] ? :h1 : :p %>
+
+<div class="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="session-header">
+  <div class="min-w-0">
+    <div class="mb-2 flex flex-wrap items-center gap-2" data-testid="training-header">
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= badge %>" data-testid="activity-status"><%= stage_label %></span>
+      <% if activity.training_type %>
+        <%= link_to academio_activity_path(activity.training_type),
+              class: "inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400 hover:text-brand-700",
+              data: { testid: "session-activity" } do %>
+          <span class="h-2 w-2 shrink-0 rounded-full" style="background: <%= activity.training_type.color %>"></span>
+          <%= activity.training_type.name %>
+        <% end %>
+      <% end %>
+    </div>
+    <%= content_tag tag_name, activity.name,
+          class: "font-sans text-2xl font-extrabold tracking-tight text-brand-600 lg:text-3xl", data: { testid: "session-title" } %>
+    <% meta = [] %>
+    <% meta << tag.span(academio_date_range(activity.starts_on, activity.ends_on)) if activity.starts_on %>
+    <% meta << tag.span(activity.training_location.name, data: { testid: "activity-location" }) if activity.training_location %>
+    <% meta << tag.span(header.facilitators.map(&:display_name).to_sentence, data: { testid: "session-facilitators" }) if header.facilitators.any? %>
+    <% if meta.any? %>
+      <p class="mt-1 text-sm text-loam-500" data-testid="session-meta"><%= safe_join(meta, " · ") %></p>
+    <% end %>
+  </div>
+
+  <% if (today = header.seance_today) %>
+    <%# Refonte, étape 6 — le jour d'une séance, l'accueil est à un pouce. %>
+    <%= link_to participant_list_day_of_path(list, seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
+          data: { testid: "session-jour-j" } do %>
+      <%= dash_icon("check-square", size: 16) %><%= t("academio.jour_j.today") %>
+    <% end %>
+  <% end %>
+
+  <div class="flex flex-wrap gap-6" data-testid="session-gauges">
+    <% fill = capacity ? [ header.seats.taken.to_f / capacity, 1.0 ].min : nil %>
+    <div class="min-w-40">
+      <div class="text-xs text-loam-500 tabular-nums" data-testid="gauge-seats">
+        <%= capacity ? t("academio.session.gauge_seats", taken: header.seats.taken, capacity: capacity) : t("academio.session.gauge_seats_uncapped", taken: header.seats.taken) %>
+      </div>
+      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+        <span class="block h-full rounded-full bg-brand-500" style="width: <%= ((fill || 0) * 100).round %>%"></span>
+      </div>
+    </div>
+    <% paid_fill = header.expected_cents.positive? ? [ header.paid_cents.to_f / header.expected_cents, 1.0 ].min : 0 %>
+    <div class="min-w-40">
+      <div class="text-xs text-loam-500 tabular-nums" data-testid="gauge-paid">
+        <%= t("academio.session.gauge_paid", paid: eur_cents(header.paid_cents), expected: eur_cents(header.expected_cents)) %>
+      </div>
+      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+        <span class="block h-full rounded-full bg-success-500" style="width: <%= (paid_fill * 100).round %>%"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Les onglets. Seuls les onglets défilent sur téléphone ; « Réglages », un
+    lien simple, reste au bout de la rangée. %>
+<% tabs = [ [ :overview,   participant_list_overview_path(list), t("academio.session.tabs.overview"), nil, "tab-overview" ],
+            [ :inscrits,   participant_list_path(list), t("academio.session.tabs.inscrits"), nil, "tab-inscrits" ],
+            [ :tasks,      participant_list_tasks_path(list), t("academio.session.tabs.tasks"), header.open_tasks_count, "tab-tasks" ],
+            [ :workflow,   participant_list_workflow_path(list), t("academio.workflow.session.tab"), nil, "tab-workflow" ],
+            [ :attendance, participant_list_attendance_path(list), t("training.attendance.link"), nil, "open-attendance" ],
+            [ :feedbacks,  participant_list_session_feedbacks_path(list), t("training.feedbacks.link"), nil, "open-feedbacks" ],
+            [ :documents,  participant_list_documents_path(list), t("training.documents.link"), header.documents_count, "open-documents" ],
+            [ :emails,     participant_list_emails_path(list), t("training.emails.link"), header.emails_count, "open-emails" ] ] %>
+<% answers = header.answers_count %>
+<% tabs << [ :answers, participant_list_answers_path(list), t("training.answers.link"), answers, "open-answers" ] if answers %>
+<% tabs << [ :finances, participant_list_finances_path(list), t("training.finances.link"), nil, "open-finances" ] %>
+<nav class="mb-6 mt-6 flex items-end gap-4 border-b border-loam-200" aria-label="<%= t("academio.session.tabs.label") %>" data-testid="training-doors">
+  <div class="-mb-px flex min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <% tabs.each do |key, path, label, count, testid| %>
+      <% active = current == key %>
+      <%= link_to path, class: "link-plain inline-flex flex-none items-center gap-1.5 border-b-2 pb-2.5 text-sm transition #{active ? "border-brand-600 font-semibold text-loam-900" : "border-transparent text-loam-500 hover:text-brand-700"}",
+            "aria-current": (active ? "page" : nil), data: { testid: testid } do %>
+        <%= label %>
+        <% if key == :finances && header.formation? %>
+          <span class="font-semibold tabular-nums <%= finance_net_class(header.finances.net_cents) %>" data-testid="finances-door-net"><%= eur_cents(header.finances.net_cents) %></span>
+        <% elsif count %>
+          <span class="rounded-full bg-loam-100 px-1.5 text-xs font-semibold text-loam-600 tabular-nums" data-testid="<%= testid.sub("open-", "") %>-door-count"><%= count %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+  <% unless lecture %>
+    <%= link_to t("academio.session.tabs.settings"), edit_project_training_path(activity),
+          class: "link-plain -mb-px flex-none border-b-2 border-transparent pb-2.5 text-sm text-loam-500 hover:text-brand-700",
+          data: { testid: "session-settings-tab" } %>
+  <% end %>
+</nav>

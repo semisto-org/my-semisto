@@ -1,0 +1,90 @@
+<%# Comptoir — la fiche d'une vente : articles et ventilation TVA, infos,
+    recettes générées. Rendue sur la page et, empilée (`drawer: true`), dans le
+    panneau latéral du tableau (2026-11-01). locals via @sale, @revenues. %>
+<% locked_year = @sale.closed_fiscal_year %>
+<% if locked_year %>
+  <div class="<%= local_assigns[:drawer] ? "" : "mt-6 " %>rounded-lg bg-loam-100 px-3 py-2 text-sm text-loam-700" data-testid="sale-locked">
+    <%= dash_icon("lock", size: 14, css: "mr-1 inline") %><%= t("activerecord.errors.messages.fiscal_year_closed", label: locked_year.label, structure: locked_year.structure.name) %>
+  </div>
+<% end %>
+
+<div class="<%= local_assigns[:drawer] ? "mt-5 space-y-5" : "mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" %>">
+  <section class="self-start overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+    <h2 class="border-b border-loam-200 px-4 py-3 text-sm font-semibold text-loam-900"><%= t("administratio.sales.articles") %></h2>
+    <div class="overflow-x-auto">
+      <table class="min-w-full border-collapse text-sm" data-testid="sale-items">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="px-4 py-2.5"><%= t("administratio.sales.product") %></th>
+            <th class="px-4 py-2.5 text-right"><%= t("administratio.sales.unit_price_ttc") %></th>
+            <th class="px-4 py-2.5 text-right"><%= t("administratio.sales.quantity") %></th>
+            <th class="px-4 py-2.5"><%= t("administratio.sales.vat_rate") %></th>
+            <th class="px-4 py-2.5 text-right"><%= t("administratio.sales.line_total") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @sale.items.each do |item| %>
+            <tr class="border-b border-loam-100 last:border-0">
+              <td class="px-4 py-2.5 font-medium text-loam-800"><%= item.product_name %></td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-600"><%= eur_cents(item.unit_price_cents) %></td>
+              <td class="px-4 py-2.5 text-right tabular-nums text-loam-600"><%= item.quantity %></td>
+              <td class="px-4 py-2.5 text-loam-600"><%= vat_rate_label(item.vat_rate) %></td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-800"><%= eur_cents(item.total_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <dl class="ml-auto max-w-sm space-y-1 border-t border-loam-200 bg-loam-50/50 px-4 py-3 text-sm tabular-nums" data-testid="sale-breakdown">
+      <% @sale.vat_breakdown.sort_by { |rate, _| rate.to_f }.each do |rate, amounts| %>
+        <div class="flex justify-between gap-6 text-loam-500">
+          <dt><%= vat_rate_label(rate) %> · <%= t("administratio.sales.ht") %> <%= eur_cents(amounts[:ht]) %></dt>
+          <dd><%= t("administratio.sales.vat") %> <%= eur_cents(amounts[:tva]) %></dd>
+        </div>
+      <% end %>
+      <div class="flex items-baseline justify-between gap-6 border-t border-loam-200 pt-2">
+        <dt class="font-semibold text-loam-700"><%= t("administratio.sales.total_ttc") %></dt>
+        <dd class="text-lg font-semibold text-feuille-600" data-testid="sale-total"><%= eur_cents(@sale.total_cents) %></dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="space-y-6 self-start">
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5">
+      <h2 class="mb-3 text-sm font-semibold text-loam-900"><%= t("administratio.sales.infos") %></h2>
+      <dl class="space-y-2.5 text-sm" data-testid="sale-infos">
+        <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("administratio.sales.date") %></dt><dd class="text-loam-800"><%= l(@sale.sold_at, format: "%-d %B %Y") %></dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("administratio.sales.payment_method") %></dt><dd class="text-loam-800"><%= t("administratio.sales.payment_label.#{@sale.payment_method}") %></dd></div>
+        <div class="flex justify-between gap-4">
+          <dt class="text-loam-500"><%= t("administratio.sales.buyer") %></dt>
+          <dd class="min-w-0 text-right" data-testid="sale-buyer-value"><%= render "administratio/sales/acheteur_badge", sale: @sale %></dd>
+        </div>
+        <% if @sale.note.present? %>
+          <div><dt class="text-loam-500"><%= t("administratio.sales.note") %></dt><dd class="mt-1 whitespace-pre-line text-loam-800"><%= @sale.note %></dd></div>
+        <% end %>
+      </dl>
+    </section>
+
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5">
+      <h2 class="mb-3 text-sm font-semibold text-loam-900"><%= t("administratio.sales.revenues") %></h2>
+      <% if @revenues.any? %>
+        <ul class="divide-y divide-loam-100 text-sm" data-testid="sale-revenues">
+          <% @revenues.each do |revenue| %>
+            <li class="flex items-center justify-between gap-3 py-2">
+              <%= link_to administratio_revenue_path(revenue), class: "link-plain min-w-0" do %>
+                <span class="font-mono text-loam-700"><%= revenue.piece_reference || t("administratio.sales.revenue_unnumbered") %></span>
+                <span class="ml-1 text-loam-500"><%= vat_rate_label(revenue.vat_rate) %></span>
+                <% if revenue.reconciled_transactions.any? %>
+                  <span class="ml-1 rounded-md bg-lichen-100 px-1.5 text-xs font-medium text-lichen-700"><%= t("administratio.sales.reconciled") %></span>
+                <% end %>
+              <% end %>
+              <span class="flex-none font-semibold tabular-nums text-loam-800"><%= eur_cents(revenue.total_incl_vat_cents) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-loam-500"><%= t("administratio.sales.no_revenue") %></p>
+      <% end %>
+    </section>
+  </div>
+</div>

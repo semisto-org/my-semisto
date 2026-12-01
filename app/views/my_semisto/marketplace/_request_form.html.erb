@@ -1,0 +1,67 @@
+<%# 2026-10-29 — « Je prends » : la demande au vendeur. Il accepte d'abord ; les
+    Semos partent (ou le don se paie) quand on confirme « Reçu ». %>
+<div class="my-card mt-5 p-4" data-testid="marketplace-request">
+  <%# Une location : les dates déjà tenues, visibles de tous. %>
+  <% booked = listing.rental? ? listing.orders.holding_dates.where(ends_on: Date.current..).order(:starts_on).to_a : [] %>
+  <% if booked.any? %>
+    <div class="mb-4" data-testid="marketplace-booked">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.orders.request.booked") %></p>
+      <ul class="mt-1 list-none space-y-0.5 text-sm text-loam-600">
+        <% booked.each do |o| %><li><%= o.period_label.upcase_first %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+  <% if open_order %>
+    <p class="text-sm text-loam-600"><%= t("marketplace.orders.request.already", status: t("marketplace.orders.statuses.#{open_order.status}").downcase) %></p>
+    <%= link_to t("marketplace.orders.request.see"), my_semisto_path("/marketplace/orders/#{open_order.id}"),
+          class: "mt-2 inline-block text-sm font-semibold text-[var(--my-brand)] underline-offset-2 hover:underline", data: { testid: "marketplace-open-order" } %>
+  <% elsif listing.stock == 0 && !listing.rental? %>
+    <p class="text-sm text-loam-500"><%= t("marketplace.orders.errors.sold_out").upcase_first %>.</p>
+  <% else %>
+    <%= form_with url: my_semisto_path("/marketplace/#{listing.id}/orders"), method: :post, class: "space-y-3" do %>
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.orders.request.title") %></p>
+      <% if listing.rental? %>
+        <%# Une location : les dates, et ce qui est déjà pris. %>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm text-loam-600" for="order_starts_on"><%= t("marketplace.orders.request.starts_on") %></label>
+            <%= date_field_tag :starts_on, nil, id: "order_starts_on", min: Date.current, required: true, class: "my-input mt-1", data: { testid: "marketplace-order-starts-on" } %>
+          </div>
+          <div>
+            <label class="text-sm text-loam-600" for="order_ends_on"><%= t("marketplace.orders.request.ends_on") %></label>
+            <%= date_field_tag :ends_on, nil, id: "order_ends_on", min: Date.current, required: true, class: "my-input mt-1", data: { testid: "marketplace-order-ends-on" } %>
+          </div>
+        </div>
+        <p class="text-xs text-loam-500"><%= t("marketplace.orders.request.dates_hint") %></p>
+      <% else %>
+        <div class="flex items-center gap-3">
+          <label class="whitespace-nowrap text-sm text-loam-600" for="order_quantity"><%= t("marketplace.orders.request.quantity") %></label>
+          <% max = listing.stock.nil? ? MarketplaceOrder::MAX_QUANTITY : [ listing.stock, MarketplaceOrder::MAX_QUANTITY ].min %>
+          <%= number_field_tag :quantity, 1, id: "order_quantity", min: 1, max: max, required: true, class: "my-input w-24 tabular-nums", data: { testid: "marketplace-order-quantity" } %>
+        </div>
+      <% end %>
+      <% if listing.price_semos_cents && listing.donation_cents %>
+        <fieldset class="space-y-1">
+          <legend class="text-sm text-loam-600"><%= t("marketplace.orders.request.payment_kind") %></legend>
+          <label class="flex items-center gap-2 text-sm text-loam-700">
+            <%= radio_button_tag :payment_kind, "semos", true, data: { testid: "marketplace-order-semos" } %><%= marketplace_semos_label(listing) %>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-loam-700">
+            <%= radio_button_tag :payment_kind, "donation", false, data: { testid: "marketplace-order-donation" } %><%= marketplace_donation_label(listing) %>
+          </label>
+        </fieldset>
+      <% else %>
+        <%= hidden_field_tag :payment_kind, listing.price_semos_cents ? "semos" : "donation", id: nil %>
+      <% end %>
+      <div>
+        <label class="text-sm text-loam-600" for="order_message"><%= t("marketplace.orders.request.message", name: marketplace_first_name(listing.member)) %></label>
+        <%= text_area_tag :message, nil, id: "order_message", rows: 3, maxlength: 2000, class: "my-input mt-1 w-full",
+              placeholder: t(listing.rental? ? "marketplace.orders.request.message_placeholder_rental" : "marketplace.orders.request.message_placeholder"),
+              data: { testid: "marketplace-order-message" } %>
+      </div>
+      <p class="text-xs text-loam-500"><%= t("marketplace.orders.request.hint", name: marketplace_first_name(listing.member)) %></p>
+      <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+              data-testid="marketplace-order-submit"><%= my_semisto_icon(:basket, size: 15) %><%= t("marketplace.orders.request.submit") %></button>
+    <% end %>
+  <% end %>
+</div>

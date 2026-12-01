@@ -1,0 +1,19 @@
+<%# Chrome commun d'Administratio (finances) : titre, tagline, gestes de l'écran.
+    locals : current ; title (défaut « Vue d'ensemble »), subtitle, actions (HTML opt.). %>
+<% title = local_assigns.fetch(:title) { t("administratio.barre.entrees.overview") } %>
+<% subtitle = local_assigns.fetch(:subtitle, t("administratio.finances_tagline")) %>
+<%# Administratif façon Stripe, PR 1 — dans sa coquille, la barre dit où l'on
+    est : ni eyebrow ni pastilles (les pastilles de l'ancienne interface sont
+    parties avec elle, 2026-10-24). Le même en-tête sur chaque écran, titre à
+    gauche, gestes de l'écran à droite. %>
+<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between" data-testid="administratio-entete">
+  <div class="min-w-0 lg:flex-1">
+    <h1 class="text-3xl font-bold leading-tight tracking-tight text-loam-900"><%= title %></h1>
+    <% if subtitle.present? %>
+      <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <% if local_assigns[:actions].present? %>
+    <div class="flex flex-none flex-wrap items-center justify-end gap-2 lg:pt-0.5"><%= local_assigns[:actions] %></div>
+  <% end %>
+</div>

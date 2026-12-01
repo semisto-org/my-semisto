@@ -1,0 +1,83 @@
+# T8 Réunions (ISC-815/831/832, #997) — « Rédige le compte rendu ».
+#
+# Le job rassemble la matière (MeetingMaterial), applique le gabarit du hub ou
+# du type (NovaSkill, D4/ISC-835), demande à Nova, écrit le résultat dans
+# `minutes` SIGNÉ NOVA, range les engagements oubliés en suggestions, puis
+# diffuse : la carte apparaît en direct sur la page et les participants —
+# absents compris — reçoivent une notification de la spine (ISC-832).
+#
+# ── POURQUOI UN JOB ─────────────────────────────────────────────────────────
+# Un appel de modèle dure des dizaines de secondes. La garde (organisateur,
+# réunion terminée, CR humain protégé) est passée AVANT, au modèle
+# (`ScheduleEntry#request_minutes!`) : ici on ne redemande pas qui a le droit,
+# on fait le travail. `perform_later` sans `Current.user` : l'écriture est celle
+# de Nova, pas celle d'une session.
+#
+# REJOUABLE : re-rédiger remplace le compte rendu précédent de Nova et RETIRE
+# les suggestions encore en attente (elles portaient sur une lecture périmée).
+# Ce qui a été accepté ou écarté ne bouge pas — c'est du travail humain.
+class MeetingMinutesJob < ApplicationJob
+  queue_as :default
+
+  def perform(entry_id, requester_id)
+    entry = ScheduleEntry.find_by(id: entry_id) or return
+    # ISC-1262 (#1255) — un compte rendu ne se rédige que sur une RÉUNION. La
+    # garde est déjà passée à la demande (`request_minutes!`), mais le mode a pu
+    # être désactivé entre l'enfilage et l'exécution : on sort sans bruit, comme
+    # pour une réunion qui n'est plus terminée.
+    return unless entry.meeting_mode?
+    return unless entry.meeting_ended?
+
+    recording = entry.recording or return
+    hub = recording.bucket&.hub or return
+    requester = User.find_by(id: requester_id)
+
+    Current.hub = hub
+    gabarit = NovaSkill.minutes_template_for(hub, entry.meeting_type)
+    material = MeetingMaterial.new(entry)
+    # L'inventaire est pris AVANT l'appel : c'est la matière telle que Nova la lit.
+    sources = material.sources
+
+    reply = NovaBrain.respond(
+      prompt: MeetingMinutes.prompt(material, gabarit&.corps),
+      context: "", hub: hub, project: recording.bucket,
+      actor: User.nova, triggered_by: requester
+    )
+
+    corps = MeetingMinutes.parse_minutes(reply)
+    return if corps.blank?
+
+    entry.write_nova_minutes!(MeetingMinutes.to_html(corps), template_title: gabarit&.title,
+                                                              sources: sources)
+    # ISC-1091 (#1173) — LE RÉSUMÉ NARRATIF, écrit dans la foulée : c'est le même
+    # appel qui l'a produit, et c'est ici qu'il doit atterrir pour que re-rédiger
+    # le compte rendu le régénère tout seul (ce job est déjà rejouable).
+    entry.write_recap_summary!(MeetingMinutes.parse_summary(reply))
+    ranger_suggestions(entry, MeetingMinutes.parse_oublis(reply))
+
+    # ISC-832 — le CR est prêt : il apparaît chez ceux qui regardent la page, et
+    # ceux qui n'y sont pas l'apprennent par Hey!.
+    entry.broadcast_minutes!
+    MeetingActionSuggestion.diffuser(entry)
+    entry.notify_minutes!(actor: User.nova)
+    recording.record_event!(actor: User.nova, action: "minutes_written")
+  ensure
+    Current.hub = nil
+  end
+
+  private
+
+  # Les suggestions encore EN ATTENTE d'une rédaction précédente sont jetées :
+  # elles décrivaient une lecture que celle-ci vient de remplacer. Celles qu'on
+  # a acceptées ou écartées survivent — on ne repropose pas ce qu'un humain a
+  # déjà tranché, et on ne réécrit pas sa décision.
+  def ranger_suggestions(entry, oublis)
+    entry.meeting_action_suggestions.pending.destroy_all
+    deja = entry.meeting_actions.pluck(:body).map { |b| b.to_s.squish.downcase }
+    oublis.each do |oubli|
+      next if deja.include?(oubli[:body].squish.downcase)
+
+      entry.meeting_action_suggestions.create!(body: oubli[:body], quote: oubli[:quote])
+    end
+  end
+end

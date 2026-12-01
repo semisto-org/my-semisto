@@ -1,0 +1,52 @@
+<%# Administratio — détail d'une note de frais kilométriques (#372) : le calcul, la
+    décision (admin), le paiement, et la pièce comptable générée. %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — la note dans le PANNEAU LATÉRAL du tableau ; elle
+      s'y corrige (Administratio::DrawerEditing). Approuver, refuser, payer ou
+      supprimer ouvrent la page complète. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "mileage-claim-drawer-title", testid: "mileage-claim-drawer", piece_id: @claim.id,
+                  url: administratio_mileage_claim_path(@claim) } do %>
+    <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div class="flex items-center gap-2 text-xs text-loam-600">
+        <%= render "administratio/mileage_claims/status_badge", claim: @claim %>
+        <span class="ml-auto flex flex-none items-center gap-1">
+          <%= link_to administratio_mileage_claim_path(@claim), title: t("administratio.mileage_claims.tableau.page_complete"),
+                class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+                aria: { label: t("administratio.mileage_claims.tableau.page_complete") }, data: { turbo_frame: "_top", testid: "mileage-claim-drawer-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 id="mileage-claim-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= @claim.reference %> · <%= @claim.requester_display_name %></h2>
+      <% if @claim.editable_by?(Current.user) %>
+        <div class="mt-3">
+          <%= link_to t("administratio.mileage_claims.edit"), edit_administratio_mileage_claim_path(@claim),
+                class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "mileage-claim-drawer-edit" } %>
+        </div>
+      <% end %>
+    </header>
+    <div class="px-6 py-5">
+      <% if @drawer_saved %>
+        <p class="mb-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="mileage-claim-drawer-saved">
+          <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+        </p>
+      <% end %>
+      <div data-turbo-frame="_top"><%= render "fiche", drawer: true %></div>
+    </div>
+  <% end %>
+<% else %>
+<% content_for :title, @claim.reference %>
+
+<%= link_to t("administratio.mileage_claims.title"), administratio_mileage_claims_path, class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= @claim.reference %></h1>
+  <%= render "administratio/mileage_claims/status_badge", claim: @claim %>
+</div>
+
+<div class="mt-6 max-w-3xl rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+  <%= render "fiche" %>
+</div>
+<% end %>

@@ -1,0 +1,60 @@
+<%# #1320 (ISC-1368) — UNE LIGNE DU RAIL PALETTE, avec son compte.
+
+    « Lorsqu'il glisse une espèce de la palette sur le plan, la liste doit lui
+    permettre de voir si tous les spécimens prévus ont été placés ou s'il en
+    reste (et alors, combien) » (Michael, 2026-09-19, après la visio avec
+    Gaëtan, qui doit recenser ~400 plants à Beauvechain).
+
+    Extraite de `show.html.erb` pour porter un `id` stable (`rail-item-<id>`) :
+    le rail est l'écran que le designer regarde en travaillant, et la ligne doit
+    pouvoir se re-rendre seule le jour où un geste ne rechargera plus la page.
+
+    Le « + » N'EST PAS GRISÉ et la ligne complète NON PLUS : le terrain a
+    toujours raison de la liste. Un plant de plus que prévu se signale, ne se
+    refuse pas. %>
+<% placed = quantities.placed_for(item.id) %>
+<% planned = item.quantity.to_i %>
+<% state = rail_state(placed, planned) %>
+<% hint = rail_count_hint(state, placed, planned) %>
+<div id="rail-item-<%= item.id %>"
+     class="group flex cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-loam-50"
+     draggable="true" data-rail-row data-palette-item-id="<%= item.id %>"
+     data-rail-state="<%= state %>"
+     data-search="<%= "#{item.display_name} #{item.name}".downcase %>"
+     data-action="dragstart->concept-canvas#railDragStart">
+  <span class="flex min-w-0 flex-1 items-center gap-2 <%= rail_row_class(state) %>">
+    <span class="h-2.5 w-2.5 flex-none rounded-full <%= strata_chip_class(item.strata) %>" title="<%= item.strata_label %>"></span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-xs font-semibold text-loam-700"><%= item.display_name %></span>
+      <%# #1384 (ISC-1485) — le latin à la couleur du nom commun : en
+          `text-loam-400`, gris clair sur blanc, il ne se lisait pas. L'italique
+          et la taille le distinguent assez ; l'atténuation d'une ligne complète
+          vient de `rail_row_class`, sur le conteneur, et la touche aussi. %>
+      <% if item.common_name.present? %><span class="block truncate text-xs italic text-loam-700" data-testid="rail-latin-<%= item.id %>"><%= item.name %></span><% end %>
+    </span>
+  </span>
+  <%# Le compteur « posé / prévu ». Le reste en clair vit dans le `title` et dans
+      un doublon lisible au lecteur d'écran : la colonne fait 240 px, une phrase
+      de plus par ligne y ferait un mur.
+      Pas d'espace parasite dans ce `span` : son texte EST le compteur, et trois
+      bancs le lisent à l'égalité stricte (`text: "3 / 5"`). %>
+  <span class="flex flex-none items-center gap-0.5 rounded px-1 text-xs font-bold tabular-nums <%= rail_count_class(state) %>"
+        title="<%= hint %>" data-testid="rail-count-<%= item.id %>"><% if state == "complete" %><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><% end %><%= t("conceptio.editor.palette_rail.count", placed: placed, planned: planned) %></span>
+  <span class="sr-only" data-testid="rail-hint-<%= item.id %>"><%= hint %></span>
+  <%# F1 — LE « + » N'EST PLUS GRISÉ. Il composait le patch sélectionné et ne
+      savait rien faire d'autre : sans sélection, toute la palette était morte.
+      Il pose maintenant un SUJET ISOLÉ au centre de la vue quand aucun patch
+      n'est choisi — le pendant du glisser-déposer, pour le doigt et le clavier. %>
+  <%= form_with url: conception_patch_items_path, method: :post, class: "flex", data: { turbo_frame: "cn-selection" } do %>
+    <%= hidden_field_tag :palette_item_id, item.id, id: nil %>
+    <%= hidden_field_tag :patch_recording_id, "", id: nil, data: { rail_patch_input: true } %>
+    <button type="submit" data-rail-add data-testid="rail-add-<%= item.id %>"
+            data-action="concept-canvas#addFromRail"
+            data-title-compose="<%= t('conceptio.editor.palette_rail.add') %>"
+            data-title-isolated="<%= t('conceptio.editor.palette_rail.add_isolated') %>"
+            title="<%= t('conceptio.editor.palette_rail.add_isolated') %>"
+            class="flex h-6 w-6 flex-none items-center justify-center rounded-full text-brand-600 transition hover:bg-brand-600 hover:text-white">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  <% end %>
+</div>

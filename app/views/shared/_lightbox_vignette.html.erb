@@ -1,0 +1,9 @@
+<%# Une vignette de la galerie d'un chat (`shared/lightbox`). Ses données
+    disent ce que la visionneuse affiche quand on la choisit. %>
+<button type="button" data-lightbox-target="vignette" data-action="lightbox#choisir"
+        data-cle="<%= cle %>" data-url="<%= url %>" data-title="<%= titre %>" data-download="<%= download %>"
+        aria-label="<%= t("ui.chat_galerie_voir", name: titre) %>" title="<%= titre %>"
+        class="h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-md opacity-60 ring-offset-1 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-brand-600"
+        data-testid="lightbox-vignette">
+  <img src="<%= vignette %>" alt="" loading="lazy" class="h-full w-full bg-loam-100 object-cover">
+</button>

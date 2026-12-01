@@ -1,0 +1,8 @@
+<%# Le panneau « Mes notes » n'est PAS une liste : chez eux, cliquer « My Notes »
+    ouvre DIRECTEMENT l'éditeur — un bloc-notes unique, privé, auto-sauvegardé,
+    qu'on retrouve tel quel à chaque ouverture. Pas de « Voir tout » : il n'y a
+    rien d'autre à voir, le pad EST la chose (la page /my/notes n'est que le
+    repli du raccourci clavier quand la barre n'est pas là). %>
+<%= turbo_frame_tag "tray-notes" do %>
+  <%= render "notes/pad" %>
+<% end %>

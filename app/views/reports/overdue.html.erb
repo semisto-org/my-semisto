@@ -1,0 +1,19 @@
+<%# ISC-39 (art. 1161 #5) — Overdue to-dos, GROUPÉ par ampleur du retard : c'est
+    le groupement qui fait le rapport, une liste à plat ne dirait pas l'urgence. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_overdue_title"), subtitle: t("ui.report_overdue_subtitle") %>
+
+<%= render "reports/nav", current: :overdue %>
+
+<% total = @buckets.values.sum(&:size) %>
+<% if total.zero? %>
+  <p class="mt-6 rounded-xl border border-loam-200 bg-white px-4 py-6 text-center text-sm text-loam-400" data-testid="report-empty"><%= t("ui.report_overdue_empty") %></p>
+<% else %>
+  <% @buckets.each do |key, items| %>
+    <% next if items.empty? %>
+    <section class="mt-8" data-testid="overdue-bucket-<%= key %>">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.report_overdue_#{key}") %> <span class="text-loam-300">(<%= items.size %>)</span></h2>
+      <div class="mt-2"><%= render "reports/work_items", items: items, empty: "" %></div>
+    </section>
+  <% end %>
+<% end %>

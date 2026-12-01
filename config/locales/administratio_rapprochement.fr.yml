@@ -1,0 +1,122 @@
+# Rapprochement « parfait » (2026-10-20) — le moteur de propositions et l'écran
+# en deux volets (`Transaction::Propositions`, `administratio/reconciliation`).
+fr:
+  administratio:
+    reconciliation:
+      niveau:
+        sur: "sûr"
+        probable: "probable"
+        faible: "peu probable"
+      raison:
+        montant: "montant exact"
+        montant_proche: "montant proche"
+        reference: "n° %{reference} dans la communication"
+        tiers: "même contrepartie"
+        mots: "« %{mots} » dans la communication"
+        km: "note km approuvée"
+        payment: "paiement attendu"
+        vat_declaration: "déclaration TVA déposée"
+      alerte:
+        deja_encaissee: "déjà encaissée le %{date}"
+        deja_payee: "déjà payée le %{date}"
+        especes: "réglée en espèces"
+      statut:
+        expense:
+          planned: "prévue"
+          processing: "en traitement"
+          ready_for_payment: "à payer"
+          paid: "payée"
+        revenue:
+          draft: "brouillon"
+          confirmed: "à encaisser"
+          received: "encaissée"
+        km: "note de frais km"
+        payment: "inscription ou cotisation en attente"
+        vat_declaration:
+          a_payer: "à payer"
+          a_rembourser: "restitution attendue"
+      kind:
+        expense: "Dépense"
+        revenue: "Recette"
+        km: "Note km"
+        payment: "Paiement"
+        vat_declaration: "Déclaration TVA"
+      ecart:
+        meme_jour: "le même jour"
+        avant:
+          one: "%{count} jour avant le mouvement"
+          other: "%{count} jours avant le mouvement"
+        apres:
+          one: "%{count} jour après le mouvement"
+          other: "%{count} jours après le mouvement"
+        mois_avant:
+          one: "%{count} mois avant le mouvement"
+          other: "%{count} mois avant le mouvement"
+        mois_apres:
+          one: "%{count} mois après le mouvement"
+          other: "%{count} mois après le mouvement"
+        an_avant:
+          one: "plus d'un an avant le mouvement"
+          other: "%{count} ans avant le mouvement"
+        an_apres:
+          one: "plus d'un an après le mouvement"
+          other: "%{count} ans après le mouvement"
+      # L'écran en deux volets.
+      deux_volets:
+        resume:
+          zero: "Rien à traiter."
+          one: "1 mouvement à traiter, %{total} au total."
+          other: "%{count} mouvements à traiter, %{total} au total."
+        onglets_aria: "File"
+        onglet_a_traiter: "À traiter"
+        onglet_ecartes: "Écartés"
+        onglet_rapproches: "Rapprochés"
+        file_aria: "Mouvements à traiter"
+        detail_aria: "Mouvement sélectionné"
+        indice:
+          sur: "sûr"
+          pistes:
+            one: "1 piste"
+            other: "%{count} pistes"
+          faibles: "à vérifier"
+          aucune: "aucune"
+        communication: "Communication"
+        pieces_titre: "Pièces qui correspondent"
+        meilleure: "Meilleure proposition"
+        aucune_piste: "Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, ou écarte le mouvement."
+        seulement_faibles:
+          one: "Une seule pièce a ce montant, mais rien d'autre ne la relie à ce mouvement."
+          other: "%{count} pièces ont ce montant, mais rien d'autre ne les relie à ce mouvement."
+        autres_faibles:
+          one: "1 autre pièce du même montant, peu probable"
+          other: "%{count} autres pièces du même montant, peu probables"
+        voir_faibles:
+          one: "Voir la pièce"
+          other: "Voir les %{count} pièces"
+        ou_bien: "Ou bien"
+        creer_depense: "Créer la dépense depuis ce mouvement"
+        creer_recette: "Créer la recette depuis ce mouvement"
+        chercher: "Chercher une autre pièce"
+        chercher_placeholder: "Nom, fournisseur, client, référence, montant…"
+        chercher_bouton: "Chercher"
+        chercher_vide: "Aucune pièce ouverte ne correspond."
+        chercher_aide: "Les pièces ouvertes du bon sens, tous montants confondus. Un montant différent reste possible (paiement partiel, frais déduits)."
+        ecart_montant: "écart %{montant}"
+        ref: "réf. %{reference}"
+        ecarter: "Écarter (frais bancaires, transfert interne)"
+        rapprocher: "Rapprocher"
+        payer_rapprocher: "Payer + rapprocher"
+        encaisser_rapprocher: "Encaisser + rapprocher"
+        raccourcis_aria: "Raccourcis clavier"
+        raccourci_suivant: "mouvement suivant / précédent"
+        raccourci_entree: "rapprocher la meilleure"
+        touche_entree: "Entrée"
+        raccourci_ecarter: "écarter"
+        raccourci_nouvelle: "nouvelle pièce"
+        choisir: "Choisis un mouvement dans la liste."
+        tout_est_fait: "Tout est rapproché. Les prochains mouvements bancaires arriveront ici."
+        ecartes_vide: "Aucun mouvement écarté."
+        rapproches_vide: "Aucun mouvement rapproché pour l'instant."
+        vers: "Rapproché de"
+        precedent: "Précédents"
+        suivant: "Suivants"

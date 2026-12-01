@@ -1,0 +1,19 @@
+<%# Administratif façon Stripe, PR 3 — la plage à gauche (« 1–25 sur 132 »),
+    Précédent / Suivant à droite dès qu'il y a plus d'une page.
+    locals : page, pages, total, per (celui de `paginate`, sinon 25). %>
+<% per = local_assigns.fetch(:per, @per_page || Administratio::BaseController::PER_PAGE) %>
+<div class="mt-3 flex items-center justify-between gap-3">
+  <p class="text-xs text-loam-500" data-testid="liste-plage"><%= liste_plage(page, per, total) %></p>
+  <% if pages > 1 %>
+    <nav class="flex items-center gap-2" data-testid="pagination" aria-label="<%= t("administratio.liste.pagination_aria") %>">
+      <% bouton = "inline-flex h-8 items-center rounded-md border border-loam-200 px-3 text-xs font-medium" %>
+      <% [ [ page - 1, t("administratio.liste.precedent"), page > 1 ], [ page + 1, t("administratio.liste.suivant"), page < pages ] ].each do |cible, libelle, possible| %>
+        <% if possible %>
+          <%= link_to libelle, url_for(request.query_parameters.merge(page: cible)), class: "link-plain #{bouton} text-loam-700 hover:bg-loam-50" %>
+        <% else %>
+          <span class="<%= bouton %> cursor-not-allowed text-loam-300" aria-disabled="true"><%= libelle %></span>
+        <% end %>
+      <% end %>
+    </nav>
+  <% end %>
+</div>

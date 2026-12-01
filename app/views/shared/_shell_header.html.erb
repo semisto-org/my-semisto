@@ -1,0 +1,39 @@
+<%# L'en-tête du shell — LEUR composition (relevée sur le Basecamp de Michael le
+    2026-08-17), une seule implémentation pour les deux layouts (application +
+    interface) :
+
+      Accueil ······· nom de l'outil ▾ ······· notifications
+
+    - « Accueil » ramène à l'accueil de L'OUTIL COURANT (Projecto → « / »,
+      Administratio → « /administratio »…), pas à un accueil global : chez eux le
+      Home du haut est celui de là où l'on est.
+    - Le CENTRE porte le nom de l'outil courant — là où eux mettent leur logo —
+      et ouvre le menu de saut (recherche, destinations, projets… et désormais
+      les autres outils + le hub : tout ce que la droite de l'en-tête portait).
+    - La DROITE ne porte plus que les notifications : la pastille dit s'il y a
+      du nouveau, le clic ouvre la barre latérale (⇧S fait pareil). Elles
+      vivaient dans la barre du bas ; chez eux elles sont montées ici. %>
+<div class="relative mx-auto flex h-12 max-w-6xl items-center gap-1 px-4">
+  <%# Refonte, étape 3 — la barre latérale du cadre remplace le sélecteur
+      d'apps (retiré le 2026-10-24) ; sur téléphone, ce bouton ouvre la même
+      navigation en tiroir (`cadre/_tiroir`). %>
+  <%= render "cadre/bouton_tiroir" %>
+  <%= link_to Interface.path(Current.interface), class: "flex items-center gap-1.5 text-loam-500 transition hover:text-brand-700", "aria-label": t("ui.accueil"), data: { testid: "home-button" } do %>
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/><path d="M9.5 20v-5h5v5"/></svg>
+    <span class="hidden text-sm font-medium sm:inline"><%= t("ui.accueil") %></span>
+  <% end %>
+
+  <%# Plus de `hidden sm:block` : c'est la pastille hub (partie dans le menu) qui
+      forçait à cacher le centre sur mobile — le chevauchement a disparu avec elle. %>
+  <div class="absolute left-1/2 -translate-x-1/2">
+    <%= render "shared/jump_menu" %>
+  </div>
+
+  <%# « Feedback » se tient JUSTE AVANT les notifications : les deux sont des
+      outils de service du shell, présents partout, et celui-ci doit être à
+      portée à l'instant où l'on bute — pas dans un écran de réglages. %>
+  <div class="ml-auto flex items-center gap-2">
+    <%= render "shared/feedback_launcher" %>
+    <%= render "shared/notifications_launcher" %>
+  </div>
+</div>

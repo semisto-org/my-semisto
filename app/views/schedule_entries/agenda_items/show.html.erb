@@ -1,0 +1,3 @@
+<%# La ligne seule, dans son cadre — cible du « Annuler » de l'édition inline :
+    le cadre revient à la ligne, le reste de la page n'est pas touché. %>
+<%= render "schedule_entries/agenda_items/item", item: @item, recording: @recording, entry: @entry, starts_at: @entry.agenda_start_times[@item.id] %>

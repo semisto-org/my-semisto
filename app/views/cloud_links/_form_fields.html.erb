@@ -1,0 +1,30 @@
+<%# #817 — les champs d'un lien cloud, partagés par la création et l'édition.
+    Écrits une fois : deux copies auraient divergé au premier champ ajouté — c'est
+    d'ailleurs comme ça que `service` avait disparu du formulaire alors que la
+    colonne et le `permit` l'attendaient.
+    locals : link (CloudLink, éventuellement neuf) %>
+<div>
+  <label class="block text-sm font-medium text-loam-700" for="cloud_link_url"><%= t("ui.lien_cloud") %></label>
+  <%= url_field_tag "cloud_link[url]", link.url, id: "cloud_link_url", required: true,
+        placeholder: "https://…", class: "input w-full mt-1", data: { testid: "cloud-link-url" } %>
+</div>
+<div>
+  <label class="block text-sm font-medium text-loam-700" for="cloud_link_title"><%= t("ui.titre") %></label>
+  <%= text_field_tag "cloud_link[title]", link.recording&.title, id: "cloud_link_title",
+        class: "input w-full mt-1", data: { testid: "cloud-link-title" } %>
+</div>
+<div>
+  <%# Le service est DÉDUIT de l'URL par défaut ; ce champ est la surcharge, pour
+      les cas où l'hôte ne trahit rien (un Nextcloud auto-hébergé, un lien
+      raccourci). Vide = « on regarde l'URL ». %>
+  <label class="block text-sm font-medium text-loam-700" for="cloud_link_service"><%= t("ui.service") %></label>
+  <%= select_tag "cloud_link[service]",
+        options_for_select(CloudLink::SERVICES.map { |cle, config| [ config[:label] || t("ui.cloud_service_other"), cle ] }, link.service),
+        include_blank: t("ui.cloud_service_auto"), id: "cloud_link_service",
+        class: "select w-full mt-1", data: { testid: "cloud-link-service" } %>
+  <p class="mt-1 text-xs text-loam-400"><%= t("ui.cloud_service_hint") %></p>
+</div>
+<div>
+  <label class="block text-sm font-medium text-loam-700"><%= t("ui.notes") %></label>
+  <%= render "shared/rich_editor", name: "cloud_link[notes]", value: link.notes, container_class: "mt-1" %>
+</div>

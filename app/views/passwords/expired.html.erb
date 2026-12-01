@@ -1,0 +1,17 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# #1187 b — l'écran qu'on voit en cliquant trop tard sur un lien d'invitation.
+    Il ne pose aucune question et ne demande rien à retaper : on sait qui est là,
+    un bouton suffit. Le mot « mot de passe oublié » n'y apparaît pas — on
+    n'oublie pas un mot de passe qu'on n'a jamais eu. %>
+<%= render layout: "screen",
+           locals: { title: t("ui.invitation_expired_title"),
+                     subtitle: t("ui.invitation_expired_subtitle"),
+                     back: true } do %>
+  <p class="mb-4 text-sm text-loam-600"><%= t("ui.invitation_expired_body", email: @user.email_address) %></p>
+
+  <%# POST, et pas un lien : un GET qui envoie un email se fait suivre par les
+      scanners de messagerie (cf. PasswordsController#resend). %>
+  <%= button_to t("ui.invitation_expired_action"), resend_password_path(params[:token]),
+                class: "btn btn-primary w-full",
+                data: { testid: "resend-invitation" } %>
+<% end %>

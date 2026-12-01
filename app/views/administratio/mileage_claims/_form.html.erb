@@ -1,0 +1,56 @@
+<%# Le formulaire de correction d'une note (2026-10-20), sur la page et dans le
+    panneau latéral du tableau (2026-11-01). %>
+<% if @claim.errors.any? %>
+  <div class="mb-4 rounded-lg bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="mileage-claim-errors">
+    <% @claim.errors.full_messages.each do |message| %><p><%= message %></p><% end %>
+  </div>
+<% end %>
+
+<p class="mb-4 text-sm text-loam-600">
+  <%= @claim.amount_locked? ? t("administratio.mileage_claims.amount_locked_hint") : t("administratio.mileage_claims.edit_hint") %>
+</p>
+
+<%= form_with model: @claim, url: administratio_mileage_claim_path(@claim), method: :patch, data: { testid: "edit-claim-form" } do |f| %>
+  <% if @claim.user_id.nil? %>
+    <div class="mb-4 grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.requester_name") %></span>
+        <%= f.text_field :external_requester_name, required: true, class: "input w-full" %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.requester_email") %></span>
+        <%= f.email_field :external_requester_email, class: "input w-full" %>
+      </label>
+    </div>
+  <% end %>
+
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.period") %></span>
+    <%= f.text_field :period, required: true, class: "input w-full" %>
+  </label>
+
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.kilometers") %></span>
+      <%= f.text_field :kilometers, value: @claim.kilometers_label.delete(" "), inputmode: "decimal",
+            disabled: @claim.amount_locked?, class: "input w-full tabular-nums disabled:bg-loam-50 disabled:text-loam-400",
+            data: { testid: "claim-kilometers" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.rate_euros") %></span>
+      <%= text_field_tag "mileage_claim[rate_euros]", number_with_precision(@claim.rate_euros, precision: 2, separator: ","),
+            inputmode: "decimal", disabled: @claim.amount_locked?,
+            class: "input w-full tabular-nums disabled:bg-loam-50 disabled:text-loam-400", data: { testid: "claim-rate" } %>
+    </label>
+  </div>
+
+  <label class="mt-4 block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.journey") %></span>
+    <%= f.text_area :journey, rows: 8, class: "input w-full", data: { testid: "claim-journey" } %>
+  </label>
+
+  <div class="mt-6 flex items-center gap-3">
+    <%= f.submit t("administratio.mileage_claims.save"), class: "btn btn-primary", data: { testid: "save-claim" } %>
+    <%= link_to t("ui.annuler"), administratio_mileage_claim_path(@claim), class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+  </div>
+<% end %>

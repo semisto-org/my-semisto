@@ -1,0 +1,89 @@
+require "test_helper"
+
+# Les nouvelles du mois par e-mail (Michael, 2026-10-20) — publier une nouvelle
+# dans le fil du QG en envoie une copie à TOUS les membres du hub, une seule fois.
+class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:one)
+    Membership.find_or_create_by!(user: @moi, hub: @hub) { |m| m.role = "admin" }
+    @qg = @hub.ensure_hq!(@moi)
+    @board = (@qg.tools.find_by(kind: "message_board") ||
+              @qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
+    @nouvelles = MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois") ||
+                 MessageCategory.append(@qg, name: "Nouvelles du mois")
+    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, name: "Annonce")
+
+    @hub.member_enrollments.destroy_all
+    @alice = MemberEnrollment.enroll!(hub: @hub, email: "alice-nouvelles@example.org", name: "Alice", membership_type: "adherent").member
+    @bruno = MemberEnrollment.enroll!(hub: @hub, email: "bruno-nouvelles@example.org", name: "Bruno", membership_type: "effectif").member
+    MemberEnrollment.enroll!(hub: @hub, email: "anonymized-99@anonymised.invalid", name: "Parti", membership_type: "adherent")
+    MemberEnrollment.enroll!(hub: hubs(:catalunya), email: "chloe-nouvelles@example.org", name: "Chloé", membership_type: "adherent")
+  end
+
+  def publier(categorie, titre: "Octobre en forêt", corps: "<p>Les plantations commencent.</p>")
+    Message.post!(@board, creator: @moi, title: titre, body: corps, category_id: categorie.id, notify: "none")
+  end
+
+  def destinataires
+    ActionMailer::Base.deliveries.flat_map(&:to).sort
+  end
+
+  test "publier une nouvelle du mois l'envoie à chaque membre du hub, une fois" do
+    perform_enqueued_jobs { publier(@nouvelles) }
+
+    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
+    mail = ActionMailer::Base.deliveries.first
+    assert_equal "Les nouvelles de Semisto — Octobre en forêt", mail.subject
+    assert_nil mail.bcc
+    assert_includes mail.html_part.body.to_s, "Les plantations commencent."
+    assert_includes mail.text_part.body.to_s, "/news/"
+  end
+
+  test "corriger une nouvelle déjà envoyée ne la renvoie pas" do
+    recording = perform_enqueued_jobs { publier(@nouvelles) }
+    ActionMailer::Base.deliveries.clear
+
+    perform_enqueued_jobs do
+      recording.recordable.revise!(actor: @moi, attrs: { body: "<p>Corrigé.</p>", message_category_id: @nouvelles.id })
+    end
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "un message d'une autre catégorie ne part pas, sauf s'il devient une nouvelle du mois" do
+    recording = perform_enqueued_jobs { publier(@annonce) }
+    assert_empty ActionMailer::Base.deliveries
+
+    perform_enqueued_jobs do
+      recording.recordable.revise!(actor: @moi, attrs: { message_category_id: @nouvelles.id })
+    end
+    assert_equal 2, ActionMailer::Base.deliveries.size
+  end
+
+  test "un message d'un projet ordinaire, même nommé ainsi, ne part pas" do
+    projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @moi)
+    board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @moi).root_recording
+    cat = MessageCategory.append(projet, name: "Nouvelles du mois")
+    perform_enqueued_jobs do
+      Message.post!(board, creator: @moi, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
+    end
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "une nouvelle mise à la corbeille avant le départ ne part plus" do
+    recording = publier(@nouvelles)
+    recording.update!(status: "trashed")
+    perform_enqueued_jobs
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "les images du corps pointent vers une adresse absolue" do
+    html = MembershipMailer.new.send(:corps_absolu, %(<p><img src="/rails/active_storage/x.png"><a href="/rails/y">f</a><a href="https://semisto.org">s</a></p>))
+    base = MySemisto::Routing.app_base_url
+    assert_includes html, %(src="#{base}/rails/active_storage/x.png")
+    assert_includes html, %(href="#{base}/rails/y")
+    assert_includes html, %(href="https://semisto.org")
+  end
+end

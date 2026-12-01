@@ -1,0 +1,184 @@
+<% content_for :title, @group.latin_name %>
+<% species = @group.species %>
+
+<div class="my-fade-up" data-testid="plant-page">
+  <div class="flex items-center justify-between gap-3">
+    <%= link_to my_semisto_nursery_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 hover:text-[#1B4332]" do %>
+      <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.nursery.plant.back") %>
+    <% end %>
+    <%# Accès panier TOUJOURS visible sur la fiche (même vide) — trou de découvrabilité comblé. %>
+    <%= link_to my_semisto_nursery_cart_path,
+          class: "flex flex-none items-center gap-2 rounded-lg border border-loam-200 bg-white px-3 py-1.5 text-sm font-semibold text-[#1B4332] hover:border-[#EF9B0D]",
+          data: { testid: "plant-cart-link" } do %>
+      <%= my_semisto_icon(:backpack, size: 16) %><span class="hidden sm:inline"><%= t("my_semisto.nursery.cart.title") %></span>
+      <%= render "my_semisto/nursery/cart_badge", count: nursery_cart_count(current_member) %>
+    <% end %>
+  </div>
+
+  <%# ── En-tête plante ─────────────────────────────────────────────────────── %>
+  <header class="mt-4">
+    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          style="<%= nursery_chip_style(nursery_status_color(@group.status)) %>">
+      <span class="h-1.5 w-1.5 rounded-full" style="background: <%= nursery_status_color(@group.status) %>"></span>
+      <%= nursery_status_label(@group.status) %>
+    </span>
+    <h1 class="my-serif mt-2 text-3xl italic text-[#1B4332]" data-testid="plant-title"><%= @group.latin_name %></h1>
+    <% if @group.common_name.present? %>
+      <p class="mt-1 text-loam-500"><span class="text-loam-400"><%= t("my_semisto.nursery.plant.common_names_label") %> :</span> <%= @group.common_name %></p>
+    <% end %>
+    <%# Note gustative (variété notée) — cue de qualité en tête. %>
+    <% variety = @group.variety %>
+    <% if variety&.taste_rating.to_i.positive? %>
+      <p class="mt-2.5 flex items-center gap-2 text-sm" data-testid="plant-taste">
+        <%= nursery_taste_stars(variety.taste_rating) %>
+        <span class="text-loam-500"><%= t("my_semisto.nursery.plant.taste_title") %></span>
+      </p>
+    <% end %>
+  </header>
+
+  <hr class="my-section-divider mt-6">
+
+  <%# ── Galerie photos (URLs externes + attributions) ──────────────────────── %>
+  <% if @group.has_photos? %>
+    <section class="mt-6" data-testid="plant-gallery">
+      <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+        <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+        <%= t("my_semisto.nursery.plant.gallery_title") %>
+      </h2>
+      <%# Photo cassée → la vignette (figure) disparaît (pas de repli silhouette ici,
+          réservé à la photo de tête de la modale). %>
+      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <% @group.photos.each do |photo| %>
+          <figure data-photo-frame data-controller="my-semisto-photo" data-testid="plant-gallery-item">
+            <div class="my-photo-tile">
+              <%= image_tag photo.display_url, alt: nursery_photo_alt(@group), loading: "lazy",
+                    data: { action: "error->my-semisto-photo#onError" } %>
+            </div>
+            <% credit = nursery_photo_credit(photo) %>
+            <% if credit.present? %>
+              <figcaption class="mt-1 text-xs leading-tight text-loam-400" data-photo-credit><%= credit %></figcaption>
+            <% end %>
+          </figure>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <%# ── Disponibilités (épicentre : où le trouver) ─────────────────────────── %>
+  <section class="mt-6">
+    <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+      <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+      <%= t("my_semisto.nursery.plant.availability_title") %>
+    </h2>
+    <% if @group.available? %>
+      <div class="mt-4 space-y-5">
+        <% @group.sites_availability.each do |entry| %>
+          <div class="my-card p-5">
+            <p class="flex items-center gap-1.5 text-sm font-semibold text-[#1B4332]">
+              <%= my_semisto_icon(:map_pin, size: 16, css: "text-[#EF9B0D]") %><%= entry[:site].display_name %>
+            </p>
+            <ul class="mt-3 divide-y divide-loam-100">
+              <% entry[:batches].each do |batch| %>
+                <li class="flex flex-wrap items-center gap-3 py-2.5">
+                  <span class="font-medium text-loam-700"><%= nursery_format_label(batch) %></span>
+                  <span class="text-xs text-loam-400">
+                    <% if batch.site.hides_quantities? %>
+                      <%= t("my_semisto.nursery.plant.quantity_hidden") %>
+                    <% else %>
+                      <%= t("my_semisto.nursery.plant.quantity_available", count: batch.available_quantity) %>
+                    <% end %>
+                  </span>
+                  <span class="ml-auto"><%= render "my_semisto/nursery/batch_control", batch: batch, quantity: @cart_quantities[batch.id].to_i %></span>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# Lots en production (bientôt) — date/étiquette, pas d'ajout. %>
+    <% if @group.upcoming_batches.any? %>
+      <div class="mt-4 rounded-xl border border-[#EF9B0D]/25 bg-[#EF9B0D]/8 px-5 py-4">
+        <p class="text-sm font-semibold text-[#1B4332]"><%= t("my_semisto.nursery.plant.in_production_title") %></p>
+        <ul class="mt-2 space-y-1 text-sm text-loam-600">
+          <% @group.upcoming_batches.each do |batch| %>
+            <li class="flex flex-wrap items-center gap-2">
+              <span><%= nursery_format_label(batch) %></span>
+              <% hint = batch.availability_label.presence || nursery_date(batch.expected_availability_on) %>
+              <% if hint.present? %><span class="font-medium text-[#7a5200]"><%= t("my_semisto.nursery.catalog.available_at", when: hint) %></span><% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </section>
+
+  <%# ── Caractéristiques botaniques (ce que Planto a) ──────────────────────── %>
+  <% rows = nursery_botanical_rows(species) %>
+  <% if rows.any? %>
+    <section class="mt-8" data-testid="plant-characteristics">
+      <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+        <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+        <%= t("my_semisto.nursery.plant.characteristics_title") %>
+      </h2>
+      <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        <% rows.each do |label, value| %>
+          <div class="flex flex-col border-b border-loam-100 pb-2">
+            <dt class="text-xs uppercase tracking-wide text-loam-400"><%= label %></dt>
+            <dd class="text-sm text-loam-700"><%= value %></dd>
+          </div>
+        <% end %>
+      </dl>
+      <% if species.description.present? %>
+        <p class="mt-5 text-sm leading-relaxed text-loam-600"><%= species.description %></p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# ── Calendrier complet (12 mois : floraison → fructification → récolte → … ) ─ %>
+  <% calendar = nursery_calendar_rows(species) %>
+  <% if calendar.any? %>
+    <section class="mt-8" data-testid="plant-calendar">
+      <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+        <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+        <%= t("my_semisto.nursery.plant.calendar_title") %>
+      </h2>
+      <div class="mt-4 space-y-2.5">
+        <% calendar.each do |label, value, tone| %>
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <span class="w-28 flex-none text-xs font-medium text-loam-500"><%= label %></span>
+            <div class="min-w-0 flex-1"><%= nursery_month_strip(value, tone: tone) %></div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <%# ── La variété : notes de terrain (description, notes libres, notes contributeurs) ─ %>
+  <% variety = @group.variety %>
+  <% field_notes = @group.subject.notes.to_a %>
+  <% if (variety && (variety.description.present? || variety.additional_notes.present?)) || field_notes.any? %>
+    <section class="mt-8" data-testid="plant-variety-notes">
+      <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+        <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+        <%= t("my_semisto.nursery.plant.variety_notes_title") %>
+      </h2>
+      <div class="mt-4 space-y-3 text-sm leading-relaxed">
+        <% if variety&.description.present? %>
+          <p class="text-loam-700"><%= variety.description %></p>
+        <% end %>
+        <% if variety&.additional_notes.present? %>
+          <p class="text-loam-600"><%= variety.additional_notes %></p>
+        <% end %>
+        <% field_notes.each do |note| %>
+          <p class="border-l-2 border-loam-200 pl-3 text-loam-600"><%= note.content %></p>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>
+
+<%# Dégage la hauteur de la barre sticky mobile (fixe) + barre panier. %>
+<div class="h-20 lg:hidden" aria-hidden="true"></div>
+<%= render "my_semisto/nursery/cart_bar", cart: @cart %>

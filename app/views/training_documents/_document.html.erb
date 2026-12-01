@@ -1,0 +1,80 @@
+<%# UNE LIGNE DE DOCUMENT. Le nom mène au TÉLÉCHARGEMENT — c'est ce qu'on vient
+    faire ici neuf fois sur dix ; les gestes rares (renommer, retirer) sont des
+    icônes à droite, comme sur les lignes du coffre.
+
+    La pastille « équipe » / « formateur » est la seule couleur de la ligne, et
+    ce n'est pas de la décoration : c'est la preuve visible d'ISC-851 — une
+    seule vérité documentaire, deux portes de dépôt, et on voit laquelle a servi.
+
+    locals : document (TrainingDocument) %>
+<%
+  recording = document.recording
+  blob = document.file.blob
+  equipe = document.uploaded_by == "team"
+  pastille = equipe ? "bg-brand-50 text-brand-700 ring-brand-100" : "bg-humus-50 text-humus-700 ring-humus-200"
+%>
+<div class="border-b border-loam-100 px-4 py-3 last:border-0" data-controller="disclosure" data-testid="document-item">
+  <div class="flex items-center gap-3">
+    <span class="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-loam-200/70 text-loam-400" aria-hidden="true">
+      <%= nav_icon("paperclip", size: 16) %>
+    </span>
+
+    <%# Le NOM est du texte, pas un lien : le téléchargement a son icône, à
+        droite, comme sur la ligne du portail qui montre le même document. Deux
+        contrôles pour un seul geste, ce serait une hésitation de plus à lever. %>
+    <div class="min-w-0 flex-1">
+      <span class="block truncate text-sm font-medium text-loam-800" data-testid="document-name"><%= document.name %></span>
+      <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-loam-400">
+        <span class="inline-flex items-center rounded-full px-1.5 py-0.5 font-semibold ring-1 ring-inset <%= pastille %>"
+              data-testid="document-origin"><%= t("training.documents.uploaded_by.#{document.uploaded_by}") %></span>
+        <%# Taille et date tiennent ENSEMBLE (`whitespace-nowrap`) : à 390 px,
+            les laisser se replier séparément posait le séparateur « · » en fin
+            de ligne, orphelin, avec la date seule dessous. %>
+        <span class="whitespace-nowrap">
+          <% if blob %><span data-testid="document-size"><%= number_to_human_size(blob.byte_size) %></span><% end %>
+          <% if blob && document.uploaded_at %><span aria-hidden="true">·</span><% end %>
+          <% if document.uploaded_at %><time datetime="<%= document.uploaded_at.iso8601 %>" data-testid="document-date"><%= l(document.uploaded_at.to_date, format: "%-d %b %Y") %></time><% end %>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex flex-none items-center gap-1">
+      <% if blob %>
+        <%= link_to rails_blob_path(document.file, disposition: "attachment"),
+              class: "rounded-md p-1.5 text-loam-400 transition hover:bg-loam-50 hover:text-brand-700",
+              title: t("training.documents.download"), data: { testid: "document-download" } do %>
+          <%= nav_icon("download", size: 16) %>
+        <% end %>
+      <% end %>
+      <button type="button" data-action="disclosure#toggle" data-testid="document-rename"
+              title="<%= t("training.documents.rename") %>"
+              class="rounded-md p-1.5 text-loam-400 transition hover:bg-loam-50 hover:text-brand-700">
+        <%= nav_icon("pencil", size: 16) %>
+      </button>
+      <%# RETIRER = corbeille de la spine, jamais destruction. La confirmation
+          NOMME le document qui part (règle Michael du 2026-08-05). %>
+      <%= button_to participant_list_document_path(@list, recording),
+            method: :delete, title: t("training.documents.remove"),
+            class: "rounded-md p-1.5 text-loam-400 transition hover:bg-danger-50 hover:text-danger-600",
+            form: { data: { turbo_confirm: t("training.documents.remove_confirm", name: document.name) } },
+            data: { testid: "document-remove" } do %>
+        <%= nav_icon("trash", size: 16) %>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Le RENOMMAGE en place : le champ s'ouvre sous la ligne, pré-rempli, et le
+      focus y part. Pas d'écran intermédiaire pour changer un mot. %>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+   <div class="tn-acc-panel-inner">
+    <%= form_with url: participant_list_document_path(@list, recording), method: :patch,
+          class: "mt-3 flex flex-wrap items-center gap-2", data: { testid: "document-rename-form" } do %>
+      <label class="sr-only" for="document-name-<%= recording.id %>"><%= t("training.documents.rename_label") %></label>
+      <%= text_field_tag "training_document[name]", document.name, id: "document-name-#{recording.id}",
+            class: "input-sm max-w-xs", data: { testid: "document-rename-field" } %>
+      <%= submit_tag t("training.documents.rename_submit"), class: "btn btn-secondary btn-sm",
+            data: { testid: "document-rename-submit" } %>
+    <% end %>
+   </div>
+  </div>
+</div>

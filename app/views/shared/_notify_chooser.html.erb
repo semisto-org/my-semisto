@@ -1,0 +1,48 @@
+<%# Bloc « En publiant, prévenir… » (Basecamp art. 1079/1078) — partagé par les
+    composers « post » (document, lien cloud…). Trois modes : abonnés (défaut) /
+    personnes précises / personne. Anti-clients : les destinataires sont les
+    MEMBRES du projet uniquement. locals : members, project.
+
+    ISC-148 — le premier mode était une étiquette muette : on publiait sans
+    savoir qui on dérangeait, ce qui était tout l'intérêt du bloc. Il annonce
+    maintenant le nombre réel et montre les visages. L'ensemble affiché est
+    exactement celui que `NotifyChooser#notify_post` prévient — même source,
+    même retrait de soi-même — sinon le bloc mentirait à la ligne près. %>
+<%# #788 — locals optionnels `mode` / `user_ids` : rouvrir un brouillon rejoue le
+    choix qu'on y avait fait. Sans eux, l'écran d'édition afficherait « abonnés »
+    à un brouillon enregistré en « personne », et publier trahirait l'auteur.
+    Défaut inchangé pour les composeurs, qui n'ont rien à rejouer. %>
+<% mode = local_assigns[:mode].presence_in(Draft::NOTIFY_MODES) || "subscribers" %>
+<% picked = Array(local_assigns[:user_ids]).map(&:to_i) %>
+<% subscribers = project.notified_members.to_a - [ Current.user ] %>
+<div data-controller="notify-chooser" class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3" data-testid="notify-chooser">
+  <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.notify_legend") %></span>
+  <div class="space-y-1.5 text-sm text-loam-700">
+    <label class="flex items-start gap-2">
+      <%= radio_button_tag :notify, "subscribers", mode == "subscribers", class: "mt-1", data: { action: "notify-chooser#toggle" } %>
+      <span>
+        <span data-testid="notify-subscribers-label"><%= t("ui.notify_subscribers", count: subscribers.size) %></span>
+        <% if subscribers.any? %>
+          <span class="mt-1.5 flex flex-wrap items-center gap-1" data-testid="notify-subscriber-avatars">
+            <% subscribers.each do |subscriber| %>
+              <span data-testid="notify-subscriber"><%= render "shared/avatar", user: subscriber, size: "h-6 w-6 text-glyph" %></span>
+            <% end %>
+          </span>
+        <% end %>
+      </span>
+    </label>
+    <label class="flex items-center gap-2"><%= radio_button_tag :notify, "selected", mode == "selected", data: { action: "notify-chooser#toggle" } %> <%= t("ui.notify_selected") %></label>
+    <label class="flex items-center gap-2"><%= radio_button_tag :notify, "none", mode == "none", data: { action: "notify-chooser#toggle" } %> <%= t("ui.notify_none") %></label>
+  </div>
+  <%# 2026-10-31 — « personnes précises » : sur un projet ouvert à tout le hub,
+      la liste est celle du hub entier (`Project#assignable_users`). Une liste de
+      cases à cocher ne se parcourt plus : c'est le champ de personnes avec
+      recherche, le même que partout (#876). %>
+  <% if members.any? %>
+    <div data-notify-chooser-target="picker" <%= "hidden" unless mode == "selected" %> class="mt-2" data-testid="notify-picker">
+      <%= render "shared/people_field", candidates: members, name: "notify_user_ids[]",
+            selected: members.select { |m| picked.include?(m.id) },
+            testid: "notify-user", placeholder: t("ui.notify_selected_placeholder") %>
+    </div>
+  <% end %>
+</div>

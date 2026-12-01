@@ -1,0 +1,45 @@
+require "test_helper"
+require "rake"
+
+# Bug Michael 2026-10-07 : l'aperçu de designer.semisto.org affichait
+# « conÃ§ois » — la page ne dit son charset que dans l'en-tête HTTP et le
+# parseur lisait ses octets en Latin-1. Les cartes déjà stockées se réparent
+# en place, sans retourner sur le web.
+class ApercusAccentsTest < ActiveSupport::TestCase
+  setup do
+    Terranova2026::Application.load_tasks unless Rake::Task.task_defined?("apercus:accents")
+    Rake::Task["apercus:accents"].reenable
+  end
+
+  def casse(texte) = texte.dup.force_encoding("ISO-8859-1").encode("UTF-8")
+
+  test "reparer_accents rend le texte d'origine, et laisse le texte sain tel quel" do
+    assert_equal "conÃ§ois", casse("conçois")
+    assert_equal "Cartographie ton terrain, conçois ton jardin-forêt · L’atelier",
+                 LinkPreview.reparer_accents(casse("Cartographie ton terrain, conçois ton jardin-forêt · L’atelier"))
+    [ "Forêt comestible", "À la une", "São Paulo", "" ].each do |sain|
+      assert_equal sain, LinkPreview.reparer_accents(sain), sain.inspect
+    end
+    assert_nil LinkPreview.reparer_accents(nil)
+  end
+
+  test "la tâche est à blanc sans CONFIRM, puis répare la carte cassée et elle seule" do
+    cassee = LinkPreview.create!(url: "https://designer.semisto.org/", url_digest: LinkPreview.digest("https://designer.semisto.org/"),
+                                 status: "ready", title: casse("Conçois ton jardin-forêt"),
+                                 description: casse("L'atelier en ligne de Semisto : comprends-le"), site_name: "Semisto Designer")
+    saine = LinkPreview.create!(url: "https://semisto.org/", url_digest: LinkPreview.digest("https://semisto.org/"),
+                                status: "ready", title: "Forêts comestibles")
+
+    assert_output(/À BLANC.*1 carte/m) { Rake::Task["apercus:accents"].invoke }
+    assert_equal casse("Conçois ton jardin-forêt"), cassee.reload.title
+
+    Rake::Task["apercus:accents"].reenable
+    ENV["CONFIRM"] = "oui-apercus"
+    assert_output(/ÉCRIT.*1 carte/m) { Rake::Task["apercus:accents"].invoke }
+    assert_equal "Conçois ton jardin-forêt", cassee.reload.title
+    assert_equal "L'atelier en ligne de Semisto : comprends-le", cassee.description
+    assert_equal "Forêts comestibles", saine.reload.title
+  ensure
+    ENV.delete("CONFIRM")
+  end
+end

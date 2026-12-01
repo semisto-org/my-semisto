@@ -1,0 +1,53 @@
+<%# Semisto Experience — l'espace du formateur : ses sessions retenues, ses
+    propositions en cours, et son lien pour proposer sur une autre date. %>
+<% content_for :title, t("my_semisto.nav.experience") %>
+<%= render "my_semisto/experience/header", title: t("my_semisto.nav.experience"), subtitle: t("my_semisto.experience.subtitle") %>
+
+<% [ [ :upcoming, @upcoming, "text-feuille-600" ], [ :past, @past, "text-brand-600" ] ].each do |key, list, color| %>
+  <% next if list.empty? %>
+  <section class="my-fade-up mt-8" data-testid="experience-<%= key %>">
+    <h2 class="text-sm font-semibold uppercase tracking-[0.13em] <%= color %>"><%= t("my_semisto.experience.sections.#{key}") %></h2>
+    <div class="mt-4 grid gap-4">
+      <% list.each do |proposal| %>
+        <% slot = proposal.experience_slot %>
+        <%= link_to my_semisto_path("/experience/#{proposal.project_id}"), class: "my-card my-card-accent group block p-5", data: { testid: "experience-session-card" } do %>
+          <h3 class="my-serif text-lg text-feuille-700 group-hover:text-pole-academy"><%= proposal.project.name %>
+            <% if proposal.cancelled? %><span class="ml-1 align-middle rounded-full bg-loam-100 px-2 py-0.5 font-sans text-xs font-semibold text-pole-academy" data-testid="experience-cancelled"><%= t("my_semisto.experience.cancelled") %></span><% end %></h3>
+          <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-loam-500">
+            <span class="inline-flex items-center gap-1.5"><%= my_semisto_icon(:calendar, size: 15) %><%= l(slot.date, format: "%A %-d %B %Y").capitalize %>, <%= slot.start_time %> – <%= slot.end_time %></span>
+            <% if slot.training_location %><span class="inline-flex items-center gap-1.5"><%= my_semisto_icon(:map_pin, size: 15) %><%= slot.training_location.name %></span><% end %>
+            <% if key == :upcoming && !proposal.cancelled? %>
+              <span class="inline-flex items-center gap-1.5" data-testid="experience-session-count"><%= my_semisto_icon(:users, size: 15) %><%= t("my_semisto.experience.registered", count: @counts[proposal.project_id].to_i, min: proposal.min_participants, max: proposal.max_participants) %></span>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<% if @pending.any? %>
+  <section class="my-fade-up mt-8" data-testid="experience-pending">
+    <h2 class="text-sm font-semibold uppercase tracking-[0.13em] text-pole-nursery"><%= t("my_semisto.experience.sections.pending") %></h2>
+    <ul class="my-card mt-4 divide-y divide-loam-100">
+      <% @pending.each do |proposal| %>
+        <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
+          <span class="font-medium text-loam-800"><%= proposal.title %></span>
+          <span class="text-loam-500"><%= l(proposal.experience_slot.date, format: "%-d %B %Y") %> · <%= t("my_semisto.experience.in_review") %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @upcoming.empty? && @past.empty? && @pending.empty? %>
+  <p class="my-fade-up mt-8 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-10 text-center text-sm text-loam-500" data-testid="experience-empty"><%= t("my_semisto.experience.empty") %></p>
+<% end %>
+
+<section class="my-fade-up mt-8" data-testid="experience-propose">
+  <% @trainers.each do |trainer| %>
+    <a href="<%= @propose_urls[trainer.id] %>" class="inline-flex items-center gap-2 text-sm font-semibold text-pole-academy hover:underline">
+      <%= my_semisto_icon(:plus, size: 16) %><%= @trainers.size > 1 ? t("my_semisto.experience.propose_in", hub: trainer.hub.name) : t("my_semisto.experience.propose") %>
+    </a><br>
+  <% end %>
+</section>

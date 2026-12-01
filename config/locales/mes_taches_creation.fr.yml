@@ -1,0 +1,52 @@
+fr:
+  # « Mes tâches » — la création rapide (Michael, 2026-10-27) : une tâche dans un
+  # projet, un point pour une réunion à venir, ou un rappel à soi.
+  my_tasks:
+    quick:
+      open_button: Nouvelle tâche
+      placeholder: Ce qu'il y a à faire…
+      title_label: Intitulé de la tâche
+      due_label: Échéance (facultative)
+      destination_label: Où l'envoyer
+      destinations:
+        project: Dans un projet
+        meeting: Pour une réunion
+        reminder: Rappel perso
+      choose_project: Choisir un projet…
+      project_hint: Elle arrive dans les « Tâches libres » du projet, assignée à toi.
+      no_project: Aucun de tes projets n'a d'outil Tâches.
+      choose_meeting: Choisir une réunion…
+      meeting_option: "%{title} · %{date} (%{role})"
+      role_organizer: tu organises
+      role_participant: tu participes
+      meeting_hint: Si tu organises, le point va à l'ordre du jour ; sinon, il est proposé aux organisateurs.
+      no_meeting: Aucune réunion à venir où tu es participant·e ou organisateur·rice dans les 60 prochains jours.
+      reminder_hint: Rien que pour toi, sans projet. Il reste ici, dans « Mes tâches », jusqu'à ce que tu le coches.
+      submit: Ajouter
+      open: Ouvrir
+      done_project: "Tâche ajoutée à « %{project} »."
+      done_agenda_item: "Point ajouté à l'ordre du jour de « %{meeting} » (%{date})."
+      done_proposal: "Point proposé aux organisateurs de « %{meeting} » (%{date})."
+      done_reminder: Rappel ajouté.
+      title_missing: Écris d'abord ce qu'il y a à faire.
+      project_missing: Choisis un projet.
+      meeting_missing: Choisis une réunion.
+      destination_missing: Choisis où envoyer la tâche.
+      refused: "Ce n’est pas possible ici : tu n’as pas les droits nécessaires."
+    reminders:
+      title: Mes rappels
+      complete: Marquer comme fait
+      reopen: Remettre dans la liste
+    # Déplacer depuis « Mes tâches » (Mohammad, par Michael, 2026-10-28).
+    move:
+      open: Déplacer vers une autre liste ou un autre projet
+      title: Déplacer cette tâche vers…
+      title_reminder: Ranger ce rappel dans…
+      reminder_hint: Il devient une tâche du projet choisi, assignée à toi, avec la même échéance.
+      choose: Choisir une liste…
+      search: Chercher un projet ou une liste…
+      search_empty: Aucune liste ne correspond.
+      submit: Déplacer
+      done: "Tâche déplacée vers « %{place} »."
+      done_reminder: "Rappel rangé dans « %{place} »."
+      refused: "Ce déplacement n’est pas possible : la destination n’existe plus ou tu n’as pas les droits nécessaires."

@@ -1,0 +1,54 @@
+<%# Une proposition du membre dans le circuit éditorial : les quatre étapes,
+    où elle en est, le mot du comité, et le geste qui lui revient. %>
+<% steps = %w[topic manuscript design online] %>
+<% reached = { "topic_proposed" => 0, "topic_approved" => 1, "manuscript_submitted" => 1, "changes_requested" => 1,
+               "in_design" => 2, "published" => 3 }[carnet.stage] %>
+<li class="my-card p-5" id="proposition-<%= carnet.id %>" data-testid="my-proposal" data-stage="<%= carnet.stage %>">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="font-semibold text-loam-800"><%= carnet.title %></p>
+      <p class="mt-0.5 text-sm text-loam-500" data-testid="my-proposal-state">
+        <%= t("carnets.proposals.state.#{carnet.stage}", date: l((carnet.stage_changed_at || carnet.created_at).to_date, format: :long), version: carnet.manuscript_version) %>
+      </p>
+    </div>
+    <% if carnet.withdrawable? %>
+      <%= button_to t("carnets.proposals.withdraw"), my_semisto_path("/notebooks/proposals/#{carnet.id}"), method: :delete,
+            class: "text-sm font-medium text-loam-400 hover:text-danger-700",
+            form: { data: { testid: "my-proposal-withdraw", turbo_confirm: t("carnets.proposals.withdraw_confirm") } } %>
+    <% end %>
+  </div>
+
+  <% if reached %>
+    <ol class="mt-3 flex list-none flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-testid="my-proposal-steps">
+      <% steps.each_with_index do |step, index| %>
+        <li class="flex items-center gap-2">
+          <span class="flex items-center gap-1.5 <%= index <= reached ? "font-semibold text-feuille-700" : "text-loam-400" %>">
+            <span class="h-2 w-2 rounded-full <%= index < reached ? "bg-feuille-600" : (index == reached ? "bg-brand-600" : "bg-loam-200") %>"></span>
+            <%= t("carnets.proposals.steps.#{step}") %>
+          </span>
+          <% if index < steps.size - 1 %><span class="text-loam-300">·</span><% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+
+  <% note = carnet.declined? ? carnet.decline_note : carnet.review_note %>
+  <% if note.present? %>
+    <p class="mt-3 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-700" data-testid="my-proposal-note">
+      <span class="font-semibold"><%= t("carnets.proposals.note_label") %></span> « <%= note %> »
+    </p>
+  <% end %>
+
+  <% if carnet.accepts_manuscript? %>
+    <%= form_with url: my_semisto_path("/notebooks/proposals/#{carnet.id}/manuscript"), method: :patch, multipart: true,
+          class: "mt-3 flex flex-wrap items-center gap-3", data: { testid: "my-proposal-manuscript" } do %>
+      <%= file_field_tag :manuscript, accept: Carnet::Editorial::MANUSCRIPT_ACCEPT, required: true,
+            class: "block text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100",
+            data: { testid: "my-proposal-manuscript-file" } %>
+      <%= button_tag t(carnet.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"), type: "submit",
+            class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+            data: { testid: "my-proposal-manuscript-submit" } %>
+    <% end %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("carnets.proposals.manuscript_hint") %></p>
+  <% end %>
+</li>

@@ -1,0 +1,40 @@
+<% content_for :title, t("my_semisto.nursery.orders.title") %>
+
+<section class="my-fade-up">
+  <div class="flex items-start gap-3">
+    <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background:#EF9B0D15;color:#EF9B0D">
+      <%= my_semisto_icon(:file_text, size: 24) %>
+    </span>
+    <div>
+      <h1 class="my-serif text-3xl text-[#1B4332]"><%= t("my_semisto.nursery.orders.title") %></h1>
+      <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.orders.subtitle") %></p>
+    </div>
+  </div>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<% if @orders.empty? %>
+  <div class="my-fade-up mt-8 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center" data-testid="orders-empty">
+    <p class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.nursery.orders.empty_title") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.orders.empty_body") %></p>
+    <%= link_to t("my_semisto.nursery.orders.browse"), my_semisto_nursery_path,
+          class: "mt-5 inline-flex rounded-lg bg-[#EF9B0D] px-4 py-2 text-sm font-semibold text-[#3b2604] transition hover:bg-[#d98a08]" %>
+  </div>
+<% else %>
+  <div class="my-fade-up mt-6 space-y-3">
+    <% @orders.each do |order| %>
+      <%= link_to my_semisto_nursery_order_path(order),
+            class: "my-card my-card-accent flex flex-wrap items-center gap-4 p-4", data: { testid: "order-row" } do %>
+        <div class="min-w-0 flex-1">
+          <p class="my-serif text-[#1B4332]"><%= order.order_number %></p>
+          <p class="text-sm text-loam-500"><%= t("my_semisto.nursery.orders.date_label") %> <%= nursery_date(order.created_at) %></p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              style="<%= nursery_chip_style(nursery_order_status_color(order.status)) %>">
+          <%= nursery_order_status_label(order.status) %>
+        </span>
+        <span class="font-semibold text-[#1B4332]"><%= nursery_euros(order.total_cents) %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

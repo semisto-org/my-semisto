@@ -1,0 +1,50 @@
+<%# Administratif façon Stripe, PR 1 — le contenu de la barre propre à
+    Administratif (`AdministratioBarreHelper`), partagé entre la barre du grand
+    écran (`administratio/_barre`) et le tiroir du téléphone (`cadre/_tiroir`).
+    Deux surfaces seulement, à la Stripe : la barre en loam-50, le contenu en
+    blanc, un filet entre les deux. Une seule couleur d'accent (#234766), sur
+    l'entrée active et le carré de la structure. local : tiroir.
+    2026-11-01 : trois étages : la structure et l'exercice en tête, la
+    navigation qui DÉFILE seule, le pied dessous. Dans la barre d'icônes, les
+    menus de la tête s'ouvrent à droite de la barre : une zone qui défile les
+    rognerait, d'où la tête hors du défilement. %>
+<% tiroir = local_assigns.fetch(:tiroir, false) %>
+<div class="adm-barre-contenu flex h-full w-full flex-col overflow-y-auto bg-loam-50 px-3 pb-4 pt-0" data-testid="administratio-barre">
+  <% if tiroir %>
+    <div class="mb-2 flex justify-end">
+      <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-100"
+              data-action="cadre-tiroir#fermer" aria-label="<%= t("cadre.fermer") %>" data-testid="cadre-tiroir-fermer">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  <% end %>
+
+  <div class="adm-barre-tete -mx-3 flex h-14 flex-none items-center border-b border-loam-100 px-3">
+    <div class="w-full"><%= render "administratio/barre_structure", tiroir: tiroir %></div>
+  </div>
+
+  <div class="mt-3 flex-none"><%= render "administratio/barre_exercice", tiroir: tiroir %></div>
+
+  <nav class="adm-barre-defilement mt-3 flex min-h-0 flex-1 flex-col" aria-label="<%= t("administratio.barre.aria") %>" data-testid="administratio-barre-defilement">
+    <%= render "administratio/barre_entree", entree: administratio_barre_accueil %>
+    <% administratio_barre_groupes.each do |groupe| %>
+      <div data-testid="administratio-groupe-<%= groupe.key %>">
+        <p class="tn-cadre-texte mb-1 mt-4 px-2.5 text-xs font-semibold text-loam-500"><%= t("administratio.barre.groupes.#{groupe.key}") %></p>
+        <span class="tn-cadre-filet" aria-hidden="true"></span>
+        <div class="flex flex-col gap-0.5">
+          <%= render partial: "administratio/barre_entree", collection: groupe.entrees, as: :entree %>
+        </div>
+      </div>
+    <% end %>
+  </nav>
+
+  <div class="mt-3 flex flex-none flex-col gap-0.5 border-t border-loam-100 pt-3">
+    <%= render "administratio/barre_entree", entree: administratio_barre_categories %>
+    <%= render "administratio/barre_entree", entree: administratio_barre_reglages %>
+    <%= link_to accueil_path, class: "link-plain flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-loam-700 transition hover:bg-loam-100 hover:text-loam-900",
+          data: { testid: "administratio-retour", cadre_libelle: t("administratio.barre.retour") } do %>
+      <svg class="flex-none text-loam-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <span class="tn-cadre-texte min-w-0 flex-1 truncate"><%= t("administratio.barre.retour") %></span>
+    <% end %>
+  </div>
+</div>

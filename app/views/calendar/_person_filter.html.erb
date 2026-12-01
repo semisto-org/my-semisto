@@ -1,0 +1,56 @@
+<%# « Voir l'agenda de… » — le choix d'une personne du hub, AVEC RECHERCHE
+    (2026-10-28 : toute liste sur des données vivantes se cherche).
+
+    Le moteur est `select-search` : le <select> reste ce que le formulaire
+    soumet, et reste tel quel sans JavaScript. Chaque <option> porte de quoi
+    dessiner l'avatar de la personne (`data-initial`, `data-color`,
+    `data-avatar`) et un texte cherché plus large que son libellé
+    (`data-search`) : le prénom s'affiche, le nom complet et l'e-mail se
+    cherchent. Une personne sans nom s'affiche par son e-mail, en registre
+    atténué (`data-muted`) : on ne touche pas à la donnée, on ne la maquille
+    pas en nom.
+
+    Locaux : people (les membres du hub), person_id (la personne choisie, ou
+    nil), qp (les autres paramètres de la page, recopiés en champs cachés). %>
+<% ActiveRecord::Associations::Preloader.new(records: people.to_a, associations: { avatar_attachment: :blob }).call %>
+<% option_of = ->(u) {
+     tag.option(u.display_name, value: u.id, selected: u.id == person_id,
+                data: { initial: avatar_initial(u), color: avatar_bg(u),
+                        avatar: people_field_avatar_path(u),
+                        search: [ u.composed_name, u.email_address ].compact.join(" "),
+                        muted: (u.composed_name.blank? ? "true" : nil) })
+   } %>
+<%= form_with url: calendar_path, method: :get, class: "flex items-center" do %>
+  <% qp.except("person_id", "scope").each do |k, v| %>
+    <% Array(v).each { |vv| concat(hidden_field_tag(v.is_a?(Array) ? "#{k}[]" : k, vv)) } %>
+  <% end %>
+  <div class="relative min-w-44" data-controller="select-search" data-testid="calendar-person-field">
+    <%= tag.select name: "person_id", id: "person_id", class: "select-sm w-full",
+          onchange: "this.form.requestSubmit()", "aria-label": t("ui.cal_hub_see_agenda_of"),
+          data: { select_search_target: "select", testid: "calendar-person-filter" } do %>
+      <%= tag.option(t("ui.cal_hub_see_agenda_of"), value: "", selected: person_id.nil?, data: { placeholder: true }) %>
+      <%= safe_join(people.map(&option_of)) %>
+    <% end %>
+
+    <button type="button" hidden class="select-sm flex w-full items-center gap-2 text-left"
+            aria-haspopup="listbox" aria-expanded="false"
+            data-select-search-target="button" data-action="select-search#toggle"
+            data-testid="calendar-person-button">
+      <span hidden class="flex-none" data-select-search-target="avatar" data-testid="calendar-person-avatar"></span>
+      <span class="min-w-0 flex-1 truncate" data-select-search-target="label" data-testid="calendar-person-label"></span>
+    </button>
+
+    <div hidden class="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-loam-200 bg-white p-1.5 shadow-lg"
+         data-select-search-target="panel" role="listbox">
+      <%= search_field_tag "calendar_person_q", nil, name: nil, id: "calendar-person-search",
+            class: "input-sm mb-1 w-full", autocomplete: "off",
+            placeholder: t("ui.cal_hub_search_person"), "aria-label": t("ui.cal_hub_search_person"),
+            data: { select_search_target: "input",
+                    action: "input->select-search#filter keydown->select-search#keydown",
+                    testid: "calendar-person-search" } %>
+      <div class="max-h-72 overflow-y-auto" data-select-search-target="list" data-testid="calendar-person-list"></div>
+      <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"
+         data-testid="calendar-person-empty"><%= t("ui.cal_hub_search_person_empty") %></p>
+    </div>
+  </div>
+<% end %>

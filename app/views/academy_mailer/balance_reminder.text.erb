@@ -1,0 +1,7 @@
+<%= t("mailers.academy.balance.title") %>
+
+<%= t("mailers.academy.balance.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.balance.body_text", activity: @activity.name, amount: eur_cents(@pending_cents)) %>
+
+<%= t("mailers.academy.balance.footer") %>

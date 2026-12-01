@@ -1,0 +1,96 @@
+<%# ISC-39 (art. 1161 #10) + ISC-39b — timesheets par personne × projet × plage,
+    avec la coupe facturable / bénévole : dans une association qui vit de
+    prestations ET de bénévolat, un total d'heures indifférencié ne dit rien. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_timesheets_title"), subtitle: t("ui.report_timesheets_subtitle") %>
+
+<%= render "reports/nav", current: :timesheets %>
+
+<%= form_with url: timesheets_report_path, method: :get, class: "mt-6 flex flex-wrap items-end gap-2" do %>
+  <label class="text-xs text-loam-500">
+    <span class="block"><%= t("ui.report_from") %></span>
+    <%= date_field_tag :from, @from, class: "input-sm", data: { testid: "from-date" } %>
+  </label>
+  <label class="text-xs text-loam-500">
+    <span class="block"><%= t("ui.report_to") %></span>
+    <%= date_field_tag :to, @to, class: "input-sm", data: { testid: "to-date" } %>
+  </label>
+  <%= select_tag :person_id, options_from_collection_for_select(@people, :id, :display_name, @person&.id),
+        include_blank: t("ui.report_all_people"), class: "select-sm", data: { testid: "person-select" } %>
+  <%# #1030 — le filtre par projet est LE sélecteur partagé : recherche au
+      clavier, pastille du pôle, options groupées par pôle, repli sans JS. Il
+      n'auto-soumet pas ici — le formulaire a son bouton « Afficher », et la
+      plage de dates se règle avant de relancer le rapport. %>
+  <%= render "shared/project_field", projects: @projects, selected: @project&.id,
+        blank_label: t("ui.report_all_projects"), testid: "project", width: "min-w-52" %>
+  <%= submit_tag t("ui.afficher"), class: "btn btn-secondary btn-sm" %>
+<% end %>
+
+<%# #747 — le MÊME bloc que « Mes heures » et le profil : un seul partial, une
+    seule source de calcul. Il répond à la question posée (« quelle part est
+    facturée ? ») ; les trois compteurs ci-dessous restent la lecture détaillée. %>
+<div class="mt-6 max-w-2xl">
+  <%= render "shared/timesheet_ratio", query: @timesheets, heading: t("ui.ratio_titre") %>
+</div>
+
+<%# ISC-1239 (#1242) — QUATRE compteurs : le total, et les trois natures qui le
+    composent. La tuile « Facturables » compte désormais ce qui tient DANS le
+    forfait — ce qui le dépasse a sa propre tuile, à côté et non dedans. Les
+    trois s'additionnent au total ; le ratio du bloc au-dessus, lui, garde sa
+    définition (facturable = forfait + hors forfait). %>
+<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-2xl font-bold text-loam-800" data-testid="total-hours"><%= number_with_precision(@timesheets.total_hours, precision: 2, strip_insignificant_zeros: true) %> h</div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_hours_total") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-2xl font-bold text-brand-700" data-testid="billable-hours"><%= number_with_precision(@timesheets.within_package_hours, precision: 2, strip_insignificant_zeros: true) %> h</div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_hours_within_package") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-2xl font-bold text-brand-700" data-testid="beyond-package-hours"><%= number_with_precision(@timesheets.beyond_package_hours, precision: 2, strip_insignificant_zeros: true) %> h</div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_hours_beyond_package") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-2xl font-bold text-loam-700" data-testid="volunteer-hours"><%= number_with_precision(@timesheets.volunteer_hours, precision: 2, strip_insignificant_zeros: true) %> h</div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_hours_volunteer") %></div>
+  </div>
+</div>
+
+<% [ [ :person, @timesheets.by_person, t("ui.report_by_person") ],
+     [ :project, @timesheets.by_project, t("ui.report_by_project") ] ].each do |key, rows, title| %>
+  <section class="mt-8" data-testid="timesheets-by-<%= key %>">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= title %></h2>
+    <% if rows.any? %>
+      <div class="mt-2 overflow-x-auto rounded-xl border border-loam-200 bg-white">
+        <table class="w-full text-sm">
+          <thead class="border-b border-loam-100 text-left text-xs uppercase tracking-wide text-loam-400">
+            <tr>
+              <th class="px-4 py-2 font-semibold"><%= title %></th>
+              <th class="px-4 py-2 text-right font-semibold"><%= t("ui.report_hours_total") %></th>
+              <th class="px-4 py-2 text-right font-semibold"><%= t("ui.report_hours_within_package") %></th>
+              <%# #1242 — la colonne « Hors forfait », par personne ET par projet :
+                  savoir QUELS projets dépassent leur forfait est la moitié de
+                  l'intérêt du chiffre. %>
+              <th class="px-4 py-2 text-right font-semibold"><%= t("ui.report_hours_beyond_package") %></th>
+              <th class="px-4 py-2 text-right font-semibold"><%= t("ui.report_hours_volunteer") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-loam-100">
+            <% rows.each do |row| %>
+              <tr data-testid="timesheet-row">
+                <td class="px-4 py-2 font-medium text-loam-800"><%= row.label %></td>
+                <td class="px-4 py-2 text-right text-loam-800"><%= number_with_precision(row.hours, precision: 2, strip_insignificant_zeros: true) %> h</td>
+                <td class="px-4 py-2 text-right text-brand-700" data-testid="row-within-package"><%= number_with_precision(row.within_package_hours, precision: 2, strip_insignificant_zeros: true) %> h</td>
+                <td class="px-4 py-2 text-right text-brand-700" data-testid="row-beyond-package"><%= number_with_precision(row.beyond_package_hours, precision: 2, strip_insignificant_zeros: true) %> h</td>
+                <td class="px-4 py-2 text-right text-loam-600"><%= number_with_precision(row.volunteer_hours, precision: 2, strip_insignificant_zeros: true) %> h</td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="mt-2 rounded-xl border border-loam-200 bg-white px-4 py-6 text-center text-sm text-loam-400" data-testid="report-empty"><%= t("ui.report_timesheets_empty") %></p>
+    <% end %>
+  </section>
+<% end %>

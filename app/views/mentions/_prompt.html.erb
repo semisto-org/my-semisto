@@ -1,0 +1,16 @@
+<%# ISC-610 — le typeahead @mention (art. 1086), porté par le système de
+    prompts NATIF de Lexxy. L'élément doit être un ENFANT du <lexxy-editor> :
+    il retrouve son éditeur par `closest("lexxy-editor")`. Source DIFFÉRÉE :
+    `src` est chargé une fois au premier `@`, puis filtré côté client sur
+    l'attribut `search` de chaque item. `insert-editable-text` : la sélection
+    insère du TEXTE (le @handle que MentionParser résout, ou le @Nom que
+    MentionScan résout) — jamais un attachment ; le pipeline serveur existant
+    reste le seul juge de qui est cité. `supports-space-in-searches` :
+    « @Marie Du » cherche encore (sans lui, l'espace sélectionne).
+    locaux : src — la pièce à ouvrir (défaut : le hub, `mentions_path` ;
+    les chats passent leur pièce fermée `?campfire_id=` / `?ping_id=`) ;
+    remote — source RE-FILTRÉE PAR LE SERVEUR à chaque frappe (`?filter=`),
+    le dessin « révélation à la frappe » de la pièce projet (décision Michael
+    2026-08-19) : membres au repos, le reste apparaît quand la frappe le
+    trouve. %>
+<lexxy-prompt name="mention" trigger="@" src="<%= local_assigns[:src] || mentions_path %>" insert-editable-text supports-space-in-searches <%= "remote-filtering" if local_assigns[:remote] %>></lexxy-prompt>

@@ -1,0 +1,21 @@
+<%# 2026-10-21 — les adresses d'un membre (voir `MemberEmail`). %>
+<% content_for :title, t("adresses_secondaires.ui.title") %>
+<% member = @enrollment.member %>
+
+<%= render "administratio/header", current: :members,
+      title: t("adresses_secondaires.ui.title"),
+      subtitle: member.name.presence || member.email %>
+
+<div class="mt-6 max-w-3xl rounded-2xl border border-loam-200/70 bg-loam-50/40 p-6">
+  <p class="mb-4 text-sm text-loam-600"><%= t("adresses_secondaires.ui.admin_intro") %></p>
+  <%= render "member_emails/manager", member: member, new_email: @new_email,
+        add_url: add_email_administratio_member_path(@enrollment),
+        url_for_email: ->(member_email, geste) {
+          { remove: remove_email_administratio_member_path(@enrollment, email_id: member_email.id),
+            resend: resend_email_administratio_member_path(@enrollment, email_id: member_email.id),
+            primary: primary_email_administratio_member_path(@enrollment, email_id: member_email.id) }.fetch(geste)
+        } %>
+  <div class="mt-6">
+    <%= link_to t("adresses_secondaires.ui.back_to_members"), administratio_members_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+  </div>
+</div>

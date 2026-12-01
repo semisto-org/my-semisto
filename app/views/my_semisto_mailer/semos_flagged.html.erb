@@ -1,0 +1,18 @@
+<div style="font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #262119; max-width: 520px; margin: 0 auto; padding: 8px;">
+  <h1 style="font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #1B4332; margin: 0 0 16px;">
+    <%= t("my_semisto.mailer.semos_flagged.heading", count: @flags.size) %>
+  </h1>
+  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;"><%= t("my_semisto.mailer.semos_flagged.intro", count: @flags.size) %></p>
+  <ul style="font-size: 15px; line-height: 1.6; margin: 0 0 16px; padding-left: 18px;">
+    <% @flags.each do |flag| %>
+      <li style="margin-bottom: 8px;"><strong><%= flag.line_label %></strong><br><span style="color: #4a4236;"><%= flag.reason %></span></li>
+    <% end %>
+  </ul>
+  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px;"><%= t("my_semisto.mailer.semos_flagged.next") %></p>
+  <p style="margin: 0 0 24px;">
+    <a href="<%= @url %>" style="display: inline-block; background: #2D6A4F; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px;">
+      <%= t("my_semisto.mailer.semos_flagged.button") %>
+    </a>
+  </p>
+  <p style="font-size: 13px; line-height: 1.6; color: #6e6355; margin: 0;"><%= t("my_semisto.mailer.semos_flagged.footer") %></p>
+</div>

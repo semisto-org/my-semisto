@@ -1,0 +1,263 @@
+<%# LES EMAILS DE LA FORMATION — sous-page de l'outil « Formation » (#1018,
+    ISC-856/857), shell Projecto, ouverte à tout membre du projet SANS grant.
+
+    Elle est la SŒUR du Bilan et des Documents : même barre permanente, même
+    échelle de titre, même bouton de retour. On ne change pas de monde en
+    passant d'une sous-page à l'autre.
+
+    L'ORDRE DIT LE MÉTIER. La question qui amène ici est toujours la même — « je
+    n'ai rien reçu » — et elle se répond dans cet ordre :
+
+      1. LE JOURNAL, du plus récent au plus ancien, filtrable par personne et
+         par type. C'est la réponse littérale : c'est parti, tel jour, à telle
+         heure, et voici s'il est parti tout seul ou à la main.
+      2. LA MATRICE, participant × type. C'est la réponse d'ensemble : qui n'a
+         jamais rien reçu, et quel email manque à tout le monde.
+      3. CE QUI VA PARTIR, séance par séance. C'est la réponse au « et
+         ensuite ? » — avec l'état des réglages, parce qu'un email désactivé au
+         type ne partira jamais, et que rien à l'écran ne le disait.
+
+    Les emails AUTOMATIQUES se lisent seulement ici (le renvoi vit sur
+    l'inscription). En tête de page, depuis 2026-10-24 : les emails ÉCRITS aux
+    participant·es (« Écrire aux participant·es ») et leur rattrapage.
+
+    locals : cf. ParticipantLists::EmailsController#index. %>
+<% content_for :title, "#{t('training.emails.title')} · #{@activity.name}" %>
+<%# Fil d'Ariane « Projet › Formation » — le titre de la page courante ne figure
+    jamais dans la barre, il est en grand juste dessous (convention perma_toolbar). %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ] ]),
+     link_url: participant_list_emails_url(@list) %>
+<%# Refonte, étape 6 — l'en-tête partagé de la session et ses onglets. %>
+<% if @list.bucket.academy? %>
+  <%= render "participant_lists/session_header", header: Academio::SessionHeader.new(@list), current: :emails %>
+<% end %>
+<% accent = pole_hex(@activity.kind) %>
+
+<div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+  <div class="min-w-0">
+    <h1 class="mt-2 text-xl font-semibold tracking-tight text-loam-900"><%= t("training.emails.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500" data-testid="training-emails-subtitle"><%= t("training.emails.subtitle") %></p>
+  </div>
+</div>
+
+<%# ── LES EMAILS ÉCRITS (2026-10-24) ─────────────────────────────────────────
+    En tête : c'est le geste qu'on vient faire le plus souvent ici (« envoyer
+    les infos pratiques »). Le rattrapage d'abord s'il y a lieu — quelqu'un
+    attend une information que les autres ont déjà. %>
+<%= render "participant_lists/emails/messages", list: @list, messages: @messages, missed: @missed,
+      recording_by_participant: @recording_by_participant, can_write: @can_write, accent: accent %>
+
+<% if @total_count.zero? %>
+  <%= render "shared/section_header", label: t("training.emails.automatic_title"), icon: "mail", accent: accent, top: "mt-8" %>
+  <%# L'ÉTAT VIDE HONNÊTE — rien n'est jamais parti. Il dit QUAND les emails
+      partent, plutôt que de laisser croire à une panne. Aucune action : le
+      cycle de vie s'en charge, il n'y a rien à déclencher d'ici. %>
+  <%= render "shared/empty", heading: t("training.emails.empty_heading"),
+        body: t("training.emails.empty_body") %>
+<% else %>
+  <%# ── LE JOURNAL ────────────────────────────────────────────────────────────
+      Le tri est `sent_at desc` : la question qui ouvre l'écran est toujours
+      « qu'est-ce qui est parti récemment ? ». Les filtres sont un simple GET —
+      l'URL filtrée se colle dans un message, ce qu'un filtre en JavaScript pur
+      ne permettrait pas. %>
+  <%= render "shared/section_header", label: t("training.emails.journal"),
+        count: @total_count, icon: "mail", accent: accent, top: "mt-8" %>
+
+  <%= form_with url: participant_list_emails_path(@list), method: :get,
+        class: "mb-3 flex flex-wrap items-end gap-2", data: { testid: "emails-filters" } do %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("training.emails.kind") %></span>
+      <%= select_tag :kind,
+            options_for_select(AcademyEmailDelivery::KINDS.map { |k| [ t("training.emails.kinds.#{k}"), k ] }, @kind_filter),
+            include_blank: t("training.emails.all_kinds"), class: "select-sm",
+            data: { testid: "filter-kind" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("training.emails.participant") %></span>
+      <%= select_tag :participant,
+            options_for_select(@participant_recs.map { |rec| [ rec.recordable.contact.display_name, rec.id ] }, @participant_filter&.id),
+            include_blank: t("training.emails.all_participants"), class: "select-sm",
+            data: { testid: "filter-participant" } %>
+    </label>
+    <%= submit_tag t("training.emails.filter"), class: "btn btn-secondary btn-sm", data: { testid: "filter-submit" } %>
+    <% if @kind_filter || @participant_filter %>
+      <%= link_to t("training.emails.reset"), participant_list_emails_path(@list),
+            class: "text-sm text-loam-500 hover:underline", data: { testid: "filter-reset" } %>
+    <% end %>
+  <% end %>
+
+  <% if @deliveries.any? %>
+    <%# `overflow-x-auto` : le tableau défile DANS son cadre, la page ne défile
+        jamais latéralement (sonde 390 px). %>
+    <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+      <table class="min-w-full border-collapse text-sm" data-testid="emails-journal">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="px-4 py-2.5 whitespace-nowrap"><%= t("training.emails.date") %></th>
+            <th class="px-4 py-2.5"><%= t("training.emails.participant") %></th>
+            <th class="px-4 py-2.5"><%= t("training.emails.kind") %></th>
+            <th class="px-4 py-2.5"><%= t("training.emails.session") %></th>
+            <th class="px-4 py-2.5"><%= t("training.emails.origin") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @deliveries.each do |delivery| %>
+            <% rec = @recording_by_participant_id[delivery.participant_id] %>
+            <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50"
+                data-testid="email-row" data-email-kind="<%= delivery.kind %>">
+              <td class="px-4 py-2.5 tabular-nums whitespace-nowrap text-loam-500" data-testid="email-sent-at">
+                <%= training_email_sent_at(delivery.sent_at) %>
+              </td>
+              <td class="px-4 py-2.5 whitespace-nowrap">
+                <%# Le nom mène à l'inscription : le geste qui suit la lecture est
+                    toujours « ouvrir cette personne » — et, de là, renvoyer. %>
+                <%= link_to delivery.participant.contact.display_name, edit_participant_path(rec),
+                      class: "font-medium text-loam-800 transition hover:text-brand-700",
+                      data: { testid: "email-participant" } %>
+              </td>
+              <td class="px-4 py-2.5 text-loam-700"><%= t("training.emails.kinds.#{delivery.kind}") %></td>
+              <td class="px-4 py-2.5 text-loam-500"><%= training_email_session_label(delivery.schedule_entry) || "—" %></td>
+              <td class="px-4 py-2.5 whitespace-nowrap">
+                <%# L'ORIGINE N'EST PAS UN DÉTAIL : un envoi automatique ne se
+                    reproduira jamais, un envoi manuel peut se refaire. C'est ce
+                    qui dit s'il reste quelque chose à tenter. %>
+                <% if delivery.manual %>
+                  <span class="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700 ring-1 ring-inset ring-humus-200"
+                        data-testid="email-origin"><%= t("training.emails.manual") %></span>
+                <% else %>
+                  <span class="text-xs text-loam-400" data-testid="email-origin"><%= t("training.emails.automatic") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @kind_filter || @participant_filter %>
+      <p class="mt-2 text-xs text-loam-400" data-testid="emails-shown"><%= t("training.emails.shown", count: @deliveries.size) %></p>
+    <% end %>
+  <% else %>
+    <p class="rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-400" data-testid="emails-no-result">
+      <%= t("training.emails.no_result") %>
+    </p>
+  <% end %>
+
+  <%# ── LA MATRICE « QUI A REÇU QUOI » ───────────────────────────────────────
+      Le même registre que la matrice de présences : une ligne par personne, une
+      colonne par email, une coche ou un point. Elle ne suit PAS les filtres du
+      journal — une matrice filtrée dirait « cette personne n'a rien reçu »
+      alors qu'on n'aurait regardé qu'un seul type. %>
+  <% if @participant_recs.any? %>
+    <%= render "shared/section_header", label: t("training.emails.matrix"),
+          count: @participant_recs.size, icon: "users", accent: accent %>
+    <p class="-mt-2 mb-3 text-xs text-loam-400"><%= t("training.emails.matrix_hint") %></p>
+    <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+      <table class="min-w-full text-sm" data-testid="emails-matrix">
+        <thead>
+          <tr class="border-b border-loam-100 text-loam-400">
+            <th class="sticky left-0 z-10 bg-white px-3 py-2 text-left font-medium"><%= t("training.emails.participant") %></th>
+            <% AcademyEmailDelivery::KINDS.each do |kind| %>
+              <th class="px-3 py-2 text-center font-medium whitespace-nowrap"><%= t("training.emails.kinds_short.#{kind}") %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @participant_recs.each do |rec| %>
+            <tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="matrix-row">
+              <td class="sticky left-0 z-10 bg-white px-3 py-2 font-medium whitespace-nowrap text-loam-800 group-hover:bg-loam-50/60">
+                <%= link_to rec.recordable.contact.display_name, edit_participant_path(rec),
+                      class: "transition hover:text-brand-700" %>
+              </td>
+              <% AcademyEmailDelivery::KINDS.each do |kind| %>
+                <td class="px-3 py-1.5 text-center" data-testid="matrix-cell" data-matrix-kind="<%= kind %>">
+                  <%= training_email_cell(@matrix[[ rec.recordable_id, kind ]]) %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% end %>
+
+<%# ── CE QUI VA PARTIR ───────────────────────────────────────────────────────
+    Toujours rendu, même quand rien n'est encore parti : c'est justement là
+    qu'on veut savoir ce qui est prévu. Les dates viennent de la RÈGLE DU JOB
+    (`AcademyLifecycleEmailsJob.reminder_date_for` / `.feedback_date_for`) — pas
+    d'une seconde règle recopiée ici, qui divergerait au premier réglage. %>
+<%= render "shared/section_header", label: t("training.emails.upcoming"),
+      count: @upcoming_sessions.size, icon: "calendar", accent: accent %>
+
+<%# L'ÉTAT DES RÉGLAGES D'ABORD : un email désactivé au type ne partira jamais,
+    et c'est la première chose à vérifier quand « rien ne part ». Le lien vers le
+    type n'apparaît qu'à qui porte le grant `academio` — jamais un lien mort. %>
+<div class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="emails-settings">
+  <% if @type %>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h3 class="text-sm font-semibold text-loam-700"><%= t("training.emails.settings_title", name: @type.name) %></h3>
+      <% if @can_open_type %>
+        <%= link_to t("training.emails.open_type"), edit_academio_type_path(@type),
+              class: "text-xs font-semibold text-brand-600 transition hover:text-brand-700",
+              data: { testid: "open-training-type" } %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="text-sm text-loam-500" data-testid="emails-no-type"><%= t("training.emails.settings_none") %></p>
+  <% end %>
+  <%# Les QUATRE emails que le type gouverne. Le lien de paiement n'y est pas :
+      il ne part que d'un geste, et rien ne peut l'éteindre. %>
+  <ul class="mt-3 flex flex-wrap gap-2">
+    <% TrainingType::EMAIL_KINDS.each do |kind| %>
+      <% actif = @email_settings[kind] %>
+      <li class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset <%= actif ? "bg-success-50 text-success-700 ring-success-200" : "bg-loam-50 text-loam-400 ring-loam-200" %>"
+          data-testid="email-setting" data-setting-kind="<%= kind %>" data-setting-enabled="<%= actif %>">
+        <%= t("training.emails.kinds.#{kind}") %><% unless actif %> — <%= kind == "reminder" && @reminder_replaced ? t("training.emails.replaced_by_workflow") : t("training.emails.disabled") %><% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<% if @upcoming_sessions.any? %>
+  <p class="mt-3 text-xs text-loam-400">
+    <%= t("training.emails.upcoming_hint", lead: AcademyLifecycleEmailsJob::REMINDER_LEAD_DAYS) %>
+  </p>
+  <div class="mt-3 overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+    <table class="min-w-full border-collapse text-sm" data-testid="emails-upcoming">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+          <th class="px-4 py-2.5"><%= t("training.emails.session") %></th>
+          <th class="px-4 py-2.5 whitespace-nowrap"><%= t("training.emails.kinds.reminder") %></th>
+          <th class="px-4 py-2.5 whitespace-nowrap"><%= t("training.emails.kinds.balance") %></th>
+          <th class="px-4 py-2.5 whitespace-nowrap"><%= t("training.emails.kinds.feedback") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @upcoming_sessions.each do |rec| %>
+          <% entry = rec.recordable %>
+          <% rappel = AcademyLifecycleEmailsJob.reminder_date_for(entry) %>
+          <% retour = AcademyLifecycleEmailsJob.feedback_date_for(entry) %>
+          <tr class="border-b border-loam-100 last:border-0" data-testid="upcoming-row">
+            <td class="px-4 py-2.5 font-medium text-loam-800"><%= training_document_session_option(rec) %></td>
+            <% [ [ "reminder", rappel ], [ "balance", rappel ], [ "feedback", retour ] ].each do |kind, date| %>
+              <td class="px-4 py-2.5 tabular-nums whitespace-nowrap"
+                  data-testid="upcoming-cell" data-upcoming-kind="<%= kind %>">
+                <% if !@email_settings[kind] %>
+                  <span class="text-loam-300"><%= kind == "reminder" && @reminder_replaced ? t("training.emails.replaced_by_workflow") : t("training.emails.disabled") %></span>
+                <% elsif date %>
+                  <span class="text-loam-700"><%= l(date, format: :long_day) %></span>
+                <% else %>
+                  <span class="text-loam-300"><%= t("training.emails.session_undated") %></span>
+                <% end %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="mt-3 rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-400" data-testid="emails-upcoming-empty">
+    <%= t("training.emails.upcoming_none") %>
+  </p>
+<% end %>

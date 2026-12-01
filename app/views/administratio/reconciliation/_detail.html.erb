@@ -1,0 +1,144 @@
+<%# Le mouvement choisi (volet droit, ou modale d'un autre écran) : le mouvement en
+    grand, les pièces qui correspondent — la meilleure en avant, les peu probables
+    repliées —, puis les autres gestes : créer la pièce, en chercher une autre,
+    écarter. Tous les gestes rechargent la page entière (`_top`) : la file se met à
+    jour et passe au mouvement suivant.
+    locals : tx, propositions, evidente, suivant, recherche, resultats, garder, modal (opt.). %>
+<% dv = "administratio.reconciliation.deux_volets" %>
+<% modal = local_assigns.fetch(:modal, false) %>
+<% visibles = propositions.reject(&:faible?) %>
+<% faibles = propositions.select(&:faible?) %>
+<% if tx.nil? %>
+  <p class="p-8 text-sm text-loam-500"><%= t("#{dv}.choisir") %></p>
+<% else %>
+<section aria-label="<%= t("#{dv}.detail_aria") %>" class="flex min-w-0 flex-col gap-5 <%= modal ? "" : "px-5 pb-8 pt-5 sm:px-7" %>" data-testid="reconcile-detail">
+  <%# Le mouvement. %>
+  <div class="flex flex-col gap-1">
+    <span class="text-xs text-loam-600">
+      <%= [ tx.cash_account&.name, tx.date.strftime("%d/%m/%Y") ].compact.join(" · ") %>
+      · <%= tx.debit? ? t("administratio.reconciliation.kind_debit") : t("administratio.reconciliation.kind_credit") %>
+    </span>
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span class="text-3xl font-black tabular-nums <%= tx.debit? ? "text-danger-700" : "text-feuille-700" %>"><%= tx.debit? ? "−" : "+" %><%= eur_cents(tx.amount_cents.abs) %></span>
+      <span class="text-base font-bold text-loam-900"><%= tx.counterpart.presence || t("administratio.reconciliation.no_label") %></span>
+    </div>
+    <% if tx.memo.present? && tx.memo != tx.counterpart %>
+      <p class="mt-1 whitespace-pre-line break-words rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-700" data-testid="reconcile-memo"><span class="font-semibold text-loam-600"><%= t("#{dv}.communication") %> :</span> <%= tx.memo %></p>
+    <% end %>
+  </div>
+
+  <%# Les pièces qui correspondent. %>
+  <div class="flex flex-col gap-2.5" data-testid="reconcile-propositions">
+    <h2 class="text-sm font-black text-loam-900"><%= t("#{dv}.pieces_titre") %></h2>
+    <% if visibles.any? %>
+      <% visibles.each do |p| %>
+        <%= render "administratio/reconciliation/proposition", tx: tx, proposition: p, meilleure: evidente&.cle == p.cle %>
+      <% end %>
+    <% elsif faibles.any? %>
+      <p class="text-sm text-loam-600" data-testid="reconcile-seulement-faibles"><%= t("#{dv}.seulement_faibles", count: faibles.size) %></p>
+    <% else %>
+      <p class="text-sm text-loam-600" data-testid="reconcile-aucune-piste"><%= t("administratio.reconciliation.deux_volets.aucune_piste") %></p>
+    <% end %>
+
+    <% if faibles.any? %>
+      <details class="group rounded-xl border border-dashed border-loam-200" data-testid="reconcile-faibles" <%= "open" if visibles.empty? && faibles.size <= 2 %>>
+        <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-loam-600 transition hover:text-loam-900 [&::-webkit-details-marker]:hidden">
+          <span class="transition group-open:rotate-90"><%= dash_icon("chevron-right", size: 14) %></span>
+          <% if visibles.any? %>
+            <%= t("#{dv}.autres_faibles", count: faibles.size) %>
+          <% else %>
+            <%= t("#{dv}.voir_faibles", count: faibles.size) %>
+          <% end %>
+        </summary>
+        <div class="flex flex-col divide-y divide-loam-100 px-2 pb-2">
+          <% faibles.each do |p| %>
+            <%= render "administratio/reconciliation/proposition", tx: tx, proposition: p, meilleure: false, compact: true %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+
+  <%# Ou bien. %>
+  <div class="flex flex-col gap-2.5">
+    <h2 class="text-sm font-black text-loam-900"><%= t("#{dv}.ou_bien") %></h2>
+    <div class="flex flex-wrap gap-2">
+      <% return_path = modal ? ((URI.parse(request.referer.to_s).request_uri rescue nil) || administratio_reconciliation_path) : administratio_reconciliation_path(garder.merge(suivant: suivant&.id).compact) %>
+      <% creer = tx.debit? ?
+           new_administratio_expense_path(from_transaction: tx.id, return_to: return_path) :
+           new_administratio_revenue_path(from_transaction: tx.id, return_to: return_path) %>
+      <% bouton = "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-loam-200 bg-white px-3.5 text-sm text-loam-800 transition hover:bg-loam-50" %>
+      <%= link_to creer, class: bouton, data: { turbo_frame: "_top", rapprochement_target: "creer", testid: "reconcile-create-document" } do %>
+        <%= dash_icon("plus", size: 15) %><%= tx.debit? ? t("#{dv}.creer_depense") : t("#{dv}.creer_recette") %>
+      <% end %>
+      <%= button_to ignore_administratio_transaction_path(tx), method: :post,
+            form: { data: { turbo_frame: "_top" }, class: "inline" }, class: bouton,
+            data: { testid: "ignore-movement", rapprochement_target: "ecarter" } do %>
+        <%= t("#{dv}.ecarter") %>
+      <% end %>
+    </div>
+
+    <%# Chercher une autre pièce (tous montants) — la recherche recharge ce volet. %>
+    <% unless modal %>
+      <details class="rounded-xl border border-loam-200" data-testid="reconcile-chercher" <%= "open" if recherche %>>
+        <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-medium text-loam-700 hover:text-loam-900 [&::-webkit-details-marker]:hidden">
+          <%= dash_icon("search", size: 14) %><%= t("#{dv}.chercher") %>
+        </summary>
+        <div class="flex flex-col gap-3 px-4 pb-4">
+          <p class="text-xs text-loam-500"><%= t("#{dv}.chercher_aide") %></p>
+          <%= form_with url: administratio_reconciliation_path, method: :get, class: "flex flex-wrap gap-2",
+                data: { turbo_frame: "reconcile_detail", testid: "reconcile-chercher-form" } do %>
+            <% garder.merge("tx" => tx.id, "suivant" => suivant&.id).compact.each do |cle, valeur| %>
+              <%= hidden_field_tag cle, valeur, id: nil %>
+            <% end %>
+            <%= search_field_tag :chercher, recherche, placeholder: t("#{dv}.chercher_placeholder"),
+                  class: "min-w-[220px] flex-1 rounded-lg border border-loam-200 px-3 py-2 text-sm focus:border-adm focus:outline-none focus:ring-2 focus:ring-adm/15",
+                  data: { testid: "reconcile-chercher-champ" } %>
+            <%= submit_tag t("#{dv}.chercher_bouton"), name: nil, class: "rounded-lg bg-adm px-4 py-2 text-sm font-bold text-white hover:bg-adm-ink" %>
+          <% end %>
+          <% if recherche %>
+            <% if resultats.blank? %>
+              <p class="text-sm text-loam-500"><%= t("#{dv}.chercher_vide") %></p>
+            <% else %>
+              <ul class="divide-y divide-loam-100 rounded-lg border border-loam-100" data-testid="reconcile-resultats">
+                <% resultats.each do |r| %>
+                  <li class="flex flex-wrap items-center gap-3 px-3 py-2.5" data-testid="reconcile-resultat">
+                    <div class="min-w-0 flex-[1_1_240px]">
+                      <div class="truncate text-sm font-semibold text-loam-900"><%= r.titre %></div>
+                      <div class="text-xs text-loam-600">
+                        <span class="tabular-nums"><%= r.date.strftime("%d/%m/%Y") %></span> (<%= rapprochement_ecart(r.date, tx.date) %>)<%
+                        %><% [ r.tiers, r.statut ].compact_blank.each do |bout| %> · <%= bout %><% end %>
+                      </div>
+                    </div>
+                    <span class="text-right">
+                      <span class="block text-sm font-bold tabular-nums text-loam-900"><%= eur_cents(r.montant_cents) %></span>
+                      <% unless r.ecart_cents.zero? %>
+                        <span class="block text-xs font-semibold text-humus-700"><%= t("#{dv}.ecart_montant", montant: "#{r.ecart_cents.positive? ? "+" : "−"}#{eur_cents(r.ecart_cents.abs)}") %></span>
+                      <% end %>
+                    </span>
+                    <%= button_to t("#{dv}.rapprocher"), reconcile_administratio_transaction_path(tx),
+                          params: { document_type: r.document_type, document_id: r.record.id },
+                          form: { data: { turbo_frame: "_top" } },
+                          class: "min-h-9 rounded-lg border border-loam-200 bg-white px-3 text-xs font-bold text-loam-800 hover:bg-loam-50",
+                          data: { testid: "reconcile-resultat-rapprocher" } %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+
+  <% unless modal %>
+    <div class="flex flex-wrap gap-x-4 gap-y-2 border-t border-loam-100 pt-3.5 text-xs text-loam-600" aria-label="<%= t("#{dv}.raccourcis_aria") %>" data-testid="reconcile-raccourcis">
+      <% kbd = "rounded border border-loam-200 bg-white px-1.5 font-sans" %>
+      <span><kbd class="<%= kbd %>">J</kbd> <kbd class="<%= kbd %>">K</kbd> <%= t("#{dv}.raccourci_suivant") %></span>
+      <% if evidente %><span><kbd class="<%= kbd %>"><%= t("#{dv}.touche_entree") %></kbd> <%= t("#{dv}.raccourci_entree") %></span><% end %>
+      <span><kbd class="<%= kbd %>">E</kbd> <%= t("#{dv}.raccourci_ecarter") %></span>
+      <span><kbd class="<%= kbd %>">N</kbd> <%= t("#{dv}.raccourci_nouvelle") %></span>
+    </div>
+  <% end %>
+</section>
+<% end %>

@@ -1,0 +1,36 @@
+<%# #869 — le VISAGE d'une conversation de ping, écrit une fois pour la rangée de
+    jetons ET pour l'en-tête du panneau ouvert : les deux affichaient jusqu'ici
+    `autres.first`, c'est-à-dire un participant élu au hasard.
+
+    locals : conversation · viewer · size (classes Tailwind de l'avatar) %>
+<% size = local_assigns.fetch(:size, "h-8 w-8 text-xs") %>
+<% case ping_face_kind(conversation) %>
+<% when :cover %>
+  <%# L'image du groupe (ISC-71) : quand elle existe, c'est ELLE qui identifie
+      la conversation — aucune raison d'aller chercher un visage. %>
+  <span class="relative inline-flex flex-none items-center justify-center <%= size %>"
+        title="<%= conversation.title_for(viewer) %>" data-testid="ping-face-cover">
+    <%= image_tag conversation.cover.variant(resize_to_fill: [ 96, 96 ]),
+          class: "inline-block h-full w-full tn-avatar rounded-full object-cover", loading: "lazy",
+          alt: conversation.title_for(viewer) %>
+  </span>
+<% when :stack %>
+  <%# Aucun visage n'est élu : DEUX visages côte à côte, qui se chevauchent —
+      le dessin que le dépôt utilise déjà partout où plusieurs personnes se
+      montrent ensemble (piles d'avatars des cartes projet, des événements). Ils
+      sont de MÊME taille : deux tailles différentes rétabliraient une hiérarchie
+      entre participants, ce qu'on vient précisément de retirer.
+
+      Le badge de compte vit hors de ce partial (coin bas-droit du jeton) ; les
+      visages sont donc centrés verticalement pour ne pas le heurter. %>
+  <span class="relative inline-flex flex-none <%= size %>" data-testid="ping-face-stack">
+    <% faces = ping_group_faces(conversation, viewer) %>
+    <% faces.each_with_index do |personne, i| %>
+      <span class="absolute top-1/2 -translate-y-1/2 inline-flex overflow-hidden tn-avatar rounded-full ring-2 ring-white <%= faces.size > 1 ? "h-[72%] w-[72%]" : "h-full w-full" %> <%= i.zero? ? "left-0" : "right-0" %>">
+        <%= render "shared/avatar", user: personne, size: "h-full w-full text-xs" %>
+      </span>
+    <% end %>
+  </span>
+<% else %>
+  <%= render "shared/avatar", user: ping_solo_face(conversation, viewer), size: size %>
+<% end %>

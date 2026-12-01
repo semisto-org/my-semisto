@@ -1,0 +1,375 @@
+# Administratio — une FACTURE DE VENTE émise depuis My Semisto (2026-10-27,
+# Michael : « on passe de Billit à Recommand.eu ; les factures PDF seront
+# générées directement dans Administratif »).
+#
+# Deux temps, comme la loi le veut :
+#
+#   brouillon → on écrit, on corrige, on supprime : rien n'existe encore ;
+#   émise     → numéro légal attribué (suite continue par structure, sans trou :
+#               le numéro n'est pris qu'à l'émission, sous verrou), client figé,
+#               PDF produit. Plus rien ne bouge : une erreur se corrige par une
+#               note de crédit.
+#
+# Une facture justifie une RECETTE. Deux chemins :
+#   • facture nouvelle → l'émission crée la recette, aux montants de la facture ;
+#   • facture d'une recette déjà en compta (inscription payée par Stripe, vente
+#     au comptoir : le cas le plus courant chez Billit) → l'émission attache le
+#     PDF à cette recette, dont les montants ne changent pas.
+class SalesInvoice < ApplicationRecord
+  require "bigdecimal"
+  require "bigdecimal/util"
+
+  KINDS = %w[invoice credit_note].freeze
+  STATUSES = %w[draft issued].freeze
+  PAYMENT_DAYS = 30
+  REVENUE_CATEGORY = "Prestations de services".freeze
+  # Ce qui peut encore changer sur une facture émise : ses liens de compta et
+  # le suivi de son envoi.
+  DELIVERY_ATTRIBUTES = %w[sent_at sent_by_id delivery_channel delivery_address delivery_status deliveries
+                           recommand_document_id delivery_error delivery_checked_at].freeze
+  MUTABLE_WHEN_ISSUED = (%w[revenue_id pole_id updated_at] + DELIVERY_ATTRIBUTES).freeze
+  DELIVERY_STATUSES = %w[pending delivered failed].freeze
+
+  class NotIssuable < StandardError
+    attr_reader :reasons
+
+    def initialize(reasons)
+      @reasons = reasons
+      super(reasons.to_sentence)
+    end
+  end
+
+  belongs_to :hub
+  scope_regime :hub # ISC-204
+  belongs_to :structure
+  belongs_to :contact, optional: true
+  belongs_to :revenue, optional: true
+  belongs_to :pole, optional: true
+  belongs_to :credited_invoice, class_name: "SalesInvoice", optional: true
+  belongs_to :created_by, class_name: "User", optional: true
+  belongs_to :issued_by, class_name: "User", optional: true
+  belongs_to :sent_by, class_name: "User", optional: true
+
+  has_many :credit_notes, -> { order(:id) }, class_name: "SalesInvoice", foreign_key: :credited_invoice_id,
+           inverse_of: :credited_invoice, dependent: :restrict_with_error
+  has_many :lines, -> { order(:position, :id) }, class_name: "SalesInvoiceLine",
+           dependent: :destroy, inverse_of: :sales_invoice
+  accepts_nested_attributes_for :lines, allow_destroy: true,
+    reject_if: ->(attrs) { attrs["id"].blank? && attrs["description"].blank? && attrs["unit_price_euros"].blank? && attrs["_destroy"].blank? }
+
+  has_one_attached :pdf
+
+  before_validation -> { self.structure ||= Structure.default_for(hub) if hub }
+  before_validation :compute_totals
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+  validates :title, presence: true
+  validates :number, uniqueness: { scope: :structure_id }, allow_nil: true
+  validate :same_hub
+  validate :credited_invoice_fits, if: :credit_note?
+  validate :frozen_once_issued, on: :update
+  before_destroy :only_drafts_are_destroyed
+
+  scope :drafts, -> { where(status: "draft") }
+  scope :issued, -> { where(status: "issued") }
+  scope :recent, -> { order(Arel.sql("COALESCE(sales_invoices.issue_date, sales_invoices.created_at::date) DESC"), id: :desc) }
+  scope :search, ->(q) {
+    next all if q.blank?
+    pattern = "%#{sanitize_sql_like(q.strip)}%"
+    left_joins(:contact).where(
+      "sales_invoices.title ILIKE :p OR sales_invoices.buyer_name ILIKE :p OR CAST(sales_invoices.number AS text) = :n " \
+      "OR contacts.organisation_name ILIKE :p OR CONCAT_WS(' ', contacts.first_name, contacts.last_name) ILIKE :p",
+      p: pattern, n: q.strip.delete_prefix("#")
+    )
+  }
+
+  def draft? = status == "draft"
+  def sent? = sent_at.present?
+  def issued? = status == "issued"
+  def credit_note? = kind == "credit_note"
+
+  # Le numéro tel qu'il s'imprime et voyage sur Peppol.
+  def reference = number&.to_s
+
+  # « Facture 39 · Conception de votre jardin-forêt » (brouillon : sans numéro).
+  def label
+    head = I18n.t(credit_note? ? "administratio.sales_invoices.kind.credit_note" : "administratio.sales_invoices.kind.invoice")
+    head = [ head, reference ].compact.join(" ")
+    [ head, title.presence ].compact.join(" · ")
+  end
+
+  # Le client tel qu'il sera (brouillon : depuis le contact) ou tel qu'il a été
+  # figé (émise). Une note de crédit garde le client de la facture qu'elle cite.
+  def buyer
+    return snapshot_buyer if issued? || (credit_note? && credited_invoice)
+    contact ? buyer_from(contact) : snapshot_buyer
+  end
+
+  # La communication structurée belge (+++123/4567/89012+++) : le numéro sur 10
+  # chiffres, suivi de son reste modulo 97 (97 quand il est nul). Elle laisse le
+  # rapprochement reconnaître le virement sans lire un libellé.
+  def structured_communication
+    return nil unless number && !credit_note?
+    base = format("%010d", number)
+    check = base.to_i % 97
+    digits = "#{base}#{format("%02d", check.zero? ? 97 : check)}"
+    "+++#{digits[0, 3]}/#{digits[3, 4]}/#{digits[7, 5]}+++"
+  end
+
+  # Ventilation par taux : [{ rate:, base_cents:, vat_cents: }], taux décroissant.
+  #
+  # Prix HT (défaut) : base = somme des HT des lignes, TVA = base × taux.
+  # Prix TTC (`prices_include_vat`, 2026-10-28, Michael : « un kit à 49 € TTC
+  # sortait à 48,99 ou 49,01 ») : le TTC du taux se garde au cent près, la base
+  # en est tirée (`VatSplit.from_gross`) et TVA = TTC − base.
+  def vat_breakdown
+    active_lines.group_by(&:vat_rate).map do |rate, group|
+      percent = group.first.rate_percent
+      if prices_include_vat?
+        base, vat = VatSplit.from_gross(group.sum(&:gross_cents), rate)
+      else
+        base = group.sum(&:net_cents)
+        vat = (base * percent / 100).round
+      end
+      { rate: rate, percent: percent, base_cents: base, vat_cents: vat }
+    end.sort_by { -_1[:percent] }
+  end
+
+  # En prix TTC, le HT de chaque ligne : sa part de la base de son taux, arrondie
+  # au cent ; l'écart d'arrondi va à la plus grosse ligne, si bien que la somme
+  # des lignes égale TOUJOURS la base (Peppol le vérifie).
+  def distribute_line_nets!
+    active_lines.each { _1.net_override_cents = nil }
+    unless prices_include_vat?
+      active_lines.each { |line| line.amount_excl_vat_cents = line.entered_total_cents } # revenir du TTC recalcule tout
+      return
+    end
+
+    vat_breakdown.each do |g|
+      group = active_lines.select { _1.vat_rate == g[:rate] }
+      group.each { |line| line.net_override_cents = VatSplit.from_gross(line.gross_cents, g[:rate]).first }
+      gap = g[:base_cents] - group.sum(&:net_override_cents)
+      group.max_by(&:gross_cents).net_override_cents += gap unless gap.zero?
+      # Posé aussi sur la colonne : une ligne inchangée ne repasse pas par sa
+      # validation, mais sa part a pu bouger avec ses voisines.
+      group.each { |line| line.amount_excl_vat_cents = line.net_override_cents }
+    end
+  end
+
+  # 2026-10-29 — la NOTE DE CRÉDIT (Michael : « occupe-toi des notes de
+  # crédit »). Une facture émise ne se corrige plus : on l'annule, en tout ou en
+  # partie, par une note de crédit qui la cite. Le brouillon reprend ses lignes,
+  # son client et son mode de prix ; on retire ce qui ne doit pas être crédité.
+  # Elle prend son numéro dans la MÊME suite que les factures (une seule suite
+  # continue par structure, sans trou).
+  def build_credit_note(user = nil)
+    raise ArgumentError, "seule une facture émise se crédite" unless issued? && !credit_note?
+
+    note = hub.sales_invoices.new(
+      kind: "credit_note", credited_invoice: self, structure: structure, contact: contact, pole: pole,
+      title: title, buyer_reference: buyer_reference, prices_include_vat: prices_include_vat, created_by: user
+    )
+    note.assign_attributes(snapshot_attributes(buyer))
+    lines.each do |line|
+      note.lines.build(kind: line.kind, description: line.description, quantity: line.quantity, unit_price_cents: line.unit_price_cents,
+                       vat_rate: line.vat_rate, position: line.position)
+    end
+    note
+  end
+
+  # 2026-11-27 — DUPLIQUER une facture (Michael : « refaire une facture quasi
+  # identique : reprendre le client, le libellé, les lignes, puis adapter »).
+  # Rend un BROUILLON neuf, non enregistré, à poser dans le formulaire de
+  # création : client, structure, pôle, objet, référence client, note, mode de
+  # prix et toutes les lignes (prix compris : la facture est « quasi
+  # identique »). Ce qui n'appartient qu'à l'original ne suit pas : numéro,
+  # dates (posées à l'émission), recette, PDF, envoi. Une note de crédit ne se
+  # duplique pas : elle n'a de sens que liée à la facture qu'elle annule.
+  def duplicata(user = nil)
+    raise ArgumentError, "une note de crédit ne se duplique pas" if credit_note?
+
+    copy = hub.sales_invoices.new(
+      kind: "invoice", status: "draft", structure: structure, contact: contact, pole: pole, title: title,
+      buyer_reference: buyer_reference, note: note, prices_include_vat: prices_include_vat, created_by: user
+    )
+    lines.each do |line|
+      copy.lines.build(kind: line.kind, description: line.description, quantity: line.quantity,
+                       unit_price_cents: line.unit_price_cents, vat_rate: line.vat_rate, position: line.position)
+    end
+    copy
+  end
+
+  # Ce qui reste à créditer : le TTC de la facture moins ses notes de crédit
+  # émises (hors celle-ci).
+  def creditable_cents
+    total_incl_vat_cents.to_i - credit_notes.issued.sum(:total_incl_vat_cents)
+  end
+
+  # Ce qui empêche d'émettre, en clair (vide = émissible).
+  def issue_blockers
+    reasons = []
+    reasons << I18n.t("administratio.sales_invoices.blockers.not_draft") unless draft?
+    reasons << I18n.t("administratio.sales_invoices.blockers.no_lines") if active_lines.empty?
+    reasons << I18n.t("administratio.sales_invoices.blockers.no_total") unless total_incl_vat_cents.to_i.positive?
+    b = buyer
+    reasons << I18n.t("administratio.sales_invoices.blockers.no_client") if b[:name].blank?
+    # L'adresse n'est exigée que d'un client avec un n° d'entreprise (Peppol, et
+    # Recommand la réclame). Un particulier peut n'en avoir aucune : sa facture
+    # part par email depuis My Semisto (2026-11-03, Michael).
+    if b[:vat_number].present? && (b[:street].blank? || b[:postal_code].blank? || b[:city].blank?)
+      reasons << I18n.t("administratio.sales_invoices.blockers.no_address")
+    end
+    if credit_note?
+      credited = credited_invoice
+      if credited.nil?
+        reasons << I18n.t("administratio.sales_invoices.blockers.no_credited_invoice")
+      elsif total_incl_vat_cents.to_i > credited.creditable_cents
+        reasons << I18n.t("administratio.sales_invoices.blockers.exceeds_credited",
+                          amount: ActiveSupport::NumberHelper.number_to_currency(credited.creditable_cents / 100.0, unit: "€", format: "%n %u",
+                                                                                 separator: ",", delimiter: " "))
+      end
+    else
+      reasons << I18n.t("administratio.sales_invoices.blockers.no_iban") if structure&.iban.blank?
+    end
+    reasons
+  end
+
+  def issuable? = issue_blockers.empty?
+
+  # Les lignes dans l'ordre choisi (`position`), même chargées en mémoire juste
+  # après une modification : celles du formulaire gardent l'ordre de saisie.
+  def ordered_lines
+    lines.reject(&:marked_for_destruction?).each_with_index.sort_by { |line, i| [ line.position.to_i, i ] }.map(&:first)
+  end
+
+  # Émettre : numéro pris sous verrou de la structure (deux émissions simultanées
+  # ne peuvent pas recevoir le même numéro, et un échec plus loin rend le numéro
+  # par le rollback : jamais de trou), client figé, recette créée ou complétée,
+  # PDF attaché à la facture ET à la recette.
+  def issue!(user, on: Date.current)
+    blockers = issue_blockers
+    raise NotIssuable, blockers if blockers.any?
+
+    transaction do
+      structure.lock!
+      self.number = structure.next_invoice_number
+      structure.update!(next_invoice_number: number + 1)
+      assign_attributes(snapshot_attributes(buyer))
+      self.issue_date ||= on
+      self.due_date ||= issue_date + PAYMENT_DAYS unless credit_note?
+      self.status = "issued"
+      self.issued_at = Time.current
+      self.issued_by = user
+      save!
+      record_revenue!
+      attach_pdf!
+    end
+    self
+  end
+
+  def pdf_filename
+    base = I18n.t(credit_note? ? "administratio.sales_invoices.pdf.filename_credit_note" : "administratio.sales_invoices.pdf.filename")
+    "#{base}-#{reference || "brouillon"}.pdf"
+  end
+
+  # Pré-remplit un brouillon depuis une recette déjà en compta : client, objet,
+  # une ligne par taux, aux montants de la recette.
+  def prefill_from(revenue)
+    self.revenue = revenue
+    self.structure = revenue.structure
+    self.contact = revenue.contact || contact
+    self.pole = revenue.pole
+    self.title = revenue.name
+    source = revenue.lines.any? ? revenue.lines.map { [ _1.label.presence || revenue.name, _1.amount_excl_vat_cents, _1.vat_rate ] } :
+                                  [ [ revenue.name, revenue.amount_excl_vat_cents, revenue.vat_rate ] ]
+    source.each_with_index do |(label, cents, rate), index|
+      lines.build(description: label, quantity: 1, unit_price_cents: cents, vat_rate: rate, position: index)
+    end
+    self
+  end
+
+  private
+
+  # Les lignes facturées : un séparateur ne compte dans aucun total.
+  def active_lines = lines.reject { _1.marked_for_destruction? || _1.section? }
+
+  def compute_totals
+    distribute_line_nets!
+    breakdown = vat_breakdown
+    self.amount_excl_vat_cents = breakdown.sum { _1[:base_cents] }
+    self.vat_cents = breakdown.sum { _1[:vat_cents] }
+    self.total_incl_vat_cents = amount_excl_vat_cents + vat_cents
+  end
+
+  def buyer_from(c)
+    { name: c.nom_civil.to_s, vat_number: c.vat_number.to_s.gsub(/[\s.]/, "").upcase, street: c.street.to_s,
+      postal_code: c.postal_code.to_s, city: c.city.to_s, country: c.country.presence || "BE", email: c.email.to_s }
+  end
+
+  def snapshot_buyer
+    { name: buyer_name, vat_number: buyer_vat_number, street: buyer_street, postal_code: buyer_postal_code,
+      city: buyer_city, country: buyer_country.presence || "BE", email: buyer_email }
+  end
+
+  def snapshot_attributes(b) = b.transform_keys { :"buyer_#{_1}" }
+
+  # Une note de crédit crée une recette NÉGATIVE (comme les notes de crédit
+  # Billit) : la facture et sa note s'annulent en comptabilité et en TVA.
+  def record_revenue!
+    if revenue
+      revenue.update!(contact: revenue.contact || contact)
+    else
+      sign = credit_note? ? -1 : 1
+      created = hub.revenues.new(
+        name: label, category: REVENUE_CATEGORY, structure: structure, contact: contact, pole: pole,
+        date: issue_date, status: "confirmed", payment_method: "bank_transfer",
+        external_ref: (hub.revenues.exists?(external_ref: reference) ? nil : reference)
+      )
+      breakdown = vat_breakdown
+      if breakdown.size > 1
+        breakdown.each { |g| created.lines.build(label: I18n.t("administratio.sales_invoices.vat_line", rate: g[:rate]), amount_euros: sign * g[:base_cents] / 100.0, vat_rate: g[:rate]) }
+      else
+        created.vat_rate = breakdown.first[:rate]
+      end
+      created.preserve_totals = true
+      created.amount_excl_vat_cents = sign * amount_excl_vat_cents
+      created.vat_cents = sign * vat_cents
+      created.total_incl_vat_cents = sign * total_incl_vat_cents
+      created.save!
+      update_columns(revenue_id: created.id)
+      self.revenue = created
+    end
+  end
+
+  def attach_pdf!
+    data = SalesInvoicePdf.new(self).render
+    pdf.attach(io: StringIO.new(data), filename: pdf_filename, content_type: "application/pdf")
+    revenue.documents.attach(io: StringIO.new(data), filename: pdf_filename, content_type: "application/pdf")
+  end
+
+  def same_hub
+    errors.add(:structure, :invalid) if structure && structure.hub_id != hub_id
+    errors.add(:contact, :invalid) if contact && contact.hub_id != hub_id
+    errors.add(:revenue, :invalid) if revenue && revenue.hub_id != hub_id
+  end
+
+  def credited_invoice_fits
+    return errors.add(:credited_invoice, :blank) unless credited_invoice
+    ok = credited_invoice.issued? && !credited_invoice.credit_note? && credited_invoice.hub_id == hub_id &&
+         credited_invoice.structure_id == structure_id
+    errors.add(:credited_invoice, :invalid) unless ok
+  end
+
+  def frozen_once_issued
+    return unless status_was == "issued"
+    changed = changed_attributes.keys - MUTABLE_WHEN_ISSUED
+    errors.add(:base, :issued_invoice_frozen) if changed.any?
+  end
+
+  def only_drafts_are_destroyed
+    return if draft?
+    errors.add(:base, :issued_invoice_frozen)
+    throw :abort
+  end
+end

@@ -1,0 +1,13 @@
+wallonie:
+  name: Semisto Wallonie
+  slug: semisto-wallonie
+  default_locale: fr
+  timezone: Europe/Brussels
+  country: BE
+
+catalunya:
+  name: Semisto Catalunya
+  slug: semisto-catalunya
+  default_locale: ca
+  timezone: Europe/Madrid
+  country: ES

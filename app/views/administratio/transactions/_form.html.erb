@@ -1,0 +1,32 @@
+<%# Formulaire d'un mouvement (entrée/sortie). Réutilisé par la saisie rapide (caisse
+    + grand livre), la page « Formulaire complet » et l'édition. #252 — au système DS
+    (TnFormBuilder) : labels .field-label, erreurs inline, montant vide (placeholder
+    « 0,00 », jamais de 0.0 prérempli). locals : transaction, url, method (défaut :post),
+    submit_label ; accounts (array → select de compte) OU fixed_account_id (hidden). %>
+<%= tn_form_with model: transaction, url: url, method: local_assigns.fetch(:method, :post),
+      class: "flex flex-wrap items-end gap-2.5", data: { testid: "transaction-form" } do |f| %>
+  <% if local_assigns[:accounts].present? %>
+    <%= f.select_row :cash_account_id, accounts.map { |a| [ a.name, a.id ] },
+          label: t("administratio.transactions.account"), size: :sm, data: { testid: "tx-account" } %>
+  <% elsif local_assigns[:fixed_account_id] %>
+    <%= f.hidden_field :cash_account_id, value: fixed_account_id %>
+  <% end %>
+  <%= f.select_row :direction, Transaction::DIRECTIONS.map { |d| [ t("administratio.transactions.dir.#{d}"), d ] },
+        label: t("administratio.transactions.direction"), size: :sm, data: { testid: "tx-direction" } %>
+  <%# Montant vide à la saisie (contrôleurs : amount_cents nil, plus de 0.0 prérempli). %>
+  <%= f.text_row :amount_euros, label: t("administratio.transactions.amount"), size: :sm,
+        inputmode: "decimal", placeholder: "0,00", class: "w-28 tabular-nums", data: { testid: "tx-amount" } %>
+  <%= f.date_row :date, label: t("administratio.transactions.date"), size: :sm, data: { testid: "tx-date" } %>
+  <div class="grow">
+    <%= f.text_row :counterpart, label: t("administratio.transactions.counterpart"), size: :sm,
+          placeholder: t("administratio.transactions.counterpart_ph"), class: "w-full", data: { testid: "tx-counterpart" } %>
+  </div>
+  <div class="grow">
+    <%= f.text_row :memo, label: t("administratio.transactions.memo"), size: :sm,
+          placeholder: t("administratio.transactions.memo_ph"), class: "w-full" %>
+  </div>
+  <%= f.text_row :category, label: t("administratio.transactions.category"), size: :sm,
+        class: "w-32", list: "tx-categories" %>
+  <%= f.submit local_assigns.fetch(:submit_label, t("administratio.transactions.add")),
+        class: "btn btn-primary btn-sm", data: { testid: "tx-submit" } %>
+<% end %>

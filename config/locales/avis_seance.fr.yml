@@ -1,0 +1,25 @@
+fr:
+  # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).
+  public:
+    session_feedback:
+      title: "Ton avis sur %{activity}"
+      eyebrow: "Ton avis"
+      rating: "Ta note pour cette journée"
+      rating_hint: "1 : pas du tout satisfait·e, 5 : enchanté·e."
+      recommend: "La recommanderais-tu à une personne de ton entourage ?"
+      "yes": "Oui"
+      "no": "Non"
+      comment: "Un commentaire ? (facultatif)"
+      comment_placeholder: "Ce qui t'a plu, ce qu'on pourrait améliorer…"
+      privacy: "Ton avis est lu par l'équipe Semisto et par la personne qui a animé la journée, sans ton nom."
+      submit: "Envoyer mon avis"
+      thanks_title: "Merci pour ton avis !"
+      thanks_body: "Il nous aide à faire grandir nos formations."
+  my_semisto:
+    experience:
+      feedbacks:
+        title: "L'avis des participants"
+        summary:
+          one: "%{count} avis · %{average} / 5 · %{recommend} % recommandent"
+          other: "%{count} avis · %{average} / 5 · %{recommend} % recommandent"
+        privacy: "Les avis arrivent par le formulaire envoyé le lendemain de la session. Ils sont anonymes pour toi."

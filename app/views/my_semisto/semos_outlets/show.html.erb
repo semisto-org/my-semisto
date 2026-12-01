@@ -1,0 +1,93 @@
+<% content_for :title, @outlet.title %>
+<% pole = @outlet.pole %>
+<% remaining = @outlet.remaining_for(current_member) %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to my_semisto_path("/marketplace?filter=semisto"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("marketplace.semisto.back") %>
+  <% end %>
+
+  <article class="my-fade-up mt-4 grid gap-6 md:grid-cols-5" data-testid="marketplace-outlet-page">
+    <%# ── Ce que donne le débouché ── %>
+    <div class="md:col-span-3">
+      <div class="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 text-brand-300"><%= my_semisto_icon(:sprout, size: 56) %></div>
+      <% if @outlet.description.present? %>
+        <section class="mt-6">
+          <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("marketplace.show.description") %></h2>
+          <p class="mt-2 whitespace-pre-line text-sm text-loam-700"><%= @outlet.description %></p>
+        </section>
+      <% end %>
+    </div>
+
+    <%# ── L'essentiel, et l'achat ── %>
+    <div class="md:col-span-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700"><%= t("marketplace.semisto.badge") %></span>
+        <span class="rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600"><%= pole.label %></span>
+      </div>
+      <h1 class="my-serif mt-2 text-3xl text-[var(--my-forest)]"><%= @outlet.title %></h1>
+
+      <p class="mt-4 text-xl font-semibold tabular-nums text-[var(--my-brand)]" data-testid="marketplace-price">
+        <%= t("marketplace.semisto.unit_price", amount: Semos.amount(@outlet.price_cents)) %>
+      </p>
+      <% if @outlet.promo_voucher? %>
+        <p class="mt-2 text-sm text-loam-600" data-testid="semos-outlet-promo"><%= t("my_semisto.semos_outlets.promo_offer", amount: number_to_currency(@outlet.promo_amount_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u"), activity: @outlet.training_type.name) %></p>
+      <% end %>
+
+      <ul class="mt-4 space-y-2 text-sm text-loam-600" data-testid="marketplace-details">
+        <% if @outlet.member_yearly_cap %>
+          <li class="flex items-center gap-2" data-testid="semos-outlet-cap"><%= my_semisto_icon(:user, size: 16) %><%= t(@outlet.pole_wide_cap? ? "my_semisto.semos_outlets.cap_shared" : "my_semisto.semos_outlets.cap", cap: @outlet.member_yearly_cap, pole: pole.label, left: [ @outlet.member_yearly_cap - @outlet.units_taken_by(current_member), 0 ].max) %></li>
+        <% end %>
+        <% unless @outlet.stock.nil? %>
+          <li class="flex items-center gap-2" data-testid="semos-outlet-stock"><%= my_semisto_icon(:package, size: 16) %><%= t("my_semisto.semos_outlets.stock", count: @outlet.stock) %></li>
+        <% end %>
+        <% if @outlet.available_until %>
+          <li class="flex items-center gap-2"><%= my_semisto_icon(:calendar, size: 16) %><%= t("my_semisto.semos_outlets.until", date: Semos.date(@outlet.available_until, year: false)) %></li>
+        <% end %>
+      </ul>
+
+      <div id="acheter" class="my-card mt-5 p-4" data-testid="semos-outlet">
+        <% if @wallet.nil? %>
+          <p class="text-sm text-loam-600"><%= t("marketplace.semisto.no_wallet") %></p>
+          <%= link_to t("marketplace.semisto.activate"), my_semisto_semos_path, class: "mt-3 inline-flex text-sm font-semibold text-[var(--my-brand)] hover:underline" %>
+        <% elsif @wallet.hub_id != @outlet.hub_id %>
+          <p class="text-sm text-loam-600"><%= t("semos.purchase.errors.other_hub").upcase_first %></p>
+        <% else %>
+          <p class="text-sm text-loam-600" data-testid="semos-outlets-spendable">
+            <%= t("my_semisto.semos_outlets.spendable", balance: Semos.amount(@balance_cents), amount: Semos.amount(@spendable_cents)) %>
+          </p>
+          <% if !@outlet.on_sale? %>
+            <p class="mt-3 text-sm font-semibold text-loam-500" data-testid="semos-outlet-unavailable"><%= t("marketplace.semisto.not_on_sale") %></p>
+          <% elsif remaining&.zero? %>
+            <p class="mt-3 text-sm font-semibold text-loam-500" data-testid="semos-outlet-unavailable"><%= @outlet.sold_out? ? t("my_semisto.semos_outlets.sold_out") : t("my_semisto.semos_outlets.cap_reached") %></p>
+          <% elsif @wallet.active? %>
+            <%= form_with url: my_semisto_marketplace_outlet_buy_path(@outlet), method: :post, class: "mt-4 space-y-3", data: { testid: "semos-outlet-form" } do %>
+              <label class="flex items-start gap-3 text-sm text-loam-700">
+                <input type="checkbox" name="confirm" value="1" required
+                       class="mt-0.5 h-4 w-4 flex-none rounded border-loam-300 text-[var(--my-brand)] focus:ring-[var(--my-brand)]"
+                       data-testid="semos-outlet-confirm">
+                <span><%= t("my_semisto.semos_outlets.confirm", price: Semos.amount(@outlet.price_cents), pole: pole.label) %></span>
+              </label>
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="text-sm text-loam-600" for="quantity_<%= @outlet.id %>"><%= t("my_semisto.semos_outlets.quantity") %></label>
+                <div class="w-20">
+                  <input type="number" name="quantity" id="quantity_<%= @outlet.id %>" value="1" min="1" max="<%= [ remaining || Semos::Purchase::MAX_QUANTITY, Semos::Purchase::MAX_QUANTITY ].min %>" required
+                         class="my-input tabular-nums" data-testid="semos-outlet-quantity">
+                </div>
+                <button type="submit" class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold" data-testid="semos-outlet-buy">
+                  <%= my_semisto_icon(:check, size: 16, css: "flex-none") %><%= t("my_semisto.semos_outlets.buy") %>
+                </button>
+              </div>
+            <% end %>
+          <% else %>
+            <p class="mt-3 text-sm font-semibold text-loam-500"><%= t("my_semisto.semos_outlets.frozen") %></p>
+          <% end %>
+        <% end %>
+      </div>
+
+      <p class="mt-4 text-sm"><%= render "my_semisto/semos/guide_link" %></p>
+    </div>
+  </article>
+
+  <%= render "my_semisto/semos_outlets/redemptions", title: t("marketplace.semisto.my_vouchers_here") if @redemptions.any? %>
+</div>

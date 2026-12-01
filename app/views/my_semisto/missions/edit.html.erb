@@ -1,0 +1,2 @@
+<% content_for :title, t("missions.form.edit_title") %>
+<%= render "my_semisto/missions/form", title: t("missions.form.edit_title"), url: my_semisto_path("/missions/#{@mission.id}"), method: :patch, submit: t("missions.form.submit_edit") %>

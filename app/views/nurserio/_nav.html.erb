@@ -1,0 +1,20 @@
+<%# Sous-navigation de Nurserio — pastilles (registre « Projet et homepage »). L'active
+    porte le plum plein. Masquée à l'impression (la feuille de préparation est nue).
+    locals : current. %>
+<%# Redesign 2026-10-24 (PR 8) — onglets soulignés à l'encre du pôle Pépinière. %>
+<nav class="-mx-4 mt-6 flex gap-0.5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 print:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+     style="--onglet: <%= section_tabs_couleur(:nursery) %>"
+     aria-label="<%= t("nurserio.app.nav_label") %>">
+  <% [ [ :orders,      nurserio_orders_path,      "package" ],
+       [ :preparation, nurserio_preparation_path, "layers" ],
+       [ :pickups,      nurserio_pickups_path,     "check-square" ],
+       [ :lots,        nurserio_lots_path,        "sprout" ] ].each do |key, path, icon| %>
+    <% active = current == key %>
+    <%= link_to path,
+          class: "tn-onglet link-plain flex-none",
+          data: { testid: "nurserio-tab-#{key}" }, "aria-current": (active ? "page" : nil) do %>
+      <span class="<%= active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(icon, size: 15) %></span>
+      <%= t("nurserio.app.tabs.#{key}") %>
+    <% end %>
+  <% end %>
+</nav>

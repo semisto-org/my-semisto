@@ -1,0 +1,17 @@
+<%# Cellule « Contact » : pastille (couleur = personne / organisation), nom qui
+    mène à la fiche dans Academy, e-mail ou téléphone en dessous. locals : contact. %>
+<td class="px-3 py-2">
+  <div class="flex items-center gap-3">
+    <span class="flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white <%= contact.organisation? ? "bg-humus-600" : "bg-brand-600" %>" aria-hidden="true">
+      <%= contact_initials(contact) %>
+    </span>
+    <span class="min-w-0">
+      <%= link_to contact.display_name, academio_contact_path(contact),
+            class: "block truncate font-bold text-loam-900 transition hover:text-brand-700",
+            data: { testid: "contact-name-link", turbo_frame: "_top" } %>
+      <% if (line = contact_secondary_line(contact)).present? %>
+        <span class="block truncate text-xs text-loam-400"><%= line %></span>
+      <% end %>
+    </span>
+  </div>
+</td>

@@ -1,0 +1,19 @@
+<%# locals: table (Recording du CardTable) · modal (bool)
+    ISC-131 — le seul champ d'une colonne est son titre. Aux styles du DS comme
+    le reste de l'app (`.field-label` / `.input`), plus le champ nu d'autrefois. %>
+<%= form_with url: card_table_card_columns_path(table), class: "space-y-4",
+      data: { testid: "column-form", **(modal ? { turbo_frame: "_top" } : {}) } do %>
+  <div class="field">
+    <%= label_tag "card_column_title", t("ui.titre_colonne"), class: "field-label" %>
+    <%= text_field_tag "card_column[title]", nil, id: "card_column_title", required: true,
+          autofocus: true, placeholder: t("ui.titre_colonne_placeholder"), class: "input" %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= submit_tag t("ui.ajouter_une_colonne"), class: "btn btn-primary" %>
+    <% if modal %>
+      <button type="button" class="btn btn-tertiary" data-action="modal#close"><%= t("ui.annuler") %></button>
+    <% else %>
+      <%= link_to t("ui.annuler"), card_table_path(table), class: "btn btn-tertiary" %>
+    <% end %>
+  </div>
+<% end %>

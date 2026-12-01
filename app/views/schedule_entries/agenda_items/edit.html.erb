@@ -1,0 +1,39 @@
+<%# Édition INLINE d'une ligne de l'ODJ — le cadre de la ligne se rejoue en
+    formulaire, la page ne bouge pas (D14 : on ne quitte jamais la page).
+    « Annuler » recharge le cadre (action show) ; « Supprimer » est un
+    `button_to` séparé (un formulaire dans un formulaire est invalide) et
+    demande CONFIRMATION — règle Michael : destruction = confirmation. %>
+<%= turbo_frame_tag dom_id(@item) do %>
+  <div class="flex flex-wrap items-end gap-2 py-2" data-testid="agenda-edit-form">
+    <%= form_with model: @item, url: schedule_entry_agenda_item_path(@recording, @item), scope: :agenda_item,
+          data: { controller: "agenda-form" }, class: "flex min-w-0 flex-1 flex-wrap items-end gap-2" do |f| %>
+      <% if @item.errors.any? %>
+        <p class="w-full text-xs font-medium text-humus-700" data-testid="agenda-form-errors"><%= @item.errors.full_messages.to_sentence %></p>
+      <% end %>
+      <%= f.hidden_field :kind, data: { agenda_form_target: "kind" } %>
+      <%= f.text_field :title,
+            placeholder: @item.pause? ? t("agenda.titre_pause_placeholder") : t("agenda.titre_placeholder"),
+            class: "input-sm min-w-40 flex-1", data: { testid: "agenda-edit-title" } %>
+      <% unless @item.pause? %>
+        <%= f.select :owner_id, @recording.bucket.people_candidates.map { |u| [ u.display_name, u.id ] },
+              { include_blank: t("agenda.porteur_vide") }, class: "select-sm", data: { testid: "agenda-edit-owner" } %>
+      <% end %>
+      <%= f.number_field :duration_minutes, min: 1, placeholder: t("agenda.duree_placeholder"), class: "input-sm w-24",
+            data: { testid: "agenda-edit-duration" } %>
+      <%# #1254 — le DESCRIPTIF se corrige ici, déplié d'emblée s'il existe déjà.
+          Jamais sur une pause (même règle que le porteur, D10) : le champ n'est
+          pas rendu, et la garde qui compte est au modèle. %>
+      <% unless @item.pause? %>
+        <%= render "schedule_entries/agenda_items/description_field",
+              form: f, item: @item, bucket_id: @recording.bucket_id %>
+      <% end %>
+      <%= f.submit t("agenda.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "agenda-edit-save" } %>
+      <%= link_to t("ui.annuler"), schedule_entry_agenda_item_path(@recording, @item),
+            class: "rounded-lg px-2 py-1.5 text-sm text-loam-500 transition hover:bg-loam-100", data: { testid: "agenda-edit-cancel" } %>
+    <% end %>
+    <%= button_to t("ui.supprimer"), schedule_entry_agenda_item_path(@recording, @item), method: :delete,
+          class: "rounded-lg px-2 py-1.5 text-sm text-humus-700 transition hover:bg-humus-50",
+          form: { data: { turbo_confirm: t("agenda.supprimer_confirmation") } },
+          data: { testid: "agenda-item-delete" } %>
+  </div>
+<% end %>

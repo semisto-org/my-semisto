@@ -1,0 +1,59 @@
+<%# Formulaire d'un produit du comptoir. locals : product, url, method, submit_label,
+    drawer (2026-11-01 : dans le panneau latéral, « Annuler » le ferme). %>
+<%= form_with model: product, url: url, method: local_assigns.fetch(:method, :post),
+      scope: :shop_product, class: "space-y-5", data: { testid: "product-form" } do |f| %>
+  <% if product.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= product.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block sm:col-span-2">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.name") %></span>
+      <%= f.text_field :name, required: true, class: "input w-full", placeholder: t("administratio.products.name_ph"), data: { testid: "product-name" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.sku") %></span>
+      <%= f.text_field :sku, class: "input w-full", placeholder: t("administratio.products.sku_ph") %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.price_ttc") %></span>
+      <%= f.text_field :price_euros, value: (number_with_precision(product.price_cents / 100.0, precision: 2, separator: ",", delimiter: "") if product.price_cents.to_i.positive?), inputmode: "decimal", placeholder: "0,00", class: "input w-full tabular-nums", data: { testid: "product-price" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.vat_rate") %></span>
+      <%= f.select :vat_rate, vat_rate_options_for(f.object), {}, class: "select w-full", data: { testid: "product-vat" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.stock") %></span>
+      <%= f.number_field :stock_quantity, step: 1, class: "input w-full tabular-nums", data: { testid: "product-stock" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.stock_kind") %></span>
+      <%= f.select :stock_kind, Shop::Product::STOCK_KINDS.map { |k| [ t("administratio.products.stock_kind_label.#{k}"), k ] }, {}, class: "select w-full" %>
+    </label>
+    <label class="flex items-center gap-2 pt-6 sm:col-span-2">
+      <%= f.check_box :active, class: "size-4 rounded border-loam-300 text-brand-600" %>
+      <span class="text-sm text-loam-700"><%= t("administratio.products.active_hint") %></span>
+    </label>
+  </div>
+
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.products.description") %></span>
+    <%= f.text_area :description, rows: 3, class: "input w-full", placeholder: t("administratio.products.description_ph") %>
+  </label>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit local_assigns.fetch(:submit_label, t("administratio.products.create")), class: "btn btn-primary", data: { testid: "product-submit" } %>
+    <% if local_assigns[:drawer] %>
+      <button type="button" class="text-sm text-loam-500 transition hover:text-brand-700" data-action="piece-drawer#close"><%= t("ui.annuler") %></button>
+    <% else %>
+      <%= link_to t("ui.annuler"), administratio_products_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+    <% end %>
+  </div>
+<% end %>

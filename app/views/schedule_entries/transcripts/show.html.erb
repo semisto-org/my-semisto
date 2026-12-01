@@ -1,0 +1,44 @@
+<%# T7 (ISC-824) — LA MODALE TRANSCRIPT (mockup Modales) : le transcript se lit
+    réplique par réplique, voix NOMMÉES, sans quitter la page (D14). Chargée
+    paresseusement dans la frame par utilisateur, ouverte à l'arrivée, VIDÉE à
+    la fermeture — le second clic rejoue tout, contenu à jour compris (patron de
+    la modale de promotion, T5). <dialog> natif, jamais dans un <p>. %>
+<%= turbo_frame_tag dom_id(@entry, :meeting_transcript_modal) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal w-[min(92vw,52rem)]" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="transcript-modal-title" data-testid="transcript-modal">
+      <div class="tn-modal-box overflow-hidden p-0">
+        <div class="flex items-center gap-3 border-b border-loam-100 px-5 py-3.5">
+          <div class="min-w-0">
+            <h3 id="transcript-modal-title" class="truncate font-sans text-base font-semibold text-loam-900">
+              <%= t("meeting_transcript.modal_transcript_titre", titre: @recording.title) %>
+            </h3>
+            <p class="text-xs text-loam-500" data-testid="transcript-modal-meta">
+              <%= t("meeting_transcript.modal_transcript_meta",
+                    repliques: t("meeting_transcript.repliques", count: @lines.size),
+                    voix: t("meeting_transcript.voix", count: @transcript.voices_total)) %>
+              <span aria-hidden="true">·</span> <%= transcript_status_label(@transcript) %>
+            </p>
+          </div>
+          <%= link_to t("meeting_transcript.telecharger"), download_schedule_entry_transcript_path(@recording),
+                class: "ml-auto flex-none text-xs font-medium text-brand-600 hover:underline",
+                data: { turbo_frame: "_top", testid: "transcript-download" } %>
+          <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                  data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="transcript-modal-close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="max-h-[70vh] overflow-y-auto px-5 py-4">
+          <ol class="flex flex-col gap-4" data-testid="transcript-lines">
+            <% @lines.each do |ligne| %>
+              <li>
+                <p class="text-sm font-semibold text-loam-900" data-testid="transcript-speaker"><%= ligne["speaker_name"] %></p>
+                <p class="mt-0.5 text-sm leading-relaxed text-loam-800"><%= ligne["text"] %></p>
+              </li>
+            <% end %>
+          </ol>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

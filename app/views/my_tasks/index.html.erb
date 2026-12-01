@@ -1,0 +1,16 @@
+<h1 class="<%= screen_title_class %>"><%= t("my_bar.tasks") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("ui.tes_taches_dans") %> <%= current_hub.name %>.</p>
+
+<%= render "my_tasks/tabs", courant: :mine, q: @q, popup: false, completed: params[:completed] %>
+
+<%# Frame du filtre vivant — il embrasse « Tâches prioritaires » ET les groupes : le filtre
+    porte sur tout l'écran (voir MyTasksFilterTest), un frame qui n'en prendrait
+    que la moitié mentirait à la frappe. `target="_top"` : les gestes internes
+    (compléter, épingler) naviguent la page entière, comme avant.
+
+    #784 — le CORPS est le même partial que celui de la popup : la page pleine
+    continue d'exister (accès direct, marque-page, sans JS) et montre exactement
+    la même chose. %>
+<turbo-frame id="mes-taches-resultats" target="_top" class="block">
+  <%= render "my_tasks/content", popup: false %>
+</turbo-frame>

@@ -1,0 +1,14 @@
+<%= t("my_semisto.mailer.semos_flagged.heading", count: @flags.size) %>
+
+<%= t("my_semisto.mailer.semos_flagged.intro", count: @flags.size) %>
+
+<% @flags.each do |flag| -%>
+- <%= flag.line_label %>
+  <%= flag.reason %>
+<% end -%>
+
+<%= t("my_semisto.mailer.semos_flagged.next") %>
+
+<%= t("my_semisto.mailer.semos_flagged.button") %> : <%= @url %>
+
+<%= t("my_semisto.mailer.semos_flagged.footer") %>

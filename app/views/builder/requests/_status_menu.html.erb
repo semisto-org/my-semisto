@@ -1,0 +1,36 @@
+<%# ISC-1158 (#1184) — LE MENU « STATUT » DES BÂTISSEURS.
+    Il ne liste QUE les transitions permises depuis le statut courant
+    (`BuilderRequest#allowed_transitions`, qui lit le même graphe que
+    `transition!`). Un menu qui proposerait ce que le modèle refuse ensuite
+    serait pire qu'un menu vide : on cliquerait, et on lirait un refus.
+
+    Un NON-BÂTISSEUR ne voit rien de tout ça — pas même grisé : ce bloc n'est
+    même pas rendu pour lui (cf. `show.html.erb`), donc rien dans le DOM ne
+    révèle les pouvoirs qu'il n'a pas.
+
+    Chaque entrée OUVRE une modale dans le Turbo Frame `builder_status` : le
+    formulaire (note, ou raison obligatoire pour un refus) se charge à la
+    demande, et six formulaires ne dorment pas dans la page.
+
+    locals : recording · demande %>
+<% transitions = demande.allowed_transitions(Current.user) %>
+<% if transitions.any? %>
+  <span data-testid="builder-status-menu">
+    <%# SOUS 640 px, LE MOT DISPARAÎT ET LE PICTOGRAMME RESTE. La zone d'actions
+        de la barre permanente est `flex-none` : elle prend la largeur naturelle
+        de son contenu et REFUSE de rétrécir (documenté dans
+        `shared/_interface_header`). « Statut » s'ajoutant à « Modifier » et
+        « Fusionner dans… », la fiche débordait de 21 px à 390 — mesuré par
+        `builder_interactions_test`, qui compte les pixels de débordement. %>
+    <%= render "shared/overflow_menu", label: t("builder.status.menu_hint"),
+          trigger_label: safe_join([ dash_icon("layers", size: 15),
+                                     tag.span(t("builder.status.menu"), class: "hidden sm:inline") ]) do %>
+      <% transitions.each do |cible| %>
+        <%= link_to t("builder.status.change_to", status: t("builder.statuses.#{cible}")),
+              new_builder_request_status_path(recording, to: cible),
+              role: "menuitem", class: overflow_menu_item_class,
+              data: { testid: "builder-status-to-#{cible}", turbo_frame: "builder_status" } %>
+      <% end %>
+    <% end %>
+  </span>
+<% end %>

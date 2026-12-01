@@ -1,0 +1,71 @@
+class DocumentsController < ApplicationController
+  before_action :require_hub
+
+  def new
+    @vault = visible_recording!("Vault", params[:vault_id])
+    @document = Document.new
+    @members = @vault.bucket.assignable_users.to_a
+  end
+
+  # ISC-147/148/159 — "Post this doc" publishes the document and runs the notify-chooser;
+  # "Save a draft" stores it as a Draft scoped to this vault (ISC-47 coherence) instead.
+  def create
+    vault = visible_recording!("Vault", params[:vault_id])
+    attrs = params.require(:document).permit(:title, :body, :voice_note)
+
+    if params[:commit_action] == "draft" || params[:commit_action] == "schedule"
+      # ISC-159 — programmer, c'est enregistrer un brouillon AVEC une date. Un
+      # brouillon programmé reste un brouillon : modifiable, annulable.
+      publish_at = scheduled_publication_time(params[:publish_at])
+      if params[:commit_action] == "schedule" && publish_at.nil?
+        return redirect_to new_vault_document_path(vault), alert: t("flash.documents.schedule_needs_date")
+      end
+
+      Draft.compose!(user: Current.user, hub: current_hub, kind: "document", destination: vault,
+                     title: attrs[:title], body: attrs[:body], publish_at: publish_at,
+                     notify: params[:notify], notify_user_ids: params[:notify_user_ids])
+      notice = publish_at ? t("flash.documents.scheduled", at: l(publish_at, format: :short)) : t("flash.documents.draft_saved")
+      return redirect_to vault_path(vault), notice: notice
+    end
+
+    # Parité interface ↔ API — la publication vit au modèle (`Document.post!`).
+    # Parité 1056 (« partout où l'on tape ») — le composer de document porte le
+    # micro. Un brouillon, lui, ne garde pas la note : le modèle Draft n'a que
+    # titre + corps, la note ne survit qu'à la publication directe.
+    recording = Document.post!(vault, creator: Current.user, title: attrs[:title], body: attrs[:body],
+                                      notify: params[:notify], notify_user_ids: params[:notify_user_ids]) do |rec|
+      rec.recordable.update!(voice_note: attrs[:voice_note]) if attrs[:voice_note].present?
+    end
+    redirect_to document_path(recording), notice: t("flash.documents.created")
+  end
+
+  # ISC-159 — l'heure saisie est celle du HUB (`Draft.publish_time_in`).
+  def scheduled_publication_time(raw) = Draft.publish_time_in(current_hub, raw)
+
+  def show
+    @document = visible_recording!("Document", params[:id])
+    @comments = @document.comments.includes(:recordable, :creator) # ISC-365
+  end
+
+  def edit
+    @document = visible_recording!("Document", params[:id])
+  end
+
+  def update
+    recording = visible_recording!("Document", params[:id])
+    doc = recording.recordable
+    attrs = params.require(:document).permit(:title, :body, :voice_note, :remove_voice_note)
+    # Parité interface ↔ API — la révision (version d'avant, titre, corps,
+    # trace) vit au modèle (`Document#revise!`).
+    doc.revise!(author: Current.user, title: attrs[:title], body: attrs[:body]) do
+      # Même règle qu'au message : ré-enregistrer remplace (has_one), la case
+      # « Retirer » purge, et une nouvelle note gagne sur la case cochée.
+      if attrs[:voice_note].present?
+        doc.update!(voice_note: attrs[:voice_note])
+      elsif attrs[:remove_voice_note] == "1"
+        doc.voice_note.purge
+      end
+    end
+    redirect_to document_path(recording), notice: t("flash.documents.updated")
+  end
+end

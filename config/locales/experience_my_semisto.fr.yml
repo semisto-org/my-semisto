@@ -1,0 +1,66 @@
+# Semisto Experience (2026-10-08) — étape 3 : l'espace du formateur dans
+# My Semisto (sessions, inscrits par leur nom, email groupé).
+fr:
+  activerecord:
+    models:
+      experience_broadcast: "Email groupé Semisto Experience"
+    attributes:
+      experience_broadcast:
+        subject: "Objet"
+        body: "Message"
+    errors:
+      models:
+        experience_broadcast:
+          attributes:
+            base:
+              foreign: "Cet email mélange des éléments de deux hubs"
+  my_semisto:
+    nav:
+      experience: Semisto Experience
+    experience:
+      subtitle: "Tes activités Semisto Experience : tes inscrits, tes documents et tes messages aux participants."
+      sections:
+        upcoming: À venir
+        past: Passées
+        pending: Propositions en attente
+      in_review: en cours d'examen
+      registered:
+        one: "%{count} inscrit · minimum %{min}, maximum %{max}"
+        other: "%{count} inscrits · minimum %{min}, maximum %{max}"
+      empty: "Aucune activité retenue pour l'instant. Propose-en une sur une date ouverte."
+      propose: Proposer une activité sur une autre date
+      propose_in: "Proposer une activité (%{hub})"
+      registrants:
+        title: Inscrits
+        none: Personne n'est encore inscrit.
+        below_min:
+          one: "Encore 1 inscription pour atteindre le minimum. Sans elle, la coordination décidera avec toi d'annuler ou non, au plus tard cinq jours avant."
+          other: "Encore %{count} inscriptions pour atteindre le minimum. Sans elles, la coordination décidera avec toi d'annuler ou non, au plus tard cinq jours avant."
+        privacy: "Tu vois les noms des inscrits, pas leurs coordonnées : écris à l'un·e d'eux en cliquant sur son nom, ou à tous avec l'email groupé ci-dessous."
+      documents:
+        title: Documents
+        body: "Dépose tes supports (programme, liste de matériel, fiches) sur la page de l'activité : les inscrits les retrouvent dans leur My Semisto."
+        open: Ouvrir la page de l'activité
+      email:
+        title: Écrire aux inscrits
+        hint: "Chaque inscrit reçoit ton email, avec copie à formations@semisto.org. Personne ne voit les adresses des autres, et les réponses t'arrivent par la messagerie Semisto."
+        subject: Objet
+        body: Message
+        send:
+          one: "Envoyer à %{count} inscrit"
+          other: "Envoyer aux %{count} inscrits"
+        send_nobody: Envoyer
+        confirm: Envoyer cet email à tous les inscrits ?
+        sent:
+          one: "Email envoyé à 1 inscrit, avec copie à formations@semisto.org."
+          other: "Email envoyé aux %{count} inscrits, avec copie à formations@semisto.org."
+        nobody: Personne n'est encore inscrit à qui écrire.
+        too_many: "Trop d'emails envoyés en une heure : réessaie plus tard."
+        history: Emails envoyés
+        recipients:
+          one: "%{count} destinataire"
+          other: "%{count} destinataires"
+  mailers:
+    experience:
+      broadcast:
+        signature: "%{name} · « %{activity} » · Semisto Experience"

@@ -1,0 +1,11 @@
+<%# T3 (ISC-828) — le fragment « · Point 3 sur 5 — Parcelle sud » du bandeau.
+    Diffusé avec la section ODJ (`AgendaItem.diffuser`, même porte) : le bandeau
+    de tous les participants suit l'avancement manuel en direct. User-agnostique ;
+    vide quand aucun point n'est en cours — la cible se vide proprement.
+
+    locals : entry (ScheduleEntry). %>
+<% label = meeting_pulse_label(entry) %>
+<% if label %>
+  <span class="text-white/60" aria-hidden="true">·</span>
+  <span data-testid="meeting-pulse-label"><%= label %></span>
+<% end %>

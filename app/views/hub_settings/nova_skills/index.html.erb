@@ -1,0 +1,119 @@
+<%# ISC-618/835 — les savoirs de Nova de ce hub, et ses gabarits de compte rendu.
+    Deux listes, un seul objet : ce qui change est l'emploi, pas la nature. %>
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight"><%= t("nova_skills.titre") %></h1>
+    <p class="mt-2 max-w-2xl text-sm text-loam-500"><%= t("nova_skills.intro", hub: current_hub.name) %></p>
+  </div>
+  <%= link_to t("nova_skills.ajouter_savoir"), new_hub_settings_nova_skill_path,
+        class: "btn btn-primary", data: { testid: "nova-skill-new" } %>
+</div>
+
+<%# Mémoire d'équipe — ce que Nova a proposé de retenir. En tête de page :
+    c'est la seule liste qui attend un geste. Valider le fait entrer dans son
+    prompt ; Modifier permet de le corriger avant ; Refuser le supprime. %>
+<% if @propositions.any? %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("nova_skills.propositions") %></h2>
+  <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("nova_skills.propositions_intro") %></p>
+  <ul class="mt-3 flex list-none flex-col gap-2" data-testid="nova-skills-propositions">
+    <% @propositions.each do |skill| %>
+      <li class="rounded-lg border border-brand-200 bg-brand-50/40 px-4 py-3"
+          data-testid="nova-proposition" data-nova-skill-id="<%= skill.id %>">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <span class="min-w-0">
+            <span class="text-sm font-medium text-loam-800"><%= skill.title %></span>
+            <span class="block text-xs text-loam-400">
+              <% date = l(skill.created_at, format: :short) %>
+              <%= skill.proposed_by ? t("nova_skills.propose_par", date: date, personne: skill.proposed_by.display_name) : t("nova_skills.propose_le", date: date) %>
+            </span>
+          </span>
+          <span class="flex flex-none items-center gap-3">
+            <%= button_to t("nova_skills.valider"), approve_hub_settings_nova_skill_path(skill), method: :patch,
+                  class: "btn btn-primary", form: { data: { testid: "nova-proposition-valider" } } %>
+            <%= link_to t("ui.modifier"), edit_hub_settings_nova_skill_path(skill),
+                  class: "text-sm font-medium text-brand-600 hover:underline" %>
+            <%= button_to t("nova_skills.refuser"), hub_settings_nova_skill_path(skill), method: :delete,
+                  class: "text-sm font-medium text-loam-500 hover:text-loam-800",
+                  form: { data: { testid: "nova-proposition-refuser", turbo_confirm: t("nova_skills.refuser_confirm") } } %>
+          </span>
+        </div>
+        <p class="mt-2 whitespace-pre-line text-sm text-loam-600"><%= skill.corps %></p>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("nova_skills.savoirs") %></h2>
+<ul class="mt-2 flex list-none flex-col gap-2" data-testid="nova-skills-savoirs">
+  <% @savoirs.each do |skill| %>
+    <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-loam-200 px-4 py-3"
+        data-testid="nova-savoir" data-nova-skill-id="<%= skill.id %>">
+      <span class="min-w-0">
+        <span class="text-sm font-medium text-loam-800"><%= skill.title %></span>
+        <% unless skill.enabled %><span class="ml-2 text-xs text-loam-400" data-testid="nova-savoir-coupe"><%= t("ui.desactive") %></span><% end %>
+        <% if skill.usage.present? %><span class="block text-xs text-loam-500"><%= skill.usage %></span><% end %>
+        <%# ISC-620 — QUAND ce savoir a bougé pour la dernière fois. Un catalogue
+            qu'on relit à plusieurs a besoin de dire ce qui est frais et ce qui
+            dort depuis un an ; sans cette ligne, tout se vaut. %>
+        <span class="block text-xs text-loam-400" data-testid="nova-savoir-maj">
+          <%= t("nova_skills.modifie_le", date: l(skill.updated_at, format: :short)) %>
+        </span>
+      </span>
+      <span class="flex flex-none items-center gap-3">
+        <%= button_to (skill.enabled ? t("nova_skills.couper") : t("nova_skills.activer")),
+              toggle_hub_settings_nova_skill_path(skill), method: :patch,
+              class: "text-sm font-medium text-loam-500 hover:text-loam-800",
+              form: { data: { testid: "nova-savoir-toggle" } } %>
+        <%= link_to t("ui.modifier"), edit_hub_settings_nova_skill_path(skill),
+              class: "text-sm font-medium text-brand-600 hover:underline" %>
+      </span>
+    </li>
+  <% end %>
+  <% if @savoirs.empty? %>
+    <li class="text-sm text-loam-400"><%= t("nova_skills.savoirs_vides") %></li>
+  <% end %>
+</ul>
+
+<%# ISC-620 — ce dont le hub HÉRITE, en lecture seule. On le montre pour qu'on
+    sache ce que Nova sait déjà avant de le réécrire ici ; il ne s'édite pas
+    d'ici (il n'est à aucun hub) mais dans /network. Même traitement que la
+    section « 🌍 Globaux réseau » de l'écran des dépôts. %>
+<% if @globaux.any? %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("nova_skills.globaux") %></h2>
+  <p class="mt-1 max-w-2xl text-xs text-loam-400"><%= t("nova_skills.globaux_hint") %></p>
+  <ul class="mt-2 flex list-none flex-col gap-1" data-testid="nova-skills-globaux">
+    <% @globaux.each do |skill| %>
+      <li class="rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-600" data-testid="nova-savoir-global">
+        🌍 <%= skill.title %>
+        <% if skill.usage.present? %><span class="block text-xs text-loam-400"><%= skill.usage %></span><% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%# ISC-835 — les gabarits de compte rendu. La ligne dit à QUOI chacun
+    s'applique : « par défaut du hub », ou le type de réunion nommé. %>
+<div class="mt-10 flex flex-wrap items-baseline justify-between gap-3">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("nova_skills.gabarits") %></h2>
+  <%= link_to t("nova_skills.ajouter_gabarit"), new_hub_settings_nova_skill_path(kind: NovaSkill::MINUTES_TEMPLATE),
+        class: "text-sm font-medium text-brand-600 hover:underline", data: { testid: "nova-gabarit-new" } %>
+</div>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("nova_skills.gabarits_intro") %></p>
+<ul class="mt-3 flex list-none flex-col gap-2" data-testid="nova-skills-gabarits">
+  <% @gabarits.each do |skill| %>
+    <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-loam-200 px-4 py-3" data-testid="nova-gabarit">
+      <span class="min-w-0">
+        <span class="text-sm font-medium text-loam-800"><%= skill.title %></span>
+        <% unless skill.enabled %><span class="ml-2 text-xs text-loam-400"><%= t("ui.desactive") %></span><% end %>
+        <span class="block text-xs text-loam-500" data-testid="nova-gabarit-portee">
+          <%= skill.meeting_type ? t("nova_skills.pour_type", type: skill.meeting_type.name) : t("nova_skills.par_defaut") %>
+        </span>
+      </span>
+      <%= link_to t("ui.modifier"), edit_hub_settings_nova_skill_path(skill),
+            class: "text-sm font-medium text-brand-600 hover:underline" %>
+    </li>
+  <% end %>
+  <% if @gabarits.empty? %>
+    <li class="text-sm text-loam-400" data-testid="nova-gabarits-vides"><%= t("nova_skills.gabarits_vides") %></li>
+  <% end %>
+</ul>

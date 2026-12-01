@@ -1,0 +1,47 @@
+<%# Page de remerciement après inscription. %>
+<% content_for :title, "Inscription confirmée — #{@activity&.name}" %>
+<div class="mx-auto max-w-lg px-4 py-20 text-center" data-testid="inscription-confirmation">
+  <span class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-feuille-50 text-feuille-600 ring-1 ring-inset ring-feuille-200">
+    <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>
+  </span>
+  <%# Tant qu'un paiement reste dû, l'inscription n'est PAS « confirmée » — elle est
+      enregistrée, et confirmée à la réception du paiement (surtout pour un virement). %>
+  <% pending = @payment&.payable? %>
+  <h1 class="mt-5 font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= pending ? t("public.inscription.thanks_pending_title") : t("public.inscription.thanks_title") %></h1>
+  <p class="mt-2 text-loam-600"><%= pending ? t("public.inscription.thanks_pending_body", activity: @activity&.name) : t("public.inscription.thanks_body", activity: @activity&.name) %></p>
+
+  <% flash.each do |type, message| %>
+    <% next if type.to_s == "pay_token" %>
+    <div class="mx-auto mt-4 max-w-sm rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <% if @payment&.paid? %>
+    <%# Paiement confirmé (webhook déjà passé au retour de Stripe). %>
+    <p class="mx-auto mt-6 max-w-sm rounded-xl bg-feuille-50 px-5 py-3 text-sm font-medium text-feuille-700 ring-1 ring-inset ring-feuille-200" data-testid="inscription-paid"><%= t("public.inscription.paid_note") %></p>
+  <% elsif @payment&.payable? && @from_stripe %>
+    <%# Retour de Stripe Checkout : paiement initié, confirmation asynchrone (webhook).
+        Le webhook arrive souvent quelques secondes APRÈS le retour navigateur : la page
+        se rafraîchit (5 s, 12 fois max via ?r=) pour basculer sur « paiement reçu »
+        dès que le Payment est marqué payé. Un virement bancaire reste « en traitement »
+        (réception sous quelques jours) — le message le dit. %>
+    <% refresh_count = params[:r].to_i %>
+    <% if refresh_count < 12 %>
+      <% content_for :head do %>
+        <meta http-equiv="refresh" content="5;url=<%= public_inscription_confirmation_path(@list.registration_token, payment: @payment.pay_token, from: "stripe", r: refresh_count + 1) %>">
+      <% end %>
+    <% end %>
+    <div class="mx-auto mt-8 max-w-sm rounded-xl border border-loam-200/70 bg-loam-50/40 px-5 py-5" data-testid="inscription-processing">
+      <p class="font-medium text-loam-700"><%= t("public.inscription.processing_title") %></p>
+      <p class="mt-1 text-sm text-loam-500"><%= t("public.inscription.processing_body") %></p>
+    </div>
+  <% elsif @payment&.payable? %>
+    <%# Un montant reste à régler : proposer le paiement en ligne. %>
+    <div class="mx-auto mt-8 max-w-sm rounded-xl border border-loam-200/70 bg-loam-50/40 px-5 py-5" data-testid="inscription-pay">
+      <p class="text-sm text-loam-500"><%= t("public.inscription.pay_prompt", amount: eur_cents(@payment.amount_cents)) %></p>
+      <%= link_to t("public.inscription.pay_now"), public_payment_path(@payment.pay_token),
+            class: "btn btn-primary mt-3 w-full", data: { testid: "inscription-pay-link" } %>
+    </div>
+  <% end %>
+
+  <p class="mt-6 text-sm text-loam-400"><%= t("public.inscription.thanks_email") %></p>
+</div>

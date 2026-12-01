@@ -1,0 +1,19 @@
+# #405 — `structure` est obligatoire (NOT NULL) : les fixtures contournent le défaut
+# automatique du modèle, elles portent donc explicitement la structure par défaut.
+one_wallonie:
+  member: one_member
+  hub: wallonie
+  structure: semisto_asbl
+  status: active
+
+one_catalunya:
+  member: one_member
+  hub: catalunya
+  structure: catalunya_default
+  status: active
+
+two_wallonie:
+  member: two_member
+  hub: wallonie
+  structure: semisto_asbl
+  status: active

@@ -1,0 +1,15 @@
+<%# #110 (Basecamp art. 1056) — playback for an attached voice note. `recordable`
+    is any record mixing in HasVoiceNote (Comment, Message, CampfireLine,
+    PingMessage, Document). Renders nothing when no voice note is attached.
+    `preload="metadata"` + `audio-duration` show the real length before play
+    (browser recordings in WebM have no duration in their header). %>
+<% if recordable.respond_to?(:voice_note) && recordable.voice_note.attached? %>
+  <audio controls preload="metadata"
+         data-controller="audio-duration"
+         src="<%= rails_blob_path(recordable.voice_note) %>"
+         class="mt-1 h-9 w-full max-w-xs"
+         data-testid="voice-note-player"
+         aria-label="<%= t('ui.voice_note_label') %>">
+    <%= t("ui.voice_unsupported") %>
+  </audio>
+<% end %>

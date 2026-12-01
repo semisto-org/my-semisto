@@ -1,0 +1,42 @@
+<%# Un document de formation. Locals : `document` (TrainingDocument), `index`
+    (pour le cycle de couleurs), `activity`, `can_upload`, `from` (optionnel). %>
+<% from = nil unless defined?(from) %>
+<%
+  color = my_semisto_doc_color(index)
+  blob  = document.file.blob
+%>
+<div class="flex items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document-item">
+  <span class="flex h-9 w-9 flex-none items-center justify-center rounded-lg"
+        style="background: <%= color %>15; color: <%= color %>">
+    <%= my_semisto_icon(:file_text, size: 18) %>
+  </span>
+
+  <div class="min-w-0 flex-1">
+    <div class="truncate text-sm font-medium text-loam-800"><%= document.name %></div>
+    <% if (meta = my_semisto_doc_meta(document)) %>
+      <div class="text-xs text-loam-400"><%= meta %></div>
+    <% end %>
+  </div>
+
+  <% if document.uploaded_at %>
+    <time class="hidden flex-none text-xs text-loam-400 sm:block"><%= l(document.uploaded_at.to_date, format: "%-d %b %Y") %></time>
+  <% end %>
+
+  <% if blob %>
+    <%= link_to rails_blob_path(document.file, disposition: "attachment"), target: "_blank", rel: "noopener",
+          class: "flex-none rounded-md p-1.5 text-loam-400 transition hover:bg-loam-100 hover:text-[#2D6A4F]",
+          title: t("my_semisto.academy.documents.download"), data: { testid: "document-download" } do %>
+      <%= my_semisto_icon(:download, size: 16) %>
+    <% end %>
+  <% end %>
+
+  <% if can_upload %>
+    <%= button_to my_semisto_path("/academy/#{activity.id}/documents/#{document.recording.id}"),
+          method: :delete, params: (from ? { from: from } : {}), title: t("my_semisto.academy.documents.delete"),
+          class: "flex-none rounded-md p-1.5 text-loam-400 transition hover:bg-[#B01A19]/10 hover:text-[#B01A19]",
+          form: { data: { turbo_confirm: t("my_semisto.academy.documents.delete_confirm", name: document.name) } },
+          data: { testid: "document-delete" } do %>
+      <%= my_semisto_icon(:trash_2, size: 16) %>
+    <% end %>
+  <% end %>
+</div>

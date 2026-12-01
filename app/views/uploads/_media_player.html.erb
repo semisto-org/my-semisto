@@ -1,0 +1,49 @@
+<%# #1260 (ISC-1305→1308) — LE LECTEUR de l'aperçu, audio ET vidéo.
+
+    Un seul partial pour les deux : même source inline, même barre de vitesse,
+    même contrôleur Stimulus. Les deux branches de `uploads/show` ne diffèrent
+    que par la balise — les faire diverger, c'est se condamner à corriger deux
+    fois le jour où la vitesse changera.
+
+    L'élément média est rendu par le SERVEUR avec ses `controls` natifs : sans
+    JavaScript, on écoute quand même. La barre de vitesse, elle, arrive
+    `hidden` et n'est révélée que par le contrôleur Stimulus — un rang de
+    boutons qui ne fait rien serait pire que pas de boutons du tout.
+
+    Locals : `media_tag` (:audio | :video), `src`, `title`, `testid`. %>
+<div class="w-full" data-controller="playback-rate">
+  <% if media_tag == :video %>
+    <video controls playsinline preload="metadata" src="<%= src %>"
+           class="mx-auto max-h-[32rem] w-full rounded-lg bg-black"
+           aria-label="<%= title %>"
+           data-testid="<%= testid %>" data-playback-rate-target="media">
+      <%= t("ui.lecteur_non_supporte") %>
+    </video>
+  <% else %>
+    <audio controls preload="metadata" src="<%= src %>"
+           class="w-full"
+           aria-label="<%= title %>"
+           data-testid="<%= testid %>" data-playback-rate-target="media">
+      <%= t("ui.lecteur_non_supporte") %>
+    </audio>
+  <% end %>
+
+  <%# Le `hidden` vit sur un conteneur SANS classe d'affichage : une utilitaire
+      `flex` (spécificité 0,1,0) l'emporterait sur la règle `[hidden]` de la
+      feuille du navigateur, et la barre resterait visible sans JavaScript. %>
+  <div hidden data-playback-rate-target="bar" data-testid="upload-playback-rate">
+    <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+      <span class="text-sm text-loam-400"><%= t("ui.vitesse_lecture") %></span>
+      <div class="inline-flex items-center overflow-hidden rounded-full border border-loam-200 bg-white">
+        <% [ [ "1", t("ui.vitesse_1") ], [ "1.5", t("ui.vitesse_1_5") ], [ "2", t("ui.vitesse_2") ] ].each do |taux, libelle| %>
+          <button type="button" data-rate="<%= taux %>" aria-pressed="false"
+                  data-playback-rate-target="button" data-action="playback-rate#select"
+                  data-testid="playback-rate-<%= taux.tr('.', '-') %>"
+                  class="px-3 py-1.5 text-sm font-semibold text-loam-500 transition hover:bg-loam-50 hover:text-loam-800 aria-pressed:bg-brand-600 aria-pressed:text-white">
+            <%= libelle %>
+          </button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,30 @@
+<%# « Pinguer quelqu'un » — leur « + » de la sidebar (art. 1074) : on choisit,
+    « Pinguer ! », et la conversation s'ouvre DANS la sidebar (le formulaire vise
+    le frame de conversation). Filtre client au fil de la frappe : quarante
+    membres ne se parcourent pas, ils se cherchent. %>
+<%= turbo_frame_tag "ping_composer" do %>
+  <%# La Messagerie (2026-10-05) rend le même sélecteur : la conversation créée
+      s'y ouvre en page (`_top`) au lieu du cadre de la barre latérale. %>
+  <% depuis_messagerie = local_assigns[:depuis_messagerie] %>
+  <%= form_with url: pings_path(from: depuis_messagerie ? "messagerie" : "sidebar"), method: :post,
+        data: { turbo_frame: depuis_messagerie ? "_top" : "ping_quick_reply", controller: "list-filter", testid: "ping-composer-form" },
+        class: "space-y-2 px-4 pb-3" do %>
+    <input type="search" class="input-sm w-full" placeholder="<%= t("ui.ping_pick_filter") %>"
+           autocomplete="off" data-action="input->list-filter#filter" data-testid="ping-composer-filter"
+           aria-label="<%= t("ui.ping_pick_filter") %>">
+    <div class="max-h-40 space-y-0.5 overflow-y-auto">
+      <% members.each do |m| %>
+        <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-sm text-loam-700 transition hover:bg-loam-50 has-[:checked]:bg-brand-50 has-[:checked]:font-medium has-[:checked]:text-brand-700"
+               data-list-filter-target="row">
+          <%= check_box_tag "user_ids[]", m.id, false, id: "sidebar_ping_user_#{m.id}", class: "checkbox" %>
+          <%# `text-xs` et non `text-xs` : le cran du registre d'avatars — le
+              lint d'échelle (P-i, 2026-08-04) descend, il ne remonte pas. %>
+          <%= render "shared/avatar", user: m, size: "h-6 w-6 text-xs" %>
+          <span class="truncate"><%= m.display_name %></span>
+        </label>
+      <% end %>
+      <% if members.empty? %><p class="px-2 py-1 text-sm text-loam-400"><%= t("ui.ping_no_members") %></p><% end %>
+    </div>
+    <%= submit_tag t("ui.ping_em"), class: "btn btn-primary btn-sm w-full", data: { testid: "ping-composer-send" } %>
+  <% end %>
+<% end %>

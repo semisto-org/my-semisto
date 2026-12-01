@@ -1,0 +1,43 @@
+<%# « Change message categories » — leur écran d'Adminland, relevé le 2026-08-02.
+
+    Leur note, qui est la règle : « Changes you make below won't apply to
+    existing projects or project templates. Any categories you add will only be
+    used in new projects […] going forward. » %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
+<h1 class="font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.message_categories_title") %></h1>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("ui.message_categories_subtitle") %></p>
+<p class="mt-2 max-w-2xl text-sm text-loam-400"><strong class="font-semibold text-loam-500"><%= t("ui.message_categories_note_label") %></strong> <%= t("ui.message_categories_note") %></p>
+
+<%= form_with url: hub_settings_message_categories_path, method: :patch,
+      class: "mt-5 max-w-2xl", data: { controller: "category-rows", testid: "message-categories-form" } do %>
+  <div class="overflow-hidden rounded-xl border border-loam-200 bg-white" data-category-rows-target="list">
+    <% @categories.each do |cat| %>
+      <div class="flex items-center gap-2 border-b border-loam-100 px-4 py-2.5 last:border-0" data-testid="message-category-row">
+        <%= text_field_tag "emojis[]", cat[:emoji], class: "input-sm w-16 text-center", "aria-label": t("ui.message_categories_emoji") %>
+        <%= text_field_tag "names[]", cat[:name], class: "input-sm min-w-0 flex-1", "aria-label": t("ui.message_categories_name") %>
+        <%# Retirer une ligne, c'est vider son nom : la liste s'enregistre en bloc
+            et une ligne sans nom n'en est pas une. Dire lequel des deux gestes on
+            fait évite de chercher une corbeille qui n'existe pas. %>
+        <button type="button" class="flex-none rounded px-2 py-1 text-sm text-loam-400 transition hover:text-red-500"
+                data-action="category-rows#clear" title="<%= t("ui.message_categories_remove") %>"
+                data-testid="message-category-remove">✕</button>
+      </div>
+    <% end %>
+    <%# Deux lignes vides pour en ajouter sans écran de plus. %>
+    <% 2.times do %>
+      <div class="flex items-center gap-2 border-b border-loam-100 px-4 py-2.5 last:border-0" data-testid="message-category-blank">
+        <%= text_field_tag "emojis[]", nil, class: "input-sm w-16 text-center", "aria-label": t("ui.message_categories_emoji") %>
+        <%= text_field_tag "names[]", nil, placeholder: t("ui.message_categories_add_ph"), class: "input-sm min-w-0 flex-1", "aria-label": t("ui.message_categories_name") %>
+        <span class="w-8"></span>
+      </div>
+    <% end %>
+  </div>
+  <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm mt-3" %>
+<% end %>
+
+<% if @personnalise %>
+  <%= button_to t("ui.message_categories_reset_action"), hub_settings_message_categories_path, method: :delete,
+        class: "mt-4 text-sm text-loam-400 hover:text-brand-700",
+        form: { data: { turbo_confirm: t("ui.message_categories_reset_confirm") } },
+        data: { testid: "message-categories-reset" } %>
+<% end %>

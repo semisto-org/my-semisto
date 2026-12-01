@@ -1,0 +1,261 @@
+require "test_helper"
+
+# 2026-10-23 — les carnets : l'admin les dépose et les met en ligne dans
+# Réglages, tout membre de l'association les télécharge dans My Semisto, et
+# l'API en est le miroir (admins du hub).
+class CarnetsTest < ActionDispatch::IntegrationTest
+  setup do
+    MySemisto::AuthThrottle.reset!
+    @hub = hubs(:wallonie)
+    @admin = users(:one)
+    @one = members(:one_member)
+    @two = members(:two_member)
+  end
+
+  teardown { MySemisto::AuthThrottle.reset! }
+
+  def pdf = fixture_file_upload("document.pdf", "application/pdf")
+
+  def sign_in_portal(member)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
+  end
+
+  def bearer(user)
+    { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "carnets-#{SecureRandom.hex(3)}").raw_token}" }
+  end
+
+  def json = JSON.parse(response.body)
+
+  def sign_in_admin
+    sign_in_as @admin
+    post switch_hub_path(@hub)
+  end
+
+  def carnet!(title: "La greffe pas à pas", published: true, authors: [ @two ])
+    carnet = @hub.carnets.new(created_by: @admin)
+    carnet.apply({ title: title, description: "Tout sur la greffe en fente." }, pdf: pdf,
+                 author_ids: authors.map(&:id), publish: published)
+    carnet
+  end
+
+  # ── Réglages du hub ────────────────────────────────────────────────────────
+
+  test "l'admin dépose un carnet et le met en ligne d'emblée" do
+    sign_in_admin
+    get hub_settings_carnets_path
+    assert_response :success
+    get new_hub_settings_carnet_path
+    assert_response :success
+    assert_select "[data-testid=carnet-form]"
+
+    assert_difference -> { @hub.carnets.count } do
+      post hub_settings_carnets_path, params: { publish: "1", carnet: {
+        title: "La greffe pas à pas", description: "<div>Tout sur la <strong>greffe</strong>.</div>",
+        author_ids: [ "", @two.id, @one.id ], pdf: pdf } }
+    end
+    carnet = @hub.carnets.last
+    assert_redirected_to hub_settings_carnets_path
+    assert carnet.published?
+    assert_equal [ @two, @one ], carnet.authors.to_a
+    assert_equal @admin, carnet.created_by
+  end
+
+  test "sans le bouton « Mettre en ligne », le carnet reste en brouillon ; puis on le publie et on le retire" do
+    sign_in_admin
+    post hub_settings_carnets_path, params: { carnet: { title: "Brouillon", pdf: pdf, author_ids: [ "" ] } }
+    carnet = @hub.carnets.last
+    refute carnet.published?
+
+    patch publish_hub_settings_carnet_path(carnet)
+    assert carnet.reload.published?
+    patch unpublish_hub_settings_carnet_path(carnet)
+    refute carnet.reload.published?
+  end
+
+  test "un carnet sans PDF est refusé, le formulaire revient avec l'erreur" do
+    sign_in_admin
+    assert_no_difference -> { Carnet.count } do
+      post hub_settings_carnets_path, params: { carnet: { title: "Sans fichier", author_ids: [ "" ] } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[data-testid=carnet-errors]"
+  end
+
+  test "modifier garde le PDF quand on n'en envoie pas, supprimer l'efface" do
+    carnet = carnet!
+    sign_in_admin
+    get edit_hub_settings_carnet_path(carnet)
+    assert_response :success
+    patch hub_settings_carnet_path(carnet), params: { carnet: { title: "Nouveau titre", author_ids: [ "", @one.id ] } }
+    assert_redirected_to hub_settings_carnets_path
+    carnet.reload
+    assert_equal "Nouveau titre", carnet.title
+    assert carnet.pdf.attached?
+    assert_equal [ @one ], carnet.authors.to_a
+
+    assert_difference -> { Carnet.count }, -1 do
+      delete hub_settings_carnet_path(carnet)
+    end
+  end
+
+  test "un membre non admin n'entre pas dans les carnets des Réglages" do
+    sign_in_as users(:two)
+    get hub_settings_carnets_path
+    assert_redirected_to root_path
+  end
+
+  # ── My Semisto ─────────────────────────────────────────────────────────────
+
+  test "un membre voit les carnets en ligne, jamais les brouillons, sans lien de téléchargement" do
+    online = carnet!
+    carnet!(title: "Brouillon secret", published: false)
+    sign_in_portal(@two)
+    get "/my/notebooks"
+    assert_response :success
+    assert_select "[data-testid=carnet-card]", 1
+    assert_select "[data-testid=carnet-title]", text: online.title
+    assert_select "[data-testid=carnet-authors]", text: "Par Two"
+    assert_select "[data-testid=carnet-description]", text: /greffe en fente/
+    assert_no_match "Brouillon secret", response.body
+    assert_no_match "rails/active_storage", response.body
+    assert_no_match online.pdf.filename.to_s, response.body
+    assert_select "a[data-testid=carnet-read][href=?]", "/my/notebooks/#{online.id}"
+    assert_select "[data-testid=carnets-manage]", 0 # Two n'est pas admin
+  end
+
+  test "chaque carte montre la première page du carnet en couverture, en image" do
+    online = carnet!
+    sign_in_portal(@two)
+    get "/my/notebooks"
+    cover = css_select("img[data-testid=carnet-cover-image]").first
+    assert cover, "la carte devrait porter la couverture"
+    assert_equal "/my/notebooks/#{online.id}/cover", cover["src"]
+
+    get cover["src"]
+    assert_response :success
+    assert_match %r{\Aimage/}, response.media_type
+    assert_no_match "%PDF", response.body.first(8)
+  end
+
+  test "sans aperçu possible, la carte garde l'icône" do
+    online = carnet!
+    online.pdf.blob.service.delete(online.pdf.key) # fichier absent du disque
+    sign_in_portal(@two)
+    get "/my/notebooks"
+    assert_select "[data-testid=carnet-cover]", 1
+    assert_select "img[data-testid=carnet-cover-image]", 0
+    get "/my/notebooks/#{online.id}/cover"
+    assert_response :not_found
+  end
+
+  test "la couverture d'un brouillon n'est pas servie" do
+    draft = carnet!(published: false)
+    sign_in_portal(@two)
+    get "/my/notebooks/#{draft.id}/cover"
+    assert_response :not_found
+  end
+
+  test "la liseuse compte une lecture et sert le PDF à elle seule" do
+    online = carnet!
+    sign_in_portal(@two)
+    assert_difference -> { online.reads.count } do
+      get "/my/notebooks/#{online.id}"
+    end
+    assert_response :success
+    assert_select "[data-controller~=carnet-reader][data-carnet-reader-url-value=?]", "/my/notebooks/#{online.id}/read"
+    assert_no_match "rails/active_storage", response.body
+
+    get "/my/notebooks/#{online.id}/read", headers: { "Sec-Fetch-Dest" => "empty" }
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_equal "no-store", response.headers["Cache-Control"]
+    assert response.body.start_with?("%PDF")
+
+    # Ouvrir l'adresse dans un onglet ramène à la liseuse.
+    get "/my/notebooks/#{online.id}/read", headers: { "Sec-Fetch-Dest" => "document" }
+    assert_redirected_to "/my/notebooks/#{online.id}"
+  end
+
+  test "un brouillon ne s'ouvre pas dans la liseuse" do
+    draft = carnet!(published: false)
+    sign_in_portal(@two)
+    get "/my/notebooks/#{draft.id}"
+    assert_response :not_found
+    get "/my/notebooks/#{draft.id}/read"
+    assert_response :not_found
+  end
+
+  test "l'admin voit qui a lu le carnet" do
+    online = carnet!
+    online.record_read!(@two)
+    online.record_read!(@two)
+    online.record_read!(@one)
+    sign_in_admin
+    get hub_settings_carnets_path
+    assert_select "[data-testid=carnet-stats]", text: /2 lecteurs · 3 ouvertures/
+    get hub_settings_carnet_path(online)
+    assert_response :success
+    assert_select "[data-testid=carnet-reader-row]", 2
+  end
+
+  test "un admin voit le lien vers la gestion des carnets" do
+    sign_in_portal(@one)
+    get "/my/notebooks"
+    assert_response :success
+    assert_select "[data-testid=carnets-empty]"
+    assert_select "[data-testid=carnets-manage]"
+  end
+
+  test "la barre de My Semisto mène aux carnets" do
+    sign_in_portal(@two)
+    get "/my/notebooks"
+    assert_select "a[href='/my/notebooks']"
+  end
+
+  # ── API ────────────────────────────────────────────────────────────────────
+
+  test "l'API dépose un carnet par envoi direct, le publie, le liste et le supprime" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "greffe.pdf",
+                                                  content_type: "application/pdf")
+    headers = bearer(@admin)
+    post "/api/v1/hub_settings/notebooks", headers: headers, as: :json,
+         params: { title: "La greffe", description: "Pas à pas", pdf: blob.signed_id, author_ids: [ @two.id ] }
+    assert_response :created
+    id = json.dig("carnet", "id")
+    assert_equal false, json.dig("carnet", "published")
+    assert_equal [ "Two" ], json.dig("carnet", "authors").map { _1["name"] }
+    assert_equal "greffe.pdf", json.dig("carnet", "pdf", "filename")
+    assert_includes json.dig("carnet", "description"), "Pas à pas"
+    assert_equal 0, json.dig("carnet", "reads")
+
+    patch "/api/v1/hub_settings/notebooks/#{id}/publish", headers: headers, as: :json
+    assert_response :success
+    assert json.dig("carnet", "published")
+
+    patch "/api/v1/hub_settings/notebooks/#{id}", headers: headers, as: :json, params: { published: false, title: "Greffe" }
+    assert_response :success
+    assert_equal "Greffe", json.dig("carnet", "title")
+    assert_equal false, json.dig("carnet", "published")
+
+    Carnet.find(id).record_read!(@two)
+    get "/api/v1/hub_settings/notebooks", headers: headers
+    assert_response :success
+    assert_equal [ id ], json["carnets"].map { _1["id"] }
+    assert_equal 1, json["carnets"].first["readers_count"]
+    get "/api/v1/hub_settings/notebooks/#{id}", headers: headers
+    assert_equal [ "Two" ], json.dig("carnet", "readers").map { _1["name"] }
+
+    delete "/api/v1/hub_settings/notebooks/#{id}", headers: headers
+    assert_response :no_content
+    refute Carnet.exists?(id)
+  end
+
+  test "l'API refuse un carnet sans PDF, et un non-admin" do
+    post "/api/v1/hub_settings/notebooks", headers: bearer(@admin), as: :json, params: { title: "Sans PDF" }
+    assert_response :unprocessable_content
+    assert_equal "invalid", json["code"] || json.dig("error", "code")
+
+    get "/api/v1/hub_settings/notebooks", headers: bearer(users(:two))
+    assert_response :forbidden
+  end
+end

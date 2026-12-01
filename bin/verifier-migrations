@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# #1333 — DEUX MIGRATIONS NE PARTAGENT JAMAIS UNE VERSION.
+#
+# Le 2026-09-18, deux agents nocturnes ont écrit chacun leur migration la même nuit, sans se voir,
+# et ont choisi le même horodatage. Chaque PR était verte isolément ; la collision n'est apparue
+# qu'une fois les deux fusionnées, et ce jour-là `main` a cessé de booter.
+#
+# Pourquoi un script shell et pas un test : quand le doublon est là, `ActiveRecord::Migration.validate`
+# lève `DuplicateMigrationVersionError` AVANT que la moindre migration ne soit jouée, si bien que
+# `test_helper.rb` meurt au chargement et qu'AUCUN test ne tourne — un garde-fou écrit en Minitest
+# serait muet exactement quand on a besoin de lui. Celui-ci ne boote pas Rails : il lit des noms de
+# fichiers, répond en une fraction de seconde, et dit quoi taper.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+doublons=$(find db/migrate -maxdepth 1 -name '*.rb' -exec basename {} \; | sed 's/_.*//' | sort | uniq -d)
+
+if [ -z "$doublons" ]; then
+  echo "[migrations] aucune version en double."
+  exit 0
+fi
+
+echo "[migrations] COLLISION — Rails refusera de booter (ActiveRecord::DuplicateMigrationVersionError)," >&2
+echo "             ce qui tue 'bin/rails test' ET le 'db:prepare' du démarrage du conteneur." >&2
+echo >&2
+for version in $doublons; do
+  echo "  version $version portée par :" >&2
+  find db/migrate -maxdepth 1 -name "${version}_*.rb" -exec basename {} \; | sed 's/^/    - /' >&2
+done
+echo >&2
+echo "  Remède : renumérote la migration la plus récemment fusionnée vers un horodatage libre," >&2
+echo "  rends-la idempotente ('if_not_exists:') — une base a pu la recevoir sous l'ancien numéro —" >&2
+echo "  puis régénère le schéma avec 'bin/schema-dump'." >&2
+exit 1

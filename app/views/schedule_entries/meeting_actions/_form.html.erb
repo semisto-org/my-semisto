@@ -1,0 +1,34 @@
+<%# #1204 — ajouter une action de reunion est une ecriture. %>
+<% return if lecture_seule?(recording) %>
+<%# Le formulaire d'AJOUT inline — texte + porteur optionnel (ISC-813). Rendu
+    par utilisateur (jamais diffusé) ; après une création réussie le contrôleur
+    le remet à neuf, une création invalide le rejoue avec ses erreurs.
+
+    locals : entry · recording · action_item (MeetingAction neuf ou invalide). %>
+<div id="<%= dom_id(entry, :meeting_actions_form) %>">
+  <%= form_with model: action_item, url: schedule_entry_meeting_actions_path(recording), scope: :meeting_action,
+        data: { testid: "meeting-actions-form" },
+        class: "mx-1 mb-2 mt-1 rounded-xl border border-loam-200/70 bg-white p-3" do |f| %>
+    <% if action_item.errors.any? %>
+      <p class="mb-2 text-xs font-medium text-humus-700" data-testid="meeting-actions-form-errors"><%= action_item.errors.full_messages.to_sentence %></p>
+    <% end %>
+    <div class="flex flex-col gap-2">
+      <%= f.text_field :body, placeholder: t("meeting_actions.body_placeholder"), class: "input-sm w-full",
+            data: { testid: "meeting-action-body-field" } %>
+      <%# 2026-11-11 — le projet (facultatif) : la tâche y naît SANS liste (ses
+          « Tâches libres »), au lieu de la liste de la réunion. Les projets
+          proposés sont ceux de l'auteur : rendu par utilisateur, jamais diffusé. %>
+      <%= render "shared/project_field",
+            projects: MeetingAction.target_projects(Current.user, Current.hub).to_a,
+            name: "meeting_action[target_project_id]", selected: action_item.target_project_id,
+            blank_label: t("meeting_actions.projet_optionnel"), testid: "meeting-action-project",
+            field_id: dom_id(entry, :meeting_action_project), width: "w-full", panel_width: "min-w-64" %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= f.select :owner_id, entry.designatable_people.map { |u| [ u.display_name, u.id ] },
+              { include_blank: t("meeting_actions.porteur_optionnel") },
+              class: "select-sm min-w-0 flex-1", data: { testid: "meeting-action-owner-field" } %>
+        <%= f.submit t("meeting_actions.ajouter_bouton"), class: "btn btn-primary btn-sm", data: { testid: "meeting-action-submit" } %>
+      </div>
+    </div>
+  <% end %>
+</div>

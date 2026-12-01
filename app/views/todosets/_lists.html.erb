@@ -1,0 +1,388 @@
+<%# LES LISTES D'UN OUTIL TÂCHES (2026-10-28) — extraites de `todosets/show`
+    parce qu'un second écran les rend : Academy › Tâches, qui empile les outils
+    du projet du pôle et des sessions. Même balisage, mêmes gestes (glisser,
+    renommer, groupes, menus ···) : une copie aurait divergé au premier changement.
+    Les variables viennent de `TodosetBoard#assign_to`. `@todo_filter` (un Set
+    d'ids, ou nil) restreint les tâches comme « Filtrer… » le fait ; une liste de
+    `@whole_list_ids` (trouvée par son titre) reste entière.
+    locals : lecture · empty_state (défaut true : l'état vide de l'écran) %>
+<% filtre = @todo_filter %>
+  <%# ── Tâches libres (ISC-598, parité basecamp.com/5) ─────────────────────
+      Chez eux, on JETTE une tâche sans choisir de liste, et ces tâches vivent
+      AU-DESSUS des listes. La matière est une todolist SYSTÈME par todoset
+      (`todolists.loose`), cachée en tant que liste : la ligne hérite de TOUS
+      les gestes du grip (cocher, éditer, insérer, déplacer, corbeille…) sans
+      une ligne de code en plus. Le bloc ne rend ni camembert ni en-tête de
+      liste — une tâche libre n'est « dans » rien qui se gère. %>
+<div data-testid="loose-todos">
+    <% if @loose_todos.any? %>
+      <ul><%= render partial: "todosets/todo_line", collection: @loose_todos, as: :todo %></ul>
+    <% end %>
+    <%# Les accomplies libres suivent la règle des listes (VISUAL-SPEC §15) :
+        sous le pli, masquées par défaut — la liste système EST une liste pour
+        le mécanisme du pli, seul l'écran la présente autrement. %>
+    <% if @loose_done.any? %>
+      <% loose_deplie = completed_unfolded?(@loose_list) %>
+      <ul class="mt-1">
+        <li class="relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50">
+          <%= link_to toggle_completed_path(@todoset, @loose_list, q: @q, display: params[:display]),
+                class: "flex min-w-0 flex-1 items-center gap-2 text-loam-500 transition hover:text-loam-700",
+                aria: { expanded: loose_deplie.to_s }, data: { testid: "loose-completed-toggle" } do %>
+            <span class="flex h-5 w-5 flex-none items-center justify-center text-feuille-600">
+              <svg class="h-4 w-4 transition <%= "rotate-90" if loose_deplie %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </span>
+            <span class="truncate"><%= loose_deplie ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: @loose_done.size) %></span>
+          <% end %>
+        </li>
+        <% if loose_deplie %><%= render partial: "todosets/todo_line", collection: @loose_done, as: :todo %><% end %>
+      </ul>
+    <% end %>
+    <%# ── ISC-893 — LE GESTE DE BASECAMP, ET RIEN D'AUTRE ────────────────────
+        Ce bloc portait un titre « Tâches libres », une phrase d'aide, un champ
+        encadré et une seconde phrase d'explication : quatre éléments de chrome
+        au-dessus de toutes les listes, pour un geste qui en vaut un seul. Chez
+        eux, jeter une tâche c'est une CASE VIDE suivie d'un lien « Ajouter une
+        tâche » — le même vocabulaire exactement que l'invitation d'ajout au pied
+        de chaque liste, ce qui est le vrai argument : deux gestes qui font la
+        même chose doivent se ressembler.
+
+        `<details>` et non le contrôleur `disclosure` : au départ pour une raison
+        mesurée, aujourd'hui par simple économie. `motion/panneaux.css` refermait
+        par un sélecteur DESCENDANT
+        (`[data-disclosure-open-value="false"]` suivi du panneau), et cet écran
+        est TOUT ENTIER dans un `disclosure` (le panneau « Nouvelle liste ») : un
+        disclosure imbriqué y restait invisible tant que le panneau parent était
+        replié — c'est-à-dire toujours. #1073 a passé ces règles en ENFANT DIRECT
+        (`>`), l'imbrication ne casse donc plus rien. Le repli natif reste
+        préférable ici pour la raison qui vaut toujours : il marche sans
+        JavaScript, comme l'invitation d'ajout des listes qui l'emploie déjà.
+
+        Le comportement du champ ne change pas d'un iota : POST sur le todoset,
+        Entrée crée, la tâche atterrit au même endroit. %>
+    <% unless lecture %>
+    <details class="group mt-1" data-testid="loose-todo-add" <%= "open" if params[:tache_libre].present? %>>
+      <summary class="flex cursor-pointer list-none items-center gap-2 py-0.5 pl-5 text-sm text-link transition hover:bg-loam-50 group-open:hidden [&::-webkit-details-marker]:hidden"
+               data-testid="loose-todo-trigger">
+        <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
+        <span class="flex h-5 w-5 flex-none rounded border-2 border-loam-300" aria-hidden="true" data-testid="loose-todo-box"></span>
+        <span class="underline"><%= t("ui.ajouter_une_tache") %></span>
+      </summary>
+      <%= form_with url: todoset_todos_path(@todoset), class: "mt-1 pl-5", data: { testid: "loose-todo-form" } do %>
+        <% { q: @q }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+        <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+        <div class="flex items-center gap-2">
+          <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
+          <span class="flex h-5 w-5 flex-none rounded border-2 border-loam-300" aria-hidden="true"></span>
+          <%= text_field_tag "todo[title]", nil, required: true, placeholder: t("ui.jeter_une_tache"),
+                autofocus: params[:tache_libre].present?, autocomplete: "off",
+                class: "input-sm w-full max-w-md", "aria-label": t("ui.jeter_une_tache"),
+                data: { testid: "loose-todo-input" } %>
+        </div>
+      <% end %>
+    </details>
+    <% end %>
+  </div>
+  <% shown_lists = filtre ? @lists.select { |l| @whole_list_ids.include?(l.id) || l.list_todos.active.any? { |t| filtre.include?(t.id) } } : @lists %>
+  <%# #792 — les listes ENTIÈREMENT terminées se replient par défaut.
+      Quand on FILTRE, la recherche l'emporte : on a demandé ces listes-là
+      explicitement, les masquer répondrait à côté de la question posée. %>
+  <% listes_terminees = filtre ? [] : shown_lists.select { |l| @completed_list_ids.include?(l.id) } %>
+  <% shown_lists -= listes_terminees unless @show_completed_lists %>
+  <% if listes_terminees.any? %>
+    <%# La bascule porte le COMPTE : sans lui, on ne sait pas si l'on cache une
+        liste ou quinze, donc on ne sait pas si cela vaut le clic. %>
+    <div class="mt-4" data-testid="completed-lists-toggle">
+      <%= link_to todoset_screen_path(@todoset, display: params[:display], q: @q,
+                               completed_lists: @show_completed_lists ? "0" : "1",
+                               completed_lists_for: (@todoset.id if @taches_lentille)),
+            class: "inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-xs font-medium text-loam-600 transition hover:border-brand-200 hover:text-brand-700" do %>
+        <%= @show_completed_lists ? t("ui.todoset_hide_completed_lists", count: listes_terminees.size)
+                                  : t("ui.todoset_show_completed_lists", count: listes_terminees.size) %>
+      <% end %>
+    </div>
+  <% end %>
+  <%# « Voir comme… » (parité Basecamp) : la même matière, deux lectures. En
+      liste on lit le détail ; en cartes on voit la charge de chaque liste d'un
+      coup d'œil. Le choix est retenu par utilisateur et par écran. %>
+  <% if @display == "cards" %>
+    <%= render "todosets/cards", lists: shown_lists %>
+  <% else %>
+  <%# ISC-613 — UNE instance de drag pour toutes les listes de l'écran : c'est
+      elle qui permet de lâcher une tâche dans une AUTRE liste ou un groupe.
+      #738 — et `todolist-drag` par-dessus, pour le rang AU-DESSUS : les listes
+      entre elles, les groupes dans leur liste. Les deux contrôleurs cohabitent
+      sur le même élément — leurs jeux d'actions sont disjoints (une tâche se
+      saisit par sa ligne, une liste par son en-tête), aucun ne vole les
+      événements de l'autre. %>
+  <div data-controller="todo-drag todolist-drag" data-todolist-drag-todoset-id="<%= @todoset.id %>">
+  <% shown_lists.each do |list| %>
+    <%# T-f — `position, created_at` : NULLS LAST natif Postgres, le précédent
+        des sous-tâches. Une liste jamais insérée garde son ordre de création.
+        #649 — `list_todos` traverse les GROUPES : le camembert et le pli des
+        accomplies comptent la liste ENTIÈRE, groupées comprises. %>
+    <% todos = list.list_todos.active.order(:position, :created_at) %>
+    <%# Une liste trouvée par son titre reste ENTIÈRE : on cherchait la liste. %>
+    <% todos = todos.select { |t| filtre.include?(t.id) } if filtre && !@whole_list_ids.include?(list.id) %>
+    <%# Mesuré chez eux : `article.todolist` est **transparente** — pas de fond,
+        pas de bordure, pas de rayon, pas d'ombre, aucun padding — et se sépare
+        de la suivante par **24 px** de marge basse. La nôtre était une carte
+        blanche POSÉE DANS le panneau blanc : un cadre pour rien, et six pixels
+        de padding qui repoussaient chaque liste vers l'intérieur. %>
+    <%# TF-c — le BLOC de liste ENTIER dans un cadre : le rename et
+        « Insérer en tête » du menu s'ouvrent en place ; leurs enregistrements
+        et l'ajout au pied reviennent par extraction — la nouvelle ligne est
+        DANS le bloc re-rendu, l'écran ne bouge pas. Les cadres de LIGNE
+        restent imbriqués dedans (ciblage par id). %>
+    <turbo-frame id="todolist_<%= list.id %>" class="contents">
+    <%# #738 — le bloc de liste porte son id : c'est l'unité que le glisser
+        déplace (via son <turbo-frame>), et le conteneur dont l'ordre des
+        GROUPES se relit au lâcher.
+        Le bloc ENTIER accueille le lâcher d'une liste, pas seulement son
+        en-tête : on lâche là où l'œil vise — sur les tâches de la liste
+        voisine — et une bande de 32 px ratée refusait le geste sans rien dire.
+        `pb-6` et non `mb-6` : l'espace entre deux listes appartient au bloc,
+        sinon lâcher dans l'interligne tombait dans le vide. %>
+    <div class="pb-6" data-todolist-drag-list-id="<%= list.id %>"
+         data-action="dragover->todolist-drag#listDragOver drop->todolist-drag#listDrop">
+      <% total = todos.size %>
+      <% done = todos.count { |t| t.recordable.completed? } %>
+      <%# CORRECTION du 2026-08-03, après une vérification à l'écran. J'avais lu
+          « 2/4 Completed » dans leur `header.todolist__header` et remplacé notre
+          camembert par cette fraction. Mesuré depuis : ce texte est le LIBELLÉ
+          D'ACCESSIBILITÉ d'un `span.todolist-progress` de **20 × 20** qui
+          contient un `bc-pie-chart` — un camembert. Il n'est jamais rendu.
+          Leur en-tête est donc : **camembert de 20 px, puis le titre** — ce que
+          nous avions déjà. J'avais retiré le bon élément et gardé le mauvais.
+          Le titre reste à leur échelle mesurée : 20 px / poids 800. %>
+      <%# T-l — l'en-tête s'ÉDITE en place (?edition_liste, VISUAL-SPEC §20 :
+          leur « Edit » de menu de liste est remote) : le formulaire du rename
+          remplace la rangée camembert + titre. %>
+      <% if !lecture && params[:edition_liste].to_s == list.id.to_s %>
+      <div id="edition-liste-<%= list.id %>" class="max-w-xl scroll-mt-24" data-testid="todolist-edit">
+        <%= form_with url: rename_todolist_path(list), method: :patch, data: { testid: "todolist-edit-form" } do %>
+          <%= text_field_tag "todolist[title]", list.title, required: true,
+                class: "input w-full text-xl font-extrabold", "aria-label": t("ui.nouvelle_liste") %>
+          <div class="prose-sm mt-2" data-testid="todolist-edit-description">
+            <%= render "shared/rich_editor", name: "todolist[description]", value: list.recordable.description,
+                  placeholder: t("ui.todolist_description") %>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <%= submit_tag t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "todolist-edit-submit" } %>
+            <%= link_to t("ui.annuler"), todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                  class: "btn btn-secondary btn-sm", data: { testid: "todolist-edit-cancel" } %>
+          </div>
+        <% end %>
+      </div>
+      <% else %>
+      <%# T-j — flex-wrap : à 390, le lien Hill passe SOUS le titre au lieu de l'écraser (défaut nommé en T-a).
+          T-l — `group relative pl-5` : la gouttière des lignes accueille le grip d'en-tête. %>
+      <%# #738 — l'en-tête est la POIGNÉE de la liste (comme chez eux : la liste
+          entière suit). Le bloc voisin l'accueille avant ou après lui, selon la
+          moitié visée, et l'ordre part au serveur relu du DOM. %>
+      <div class="group relative flex flex-wrap items-center justify-between gap-2 py-0.5 pl-5"
+           draggable="true" data-testid="todolist-drag-handle-<%= list.id %>"
+           data-action="dragstart->todolist-drag#listDragStart dragend->todolist-drag#dragEnd">
+        <%= render "todosets/todolist_menu", list: list %>
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="relative h-5 w-5 flex-none rounded-full" data-testid="todolist-progress"
+                style="background: conic-gradient(var(--color-feuille-600) <%= total > 0 ? (done * 360 / total) : 0 %>deg, var(--color-loam-200) 0deg)"
+                title="<%= done %>/<%= total %>">
+            <span class="absolute inset-[3px] rounded-full bg-white"></span>
+          </span>
+          <%# T-k — leur titre de liste est un PERMALIEN (a.todolist__permalink).
+              `turbo_frame: "_top"` n'est PAS décoratif : ce titre vit dans le
+              <turbo-frame id="todolist_<id>"> ouvert plus haut, qui sert aux
+              mises à jour EN PLACE de la liste (renommage, ajout de tâche,
+              glisser). Sans cette sortie, Turbo cherchait ce même cadre dans la
+              réponse de /todolists/:id — qui n'en contient aucun — et l'écran
+              affichait « Content missing » au lieu d'ouvrir la page de la
+              liste. Le permalien quitte le cadre : c'est une navigation de
+              page entière, pas un rafraîchissement de bloc. %>
+          <h2 class="truncate text-xl font-extrabold tracking-tight text-loam-900"><%= link_to list.title, todolist_path(list), class: "transition hover:text-brand-700", data: { turbo_frame: "_top", testid: "todolist-permalink" } %></h2>
+        </div>
+        <%# ISC-136 — ••• → Track / Untrack this on the Hill Chart. %>
+        <% if lecture %>
+        <% elsif list.recordable.tracked_on_hill? %>
+          <%= button_to t("ui.hill_untrack"), untrack_on_hill_todolist_path(list), method: :delete,
+                class: "flex-none text-xs text-loam-400 hover:underline", form_class: "inline", form: { data: { turbo_frame: "_top" } } %>
+        <% else %>
+          <%= button_to t("ui.hill_track"), track_on_hill_todolist_path(list), method: :post,
+                class: "flex-none text-xs text-feuille-600 hover:underline", form_class: "inline", form: { data: { turbo_frame: "_top" } } %>
+        <% end %>
+      </div>
+      <% if list.recordable.description.present? %>
+        <div class="prose prose-sm mt-2 max-w-none text-loam-500" data-testid="todolist-description-text"><%= list.recordable.description %></div>
+      <% end %>
+      <% end %>
+      <%# #647 — « Déplacer » la LISTE (VISUAL-SPEC §20, leur « Move » en modal
+          `desktop-modal`). Chez nous le geste s'ouvre EN PLACE sous l'en-tête,
+          qui RESTE — le dessin de T-g au rang de la liste. La destination est
+          un PROJET : une liste est enfant de racine d'outil, elle emprunte donc
+          `recordings#move` (spine, `move_to_project!`) et non `move_to_list!`.
+          Le navigateur refuse un envoi sans choix (`required`). %>
+      <% if !lecture && params[:deplacement_liste].to_s == list.id.to_s %>
+      <div id="deplacement-liste-<%= list.id %>" data-testid="todolist-move" class="scroll-mt-24">
+        <%= form_with url: move_recording_path(list), method: :patch, class: "pb-2 pl-5 pt-1",
+              data: { testid: "todolist-move-form", turbo_frame: "_top" } do %>
+          <%= hidden_field_tag "retour", "todoset", id: nil %>
+          <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+          <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+          <div class="text-sm font-bold text-loam-700"><%= t("ui.deplacer_cette_liste") %></div>
+          <%= select_tag "target_project_id",
+                options_from_collection_for_select(list_move_project_destinations(list), :id, :name),
+                prompt: t("ui.choisir_un_projet"), required: true,
+                class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.deplacer_cette_liste") %>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <%= submit_tag t("ui.deplacer_ici"), class: "btn btn-primary btn-sm", data: { testid: "todolist-move-submit" } %>
+            <%= link_to t("ui.annuler"), todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                  class: "btn btn-secondary btn-sm", data: { testid: "todolist-move-cancel" } %>
+          </div>
+        <% end %>
+      </div>
+      <% end %>
+      <%# #648 — « Copier » la LISTE (VISUAL-SPEC §20, leur « Copy » en modal).
+          Chez nous le geste s'ouvre EN PLACE sous l'en-tête, qui RESTE — le
+          dessin de T-h au rang de la liste. La destination est un TODOSET, le
+          projet COURANT compris (précédent T-h : c'est Move qui l'exclut), et
+          la case « Inclure les commentaires » est décochée par défaut. %>
+      <% if !lecture && params[:copie_liste].to_s == list.id.to_s %>
+      <div id="copie-liste-<%= list.id %>" data-testid="todolist-copy-card" class="scroll-mt-24">
+        <%= form_with url: copy_recording_path(list), method: :patch, class: "pb-2 pl-5 pt-1",
+              data: { testid: "todolist-copy-form", turbo_frame: "_top" } do %>
+          <%= hidden_field_tag "retour", "todoset", id: nil %>
+          <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+          <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+          <div class="text-sm font-bold text-loam-700"><%= t("ui.copier_cette_liste") %></div>
+          <%= select_tag "destination_parent_id",
+                options_for_select(list_copy_todoset_destinations),
+                prompt: t("ui.choisir_un_projet"), required: true,
+                class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.copier_cette_liste") %>
+          <label class="mt-2 flex items-center gap-2 text-sm text-loam-600">
+            <%= check_box_tag "include_comments", "1", false, id: nil, class: "rounded border-loam-300 text-brand-600" %>
+            <%= t("ui.inclure_commentaires") %>
+          </label>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <%= submit_tag t("ui.copier_ici"), class: "btn btn-primary btn-sm", data: { testid: "todolist-copy-submit" } %>
+            <%= link_to t("ui.annuler"), todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                  class: "btn btn-secondary btn-sm", data: { testid: "todolist-copy-cancel" } %>
+          </div>
+        <% end %>
+      </div>
+      <% end %>
+      <%# #649 — « Ajouter un groupe » depuis le menu d'en-tête : le champ
+          s'ouvre sous l'en-tête de la liste. Un groupe naît VIDE — c'est tout
+          l'intérêt de l'entité : on nomme la phase avant de savoir ce qu'elle
+          contiendra, ce qu'une chaîne portée par les tâches interdisait. %>
+      <% if !lecture && params[:nouveau_groupe].to_s == list.id.to_s %>
+      <div id="nouveau-groupe-<%= list.id %>" data-testid="todo-group-new" class="scroll-mt-24">
+        <%= form_with url: todolist_todo_groups_path(list), class: "max-w-md pb-2 pl-5 pt-1",
+              data: { testid: "todo-group-new-form", turbo_frame: "_top" } do %>
+          <% { q: @q, display: params[:display] }.compact.each { |k, v| concat hidden_field_tag(k, v, id: nil) } %>
+          <% completed_unfolded_ids.presence&.each { |id| concat hidden_field_tag("completed[]", id, id: nil) } %>
+          <%= text_field_tag "todo_group[title]", nil, required: true, placeholder: t("ui.nom_du_groupe"),
+                class: "input-sm w-full", "aria-label": t("ui.nom_du_groupe") %>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <%= submit_tag t("ui.ajouter_ce_groupe"), class: "btn btn-primary btn-sm", data: { testid: "todo-group-new-submit" } %>
+            <%= link_to t("ui.annuler"), todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                  class: "btn btn-secondary btn-sm", data: { testid: "todo-group-new-cancel" } %>
+          </div>
+        <% end %>
+      </div>
+      <% end %>
+      <%# T-l — « Insérer une tâche » depuis le menu d'en-tête : le formulaire
+          s'ouvre EN TÊTE de liste (leur putPlaceholderAtStartOfList). %>
+      <% if !lecture && params[:insertion_tete].to_s == list.id.to_s %>
+      <ul class="mt-1">
+        <li id="insertion-tete-<%= list.id %>" data-testid="todo-insert" class="scroll-mt-32">
+          <%= render "todosets/todo_form", url: todolist_todos_path(list), http_method: :post,
+                todo: nil, prefix: "todo-insert", submit_label: t("ui.ajouter_cette_tache"),
+                cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
+                contexte: { en_tete: "1", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+        </li>
+      </ul>
+      <% end %>
+      <%# Les accomplies sortent du flux des groupes : elles vivent sous le pli,
+          au pied de la liste, MASQUÉES par défaut — c'est exactement ce que
+          montre leur « 2 completed » replié (VISUAL-SPEC §15). Une tâche faite
+          n'est plus de la matière à décider ; elle sert de preuve, et on va la
+          chercher. %>
+      <% accomplies = todos.select { |t| t.recordable.completed? } %>
+      <% en_cours = todos - accomplies %>
+      <% deplie = completed_unfolded?(list) %>
+      <%# #649 — les NON GROUPÉES d'abord, comme leurs `todos` hors
+          `todolist__groups` : un groupe est un conteneur DANS la liste, il ne
+          précède pas ce qui n'y est pas rangé. %>
+      <% hors_groupe = en_cours.select { |t| t.parent_id == list.id } %>
+      <% groupes = list.todo_groups.to_a %>
+      <%# ISC-613 — le ul se rend même VIDE : c'est le réceptacle du drag
+          (déposer dans une liste vide, ou hors des groupes), d'où le min-h qui
+          lui garde une zone de lâcher quand il n'a aucune ligne. %>
+      <ul id="todo_container_<%= list.id %>" class="mt-1 <%= "min-h-7" if hors_groupe.empty? %>" data-todo-drag-container-id="<%= list.id %>"
+          data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
+        <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
+      </ul>
+      <%# Dès qu'il y a des GROUPES, l'invitation d'ajout de la LISTE remonte
+          ICI : posée en pied, elle suivait celle du dernier groupe — deux
+          « Ajouter une tâche » à la file, et celle du haut faisait naître la
+          tâche… tout en haut, hors de vue. Une invitation se rend là où sa
+          tâche apparaîtra. Sans groupe, l'ordre MESURÉ (T-k) est intact : le
+          pli des accomplies, puis l'ajout, tout en bas. %>
+      <% if groupes.any? %>
+        <%= render "todosets/todo_add", list: list,
+              cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence) %>
+      <% end %>
+      <%# Puis chaque GROUPE, dans son ordre, avec son en-tête, ses tâches et sa
+          PROPRE invitation d'ajout — sans elle un groupe créé vide resterait
+          vide à jamais, et « Ajouter un groupe » serait un bouton qui ment. %>
+      <% groupes.each do |groupe| %>
+        <%= render "todosets/todo_group", group: groupe, list: list,
+              todos: en_cours.select { |t| t.parent_id == groupe.id } %>
+      <% end %>
+      <%# La ligne repliée. Elle n'est PAS un contrôle d'écran : c'est une ligne
+          de liste de plus, à la densité des autres (28-29 px, `py-0.5`, même
+          gouttière). Une liste sans accomplie n'en rend aucune — il n'y a rien
+          à replier, et une ligne « 0 accomplie » serait du mobilier. %>
+      <% if accomplies.any? %>
+        <ul class="mt-1">
+          <%# Mêmes classes qu'une ligne de tâche, à `group` près : ce marqueur ne
+              sert qu'à révéler le grip, et la ligne repliée n'en porte pas. %>
+          <li class="relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50">
+            <%= link_to toggle_completed_path(@todoset, list, q: @q, display: params[:display]),
+                  class: "flex min-w-0 flex-1 items-center gap-2 text-loam-500 transition hover:text-loam-700",
+                  aria: { expanded: deplie.to_s }, data: { testid: "todolist-completed-toggle-#{list.id}" } do %>
+              <span class="flex h-5 w-5 flex-none items-center justify-center text-feuille-600">
+                <svg class="h-4 w-4 transition <%= "rotate-90" if deplie %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </span>
+              <span class="truncate"><%= deplie ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: accomplies.size) %></span>
+            <% end %>
+          </li>
+          <% if deplie %><%= render partial: "todosets/todo_line", collection: accomplies, as: :todo %><% end %>
+        </ul>
+      <% end %>
+      <%# T-k — l'état « liste vide » MESURÉ sur leur « List 1 » : leur liste
+          vide ne rend RIEN d'autre que la ligne « Add a to-do ». Le bloc
+          shared/empty posé ici au registre §14 était une supposition d'avant
+          la mesure — l'invitation d'ajout SUFFIT, elle porte l'action.
+          Avec des groupes, elle a déjà été rendue plus haut (voir ci-dessus). %>
+      <% unless groupes.any? %>
+        <%= render "todosets/todo_add", list: list,
+              cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence) %>
+      <% end %>
+    </div>
+    </turbo-frame>
+  <% end %>
+  </div>
+  <% end %>
+  <% if shown_lists.empty? && local_assigns.fetch(:empty_state, true) %>
+    <%# L'état vide porte SON action : « Crée la première » sans bouton laisse
+        l'utilisateur exactement là où il était. Filtré, en revanche, il n'y a
+        rien à créer — juste un filtre à effacer. %>
+    <% if @q %>
+      <%= render "shared/empty", heading: t("ui.aucun_resultat_filtre"),
+            body: t("ui.filtre_vs_recherche") %>
+    <% else %>
+      <%= render "shared/empty", heading: t("ui.aucune_liste_cree_la_premiere"),
+            action_label: (t("ui.nouvelle_liste") unless lecture),
+            action_data: ({ action: "disclosure#open" } unless lecture) %>
+    <% end %>
+  <% end %>

@@ -1,0 +1,19 @@
+<%# locals: col; accent (nil | "feuille") — Not Now / Done as a compact rail linking to their own page.
+    Même mécanique de surface que les colonnes, mais en VERTICAL : chez eux le
+    dégradé du rail est en `to left`, donc le liseré de 4 px se pose sur le bord
+    DROIT. Pas maintenant est gris, Terminé est vert — ni l'un ni l'autre n'est
+    modifiable (matrice confirmée par Michael, #578). %>
+<% accent = local_assigns.fetch(:accent, nil) %>
+<% column = col.recordable %>
+<%# ISC-134 — le compteur suit le filtre, comme celui des colonnes. %>
+<% count = (@cards_by_column[col.id] || []).size %>
+<%# the rail is also a drag-drop target — dropping a card here moves it to this column (ISC-128) %>
+<%= link_to card_column_path(col),
+      style: card_column_surface(column, direction: "to left"),
+      class: "group flex min-h-[8rem] flex-1 flex-col items-center justify-center gap-3 rounded py-4 transition hover:brightness-95",
+      title: column.display_name,
+      data: { card_drag_target: "column", column_id: col.id, action: "dragover->card-drag#over dragleave->card-drag#leave drop->card-drag#drop" } do %>
+  <span class="font-stencil text-xs text-loam-400"><%= count %></span>
+  <span class="font-sans text-xs font-semibold uppercase tracking-[0.18em] <%= accent == "feuille" ? "text-feuille-700" : "text-loam-500" %>"
+        style="writing-mode: vertical-rl; transform: rotate(180deg);"><%= column.display_name %></span>
+<% end %>

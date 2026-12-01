@@ -1,0 +1,43 @@
+<%# OÙ EN EST LE WORKFLOW de la session (2026-10-28 ; colonne de liste 2026-10-31).
+    Les six phases en filets : faites en vert, la phase en cours en sombre
+    (le rouge reste à ce qui attend quelqu'un), les suivantes vides. Dessous, la phase et la prochaine échéance ;
+    ce qui attend quelqu'un se compte en rouge. Pas de lien ici : toute la
+    ligne en est un. Le détail vit dans l'onglet « Workflow » de la session.
+    locals : activity, line (Academio::WorkflowGlance::Line). %>
+<% phases = WorkflowStep::PHASES %>
+<% current = case line.state
+             when :finished then phases.size
+             when :to_start then -1
+             else phases.index(line.phase.to_s) || 0
+             end %>
+<div class="min-w-0 text-xs" data-testid="activity-row-workflow">
+  <div class="flex gap-0.5" aria-hidden="true" data-testid="activity-workflow-stepper">
+    <% phases.each_with_index do |phase, i| %>
+      <% tone = if i < current then "bg-success-500"
+                elsif i == current then "bg-loam-700"
+                else "bg-loam-100"
+                end %>
+      <span class="h-1.5 w-6 rounded-full <%= tone %>" title="<%= t("academio.workflow.phases.#{phase}") %>"></span>
+    <% end %>
+  </div>
+  <div class="mt-1.5 flex min-w-0 items-baseline gap-1.5">
+    <% case line.state %>
+    <% when :to_start %>
+      <span class="text-loam-400" data-testid="activity-workflow-to-start"><%= t("academio.workflow.glance.to_start") %></span>
+    <% when :finished %>
+      <span class="text-success-700" data-testid="activity-workflow-finished"><%= t("academio.workflow.glance.finished") %></span>
+    <% else %>
+      <span class="flex-none font-semibold text-loam-800" data-testid="activity-workflow-phase"><%= t("academio.workflow.phases.#{line.phase}") %></span>
+      <% if line.next_run %>
+        <span class="min-w-0 truncate text-loam-500" title="<%= line.next_run.title %>">
+          <%= line.next_run.title %><% if line.next_run.due_at %> · <%= l(line.next_run.due_at.to_date, format: :workflow_run) %><% end %>
+        </span>
+      <% end %>
+      <% if line.attention.positive? %>
+        <span class="flex-none rounded-full bg-danger-50 px-1.5 font-semibold text-danger-700" data-testid="activity-workflow-attention">
+          <%= t("academio.workflow.glance.attention", count: line.attention) %>
+        </span>
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+<%# #802 — LA TRANCHE SUIVANTE du fil, rendue dans le cadre paresseux que la
+    tranche précédente a posé. L'id du cadre reprend le curseur qui l'a nommé,
+    sinon Turbo ne reconnaîtrait pas sa réponse et n'afficherait rien. %>
+<%= turbo_frame_tag @frame_id, target: "_top", class: "block" do %>
+  <%= render "activity/days", days: @days, offset: 1, continuation: @continuation %>
+  <% if @next_url %>
+    <%= turbo_frame_tag "activite-suite-#{@next_cursor[:id]}", src: @next_url, loading: :lazy, target: "_top", class: "block" do %>
+      <p class="py-6 text-center text-sm text-loam-400" data-testid="activity-loading"><%= t("ui.activity_loading_more") %></p>
+    <% end %>
+  <% end %>
+<% end %>

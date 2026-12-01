@@ -1,0 +1,10 @@
+<%# L'échéance du rapport de justification. locals : subsidy. %>
+<% state = subsidy.report_state %>
+<% if state %>
+  <% classes = { done: "text-lichen-700", late: "font-semibold text-danger-700", soon: "font-semibold text-humus-700", later: "text-loam-600" } %>
+  <span class="<%= classes[state] %>" data-testid="subsidy-report" data-state="<%= state %>">
+    <%= t("administratio.subsidies.report.#{state}", due: (l(subsidy.report_due_on) if subsidy.report_due_on), done: (l(subsidy.reported_on) if subsidy.reported_on)) %>
+  </span>
+<% else %>
+  <span class="text-loam-400">—</span>
+<% end %>

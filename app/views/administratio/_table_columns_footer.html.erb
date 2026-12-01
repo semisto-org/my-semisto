@@ -1,0 +1,27 @@
+<%# 2026-11-01 (Michael) — le pied des tableaux Recettes / Dépenses : la liste
+    n'est plus paginée, et chaque colonne de montants y montre son total sur
+    TOUT le filtre courant. Les autres colonnes ont une cellule vide, pour que
+    l'ordre et le masquage choisis (`data-col`) s'y appliquent aussi.
+    Locals : table, count, totaux ({ "colonne" => centimes }), td (classes) ;
+    label_col (la colonne qui porte « Total », défaut "name"), count_label
+    (le compte en toutes lettres, défaut « N pièces ») ; extras ({ "colonne" =>
+    texte } : un total qui n'est pas un montant, ex. des kilomètres). %>
+<% pied = "#{td} tn-pied-colle z-10 border-t border-loam-200 bg-loam-50 py-2.5" %>
+<% cells = table_columns(table).all.index_with { |col| tag.td("", class: pied, data: { col: col }) } %>
+<% label_col = local_assigns.fetch(:label_col, "name") %>
+<% cells[label_col] = tag.td(class: "#{pied} whitespace-nowrap text-xs font-semibold text-loam-700", data: { col: label_col, testid: "#{table}-footer-label" }) do %>
+  <%= t("administratio.liste.pied.total") %> <span class="font-normal text-loam-500">· <%= local_assigns[:count_label] || t("administratio.liste.pieces", count: count) %></span>
+<% end %>
+<% totaux.each do |col, cents| %>
+  <% cells[col] = tag.td(eur_cents(cents), class: "#{pied} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: col, testid: "#{table}-footer-#{col}" }) %>
+<% end %>
+<% local_assigns.fetch(:extras, {}).each do |col, texte| %>
+  <% cells[col] = tag.td(texte, class: "#{pied} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: col, testid: "#{table}-footer-#{col}" }) %>
+<% end %>
+<tfoot>
+  <tr>
+    <td class="<%= pied %>" data-col-tete></td>
+    <%= table_columns_cells(table, cells) %>
+    <td class="<%= pied %>"></td>
+  </tr>
+</tfoot>

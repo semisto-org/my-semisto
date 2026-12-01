@@ -1,0 +1,10 @@
+<%# Une entrée du cadre (`Cadre::Navigation::Entree`). local : entree. %>
+<% actif = entree.active?(request.path) %>
+<%= link_to entree.chemin,
+      class: "my-nav-item #{'is-active' if actif}",
+      style: "--accent: #{entree.couleur}",
+      aria: { current: (actif ? "page" : nil) },
+      data: { testid: "cadre-#{entree.key}", cadre_libelle: t(entree.libelle) } do %>
+  <span class="my-nav-icon"><%= cadre_icone(entree.icone) %></span>
+  <span class="tn-cadre-texte min-w-0 truncate" title="<%= t(entree.libelle) %>"><%= t(entree.libelle) %></span>
+<% end %>

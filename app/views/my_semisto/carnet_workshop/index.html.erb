@@ -1,0 +1,47 @@
+<% content_for :title, t("carnets.workshop.title") %>
+
+<%# 2026-10-23 — L'ATELIER des carnets : l'équipe éditoriale y fait avancer
+    les propositions des membres. En tête, ce qui attend l'équipe (relecture,
+    mise en forme) ; puis ce qui attend l'auteur ; puis les dernières issues. %>
+<div class="mx-auto max-w-3xl">
+  <%= link_to my_semisto_path("/notebooks"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("carnets.portal.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("carnets.workshop.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("carnets.workshop.intro") %></p>
+  </section>
+
+  <% %i[review design author].each do |group| %>
+    <section class="my-fade-up mt-8" data-testid="workshop-group-<%= group %>">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-500">
+        <%= t("carnets.workshop.groups.#{group}") %> · <%= @groups[group].size %>
+      </h2>
+      <% if @groups[group].empty? %>
+        <p class="mt-2 text-sm text-loam-400"><%= t("carnets.workshop.groups.empty") %></p>
+      <% else %>
+        <ul class="mt-2 flex list-none flex-col gap-3">
+          <% @groups[group].each do |carnet| %>
+            <%= render "my_semisto/carnet_workshop/item", carnet: carnet %>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @done.any? %>
+    <section class="my-fade-up mt-10" data-testid="workshop-done">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-500"><%= t("carnets.workshop.groups.done") %></h2>
+      <ul class="mt-2 flex list-none flex-col gap-1 text-sm text-loam-600">
+        <% @done.each do |carnet| %>
+          <li>
+            <span class="font-medium text-loam-800"><%= carnet.title %></span>
+            · <%= t("carnets.workshop.stage.#{carnet.stage}") %>
+            <% if carnet.published? %>· <%= link_to t("carnets.portal.read"), my_semisto_path("/notebooks/#{carnet.id}"), class: "text-brand-700 hover:underline" %><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

@@ -1,0 +1,39 @@
+<%# locals: card (Recording), done, tint (hex de la colonne ou nil)
+    ISC-131.2 — la carte prend une pointe de la teinte de sa colonne : la couleur
+    identifie la colonne d'un coup d'œil, y compris carte par carte. %>
+<% rec = card.recordable %>
+<% tint = local_assigns.fetch(:tint, nil) %>
+<%# #1204 — une carte se LIT toujours ; elle ne se saisit ni ne se déplace pour
+    qui n'est pas membre du projet. %>
+<% lecture = lecture_seule?(card) %>
+<%# Mesurée chez eux : `padding 8px 12px`, `border-radius 4px`, `border 1px`,
+    **aucune ombre**, titre en 14 px poids 400. La nôtre était une tuile —
+    rayon 12, `shadow-card`, titre en semibold, et un soulèvement au survol.
+    Sur un tableau, ce sont les cartes qu'on lit en rafale : chacune n'a pas à
+    se présenter comme un objet à part. %>
+<div class="group rounded border border-loam-200 <%= "bg-white" unless tint %> px-3 py-2 transition hover:border-loam-300 <%= "cursor-grab" unless lecture %>" <% unless lecture %>draggable="true"<% end %>
+     style="<%= "background-color:color-mix(in srgb, #{tint} 7%, white)" if tint %>"
+     <% unless lecture %>data-card-drag-target="card" data-action="dragstart->card-drag#start dragend->card-drag#end"<% end %>>
+  <%# ISC-134 — le fragment cherché est surligné dans le titre, accents ignorés. %>
+  <%= link_to card_path(card), draggable: "false",
+        class: "block font-sans text-sm font-normal leading-snug #{done ? "text-loam-400 line-through" : "text-loam-800 hover:text-brand-600"}" do %><%= highlight_unaccented(card.title, @filter) %><% end %>
+  <div class="mt-1.5 flex items-center gap-2 text-xs text-loam-400">
+    <% if rec.due_on %>
+      <% overdue = rec.due_on < Date.current && !done %>
+      <span class="<%= "font-medium text-danger-500" if overdue %>"><%= rec.due_on.strftime("%d/%m") %></span>
+    <% end %>
+    <% if (p = rec.subtask_progress) %><span class="rounded-full bg-loam-100 px-1.5 text-loam-600" title="<%= t("ui.sous_taches") %>"><%= p[0] %>/<%= p[1] %></span><% end %>
+    <% if (n = rec.assignees.size) > 0 %>
+      <span class="rounded-full bg-loam-100 px-1.5 text-loam-600" title="<%= rec.assignees.map(&:display_name).join(", ") %>"><%= n %></span>
+    <% end %>
+  </div>
+  <%# Move via drag-and-drop only — the card_drag controller fills these hidden
+      fields and submits. The visible "Déplacer vers…" selector lives on the card
+      page (cards/show), which serves as the touch/no-drag fallback. %>
+  <% unless lecture %>
+  <%= form_with url: card_path(card), method: :patch, data: { move: "" } do %>
+    <%= hidden_field_tag "card[position]" %>
+    <%= hidden_field_tag "card[card_column_id]" %>
+  <% end %>
+  <% end %>
+</div>

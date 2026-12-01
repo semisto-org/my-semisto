@@ -1,0 +1,2 @@
+<% key = plant_knows?(species, "life_cycle") ? Plant::Vocabulary.canonical(:life_cycle, species.life_cycle) : nil %>
+<%= key ? Plant::Vocabulary.label(:life_cycle, key) : plant_unknown %>

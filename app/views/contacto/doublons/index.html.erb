@@ -1,0 +1,75 @@
+<%# 2026-10-22 — Contacto › Doublons. Un groupe = des fiches qui partagent une
+    clé (`ContactDoublons`). Le bouton radio choisit la fiche gardée (la plus
+    chargée est proposée), les cases cochent celles qu'elle absorbe : une fiche
+    rapprochée par erreur (un couple qui partage un téléphone) se décoche. %>
+<% actions = capture do %>
+  <%= link_to t("ui.contacts"), contacto_contacts_path,
+        class: "inline-flex items-center gap-2 rounded-full border border-loam-200 px-4 py-2.5 text-sm font-medium text-loam-600 transition hover:border-brand-300 hover:text-brand-700" %>
+<% end %>
+<%= render "shared/interface_header", eyebrow: t("interface.contacto"), accent: theme_color_hex,
+      title: t("contacto_doublons.titre"),
+      subtitle: t("contacto_doublons.sous_titre", count: @groupes.size),
+      actions: actions %>
+
+<p class="mt-2 max-w-3xl text-sm text-loam-600"><%= t("contacto_doublons.intro") %></p>
+
+<% if @groupes.empty? %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70">
+    <%= render "shared/empty", heading: t("contacto_doublons.vide"), body: "" %>
+  </div>
+<% else %>
+  <div id="groupes" class="mt-6 space-y-4">
+    <% @groupes.each_with_index do |groupe, i| %>
+      <% proposee = groupe.a_garder.contact.id %>
+      <%= form_with url: contacto_doublons_path, method: :post,
+            class: "rounded-2xl border border-loam-200/70 p-4",
+            data: { testid: "groupe-doublons" } do %>
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <% groupe.raisons.each do |raison| %>
+            <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs font-medium text-loam-600"><%= t("contacto_doublons.raisons.#{raison}") %></span>
+          <% end %>
+        </div>
+
+        <div class="divide-y divide-loam-100">
+          <% groupe.fiches.each do |fiche| %>
+            <% c = fiche.contact %>
+            <div class="flex flex-wrap items-center gap-3 py-2.5" data-testid="fiche-doublon">
+              <label class="flex items-center gap-1.5 text-xs font-medium text-loam-500">
+                <%= radio_button_tag "garder_id", c.id, c.id == proposee, id: "garder_#{i}_#{c.id}" %>
+                <%= t("contacto_doublons.garder") %>
+              </label>
+              <label class="flex items-center gap-1.5 text-xs font-medium text-loam-500">
+                <%= check_box_tag "absorber_ids[]", c.id, c.id != proposee, id: "absorber_#{i}_#{c.id}" %>
+                <%= t("contacto_doublons.fusionner") %>
+              </label>
+              <span class="flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white <%= c.organisation? ? "bg-amber-700" : "bg-brand-600" %>">
+                <%= contact_initials(c) %>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2">
+                  <%= link_to c.display_name, contacto_contact_path(c), class: "truncate font-semibold text-loam-900 hover:text-brand-700" %>
+                  <% if c.id == proposee %>
+                    <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700"><%= t("contacto_doublons.proposee") %></span>
+                  <% end %>
+                </span>
+                <span class="block truncate text-xs text-loam-400">
+                  <%= [ c.email.presence || t("contacto_doublons.sans_adresse"), c.phone.presence, c.vat_number.presence,
+                        t("contacto_doublons.creee_le", date: l(c.created_at.to_date, format: :long)) ].compact.join(" · ") %>
+                </span>
+              </span>
+              <span class="text-xs text-loam-500">
+                <% portes = fiche.liens.select { |_, n| n.positive? } %>
+                <%= portes.any? ? portes.map { |cle, n| t("contacto_doublons.liens.#{cle}", count: n) }.join(" · ") : t("contacto_doublons.rien") %>
+              </span>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="mt-3 flex justify-end">
+          <%= submit_tag t("contacto_doublons.bouton"), class: "btn btn-primary",
+                data: { turbo_confirm: t("contacto_doublons.confirmer") } %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,121 @@
+<%# Un onglet de la barre du bas — leur `.tray__tab`, relevé le 2026-08-01.
+
+    Chez eux ce n'est PAS un lien : c'est un `<button data-action="dialog#toggle">`
+    qui ouvre un panneau ancré au-dessus de la barre, dont le contenu est une
+    Turbo Frame paresseuse. Second clic : ferme. Chaque onglet a sa touche.
+
+    Chez nous ces quatre-là étaient des `link_to` qui quittaient la page — alors
+    que le panneau ancré existait déjà dans la MÊME barre, deux liens plus à
+    gauche : le menu avatar est un `<details>` qui s'ouvre vers le haut. On reprend
+    ce mécanisme plutôt que d'en écrire un second.
+
+    `<details>` et non `<dialog>` : il se referme au second clic sans une ligne de
+    JS, il s'ouvre au clavier (Entrée/Espace sur le résumé), et il reste ouvrable
+    sans JS du tout. La frame est `loading="lazy"` — invisible dans un `<details>`
+    fermé, elle ne part chercher son contenu qu'à l'ouverture.
+
+    locals : key · label · src (l'URL du panneau) · path (la page complète) ·
+    wide (le panneau prend la barre entière et sa hauteur — le pad « Mes
+    notes », dont le contenu est un éditeur, pas une liste) %>
+<% wide = local_assigns.fetch(:wide, false) %>
+<%# Redesign 2026-10-24 (PR 5) — `pointage` : l'onglet devient le bouton blanc
+    « Timesheet + » au bout de la barre. 2026-10-28 (Michael) : sans le total du
+    jour, que la modale liste désormais ligne par ligne. %>
+<% pointage = local_assigns[:pointage].presence %>
+<%# 2026-10-28 (Michael) — `boule` : une petite boule rouge sur l'icône, et sa
+    raison ajoutée au nom de l'onglet (infobulle et lecteur d'écran). Sert à
+    « Agenda » quand une réunion approche (`my_bar_reunion_a_venir`). %>
+<% boule = local_assigns[:boule].presence %>
+<%# `sm:relative` et non `relative` : sous 640 px le panneau ne s'ancre PAS à son
+    onglet mais à la barre entière (l'onglet le plus à gauche ferait déborder un
+    panneau centré hors de l'écran). C'est le conteneur de la barre qui est
+    `relative` là-bas. Un panneau `wide` s'ancre à la barre entière À TOUTE
+    largeur : un éditeur dans 320 px, c'est un couloir. %>
+<%# #1055 — `data-tray-wide` : le drapeau `wide` devient LISIBLE DANS LE DOM, et
+    c'est ce que le voile de la My Bar interroge (`.tn-my-bar:has(details[data-tray-wide][open])`,
+    application.css). Sans lui, le CSS n'a aucun moyen de distinguer l'éditeur de
+    notes — le seul panneau qui prend les trois quarts de l'écran — d'un panneau
+    ancré de 320 px : noter deux heures de pointage n'a pas à éteindre l'écran. %>
+<details class="group <%= "sm:relative" unless wide %> <%= "ml-auto" unless pointage.nil? %>" data-testid="tray-<%= key %>"
+         <%= 'data-tray-wide'.html_safe if wide %>
+         data-controller="tray" data-tray-src-value="<%= src %>"
+         data-action="toggle->tray#load keydown@window->tray#closeOnEsc">
+  <%# #741 — l'ICÔNE, à toute largeur (demande Michael du 2026-08-19). Elle ne
+      vivait que sous 640 px ; au-dessus, la barre alignait sept libellés qui la
+      remplissaient d'un bord à l'autre. Le libellé ne disparaît pas pour autant :
+      il reste le `title` (l'infobulle au survol) et l'`aria-label` (ce que lit un
+      lecteur d'écran). Une icône sans nom accessible serait un bouton muet. %>
+  <% if pointage.nil? %>
+    <% nom = boule ? "#{label} · #{boule}" : label %>
+    <summary class="tn-my-bar-entree [&::-webkit-details-marker]:hidden"
+             title="<%= nom %>" aria-label="<%= nom %>"
+             data-testid="tray-toggle-<%= key %>">
+      <% if boule %>
+        <span class="relative inline-flex"><%= dash_icon(icon, size: 18) %><span class="tn-my-bar-boule" data-testid="tray-boule-<%= key %>" aria-hidden="true"></span></span>
+      <% else %>
+        <%= dash_icon(icon, size: 18) %>
+      <% end %>
+      <span class="tn-my-bar-libelle" aria-hidden="true"><%= label %></span>
+    </summary>
+  <% else %>
+    <summary class="tn-my-bar-pointer [&::-webkit-details-marker]:hidden"
+             title="<%= label %>" aria-label="<%= label %>"
+             data-testid="tray-toggle-<%= key %>">
+      <%= dash_icon(icon, size: 18) %>
+      <span class="hidden sm:inline" aria-hidden="true"><%= t("my_bar.pointer") %></span>
+    </summary>
+  <% end %>
+  <%# Sur téléphone, le panneau prend toute la largeur de la barre ; dès `sm`, il
+      redevient un panneau de 320 px ancré à son onglet, comme chez eux.
+      Surtout PAS `fixed` : le pied de page porte un `backdrop-blur`, ce qui en
+      fait le bloc conteneur de tout descendant `fixed` — un `inset-x-2` y donne
+      un panneau de 255 px collé n'importe où, mesuré à l'écran. %>
+  <%# 2026-10-28 (Michael) — le POINTAGE quitte le panneau ancré de 320 px et
+      devient une MODALE CENTRÉE : « le formulaire de timesheet est tout serré,
+      ce qui le rend plus difficile à compléter ». Un `<dialog>` ouvert par
+      `showModal()` (tray_controller) et non un `fixed` : le pied de page porte
+      un `backdrop-blur`, donc il serait le bloc conteneur d'un `fixed` — la
+      couche supérieure (top layer) du `<dialog>` modal, elle, n'a que l'écran
+      pour conteneur. Le `<details>` reste le mécanisme d'ouverture : un panneau
+      ouvert en ferme toujours les autres, et réciproquement. %>
+  <% if pointage %>
+    <dialog class="tn-modal tn-modal--pointage" aria-label="<%= label %>"
+            data-tray-target="dialog" data-action="close->tray#dialogClosed click->tray#backdropClick"
+            data-testid="tray-panel-<%= key %>">
+      <turbo-frame id="tray-<%= key %>" target="_top">
+        <p class="px-6 py-10 text-center text-sm text-loam-400"><%= t("ui.tray_loading") %></p>
+      </turbo-frame>
+    </dialog>
+  <% else %>
+  <div class="tn-details-panel absolute inset-x-0 bottom-full z-40 mb-2 overflow-hidden rounded-2xl border border-loam-200 bg-white shadow-xl <%= wide ? "flex h-[min(75dvh,44rem)] flex-col" : "sm:inset-x-auto sm:left-1/2 sm:w-80 sm:-translate-x-1/2" %>"
+       data-origin="bottom-center"
+       data-testid="tray-panel-<%= key %>">
+    <%# Le `src` est posé par le contrôleur à la première ouverture (cf.
+        tray_controller.js) : `loading="lazy"` ne se déclenche pas dans un
+        `<details>` fermé au fond d'un pied de page `fixed`. %>
+    <%# `target="_top"` — LE DÉFAUT DE CE FRAME EST DE SORTIR, et c'est ICI qu'il
+        doit être écrit. Les lignes d'un panneau mènent à des PAGES (un événement,
+        un signet, l'objet dont une ligne d'activité parle), jamais à du contenu
+        de 320 px. Sans cible, Turbo cherchait `tray-events` dans la page de
+        l'événement, ne l'y trouvait pas — une page d'événement n'a aucune raison
+        de contenir le panneau qui y mène — et affichait « Content missing » à la
+        place. Mesuré par Michael le 2026-09-03 sur les événements, les signets et
+        l'activité.
+
+        Pourquoi ici et pas dans `shared/_tray_panel`, qui rend pourtant le
+        `<turbo-frame>` de la réponse : Turbo remplace les ENFANTS du frame
+        d'accueil et garde SES attributs. Un `target` écrit dans la réponse
+        n'atterrit jamais dans le DOM — première correction, mesurée inopérante à
+        la capture d'échec, « Content missing » toujours à l'écran.
+
+        Ce qui doit RESTER dans le panneau le déclare, et un `data-turbo-frame`
+        sur l'élément prime toujours sur ce `target` : le filtre vivant de
+        « Mon activité » (`shared/_list_filter`) et le formulaire de pointage
+        (`my_timesheets/_tray_form`). Le pad de notes n'a pas de formulaire — il
+        s'enregistre par son contrôleur Stimulus. %>
+    <turbo-frame id="tray-<%= key %>" target="_top" <%= 'class="flex min-h-0 flex-1 flex-col"'.html_safe if wide %>>
+      <p class="px-4 py-6 text-center text-sm text-loam-400"><%= t("ui.tray_loading") %></p>
+    </turbo-frame>
+  </div>
+  <% end %>
+</details>

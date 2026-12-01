@@ -1,0 +1,23 @@
+<%# ISC-1041 (#1161) — LE BANDEAU « Cet événement est annulé », en tête de fiche,
+    page pleine ET modale du calendrier.
+
+    Bâti sur le patron du bandeau vert « réunion en cours » : même géométrie,
+    même place, teinte neutre (loam) au lieu du feuille — un état qui dit « ça
+    n'aura pas lieu » ne se peint pas de la couleur de ce qui se passe. Il dit
+    QUI a annulé et QUAND, parce que c'est la première question qu'on pose, et
+    le MOTIF quand il existe : sans lui, tout le monde va le demander dans le
+    fil, ce qui est précisément ce que le champ facultatif évite.
+
+    locals : entry %>
+<div class="mb-5 rounded-xl bg-loam-100 px-4 py-3 text-loam-700" data-testid="event-cancelled-banner">
+  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    <span class="font-semibold"><%= t("ui.event_cancelled_banner") %></span>
+    <% if entry.cancelled_by %>
+      <span class="text-loam-500"><%= t("ui.event_cancelled_by", who: entry.cancelled_by.display_name,
+                                        date: l(entry.cancelled_at.to_date, format: :long)) %></span>
+    <% end %>
+  </p>
+  <% if entry.cancellation_reason.present? %>
+    <p class="mt-1 text-sm text-loam-600" data-testid="event-cancelled-reason"><%= entry.cancellation_reason %></p>
+  <% end %>
+</div>

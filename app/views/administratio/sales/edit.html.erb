@@ -1,0 +1,24 @@
+<%# Administratio · Comptoir — CORRIGER une vente (Michael, 2026-10-21) : ses
+    articles (libellé, prix TTC, quantité, taux de TVA, lignes ajoutées ou
+    retirées), sa date, son moyen de paiement, son acheteur. La recette, le stock
+    et la caisse suivent (Shop::Sale#resync!). locals via @sale, @products, @contacts. %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — corrigée DANS le panneau latéral du tableau
+      (Administratio::DrawerEditing). %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "sale-edit-title", testid: "sale-edit-drawer", piece_id: @sale.id, url: administratio_sale_path(@sale) } do %>
+    <%= render layout: "administratio/drawer_form",
+          locals: { title: t("administratio.sales.edit_title"), title_id: "sale-edit-title", testid: "sale-edit",
+                    back_path: administratio_sale_path(@sale), meta: eur_cents(@sale.total_cents) } do %>
+      <%= render "form", drawer: true %>
+    <% end %>
+  <% end %>
+<% else %>
+<% content_for :title, t("administratio.sales.edit_title") %>
+<%= link_to "← #{t("administratio.sales.back_to_sale")}", administratio_sale_path(@sale), class: "link-plain text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3">
+  <%= render "administratio/header", current: :sales, title: t("administratio.sales.edit_title"), subtitle: t("administratio.sales.edit_subtitle") %>
+</div>
+
+<%= render "form" %>
+<% end %>

@@ -1,0 +1,39 @@
+<%# Priorité 7 — l'APERÇU d'un import CODA : ce que le fichier ferait, mouvement
+    par mouvement, avant que rien ne soit écrit. Le contenu repart caché dans le
+    formulaire de confirmation (un extrait pèse quelques Ko). %>
+<% content_for :title, t("administratio.coda_imports.preview_title") %>
+<% st = @plan.statement %>
+<%= render "administratio/header", current: :transactions, title: t("administratio.coda_imports.preview_title"),
+      subtitle: t("administratio.coda_imports.preview_hint") %>
+
+<div class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="coda-preview">
+  <div class="text-sm text-loam-700">
+    <span class="font-semibold text-loam-900"><%= @account.name %></span> · <%= st.iban %> ·
+    <%= render "administratio/coda_imports/period", from: st.old_balance_on, to: st.new_balance_on %>
+  </div>
+  <div class="mt-1 text-sm text-loam-500"><%= t("administratio.coda_imports.balances", old: eur_cents(st.old_balance_cents), new: eur_cents(st.new_balance_cents)) %></div>
+  <% if @account.iban.blank? && st.iban.present? %>
+    <p class="mt-2 text-sm text-loam-600" data-testid="coda-iban-set"><%= t("administratio.coda_imports.iban_will_be_set", iban: st.iban) %></p>
+  <% end %>
+
+  <div class="mt-4 grid gap-3 sm:grid-cols-4" data-testid="coda-preview-counts">
+    <% [ [ :create, @plan.count(:create) ], [ :adopt, @plan.count(:adopt) ], [ :skip, @plan.count(:skip) ], [ :ignored, @plan.ignored_count ] ].each do |key, n| %>
+      <div class="rounded-xl border border-loam-200/70 p-3">
+        <div class="text-2xl font-semibold tabular-nums text-loam-900" data-testid="coda-count-<%= key %>"><%= n %></div>
+        <div class="text-xs text-loam-500"><%= t("administratio.coda_imports.counts.#{key}") %></div>
+      </div>
+    <% end %>
+  </div>
+
+  <%= form_with url: administratio_coda_imports_path, class: "mt-5 flex flex-wrap items-center gap-3", data: { turbo: false } do %>
+    <%= hidden_field_tag :cash_account_id, @account.id %>
+    <%= hidden_field_tag :filename, @filename %>
+    <%= hidden_field_tag :content, @content %>
+    <%= hidden_field_tag :confirm, "1" %>
+    <%= submit_tag t("administratio.coda_imports.confirm_submit", count: @plan.count(:create)), class: "btn btn-primary", data: { testid: "coda-confirm" } %>
+    <%= link_to t("administratio.coda_imports.cancel"), administratio_coda_imports_path, class: "text-sm text-loam-500 hover:text-brand-700 hover:underline" %>
+  <% end %>
+</div>
+
+<%= render "shared/section_header", label: t("administratio.coda_imports.movements"), count: @plan.steps.size, icon: "layers" %>
+<%= render "administratio/coda_imports/steps", steps: @plan.steps %>

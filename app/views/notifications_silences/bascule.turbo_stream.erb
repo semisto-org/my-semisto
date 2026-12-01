@@ -1,0 +1,10 @@
+<%# ISC-1353 (#1274) — « Chut… » ↔ « Silence actif » : seul le pied change, donc
+    seul le pied est renvoyé. La diffusion de rattrapage à la levée du silence
+    (#794, `broadcast_new_for_you_to`) reste inchangée — elle sert les AUTRES
+    onglets, pas celui-ci. %>
+<%= turbo_stream.replace("notif_footer", partial: "shared/notif_footer") %>
+<%# Et la PHRASE reste. « Alertes en pause » dit l'état ; « Tes notifications
+    continuent d'arriver — rien ne se perd » (#794) dit ce qui distingue
+    « différer » de « supprimer », et c'est la seule chose que le pied ne peut
+    pas dire à lui seul. Le rechargement la portait ; le flux la porte. %>
+<%= turbo_stream.replace("shell_messages", partial: "shared/shell_messages") %>

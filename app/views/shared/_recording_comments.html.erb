@@ -1,0 +1,49 @@
+<%# Le fil de commentaires d'un recording — extrait de `todos/show` en T-k,
+    parce que la page de LISTE le rend désormais aussi (chez eux :
+    `.comments-balloon` au pied de la page de liste). Une seule composition,
+    deux écrans — la copie aurait dérivé comme toutes les copies.
+
+    locals : comments (relation chargée) · post_url (cible du composeur)
+             · recording (le porteur — ISC-160 : fil clos = composeur remplacé par l'avis). %>
+<% porteur = local_assigns[:recording] %>
+<%# ISC-1071 (#1170) — sur un projet lu sans en être membre : le fil se LIT
+    entier, le composeur ne se rend pas, et le bloc d'abonnés non plus
+    (s'abonner écrit sur le projet et fera sonner d'autres boîtes). %>
+<% lecture = lecture_seule?(porteur) %>
+<%# #651 — la section SŒUR du fil : ce qui LIE ce recording, juste avant la
+    discussion (leur `thread--backlinks` vit dans la section discussion). %>
+<%= render "shared/recording_references", recording: porteur if porteur %>
+<section class="mt-9 max-w-2xl border-t border-loam-200/70 pt-7" data-testid="recording-comments">
+  <%# #739 — la ligne de commentaire est désormais ÉCRITE UNE FOIS
+      (`shared/_comment_line`), partagée avec le fil des annotations : elle
+      porte l'avatar, la méta, le corps, les chips de réaction et le ··· (·
+      Modifier · Bookmark · Remonter · Copier le lien · Prévenus · Corbeille).
+      Ici elle ne rendait qu'avatar + nom + date + corps : aucun geste, sur les
+      douze écrans qui portent ce fil. %>
+  <% comments.each do |c| %>
+    <%= render "shared/comment_line", comment: c %>
+  <% end %>
+  <% if lecture %>
+  <% elsif porteur&.comments_closed? %>
+    <p class="rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-500" data-testid="comments-closed-notice"><%= t("ui.commentaires_clos") %></p>
+  <% else %>
+  <%= form_with url: post_url, class: "flex gap-3" do %>
+    <%= render "shared/avatar", user: Current.user, size: "h-9 w-9 text-xs" %>
+    <div class="min-w-0 flex-1 space-y-2">
+      <%# L'éditeur partagé (mandat 2026-08-17) — son cadre remplace l'ancien
+          habillage `rounded-xl border` local, même dessin, écrit une fois. %>
+      <%= render "shared/rich_editor", name: "comment[body]", placeholder: t("ui.ajouter_votre_commentaire"),
+            mention_scope: porteur&.bucket_id %>
+      <%= submit_tag t("ui.commenter"), class: "btn btn-primary btn-sm" %>
+    </div>
+  <% end %>
+  <% end %>
+</section>
+<%# #740 — le bloc d'abonnés vit SOUS le fil, comme chez eux : on lit la
+    discussion, puis on décide qui la suit.
+
+    FRÈRE de la section du fil, jamais dedans. Un fil CLOS (ISC-160) remplace son
+    composeur par un avis, et le contrat de ce geste est qu'il ne reste AUCUN
+    formulaire dans la section — clore la discussion ne doit pas emporter le
+    réglage de ses notifications, qu'on veut encore pouvoir couper. %>
+<%= render "shared/subscription_block", recording: porteur if porteur && !lecture %>

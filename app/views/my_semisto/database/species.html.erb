@@ -1,0 +1,16 @@
+<% content_for :title, @species_record.latin_name %>
+
+<%# La fiche s'ouvre en grand : le shell du portail borne la lecture à une colonne
+    étroite, or une fiche botanique se lit à plat — frise des mois, grille de
+    caractéristiques, planche de photos. Le mode large casse cette borne, et l'état
+    voyage dans l'URL pour qu'un lien partagé s'ouvre comme on l'a laissé. %>
+<div class="my-fade-up" data-turbo="false">
+  <%= link_to my_semisto_database_path, class: "inline-flex items-center gap-1.5 text-sm text-loam-500 hover:text-[#1B4332]" do %>
+      <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.database.back_to_search") %>
+    <% end %>
+
+  <article class="rounded-2xl border border-loam-200 bg-white px-5 py-5 sm:px-7" data-testid="db-sheet">
+    <%= render "my_semisto/database/species_sheet", species: @species_record,
+          palettes: @palettes, comments: @comments %>
+  </article>
+</div>

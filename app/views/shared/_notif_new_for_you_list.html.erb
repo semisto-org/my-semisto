@@ -1,0 +1,16 @@
+<%# #804 — la liste « Nouveau pour toi », écrite UNE fois : rendue au chargement
+    par la sidebar et par « Hey ! », et re-rendue telle quelle par le broadcast
+    de « tout marquer lu ». Deux copies auraient divergé au premier changement
+    de forme.
+    L'état vide est un item de la liste et non un bloc à sa place : la liste doit
+    exister en permanence, c'est l'adresse du `prepend` des groupes. `only:` le
+    cache dès qu'il n'est plus seul — du CSS pur, donc juste aussi sans JS.
+    2026-11-16 — les lignes sont GROUPÉES PAR PROJET (`shared/_notif_group`).
+    locals : notifications, hub, with_id (défaut true : « Hey ! » rend une
+    seconde copie, sans id, à côté du panneau). %>
+<ul <% if local_assigns.fetch(:with_id, true) %>id="notif_new_for_you_list"<% end %> class="notif-new-for-you-list">
+  <li data-testid="notif-empty" class="hidden px-4 pb-3 text-sm text-loam-400 only:block"><%= t("ui.tu_es_a_jour") %></li>
+  <% notification_groups(notifications).each do |key, project, liste| %>
+    <%= render "shared/notif_group", key: key, project: project, notifications: liste, hub: hub %>
+  <% end %>
+</ul>

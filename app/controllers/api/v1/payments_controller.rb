@@ -1,0 +1,118 @@
+module Api
+  module V1
+    # ISC-437 — paiements et échéanciers : répondre « qui n'a pas soldé » sans
+    # ouvrir un écran, enregistrer un encaissement depuis un script. Le hub-scope
+    # passe par le RECORDING du participant (un participant vit dans un projet du
+    # hub) ; marquer payé APPELLE Payment#mark_paid! — le même geste que le
+    # webhook Stripe, jamais un statut écrit à la main.
+    #
+    # Accès (2026-10-05) : jeton `projecto`, et seulement les participants des
+    # projets qu'on peut ouvrir et modifier (`accessible_projects`) — l'écran
+    # passe par l'inscription visible, jamais par « tout le hub ».
+    class PaymentsController < BaseController
+      before_action { require_scope!(:projecto) }
+
+      def index
+        scope = hub_payments.order(created_at: :desc)
+        scope = scope.where(status: params[:status]) if params[:status].present?
+        scope = scope.where(participant_id: params[:participant_id]) if params[:participant_id].present?
+        payments = scope.offset(params[:offset].to_i).limit(100).includes(participant: { recording: :bucket })
+        render json: { payments: payments.map { |p| serialize(p) } }
+      end
+
+      def show
+        render json: { payment: serialize(find_payment) }
+      end
+
+      def create
+        participant = hub_participants.find(params.require(:participant_id))
+        payment = Payment.create!(
+          participant: participant,
+          kind: params[:kind].presence || "full",
+          amount_cents: params.require(:amount_cents),
+          reference: params[:reference],
+          status: "pending"
+        )
+        render json: { payment: serialize(payment) }, status: :created
+      end
+
+      def mark_paid
+        payment = find_payment
+        payment.mark_paid!
+        render json: { payment: serialize(payment.reload) }
+      end
+
+      # Rembourser — le geste du modèle (`Payment#refund!`) : émis chez Stripe quand le
+      # paiement y est passé, ou `manual=true` pour enregistrer un remboursement fait
+      # depuis la banque. Un paiement qui ne se rembourse pas répond 422 et dit pourquoi.
+      def refund
+        payment = find_payment
+        payment.refund!(manual: ActiveModel::Type::Boolean.new.cast(params[:manual]) == true)
+        render json: { payment: serialize(payment.reload) }
+      rescue Payment::NotRefundable => e
+        render_error("not_refundable", :unprocessable_content, message: e.message)
+      end
+
+      # ISC-437 — les échéanciers : le plan d'un participant et ses échéances,
+      # avec le découvert calculé par le modèle.
+      def plans
+        scope = PaymentPlan.where(participant_id: hub_participants.select(:id))
+        scope = scope.where(participant_id: params[:participant_id]) if params[:participant_id].present?
+        render json: {
+          plans: scope.includes(:participant, payment_installments: :payment).map(&:api_payload)
+        }
+      end
+
+      # « Qui n'a pas soldé » — le solde par participant d'une liste/activité.
+      def outstanding
+        participants = hub_participants
+        participants = participants.where(id: Participant.where(id: participant_ids_of(params[:participant_list_id]))) if params[:participant_list_id].present?
+        rows = participants.includes(:payments, recording: :bucket).filter_map { |participant|
+          expected = participant.expected_cents
+          paid = participant.paid_cents
+          next if expected <= paid
+          {
+            participant_id: participant.id,
+            contact_id: participant.contact_id,
+            project: participant.recording&.bucket&.name,
+            expected_cents: expected,
+            paid_cents: paid,
+            outstanding_cents: expected - paid
+          }
+        }
+        render json: { outstanding: rows, total_outstanding_cents: rows.sum { |r| r[:outstanding_cents] } }
+      end
+
+      private
+
+      def hub_participants
+        Participant.joins(:recording).where(recordings: { bucket_id: accessible_projects.select(:id) })
+      end
+
+      def hub_payments
+        Payment.where(participant_id: hub_participants.select(:id))
+      end
+
+      def participant_ids_of(list_recording_id)
+        Recording.where(parent_id: list_recording_id, recordable_type: "Participant").select(:recordable_id)
+      end
+
+      def find_payment = hub_payments.find(params[:id])
+
+      def serialize(payment)
+        participant = payment.participant
+        {
+          id: payment.id, kind: payment.kind, status: payment.status,
+          amount_cents: payment.amount_cents, reference: payment.reference,
+          paid_at: payment.paid_at, participant_id: payment.participant_id,
+          # Ce qui dit si un remboursement peut partir d'ici, et ce qu'il est devenu.
+          stripe_payment_intent_id: payment.stripe_payment_intent_id,
+          refunded_at: payment.refunded_at, stripe_refund_id: payment.stripe_refund_id,
+          contact_id: participant&.contact_id,
+          project: participant&.recording&.bucket&.name,
+          created_at: payment.created_at
+        }
+      end
+    end
+  end
+end

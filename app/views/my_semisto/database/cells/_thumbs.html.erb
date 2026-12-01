@@ -1,0 +1,6 @@
+<% count = species.thumbs.size %>
+<% if count.positive? %>
+  <span class="inline-flex items-center gap-1 whitespace-nowrap text-[#4b5400]" data-testid="db-row-thumbs">
+    <%= my_semisto_icon(:thumbs_up, size: 12) %><%= count %>
+  </span>
+<% end %>

@@ -1,0 +1,67 @@
+<%# Une proposition dans l'atelier : le sujet, l'auteur et ses coordonnées
+    (pour le joindre), le manuscrit, et les gestes de l'étape. %>
+<% author = carnet.proposed_by %>
+<li class="my-card p-5" id="carnet-<%= carnet.id %>" data-testid="workshop-item" data-stage="<%= carnet.stage %>">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h3 class="text-base font-semibold text-loam-800"><%= carnet.title %></h3>
+    <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700" data-testid="workshop-stage">
+      <%= t("carnets.workshop.stage.#{carnet.stage}") %>
+    </span>
+  </div>
+  <p class="mt-1 text-xs text-loam-500" data-testid="workshop-author">
+    <%= t("carnets.workshop.proposed_by", name: author&.display_name || "—", date: l(carnet.created_at.to_date, format: :long)) %>
+    <% if author %>
+      · <%= mail_to author.email, author.email, class: "text-brand-700 hover:underline" %>
+      <% if author.phone.present? %> · <%= link_to author.phone, "tel:#{author.phone.gsub(/[^\d+]/, "")}", class: "text-brand-700 hover:underline" %><% end %>
+    <% end %>
+  </p>
+  <% if carnet.description.present? %>
+    <div class="prose prose-sm mt-2 max-w-none text-loam-700"><%= carnet.description %></div>
+  <% end %>
+
+  <% if carnet.manuscript.attached? %>
+    <p class="mt-2 text-sm" data-testid="workshop-manuscript">
+      <%= link_to my_semisto_path("/notebooks/workshop/#{carnet.id}/manuscript"), class: "inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline" do %>
+        <%= my_semisto_icon(:file_text, size: 15) %><%= carnet.manuscript.filename %>
+      <% end %>
+      <span class="text-xs text-loam-400">· <%= t("carnets.workshop.version", n: carnet.manuscript_version) %> · <%= number_to_human_size(carnet.manuscript.byte_size) %></span>
+    </p>
+  <% end %>
+  <% if carnet.review_note.present? %>
+    <p class="mt-2 text-xs text-loam-500"><span class="font-semibold"><%= t("carnets.workshop.last_note") %></span> « <%= carnet.review_note %> »</p>
+  <% end %>
+
+  <%# Les gestes. Un mot (facultatif, sauf pour « à retravailler ») part à l'auteur. %>
+  <% if carnet.awaiting_review? %>
+    <% approve_path = carnet.stage == "topic_proposed" ? "approve-topic" : "approve-manuscript" %>
+    <%= form_with url: my_semisto_path("/notebooks/workshop/#{carnet.id}/#{approve_path}"), method: :patch, class: "mt-3 flex flex-col gap-2", data: { testid: "workshop-review" } do %>
+      <%= text_area_tag :note, nil, rows: 2, class: "input w-full", placeholder: t("carnets.workshop.note_placeholder"), data: { testid: "workshop-note" } %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= button_tag t(carnet.stage == "topic_proposed" ? "carnets.workshop.approve_topic" : "carnets.workshop.approve_manuscript"), type: "submit",
+              class: "inline-flex items-center gap-1.5 rounded-full bg-feuille-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-feuille-700",
+              data: { testid: "workshop-approve" } %>
+        <% if carnet.stage == "manuscript_submitted" %>
+          <%= button_tag t("carnets.workshop.request_changes"), type: "submit", formaction: my_semisto_path("/notebooks/workshop/#{carnet.id}/request-changes"),
+                class: "rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-600 hover:text-brand-600",
+                data: { testid: "workshop-request-changes" } %>
+        <% end %>
+        <%= button_tag t("carnets.workshop.decline"), type: "submit", formaction: my_semisto_path("/notebooks/workshop/#{carnet.id}/decline"),
+              class: "px-2 py-2 text-sm font-medium text-loam-500 hover:text-danger-700",
+              data: { testid: "workshop-decline", turbo_confirm: t("carnets.workshop.decline_confirm") } %>
+      </div>
+    <% end %>
+  <% elsif carnet.awaiting_design? %>
+    <%= form_with url: my_semisto_path("/notebooks/workshop/#{carnet.id}/publish"), method: :patch, multipart: true,
+          class: "mt-3 flex flex-wrap items-center gap-3", data: { testid: "workshop-publish" } do %>
+      <%= file_field_tag :pdf, accept: "application/pdf", required: true,
+            class: "block text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100",
+            data: { testid: "workshop-publish-file" } %>
+      <%= button_tag t("carnets.workshop.publish"), type: "submit",
+            class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+            data: { testid: "workshop-publish-submit", turbo_confirm: t("carnets.workshop.publish_confirm") } %>
+    <% end %>
+    <p class="mt-1 text-xs text-loam-400"><%= t("carnets.workshop.publish_hint") %></p>
+  <% else %>
+    <p class="mt-3 text-sm italic text-loam-500"><%= t("carnets.workshop.waiting_author.#{carnet.stage}") %></p>
+  <% end %>
+</li>

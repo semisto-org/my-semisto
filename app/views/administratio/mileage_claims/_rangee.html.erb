@@ -1,0 +1,46 @@
+<%# 2026-11-01 (Michael) — une note de frais du tableau « façon Airtable » :
+    cellules dans l'ordre choisi (`table_columns`), la ligne s'ouvre dans le
+    panneau. Période, trajet et kilomètres se corrigent en ligne tant que la note
+    est modifiable ; liée à sa dépense, elle garde ses kilomètres.
+    Locals : claim, courante, enregistre / erreur (retour de `champ`). %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% figee = (t("administratio.mileage_claims.tableau.figee") unless claim.editable_by?(Current.user)) %>
+<% km_figee = figee || (t("administratio.mileage_claims.amount_locked_hint") if claim.amount_locked?) %>
+<% edition = { piece: claim, url: champ_administratio_mileage_claim_path(claim), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% cells = {} %>
+<% reference = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="font-semibold text-loam-900" data-testid="mileage-claim-reference"><%= claim.reference %></span>
+    <%= link_to administratio_mileage_claim_path(claim), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink",
+          title: t("administratio.mileage_claims.tableau.ouvrir"), aria: { label: t("administratio.mileage_claims.tableau.ouvrir") },
+          data: { turbo_frame: "document_modal", testid: "mileage-claim-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+<% end %>
+<% cells["reference"] = tag.td(reference, class: "#{td} whitespace-nowrap", data: { col: "reference" }) %>
+<% cells["requester"] = tag.td(tag.span(claim.requester_display_name.presence || "—", class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "requester" }) %>
+<% editable = lambda do |field, kind, td_class, valeur, affichage, message|
+     if message
+       tag.td(affichage, class: td_class, title: message, data: { col: field, testid: "mileage-claim-cell-#{field}" })
+     else
+       render("administratio/cellule_editable", **edition, field: field, kind: kind, col: field, td_class: td_class,
+              valeur: valeur, testid: "mileage-claim-cell-#{field}", affichage: affichage)
+     end
+   end %>
+<% cells["period"] = editable.call("period", :texte, "#{td} whitespace-nowrap text-loam-700", claim.period, (claim.period.presence || vide), figee) %>
+<% cells["journey"] = editable.call("journey", :texte, "#{td} max-w-72 text-loam-600", claim.journey.to_s,
+     (claim.journey.present? ? tag.span(claim.journey.squish, class: "block truncate", title: claim.journey) : vide),
+     figee || (t("administratio.mileage_claims.tableau.trajet_fiche") if claim.journey.to_s.include?("\n"))) %>
+<% cells["kilometers"] = editable.call("kilometers", :montant, "#{td} whitespace-nowrap text-right tabular-nums text-loam-700",
+     claim.kilometers_label.delete(" "), "#{claim.kilometers_label} km", km_figee) %>
+<% cells["rate"] = tag.td(eur_cents(claim.rate_cents), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-600", data: { col: "rate" }) %>
+<% cells["amount"] = tag.td(eur_cents(claim.amount_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: "amount", testid: "mileage-claim-amount" }) %>
+<% cells["status"] = tag.td(render("administratio/mileage_claims/status_badge", claim: claim), class: "#{td} whitespace-nowrap", data: { col: "status" }) %>
+<% cells["expense"] = tag.td((claim.expense ? tag.span(claim.expense.name, class: "block truncate") : vide), class: "#{td} max-w-60 text-xs text-loam-600", data: { col: "expense" }) %>
+<% cells["created"] = tag.td(claim.created_at.to_date.strftime("%d/%m/%Y"), class: "#{td} whitespace-nowrap tabular-nums text-loam-600", data: { col: "created" }) %>
+<tr id="<%= dom_id(claim, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="mileage-claim-row"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_mileage_claim_path(claim) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(administratio_mileage_claim_path(claim), td) %>
+  <%= table_columns_cells(:mileage_claims, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

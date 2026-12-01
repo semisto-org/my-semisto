@@ -1,0 +1,45 @@
+<%# ISC-367 — rendu d'une pièce jointe dans le corps d'un document (ActionText).
+    Un invariant traverse tous les cas : le fichier est TOUJOURS atteignable d'un
+    clic. Avant, la légende était du texte inerte — une pastille grise
+    « Carte du bar.pdf • 635 ko » qui ne menait nulle part.
+      · rendable (image, et PDF quand `pdftoppm` est là) → l'aperçu, cliquable ;
+      · sinon                                           → la pastille, cliquable.
+    Un blob dont le fichier manque du disque n'a pas d'URL du tout : on le dit,
+    et le reste du document se lit normalement.
+
+    Ce partial est rendu DANS le corps assaini par ActionText : `<object>`,
+    `<embed>`, `target`, `rel` et tous les `data-*` y sont retirés. Les probes
+    s'accrochent donc aux classes et aux `href`, qui survivent — et rien ici ne
+    demande d'élargir la liste blanche du corps, ce qui ouvrirait l'embarquement
+    de contenu arbitraire dans du texte rédigé par n'importe quel membre. %>
+<% available = attachment_blob_available?(blob) %>
+<% url = rails_blob_path(blob, disposition: :inline) if available %>
+<% pdf = blob.content_type == "application/pdf" %>
+<% preview = available && blob.representable? %>
+
+<figure class="attachment attachment--<%= preview ? "preview" : "file" %> attachment--<%= blob.filename.extension %>">
+  <% if preview %>
+    <%= link_to url, class: "attachment__preview-link" do %>
+      <%= image_tag blob.representation(resize_to_limit: local_assigns[:in_gallery] ? [ 800, 600 ] : [ 1024, 768 ]),
+            class: pdf ? "attachment__pdf-page" : "attachment__image" %>
+    <% end %>
+  <% end %>
+
+  <% label = capture do %>
+    <% if (caption = blob.try(:caption)).present? %>
+      <%= caption %>
+    <% else %>
+      <span class="attachment__name"><%= blob.filename %></span>
+      <span class="attachment__size"><%= number_to_human_size blob.byte_size %></span>
+    <% end %>
+  <% end %>
+
+  <figcaption class="attachment__caption">
+    <% if url %>
+      <%= link_to label, url, class: "attachment__link" %>
+    <% else %>
+      <%= label %>
+      <span class="attachment__unavailable"><%= t("ui.attachment_unavailable") %></span>
+    <% end %>
+  </figcaption>
+</figure>

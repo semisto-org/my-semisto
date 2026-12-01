@@ -1,0 +1,90 @@
+# Semisto Experience (2026-10-08) — étape 7 : la répartition datée, les pots
+# de projet et le décompte du formateur.
+fr:
+  activerecord:
+    models:
+      experience_share_rule: "Répartition Semisto Experience"
+    attributes:
+      experience_share_rule:
+        effective_from: "Date d'effet"
+        trainer_percent: "Part du ou de la formateur·rice"
+        pole_percent: "Part du pot Academy"
+        project_percent: "Part du pot du projet"
+        pot_project: "Projet"
+    errors:
+      models:
+        experience_share_rule:
+          attributes:
+            base:
+              not_hundred: "Les trois parts doivent faire 100 %"
+            effective_from:
+              taken: "a déjà une répartition : choisissez une autre date"
+  academio:
+    experience:
+      subnav:
+        shares: "Répartition"
+      shares:
+        title: "Répartition Semisto Experience"
+        subtitle: "Comment se partage le bénéfice net d'une session : la part du ou de la formateur·rice, celle du pot Academy et celle du pot d'un projet. Rien ne va au pot commun."
+        current: "En vigueur : %{label} depuis le %{date} (pot du projet : %{pot})."
+        none: "Aucune répartition publiée : le décompte des sessions ne peut pas encore se calculer."
+        effective_from: "À partir du"
+        trainer: "Formateur·rice (%)"
+        pole: "Pot Academy (%)"
+        project: "Pot du projet (%)"
+        pot_project: "Projet qui reçoit sa part"
+        hint: "La date de la session choisit la répartition. Une répartition publiée ne se corrige pas : publiez-en une nouvelle à une autre date. La clôture du bilan fige les parts."
+        publish: "Publier la répartition"
+        publish_confirm: "Les sessions à partir de cette date suivront cette répartition. Publier ?"
+        history: "Répartitions"
+        since: "dès le %{date}"
+  flash:
+    experience_share_rules:
+      created: "Répartition %{label} publiée."
+  experience_statement:
+    title: "Décompte Semisto Experience"
+    rule: "Répartition du %{date} : %{trainer} % au ou à la formateur·rice, %{pole} % au pot Academy, %{project} % au pot « %{pot} ». Rien au pot commun."
+    no_rule: "Aucune répartition n'est publiée pour la date de cette session : le décompte attend la coordination."
+    no_pot: "sans projet"
+    project_pot: "Pot « %{project} »"
+    rows:
+      revenue: "Recette hors TVA"
+      reimbursed: "Frais remboursés au ou à la formateur·rice"
+      net: "Bénéfice net"
+      trainer: "Part du ou de la formateur·rice (%{rate} %)"
+      pole: "Pot Academy (%{rate} %)"
+      project: "Pot « %{pot} » (%{rate} %)"
+      invoice: "À facturer par le ou la formateur·rice (part + frais)"
+    uncovered: "%{amount} de frais dépassent la recette hors TVA : ils restent à charge du ou de la formateur·rice (convention, article 7)."
+    cancelled: "Session annulée : les frais engagés sont remboursés en entier, même sans recette (convention, article 6)."
+    close_confirm: "Clôturer fige le décompte : %{trainer} au ou à la formateur·rice, %{pole} au pot Academy, %{project} au pot du projet. Continuer ?"
+  my_semisto:
+    experience:
+      profitability:
+        title: "Rentabilité de ta session"
+        hint: "Ce que la session te rapporterait selon le nombre d'inscrits, à %{price} par participant."
+        revenue: "Recette hors TVA"
+        costs: "Frais"
+        share: "Ta part"
+        rows:
+          now:
+            one: "Aujourd'hui, %{count} inscrit"
+            other: "Aujourd'hui, %{count} inscrits"
+          min:
+            one: "Au minimum, %{count} inscrit"
+            other: "Au minimum, %{count} inscrits"
+          max:
+            one: "Complet, %{count} inscrit"
+            other: "Complet, %{count} inscrits"
+        note: "Une estimation : les frais comptés sont les frais prévus, ou ceux déjà saisis s'ils sont plus élevés. Les codes promo et les remises diminuent la recette. Ton décompte exact apparaît le jour de l'activité."
+      statement:
+        title: "Mon décompte"
+        open: "estimation, la coordination le clôturera"
+        closed: "clôturé"
+        invoice_title: "Ta facture : %{amount}"
+        invoice_from: "Au nom de %{name}, %{number}."
+        invoice_to: "À adresser à"
+        enterprise: "Numéro d'entreprise %{number}"
+        invoice_hint: "Indique le titre et la date de l'activité, et envoie ta facture à formations@semisto.org. Semisto la paie dans les quinze jours."
+        volunteer_title: "Ta part : %{amount}"
+        volunteer_body: "Tu as choisi le volontariat : Semisto te verse l'indemnité légale de volontariat pour la journée, et le solde de ta part en Semos. La coordination t'envoie la convention de volontariat à signer ; Semisto paie dans les quinze jours après l'avoir reçue."

@@ -1,0 +1,9 @@
+<%# Le flash MONTE en entrant (skill transitions-dev #22 « toast »,
+    cf. docs/design-motion.md) — même geste que les layouts internes. %>
+<% flash.each do |type, message| %>
+  <% alert = type.to_s == "alert" %>
+  <div role="<%= alert ? "alert" : "status" %>" data-controller="toast"
+       class="t-toast mb-4 rounded-lg px-3 py-2 text-sm font-medium ring-1 ring-inset <%= alert ? "bg-[#B01A19]/10 text-[#B01A19] ring-[#B01A19]/20" : "bg-[#2D6A4F]/10 text-[#2D6A4F] ring-[#2D6A4F]/20" %>">
+    <%= message %>
+  </div>
+<% end %>

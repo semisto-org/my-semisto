@@ -1,0 +1,132 @@
+# Les cultivars perdus à l'import de la palette legacy — restitution.
+#
+# La table legacy `design_project_palette_items` portait `variety_name` ; le
+# premier importeur (7b.3) ne l'a pas reprise. Conséquence mesurée le
+# 2026-08-12 sur Daverdisse : cinq variétés de framboisier (Fallgold, Glen Dee,
+# Tulamagic, Héritage, Autumn Bliss) et cinq de groseillier à maquereau
+# (Hinnomaki Gul, Worcesterberry, Captivator, Hinnonmaki rouge…) devenues des
+# lignes IDENTIQUES — que le rapport de doublons proposait de fusionner. C'est
+# ce qui a arrêté la fusion : ce ne sont pas des doublons, c'est un plan de
+# plantation à qui on avait retiré ses cultivars.
+#
+# Clé = `id` de la ligne legacy (retrouvée en production par `LegacyRef`).
+# Généré depuis la base legacy, vérifié quantité par quantité sur six lignes.
+# Appliqué par `bin/rails conceptio:restore_palette_varieties`.
+---
+1: { species: "Malus domestica", variety: "Mentine Rousseau" }
+2: { species: "Prunus persica", variety: "Rubira" }
+3: { species: "Malus domestica", variety: "Norman's Pippin" }
+4: { species: "Lonicera kamtschatica", variety: "Aurora" }
+5: { species: "Malus domestica", variety: "Moreau" }
+6: { species: "Actinidia arguta", variety: "Weiki" }
+7: { species: "Malus domestica", variety: "Calville des Prairies" }
+8: { species: "Cydonia oblonga", variety: "Champion" }
+9: { species: "Malus domestica", variety: "Reinette étoilée" }
+68: { species: "Punica granatum", variety: "Provence" }
+80: { species: "Rubus fruticosus", variety: "Chester Thronless" }
+81: { species: "Betula pendula", variety: "Carelica" }
+87: { species: "Prunus persica", variety: "Fertile de Septembre" }
+90: { species: "Photinia × fraseri", variety: "Pink Marble" }
+96: { species: "Malus domestica", variety: "Gueule de Mouton" }
+98: { species: "Actinidia arguta", variety: "Purpurna Sadowa" }
+99: { species: "Prunus domestica", variety: "Bleue de Belgique" }
+100: { species: "Pyrus communis", variety: "Beurré de Naghin" }
+102: { species: "Malus domestica", variety: "Reinette de France" }
+103: { species: "Prunus domestica", variety: "Wignon" }
+104: { species: "Pyrus communis", variety: "Calebasse à la Reine" }
+105: { species: "Malus domestica", variety: "Bergamote Henin" }
+106: { species: "Prunus domestica", variety: "Mirabelle de Nancy" }
+107: { species: "Malus domestica", variety: "Gris Braibant" }
+108: { species: "Mespilus germanica", variety: "Géant de Breda / Breda Reus" }
+109: { species: "Malus domestica", variety: "Tête de Cheval" }
+110: { species: "Malus domestica", variety: "Rabael" }
+112: { species: "Prunus domestica", variety: "Altesse Simple / Quetsche d’Alsace" }
+113: { species: "Prunus domestica", variety: "Reine-Claude d’Althan" }
+114: { species: "Prunus domestica", variety: "Prunier des patissiers" }
+115: { species: "Pyrus communis", variety: "Clermontaise" }
+116: { species: "Malus domestica", variety: "Cabarette / Président Van Dievoet" }
+117: { species: "Prunus domestica", variety: "Priesse double" }
+118: { species: "Pyrus communis", variety: "Saint-Mathieu" }
+119: { species: "Lonicera kamtschatica", variety: "Zojka" }
+120: { species: "Pyrus communis", variety: "Précoce Henin" }
+122: { species: "Malus domestica", variety: "Reinette du Portugal" }
+123: { species: "Prunus domestica", variety: "Sainte-Catherine" }
+125: { species: "Malus domestica", variety: "Cotelée Nisole" }
+126: { species: "Malus domestica", variety: "Ligita" }
+127: { species: "Pyrus communis", variety: "Poire de Brulée" }
+128: { species: "Malus domestica", variety: "Verte Huet" }
+129: { species: "Lonicera kamtschatica", variety: "Blue Banana" }
+130: { species: "Malus domestica", variety: "Reinette de Waleffe" }
+131: { species: "Malus domestica", variety: "Boskoop Rouge / Rode Boskoop" }
+133: { species: "Pyrus communis", variety: "Poire de Gauniau" }
+134: { species: "Malus domestica", variety: "Jonathan" }
+135: { species: "Prunus domestica", variety: "Reine Claude de Brye" }
+137: { species: "Actinidia arguta", variety: "Ken’s Red" }
+138: { species: "Malus domestica", variety: "Président Roulin" }
+139: { species: "Lycium barbarum", variety: "Instant Success" }
+140: { species: "Prunus domestica", variety: "Belle de Louvain" }
+143: { species: "Prunus domestica", variety: "Bronzée d’Enghien" }
+144: { species: "Malus domestica", variety: "Reinette Hernaut" }
+145: { species: "Prunus cerasus", variety: "Anglaise hâtive" }
+146: { species: "Prunus domestica", variety: "Belle de Thuin" }
+148: { species: "Malus domestica", variety: "Lemaur" }
+149: { species: "Castanea sativa", variety: "Dorée de Lyon" }
+150: { species: "Pyrus communis", variety: "Double Philippe" }
+151: { species: "Humulus lupulus", variety: "Aureus" }
+152: { species: "Malus domestica", variety: "Schöner von Nordhausen" }
+153: { species: "Rubus fruticosus x idaeus", variety: "Buckingham" }
+155: { species: "Malus domestica", variety: "Buchet" }
+156: { species: "Malus domestica", variety: "Reinette de la Dief" }
+157: { species: "Malus domestica", variety: "Grenadier" }
+290: { species: "Cynara cardunculus var. scolymus", variety: "Imperial Star" }
+294: { species: "Vaccinium myrtillus", variety: "Reka" }
+295: { species: "Vaccinium myrtillus", variety: "Elisabeth" }
+296: { species: "Ribes uva-crispa", variety: "Hinnonmaki jaune" }
+297: { species: "Arbutus unedo", variety: "Roselily" }
+301: { species: "Chaenomeles speciosa", variety: "Nivalis" }
+303: { species: "Amelanchier alnifolia", variety: "Martin" }
+304: { species: "Lonicera kamtschatica", variety: "Aurora" }
+307: { species: "Ficus carica", variety: "Little Miss Figgy" }
+311: { species: "Lonicera kamtschatica", variety: "Blue Strawberry" }
+312: { species: "Corylus maxima", variety: "Purpurea" }
+317: { species: "Tilia × Konieczko", variety: "Lipa Konieczko" }
+321: { species: "Lycium barbarum", variety: "N°1 Lifeberry" }
+322: { species: "Amelanchier canadensis", variety: "Prince William" }
+323: { species: "Diospyros kaki", variety: "Kuro Kaki" }
+324: { species: "Pyrus pyrifolia", variety: "Chojuro" }
+327: { species: "Diospyros kaki", variety: "Saijo" }
+329: { species: "Ribes uva-crispa", variety: "Captivator" }
+332: { species: "Prunus dulcis", variety: "Robijn" }
+337: { species: "Ficus carica", variety: "Violette de Sollies" }
+338: { species: "Amelanchier alnifolia", variety: "Smoky" }
+341: { species: "Amelanchier alnifolia", variety: "Northline / Greatberry Garden" }
+345: { species: "Prunus persica", variety: "Reine des Vergers" }
+348: { species: "Symphytum officinale", variety: "Bocking 14" }
+349: { species: "Beta vulgaris", variety: "Cicla" }
+350: { species: "Helianthus tuberosus", variety: "Dwarf" }
+422: { species: "Mentha × piperita", variety: "Mentha piperita officinallis alba" }
+425: { species: "Morus alba Giant Fruit", variety: "illinois everbearding" }
+452: { species: "Rubus fruticosus", variety: "Thornless Evergreen" }
+457: { species: "Corylus avellana", variety: "Webb's Prize Cob" }
+460: { species: "Hibiscus syriacus", variety: "Oiseau bleu" }
+468: { species: "Castanea sativa", variety: "Marigoule" }
+475: { species: "Corylus avellana", variety: "Géant de Halle" }
+478: { species: "Ribes uva-crispa", variety: "Hinnomaki Gul" }
+479: { species: "Rubus idaeus", variety: "Fallgold" }
+482: { species: "Vaccinium corymbosum", variety: "Legacy" }
+483: { species: "Vaccinium corymbosum", variety: "Elliott" }
+487: { species: "Prunus domestica", variety: "Reine-Claude d’Althan" }
+489: { species: "Ribes nigrum", variety: "Tatiana" }
+492: { species: "Ribes uva-crispa", variety: "Worcesterberry" }
+493: { species: "Elaeagnus pungens", variety: "Maculata" }
+496: { species: "Vaccinium corymbosum", variety: "Northland" }
+497: { species: "Vaccinium corymbosum", variety: "Nelson" }
+498: { species: "Prunus domestica", variety: "Mirabelle de Nancy" }
+499: { species: "Rubus idaeus", variety: "Glen Dee" }
+500: { species: "Rubus idaeus", variety: "Tulamagic" }
+501: { species: "Ribes nigrum", variety: "Ben Nevis" }
+502: { species: "Rubus idaeus", variety: "Héritage" }
+506: { species: "Ribes uva-crispa", variety: "Captivator" }
+507: { species: "Ribes uva-crispa", variety: "Hinnonmaki rouge" }
+512: { species: "Rubus idaeus", variety: "Autumn Bliss" }
+529: { species: "Elaeagnus x ebbingei", variety: "Compacta" }

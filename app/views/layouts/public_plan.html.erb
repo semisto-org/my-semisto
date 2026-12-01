@@ -1,0 +1,28 @@
+<%# ISC-1387/1389 (#1326) — LE LAYOUT DE LA VITRINE. Volontairement distinct du
+    layout `public` (une colonne étroite, `noindex`) : une carte veut toute la
+    largeur, et celle-ci est faite pour être trouvée et partagée. Aucun chrome
+    de l'app, aucun lien vers l'app : le visiteur n'a rien à y faire. %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("public.plan.fallback_title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="robots" content="index,follow">
+    <% if content_for?(:meta_description) %>
+      <meta name="description" content="<%= content_for(:meta_description) %>">
+    <% end %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <meta name="theme-color" content="<%= theme_color_hex %>">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen bg-canvas text-loam-700 antialiased">
+    <%= yield %>
+  </body>
+</html>

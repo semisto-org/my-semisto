@@ -1,0 +1,10 @@
+<%# Le voile de dépôt d'un salon ou d'un ping : `hidden` au repos, révélé quand
+    des FICHIERS survolent la conversation. `pointer-events-none` : il ne doit
+    jamais intercepter le lâcher lui-même. Même dessin que celui du coffre. %>
+<div class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-brand-900/20 backdrop-blur-[1px]"
+     data-chat-drop-target="overlay" hidden data-testid="chat-drop-overlay">
+  <div class="rounded-2xl border-2 border-dashed border-brand-300 bg-white px-8 py-6 text-center">
+    <p class="text-lg font-semibold text-brand-700"><%= t("ui.chat_drop_here") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("ui.chat_drop_hint") %></p>
+  </div>
+</div>

@@ -1,0 +1,112 @@
+<%# #1179 (ISC-1124) — LA FICHE DU PORTEUR, DANS LA MODALE DE LA CONCEPTION.
+    Vue NEUVE et volontairement plus courte que `contacts/_detail` : celle-ci
+    résout ses chemins avec `crm_*_path` (donc depuis `Current.interface`) et
+    offre la fusion, la suppression et la prise d'identité — trois gestes qu'on
+    n'ouvre PAS sans la lentille Contacts. Ce qu'on montre ici, c'est ce dont on
+    se sert quand on dessine : joindre la personne, et voir si elle lit sa page. %>
+<%= render layout: "shared/modal_frame",
+      locals: { frame_id: "holder_contact_modal", labelledby: "holder-contact-title",
+                testid: "holder-contact-modal" } do %>
+  <div class="mb-4 flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400">
+        <%= @contact.organisation? ? t("ui.kind_org") : t("ui.kind_person") %>
+      </p>
+      <h2 id="holder-contact-title" class="mt-1 font-sans text-xl font-semibold tracking-tight text-brand-600" data-testid="holder-contact-name">
+        <%= @contact.display_name %>
+      </h2>
+      <% if @contact.organisation_name.present? && @contact.person? %>
+        <p class="mt-0.5 text-sm text-loam-500"><%= @contact.organisation_name %></p>
+      <% end %>
+    </div>
+    <button type="button" class="-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+            data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+    <div data-testid="holder-contact-email">
+      <dt class="text-xs text-loam-400"><%= t("ui.email") %></dt>
+      <dd class="min-w-0 truncate">
+        <% if @contact.email.present? %>
+          <%= mail_to @contact.email, class: "text-brand-700 hover:underline" %>
+        <% else %>
+          <span class="text-loam-300"><%= t("conceptio.holders.no_email") %></span>
+        <% end %>
+      </dd>
+    </div>
+    <div data-testid="holder-contact-phone">
+      <dt class="text-xs text-loam-400"><%= t("ui.telephone") %></dt>
+      <dd class="min-w-0 truncate">
+        <% if @contact.phone.present? %>
+          <%= phone_to @contact.phone.delete(" "), @contact.phone, class: "text-brand-700 hover:underline" %>
+        <% else %>
+          <span class="text-loam-300"><%= t("conceptio.holders.no_phone") %></span>
+        <% end %>
+      </dd>
+    </div>
+    <% if @contact.region.present? %>
+      <div data-testid="holder-contact-region">
+        <dt class="text-xs text-loam-400"><%= t("ui.region") %></dt>
+        <dd><%= @contact.region %></dd>
+      </div>
+    <% end %>
+    <% if @contact.linkedin_url.present? %>
+      <div data-testid="holder-contact-linkedin">
+        <dt class="text-xs text-loam-400">LinkedIn</dt>
+        <dd class="min-w-0 truncate">
+          <%= link_to @contact.linkedin_url, @contact.linkedin_url, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% if @contact.tags.any? %>
+    <div class="mt-4 flex flex-wrap gap-1.5" data-testid="holder-contact-tags">
+      <% @contact.tags.order(:name).each do |tag| %>
+        <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-700"><%= tag.name %></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @contact.person? && @contact.linked_organisations.any? %>
+    <div class="mt-4" data-testid="holder-contact-organisations">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.organisations_liees") %></h3>
+      <ul class="mt-1 space-y-0.5 text-sm text-loam-700">
+        <% @contact.linked_organisations.order(:organisation_name).each do |o| %>
+          <li><%= o.display_name %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if @contact.notes.present? %>
+    <div class="mt-4" data-testid="holder-contact-notes">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.notes") %></h3>
+      <div class="prose prose-sm mt-1 max-w-none"><%= @contact.notes %></div>
+    </div>
+  <% end %>
+
+  <%# ISC-1121 — le même état qu'en carte, dit une seule fois au modèle. %>
+  <p class="mt-4 border-t border-loam-100 pt-3 text-xs text-loam-500" data-testid="holder-contact-freshness">
+    <% case @holder.portal_freshness %>
+    <% when :no_account %>
+      <%= t("conceptio.holders.freshness.no_account") %>
+    <% when :never_seen %>
+      <%= t("conceptio.holders.freshness.never_seen") %>
+    <% else %>
+      <%= t("conceptio.holders.freshness.seen", date: l(@holder.portal_last_seen_on, format: :long)) %>
+    <% end %>
+  </p>
+
+  <%# L'affordance suit le rôle ; la FRONTIÈRE, elle, est dans `update`
+      (`ensure_editor!`) — masquer un bouton n'a jamais fermé une porte. %>
+  <% unless reader_mode?(@design.id) %>
+    <div class="mt-5 flex justify-end">
+      <%= link_to t("ui.modifier"), edit_project_holder_contact_path(@design, @holder),
+            class: "btn btn-secondary btn-sm",
+            data: { turbo_frame: "holder_contact_modal", testid: "holder-contact-edit" } %>
+    </div>
+  <% end %>
+<% end %>

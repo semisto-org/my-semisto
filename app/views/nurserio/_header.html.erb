@@ -1,0 +1,10 @@
+<%# Chrome commun de Nurserio (app interne pépinière) : identité de lentille (eyebrow
+    ambre + titre plum + tagline) puis la sous-nav en pastilles. Titre propre à la
+    section. locals : current ; title, subtitle, actions (HTML opt.). %>
+<%= render "shared/interface_header",
+      eyebrow: t("interface.nurserio"),
+      accent: NurserioHelper::ACCENT,
+      title: local_assigns.fetch(:title, t("nurserio.app.title")),
+      subtitle: local_assigns.fetch(:subtitle, t("nurserio.app.tagline")),
+      actions: local_assigns[:actions] %>
+<%= render "nurserio/nav", current: current %>

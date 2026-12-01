@@ -1,0 +1,151 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Menus & popovers — le contrat « surface ancrée qui grandit depuis son
+   déclencheur » (docs/design-motion.md partie II ; snippet 05-menu-dropdown
+   du skill transitions-dev). Une surface est ABSENTE → petite-et-transparente
+   → PLEINE TAILLE : jamais un pop discontinu, jamais un repeint de `height`.
+
+   Fichier À MOI (mandat mouvement-menus, cinq agents en parallèle sur cinq
+   familles de surfaces) : importé une seule fois depuis application.css pour
+   qu'aucune PR ne touche le fichier d'un·e collègue.
+
+   Tokens : ceux DÉJÀ déclarés dans application.css (--duration-*, --ease-*,
+   --scale-*) — on ne les redéfinit ni ne les renomme ici, on les référence.
+
+   Hors @layer À DESSEIN — piège Tailwind v4 documenté au projet (mémoire
+   « Tailwind v4 layer beats specificity ») : une règle sous @layer components
+   perd contre un utilitaire de même spécificité. Nos états .is-open/
+   .is-closing doivent gagner face à toute classe Tailwind posée sur le même
+   élément (ex. `hidden` retiré en JS, pas en CSS — mais la garde reste utile
+   si un jour une vue pose `hidden` en classe plutôt qu'en attribut). */
+
+/* ── Surfaces pilotées en JS via l'attribut `hidden` ──────────────────────
+   overflow-menu (··· partout : commentaires, todolist, groupes de todos,
+   lignes de todo, abonnements, et le générique `shared/_overflow_menu`),
+   jump-menu (le nom de l'outil, au centre de l'en-tête), emoji-picker.
+
+   Cycle porté par chaque contrôleur Stimulus : à l'OUVERTURE, `hidden` est
+   retiré, un reflow force le navigateur à peindre l'état de repos (scale
+   réduit, opacité 0) avant qu'on pose `.is-open` — sans ce reflow, retirer
+   `hidden` et ajouter `.is-open` dans le même tick saute directement à
+   l'état final, sans transition visible. À la FERMETURE, `.is-closing`
+   remplace `.is-open` ; le contrôleur attend la durée RÉELLEMENT mesurée sur
+   l'élément (`getComputedStyle(...).transitionDuration`, donc 0 sous
+   `prefers-reduced-motion` sans dupliquer la logique de la garde), puis
+   nettoie `.is-closing` et repose `hidden`. Piège documenté par le skill :
+   sans ce nettoyage, la prochaine ouverture repart de l'échelle de fermeture
+   au lieu de l'échelle de repos — le menu « saute ». */
+.tn-menu {
+  transform-origin: top left;
+  transform: scale(var(--scale-medium));
+  opacity: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-fast) var(--ease-smooth-out);
+  will-change: transform, opacity;
+}
+.tn-menu[data-origin="top-left"] { transform-origin: top left; }
+.tn-menu[data-origin="top-right"] { transform-origin: top right; }
+.tn-menu[data-origin="top-center"] { transform-origin: top center; }
+.tn-menu[data-origin="bottom-left"] { transform-origin: bottom left; }
+.tn-menu[data-origin="bottom-center"] { transform-origin: bottom center; }
+.tn-menu[data-origin="bottom-right"] { transform-origin: bottom right; }
+
+.tn-menu.is-open {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Asymétrie du contrat de mouvement : la fermeture est plus rapide que
+   l'ouverture (--duration-quick, 150 ms, contre --duration-fast, 250 ms). */
+.tn-menu.is-closing {
+  transform: scale(var(--scale-tiny));
+  opacity: 0;
+  transition:
+    transform var(--duration-quick) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* État final immédiat, jamais « rien ne se passe » : le contrôleur pose
+     toujours .is-open / .is-closing normalement, seule la transition
+     disparaît — le menu apparaît et disparaît sans grandissement. */
+  .tn-menu {
+    transition: none !important;
+  }
+}
+
+/* ── Le panneau de recherche et son voile (2026-10-28, Michael) ─────────
+   « Quand on affiche le panneau de recherche, la page doit avoir un effet
+   blur/glass afin que l'utilisateur se concentre sur la recherche. »
+   Le panneau (`shared/_jump_menu`) est un <dialog> modal : le contrôleur
+   l'ouvre avec showModal(), dans la couche supérieure, et son ::backdrop
+   couvre TOUTE la page (barre du cadre et My Bar comprises), quel que soit
+   le bloc conteneur de l'exemplaire ouvert. Pas de `popover` : son voile ne
+   capte pas le pointeur, un clic « sur le flou » suivait le lien dessous.
+
+   La feuille UA d'un dialog modal pose `inset: 0; margin: auto` (centrage
+   plein écran) et des max-width/height : on rend la main aux utilitaires
+   left/top/width du panneau.
+   Valeurs littérales dans ::backdrop : il n'hérite des propriétés
+   personnalisées que depuis Chrome 122 / Safari 17.4. */
+dialog.tn-recherche {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  color: inherit;
+}
+.tn-recherche::backdrop {
+  background: rgb(27 23 18 / 0.22); /* loam-900 */
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+  opacity: 0;
+  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tn-recherche.is-open::backdrop { opacity: 1; }
+.tn-recherche.is-closing::backdrop {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-recherche::backdrop { transition: none; }
+}
+
+/* ── Tiroirs `<details>` (sélecteur d'app, tiroirs de la barre du bas) ────
+   Le natif fait apparaître/disparaître le contenu sans passer par un état
+   `display` transitoire : `transition` ne se déclenche pas à l'ouverture
+   d'un `<details>`, faute d'état de départ peint avant le changement.
+   `@keyframes` s'y prête : une `animation` posée sur le contenu se rejoue
+   à chaque fois que le navigateur le remet dans l'arbre de rendu, ce qui
+   coïncide exactement avec l'ouverture — aucun JS de plus.
+
+   Limite ASSUMÉE : la fermeture d'un `<details>` natif est instantanée
+   (aucun événement annulable pour retarder le retrait du contenu sans
+   réécrire l'ouverture/fermeture en JS, hors périmètre de cette passe —
+   voir le rapport de fin de tâche). Seule l'ouverture grandit. */
+@keyframes tn-details-grow {
+  from {
+    transform: scale(var(--scale-medium));
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.tn-details-panel {
+  transform-origin: top left;
+}
+.tn-details-panel[data-origin="top-right"] { transform-origin: top right; }
+.tn-details-panel[data-origin="bottom-center"] { transform-origin: bottom center; }
+.tn-details-panel[data-origin="bottom-left"] { transform-origin: bottom left; }
+
+details[open] > .tn-details-panel {
+  animation: tn-details-grow var(--duration-fast) var(--ease-smooth-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details[open] > .tn-details-panel {
+    animation: none;
+  }
+}

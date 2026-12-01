@@ -1,0 +1,71 @@
+<%# Le formulaire d'une étape, dans le panneau de droite de la toile : son nom,
+    sa phase, son moment, puis ce qu'elle crée. Les boutons « + Tâche / + Email /
+    + Événement » (ici et dans la palette de gauche, qui vise ce formulaire par
+    son id) renvoient le formulaire tel quel avec une action vide de plus : rien
+    n'est perdu, rien n'est enregistré tant qu'on n'a pas cliqué « Enregistrer ».
+    locals : step, type. %>
+<% url = step.persisted? ? academio_type_workflow_step_path(type, step) : academio_type_workflow_steps_path(type) %>
+<%= tn_form_with model: step, url: url, method: (step.persisted? ? :patch : :post), id: "workflow-step-form",
+      class: "space-y-5", data: { testid: "workflow-step-form" } do |f| %>
+  <% if step.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" role="alert" data-testid="workflow-step-errors">
+      <%= step.errors.full_messages.uniq.to_sentence %>
+    </div>
+  <% end %>
+  <%= f.hidden_field :insert_after_id unless step.persisted? %>
+
+  <%= f.text_row :title, label: t("academio.workflow.step.title"), required: true, data: { testid: "workflow-step-title" } %>
+  <%= f.select_row :phase, WorkflowStep::PHASES.map { |p| [ WorkflowStep.phase_label(p), p ] }, label: t("academio.workflow.step.phase") %>
+
+  <%= f.fieldset legend: t("academio.workflow.step.moment"), hint: t("academio.workflow.step.moment_hint") do %>
+    <div class="flex flex-wrap items-end gap-2">
+      <div class="field w-20">
+        <label class="field-label" for="workflow_step_offset_amount"><%= t("academio.workflow.step.days") %></label>
+        <%= f.number_field :offset_amount, min: 0, max: 365, class: "input", id: "workflow_step_offset_amount", data: { testid: "workflow-step-days" } %>
+      </div>
+      <div class="field">
+        <label class="field-label" for="workflow_step_offset_direction"><%= t("academio.workflow.step.direction") %></label>
+        <%= f.select :offset_direction, [ [ t("academio.workflow.step.before"), "before" ], [ t("academio.workflow.step.after"), "after" ] ], {},
+              class: "select", id: "workflow_step_offset_direction", data: { testid: "workflow-step-direction" } %>
+      </div>
+      <div class="field w-28">
+        <label class="field-label" for="workflow_step_at_time"><%= t("academio.workflow.step.at_time") %></label>
+        <%= f.time_field :at_time, class: "input", id: "workflow_step_at_time" %>
+      </div>
+      <div class="field w-full">
+        <label class="field-label" for="workflow_step_anchor"><%= t("academio.workflow.step.anchor") %></label>
+        <%= f.select :anchor, WorkflowStep::ANCHORS.map { |a| [ t("academio.workflow.anchor_refs.#{a}"), a ] }, {},
+              class: "select", id: "workflow_step_anchor", data: { testid: "workflow-step-anchor" } %>
+      </div>
+    </div>
+    <% if step.persisted? %>
+      <p class="mt-2 text-sm text-loam-600" data-testid="workflow-step-sentence">
+        <%= step.moment_sentence %>.
+        <% if (example = step.example_date) %>
+          <%= t("academio.workflow.step.example", start: l(Date.current.next_month.change(day: 21), format: :long), date: l(example, format: :long)) %>
+        <% end %>
+      </p>
+    <% end %>
+  <% end %>
+
+  <section class="space-y-3" aria-labelledby="workflow-actions-heading">
+    <h3 id="workflow-actions-heading" class="text-xs font-semibold uppercase tracking-[0.1em] text-loam-500"><%= t("academio.workflow.step.creates") %></h3>
+    <%= f.fields_for :actions do |af| %>
+      <%= render "academio/workflow_steps/action_fields", af: af, action: af.object %>
+    <% end %>
+    <div class="flex flex-wrap gap-2" data-testid="workflow-add-actions">
+      <% WorkflowAction::KINDS.each do |kind| %>
+        <button type="submit" name="add" value="<%= kind %>" formnovalidate
+                class="inline-flex items-center gap-1 rounded-md border border-dashed border-loam-400 px-2.5 py-1 text-sm font-semibold text-loam-600 hover:border-loam-600 hover:text-loam-900"
+                data-testid="workflow-add-<%= kind %>">
+          + <%= t("academio.workflow.kinds.#{kind}") %>
+        </button>
+      <% end %>
+    </div>
+  </section>
+
+  <div class="flex items-center gap-3 border-t border-loam-100 pt-4">
+    <%= f.submit t("ui.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "workflow-step-save" } %>
+    <%= link_to t("ui.annuler"), academio_type_workflow_path(type, step: step.persisted? ? step.id : nil), class: "text-sm text-loam-500 hover:underline" %>
+  </div>
+<% end %>

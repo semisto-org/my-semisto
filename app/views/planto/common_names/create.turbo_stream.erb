@@ -1,0 +1,4 @@
+<%# Phase 7 — ajout d'un nom vernaculaire : on remplace le bloc noms de la fiche. %>
+<%= turbo_stream.replace dom_id(@target, :common_names) do %>
+  <%= render "planto/fiche/common_names", record: @target %>
+<% end %>

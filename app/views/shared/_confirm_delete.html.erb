@@ -1,0 +1,47 @@
+<%# CONFIRMATION DESTRUCTIVE — <dialog> natif + contrôleur Stimulus `modal`, habillé par
+    `.tn-modal` (la classe maison qui restaure `margin: auto` hors preflight Tailwind, et
+    pose le backdrop ; sans elle, le <dialog> se colle en haut à gauche, sans fond).
+
+    Ce que cette modale dit n'est PAS « es-tu sûr ? » — personne ne répond « non » à ça.
+    Elle annonce LE PRIX : « 3 activités s'y tiennent et perdront leur lieu. » Le décompte
+    vient du SERVEUR ; ni un confirm() natif ni un data-turbo-confirm ne savent le calculer.
+
+    Réservée aux objets RÉFÉRENTIELS (lieu, type d'activité, période de congé) : eux n'ont
+    pas de corbeille pour les rattraper. Depuis la règle Michael du 2026-08-05 (« toute
+    suppression exige une confirmation »), les Recording confirment AUSSI — mais en léger :
+    carte en place (ligne To-dos) ou turbo_confirm par défaut (··· des pages d'item), la
+    modale au décompte serveur restant le registre des référentiels. Les gestes d'ÉTAT
+    réversibles (se désabonner, retirer son boost, untrack) ne sont pas des suppressions.
+
+    ⚠ Le <dialog> reste FRÈRE du contenu, jamais imbriqué dans un <p> : le parseur l'éjecterait
+    hors du paragraphe et le scope Stimulus serait perdu (cf. PR #337).
+
+    locals : heading, impact, confirm_label, url, (trigger_label), (testid). %>
+<div data-controller="modal" class="contents">
+  <button type="button" data-action="modal#open" aria-haspopup="dialog"
+          class="btn btn-danger btn-sm"
+          data-testid="<%= local_assigns.fetch(:testid, "confirm-delete-trigger") %>">
+    <%= local_assigns.fetch(:trigger_label, t("shared.confirm_delete.trigger")) %>
+  </button>
+
+  <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+          aria-labelledby="confirm-delete-heading" data-testid="confirm-delete-dialog">
+    <div class="tn-modal-box">
+      <h2 id="confirm-delete-heading" class="text-xl text-loam-900"><%= heading %></h2>
+      <p class="mt-2 text-sm leading-relaxed text-loam-500" data-testid="confirm-delete-impact"><%= impact %></p>
+
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button type="button" data-action="modal#close"
+                class="rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100">
+          <%= t("shared.confirm_delete.cancel") %>
+        </button>
+        <%# Le bouton qui COMMET l'acte est plein : à ce stade on est venu chercher la
+            suppression et on vient d'en lire le coût. Un bouton fantôme laisserait
+            « Annuler » dominer visuellement l'action, et l'œil hésiterait. %>
+        <%= button_to confirm_label, url, method: :delete,
+              class: "btn btn-danger-solid btn-sm",
+              data: { testid: "confirm-delete-submit" } %>
+      </div>
+    </div>
+  </dialog>
+</div>

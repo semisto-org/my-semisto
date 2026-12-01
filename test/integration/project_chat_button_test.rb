@@ -1,0 +1,158 @@
+require "test_helper"
+
+# LE CHAT DU PROJET SORT DU DOCK (Michael, 2026-10-05).
+#
+# « Les outils chat ne devraient plus être affichés dans les projets en tant
+# qu'outil. […] Pour chaque projet on doit pouvoir activer ou non le chat, et ça
+# doit être visible très clairement. Et on doit accéder rapidement à la
+# chatroom du projet ou aux différentes chatrooms. »
+#
+# Ses réponses aux questions du même jour : tous les membres peuvent activer ou
+# désactiver ; activer un projet sans salon en crée un ; les projets neufs
+# naissent SANS chat.
+class ProjectChatButtonTest < ActionDispatch::IntegrationTest
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:one)
+    @autre = users(:two)
+    [ @moi, @autre ].each do |u|
+      Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
+    end
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @autre)
+    @projet.project_memberships.create!(user: @autre)
+    @projet.project_memberships.create!(user: @moi)
+  end
+
+  test "un salon n'a plus de tuile dans le dock : il passe au bouton Chat" do
+    @projet.install_tool!(kind: "message_board", creator: @autre)
+    salon = @projet.install_tool!(kind: "campfire", creator: @autre)
+
+    get project_path(@projet)
+
+    assert_response :success
+    assert_select ".tn-tools-grid a[href='#{campfire_path(salon.root_recording)}']", 0
+    assert_select "[data-testid='tile-campfire-unread']", 0
+    # Un seul salon : le bouton y mène tout droit, dans la Messagerie.
+    assert_select "[data-testid='project-chat'][data-state='on']"
+    assert_select "a[data-testid='project-chat-open'][href='#{messagerie_salon_path(salon.root_recording)}']"
+  end
+
+  test "plusieurs salons : le bouton ouvre leur liste, chacun vers la Messagerie" do
+    a = @projet.install_tool!(kind: "campfire", name: "general", creator: @autre)
+    b = @projet.install_tool!(kind: "campfire", name: "life", creator: @autre)
+
+    get project_path(@projet)
+
+    assert_select "[data-testid='project-chat-open']", 0
+    assert_select "[data-testid='project-chat-menu-trigger']"
+    assert_select "a[data-testid='project-chat-salon-#{a.id}'][href='#{messagerie_salon_path(a.root_recording)}']", text: /general/
+    assert_select "a[data-testid='project-chat-salon-#{b.id}'][href='#{messagerie_salon_path(b.root_recording)}']", text: /life/
+  end
+
+  test "les non-lus des salons s'affichent sur le bouton" do
+    salon = @projet.install_tool!(kind: "campfire", creator: @autre)
+    ProjectMembership.find_by(project: @projet, user: @moi).update_column(:created_at, 2.days.ago)
+    2.times { salon.root_recording.recordable.lines.create!(creator: @autre, body: "Coucou") }
+
+    get project_path(@projet)
+
+    assert_select "[data-testid='project-chat-unread']", text: "2"
+  end
+
+  test "un projet sans chat montre « Chat désactivé · Activer »" do
+    get project_path(@projet)
+
+    assert_select "[data-testid='project-chat'][data-state='off']", text: /Chat désactivé/
+  end
+
+  test "activer un projet sans salon crée « Général », abonné aux membres" do
+    assert_difference -> { @projet.tools.where(kind: "campfire").count }, 1 do
+      patch project_chat_path(@projet), params: { enabled: true }
+    end
+
+    assert_redirected_to project_path(@projet)
+    salon = @projet.tools.find_by(kind: "campfire")
+    assert salon.enabled
+    assert_equal "Général", salon.root_recording.title
+    assert @projet.reload.chat_enabled?
+  end
+
+  test "désactiver éteint tous les salons, réactiver les rallume sans en créer" do
+    a = @projet.install_tool!(kind: "campfire", creator: @autre)
+    b = @projet.install_tool!(kind: "campfire", name: "life", creator: @autre)
+
+    patch project_chat_path(@projet), params: { enabled: false }
+    assert_not a.reload.enabled
+    assert_not b.reload.enabled
+    assert_not @projet.reload.chat_enabled?
+    # La Messagerie ne les compte plus.
+    assert_empty Campfire.ids_for_member(@moi, @hub)
+
+    assert_no_difference -> { @projet.tools.where(kind: "campfire").count } do
+      patch project_chat_path(@projet), params: { enabled: true }
+    end
+    assert a.reload.enabled
+    assert b.reload.enabled
+  end
+
+  test "ajouter un salon depuis le bouton ouvre ce salon dans la Messagerie" do
+    @projet.install_tool!(kind: "campfire", creator: @autre)
+
+    assert_difference -> { @projet.tools.where(kind: "campfire").count }, 1 do
+      post salons_project_chat_path(@projet), params: { name: "compta" }
+    end
+
+    nouveau = @projet.tools.where(kind: "campfire").order(:id).last
+    assert_equal "compta", nouveau.root_recording.title
+    assert_redirected_to messagerie_salon_path(nouveau.root_recording)
+  end
+
+  test "un non-membre du projet ne peut ni activer ni ajouter de salon" do
+    @projet.project_memberships.find_by(user: @moi).destroy!
+    # Un admin du hub garde le geste, comme partout ailleurs : on teste un membre.
+    Membership.find_by(user: @moi, hub: @hub).update!(role: "member")
+
+    patch project_chat_path(@projet), params: { enabled: true }
+    assert_response :forbidden
+    post salons_project_chat_path(@projet), params: { name: "x" }
+    assert_response :forbidden
+    assert_not @projet.tools.exists?(kind: "campfire")
+  end
+
+  test "« Ajouter un outil » ne propose plus le Chat, et un POST forgé est refusé" do
+    @projet.install_tool!(kind: "message_board", creator: @autre)
+
+    get project_path(@projet)
+    assert_select "[data-testid='add-tool-modal'] select option[value='campfire']", 0
+
+    post project_tools_path(@projet), params: { kind: "campfire" }
+    assert_not @projet.tools.exists?(kind: "campfire")
+  end
+
+  test "un projet neuf naît sans chat, et le picker ne le propose plus" do
+    get new_project_path
+    assert_select "[data-testid='project-tool-campfire']", 0
+
+    post projects_path, params: { project: { name: "Neuf", kind: "circle" }, tools: %w[message_board campfire] }
+    neuf = Project.find_by!(name: "Neuf")
+    assert neuf.tools.exists?(kind: "message_board")
+    assert_not neuf.tools.exists?(kind: "campfire")
+  end
+
+  test "le Chat n'a plus de ligne dans « Outils de la page » du ···" do
+    salon = @projet.install_tool!(kind: "campfire", creator: @autre)
+
+    get project_path(@projet)
+    assert_select "[data-testid='tool-toggle-#{salon.id}']", 0
+  end
+
+  test "un hub qui a éteint le Chat n'affiche pas de bouton" do
+    @projet.install_tool!(kind: "campfire", creator: @autre)
+    @hub.update!(disabled_tools: [ "campfire" ])
+
+    get project_path(@projet)
+    assert_select "[data-testid='project-chat']", 0
+  end
+end

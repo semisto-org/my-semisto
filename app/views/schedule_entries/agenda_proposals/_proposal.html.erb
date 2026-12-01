@@ -1,0 +1,71 @@
+<%# Une proposition — la sœur d'une ligne d'ordre du jour, dans l'état « à la
+    porte » : le même rond en tête qu'un point, mais en POINTILLÉS (pas encore à
+    l'ordre du jour), le même titre, le descriptif dessous, et qui l'a proposé.
+
+    Rendue aussi par DIFFUSION, hors session : les gestes sont des liens (GET
+    vers une modale par utilisateur) ou des boutons qui POSTent par le
+    contrôleur `agenda-proposals` de la section avec le jeton CSRF de LA page —
+    jamais un `button_to`, dont le jeton serait forgé hors session.
+    • `.proposition-orga` — valider, reporter, supprimer : révélés sous
+      `[data-proposals-organizer="true"]` ;
+    • `.proposition-auteur` — retirer : révélé à l'auteur seul (`.is-mine`,
+      posé par le contrôleur), et jamais en double avec « Supprimer ».
+    Au doigt (< lg), chaque geste fait 44 px de haut.
+
+    locals : proposal (AgendaProposal) · entry (ScheduleEntry) · recording. %>
+<% cible = dom_id(entry, :proposal_modal) %>
+<% geste = "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition lg:min-h-0 lg:py-1" %>
+<li id="<%= dom_id(proposal, :row) %>" class="border-b border-dashed border-loam-200 last:border-b-0"
+    data-testid="proposal" data-proposal-id="<%= proposal.id %>" data-author-id="<%= proposal.author_id %>"
+    data-agenda-proposals-target="row">
+  <div class="flex items-start gap-3.5 px-2 pt-2.5 pb-1">
+    <svg class="mt-px h-[17px] w-[17px] flex-none text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+    <div class="min-w-0 flex-1">
+      <p class="break-words text-sm font-medium leading-snug text-loam-700" data-testid="proposal-title"><%= proposal.title %></p>
+      <% if proposal.description.present? %>
+        <p class="mt-1 whitespace-pre-line break-words text-xs text-loam-500" data-testid="proposal-description"><%= proposal.description %></p>
+      <% end %>
+      <p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-loam-400" data-testid="proposal-meta">
+        <%= render "shared/avatar", user: proposal.author, size: "h-[18px] w-[18px] text-glyph" %>
+        <span data-testid="proposal-author"><%= t("agenda_proposals.propose_par", name: proposal.author.display_name) %></span>
+        <% if (origine = proposal.postponed_from) && origine.starts_at %>
+          <span aria-hidden="true">·</span>
+          <span class="italic" data-testid="proposal-postponed-from"><%= t("agenda_proposals.reporte_de", date: l(origine.starts_at.to_date, format: :long)) %></span>
+        <% end %>
+      </p>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center gap-x-1 gap-y-1 pb-2.5 pl-[39px] pr-2" data-testid="proposal-gestes">
+    <% unless entry.cancelled? %>
+      <button type="button" data-action="agenda-proposals#accept"
+              data-agenda-proposals-url-param="<%= accept_schedule_entry_agenda_proposal_path(recording, proposal) %>"
+              class="proposition-orga tn-orga-link tn-orga-outline <%= geste %> border-2 bg-white"
+              aria-label="<%= t("agenda_proposals.valider") %>" title="<%= t("agenda_proposals.valider") %>"
+              data-testid="proposal-accept">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+        <%# Au doigt, « Ajouter » tient sur la ligne avec « Reporter » et « Supprimer » ;
+            le libellé entier revient sur grand écran (et vit dans l'aria-label). %>
+        <span class="lg:hidden" aria-hidden="true"><%= t("agenda_proposals.valider_court") %></span>
+        <span class="hidden lg:inline" aria-hidden="true"><%= t("agenda_proposals.valider") %></span>
+      </button>
+    <% end %>
+    <%= link_to postponement_schedule_entry_agenda_proposal_path(recording, proposal),
+          class: "proposition-orga tn-orga-link #{geste}",
+          data: { turbo_frame: cible, testid: "proposal-postpone" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M10 15h5M13 13l2 2-2 2"/></svg>
+      <%= t("agenda_proposals.reporter") %>
+    <% end %>
+    <%= link_to deletion_schedule_entry_agenda_proposal_path(recording, proposal),
+          class: "proposition-orga tn-orga-link #{geste}",
+          data: { turbo_frame: cible, testid: "proposal-delete" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+      <%= t("agenda_proposals.supprimer") %>
+    <% end %>
+    <%= link_to deletion_schedule_entry_agenda_proposal_path(recording, proposal),
+          class: "proposition-auteur #{geste} text-loam-500 hover:bg-loam-100 hover:text-loam-700",
+          data: { turbo_frame: cible, testid: "proposal-withdraw" } do %>
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <%= t("agenda_proposals.retirer") %>
+    <% end %>
+  </div>
+</li>

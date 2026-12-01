@@ -1,0 +1,157 @@
+# Academy (2026-10-22) — LES SONDAGES : dates façon Doodle (oui / peut-être /
+# non) ou réponses libres. L'onglet de la coordination, la page publique
+# `/poll/:token` et le rappel « Sondage à répondre » des deux accueils.
+fr:
+  activerecord:
+    models:
+      poll: "Sondage"
+      poll_item: "Ligne du sondage"
+      poll_response: "Réponse"
+    attributes:
+      poll:
+        title: "Titre"
+        kind: "Sorte"
+        description: "Présentation"
+        closes_on: "Date limite"
+      poll_item:
+        date: "Date"
+        label: "Question"
+        start_time: "Début"
+        end_time: "Fin"
+      poll_response:
+        name: "Ton nom"
+    errors:
+      models:
+        poll:
+          no_dates: "Ajoute au moins une date"
+          no_questions: "Ajoute au moins une question"
+          attributes:
+            kind:
+              frozen_once_answered: "ne change plus une fois des réponses reçues"
+        poll_item:
+          attributes:
+            end_time:
+              after_start: "doit tomber après le début"
+        poll_response:
+          poll_closed: "Ce sondage est clôturé : il ne prend plus de réponses"
+  polls:
+    title: "Sondages"
+    subtitle: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte."
+    new: "Nouveau sondage"
+    choose_kind: "Que veux-tu demander ?"
+    count:
+      one: "1 sondage"
+      other: "%{count} sondages"
+    states:
+      open: "Ouvert"
+      closed: "Clôturé"
+    kinds:
+      dates: "Trouver une date"
+      questions: "Réponses libres"
+    kinds_hint:
+      dates: "Tu proposes des dates ; chacun répond oui, peut-être ou non, comme sur Doodle."
+      questions: "Tu poses une ou plusieurs questions ; chacun répond en quelques mots."
+    dates_count:
+      one: "1 date"
+      other: "%{count} dates"
+    questions_count:
+      one: "1 question"
+      other: "%{count} questions"
+    answers_count:
+      zero: "Aucune réponse"
+      one: "1 réponse"
+      other: "%{count} réponses"
+    until: "jusqu'au %{date}"
+    closed_on: "date limite le %{date}"
+    empty_heading: "Aucun sondage pour l'instant"
+    empty_body: "Un sondage aide à trouver la date qui convient au plus grand nombre, ou à recueillir l'avis de chacun·e."
+    create: "Créer le sondage"
+    save: "Enregistrer"
+    edit: "Modifier"
+    edit_title: "Modifier « %{title} »"
+    back: "Tous les sondages"
+    close: "Clôturer"
+    reopen: "Rouvrir"
+    delete: "Supprimer"
+    delete_heading: "Supprimer « %{title} » ?"
+    delete_impact:
+      zero: "Personne n'a encore répondu. Le lien partagé ne mènera plus nulle part."
+      one: "La réponse reçue sera effacée, et le lien partagé ne mènera plus nulle part."
+      other: "Les %{count} réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part."
+    share_title: "Le lien à partager"
+    share_hint: "Email, message, site : tout le monde peut répondre avec son nom, sans compte."
+    open_public: "Ouvrir"
+    answers_title: "Les réponses"
+    invited_title: "Les membres invités"
+    invited_hint: "Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto."
+    invitee_answered: "a répondu"
+    invitee_waiting: "en attente"
+    no_invited: "Personne n'est invité : le sondage se répond par son lien."
+    form:
+      title: "Titre"
+      title_placeholder_dates: "Ex. : Quelle date pour la journée de greffe ?"
+      title_placeholder_questions: "Ex. : Ton avis sur la saison 2027"
+      description: "Présentation"
+      description_hint: "Facultatif : ce que les gens doivent savoir avant de répondre."
+      items_dates: "Les dates proposées"
+      items_questions: "Les questions"
+      items_hint_dates: "Une ligne par date ; les heures sont facultatives. « Ajouter une date » reprend le lendemain de la dernière."
+      items_hint_questions: "Une ligne par question ; chacun y répond en texte libre."
+      add_dates: "Ajouter une date"
+      add_questions: "Ajouter une question"
+      date: "Date"
+      start_time: "De"
+      end_time: "À"
+      question: "Question"
+      question_placeholder: "Ex. : Quel thème aimerais-tu approfondir ?"
+      remove: "Retirer"
+      closes_on: "Date limite"
+      closes_on_hint: "Facultatif : le sondage se clôture le lendemain."
+      invited: "Membres invités"
+      invited_hint: "Facultatif : ils verront un rappel sur leur accueil My Semisto tant qu'ils n'ont pas répondu. Le lien reste ouvert à tout le monde."
+      invited_placeholder: "Chercher un membre…"
+      answered_warning: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent."
+    choices:
+      "yes": "Oui"
+      maybe: "Peut-être"
+      "no": "Non"
+    table:
+      people:
+        zero: "Participant·es"
+        one: "1 participant·e"
+        other: "%{count} participant·es"
+      best: "En tête"
+      you: "(toi)"
+      nobody: "Personne n'a encore répondu."
+      total: "Total"
+      legend_total: "Total : oui + peut-être"
+      no_answer_yet: "Pas encore de réponse."
+    awaiting:
+      title:
+        one: "Un sondage attend ta réponse"
+        other: "%{count} sondages attendent ta réponse"
+      until: "avant le %{date}"
+  flash:
+    polls:
+      created: "Sondage créé. Partage son lien !"
+      updated: "Sondage enregistré."
+      deleted: "Sondage « %{title} » supprimé."
+      closed: "Sondage clôturé : il ne prend plus de réponses."
+      reopened: "Sondage rouvert."
+      managers_only: "Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier."
+  public:
+    poll:
+      eyebrow: "Sondage · Semisto"
+      until: "Réponses jusqu'au %{date}."
+      saved: "Merci, ta réponse est enregistrée."
+      as_member: "Tu réponds en tant que %{name}."
+      name: "Ton nom"
+      dates_legend: "Tes disponibilités"
+      dates_hint: "« Peut-être » veut dire : si c'est vraiment nécessaire. Une date laissée vide compte comme « non »."
+      submit: "Envoyer ma réponse"
+      update: "Mettre à jour ma réponse"
+      can_edit: "Tu peux la corriger tant que le sondage est ouvert."
+      have_account: "Tu as un compte My Semisto ?"
+      login: "Connecte-toi pour relier ta réponse à ton compte."
+      closed: "Ce sondage est clôturé : il ne prend plus de réponses."
+      answers_title: "Les réponses"

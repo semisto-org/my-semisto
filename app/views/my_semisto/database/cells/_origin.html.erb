@@ -1,0 +1,5 @@
+<% if species.origin.present? %>
+  <span class="truncate" title="<%= species.origin %>"><%= truncate(species.origin.to_s, length: 40) %></span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

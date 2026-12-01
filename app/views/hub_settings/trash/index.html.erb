@@ -1,0 +1,96 @@
+<%# « View everything in the trash » — leur écran d'Adminland.
+
+    Chez nous la corbeille n'existait que PAR PROJET. Rien n'est réellement
+    supprimé, mais un document jeté dans un projet où l'on ne va jamais était
+    introuvable : il fallait deviner OÙ chercher avant de pouvoir chercher. %>
+<%# Le retour vers Adminland vit dans la BARRE PERMANENTE, comme chez eux : leur
+    écran d'Adminland enfant porte une `.perma-toolbar` collante avec le seul
+    ancêtre « Adminland ». Un lien posé dans le contenu s'en va au premier
+    défilement — c'est exactement le défaut que la barre a été écrite pour régler,
+    et je l'avais réintroduit sur mes deux nouveaux écrans. %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
+<h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.hub_trash_title") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("ui.hub_trash_subtitle") %></p>
+
+<%# #807 — les PROJETS corbeillés, en tête : un projet jeté emporte tout son
+    contenu, c'est la restauration la plus lourde de conséquences de l'écran.
+    Elle passe ici et nulle part ailleurs — la page d'un projet corbeillé
+    répond 404 tant qu'il y est. %>
+<% if @trashed_projects.any? %>
+  <section class="mt-5" data-testid="hub-trash-projects">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.hub_trash_projects") %></h2>
+    <div class="mt-2 rounded-xl border border-loam-200 bg-white">
+      <% @trashed_projects.each do |projet| %>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0" data-testid="hub-trash-project-row">
+          <span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span class="font-medium text-loam-800"><%= projet.name %></span>
+            <span class="text-xs text-loam-400"><%= t("ui.hub_trash_project_kind") %></span>
+            <% if projet.trashed_at %>
+              <span class="text-xs text-loam-400">· <%= t("ui.hub_trash_when", when: time_ago_in_words(projet.trashed_at)) %></span>
+            <% end %>
+            <%# Un projet que la purge NE PRENDRA PAS doit le dire : sinon on le
+                croit condamné à 30 jours alors qu'il restera là indéfiniment. %>
+            <% unless projet.purgeable? %>
+              <span class="text-xs font-medium text-humus-600" data-testid="hub-trash-project-kept"><%= t("ui.hub_trash_project_kept") %></span>
+            <% end %>
+          </span>
+          <%= button_to t("ui.restaurer"), hub_settings_restore_trashed_project_path(projet), method: :patch,
+                class: "flex-none text-sm font-medium text-emerald-700 hover:underline",
+                form: { class: "inline" }, data: { testid: "hub-trash-project-restore" } %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# #807 — un intitulé de section pour les éléments, en miroir de celui des
+    projets. Sans lui, la liste des projets corbeillés était suivie sans
+    transition d'un cadre disant « La corbeille est vide » : deux affirmations
+    contradictoires à l'écran, attrapées à la capture. %>
+<% if @trashed_projects.any? %>
+  <h2 class="mt-6 text-xs font-semibold uppercase tracking-wide text-loam-400" data-testid="hub-trash-items-heading"><%= t("ui.hub_trash_items") %></h2>
+<% end %>
+<div class="mt-2 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="hub-trash">
+  <% @trashed.each do |r| %>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-loam-100 px-4 py-2.5 text-sm last:border-0" data-testid="hub-trash-row">
+      <span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span class="flex-none text-loam-300"><%= recordable_icon(r.recordable_type) %></span>
+        <span class="font-medium text-loam-800"><%= r.title.presence || recordable_label(r.recordable_type) %></span>
+        <span class="text-xs text-loam-400"><%= recordable_label(r.recordable_type) %></span>
+        <%# D'OÙ ça vient : sans le projet, un titre dans la corbeille du hub ne
+            dit pas où il retournera si on le restaure. %>
+        <span class="text-xs text-loam-400">· <span data-testid="hub-trash-project"><%= r.bucket.name %></span></span>
+        <% if r.trashed_at %>
+          <span class="text-xs text-loam-400">· <%= t("ui.hub_trash_when", when: time_ago_in_words(r.trashed_at)) %></span>
+        <% end %>
+        <%# #1381 — un contact inscrit à une formation, la purge NE LE PRENDRA
+            PAS (`Contact#purgeable?`) : comme pour un projet comptable, l'écran
+            le dit, sinon on le croit condamné à 30 jours. %>
+        <% if r.recordable.is_a?(Contact) && !r.recordable.purgeable? %>
+          <span class="text-xs font-medium text-humus-600" data-testid="hub-trash-contact-kept"><%= t("ui.hub_trash_contact_kept", count: r.recordable.participants.count) %></span>
+        <% end %>
+      </span>
+      <%= button_to t("ui.restaurer"), restore_recording_path(r), method: :patch,
+            class: "flex-none text-sm font-medium text-emerald-700 hover:underline",
+            form: { class: "inline" }, data: { testid: "hub-trash-restore" } %>
+    </div>
+  <% end %>
+
+  <% if @trashed.empty? %>
+    <div class="px-4 py-4">
+      <%# « La corbeille est vide » ne se dit QUE si elle l'est vraiment — donc
+          si aucun projet n'y dort non plus. Sinon on nomme ce qui manque ici,
+          et rien d'autre. %>
+      <p class="text-loam-500"><%= @trashed_projects.any? ? t("ui.hub_trash_no_items") : t("ui.la_corbeille_est_vide") %></p>
+      <p class="mt-1 text-sm text-loam-400"><%= t("ui.hub_trash_blank_hint") %></p>
+    </div>
+  <% end %>
+</div>
+
+<% if @trashed.size >= HubSettings::TrashController::PER_PAGE %>
+  <%# Une liste tronquée doit le DIRE : sinon « la corbeille contient 200
+      éléments » se lit comme un total. %>
+  <p class="mt-3 text-xs text-loam-400" data-testid="hub-trash-truncated">
+    <%= t("ui.hub_trash_truncated", count: HubSettings::TrashController::PER_PAGE) %>
+  </p>
+<% end %>

@@ -1,0 +1,83 @@
+<%# ISC-237/238 — tableau réseau : un hub par ligne + agrégats (jamais de contenu). %>
+<% content_for :title, t("network.hubs.title") %>
+
+<%# #577 — Réseau est la seule lentille dont l'écran racine ne passe pas par
+    `shared/_interface_header` (en-tête sur mesure, hérité d'ISC-237) : elle
+    déclare donc sa barre elle-même. Le fil porte le nom de la lentille — le
+    minimum exigé — et la création de hub, seule action promue de l'écran, passe
+    à droite de la barre : c'est LE geste du réseau, il ne doit pas défiler. %>
+<% perma_toolbar crumbs: [ [ t("interface.network"), network_root_path ] ],
+      actions: capture {
+        link_to t("network.hubs.new"), new_network_hub_path,
+          class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-700",
+          data: { testid: "new-hub" }
+      } %>
+
+<div class="mx-auto max-w-6xl" data-testid="network-hubs">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-3xl text-loam-900"><%= t("network.hubs.title") %></h1>
+      <p class="mt-1 text-sm text-loam-500"><%= t("network.hubs.subtitle") %></p>
+    </div>
+    <%# ISC-621 (#778) — l'entrée vers les savoirs GLOBAUX de Nova. `/network`
+        atterrit ici : c'est donc cette page qui doit porter le lien, au même
+        rang que la fiche d'un hub ou le journal d'impersonation. « Un raccourci
+        que personne ne peut découvrir n'existe pas. » %>
+    <%= link_to "#{t("network.nova_skills.link")} →", network_nova_skills_path,
+          class: "text-sm font-medium text-brand-700 hover:underline",
+          data: { testid: "network-nova-skills-link" } %>
+  </div>
+
+  <%# ISC-1173 (#1186) — L'ÉTAT DE LA FABRICATION, AU RÉSEAU.
+      Le jeton GitHub vit dans l'environnement (jamais en base, jamais à
+      l'écran) : ce qu'on peut dire ici, c'est s'il EST là et sur quel dépôt il
+      pointe. Sans ça, une boucle silencieuse ressemble à un bug applicatif —
+      alors que c'est une variable qu'on a oublié de poser sur Coolify. La
+      valeur n'est jamais affichée, ni en clair ni tronquée. %>
+  <div class="mt-6 rounded-xl bg-white px-4 py-3 shadow-panel ring-1 ring-loam-200" data-testid="network-builder-github">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("network.github.title") %></h2>
+    <p class="mt-1 text-sm text-loam-700">
+      <% if GithubClient.configured? %>
+        <span class="font-semibold text-brand-700" data-testid="github-state"><%= t("network.github.configured") %></span>
+      <% else %>
+        <span class="font-semibold text-loam-500" data-testid="github-state"><%= t("network.github.not_configured") %></span>
+      <% end %>
+      <span class="text-loam-400">·</span>
+      <span class="font-mono text-xs text-loam-500" data-testid="github-repo"><%= GithubClient.repo %></span>
+    </p>
+    <p class="mt-1 text-xs text-loam-400"><%= t("network.github.hint") %></p>
+  </div>
+
+  <div class="mt-6 overflow-x-auto rounded-xl bg-white shadow-panel ring-1 ring-loam-200">
+    <table class="min-w-full divide-y divide-loam-100 text-sm">
+      <thead>
+        <tr class="text-left text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <th class="px-4 py-3"><%= t("network.hubs.col.hub") %></th>
+          <th class="px-4 py-3 text-right"><%= t("network.hubs.stats.active_members") %></th>
+          <th class="px-4 py-3 text-right"><%= t("network.hubs.stats.active_projects") %></th>
+          <th class="px-4 py-3 text-right"><%= t("network.hubs.stats.recordings_last_30d") %></th>
+          <th class="px-4 py-3 text-right"><%= t("network.hubs.stats.nova_tokens") %></th>
+          <th class="px-4 py-3 text-right"><%= t("network.hubs.stats.storage") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-loam-50">
+        <% @hubs.each do |hub| %>
+          <% s = hub.stats %>
+          <tr class="hover:bg-loam-50/60" data-testid="hub-row" data-hub-id="<%= hub.id %>">
+            <td class="px-4 py-3">
+              <%= link_to network_hub_path(hub), class: "font-semibold text-brand-700 hover:underline", data: { testid: "hub-link" } do %>
+                <%= hub.name %>
+              <% end %>
+              <span class="ml-1 text-xs text-loam-400"><%= hub.slug %></span>
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums" data-testid="stat-active-members"><%= number_with_delimiter(s.active_members) %></td>
+            <td class="px-4 py-3 text-right tabular-nums" data-testid="stat-active-projects"><%= number_with_delimiter(s.active_projects) %></td>
+            <td class="px-4 py-3 text-right tabular-nums" data-testid="stat-recordings-30d"><%= number_with_delimiter(s.recordings_last_30d) %></td>
+            <td class="px-4 py-3 text-right tabular-nums" data-testid="stat-nova-tokens"><%= number_with_delimiter(s.nova_tokens) %></td>
+            <td class="px-4 py-3 text-right tabular-nums" data-testid="stat-storage"><%= number_to_human_size(s.storage_bytes) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

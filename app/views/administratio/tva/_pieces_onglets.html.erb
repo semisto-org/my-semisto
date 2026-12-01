@@ -1,0 +1,25 @@
+<%# Onglets des pièces du trimestre, avec leurs comptes (et ce qui reste à
+    corriger), puis la bascule « À corriger ». Remplacés après chaque correction.
+    Locals : vat, quarter, structure, onglet, a_corriger. %>
+<% base = { quarter: quarter.key, structure_id: structure&.id } %>
+<% listes = { "depenses" => vat.pieces_expenses, "recettes" => vat.pieces_revenues, "shop" => vat.pieces_shop } %>
+<div id="tva-pieces-onglets" class="flex flex-wrap items-end justify-between gap-3 border-b border-loam-100">
+  <nav class="-mb-px flex gap-6 overflow-x-auto" data-testid="tva-pieces-onglets" aria-label="<%= t("administratio.tva.pieces.titre") %>">
+    <% listes.each do |cle, liste| %>
+      <% manques = liste.count { |p| vat.piece_issue?(p) } %>
+      <%= link_to administratio_tva_path(base.merge(onglet: cle, a_corriger: (a_corriger ? "1" : nil)).compact),
+            class: "link-plain -mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2.5 pt-1 text-sm font-medium text-loam-500 transition hover:text-loam-900 aria-[current=page]:border-adm aria-[current=page]:font-semibold aria-[current=page]:text-adm-ink",
+            aria: { current: (onglet == cle ? "page" : nil) }, data: { testid: "tva-onglet-#{cle}" } do %>
+        <%= t("administratio.tva.pieces.onglets.#{cle}") %><span class="text-xs font-normal tabular-nums text-loam-400"><%= liste.size %></span>
+        <% if manques.positive? %>
+          <span class="rounded-full bg-danger-50 px-1.5 text-xs font-semibold tabular-nums leading-5 text-danger-700" title="<%= t("administratio.tva.pieces.a_corriger_compte", count: manques) %>" data-testid="tva-onglet-<%= cle %>-manques"><%= manques %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </nav>
+  <%= link_to administratio_tva_path(base.merge(onglet: onglet, a_corriger: (a_corriger ? nil : "1")).compact),
+        class: "link-plain mb-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition #{a_corriger ? "border-adm bg-adm/10 text-adm-ink" : "border-loam-200 text-loam-600 hover:border-loam-300"}",
+        aria: { pressed: a_corriger }, data: { testid: "tva-a-corriger" } do %>
+    <%= dash_icon("alert-triangle", size: 13) %><%= t("administratio.tva.pieces.a_corriger_seulement") %>
+  <% end %>
+</div>

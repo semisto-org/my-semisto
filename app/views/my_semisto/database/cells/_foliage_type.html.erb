@@ -1,0 +1,2 @@
+<% key = plant_knows?(species, "foliage_type") ? Plant::Vocabulary.canonical(:foliage_type, species.foliage_type) : nil %>
+<%= key ? Plant::Vocabulary.label(:foliage_type, key) : plant_unknown %>

@@ -1,0 +1,24 @@
+<%# ISC-158 — l'état de l'archive du coffre, rendu comme une seule chose qui a
+    trois visages : prête, en préparation, ou introuvable. Extrait en partial
+    parce que le job le rediffuse en Turbo Stream quand l'archive est prête —
+    l'attente cesse alors toute seule, sans que personne recharge la page.
+    locals : vault (le Recording du coffre). %>
+<% folder = vault.recordable %>
+<div id="<%= dom_id(vault, :archive) %>" class="inline-flex flex-wrap items-center gap-2">
+  <% if folder.archive_ready? %>
+    <%= link_to t("ui.download_archive_ready"), rails_blob_path(folder.archive, disposition: "attachment"),
+          class: "btn btn-secondary btn-sm", data: { testid: "vault-archive-download" } %>
+  <% elsif folder.archive_missing? %>
+    <%# Le blob est attaché mais son fichier a disparu du disque (base de dev
+        importée). Un lien nu répondrait 404 : on le dit, et on propose de
+        reconstruire plutôt que de laisser cliquer dans le vide. %>
+    <span class="text-xs text-loam-500" data-testid="vault-archive-missing"><%= t("ui.archive_missing") %></span>
+    <%= button_to t("ui.archive_rebuild"), download_vault_path(vault), method: :get,
+          class: "cursor-pointer rounded-lg border border-loam-200 px-3 py-1 text-xs font-medium hover:bg-loam-50",
+          form: { class: "inline" }, data: { testid: "vault-archive-rebuild" } %>
+  <% elsif folder.archive_preparing? %>
+    <span class="inline-flex items-center gap-1.5 text-xs text-loam-500" data-testid="vault-archive-preparing">
+      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500"></span><%= t("ui.archive_preparing") %>
+    </span>
+  <% end %>
+</div>

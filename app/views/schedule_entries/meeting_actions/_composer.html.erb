@@ -1,0 +1,17 @@
+<%# L'AJOUT inline (mockup Pendant : « + Ajouter une action… » en pied de
+    liste). Un disclosure comme l'ODJ : le bouton révèle le formulaire, jamais
+    diffusé — rendu par utilisateur, donc jamais clobbé pendant qu'on tape.
+
+    locals : entry · recording. %>
+<div data-controller="disclosure" class="<%= entry.meeting_running? ? "border-t border-loam-100 px-2 py-1" : "mt-1" %>">
+  <button type="button" data-action="disclosure#toggle" data-testid="meeting-actions-add-toggle"
+          class="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-brand-600 transition hover:text-brand-700">
+    <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <%= t("meeting_actions.ajouter") %>
+  </button>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner tn-acc-panel-inner--overflow">
+      <%= render "schedule_entries/meeting_actions/form", entry: entry, recording: recording, action_item: MeetingAction.new %>
+    </div>
+  </div>
+</div>

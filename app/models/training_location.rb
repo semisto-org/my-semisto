@@ -1,0 +1,43 @@
+# Phase 6b.2a — référentiel hub-scopé : un lieu de formation du hub (nom, adresse,
+# notes). Legacy `academy_training_location` → `TrainingLocation`. Patron Tag/Pole :
+# donnée hub-scopée pure (belongs_to :hub + scope_regime :hub, ISC-204), refuse la
+# création sans hub. PAS un recordable : un référentiel n'est pas du contenu de
+# projet (le lien activité↔lieu reste ouvert — cf. note de PR).
+class TrainingLocation < ApplicationRecord
+  belongs_to :hub
+  scope_regime :hub # ISC-204
+
+  # Phase 6b.2 — activités (projets kind: academy) qui se déroulent en ce lieu. FK
+  # nullable ; supprimer un lieu ne bloque pas : il se détache des activités (nullify).
+  has_many :projects, dependent: :nullify
+  has_many :experience_slots, dependent: :nullify
+
+  # Ce que l'écran (ligne inline + fiche enrichie) et l'API laissent écrire — une
+  # seule liste, deux portes.
+  EDITABLE_ATTRIBUTES = [
+    :name, :address, :description, :capacity, :has_accommodation,
+    :latitude, :longitude, :location_type, :country, :website_url, :photo_gallery,
+    { compatible_training_type_ids: [] }
+  ].freeze
+
+  validates :name, presence: true, uniqueness: { scope: :hub_id, case_sensitive: false }
+  validates :capacity, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+
+  # ── Enrichissement (parité legacy academy_training_locations) ────────────────
+  # Galerie : liste de chaînes (texte multi-lignes en entrée) ; types compatibles : ids.
+  def photo_gallery = Array(self[:photo_gallery]).compact
+  def photo_gallery=(value)
+    lines = value.is_a?(String) ? value.split(/\r?\n/) : Array(value)
+    self[:photo_gallery] = lines.map { |l| l.to_s.strip }.reject(&:blank?)
+  end
+
+  def compatible_training_type_ids = Array(self[:compatible_training_type_ids]).map(&:to_i)
+  def compatible_training_type_ids=(value)
+    self[:compatible_training_type_ids] = Array(value).reject(&:blank?).map(&:to_i).uniq
+  end
+
+  # Types d'activité du hub adaptés à ce lieu (résolus, isolation hub garantie).
+  def compatible_training_types = hub.training_types.where(id: compatible_training_type_ids)
+
+  def coordinates? = latitude.present? && longitude.present?
+end

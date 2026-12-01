@@ -1,0 +1,24 @@
+<% content_for :title, t("my_semisto.nav.design") %>
+
+<section class="my-fade-up">
+  <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("my_semisto.designs.title") %></h1>
+  <p class="mt-1 max-w-xl text-sm text-loam-500"><%= t("my_semisto.designs.subtitle") %></p>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<% if @designs.any? %>
+  <ul class="mt-6 flex flex-col gap-3" data-testid="design-list">
+    <% @designs.each do |design| %>
+      <li>
+        <%= link_to my_semisto_path("/designs/#{design.id}"),
+                    class: "flex items-center justify-between rounded-2xl border border-loam-200 bg-white px-5 py-4 my-accent-design",
+                    data: { testid: "design-#{design.id}" } do %>
+          <span class="font-semibold text-[var(--my-forest)]"><%= design.name %></span>
+          <span class="my-chip-design rounded-full px-3 py-1 text-xs font-bold"><%= design.design_phase_label %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mt-6 text-sm text-loam-500" data-testid="designs-empty"><%= t("my_semisto.designs.empty") %></p>
+<% end %>

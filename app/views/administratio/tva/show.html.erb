@@ -1,0 +1,53 @@
+<%# Administratio — dashboard trimestriel TVA : sélecteur de trimestre, KPIs,
+    contrôles de complétude, grilles de la déclaration périodique belge et
+    ventilation par taux (miroir de la feuille « Déclarations TVA » historique). %>
+<% content_for :title, t("administratio.tva.title") %>
+
+<% actions = capture do %>
+  <%= form_with url: administratio_tva_path, method: :get, class: "flex items-center gap-2" do %>
+    <%# La déclaration est PAR STRUCTURE — sélecteur visible dès 2 structures. %>
+    <% if @structures.size > 1 %>
+      <%= select_tag :structure_id,
+            options_for_select(@structures.map { |st| [ st.name, st.id ] }, @structure&.id),
+            class: "max-w-[220px] truncate rounded-full border border-loam-200/70 bg-white px-3.5 py-2 text-sm font-semibold text-loam-800 focus:border-brand-400 focus:outline-none",
+            data: { testid: "tva-structure" }, onchange: "this.form.requestSubmit()" %>
+    <% end %>
+    <%= select_tag :quarter,
+          options_for_select(@quarters.map { |q| [ q.label, q.key ] }, @quarter.key),
+          class: "rounded-full border border-loam-200/70 bg-white px-3.5 py-2 text-sm font-semibold text-loam-800 focus:border-brand-400 focus:outline-none",
+          data: { testid: "tva-quarter" }, onchange: "this.form.requestSubmit()" %>
+  <% end %>
+<% end %>
+<%= render "administratio/header", current: :tva,
+      title: t("administratio.tva.title_with_quarter", quarter: @quarter.label),
+      subtitle: t("administratio.tva.subtitle"), actions: actions %>
+
+<% locals = { vat: @vat, quarter: @quarter, structure: @structure } %>
+<%= render "administratio/tva/synthese", **locals %>
+<%= render "administratio/tva/pieces", **locals, onglet: @onglet, a_corriger: @a_corriger %>
+<%= render "administratio/tva/grilles", **locals %>
+
+<%# Réceptacle de la modale de rapprochement in-situ. %>
+<%= turbo_frame_tag "reconcile_modal" %>
+
+<%# Pièces du trimestre (2026-10-21) : les listes proposées par les cellules
+    (une seule fois pour la page), l'annonce « Enregistré » des lecteurs d'écran
+    et le panneau latéral de la fiche d'une pièce. %>
+<datalist id="tva-contacts"><% tva_contacts_proposes(current_hub).each do |nom| %><option value="<%= nom %>"></option><% end %></datalist>
+<datalist id="expense-category-options"><% FinanceCategory.labels_for(current_hub, "expense").each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<datalist id="revenue-category-options"><% FinanceCategory.labels_for(current_hub, "revenue").each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+<%= turbo_frame_tag "document_modal" %>
+
+<%# ── Accès rapides aux listes filtrées sur ce trimestre ─────────────── %>
+<div class="mt-6 flex flex-wrap gap-2">
+  <%= link_to administratio_expenses_path(quarter: @quarter.key), class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-200 hover:text-brand-700", data: { testid: "tva-link-expenses" } do %>
+    <%= dash_icon("file-text", size: 15) %><%= t("administratio.tva.see_expenses") %>
+  <% end %>
+  <%= link_to administratio_revenues_path(quarter: @quarter.key), class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-200 hover:text-brand-700", data: { testid: "tva-link-revenues" } do %>
+    <%= dash_icon("arrow-right", size: 15) %><%= t("administratio.tva.see_revenues") %>
+  <% end %>
+  <%= link_to listing_administratio_tva_path(structure_id: @structure&.id), class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-200 hover:text-brand-700", data: { testid: "tva-link-listing" } do %>
+    <%= dash_icon("users", size: 15) %><%= t("administratio.tva.listing_link") %>
+  <% end %>
+</div>

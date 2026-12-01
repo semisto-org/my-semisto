@@ -1,0 +1,12 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# ISC-1558/1559 — le lien a servi, expiré, ou une demande plus récente l'a
+    remplacé. On ne dit pas lequel (le lien ne nomme personne) ; on donne la
+    sortie, en un bouton. %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("ui.login_code.link_dead_title"),
+                     subtitle: t("ui.login_code.link_dead_subtitle"),
+                     back: true } do %>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("ui.login_code.link_dead_body") %></p>
+
+  <%= link_to t("ui.login_code.link_dead_action"), new_login_code_path, class: "btn btn-primary w-full" %>
+<% end %>

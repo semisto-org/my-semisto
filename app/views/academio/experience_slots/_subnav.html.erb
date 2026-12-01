@@ -1,0 +1,12 @@
+<%# Semisto Experience — les trois volets : dates · formateurs · convention · répartition · messages.
+    locals : current (:dates | :trainers | :agreement | :shares | :conversations). %>
+<%# 2026-10-28 — Experience est un onglet SECONDAIRE d'Activités : ses volets
+    passent au troisième niveau, en simples liens, pour ne pas imiter les onglets. %>
+<nav class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold" data-testid="experience-subnav">
+  <% [ [ :dates, academio_experience_slots_path ], [ :trainers, academio_experience_trainers_path ], [ :agreement, academio_experience_agreement_path ], [ :shares, academio_experience_share_rules_path ], [ :conversations, academio_experience_conversations_path ] ].each do |key, path| %>
+    <% active = key == current %>
+    <%= link_to t("academio.experience.subnav.#{key}"), path,
+          class: "transition #{active ? "text-brand-700 underline decoration-2 underline-offset-[6px]" : "text-loam-500 hover:text-brand-700"}",
+          "aria-current": (active ? "page" : nil) %>
+  <% end %>
+</nav>

@@ -1,0 +1,106 @@
+<%# Le contenu du menu ··· d'une ligne de salon. Rendu DANS la ligne sur
+    `campfires#show`, et À LA DEMANDE dans la Messagerie (2026-10-28) : rendu
+    pour chacune des 100 lignes, il pesait 65 % de la page (560 Ko sur 870) et
+    l'essentiel de son temps de rendu — huit formulaires de réaction, la
+    suppression, l'éditeur de sa ligne. Il arrive maintenant par un
+    `turbo-frame` paresseux quand on ouvre le ···.
+
+    locals : line · campfire (le Recording du salon) · en_fil · ecriture ·
+    modifiable · supprimable %>
+<%# #596 — LA GRILLE DE RÉACTION, en tête du menu.
+
+    Relevé sur leur capture du 2026-08-03 : le menu d'une ligne s'ouvre
+    sur une grille de 8 emoji en 2 rangées de 4, chacun dans une pastille
+    ronde, PUIS un filet, PUIS les entrées d'action. Réagir est le geste
+    le plus fréquent d'un salon : il se paie d'un survol et d'un clic, il
+    n'a pas à se chercher.
+
+    Ce que la grille remplace : un bouton 🙌 découvert au survol de la
+    bulle, qui postait un emoji EN DUR. Une réaction unique, là où le
+    registre du modèle en tient dix depuis toujours.
+
+    Le jeu vient de `Boost::QUICK_MENU`, dérivé de `Boost::QUICK` : pas
+    un littéral d'emoji dans cette vue, sinon la grille et la bande du
+    composeur de boost divergeraient à la première retouche.
+
+    Ce que nous ne prenons PAS de leur capture : la flèche de bulle
+    pointant vers le ··· (notre chrome de flottant est
+    `rounded-xl border bg-white shadow-lg`, un registre déjà posé), et
+    leurs entrées Bookmark / Bubble up — deux fonctions que l'app n'a
+    pas ici. Un item de menu sans sa fonction est un bouton qui ment.
+    « Répondre », lui, EXISTE depuis #796 : il est plus bas. %>
+<% if ecriture %>
+<div class="grid grid-cols-4 gap-1 px-2 pb-2 pt-1" role="group" aria-label="<%= t("ui.chat_react") %>">
+  <% Boost::QUICK_MENU.each do |emoji| %>
+    <%= button_to emoji, boost_campfire_campfire_line_path(campfire, line, content: emoji), method: :post,
+          class: "flex h-9 w-9 items-center justify-center rounded-full bg-loam-900/5 text-lg leading-none transition hover:bg-loam-900/10",
+          form: { class: "flex justify-center", data: { preserve_scroll: true } }, role: "menuitem",
+          title: t("ui.chat_react_with", emoji: emoji), aria: { label: t("ui.chat_react_with", emoji: emoji) },
+          data: { testid: "chat-boost-menu-emoji" } %>
+  <% end %>
+</div>
+<% end %>
+<%# « Copier le lien » — le geste qui manquait le plus sur la ligne d'un
+    autre : ni la citer ailleurs, ni la montrer à quelqu'un. L'URL porte
+    l'ancre de la ligne (`/campfires/:id#campfire_line_42`).
+
+    Le filet qui l'ouvre sépare la grille des ACTIONS — c'est le même
+    registre (`border-t border-loam-100`) que les deux groupes suivants. %>
+<div class="<%= "border-t border-loam-100" if ecriture %> pt-1">
+  <%# #796 — « Répondre » : le composer du salon prend le bandeau « en
+      réponse à » et l'envoi suivant porte la citation. Même patron que
+      le ··· d'un ping. L'ancre ramène au composer, en bas du salon. %>
+  <%# #1444 — « Répondre dans le fil » : le panneau du fil s'ouvre à
+      droite du canal, dans la Messagerie. %>
+  <% if ecriture && !en_fil %>
+    <%= link_to t("messagerie.fil.repondre_dans_le_fil"), messagerie_salon_fil_path(campfire, line.thread_parent_id || line),
+          class: overflow_menu_item_class, role: "menuitem", data: { testid: "campfire-line-thread", turbo_prefetch: false } %>
+  <% end %>
+  <% if ecriture %>
+  <%= link_to t("ui.chat_reply"), campfire_path(campfire, reply_to: line.id, anchor: "composer"),
+        class: overflow_menu_item_class, role: "menuitem", data: { testid: "campfire-line-reply" } %>
+  <% end %>
+  <%= render "shared/copy_link_item", url: campfire_url(campfire, anchor: dom_id(line)), testid: "campfire-line-copy-link" %>
+  <%# 2026-11-04 — « Garder de côté » : une marque à soi, permise même en
+      lecture seule (elle n'écrit rien dans le salon). %>
+  <%= garder_de_cote_item(line, testid: "campfire-line-save") %>
+</div>
+<% if modifiable %>
+  <div class="border-t border-loam-100 p-2">
+    <%= form_with url: campfire_campfire_line_path(campfire, line), method: :patch, class: "flex flex-col gap-2", data: { testid: "campfire-line-edit-form" } do %>
+      <%# #597 — le MÊME éditeur riche que le composer. Une ligne ancienne
+          s'y pré-remplit avec son texte plain, ÉCHAPPÉ paragraphe par
+          paragraphe : Lexxy lit son `value` comme du HTML, et un
+          `<b>coucou</b>` écrit un jour dans un message deviendrait du
+          gras à la première correction. Ses éventuelles marques markdown
+          (`**gras**`) y apparaissent telles quelles — écart assumé, la
+          ligne n'est pas migrée, elle est ré-écrite par son auteur.
+
+          Pas de barre ici (`toolbar="false"`) : elle serait rendue une
+          fois PAR LIGNE éditable de la conversation. Le clavier garde
+          tout — ⌘B/⌘I/⌘U, et les raccourcis markdown de Lexxy (`- ` pour
+          une liste, `> ` pour une citation, `#` pour un titre). %>
+      <%= lexxy_rich_text_area_tag "campfire_line[rich_body]", chat_edit_prefill(line),
+            rows: 3, attachments: "false", toolbar: "false",
+            class: "lexxy-content tn-chat-editor tn-chat-editor--inline block w-full",
+            "aria-label": t("ui.modifier"), data: { testid: "campfire-line-edit-field" } do %>
+        <%# ISC-610 — l'édition resynchronise les mentions : même pièce fermée qu'à l'envoi. %>
+        <%= render "mentions/prompt", src: mentions_path(campfire_id: line.campfire.recording.id) %>
+      <% end %>
+      <%= submit_tag t("ui.ping_save"), class: "btn btn-secondary btn-sm self-end" %>
+    <% end %>
+  </div>
+<% end %>
+<% if supprimable %>
+  <div class="border-t border-loam-100 pt-1">
+    <%# #799 — la confirmation annonce le PRIX (règle du 2026-08-05), et ce
+        prix n'est pas le même selon qui supprime : retirer sa propre ligne
+        est un rétropédalage, retirer celle d'un autre est un acte de
+        modération que la personne ne verra jamais venir. Un admin qui
+        supprime le message d'un membre doit le savoir avant de cliquer. %>
+    <%= button_to t("ui.supprimer"), campfire_campfire_line_path(campfire, line), method: :delete, role: "menuitem",
+          class: overflow_menu_item_class(danger: true),
+          form: { class: "block", data: { turbo_confirm: modifiable ? t("ui.ping_delete_confirm") : t("ui.chat_delete_other_confirm", auteur: line.creator&.display_name) } },
+          data: { testid: "campfire-line-delete" } %>
+  </div>
+<% end %>

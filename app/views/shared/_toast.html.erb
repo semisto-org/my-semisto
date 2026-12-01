@@ -1,0 +1,11 @@
+<%# Toast (redesign 2026-10-24) — un retour qui s'efface tout seul, avec
+    « Annuler » quand le geste se défait. `role="status"` : annoncé sans voler
+    le focus. Locaux : `message`, `undo_path` (opt.), `undo_method` (:post). %>
+<div class="tn-toast" role="status" data-testid="toast">
+  <svg class="tn-toast-icone h-[18px] w-[18px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  <span class="min-w-0 flex-1"><%= message %></span>
+  <% if local_assigns[:undo_path].present? %>
+    <%= button_to t("redesign.toast.annuler"), undo_path, method: local_assigns.fetch(:undo_method, :post),
+          class: "tn-toast-annuler", form_class: "flex-none" %>
+  <% end %>
+</div>

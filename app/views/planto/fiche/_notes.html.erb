@@ -1,0 +1,16 @@
+<%# Phase 7 — notes de terrain d'une fiche (contributeurs). locals: record. %>
+<% notes = record.notes.to_a %>
+<% if notes.any? %>
+  <div class="space-y-3">
+    <% notes.each do |note| %>
+      <figure class="rounded-xl border border-loam-200/70 bg-humus-50/40 p-4">
+        <blockquote class="whitespace-pre-line text-[15px] leading-relaxed text-loam-700">
+          <%= note.content %>
+        </blockquote>
+        <% if note.contributor&.display_name.present? %>
+          <figcaption class="mt-2 text-[13px] text-loam-500">— <%= note.contributor.display_name %></figcaption>
+        <% end %>
+      </figure>
+    <% end %>
+  </div>
+<% end %>

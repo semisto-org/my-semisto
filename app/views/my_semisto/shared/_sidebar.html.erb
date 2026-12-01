@@ -1,0 +1,33 @@
+<aside class="hidden lg:flex lg:w-64 lg:flex-none">
+  <div class="my-sidebar-stripe" aria-hidden="true"></div>
+
+  <div class="flex w-full flex-col bg-white/60 px-4 py-6">
+    <%# Logo + « My Semisto » (le nom du membre a migré dans le bloc identité). %>
+    <div class="mb-8 flex items-center gap-3 px-2">
+      <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl"
+            style="background: linear-gradient(140deg,#2D6A4F,#1B4332)">
+        <%= my_semisto_leaf(size: 22) %>
+      </span>
+      <div class="min-w-0 leading-tight">
+        <div class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.title") %></div>
+      </div>
+    </div>
+
+    <nav class="flex flex-col gap-1" aria-label="<%= t('my_semisto.nav.aria') %>">
+      <%= render "my_semisto/shared/nav", badge_scope: "desktop" %>
+    </nav>
+
+    <div class="mt-auto pt-8">
+      <%# Bloc identité (avatar + nom → Mon profil), au-dessus de la déconnexion. %>
+      <%= render "my_semisto/shared/terranova_link" %>
+      <%= render "my_semisto/shared/identity" %>
+      <hr class="my-3 border-loam-200/60">
+      <%= button_to my_semisto_path("/logout"), method: :delete,
+            class: "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:bg-[#B01A19]/10 hover:text-[#B01A19]" do %>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        <%= t("my_semisto.nav.logout") %>
+      <% end %>
+      <div class="my-serif mt-6 select-none px-3 text-3xl leading-none text-loam-200" aria-hidden="true">Semisto</div>
+    </div>
+  </div>
+</aside>

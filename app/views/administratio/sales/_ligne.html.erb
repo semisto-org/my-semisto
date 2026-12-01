@@ -1,0 +1,44 @@
+<%# Comptoir — UNE ligne de la correction d'une vente : libellé, prix TTC, quantité,
+    taux de TVA, total ; « Retirer » la marque à supprimer. Le gabarit des lignes
+    ajoutées passe `index: "NEW_INDEX"` et une ligne vierge.
+    locals : item, index, rate_options. %>
+<% prefix = "sale[items_attributes][#{index}]" %>
+<tr class="border-b border-loam-100 last:border-0 align-top" data-sale-edit-target="row" data-testid="sale-item-row"<%= " hidden" if item.marked_for_destruction? %>>
+  <td class="px-4 py-2.5">
+    <% if item.persisted? %><input type="hidden" name="<%= prefix %>[id]" value="<%= item.id %>"><% end %>
+    <% if item.new_record? %>
+      <input type="hidden" name="<%= prefix %>[shop_product_id]" value="<%= item.shop_product_id %>" data-field="product">
+    <% end %>
+    <input type="hidden" name="<%= prefix %>[_destroy]" value="<%= item.marked_for_destruction? ? "1" : "0" %>" data-field="destroy">
+    <input type="text" name="<%= prefix %>[product_name]" value="<%= item.product_name %>" required
+           class="input w-full min-w-36" placeholder="<%= t("administratio.sales.item_name_ph") %>"
+           aria-label="<%= t("administratio.sales.product") %>" data-field="name" data-testid="item-name">
+    <% if item.product && item.persisted? && item.product.name != item.product_name %>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.sales.item_product", name: item.product.name) %></span>
+    <% end %>
+  </td>
+  <td class="px-4 py-2.5">
+    <input type="text" inputmode="decimal" name="<%= prefix %>[unit_price_euros]"
+           value="<%= item.unit_price_cents ? number_with_precision(item.unit_price_cents / 100.0, precision: 2, separator: ",", delimiter: "") : "" %>"
+           class="input w-24 text-right tabular-nums" aria-label="<%= t("administratio.sales.unit_price") %>"
+           data-field="price" data-action="input->sale-edit#recompute" data-testid="item-price">
+  </td>
+  <td class="px-4 py-2.5">
+    <input type="number" min="0" step="1" inputmode="numeric" name="<%= prefix %>[quantity]" value="<%= item.quantity || 1 %>"
+           class="input w-16 text-right tabular-nums" aria-label="<%= t("administratio.sales.quantity") %>"
+           data-field="qty" data-action="input->sale-edit#recompute" data-testid="item-qty">
+  </td>
+  <td class="px-4 py-2.5">
+    <%= select_tag "#{prefix}[vat_rate]", options_for_select(rate_options, item.vat_rate),
+          class: "select w-24", "aria-label": t("administratio.sales.vat_rate"),
+          data: { field: "rate", action: "change->sale-edit#recompute", testid: "item-vat" } %>
+  </td>
+  <td class="whitespace-nowrap px-4 py-2.5 pt-4 text-right font-semibold tabular-nums text-loam-700" data-field="total">—</td>
+  <td class="px-2 py-2.5 pt-3.5 text-right">
+    <button type="button" class="rounded-md p-1 text-loam-400 transition hover:bg-danger-50 hover:text-danger-600"
+            title="<%= t("administratio.sales.remove_item") %>" aria-label="<%= t("administratio.sales.remove_item") %>"
+            data-action="sale-edit#remove" data-testid="item-remove">
+      <%= dash_icon("x", size: 16) %>
+    </button>
+  </td>
+</tr>

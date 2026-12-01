@@ -1,0 +1,17 @@
+<% if @copy_of %><%= t("internships.mailer.copy_note", to: @copy_of) %>
+
+<% end %><%= t("internships.mailer.greeting", name: @first_name) %>
+
+<%= t("internships.mailer.intro") %>
+
+<%= t("internships.mailer.how") %>
+
+<%= t("internships.mailer.button") %> :
+<%= @verify_url %>
+
+<%= t("internships.mailer.withdraw") %>
+
+<%= t("internships.mailer.signoff") %>
+<%= t("internships.mailer.signature") %>
+
+<% unless @copy_of %><%= t("internships.mailer.expiry") %><% end %>

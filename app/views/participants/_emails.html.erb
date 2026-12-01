@@ -1,0 +1,56 @@
+<%# « EMAILS REÇUS » — le bloc de l'inscription (#1018, ISC-857).
+
+    Le journal de la formation répond à « qu'est-ce qui est parti ? » ; celui-ci
+    répond à « qu'est-ce que CETTE personne a reçu ? », et c'est la question
+    qu'on se pose quand on l'a au téléphone. Les deux lisent le même journal.
+
+    Il porte le SEUL geste d'envoi de tout l'outil : renvoyer la confirmation
+    d'inscription. `button_to` (donc POST — un email réel ne part jamais d'un
+    GET) avec une confirmation qui NOMME le destinataire et son adresse : c'est
+    la dernière chose qu'on lit avant qu'un email parte pour de bon.
+
+    locals : recording (le Recording du participant), participant, deliveries,
+             list (le Recording de l'outil Formation), journal (bool). %>
+<section class="mt-8 max-w-2xl rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="registration-emails">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("training.emails.received_title") %></h2>
+    <% if journal %>
+      <%= link_to t("training.emails.open_journal"), participant_list_emails_path(list),
+            class: "text-xs font-semibold text-brand-600 transition hover:text-brand-700",
+            data: { testid: "open-emails-journal" } %>
+    <% end %>
+  </div>
+
+  <% if deliveries.any? %>
+    <ul class="mt-2 divide-y divide-loam-100">
+      <% deliveries.each do |delivery| %>
+        <li class="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm"
+            data-testid="registration-email-row" data-email-kind="<%= delivery.kind %>">
+          <span class="text-loam-700">
+            <span class="font-medium"><%= t("training.emails.kinds.#{delivery.kind}") %></span>
+            <% if (seance = training_email_session_label(delivery.schedule_entry)) %>
+              · <span class="text-loam-500"><%= seance %></span>
+            <% end %>
+            <% if delivery.manual %>
+              <span class="ml-1 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700"><%= t("training.emails.manual") %></span>
+            <% end %>
+          </span>
+          <span class="tabular-nums text-loam-400"><%= training_email_sent_at(delivery.sent_at) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-1 text-sm text-loam-500" data-testid="registration-emails-none"><%= t("training.emails.received_none") %></p>
+  <% end %>
+
+  <%# LE RENVOI. Il n'apparaît que si on a une adresse où envoyer : un bouton qui
+      ne peut que refuser est un bouton qui ment. %>
+  <% if participant.contact&.email.present? %>
+    <%= button_to t("training.emails.resend"), resend_confirmation_participant_path(recording), method: :post,
+          class: "btn btn-secondary btn-sm mt-3",
+          form: { data: { turbo_confirm: t("training.emails.resend_confirm",
+                                            name: participant.contact.display_name,
+                                            email: participant.contact.email) } },
+          data: { testid: "resend-confirmation" } %>
+  <% end %>
+</section>

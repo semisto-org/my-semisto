@@ -1,0 +1,23 @@
+<%# Refonte, étape 3 — LE CADRE UNIQUE : une seule barre pour tout Terranova,
+    groupée par rôle (`Cadre::Navigation`). Même habit que la barre du portail
+    (`my_semisto/shared/_sidebar`) : c'est elle qui devient la navigation de
+    tout le système.
+    `fixe` : dans l'app, la barre est posée à gauche par-dessus le flux (le
+    corps de page se décale de sa largeur) ; dans le portail, elle prend la
+    place de l'ancienne barre, dans le flux.
+    Le contenu vit dans `cadre/_contenu`, partagé avec le tiroir du téléphone
+    (`cadre/_tiroir`, étape 8). %>
+<% fixe = local_assigns.fetch(:fixe, false) %>
+<%# Redesign 2026-10-24 : le dégradé des pôles sur le bord gauche s'efface ;
+    un filet à droite sépare la barre de la page. %>
+<%# 2026-10-27 (Michael) — une barre d'icônes seules. 2026-10-28 : elle ne
+    s'élargit plus. Sa largeur est `--tn-cadre-w` (my_semisto.css), que le
+    corps de page et la My Bar lisent aussi ; `cadre-infobulle` nomme chaque
+    icône au survol et au focus. %>
+<aside class="<%= fixe ? "fixed inset-y-0 left-0 z-20 hidden lg:flex print:hidden" : "hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-none" %> tn-cadre-barre my-cadre border-r border-line" data-testid="cadre"
+       data-controller="cadre-infobulle"
+       data-action="mouseover->cadre-infobulle#montrer focusin->cadre-infobulle#montrer mouseout->cadre-infobulle#cacher focusout->cadre-infobulle#cacher">
+
+  <%= render "cadre/contenu", fixe: fixe %>
+  <div class="tn-cadre-infobulle" role="tooltip" hidden data-cadre-infobulle-target="bulle" data-testid="cadre-infobulle"></div>
+</aside>

@@ -1,0 +1,243 @@
+<%# #802 — LA BOUCLE DES JOURNÉES, extraite d'`activity/index` pour être rendue
+    DEUX fois : à l'ouverture de la page, et à chaque tranche suivante ramenée
+    par le curseur. Elle était inline ; la pagination l'aurait recopiée, et le
+    fil du hub aurait divergé de sa propre suite au premier changement.
+
+    #1030 — UNE seule lecture : le RÉSUMÉ. La frise (« Frise | Résumé ») a été
+    retirée de cet écran. Elle répétait, en moins lisible, ce que « Mon
+    activité » raconte déjà — et la question qu'on pose au fil d'un hub n'est pas
+    « qui a tapé quoi à 14 h 12 » mais « qu'est-ce qui a bougé ». « Mon
+    activité » GARDE sa frise : autre écran, autre besoin, autre vue
+    (`my_activity/_timeline`), même moteur (`ActivityDays`).
+
+    locals :
+      days         — la sortie de `build_days`
+      offset       — le rang de la PREMIÈRE journée dans le fil complet. Il porte
+                     l'espacement du relevé (48 px sous la première étiquette,
+                     24 px sous les suivantes) : remis à zéro sur une tranche
+                     suivante, la page 2 aurait rouvert le fil comme s'il
+                     commençait là.
+      continuation — vrai quand la première journée de cette tranche est la MÊME
+                     que la dernière de la tranche précédente. Son en-tête est
+                     alors omis : une journée coupée par une frontière de page ne
+                     doit pas s'annoncer deux fois (AC 4 de #802). %>
+<% offset = local_assigns.fetch(:offset, 0) %>
+<% continuation = local_assigns.fetch(:continuation, false) %>
+  <% days.each_with_index do |day, index| %>
+    <% rang = offset + index %>
+    <% suite = continuation && index.zero? %>
+    <%# #1030 — DEUX COLONNES sur écran large : la pastille de date calée à
+        gauche, les activités du jour à sa droite. La date cesse d'être une
+        ligne de texte parmi les autres et redevient un repère qu'on longe du
+        regard. En étroit (`< lg`), la pastille reprend sa place AU-DESSUS du
+        bloc : à 390 px, deux colonnes écraseraient la seconde. %>
+    <section data-testid="activity-day"
+             class="lg:flex lg:items-start lg:gap-5 <%= rang.zero? ? "mb-12" : (suite ? "mb-6" : "mt-6 mb-6") %>">
+      <%# La PASTILLE DE DATE — celle de la fiche d'événement, partagée
+          (`shared/_date_chip`). Son infobulle porte la date complète : la
+          pastille abrège par construction (« SEP / 2 »), et remonter un fil de
+          plusieurs mois demande l'année.
+          #802 — SUITE d'une journée coupée par la frontière de page : ni
+          pastille ni en-tête. « 2 septembre » deux fois de suite se lirait comme
+          deux journées, et le compte de personnes actives de la tranche
+          mentirait — il ne compte que la part arrivée dans CETTE tranche.
+          #1132 — mais sa COLONNE reste tenue, par une gouttière invisible :
+          l'omission valait pour la date, pas pour l'alignement. %>
+      <% if suite %>
+        <%# #1132 — LA GOUTTIÈRE DE LA JOURNÉE COUPÉE.
+            Ne rien rendre du tout était juste pour la DATE et faux pour la
+            COLONNE : sur écran large, la section est une rangée à deux colonnes,
+            et retirer la pastille retirait la colonne — le premier bloc de la
+            seconde tranche revenait se coller au bord gauche, seul désaligné de
+            tout le fil, au moment précis où l'œil longe la colonne parce qu'il
+            fait défiler.
+            La gouttière est la MÊME pastille, à la MÊME date : sa largeur est
+            donc exactement celle qu'il faut — un espaceur en largeur fixe
+            mentirait, « juil. » et « mai » n'ayant pas la même. Elle est
+            `invisible` (elle occupe sa place sans se voir) et `aria-hidden`
+            (elle ne dit rien : c'est la première tranche qui a annoncé la date).
+            `hidden lg:block` — en étroit la pastille se lit AU-DESSUS du bloc,
+            il n'y a aucune colonne à tenir, et une gouttière laissée dans le flux
+            y creuserait un vide de la hauteur d'une pastille. %>
+        <div class="invisible mb-3 hidden w-fit lg:mb-0 lg:block lg:flex-none"
+             aria-hidden="true" data-testid="activity-day-gutter">
+          <%= render "shared/date_chip", date: day[:date], title: nil, testid: "date-chip-suite" %>
+        </div>
+      <% else %>
+        <%# `w-fit` : hors de la rangée `lg:flex`, le conteneur est un bloc et la
+            pastille s'y étirait sur toute la largeur — un bandeau, pas une
+            pastille. Vu à la capture 390, pas à la lecture. %>
+        <div class="mb-3 w-fit lg:mb-0 lg:flex-none">
+          <%= render "shared/date_chip", date: day[:date] %>
+        </div>
+      <% end %>
+
+      <div class="min-w-0 flex-1">
+        <% unless suite %>
+          <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <%# Le titre de la journée. La DATE n'y est plus écrite en toutes
+                lettres — la pastille la porte — mais elle reste dans le titre
+                pour qui écoute la page plutôt que de la regarder. %>
+            <h2 class="tn-wrapup-heading font-sans text-loam-800">
+              <%= t("ui.activity_wrapup_heading") %><span class="sr-only"> — <%= l(day[:date], format: :long_with_weekday) %></span>
+            </h2>
+            <%# Le SILENCE dit le trou du côté récent. Sans lui, deux journées qui
+                se suivent donnent l'illusion d'un fil continu : impossible de
+                distinguer « hier » de « il y a trois semaines » sans soustraire
+                deux dates. %>
+            <% if day[:silence].to_i.positive? %>
+              <span class="text-base font-normal leading-[17.6px] text-loam-500" data-testid="activity-silence"><%= t("ui.activity_silence", count: day[:silence]) %></span>
+            <% end %>
+            <%# Leur « 1 person active », et — #1030 — les VISAGES derrière le
+                compte. Un nombre dit combien ; les avatars disent qui, sans
+                coûter une ligne de plus. Le compte, lui, ne change pas : il
+                porte la règle des tranches. %>
+            <%# ISC-885 (#1033) — une journée née d'un POINTAGE seul n'a aucun
+                acteur d'événement : « 0 personne active » y serait faux deux
+                fois — faux au sens strict (personne n'a rien touché) et faux au
+                sens de la journée (des gens ont travaillé, l'encart le dit
+                juste en dessous). On ne rend donc ni le compte ni les visages ;
+                ce qui reste dit la vérité. %>
+            <% if day[:events].any? %>
+            <span class="ml-auto flex items-center gap-2">
+              <span class="text-sm text-loam-400" data-testid="activity-actors"><%= t("ui.activity_actors", count: day[:actors]) %></span>
+              <% gens = Array(day[:people]) %>
+              <% if gens.any? %>
+                <span class="flex -space-x-1.5" data-testid="activity-actor-avatars">
+                  <%# Cinq visages au plus : au-delà, la pile déborde la ligne à
+                      390 px et le reste est déjà dit par le compte. %>
+                  <% gens.first(5).each do |personne| %>
+                    <span class="inline-flex rounded-full ring-2 ring-white"><%= render "shared/avatar", user: personne, size: "h-6 w-6 text-glyph" %></span>
+                  <% end %>
+                </span>
+              <% end %>
+            </span>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%# ISC-884 (#1033) — L'ENCART DE POINTAGE, sous l'en-tête de la journée
+            et AVANT le résumé : le temps passé se lit d'abord, ce qui a bougé
+            ensuite. Il est rendu par la PAGE comme par la tranche suivante, et
+            seulement quand la journée porte des heures.
+
+            `unless suite` — comme l'étiquette de date et le compte de personnes
+            actives juste au-dessus. Une journée coupée par une frontière de
+            page ne raconte, dans la seconde tranche, que sa part : réafficher
+            son total de pointage y ferait un doublon, et l'y recalculer sur la
+            part visible ferait un total qui ment. C'est aussi ce qui garantit
+            qu'une journée pointée n'apparaît qu'une fois quand deux tranches
+            se la partagent (voir `ActivityController#pointages_de_la_tranche`).
+
+            L'encart est ABSENT de « Mon activité » : ce partial ne sert que
+            l'écran du hub, et le concern partagé ne remplit `pointage` que
+            lorsqu'on le lui demande. %>
+        <% if !suite && day[:pointage] %>
+          <%= render "activity/pointage", pointage: day[:pointage] %>
+        <% end %>
+
+        <%# ISC-885 — L'ÉTAT HONNÊTE de la part « activité » d'une journée née
+            d'un pointage seul. Sans lui, la section rendrait un encart d'heures
+            au-dessus d'un vide muet, et le lecteur ne saurait pas si rien n'a
+            bougé ou si le fil a échoué à le dire. %>
+        <% if day[:events].empty? %>
+          <p class="text-sm text-loam-400" data-testid="activity-day-sans-evenement"><%= t("ui.activity_day_no_event") %></p>
+        <% end %>
+
+        <%# Le résumé : un bloc par projet, et dans chacun les OBJETS touchés —
+            une ligne par objet, pas une par événement. %>
+        <div class="space-y-4" data-testid="activity-wrapup">
+          <% day[:wrap_up].each do |bloc| %>
+            <section data-testid="wrapup-project">
+              <% projet = bloc[:project] %>
+              <% if projet %>
+                <%# #1030 — la pastille prend LE FOND DE SON PÔLE (`pole_soft_bg`)
+                    et son encre (`pole_ink`, assombrie jusqu'à 4,5:1 — deux des
+                    quatre pôles sont illisibles à pleine teinte sur leur propre
+                    fond). Un projet SANS pôle garde la pastille neutre d'avant :
+                    inventer une couleur pour un projet qui n'a pas de pôle
+                    dirait quelque chose de faux.
+                    L'ÉTOILE est celle de la personne qui regarde
+                    (`ProjectMembership.starred`), jamais une propriété du
+                    projet : deux personnes qui étoilent différemment lisent deux
+                    ordres différents, et la pastille doit le dire. %>
+                <% avec_pole = projet.pole.present? %>
+                <%= link_to project_path(projet),
+                      class: "tn-project-pill#{" tn-project-pill--pole" if avec_pole}",
+                      style: (avec_pole ? "background-color: #{pole_soft_bg(projet)}; color: #{pole_ink(projet)}" : nil),
+                      data: { testid: "wrapup-project-pill", pole: (projet.pole&.canonical_key || "none") } do %>
+                  <% if bloc[:starred] %>
+                    <span class="flex-none text-humus-500" data-testid="wrapup-project-star"
+                          title="<%= t("ui.wrapup_starred") %>"><%= nav_icon("star", size: 13, fill: "currentColor") %></span>
+                  <% end %>
+                  <%= projet.name %>
+                <% end %>
+              <% end %>
+              <ul class="mt-3 space-y-1">
+                <%# #1030 — les gestes qui ne touchent AUCUN objet de la spine :
+                    un renommage de projet, un réglage, une ouverture de portail.
+                    Le résumé liste des objets touchés ; ceux-là n'en ont pas, et
+                    la frise était le seul endroit où ils se lisaient. Sans cette
+                    liste, le fil se tairait sur eux — en silence. %>
+                <% Array(bloc[:others]).each do |e| %>
+                  <li>
+                    <div class="flex items-start gap-2 rounded-lg px-2 py-1 text-sm" data-testid="wrapup-deed">
+                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= nav_icon("activity", size: 16, css: "text-loam-400") %></span>
+                      <span class="min-w-0 text-loam-800">
+                        <span class="font-semibold"><%= e.actor.display_name %></span>
+                        <%= activity_summary(e) %>
+                      </span>
+                    </div>
+                  </li>
+                <% end %>
+                <%# ISC-940/941 — LE REPLI PAR OBJET GOUVERNANT. Un plan qu'on
+                    édite est UN geste ; quinze marqueurs posés n'en sont pas
+                    quinze, et le résumé les alignait un par un jusqu'à noyer le
+                    reste de la journée. La ligne parle de l'objet — « Le plan a
+                    été mis à jour » — et mène au plan ; les acteurs se lisent à
+                    côté, agrégés comme ailleurs dans le fil. Un jour où un seul
+                    objet a bougé donne exactement la même ligne : c'est une
+                    règle, pas une exception au-delà d'un seuil. %>
+                <% Array(bloc[:folds]).each do |repli| %>
+                  <li>
+                    <% chemin = activity_item_path_for(repli[:recording]) %>
+                    <%= content_tag(chemin ? :a : :div, href: chemin,
+                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if chemin}",
+                          data: { testid: "wrapup-fold", fold: repli[:kind] }) do %>
+                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(repli[:recording].recordable_type, size: 16, css: "text-loam-400") %></span>
+                      <span class="min-w-0">
+                        <span class="text-loam-800"><%= t("activity.folded.#{repli[:kind]}") %></span>
+                        <span class="ml-1 text-xs text-loam-400" data-testid="wrapup-fold-actors"><%= activity_group_actors(repli[:events]) %></span>
+                      </span>
+                    <% end %>
+                  </li>
+                <% end %>
+                <% bloc[:targets].each do |cible| %>
+                  <li>
+                    <% chemin = activity_item_path_for(cible) %>
+                    <%= content_tag(chemin ? :a : :div, href: chemin,
+                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if chemin}",
+                          data: { testid: "wrapup-item" }) do %>
+                      <%# L'ICÔNE DU TYPE — message, tâche, document, événement,
+                          fichier… La correspondance vit une seule fois
+                          (`SearchHelper::RECORDABLE_ICON`), elle est gardée par
+                          `recordable_presentation_test` qui itère sur tous les
+                          `Recording.recordable_types`, et son repli est une
+                          fiche neutre : un type non prévu ne fait pas un trou
+                          dans la ligne. %>
+                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(cible.recordable_type, size: 16, css: "text-loam-400") %></span>
+                      <span class="min-w-0">
+                        <span class="text-loam-800"><%= cible.title.presence || recordable_label(cible.recordable_type) %></span>
+                        <span class="ml-1 text-xs text-loam-400"><%= recordable_label(cible.recordable_type) %></span>
+                        <%= render "shared/activity_thumb", recording: cible %>
+                      </span>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            </section>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>

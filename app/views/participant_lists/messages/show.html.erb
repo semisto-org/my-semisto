@@ -1,0 +1,82 @@
+<%# UN EMAIL ÉCRIT AUX PARTICIPANT·ES (2026-10-24), tel qu'il est parti : par
+    où, à qui (et qui l'a reçu en rattrapage), avec quels fichiers. Un envoi
+    encore en file se rafraîchit seul ; un échec se relance d'ici. %>
+<% content_for :title, "#{@message.subject} · #{@activity.name}" %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ],
+                                                         [ t("training.emails.title"), participant_list_emails_path(@list) ] ]) %>
+<%= render "participant_lists/session_header", header: Academio::SessionHeader.new(@list), current: :emails %>
+<% if @message.sending? %>
+  <%# Le job envoie en quelques secondes : la page se recharge d'elle-même. %>
+  <meta http-equiv="refresh" content="4">
+<% end %>
+
+<div class="mx-auto max-w-3xl">
+  <div class="mt-4 flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl font-semibold tracking-tight text-loam-900" data-testid="message-title"><%= @message.subject %></h1>
+      <p class="mt-1 text-sm text-loam-500">
+        <%= t("training_messages.show.by", name: @message.author.full_name, date: l((@message.sent_at || @message.created_at).in_time_zone, format: :training_email)) %>
+      </p>
+    </div>
+    <%= render "participant_lists/messages/status", message: @message %>
+  </div>
+
+  <% if @message.failed? %>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="message-error">
+      <span><%= t("training_messages.show.failed", error: @message.error) %></span>
+      <% unless lecture_seule?(@list) %>
+        <%= button_to t("training_messages.show.retry"), retry_participant_list_message_path(@list, @message),
+              class: "btn btn-secondary btn-sm", data: { testid: "message-retry" } %>
+      <% end %>
+    </div>
+  <% elsif @message.error.present? %>
+    <p class="mt-4 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="message-note"><%= @message.error %></p>
+  <% end %>
+
+  <dl class="mt-6 grid gap-3 rounded-2xl border border-loam-200/70 bg-white p-5 text-sm sm:grid-cols-[10rem_1fr]" data-testid="message-headers">
+    <dt class="text-loam-500"><%= t("training_messages.show.from") %></dt>
+    <dd class="text-loam-800"><%= t("training_messages.show.from_#{@message.channel || 'pending'}") %></dd>
+    <dt class="text-loam-500"><%= t("training_messages.show.mode") %></dt>
+    <dd class="text-loam-800"><%= t("training_messages.modes.#{@message.recipients_mode}") %></dd>
+    <% if @message.cc_addresses.any? %>
+      <dt class="text-loam-500"><%= t("training_messages.show.cc") %></dt>
+      <dd class="text-loam-800"><%= @message.cc_addresses.join(", ") %></dd>
+    <% end %>
+    <% if @message.files.attached? %>
+      <dt class="text-loam-500"><%= t("training_messages.show.files") %></dt>
+      <dd class="space-y-1">
+        <% @message.files.each do |file| %>
+          <%= link_to rails_blob_path(file, disposition: "attachment"), class: "flex items-center gap-1.5 text-brand-700 hover:underline" do %>
+            <%= dash_icon("paperclip", size: 14) %><%= file.filename %>
+          <% end %>
+        <% end %>
+      </dd>
+    <% end %>
+  </dl>
+
+  <div class="trix-content mt-6 rounded-2xl border border-loam-200/70 bg-white p-6" data-testid="message-body">
+    <%= @message.body %>
+  </div>
+
+  <% delivered = @message.recipients.reject(&:excluded).sort_by { |r| [ r.catch_up ? 1 : 0, r.participant.contact&.display_name.to_s ] } %>
+  <% excluded = @message.recipients.select(&:excluded) %>
+  <%= render "shared/section_header", label: t("training_messages.show.recipients"), count: delivered.size, icon: "users",
+        accent: pole_hex(@activity.kind), top: "mt-8" %>
+  <ul class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2" data-testid="message-delivered">
+    <% delivered.each do |r| %>
+      <li class="flex items-baseline justify-between gap-2 py-0.5">
+        <span class="min-w-0 truncate text-loam-800"><%= r.participant.contact&.display_name %> <span class="text-xs text-loam-400"><%= r.email %></span></span>
+        <% if r.catch_up %>
+          <span class="shrink-0 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700" data-testid="recipient-catch-up">
+            <%= t("training_messages.show.catch_up", date: l(r.sent_at.to_date, format: :long_day)) %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if excluded.any? %>
+    <p class="mt-3 text-xs text-loam-400" data-testid="message-excluded">
+      <%= t("training_messages.show.excluded", names: excluded.map { |r| r.participant.contact&.display_name }.compact.to_sentence) %>
+    </p>
+  <% end %>
+</div>

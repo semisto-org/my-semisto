@@ -1,0 +1,21 @@
+<% titre = @source ? t("administratio.sales_invoices.duplicate.title") : (@invoice.revenue ? t("administratio.sales_invoices.new_from_revenue") : t("administratio.sales_invoices.new")) %>
+<% content_for :title, titre %>
+<%= render "administratio/header", current: :sales_invoices, title: titre, subtitle: nil %>
+<% if @source %>
+  <%# 2026-11-27 — « Dupliquer » : de quelle facture part le brouillon, et ce qui n'a PAS été repris. %>
+  <div class="mt-6 flex max-w-4xl items-start gap-3 rounded-xl border border-adm/20 bg-adm/5 px-4 py-3 text-sm text-loam-700" data-testid="bandeau-duplication">
+    <svg class="mt-0.5 h-4 w-4 flex-none text-adm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+    <div>
+      <p class="font-semibold text-loam-900">
+        <%= t("administratio.duplication.copie_de") %>
+        <%= link_to @source.label, administratio_sales_invoice_path(@source), class: "text-adm underline-offset-2 hover:underline" %>
+      </p>
+      <p class="mt-0.5 text-loam-600"><%= t("administratio.sales_invoices.duplicate.banner") %></p>
+    </div>
+  </div>
+<% end %>
+<div class="mt-6 max-w-4xl rounded-2xl border border-loam-200/70 bg-white p-6">
+  <%= render "form", invoice: @invoice, url: administratio_sales_invoices_path, submit_label: t("administratio.sales_invoices.create") %>
+</div>
+<%# La fiche du client s'ouvre ici, HORS du formulaire de facture (pas de formulaires imbriqués). %>
+<%= turbo_frame_tag "buyer_modal" %>

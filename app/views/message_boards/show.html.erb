@@ -1,0 +1,120 @@
+<%# Message Board — liste (design « Projet et homepage » → MESSAGES DETAIL). %>
+<% perma_toolbar crumbs: recording_crumbs(@board), recording: @board, link_url: message_board_url(@board) %>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <%# 24 px / poids 800 : l'échelle de titre d'écran mesurée chez eux. %>
+  <h1 class="<%= screen_title_class %>"><%= @board.title %></h1>
+  <%# #1204 — LA PORTE DE LA VUE. `lecture_seule?` est LA question, posée une
+      fois et partout : proposer « Nouveau message » à qui recevra un 403 est une
+      promesse que l'écran ne tient pas. La frontière, elle, reste au modèle. %>
+  <% unless lecture_seule?(@board) %>
+    <%= link_to t("ui.nouveau_message_2"), new_message_board_message_path(@board), class: "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700", data: { shortcut: "new" } %>
+  <% end %>
+</div>
+
+<%# #788 — « Continuer la rédaction… » : mes brouillons de CE tableau, en tête,
+    avant la barre de tri. Un brouillon commencé ici se retrouve ici. %>
+<%= render "drafts/continue_writing", recording: @board %>
+
+<%# 1075 — barre de liste, relevée sur le Message Board du Basecamp de Michael :
+    « Sort by… » (Newest post / Latest comment / Alphabetically) et « Filter… ».
+    Le tri était figé sur « le plus récent » et il n'y avait pas de filtre. %>
+<div class="mt-5 flex flex-wrap items-center gap-2">
+  <%= render "shared/overflow_menu", label: t("ui.mb_sort_by"), panel_class: "min-w-[15rem] py-1",
+        trigger_label: t("ui.mb_sort_#{@sort}") do %>
+    <div class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.mb_sort_by") %></div>
+    <% MessageBoardsController::SORTS.each do |key| %>
+      <%= link_to message_board_path(@board, category: @current_category&.id, q: @q, sort: key),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "mb-sort-#{key}" } do %>
+        <span class="w-4 text-center text-brand-600"><%= "✓" if @sort == key %></span> <%= t("ui.mb_sort_#{key}") %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# Le partial partagé remplace la variante locale (il a été écrit pour ça) —
+      et le filtre devient VIVANT : la frappe re-rend le frame épinglés + liste. %>
+  <%= render "shared/list_filter", url: message_board_path(@board), q: @q,
+        keep: { category: @current_category&.id, sort: @sort },
+        clear_url: message_board_path(@board, category: @current_category&.id, sort: @sort),
+        testid: "mb-filter", frame: "messages-resultats" %>
+</div>
+
+<%# 1075 — filtre par catégorie. Leur rangée, relevée le 2026-08-01 : « All messages »
+    puis les catégories AVEC LEUR EMOJI, et « Edit categories… » au bout. L'emoji
+    n'est pas décoratif : sur une rangée de cinq pills, c'est ce qui permet de
+    viser la bonne sans lire. %>
+<% if @categories.any? %>
+  <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="mb-category-filter">
+    <% active = "bg-brand-600 text-white"; idle = "bg-white text-loam-600 ring-1 ring-inset ring-loam-200 hover:ring-brand-200" %>
+    <%= link_to t("message_categories.all"), message_board_path(@board, q: @q, sort: @sort),
+          class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@current_category.nil? ? active : idle}",
+          data: { testid: "mb-cat-all" } %>
+    <% @categories.each do |cat| %>
+      <%= link_to cat.label, message_board_path(@board, category: cat.id, q: @q, sort: @sort),
+            class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@current_category == cat ? active : idle}",
+            data: { testid: "mb-cat" } %>
+    <% end %>
+    <%# #1204 — « Modifier les catégories… » mène à un écran de gestion : c'est un
+        geste d'écriture, même si son URL ne finit ni par `/new` ni par `/edit`.
+        Trouvé à l'œil sur la capture, pas par le balayage — la preuve qu'une
+        garde de forme ne dispense pas de regarder l'écran. %>
+    <% unless lecture_seule?(@board) %>
+      <%= link_to t("message_categories.edit"), message_board_categories_path(@board),
+            class: "rounded-full px-3 py-1 text-sm font-medium text-loam-400 transition hover:text-brand-700",
+            data: { testid: "mb-edit-categories" } %>
+    <% end %>
+  </div>
+<% end %>
+
+<%# Mesuré chez eux le 2026-08-03 (VISUAL-SPEC §10) : un message est une LIGNE
+    de liste, pas une carte. `li.article-list__item` — `display: flex`,
+    `gap: 8px`, `padding: 24px 0 16px`, séparée de la suivante par un simple
+    filet d'un pixel. Trois enfants dans cet ordre : **l'avatar de 40 px**, le
+    lien qui porte titre (16 px / 700) puis extrait, et **la bulle de
+    commentaires à l'extrémité droite**.
+
+    Nous en faisions des cartes : `rounded-2xl`, bordure, ombre, 24 px de
+    padding, un soulèvement au survol — et l'auteur AU-DESSUS du titre, si bien
+    que l'œil rencontrait « Louis Vanbelle · 19/07/2026 » avant de savoir de
+    quoi parlait le message. Sur un tableau de messages, c'est le SUJET qu'on
+    balaie. La liste montait aussi à `max-w-3xl` (768 px) dans un panneau de
+    1120 : deux tiers de la largeur perdus. %>
+<%# Frame du filtre vivant — il embrasse les ÉPINGLÉS et la liste : « filtrer,
+    c'est filtrer tout l'écran » (le contrôleur applique déjà `q` aux deux
+    régions). `target="_top"` : ouvrir un message navigue la page entière. %>
+<turbo-frame id="messages-resultats" target="_top" class="block">
+<%# ISC-14 — la section ÉPINGLÉS, tout en haut (relevé §Pinned : « a separate
+    region at the very top »). N'existe que si quelque chose y vit. %>
+<% if @pinned.any? %>
+  <section class="mt-6 rounded-xl border border-humus-200 bg-humus-50/60 p-4" data-testid="mb-pinned-section">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-humus-700">📌 <%= t("ui.mb_epingles") %></h2>
+    <ul class="mt-2 space-y-2">
+      <% @pinned.each do |m| %>
+        <li data-testid="mb-pinned-row">
+          <%= link_to message_path(m), class: "group flex items-baseline gap-2" do %>
+            <span class="font-sans text-sm font-bold text-loam-900 group-hover:text-brand-700"><%= m.title %></span>
+            <span class="text-xs text-loam-400"><%= m.creator.display_name %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<ul class="mt-6" data-testid="mb-message-list">
+  <% @messages.each do |m| %>
+    <%# #891 — LA LIGNE EST PARTAGÉE. Elle était écrite ici seulement, si bien
+        que « La totale » rendait les mêmes messages avec une présentation
+        parallèle — celle qui divergeait à chaque évolution de cet écran. %>
+    <%= render "messages/row", message: m %>
+    </li>
+  <% end %>
+</ul>
+<%# Au REGISTRE (§14) : c'était une phrase grise nue, hors de tout cadre — ni
+    la pile centrée de `shared/empty`, ni le filet en pointillés du chat. Un
+    écran d'outil vide qui ne dit rien de plus qu'une ligne de texte se lit
+    comme un écran cassé. %>
+<% if @messages.empty? %>
+  <%= render "shared/empty", heading: t("ui.aucun_message_pour_l_instant") %>
+<% end %>
+</turbo-frame>

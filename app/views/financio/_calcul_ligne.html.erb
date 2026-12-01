@@ -1,0 +1,13 @@
+<%# Une ligne du détail d'un chiffre : l'opération, le libellé, le montant.
+    Trois cellules d'une grille `auto · 1fr · auto` posée par `_calcul`.
+    locals : line (Financio::Calcul::Line), compact (la bulle du survol). %>
+<span class="w-3 text-loam-400"><%= line.op %></span>
+<span class="min-w-0 <%= compact ? "truncate" : "break-words" %>">
+  <% if line.href && !compact %>
+    <%= link_to line.label, line.href, class: "text-loam-800 underline decoration-loam-300 underline-offset-2 hover:text-brand-700", data: { turbo_frame: "_top" } %>
+  <% else %>
+    <%= line.label %>
+  <% end %>
+  <% if line.hint.present? && !compact %><span class="block text-xs text-loam-500"><%= line.hint %></span><% end %>
+</span>
+<span class="whitespace-nowrap pl-3 text-right font-medium tabular-nums text-loam-900"><%= line.value || (line.cents && eur(line.cents)) %></span>

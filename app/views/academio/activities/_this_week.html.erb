@@ -1,0 +1,36 @@
+<%# « CETTE SEMAINE » (2026-10-28) — ce que les workflows des sessions attendent
+    d'ici sept jours, retards et emails à relire compris, toutes sessions
+    confondues. Chaque ligne mène à l'onglet « Workflow » de sa session.
+    Rien à faire → la section n'existe pas.
+    locals : runs (WorkflowRun[], Academio::WorkflowGlance.this_week). %>
+<% limit = 8 %>
+<% if runs.any? %>
+  <section class="mt-10" aria-label="<%= t("academio.workflow.glance.week_heading") %>" data-testid="academio-this-week">
+    <%= render "shared/section_header", label: t("academio.workflow.glance.week_heading"), count: runs.size,
+          icon: "check-square", accent: AcademioHelper::ACADEMIO_ACCENT, top: "mt-0" %>
+    <p class="-mt-2 mb-3 text-sm text-loam-500"><%= t("academio.workflow.glance.week_hint") %></p>
+    <ul class="divide-y divide-loam-100 rounded-2xl border border-loam-200/70 bg-white">
+      <% runs.first(limit).each do |run| %>
+        <% root = run.project.training_root %>
+        <li>
+          <%= link_to(root ? participant_list_workflow_path(root) : project_path(run.project),
+                class: "link-plain flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-loam-50",
+                data: { testid: "this-week-run" }) do %>
+            <span class="w-24 flex-none text-xs font-semibold tabular-nums <%= run.overdue? ? "text-danger-700" : "text-loam-500" %>">
+              <%= run.overdue? ? t("academio.workflow.glance.late") : l(run.due_at.to_date, format: :workflow_run) %>
+            </span>
+            <span class="inline-flex flex-none items-center gap-1 text-xs text-loam-500"><%= workflow_kind_icon(run.kind) %><%= t("academio.workflow.kinds.#{run.kind}") %></span>
+            <span class="min-w-0 flex-1 font-semibold text-loam-900"><%= run.title %></span>
+            <span class="min-w-0 truncate text-sm text-loam-500"><%= run.project.name %></span>
+            <% unless run.planned? %>
+              <span class="flex-none rounded-full px-2 py-0.5 text-xs font-semibold <%= workflow_run_badge_class(run) %>"><%= workflow_run_status_label(run) %></span>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if runs.size > limit %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("academio.workflow.glance.more", count: runs.size - limit) %></p>
+    <% end %>
+  </section>
+<% end %>

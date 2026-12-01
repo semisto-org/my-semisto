@@ -1,0 +1,21 @@
+<%# La pastille d'en-tête de la sidebar — « Pings + ● Nouveau pour toi ».
+    #1261 (ISC-1315) — le point s'allume sur le TOTAL, pings compris : même
+    lecture que le lanceur d'en-tête, au caractère près — salons compris
+    depuis #1262 (ISC-1323).
+    ISC-1350 (#1274) — extraite pour avoir une ADRESSE : marquer une ligne lue
+    éteint le point sur place, sans rechargement. Les compteurs arrivent en
+    locals (avec repli sur le helper) parce que le partial est aussi rendu
+    hors du chemin normal de la page. %>
+<% notifications = local_assigns.fetch(:notifications) { unread_tally.notifications }.to_i %>
+<% pings = local_assigns.fetch(:pings) { unread_tally.pings }.to_i %>
+<% chats = local_assigns.fetch(:chats) { unread_tally.chats }.to_i %>
+<h2 id="sidebar_pill" data-testid="sidebar-pill"
+    class="flex items-center gap-1.5 rounded-full bg-humus-50 px-3.5 py-1 text-sm font-semibold text-loam-800 ring-1 ring-inset ring-humus-200">
+  <%# 2026-10-05 — « Pings + » a quitté la pastille avec les pings (Messagerie). %>
+  <%# 2026-11-02 : les messages (pings, salons) n'allument plus ce point :
+      ils ont quitté le panneau, la boule de « Messagerie » les dit. %>
+  <% if notifications.positive? %>
+    <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" data-testid="sidebar-pill-dot"></span>
+  <% end %>
+  <%= t("ui.new_for_you") %>
+</h2>

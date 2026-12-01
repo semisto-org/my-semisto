@@ -1,0 +1,4 @@
+# Fixture VIDE à dessein (#503) — purge `legacy_unresolved_refs` au chargement
+# des fixtures, pour la même raison que legacy_refs.yml : le healing des
+# importeurs relit cette table ; un résidu hors transaction fausserait les
+# comptes `unresolved` des tests.

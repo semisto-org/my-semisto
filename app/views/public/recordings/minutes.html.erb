@@ -1,0 +1,109 @@
+<%# 2026-11-27 — le COMPTE RENDU d'un événement, lu par quelqu'un d'extérieur,
+    sans compte (Michael : « passer le compte-rendu à une personne extérieure »,
+    « avec une belle page »).
+
+    Ce que la page montre, et rien d'autre : le titre, quand, où, qui l'a
+    organisée et qui y était, puis le texte du compte rendu. Ni ordre du jour,
+    ni notes, ni transcript, ni commentaires, ni lien vers l'app : le jeton
+    ouvre UNE chose, et sur un événement cette chose est son compte rendu.
+
+    Une page de lecture d'abord (titre en serif, colonne étroite, interlignage
+    généreux), et un geste : l'imprimer ou l'enregistrer en PDF, pour qui veut
+    le classer chez lui. La feuille d'impression de l'app (application.css,
+    @media print) retire déjà les teintes et les ombres. %>
+<% entry = @recording.recordable %>
+<% hub = @recording.bucket.try(:hub) %>
+<% presents = entry.attended_users.to_a %>
+<% gens = presents.presence || entry.participants.to_a %>
+<% organisateurs = entry.organizers.to_a %>
+<% content_for :title, "#{t('public_links.minutes.eyebrow')} · #{@recording.title.presence || t('public_links.untitled')}" %>
+<%
+  quand_de = ->(moment) {
+    jour = moment.to_date
+    t("meeting_minutes.stamp", date: "#{jour_du_mois(jour)} #{l(jour, format: '%B %Y')}", heure: moment.strftime("%H h %M"))
+  }
+  signature =
+    if entry.nova_minutes? || entry.nova_minutes_retouched?
+      if entry.nova_minutes_retouched? && entry.minutes_edited_by
+        t("public_links.minutes.nova_retouche", quand: quand_de.(entry.nova_minutes_at), qui: entry.minutes_edited_by.display_name)
+      else
+        t("public_links.minutes.nova", quand: quand_de.(entry.nova_minutes_at))
+      end
+    elsif entry.minutes_edited_at.present? && entry.minutes_edited_by
+      t("public_links.minutes.by_hand", qui: entry.minutes_edited_by.display_name, quand: quand_de.(entry.minutes_edited_at))
+    end
+%>
+
+<article data-testid="public-minutes" data-controller="print">
+  <header>
+    <div class="flex items-start justify-between gap-4">
+      <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">
+        <%= image_tag "/my-semisto.svg", alt: "", class: "h-5 w-5", aria: { hidden: true } %>
+        <span><%= t("public_links.minutes.eyebrow") %></span>
+        <% if hub %>
+          <span class="text-loam-300" aria-hidden="true">·</span>
+          <span class="text-loam-500" data-testid="public-minutes-hub"><%= hub.name %></span>
+        <% end %>
+      </p>
+      <button type="button" data-action="print#print" data-testid="public-minutes-print"
+              class="print:hidden inline-flex flex-none cursor-pointer items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-xs font-medium text-loam-600 transition hover:border-loam-300 hover:bg-loam-50">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/></svg>
+        <%= t("public_links.minutes.print") %>
+      </button>
+    </div>
+
+    <h1 class="mt-5 font-display text-4xl font-medium leading-[1.1] tracking-tight text-loam-900 sm:text-5xl" data-testid="public-minutes-title">
+      <%= @recording.title.presence || t("public_links.untitled") %>
+    </h1>
+
+    <% if entry.cancelled? %>
+      <p class="mt-3 inline-block rounded-full bg-loam-100 px-3 py-1 text-xs font-medium text-loam-600"><%= t("public_links.minutes.cancelled") %></p>
+    <% end %>
+
+    <dl class="mt-7 grid gap-x-8 gap-y-4 border-y border-loam-100 py-5 text-sm sm:grid-cols-2" data-testid="public-minutes-facts">
+      <% if entry.starts_at %>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public_links.minutes.when") %></dt>
+          <dd class="mt-1 text-loam-800"><%= schedule_entry_when(entry) %></dd>
+        </div>
+      <% end %>
+      <% if entry.location.present? %>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public_links.minutes.where") %></dt>
+          <dd class="mt-1 text-loam-800"><%= entry.location %></dd>
+        </div>
+      <% end %>
+      <% if organisateurs.any? %>
+        <div>
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public_links.minutes.organizers") %></dt>
+          <dd class="mt-1 text-loam-800"><%= organisateurs.map(&:display_name).to_sentence %></dd>
+        </div>
+      <% end %>
+      <% if gens.any? %>
+        <div class="sm:col-span-2">
+          <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400">
+            <%= presents.any? ? t("public_links.minutes.attendees") : t("public_links.minutes.participants") %>
+            <span class="font-normal normal-case tracking-normal text-loam-400">· <%= gens.size %></span>
+          </dt>
+          <dd class="mt-2 flex flex-wrap gap-1.5" data-testid="public-minutes-people">
+            <% gens.each do |personne| %>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-50 py-0.5 pl-0.5 pr-2.5 text-sm text-loam-700">
+                <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700" aria-hidden="true"><%= personne.display_name.to_s.first.to_s.upcase %></span>
+                <%= personne.display_name %>
+              </span>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  </header>
+
+  <div class="prose mt-8 max-w-none text-loam-800"
+       data-testid="public-minutes-body">
+    <%= entry.minutes %>
+  </div>
+
+  <% if signature %>
+    <p class="mt-10 border-t border-loam-100 pt-4 text-xs text-loam-400" data-testid="public-minutes-signature"><%= signature %></p>
+  <% end %>
+</article>

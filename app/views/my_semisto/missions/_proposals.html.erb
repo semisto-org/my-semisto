@@ -1,0 +1,26 @@
+<%# Étape 5 — les idées proposées par les membres : chacun les soutient d'un
+    « +1 », les plus soutenues d'abord ; un admin les valide ou les classe. %>
+<section class="my-fade-up mt-10" id="idees" data-testid="missions-proposed">
+  <div class="flex flex-wrap items-baseline gap-2">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.proposals.title") %> <span class="text-loam-400">· <%= proposals.size %></span></h2>
+    <p class="text-sm text-loam-500"><%= t("missions.proposals.subtitle") %></p>
+  </div>
+  <% if proposals.empty? %>
+    <p class="mt-3 text-sm text-loam-500"><%= t("missions.proposals.empty_html", link: link_to(t("missions.proposals.empty_link"), my_semisto_path("/missions/propose"), class: "font-semibold text-[var(--my-brand)] underline")) %></p>
+  <% else %>
+    <ul class="mt-3 space-y-2">
+      <% proposals.each do |mission| %>
+        <li class="my-card flex items-center gap-3 px-4 py-3" data-testid="mission-proposal">
+          <%= render "my_semisto/missions/vote_button", mission: mission, from: "list" %>
+          <div class="min-w-0 flex-1">
+            <%= link_to mission.title, my_semisto_path("/missions/#{mission.id}"), class: "font-semibold text-loam-800 hover:text-brand-700" %>
+            <p class="text-xs text-loam-500">
+              <%= t("missions.proposals.by", name: mission.created_by&.display_name || t("missions.updates.someone")) %>
+              <% if mission.category %> · <%= t("missions.categories.#{mission.category}") %><% end %>
+            </p>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

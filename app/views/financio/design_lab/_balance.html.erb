@@ -1,0 +1,30 @@
+<%# 2026-10-24 (Michael) — où en est le bénéfice, en une colonne : ce qui est
+    facturé (vert ; plein = encaissé, clair = facturé pas encore encaissé) face
+    aux dépenses ventilées (rouge), sur la même échelle pour tout le tableau.
+    Le solde se lit en tête, avec la même règle que le graphique des projets
+    terminés : facturé − dépenses, sans déduire le temps.
+    locals : row, scale. %>
+<% net = row.net_cents %>
+<% pct = ->(cents) { (cents * 100.0 / scale).clamp(0, 100).round(1) } %>
+<div data-testid="financio-dl-balance" data-net-cents="<%= net %>">
+  <span class="text-sm font-bold tabular-nums <%= net.negative? ? "text-danger-700" : "text-feuille-700" %>">
+    <%= financio_calcul(calcul_dl_solde(row), align: :left) { t(net.negative? ? "financio.design_lab.balance.loss" : "financio.design_lab.balance.profit", amount: eur(net.abs)) } %>
+  </span>
+  <div class="mt-1.5 space-y-[3px]" aria-hidden="true">
+    <div class="relative h-2 rounded-r-full bg-transparent">
+      <div class="absolute inset-y-0 left-0 rounded-r-full bg-feuille-200" style="width: <%= pct.call(row.invoiced_cents) %>%"></div>
+      <div class="absolute inset-y-0 left-0 rounded-r-full bg-feuille-600" style="width: <%= pct.call(row.received_cents) %>%"></div>
+    </div>
+    <div class="relative h-2">
+      <% if row.expenses_cents.positive? %>
+        <div class="absolute inset-y-0 left-0 rounded-r-full bg-danger-500" style="width: max(<%= pct.call(row.expenses_cents) %>%, 2px)"></div>
+      <% end %>
+    </div>
+  </div>
+  <span class="mt-1 block text-xs text-loam-600">
+    <%= t("financio.design_lab.balance.detail", invoiced: eur(row.invoiced_cents), expenses: eur(row.expenses_cents)) %>
+    <% if row.received_cents < row.invoiced_cents %>
+      · <%= t("financio.design_lab.balance.to_collect", amount: eur(row.invoiced_cents - row.received_cents)) %>
+    <% end %>
+  </span>
+</div>

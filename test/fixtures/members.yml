@@ -1,0 +1,16 @@
+# P.0 — les membres fixtures représentent d'anciens utilisateurs du portail :
+# accès My Semisto activé (opt-in ON). Les tests de gating créent des membres
+# désactivés à la volée.
+one_member:
+  email: one@example.com
+  name: One
+  locale: fr
+  portal_enabled: true
+  portal_enabled_at: <%= Time.current %>
+
+two_member:
+  email: two@example.com
+  name: Two
+  locale: fr
+  portal_enabled: true
+  portal_enabled_at: <%= Time.current %>

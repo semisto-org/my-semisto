@@ -1,0 +1,39 @@
+<%# Audit comptable 2026-10-20 (priorité 1) — la suppression ENCADRÉE d'une pièce
+    ou d'un mouvement : refusée s'il est rapproché ou si son exercice est clôturé, motif exigé s'il est numéroté
+    (ou saisi à la main), et tout part au journal. Locals : piece, path, kind
+    (:piece ou :movement). %>
+<% movement = local_assigns[:kind] == :movement %>
+<section class="mt-6 border-t border-loam-100 pt-4" data-testid="piece-deletion">
+  <% if (closed_year = piece.closed_fiscal_year) %>
+    <p class="flex items-center gap-1.5 text-xs text-loam-500" data-testid="piece-deletion-locked" data-reason="fiscal-year">
+      <%= dash_icon("lock", size: 13) %>
+      <span><%= t("finance_audit.deletion.fiscal_year_closed", label: closed_year.label) %>
+        <%= link_to t("finance_audit.deletion.fiscal_year_link"), administratio_fiscal_year_path(closed_year), target: "_top", class: "font-medium text-brand-700 hover:underline" %></span>
+    </p>
+  <% elsif movement && piece.cash_generated? %>
+    <p class="text-xs text-loam-400" data-testid="piece-deletion-locked"><%= t("finance_audit.deletion.cash_generated") %></p>
+  <% elsif piece.journal_reconciled? %>
+    <p class="text-xs text-loam-400" data-testid="piece-deletion-locked"><%= t(movement ? "finance_audit.deletion.reconciled_movement" : "finance_audit.deletion.reconciled") %></p>
+  <% else %>
+    <details class="group">
+      <summary class="cursor-pointer list-none text-sm font-medium text-danger-600 transition hover:text-danger-700" data-testid="piece-deletion-open">
+        <%= t(movement ? "finance_audit.deletion.summary_movement" : "finance_audit.deletion.summary") %>
+      </summary>
+      <%= form_with url: path, method: :delete, class: "mt-2 space-y-2",
+            data: { turbo_frame: "_top", turbo_confirm: t(movement ? "finance_audit.deletion.confirm_movement" : "finance_audit.deletion.confirm") } do |f| %>
+        <p class="text-xs text-loam-500">
+          <%= t(movement ? "finance_audit.deletion.body_movement" : "finance_audit.deletion.body") %>
+          <% if !movement && !piece.numbered? %><%= t("finance_audit.deletion.body_unnumbered") %><% end %>
+        </p>
+        <%= f.label :deletion_reason, t("finance_audit.deletion.reason_label"), class: "block text-xs font-semibold text-loam-600" %>
+        <%= f.text_area :deletion_reason, rows: 2, required: piece.deletion_reason_required?,
+              placeholder: t("finance_audit.deletion.reason_placeholder"),
+              class: "w-full rounded-xl border border-loam-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100",
+              data: { testid: "piece-deletion-reason" } %>
+        <%= f.button t("finance_audit.deletion.submit"), type: "submit",
+              class: "inline-flex items-center gap-2 rounded-full bg-danger-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-danger-700",
+              data: { testid: "piece-deletion-submit" } %>
+      <% end %>
+    </details>
+  <% end %>
+</section>

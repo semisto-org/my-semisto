@@ -1,0 +1,10 @@
+<%# La pousse des états vides (redesign 2026-10-24) — deux cotylédons et une
+    tige, au trait, dans l'encre du pôle design. Décorative : `aria-hidden`.
+    Locaux : `classe` (taille, défaut h-10 w-10). %>
+<svg class="<%= local_assigns.fetch(:classe, "h-10 w-10") %> flex-none text-pole-design-ink" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-testid="pousse">
+  <path d="M24 43V22"/>
+  <path d="M24 29c-1.5-5.5-5.5-8.5-12-8.5 0 5.5 4.5 8.5 12 8.5z" fill="var(--color-pole-design-tint)"/>
+  <path d="M24 24.5c1-6.5 6-10.5 12.5-9.5 0 6.5-5.5 10.5-12.5 9.5z" fill="var(--color-pole-design-tint)"/>
+  <path d="M15 43h18"/>
+  <path d="M19 43c1.5-2 3-2.5 5-2.5s3.5.5 5 2.5" opacity=".55"/>
+</svg>

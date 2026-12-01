@@ -1,0 +1,56 @@
+<%# Un champ personnalisé du formulaire public. locals : field, value. %>
+<% id = "answer_#{field["id"]}" %>
+<% name = "answers[#{field["id"]}]" %>
+<% req = field["required"] %>
+<div class="py-1" data-testid="event-registration-field" data-kind="<%= field["kind"] %>">
+  <% if field["kind"] == "checkbox" %>
+    <label class="flex cursor-pointer items-start gap-3" for="<%= id %>">
+      <%= hidden_field_tag name, "0", id: nil %>
+      <%= check_box_tag name, "1", value.present? && value != false, id: id, class: "checkbox mt-0.5", required: req %>
+      <span>
+        <span class="font-semibold text-loam-900"><%= field["label"] %><%= " *" if req %></span>
+        <% if field["help"].present? %><span class="mt-0.5 block text-sm text-loam-500"><%= field["help"] %></span><% end %>
+      </span>
+    </label>
+  <% else %>
+    <% choice = %w[single_choice multiple_choice].include?(field["kind"]) %>
+    <% if choice %>
+      <fieldset>
+        <legend class="form-label"><%= field["label"] %><%= " *" if req %></legend>
+    <% else %>
+      <label class="form-label" for="<%= id %>"><%= field["label"] %><%= " *" if req %></label>
+    <% end %>
+    <% if field["help"].present? %><p class="-mt-1 mb-2 text-sm text-loam-500"><%= field["help"] %></p><% end %>
+    <% case field["kind"] %>
+    <% when "long_text" %>
+      <%= text_area_tag name, value, id: id, rows: 4, class: "textarea", required: req %>
+    <% when "number" %>
+      <%= text_field_tag name, value, id: id, inputmode: "decimal", class: "input max-w-[12rem]", required: req %>
+    <% when "date" %>
+      <%= date_field_tag name, value, id: id, class: "input max-w-[14rem]", required: req %>
+    <% when "dropdown" %>
+      <%= select_tag name, options_for_select(field["options"], value), include_blank: t("public.event_registration.choose"), id: id, class: "select", required: req %>
+    <% when "single_choice" %>
+      <div class="mt-1 grid gap-2 sm:grid-cols-2">
+        <% field["options"].each_with_index do |opt, i| %>
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-loam-200 px-4 py-3 transition hover:border-brand-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+            <%= radio_button_tag name, opt, value == opt, id: "#{id}_#{i}", class: "radio", required: req %>
+            <span class="text-loam-800"><%= opt %></span>
+          </label>
+        <% end %>
+      </div>
+    <% when "multiple_choice" %>
+      <div class="mt-1 grid gap-2 sm:grid-cols-2">
+        <% field["options"].each_with_index do |opt, i| %>
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-loam-200 px-4 py-3 transition hover:border-brand-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+            <%= check_box_tag "#{name}[]", opt, Array(value).include?(opt), id: "#{id}_#{i}", class: "checkbox" %>
+            <span class="text-loam-800"><%= opt %></span>
+          </label>
+        <% end %>
+      </div>
+    <% else %>
+      <%= text_field_tag name, value, id: id, class: "input", required: req %>
+    <% end %>
+    <% if choice %></fieldset><% end %>
+  <% end %>
+</div>

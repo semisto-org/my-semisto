@@ -1,0 +1,63 @@
+<%# Hey! (art. 1150) — pings, nouveautés, précédents.
+    Passe 2026-07-19 : en-tête au registre design (interface_header), libellés
+    d'action externalisés en i18n (plus de hash FR en dur dans la vue), avatars
+    sur les lignes de notification, vrais états vides. %>
+<% hey_actions = capture do %>
+  <div class="flex items-center gap-2" data-controller="push" data-push-vapid-public-key-value="<%= ENV['VAPID_PUBLIC_KEY'] %>">
+    <button type="button" data-action="push#subscribe" class="btn btn-secondary btn-sm"><%= t("ui.activer_les_notifs_push") %></button>
+    <%= button_to t("ui.tout_marquer_lu"), read_all_notifications_path, class: "btn btn-secondary btn-sm" %>
+  </div>
+<% end %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.hey"), actions: hey_actions %>
+
+<%# La ligne de notification est ÉCRITE UNE FOIS (shared/_notification_item) et
+    rendue ici comme dans la sidebar. Elle vivait en double : une lambda ici, un
+    partial là — et les deux avaient divergé. La page savait mener à l'élément
+    plutôt qu'à son projet, savait qu'un rappel n'a pas d'auteur et savait
+    afficher « Rejoindre » ; la sidebar ignorait les trois. Recopiée, une
+    correction ne se propage pas.
+    ISC-1356 (#1274) — le hash `labels` a disparu des trois appelants : les
+    libellés de kinds vivent en un seul endroit, `notifications.kinds.*`. %>
+<% notif_row = ->(n, unread) do %>
+  <%= render "shared/notification_item", n: n, unread: unread %>
+<% end %>
+
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <%# Pings %>
+  <section class="overflow-hidden rounded-xl border border-loam-200 bg-white">
+    <h2 class="border-b border-loam-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.pings") %></h2>
+    <% @pings.each do |c| %>
+      <% unread = c.unread_for?(Current.user) %>
+      <%= link_to ping_path(c), class: "flex items-center gap-2 border-b border-loam-100 px-4 py-2 text-sm last:border-0 hover:bg-loam-50 #{'font-semibold text-loam-800' if unread}" do %>
+        <span class="h-2 w-2 shrink-0 rounded-full <%= unread ? 'bg-brand-600' : 'bg-transparent' %>" aria-hidden="true"></span>
+        <span><%= c.title_for(Current.user) %></span>
+      <% end %>
+    <% end %>
+    <% if @pings.empty? %><p class="px-4 py-3 text-loam-400 text-sm"><%= t("ui.aucun_ping") %></p><% end %>
+  </section>
+
+  <%# New for you %>
+  <%# Pas d'`overflow-hidden` ici : la ligne partagée porte un ··· en position
+      absolue, et une section qui rogne coupait le bas de son panneau — « Stop »
+      devenait invisibles ET inatteignables. Les coins arrondis sont
+      portés par la liste elle-même. %>
+  <section class="rounded-xl border border-humus-200 bg-humus-50/40">
+    <h2 class="border-b border-humus-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-humus-700"><%= t("ui.new_for_you") %></h2>
+    <%# Les deux listes portent la classe que « marquer lu / non lu » cible en
+        `prepend_all` (la sidebar du shell porte les mêmes) ; l'état vide est un
+        item, caché par `only:` dès qu'une ligne arrive — sans rechargement. %>
+    <%# 2026-11-16 — groupées par projet, même partial que le panneau (sans
+        son `id`, que le panneau garde pour la diffusion). %>
+    <%= render "shared/notif_new_for_you_list", notifications: @new_for_you, hub: current_hub, with_id: false %>
+  </section>
+
+  <%# Previous %>
+  <section class="rounded-xl border border-loam-200 bg-white">
+    <h2 class="border-b border-loam-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.previous") %></h2>
+    <ul class="notif-previous-list">
+      <li class="hidden px-4 py-3 text-sm text-loam-400 only:block"><%= t("ui.rien_de_plus_ancien") %></li>
+      <% @previous.each { |n| notif_row.call(n, false) } %>
+    </ul>
+  </section>
+</div>

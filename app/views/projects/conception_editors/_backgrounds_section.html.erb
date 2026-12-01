@@ -1,0 +1,163 @@
+<%# #1325 (ISC-1373/1374) — LES FONDS DE PLAN DE LA SCÈNE.
+    Une ligne par fond : le rond dit celui que JE regarde, l'étoile celui qui fait
+    foi pour tout le monde (PDF, page publique, quiconque n'a rien choisi). Les
+    deux ne se confondent pas — c'est toute la distinction d'ISC-1374.
+
+    Choisir son fond n'exige AUCUN rôle : un lecteur en réunion bascule de la vue
+    d'automne à celle de l'été. Tout le reste — ajouter, renommer, ordonner,
+    poser, supprimer — est une écriture de conception, réservée à l'éditeur.
+
+    #1384 (ISC-1488) — la section a quitté le rail gauche pour la TÊTE du
+    panneau « Paramètres de la vue » : c'est du montage de la vue. Hors ligne,
+    le panneau reste ouvert pour CHOISIR son fond (décision de Michael,
+    2026-09-26) ; les gestes qui écrivent — le menu •••, l'ajout — portent
+    `data-offline-hide` et s'effacent avec le reste des écritures. %>
+<% editor = !reader_mode?(@design.id) %>
+<% concept = @concept.recordable %>
+<% background = @background %>
+<div class="flex flex-col gap-1 rounded-xl border border-loam-200/80 p-2" data-testid="backgrounds">
+  <div class="flex items-center gap-1.5 px-1 pb-1">
+    <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.backgrounds.title") %></span>
+    <span class="cursor-help text-loam-300" title="<%= t('conceptio.editor.backgrounds.hint') %>">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    </span>
+  </div>
+
+  <% if @backgrounds.empty? %>
+    <p class="px-1 pb-1 text-xs text-loam-400" data-testid="backgrounds-empty"><%= t("conceptio.editor.backgrounds.empty") %></p>
+  <% end %>
+
+  <% @backgrounds.each_with_index do |bg, index| %>
+    <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-loam-50 <%= "bg-loam-50" if bg.id == @background&.id %>"
+         data-background-row data-background-id="<%= bg.id %>" data-testid="background-row-<%= bg.id %>"
+         data-background-name="<%= bg.display_name %>"
+         data-pose-scale="<%= bg.pose_scale %>" data-pose-dx="<%= bg.pose_dx %>" data-pose-dy="<%= bg.pose_dy %>"
+         data-rotation-degrees="<%= bg.rotation.to_f %>"
+         <%# La pose que le vol propose, quand la scène est ancrée et que le
+             cliché porte son point Lambert : le panneau la propose, l'utilisateur
+             tranche. Absente = rien à proposer, et on ne fabrique pas de pose. %>
+         <% if (suggested = bg.suggested_pose) %>data-suggested-pose="<%= suggested.to_json %>"<% end %>
+         data-update-url="<%= conception_background_path(bg) %>"
+         <%# ISC-1374 — TOUT CE QU'IL FAUT POUR BASCULER SANS RECHARGER : la
+             variante servie, celle du zoom, et la pyramide s'il y en a une. La
+             caméra est en monde 1600×900 — elle ne bouge pas d'un pixel quand on
+             change de fond, et la sélection comme les croquis restent en place. %>
+         <% if bg.image.attached? %>
+           data-display-src="<%= rails_representation_path(bg.source(:display)) %>"
+           <% if bg.detail_useful? && !bg.tiled? %>data-detail-src="<%= rails_representation_path(bg.source(:detail)) %>"<% end %>
+           <% if bg.tiled? %>
+             data-tiled="1"
+             data-levels="<%= bg.tiles["levels"] %>"
+             data-image-width="<%= bg.tiles["width"] %>"
+             data-image-height="<%= bg.tiles["height"] %>"
+             data-tile-size="<%= bg.tiles["tile_size"] %>"
+             data-tile-url="<%= concept_path(@concept) %>/backgrounds/<%= bg.id %>/tiles/{level}/{tx}/{ty}?v=<%= bg.tiles["pyramid_blob_id"] %>"
+           <% end %>
+         <% end %>>
+      <input type="radio" name="cn-active-background" value="<%= bg.id %>"
+             <%= "checked" if bg.id == @background&.id %>
+             class="h-3.5 w-3.5 flex-none accent-brand-600"
+             title="<%= t('conceptio.editor.backgrounds.choose') %>"
+             data-action="change->concept-canvas#chooseBackground"
+             data-testid="background-choose-<%= bg.id %>">
+      <span class="min-w-0 flex-1 truncate text-xs font-semibold text-loam-700" title="<%= bg.display_name %>"><%= bg.display_name %></span>
+
+      <% if bg.id == concept.default_background_id %>
+        <span class="flex-none text-brand-600" title="<%= t('conceptio.editor.backgrounds.is_default') %>" data-testid="background-default-<%= bg.id %>">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8Z"/></svg>
+        </span>
+      <% end %>
+
+      <% if editor %>
+        <details class="relative flex-none" data-testid="background-menu-<%= bg.id %>" data-offline-hide>
+          <summary class="flex cursor-pointer list-none items-center rounded px-1 text-loam-400 transition hover:text-brand-700" title="<%= t('conceptio.editor.backgrounds.menu') %>">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </summary>
+          <div class="absolute right-0 z-30 mt-1 flex w-56 flex-col gap-1 rounded-xl border border-loam-200 bg-white p-2 shadow-xl">
+            <%= form_with url: conception_background_path(bg), method: :patch, class: "flex items-center gap-1" do %>
+              <%= text_field_tag "background[name]", bg.name, id: nil, maxlength: 120,
+                                 class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1 text-xs",
+                                 "aria-label": t("conceptio.editor.backgrounds.rename"),
+                                 data: { testid: "background-name-#{bg.id}" } %>
+              <button type="submit" class="btn btn-secondary btn-sm" data-testid="background-rename-<%= bg.id %>"><%= t("conceptio.editor.backgrounds.rename") %></button>
+            <% end %>
+
+            <% unless bg.id == concept.default_background_id %>
+              <%= button_to t("conceptio.editor.backgrounds.make_default"), conception_background_path(bg),
+                            method: :patch, params: { make_default: "1" },
+                            class: "w-full rounded-lg px-2 py-1 text-left text-xs font-semibold text-loam-600 transition hover:bg-loam-50 hover:text-brand-700",
+                            data: { testid: "background-make-default-#{bg.id}" } %>
+            <% end %>
+
+            <button type="button" class="w-full rounded-lg px-2 py-1 text-left text-xs font-semibold text-loam-600 transition hover:bg-loam-50 hover:text-brand-700"
+                    data-action="concept-canvas#openPosePanel" data-background-id="<%= bg.id %>"
+                    data-testid="background-pose-<%= bg.id %>">
+              <%= t("conceptio.editor.backgrounds.adjust_pose") %>
+            </button>
+
+            <div class="flex items-center gap-1">
+              <%# L'ordre se change par ÉCHANGE avec le voisin, jamais en envoyant
+                  un rang absolu : deux fonds peuvent porter le même `position`
+                  (import, création concurrente), et un rang recopié depuis la
+                  page déjà affichée est un rang qui a vieilli. %>
+              <% if index.positive? %>
+                <%= button_to t("conceptio.editor.backgrounds.move_up"), conception_background_path(bg),
+                              method: :patch, params: { move: "up" },
+                              class: "flex-1 rounded-lg px-2 py-1 text-left text-xs font-semibold text-loam-600 transition hover:bg-loam-50 hover:text-brand-700",
+                              data: { testid: "background-up-#{bg.id}" } %>
+              <% end %>
+              <% if index < @backgrounds.size - 1 %>
+                <%= button_to t("conceptio.editor.backgrounds.move_down"), conception_background_path(bg),
+                              method: :patch, params: { move: "down" },
+                              class: "flex-1 rounded-lg px-2 py-1 text-left text-xs font-semibold text-loam-600 transition hover:bg-loam-50 hover:text-brand-700",
+                              data: { testid: "background-down-#{bg.id}" } %>
+              <% end %>
+            </div>
+
+            <%# TOUTE suppression confirme (règle Michael) — un fond d'ortho de
+                15 ha ne se retéléverse pas d'un clic. %>
+            <%= button_to t("conceptio.editor.backgrounds.remove"), conception_background_path(bg),
+                          method: :delete,
+                          form: { data: { turbo_confirm: t("conceptio.editor.backgrounds.remove_confirm", name: bg.display_name) } },
+                          class: "w-full rounded-lg px-2 py-1 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50",
+                          data: { testid: "background-remove-#{bg.id}" } %>
+          </div>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# L'UNIQUE « Ajouter un fond » de l'éditeur (hors l'état vide du centre du
+      plan). #1384 — il absorbe l'ancien `background-upload` du panneau : son
+      texte d'aide, qui dit qu'un fond s'AJOUTE et ne remplace rien, et
+      l'avertissement d'échelle, qui dit qu'un nouveau cliché ne recale rien. %>
+  <% if editor %>
+    <details class="rounded-lg border border-loam-200/80" data-testid="background-add" data-offline-hide>
+      <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-loam-600 transition hover:text-brand-700">
+        <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <%= t("conceptio.editor.backgrounds.add") %>
+      </summary>
+      <div class="flex flex-col gap-2 border-t border-loam-100 p-2.5">
+        <span class="text-xs text-loam-500" data-testid="background-add-body">
+          <% if background.present? %>
+            <%= t("conceptio.editor.background_replace_body") %>
+          <% elsif concept.geo_anchored? %>
+            <%= t("conceptio.editor.background_over_layer_body") %>
+          <% else %>
+            <%= t("conceptio.editor.no_background_body") %>
+          <% end %>
+        </span>
+        <%# Ajouter une photo ne recalcule NI l'échelle NI l'orientation : elles
+            vivent sur la scène, pas sur l'image. Le dire ici évite de croire
+            qu'un nouveau cliché va recaler la superposition. %>
+        <% if background.present? && concept.calibrated? %>
+          <span class="rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700" data-testid="replace-keeps-scale">
+            <%= t("conceptio.editor.background_replace_keeps_scale",
+                  px: number_with_precision(concept.px_per_m, precision: 1, strip_insignificant_zeros: true)) %>
+          </span>
+        <% end %>
+        <%= render "projects/conception_editors/background_form" %>
+      </div>
+    </details>
+  <% end %>
+</div>

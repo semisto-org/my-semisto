@@ -1,0 +1,235 @@
+<%# Fiche espèce. Reprend l'ossature de l'ancien Terranova (identité, botanique,
+    usages, calendrier, variétés) en corrigeant ce qui manquait : la frise de
+    l'année remplace des listes de tags, les conditions de culture se lisent
+    ensemble, et chaque champ vide se tait au lieu d'afficher un tiret.
+    Local requis : `species`. Optionnels : `palettes`, `comments`, `compact`. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% genus = species.genus %>
+
+<header class="border-b border-loam-100 pb-5">
+  <div class="flex items-start gap-4">
+    <% if species.silhouette_illustration.attached? %>
+      <div class="flex h-24 w-24 flex-none items-center justify-center overflow-hidden rounded-2xl bg-[#6d7a00]/6">
+        <%= image_tag species.silhouette_illustration.variant(resize_to_limit: [ 240, 240 ]), class: "h-full w-full object-contain", alt: "" %>
+      </div>
+    <% end %>
+    <div class="min-w-0 flex-1">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#6d7a00]"><%= t("my_semisto.database.species") %></p>
+      <h2 class="my-serif mt-1 text-3xl italic leading-tight text-[#1B4332]"><%= species.latin_name %></h2>
+      <% if species.common_names_fr.present? %>
+        <p class="mt-1 text-sm text-loam-600"><%= species.common_names_fr %></p>
+      <% end %>
+      <% if genus %>
+        <p class="mt-1 text-xs uppercase tracking-wider text-loam-400"><%= t("my_semisto.database.genus") %> · <%= genus.latin_name %></p>
+      <% end %>
+    </div>
+    <% if local_assigns[:palettes] %>
+      <div class="flex-none"><%= render "my_semisto/database/palette_button", species: species, palettes: palettes %></div>
+    <% end %>
+  </div>
+
+  <%# Le pouce vit sous l'identité : c'est un jugement sur la plante, il se donne
+      et se lit là où on l'a reconnue. %>
+  <div class="mt-4"><%= render "my_semisto/database/thumbs", target: species %></div>
+
+  <%# Les avertissements se lisent AVANT la fiche, pas au fond de la page. %>
+  <% warnings = plant_warnings(species) %>
+  <% if warnings.any? %>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <% warnings.each do |warning| %>
+        <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900" data-testid="db-warning"><%= warning %></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Ce que cette fiche sait d'elle-même. Une fiche jamais relue le dit ici,
+      plutôt que de le laisser deviner sous des valeurs par défaut. %>
+  <% completeness = plant_completeness(species) %>
+  <div class="mt-4 flex flex-wrap items-center gap-2" data-testid="db-completeness">
+    <span class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs <%= plant_completeness_tone(completeness.level) %>">
+      <%= my_semisto_icon(:list, size: 13) %>
+      <%= t("my_semisto.database.completeness.#{completeness.level}") %>
+      · <%= t("my_semisto.database.completeness.count", count: completeness.known, total: completeness.total) %>
+    </span>
+    <% unless completeness.documented? %>
+      <span class="text-xs text-loam-400"><%= t("my_semisto.database.completeness.hint") %></span>
+    <% end %>
+  </div>
+</header>
+
+<%# ── L'essentiel : ce qui décide si la plante entre dans le projet ─────────── %>
+<section class="border-b border-loam-100 py-5">
+  <div class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+    <%= render "my_semisto/database/stat", icon: :layers, label: t("my_semisto.database.facets.plant_type"),
+          known: plant_knows?(species, "plant_type"),
+          value: Plant::Vocabulary.label(:plant_type, Plant::Vocabulary.canonical(:plant_type, species.plant_type)) %>
+    <%= render "my_semisto/database/stat", icon: :ruler, label: t("my_semisto.database.dimensions"),
+          known: plant_knows?(species, "height"), value: plant_dimensions_label(species) %>
+    <%= render "my_semisto/database/stat", icon: :sun, label: t("my_semisto.database.facets.exposures"),
+          known: plant_knows?(species, "exposures"), value: plant_facet_labels(species.exposures, :exposures) %>
+    <%= render "my_semisto/database/stat", icon: :droplet, label: t("my_semisto.database.facets.soil_moisture"),
+          known: plant_knows?(species, "soil_moisture"),
+          value: Plant::Vocabulary.label(:soil_moisture, Plant::Vocabulary.canonical(:soil_moisture, species.soil_moisture)) %>
+    <%= render "my_semisto/database/stat", icon: :snowflake, label: t("my_semisto.database.facets.hardiness"),
+          known: plant_knows?(species, "hardiness"), value: plant_hardiness_label(species) %>
+    <%= render "my_semisto/database/stat", icon: :leaf, label: t("my_semisto.database.facets.foliage_type"),
+          known: plant_knows?(species, "foliage_type"),
+          value: Plant::Vocabulary.label(:foliage_type, Plant::Vocabulary.canonical(:foliage_type, species.foliage_type)) %>
+    <%= render "my_semisto/database/stat", icon: :clock, label: t("my_semisto.database.facets.life_cycle"),
+          known: plant_knows?(species, "life_cycle"),
+          value: Plant::Vocabulary.label(:life_cycle, Plant::Vocabulary.canonical(:life_cycle, species.life_cycle)) %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.facets.fertility"),
+          known: plant_knows?(species, "fertility"),
+          value: Plant::Vocabulary.label(:fertility, Plant::Vocabulary.canonical(:fertility, species.fertility)) %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.growth_rate"),
+          known: plant_knows?(species, "growth_rate"),
+          value: t("plant.vocabulary.growth_rate.#{species.growth_rate}", default: species.growth_rate) %>
+  </div>
+</section>
+
+<%# ── La description : le seul endroit de la fiche où l'on écrit en phrases.
+       Registre d'herbier — colonne mesurée, lettrine, interlignage large. %>
+<%# La prose de la fiche : `description` quand elle existe (3 % du catalogue),
+    sinon `additional_notes`, qui porte le texte sur six fiches sur dix. Les deux
+    disent la même chose — l'histoire de la plante — et méritent le même soin. %>
+<% description = species.description.presence || species.additional_notes.presence %>
+<% if description %>
+  <section class="border-b border-loam-100 py-5">
+    <div class="my-species-prose text-[15px] text-loam-700" data-testid="db-description"><%= simple_format(description) %></div>
+  </section>
+<% end %>
+
+<%# ── La frise de l'année : l'apport majeur sur la fiche legacy ────────────── %>
+<% if plant_has_calendar?(species) %>
+  <section class="border-b border-loam-100 py-5">
+    <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500"><%= t("my_semisto.database.calendar") %></h3>
+    <%= render "my_semisto/database/calendar_strip", species: species %>
+  </section>
+<% end %>
+
+<%# ── Usages ───────────────────────────────────────────────────────────────── %>
+<% if plant_has_uses?(species) %>
+  <section class="border-b border-loam-100 py-5">
+    <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500"><%= t("my_semisto.database.uses") %></h3>
+    <div class="space-y-3">
+      <% if species.edible_rating.present? || species.medicinal_rating.present? %>
+        <div class="flex flex-wrap gap-5">
+          <% if species.edible_rating.present? %>
+            <div><p class="text-xs uppercase tracking-wider text-loam-400"><%= t("my_semisto.database.edible_rating") %></p><%= render "my_semisto/database/rating", value: species.edible_rating %></div>
+          <% end %>
+          <% if species.medicinal_rating.present? %>
+            <div><p class="text-xs uppercase tracking-wider text-loam-400"><%= t("my_semisto.database.medicinal_rating") %></p><%= render "my_semisto/database/rating", value: species.medicinal_rating %></div>
+          <% end %>
+        </div>
+      <% end %>
+      <%= render "my_semisto/database/tag_row", label: t("my_semisto.database.facets.edible_parts"), values: plant_facet_list(species.edible_parts, :edible_parts) %>
+      <%= render "my_semisto/database/tag_row", label: t("my_semisto.database.transformations"), values: plant_raw_list(species.transformations, "transformations") %>
+      <%= render "my_semisto/database/tag_row", label: t("my_semisto.database.facets.eco_services"), values: plant_facet_list(species.eco_services_provided, :eco_services_provided) %>
+    </div>
+  </section>
+<% end %>
+
+<%# ── Conditions détaillées ────────────────────────────────────────────────── %>
+<section class="border-b border-loam-100 py-5">
+  <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500"><%= t("my_semisto.database.conditions") %></h3>
+  <div class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+    <%= render "my_semisto/database/stat", icon: :layers, label: t("my_semisto.database.soil_types"), value: plant_raw_list(species.soil_types, "soil_types").join(", ").presence %>
+    <%= render "my_semisto/database/stat", icon: :layers, label: t("my_semisto.database.soil_richness"),
+          value: t("plant.vocabulary.soil_richness.#{species.soil_richness}", default: species.soil_richness) %>
+    <%= render "my_semisto/database/stat", icon: :droplet, label: t("my_semisto.database.watering_need"),
+          value: (species.watering_need.presence && "#{species.watering_need} / 5") %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.root_system"),
+          value: t("plant.vocabulary.root_system.#{species.root_system}", default: species.root_system) %>
+    <%= render "my_semisto/database/stat", icon: :sprout, label: t("my_semisto.database.pollination"),
+          value: t("plant.vocabulary.pollination_type.#{species.pollination_type}", default: species.pollination_type) %>
+    <%= render "my_semisto/database/stat", icon: :map_pin, label: t("my_semisto.database.origin"), value: species.origin.presence %>
+  </div>
+  <% if species.additional_notes.present? && species.description.present? %>
+    <div class="my-species-prose mt-4 text-sm text-loam-700"><%= simple_format(species.additional_notes) %></div>
+  <% end %>
+</section>
+
+<%# ── Variétés ─────────────────────────────────────────────────────────────── %>
+<% if species.varieties.any? %>
+  <section class="border-b border-loam-100 py-5">
+    <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500">
+      <%= t("my_semisto.database.varieties") %> <span class="text-loam-300">· <%= species.varieties.size %></span>
+    </h3>
+    <ul class="grid gap-2 sm:grid-cols-2">
+      <% species.varieties.sort_by { |v| v.latin_name.to_s.downcase }.each do |variety| %>
+        <li class="relative flex items-center gap-2">
+          <%= link_to my_semisto_database_variety_path(variety),
+                class: "flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-loam-200 px-3 py-2 transition hover:border-[#6d7a00]/60 hover:bg-[#6d7a00]/5", data: { testid: "db-variety-link" } do %>
+            <span class="flex-none text-[#6d7a00]"><%= my_semisto_icon(:sprout, size: 15) %></span>
+            <span class="min-w-0 flex-1">
+              <span class="my-serif block truncate text-sm italic text-[#1B4332]"><%= variety.latin_name %></span>
+              <%# Le résumé sous le nom : c'est ce qui distingue un cultivar d'un
+                  autre, et c'est la seule chose qu'on cherche en parcourant une
+                  liste de variétés. %>
+              <% if (summary = plant_variety_summary(variety)) %>
+                <span class="mt-0.5 block text-xs leading-snug text-loam-500" data-testid="db-variety-summary"><%= summary %></span>
+              <% end %>
+              <span class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-loam-400">
+                <% if variety.taste_rating.present? %>
+                  <span><%= t("my_semisto.database.taste") %> <%= variety.taste_rating %>/5</span>
+                <% end %>
+                <% if (vc = variety.member_comments.size).positive? %>
+                  <span class="inline-flex items-center gap-0.5 text-[#6d7a00]"><%= my_semisto_icon(:message_circle, size: 11) %><%= vc %></span>
+                <% end %>
+                <% if (vt = variety.thumbs.size).positive? %>
+                  <span class="inline-flex items-center gap-0.5 text-[#4b5400]"><%= my_semisto_icon(:thumbs_up, size: 11) %><%= vt %></span>
+                <% end %>
+              </span>
+            </span>
+            <span class="flex-none text-loam-300"><%= my_semisto_icon(:chevron_right, size: 15) %></span>
+          <% end %>
+          <%# On met le CULTIVAR en palette, pas seulement l'espèce : c'est lui
+              qu'on commandera et qu'on plantera. %>
+          <% if local_assigns[:palettes] %>
+            <div class="flex-none" id="variety-palette-<%= variety.id %>">
+              <%= render "my_semisto/database/palette_button", species: species, variety: variety, palettes: palettes %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<%# ── Observé chez nous ────────────────────────────────────────────────────
+    Le terrain qui répond au référentiel. Placé APRÈS les variétés et avant les
+    photos : on vient de choisir un cultivar, la question suivante est « et chez
+    nous, ça donne quoi ? ». %>
+<%= render "my_semisto/database/field_record", field: Plant::FieldRecord.new(species) %>
+
+<%# ── Photos ──────────────────────────────────────────────────────────────── %>
+<% photos = species.photos.select { |p| p.display_url.present? } %>
+<% if photos.any? %>
+  <%= render "my_semisto/database/photos", photos: photos %>
+<% end %>
+
+<%# ── Liens et sources ─────────────────────────────────────────────────────── %>
+<% if species.references.any? %>
+  <%= render "my_semisto/database/references", references: species.references %>
+<% end %>
+
+<%# ── Autres noms communs (annexes multilingues) ───────────────────────────── %>
+<% other_names = species.common_names.reject { |cn| cn.name.to_s.strip.casecmp?(species.common_names_fr.to_s.strip) } %>
+<% if other_names.any? %>
+  <section class="border-b border-loam-100 py-5">
+    <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500"><%= t("my_semisto.database.common_names") %></h3>
+    <div class="flex flex-wrap gap-1.5">
+      <% other_names.sort_by { |cn| [ cn.language == "fr" ? 0 : 1, cn.name ] }.first(24).each do |cn| %>
+        <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-600" data-testid="db-common-name">
+          <%= cn.name %><span class="ml-1 text-loam-400"><%= cn.language.upcase %></span>
+        </span>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<% unless compact %>
+  <%= render "my_semisto/database/comments", target: species, comments: local_assigns[:comments] || [] %>
+<% end %>
+
+<%= render "my_semisto/database/audit_footer", record: species %>

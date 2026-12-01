@@ -1,0 +1,60 @@
+<%# ISC-1141 (#1182) — LE BLOC « CONTEXTE » DE LA FICHE.
+    Ce que la personne n'a pas eu à taper, et que le bâtisseur aurait dû
+    demander : d'où elle partait, dans quel hub, sur quel appareil.
+
+    JAMAIS UN CHAMP VIDE. Une demande déposée par l'API sans contexte dit
+    « contexte inconnu » ; une demande déposée depuis la lentille elle-même dit
+    « depuis le Builder » plutôt que de se citer. Un tiret dans une case laisse
+    croire à un défaut d'affichage — la phrase, elle, se comprend.
+
+    locals : demande (le BuilderRequest) %>
+<% appareil = BuilderDevice.describe(demande.user_agent, demande.viewport) %>
+<% depuis_la_lentille = BuilderScreen.depuis_la_lentille?(demande.route) %>
+<% rien_a_dire = demande.page_url.blank? && demande.route.blank? && demande.origin_hub.blank? && appareil.blank? %>
+<section class="mt-5 rounded-xl border border-loam-200 bg-loam-50/60 px-4 py-3" data-testid="builder-context">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.context.title") %></h2>
+
+  <% if rien_a_dire %>
+    <p class="mt-1.5 text-sm text-loam-500"><%= t("builder.context.unknown") %></p>
+  <% else %>
+    <dl class="mt-1.5 space-y-1 text-sm text-loam-700">
+      <% if depuis_la_lentille %>
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-medium text-loam-500"><%= t("builder.context.page") %></dt>
+          <dd><%= t("builder.context.from_builder") %></dd>
+        </div>
+      <% elsif demande.page_url.present? || demande.screen.present? %>
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-medium text-loam-500"><%= t("builder.context.page") %></dt>
+          <dd class="min-w-0">
+            <% libelle = demande.screen.presence || t("builder.screen_fallback") %>
+            <% if demande.page_url.present? %>
+              <%# Le LIBELLÉ est l'écran nommé, l'URL complète vit dans le `title` :
+                  une URL de production en toutes lettres casse la ligne sur un
+                  téléphone et ne dit rien de plus que son nom. %>
+              <%= link_to libelle, demande.page_url, title: demande.page_url,
+                    class: "text-brand-700 underline-offset-2 hover:underline",
+                    data: { testid: "builder-context-page" } %>
+            <% else %>
+              <span data-testid="builder-context-page"><%= libelle %></span>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+
+      <% if demande.origin_hub.present? %>
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-medium text-loam-500"><%= t("builder.context.from_hub") %></dt>
+          <dd data-testid="builder-context-hub"><%= demande.origin_hub.name %></dd>
+        </div>
+      <% end %>
+
+      <% if appareil.present? %>
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-medium text-loam-500"><%= t("builder.context.device") %></dt>
+          <dd data-testid="builder-context-device"><%= appareil %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+</section>

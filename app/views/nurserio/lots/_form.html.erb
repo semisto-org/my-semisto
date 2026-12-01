@@ -1,0 +1,75 @@
+<%# Formulaire d'un LOT (simple, propre). locals : lot, url, method, submit_label ;
+    @sites, @containers, @species, @varieties. La règle « date OU étiquette en
+    production » fait foi côté modèle. %>
+<%= form_with model: lot, url: url, method: local_assigns.fetch(:method, :post), class: "space-y-5", data: { testid: "lot-form" } do |f| %>
+  <% if lot.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="lot-errors"><%= lot.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.site") %></span>
+      <%= f.collection_select :site_id, @sites, :id, :name, {}, class: "select w-full", required: true, data: { testid: "lot-site" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.container") %></span>
+      <%= f.collection_select :container_id, @containers, :id, :display_name, { include_blank: t("nurserio.lots.none") }, class: "select w-full", data: { testid: "lot-container" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.species") %></span>
+      <%= f.collection_select :species_id, @species, :id, :latin_name, {}, class: "select w-full", required: true, data: { testid: "lot-species" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.variety") %></span>
+      <%= f.collection_select :variety_id, @varieties, :id, :latin_name, { include_blank: t("nurserio.lots.none") }, class: "select w-full", data: { testid: "lot-variety" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-4">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.quantity") %></span>
+      <%= f.number_field :quantity, min: 0, class: "input w-full tabular-nums", data: { testid: "lot-quantity" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.available") %></span>
+      <%= f.number_field :available_quantity, min: 0, class: "input w-full tabular-nums", data: { testid: "lot-available" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.price") %></span>
+      <%= f.text_field :price_euros, value: lot.price_euros, inputmode: "decimal", placeholder: "0,00", class: "input w-full tabular-nums", data: { testid: "lot-price" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.growth_stage") %></span>
+      <%= f.select :growth_stage, Nursery::StockBatch::GROWTH_STAGES.map { |g| [ t("nurserio.growth_stages.#{g}"), g ] }, {}, class: "select w-full" %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.status") %></span>
+      <%= f.select :status, Nursery::StockBatch::STATUSES.map { |s| [ t("nurserio.lot_statuses.#{s}"), s ] }, {}, class: "select w-full", data: { testid: "lot-status" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.expected_on") %></span>
+      <%= f.date_field :expected_availability_on, class: "input w-full", data: { testid: "lot-expected-on" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.availability_label") %></span>
+      <%= f.text_field :availability_label, placeholder: t("nurserio.lots.availability_label_ph"), class: "input w-full", data: { testid: "lot-availability-label" } %>
+    </label>
+  </div>
+  <p class="text-xs text-loam-400"><%= t("nurserio.lots.production_hint") %></p>
+
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.lots.notes") %></span>
+    <%= f.text_area :notes, rows: 2, class: "textarea w-full" %>
+  </label>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit local_assigns.fetch(:submit_label, t("nurserio.lots.create")), class: "btn btn-primary", data: { testid: "lot-submit" } %>
+    <%= link_to t("ui.annuler"), nurserio_lots_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+  </div>
+<% end %>

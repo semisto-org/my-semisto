@@ -1,0 +1,17 @@
+<%# Chrome commun d'Academio : le h1 dit TOUJOURS « Academy » (retour terrain
+    du 2026-10-05 : on reste sur le même tableau de bord, seule la partie sous
+    les onglets change), puis les onglets et, s'il y a lieu, les onglets
+    secondaires.
+
+    2026-10-28 (Michael) — plus de texte d'intro : ni tagline sous « Academy »,
+    ni titre de section avec sa phrase d'explication. Les onglets disent déjà
+    où l'on est ; la phrase ne se lisait qu'une fois.
+    locals : current (clé de la page, cf. `AcademioHelper::ACADEMIO_TABS`),
+    actions (HTML opt.), crumbs (opt., parents de la page sous l'onglet). %>
+<%= render "shared/interface_header",
+      eyebrow: t("interface.academio"),
+      accent: AcademioHelper::ACADEMIO_ACCENT,
+      crumbs: academio_crumbs(current, *Array(local_assigns[:crumbs])),
+      title: t("academio.title"),
+      actions: local_assigns[:actions] %>
+<%= render "academio/nav", current: current %>

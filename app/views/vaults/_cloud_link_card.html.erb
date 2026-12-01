@@ -1,0 +1,24 @@
+<%# Une carte du coffre. Extraite pour que le TRI MANUEL puisse rendre les
+    quatre types dans une seule liste ordonnée sans dupliquer leur balisage.
+    locals : r (le recording) · drag (rangé à la main ?) · item_card (les classes de la carte) %>
+  <div class="<%= item_card %>"
+           <%= drag_attrs(r, drag) %> data-testid="vault-item">
+    <div class="flex min-w-0 flex-1 items-center gap-2.5">
+      <%# #891 — la case n'est rendue QUE là où le formulaire de lot existe.
+          « La totale » réutilise cette carte, et une case reliée à
+          `form#vault-bulk` absent de la page serait un contrôle mort. %>
+      <% if local_assigns.fetch(:selectable, true) %><%= render "vaults/select_box", recording: r %><% end %>
+      <%= link_to cloud_link_path(r), class: "inline-flex min-w-0 items-center gap-2.5 text-loam-800" do %>
+        <%# #817 — la pastille du service quand l'URL le trahit (ou qu'on l'a
+            choisi) : dans un coffre qui compte trente liens, c'est ce qui
+            distingue un Drive d'un Figma sans lire l'URL. Repli sur le glyphe
+            générique quand le service est inconnu. %>
+        <%= cloud_service_badge(r.recordable, size: 18) || nav_icon("external_link", size: 15) %>
+        <span class="min-w-0">
+          <span class="block truncate"><%= r.title %></span>
+          <span class="block truncate text-xs text-loam-400"><%= r.recordable.url %></span>
+        </span>
+      <% end %>
+    </div>
+    <%= render "vaults/item_menu", recording: r, open_url: cloud_link_path(r), edit_url: edit_cloud_link_path(r), vault: @vault %>
+  </div>

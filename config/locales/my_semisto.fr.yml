@@ -1,0 +1,1267 @@
+fr:
+  # 2026-10-28 — « Mon profil » : le prénom est exigé, le nom est libre.
+  activerecord:
+    attributes:
+      member:
+        first_name: Prénom
+        last_name: Nom
+  # ISC-261/262 — portail membre My Semisto. Libellés FR canoniques (parité §3,
+  # accents corrigés vs legacy). Tout externalisé (aucun libellé en dur dans les vues).
+  my_semisto:
+    title: My Semisto
+    bridge:
+      not_reachable: "Ton compte n'a pas encore d'espace My Semisto : il faut une adhésion à l'association."
+      to_terranova: Mon travail
+      to_terranova_hint: Retrouver tes projets, la messagerie et ton travail
+    mobile_title: Mon Espace
+    coming_soon: Cette section arrive bientôt.
+    # Vague devis — un porteur de jardin entre au portail pour SON jardin ; le
+    # reste (annuaire, Academy, pépinière) est réservé aux membres de l'ASBL.
+    holder_only_area: Cet espace est réservé aux membres de l'association.
+
+    auth:
+      # Greeting horaire (parité §3).
+      greeting:
+        night: Bonne nuit !
+        morning: Bonjour !
+        afternoon: Bon après-midi !
+        evening: Bonsoir !
+      subtitle: Mon Espace Semisto
+      email_label: Adresse email
+      email_placeholder: ton@email.com
+      email_hint: Tu recevras un lien de connexion par email.
+      submit: Recevoir mon lien de connexion
+      tagline: En route vers l'ère des forêts comestibles
+      # Réponse CONSTANTE (anti-énumération) — que le compte existe ou non.
+      link_sent: Si cette adresse est connue, un lien de connexion vient de t'être envoyé.
+      invalid_link: Lien invalide ou expiré. Redemande un lien de connexion.
+      logged_out: Tu es déconnecté. À bientôt !
+      too_many: Trop de tentatives. Réessaie dans un moment.
+
+    nav:
+      aria: Navigation My Semisto
+      home: Accueil
+      directory: Annuaire
+      academy: Mes activités
+      profile: Mon Profil
+      membership: Mon adhésion
+      nursery: Pépinière
+      database: Base de données
+      design: Mon jardin
+      semos: Mes Semos (bientôt)
+      semos_open: Mes Semos
+      soon_hint: Bientôt disponible
+      logout: Me déconnecter
+      menu: Ouvrir le menu
+      close: Fermer le menu
+
+    dashboard:
+      title: Accueil
+
+    # 2026-11-04 — l'accueil vivant (refonte « forêt comestible », v2).
+    home:
+      greeting:
+        matin: "Bonjour %{name}."
+        journee: "Bonjour %{name}."
+        soir: "Bonsoir %{name}."
+        nuit: "Bonsoir %{name}."
+      seasons:
+        m1: "Janvier : la forêt comestible dort, c'est le moment de tailler les fruitiers et de rêver les plantations."
+        m2: "Février : les bourgeons gonflent, on greffe et on prépare les plants de la forêt comestible."
+        m3: "Mars : la sève remonte, les premières feuilles sortent dans la forêt comestible."
+        m4: "Avril : tout fleurit, les pollinisateurs reviennent dans la forêt comestible."
+        m5: "Mai : la forêt comestible déborde de feuilles à cueillir, on paille et on observe."
+        m6: "Juin : les premiers petits fruits rougissent dans la forêt comestible."
+        m7: "Juillet : récoltes de baies, la forêt comestible garde le sol au frais."
+        m8: "Août : prunes et mirabelles, la forêt comestible partage ses fruits."
+        m9: "Septembre : pommes et poires, c'est la grande cueillette dans la forêt comestible."
+        m10: "Octobre : les feuilles tombent et nourrissent le sol de la forêt comestible."
+        m11: "Novembre : la saison des plantations est ouverte, chaque arbre planté fait grandir une forêt comestible."
+        m12: "Décembre : la forêt comestible se repose, on plante encore tant que le sol ne gèle pas."
+      next:
+        today: Aujourd'hui
+        tomorrow: Demain
+        line: "%{when}, on se retrouve pour %{name}."
+      cta:
+        waiting: Ce qui m'attend
+        people: Voir les membres
+      months:
+        aria: La longueur des jours, mois par mois
+        title: "%{month} : %{hours} h de jour"
+        caption: "Ce mois-ci, %{hours} h de lumière par jour."
+      illustration_alt: "Une forêt comestible en aquarelle : grands arbres fruitiers, arbustes à petits fruits et plantes herbacées au sol."
+      strates:
+        canopee:
+          name: Canopée
+          next: Transmettre ce que tu sais
+          count:
+            one: "%{count} activité animée ou carnet écrit"
+            other: "%{count} activités animées ou carnets écrits"
+        arbustes:
+          name: Arbustes
+          next: Donner un coup de main
+          missions:
+            one: "%{count} mission vécue"
+            other: "%{count} missions vécues"
+          listings:
+            one: "%{count} annonce"
+            other: "%{count} annonces"
+        herbacees:
+          name: Herbacées
+          next: Vivre ta première activité
+          count:
+            one: "%{count} activité vécue"
+            other: "%{count} activités vécues"
+        racines:
+          name: Racines
+      roots:
+        since: "Membre depuis %{date}"
+        member: Membre de Semisto
+        effectif: Membre effectif
+        charter: Charte des Semos signée
+        card: Ma carte de membre
+      waiting:
+        title: Ce qui t'attend
+        subtitle: Tes prochains rendez-vous dans la forêt comestible.
+        all: Toutes mes activités
+        empty_title: Rien de prévu pour l'instant.
+        empty_text: Une activité, une mission ou un chantier participatif, et ton prochain billet apparaîtra ici.
+      tickets:
+        no_date: Date à venir
+        pole_academy: Semisto Academy
+        hours: "%{from} à %{to}"
+        people:
+          one: "%{count} personne inscrite"
+          other: "%{count} personnes inscrites"
+        ongoing: En cours
+        today: Aujourd'hui
+        tomorrow: Demain
+        in_days:
+          one: "Dans %{count} jour"
+          other: "Dans %{count} jours"
+      jar:
+        eyebrow: Mon bocal de Semos
+        unit: Semos
+        tagline: Chaque graine, c'est du temps donné à une forêt comestible.
+        send: Envoyer
+        spend: Dépenser
+        guide: Le guide
+        activate_text: Accepte la charte et ton bocal reçoit ses premières graines.
+        soon: Bientôt, chaque coup de main déposera une graine dans ton bocal.
+        learn: En savoir plus
+      thanks:
+        title: Les mercis de la semaine
+        who: "%{from} à %{to}"
+        you: toi
+        quote: "« %{note} »"
+      newcomers:
+        eyebrow: L'annuaire
+        title:
+          one: Un nouveau visage
+          other: "%{count} nouveaux visages"
+        title_empty: Les membres de Semisto
+        text: Ils ont rejoint Semisto ces dernières semaines. Un petit mot de bienvenue fait toujours plaisir.
+        text_empty: Une compétence à trouver, un covoiturage, une greffe à apprendre ? L'annuaire te met en lien.
+        open: Ouvrir l'annuaire
+      foot:
+        motto: En route vers l'ère des forêts comestibles
+        help: Une question ? Écris-nous, on te répond.
+
+    # 2026-11-04 — la carte de membre animée (refonte « forêt comestible »).
+    card:
+      title: Ma carte de membre
+      aria: Ta carte de membre
+      logo: semisto
+      logo_line: forêt comestible · membre
+      effectif: Membre effectif
+      adherent: Membre adhérent
+      since: "Depuis %{year}"
+      number: "N° %{number}"
+      flip: Retourner la carte
+      qr_aria: QR code de ta fiche dans l'annuaire
+      file_name: carte-de-membre-semisto.png
+      share_title: Ma carte de membre Semisto
+      saved: Ta carte est enregistrée.
+      impersonation_refused: Une carte se fait à l'image de son membre, pas pendant une prise d'identité.
+      caption:
+        tilt_title: Penche-la
+        tilt: ", le reflet suit ta main."
+        flip_title: Touche-la
+        flip: ", elle se retourne."
+      back:
+        member: Membre
+        status: Statut
+        hub: Hub
+        valid: Cotisation
+        valid_until: "valable jusqu'au %{date}"
+        fee_to_settle: à régler
+        qr_off: Ton QR apparaît quand tu figures dans l'annuaire.
+        no_stamps: Tes tampons arrivent avec ta première activité.
+      custom:
+        title: À ton image
+        plant: Ta plante
+        fruit: Ta couleur de fruit
+        phrase: Ta phrase
+        phrase_placeholder: Je plante pour mes petits-enfants.
+        back: Au verso
+        show_stamps: Mes tampons
+        show_semos: Mon nombre de Semos
+        save: Enregistrer
+        phone: Ajouter à mon téléphone
+        phone_hint: Ta carte devient une image à garder dans tes photos ou à partager.
+      plants:
+        pommier: Le pommier
+        alisma: Le plantain d'eau
+        oxalis: L'oxalis
+        foret: La forêt comestible
+      fruits:
+        plum: Prune
+        cherry: Griotte
+        raspberry: Framboise
+        blackberry: Mûre
+        blueberry: Myrtille
+        greengage: Reine-claude
+        apricot: Abricot
+        pumpkin: Potiron
+        blackcurrant: Cassis
+      foot: Une carte, des racines dans une forêt comestible.
+      foot_help: Elle se met à jour toute seule, à chaque activité et chaque cotisation.
+
+    # 2026-11-04 — mon herbier : un tampon par activité vécue (refonte « forêt comestible »).
+    herbarium:
+      title: Mon herbier
+      eyebrow: Ton chemin dans la forêt comestible
+      subtitle: Chaque activité vécue laisse un tampon. Les cercles vides t'attendent.
+      stats:
+        collected_html:
+          one: "<b>%{count}</b> tampon cueilli"
+          other: "<b>%{count}</b> tampons cueillis"
+        since_html: "depuis <b>%{year}</b>"
+        to_collect_html:
+          one: "<b>%{count}</b> à cueillir"
+          other: "<b>%{count}</b> à cueillir"
+      legend: Les couleurs des tampons
+      poles:
+        academy: Semisto Academy
+        heroes: Food Forest Heroes
+      collect_on: "à cueillir le %{date}"
+      to_collect_title: À cueillir
+      to_collect_sub: Tes prochains rendez-vous. Le tampon se pose le jour venu.
+      to_collect_count:
+        one: "%{count} rendez-vous"
+        other: "%{count} rendez-vous"
+      year_count:
+        one: "%{count} tampon"
+        other: "%{count} tampons"
+      empty_title: Ton herbier attend son premier tampon
+      empty_text: Vis une activité ou engage-toi dans une mission Food Forest Heroes, le tampon se posera ici le jour venu.
+      cta_academy: Voir mes activités
+      cta_missions: Voir les missions
+      home:
+        open: Ouvrir mon herbier
+      foot: Un herbier se remplit à la main, une saison après l'autre.
+      foot_help: Chaque activité vécue y pose son tampon, tout seul.
+
+    wallet:
+      balance: 0 Semos
+      open_aria: En savoir plus sur les Semos
+      modal_title: Les Semos
+      p1: Les Semos sont la monnaie complémentaire du mouvement Semisto. Ils reconnaissent ton engagement et ta participation aux activités, chantiers et événements.
+      p2: Tu pourras bientôt utiliser tes Semos pour bénéficier de réductions sur les activités, échanger des plants dans la pépinière, et bien plus encore.
+      notice: Cette fonctionnalité est en cours de développement. Restez à l'écoute !
+      close: Compris !
+
+    # Semos (epic #826, phase 3) — le portefeuille et la charte (D32, P54).
+    semos:
+      eyebrow: La monnaie de la communauté
+      title: Mes Semos
+      subtitle: Ton portefeuille de la monnaie interne Semisto
+      amount: "%{amount} Semos"
+      balance_label: Ton solde
+      balance_after: "solde %{amount}"
+      pending_tonight: "+%{amount} Semos de tes heures données arrivent cette nuit."
+      pending_client_share: "+%{amount} Semos offerts sur ta facture payée arrivent cette nuit."
+      held: "%{amount} Semos attendent une relecture du groupe de pilotage : le contrôle de nuit a retenu des heures, tu as reçu un email."
+      next_demurrage: "Prochaine fonte le %{date} : environ %{amount} Semos, à ton solde d'aujourd'hui."
+      floor_hint: "Tu peux descendre jusqu'à %{floor} Semos pour dépenser avant d'avoir donné."
+      frozen: "Ton portefeuille est gelé : il ne peut plus dépenser."
+      history_title: Historique
+      recognized:
+        title: Tes heures d'avant les Semos
+        intro: "Tu as donné %{hours} h avant le %{date}. Elles valent %{total} Semos, reconnus un peu chaque mois pendant %{spread}."
+        progress: "%{granted} Semos reçus sur %{total}"
+        month: "mois %{month} sur %{spread}"
+        not_started: "premier crédit le %{date}"
+        next_tonight: "Prochain crédit cette nuit : +%{amount} Semos."
+        next_on: "Prochain crédit le %{date} : +%{amount} Semos."
+        done: "Ton historique est entièrement reconnu."
+      history_empty: Aucun mouvement pour l'instant.
+      reread_charter: Relire la charte des Semos
+      activate_title: Activer mon portefeuille
+      activate_subtitle: Les Semos reconnaissent le temps donné à Semisto
+      activate_intro: "Pour ouvrir ton portefeuille, lis la charte ci-dessous. L'activer, c'est l'accepter : elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais."
+      initial_credit_hint: "À l'activation, tu reçois %{amount} Semos pour commencer."
+      accept_checkbox: "J'ai lu la charte des Semos (version %{version}) et je l'accepte."
+      activate_button: Activer mon portefeuille
+      activated: Ton portefeuille Semos est ouvert. Bienvenue !
+      new_version_title: "Une nouvelle version de la charte (version %{version})"
+      new_version_intro: La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.
+      accept_new: J'accepte la nouvelle version
+      accepted: Merci, ton accord à la nouvelle version de la charte est enregistré.
+      impersonation_refused: Accepter la charte est un geste personnel. Seul le membre peut le faire depuis son propre portail.
+      not_open: Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.
+      back: Mes Semos
+      charter_version: "Version %{version}"
+      accepted_on: "Tu as accepté la version %{version} le %{date}."
+    # Semos, phase 7 (D17, D21, P33) — dépenser auprès des pôles, et les bons.
+    semos_outlets:
+      title: Dépenser mes Semos
+      subtitle: Ce que les pôles te proposent en Semos
+      link_hint: "Dans la marketplace : plants, places aux activités et visites proposés par les pôles"
+      spendable: "Ton solde : %{balance} Semos. Avec le découvert, tu peux dépenser jusqu'à %{amount} Semos."
+      empty: Aucun pôle ne propose encore de débouché en Semos. Ils apparaîtront ici dès qu'un pôle en ouvre un.
+      cap: "Plafond : %{cap} par an · il t'en reste %{left}"
+      cap_shared: "Plafond commun du pôle : %{cap} par an · il t'en reste %{left}"
+      stock:
+        one: Plus qu'un en Semos
+        other: "Plus que %{count} en Semos"
+      until: "En vente jusqu'au %{date}"
+      sold_out: Il n'en reste plus en Semos.
+      cap_reached: Tu as atteint ton plafond pour cette année.
+      frozen: "Ton portefeuille est gelé : il ne peut pas dépenser."
+      quantity: Quantité
+      confirm: "Je confirme l'achat : son prix (%{price} Semos l'unité) est retiré tout de suite de mon portefeuille et versé à %{pole}."
+      buy: Acheter
+      bought: "C'est fait. Ton bon %{code} t'attend ci-dessous : présente-le à %{pole}."
+      confirm_required: Coche la case de confirmation avant d'acheter.
+      impersonation_refused: En prise d'identité, tu vois cette page, mais tu ne peux pas dépenser à la place du membre.
+      redemptions_title: Mes bons
+      redemptions_hint: Présente le code au pôle quand tu viens chercher ce que tu as acheté. Un bon pas encore remis peut être annulé par le pôle, qui te rend tes Semos.
+      redemptions_empty: Tu n'as encore rien acheté en Semos.
+      bought_promo:
+        one: "C'est fait. Ton code promo %{codes} t'attend ci-dessous : saisis-le en t'inscrivant à %{activity}."
+        other: "C'est fait. Tes codes promo %{codes} t'attendent ci-dessous : chacun sert une fois, en t'inscrivant à %{activity}."
+      promo_code: "Code promo pour %{activity} (%{amount} de réduction)"
+      promo_used: "déjà utilisé"
+      promo_offer: "Chaque bon te donne un code promo de %{amount}, à usage unique, pour t'inscrire à %{activity}."
+      statuses:
+        pending: À retirer
+        honored: Remis
+        cancelled: Annulé, Semos rendus
+
+    semos_transfers:
+      title: Envoyer des Semos
+      subtitle: Payer un autre membre pour un service lié aux plantes
+      link_hint: Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos
+      spendable: "Ton solde : %{balance} Semos. Avec le découvert, tu peux envoyer jusqu'à %{amount} Semos."
+      recipient: À qui
+      recipient_prompt: Choisis un membre
+      recipient_hint: Les membres présents dans l'annuaire dont le portefeuille est ouvert.
+      amount: Combien de Semos
+      amount_hint: "1 heure de service = 1 Semos. Au centième près : 1,5 pour une heure et demie."
+      memo: Pour quoi
+      memo_placeholder: "Par exemple : greffe de trois pommiers, le 12 octobre"
+      memo_hint: "Obligatoire : la personne le lira dans son historique et dans l'email qui la prévient."
+      confirm: "Je confirme l'envoi : les Semos partent tout de suite et c'est définitif. Seule la personne qui les reçoit peut me les renvoyer."
+      submit: Envoyer
+      sent: "C'est envoyé : %{amount} Semos à %{name}. Un email l'a prévenu·e."
+      confirm_required: Coche la case de confirmation avant d'envoyer.
+      impersonation_refused: En prise d'identité, tu vois cette page, mais tu ne peux pas envoyer de Semos à la place du membre.
+      empty: Personne d'autre n'a encore ouvert son portefeuille parmi les membres de l'annuaire. Dès que quelqu'un le fait, tu pourras lui envoyer des Semos.
+      frozen: "Ton portefeuille est gelé : il ne peut pas envoyer de Semos."
+      from_directory: Envoyer des Semos
+
+    dashboard_wallet:
+      activate: Activer mon portefeuille
+      open_aria: Ouvrir mon portefeuille Semos
+
+    whatsapp:
+      cta: "Une question ? Écris-nous sur WhatsApp"
+      cta_short: "Une question ?"
+      message_generic: Bonjour, j'ai une question concernant les activités Semisto Academy.
+      message_activity: "Bonjour, j'ai une question concernant l'activité « %{title} »."
+
+    academy:
+      eyebrow: Semisto Academy
+      subtitle: Des ressources mises à ta disposition par l'équipe et les participants
+      registration:
+        title: Mon inscription
+        amounts: "%{paid} réglés sur %{expected}"
+        free: Gratuite, rien à régler
+      sections:
+        ongoing: En cours
+        upcoming: À venir
+        past: Passées
+      count: "(%{count})"
+      empty_title: Aucune activité pour le moment
+      empty_body: Tes activités Academy apparaîtront ici.
+      dates_undefined: Dates non définies
+      sessions_count:
+        one: "%{count} session"
+        other: "%{count} sessions"
+      back: Retour aux activités
+      progress: "%{done} / %{total} sessions passées"
+      progress_pct: "%{pct} %"
+      featured:
+        eyebrow_past: Session passée
+        eyebrow_ongoing: Session en cours
+        eyebrow_upcoming: Prochaine session
+        session_fallback: "Session %{n}"
+        heading: "#%{n} %{topic}"
+        rdv: "RDV %{details}"
+      countdown:
+        ongoing: C'est en cours
+        today: Aujourd'hui
+        tomorrow: Demain
+        days:
+          one: Dans %{count} jour
+          other: Dans %{count} jours
+        next_week: La semaine prochaine
+        weeks:
+          one: Dans %{count} semaine
+          other: Dans %{count} semaines
+        months:
+          one: Dans %{count} mois
+          other: Dans %{count} mois
+      practical:
+        title: Infos pratiques
+        location: Où ça se passe
+        meals: Repas
+        accommodation: Hébergement
+        packing: Dans ton sac
+      album: Album photo de la session
+      activity_album: Album photos de l'activité
+      album_badge: Photos
+      timeline:
+        title: Toutes les sessions
+        state_cancelled: Annulée
+        state_past: Passée
+        state_next: Prochaine
+        state_upcoming: À venir
+
+      # ── Documents de formation (ISC-266/267) ────────────────────────────────
+      documents:
+        session_title: Documents de la session
+        general_title: Documents généraux
+        general_count: "Documents généraux (%{count})"
+        general_label: Général
+        empty: Aucun document disponible pour le moment.
+        # Compteur des cartes / titres de section.
+        count:
+          one: "%{count} doc"
+          other: "%{count} docs"
+        # Formulation longue (flash, Slack).
+        count_full:
+          one: "%{count} document"
+          other: "%{count} documents"
+        added:
+          one: "%{count} document ajouté."
+          other: "%{count} documents ajoutés."
+        deleted: Document supprimé.
+        download: Télécharger
+        delete: Supprimer
+        delete_confirm: "Supprimer « %{name} » ?"
+        # Bloc d'upload (formateur seulement).
+        add_title: Ajouter un document
+        file_label: Fichier(s)
+        attach_to: Rattacher à
+        general_option: Général (non lié à une session)
+        session_option: "%{topic} · %{date}"
+        name_label: Nom (optionnel, sinon le nom du fichier est utilisé)
+        submit: Envoyer
+        submitting: Envoi en cours…
+        # Messages d'erreur (FR verbatim, parité legacy).
+        no_file: Veuillez choisir au moins un fichier.
+        too_large: "Le fichier « %{name} » dépasse la limite de 200 Mo."
+        invalid_session: La session choisie n'appartient pas à cette activité.
+        upload_failed: Échec de l'envoi. Réessayez.
+        types:
+          pdf: PDF
+          image: Image
+          word: Document
+          sheet: Tableur
+          slides: Présentation
+          archive: Archive
+          text: Texte
+          file: Fichier
+
+      # ── Notification Slack de dépôt (#ping-formations, parité legacy) ────────
+      slack:
+        deposit: "📎 %{member} a déposé %{count} pour %{activity} · %{session} · %{url}"
+
+      # ── Édition de l'album photo (formateur, ISC-269) ───────────────────────
+      album_form:
+        add: Ajouter l'album photo
+        edit: Modifier
+        url_placeholder: https://photos.app.goo.gl/…
+        url_hint: Laissez vide pour retirer le lien.
+        save: Valider
+        cancel: Annuler
+        saved: Album photo mis à jour.
+        invalid: Lien d'album invalide.
+
+      # ── Avis de séance — soumission membre (ISC-270) ────────────────────────
+      feedback:
+        title: Ton avis sur cette session
+        rating_label: Note globale
+        recommend_label: "Recommanderais-tu cette session ?"
+        recommend_yes: Oui
+        recommend_no: Non
+        comment_label: Un commentaire ? (facultatif)
+        comment_placeholder: Ce qui t'a plu, ce qu'on pourrait améliorer…
+        submit: Envoyer mon avis
+        # Erreurs de validation côté client (Stimulus) — FR verbatim.
+        rating_required: Donne une note de 1 à 5.
+        recommend_required_client: Dis-nous si tu recommanderais cette session.
+        # Confirmation « déjà répondu » (non modifiable).
+        thanks: Merci pour ton avis
+        thanks_flash: Merci, ton avis a bien été enregistré.
+        recommends: Recommande
+        not_recommends: Ne recommande pas
+        stars_aria: "%{rating} sur 5"
+        # Messages serveur (statuts).
+        errors:
+          invalid_session: Cette session n'appartient pas à cette activité.
+          future_session: Tu pourras donner ton avis une fois la session commencée.
+          invalid_rating: Donne une note de 1 à 5.
+          recommend_required: Dis-nous si tu recommanderais cette session.
+          duplicate: Tu as déjà laissé un avis pour cette session.
+
+      # ── Covoiturage (ISC-272/273/274) ───────────────────────────────────────
+      carpooling:
+        title: Covoiturage
+        my_trip: Mon trajet
+        not_set: Non renseigné
+        someone: Un participant
+        edit: Modifier
+        city_label: Ville de départ
+        city_placeholder: "ex : Namur"
+        postal_label: Code postal
+        postal_placeholder: "ex : 5000"
+        country_label: Pays
+        save: Enregistrer
+        cancel: Annuler
+        # Pastilles de statut (couleur portée par la vue).
+        status:
+          none: Pas de covoiturage
+          seeking: Je cherche un covoiturage
+          offering: Je peux prendre des passagers
+        drivers_title:
+          zero: "Conducteurs disponibles (%{count})"
+          one: "Conducteur disponible (%{count})"
+          other: "Conducteurs disponibles (%{count})"
+        seekers_title:
+          zero: "Cherchent un covoiturage (%{count})"
+          one: "Cherche un covoiturage (%{count})"
+          other: "Cherchent un covoiturage (%{count})"
+        empty: Aucun autre participant n'a encore renseigné ses infos de covoiturage.
+        contact: Contacter
+        contact_placeholder: "Écris un mot à %{name}… (ex : je passe par chez toi, on s'organise ?)"
+        contact_hint: "Ton message lui sera envoyé par email. Sa réponse t'arrivera directement : vos adresses ne sont pas affichées ici."
+        send: Envoyer
+        message_sent: Message envoyé
+        saved: Ton trajet a été mis à jour.
+        countries:
+          BE: Belgique
+          FR: France
+          LU: Luxembourg
+          NL: Pays-Bas
+          DE: Allemagne
+          CH: Suisse
+        errors:
+          invalid_option: Choix de covoiturage invalide.
+          empty_message: Écris un message avant d'envoyer.
+        email:
+          subject: "🚗 Covoiturage · %{activity}"
+          heading: "Covoiturage · %{activity}"
+          intro: "%{name} t'écrit au sujet du covoiturage :"
+          status_label: "Covoiturage :"
+          from_label: "Départ depuis :"
+          reply_hint: "Réponds directement à cet email pour t'organiser : vos adresses restent privées."
+
+      # ── Trombinoscope opt-in (ISC-275) ──────────────────────────────────────
+      participants:
+        title:
+          zero: "Participants (%{count})"
+          one: "Participant (%{count})"
+          other: "Participants (%{count})"
+        col_name: Nom
+        col_email: Email
+        col_phone: Téléphone
+        none: "—"
+
+    # ── Annuaire (ISC-276/277) ──────────────────────────────────────────────
+    directory:
+      title: Annuaire Semisto
+      subtitle: Découvre les membres de la communauté, leurs compétences et leurs activités
+      # 2026-11-04 — l'en-tête de la refonte « forêt comestible ».
+      hero_title: Notre annuaire de la forêt comestible
+      hero_lead: Qui plante près de chez toi ? Qui sait greffer ? Mettons-nous en lien pour créer un réseau de compétences.
+      # 2026-10-28 — l'invitation à s'y ajouter, pour un membre qui n'y figure pas.
+      invite:
+        title: Tu n'es pas encore dans l'annuaire
+        body: Ajoute-toi pour que les autres membres te trouvent par tes compétences et ta région. Tu pourras compléter ta fiche ou te retirer à tout moment depuis Mon Profil.
+        join: M'ajouter à l'annuaire
+        snooze: Plus tard
+        joined: Tu apparais maintenant dans l'annuaire. Ajoute une photo, ta ville et tes compétences pour qu'on te trouve facilement.
+        snoozed: C'est noté, on te le reproposera dans un mois.
+      stats:
+        members:
+          zero: "%{count} membre"
+          one: "%{count} membre"
+          other: "%{count} membres"
+        cities:
+          zero: "%{count} commune"
+          one: "%{count} commune"
+          other: "%{count} communes"
+      views:
+        list: Visages
+        map: Carte
+        aria: Choisir l'affichage
+      search:
+        placeholder: Prénom, compétence, commune…
+        aria: Rechercher un membre
+        # Gabarit client (Stimulus remplace {q} par la requête).
+        no_results: "Aucun résultat pour « {q} »"
+      # ── Filtre par compétence (clic sur un tag / une compétence populaire) ───
+      filter:
+        popular: Compétences populaires
+        active_label: "Compétence :"
+        by_skill: "Filtrer par la compétence « %{skill} »"
+        # Gabarits client (Stimulus remplace {skill} / {count}).
+        remove: "Retirer le filtre : {skill}"
+        no_results: "Aucun membre pour la compétence « {skill} »"
+        map_count_one: "{count} membre sur la carte"
+        map_count_other: "{count} membres sur la carte"
+      # Nom accessible du lien qui couvre la carte membre (ouvre la fiche).
+      open_fiche: "Ouvrir la fiche de %{name}"
+      more_tags: "+%{count}"
+      empty:
+        title: Aucun contact pour le moment
+        body: L'annuaire se remplira au fur et à mesure.
+      map:
+        badge:
+          zero: "%{count} membre sur la carte"
+          one: "%{count} membre sur la carte"
+          other: "%{count} membres sur la carte"
+        empty_title: Aucune localisation renseignée
+        empty_body: Les membres apparaîtront ici une fois qu'ils auront renseigné leur localisation dans leur profil.
+        privacy: Chaque pastille montre la commune, jamais l'adresse.
+        add_city: Ajoute ta commune à ta fiche pour voir qui vit près de chez toi.
+        add_city_link: Compléter ma fiche
+      # 2026-11-04 — le panneau à côté de la carte (gabarits client : Stimulus
+      # remplace {place}, {count} et {km}).
+      places:
+        near_title: Près de chez toi
+        near_sub: "Autour de {place}"
+        near_sub_plain: Les plus proches de toi
+        communes_title: Les communes
+        communes_sub: Touche une pastille pour voir qui y vit.
+        members_one: "{count} membre"
+        members_other: "{count} membres"
+        back: Toutes les communes
+        back_near: Revenir aux plus proches
+        cluster_title_one: "{place} et une commune proche, {members}. Touche pour les séparer."
+        cluster_title_other: "{place} et {others} communes proches, {members}. Touche pour les séparer."
+        km: "{km} km"
+        here: Ta commune
+        nobody: Personne ne correspond à ce filtre ici.
+        you: C'est toi
+      member:
+        close: Fermer
+        skills: Compétences
+        activities: Activités suivies
+        no_activities: Aucune activité enregistrée pour le moment.
+        linkedin: LinkedIn
+
+    # ── Mon Profil (ISC-278/279) ────────────────────────────────────────────
+    membership:
+      title: "Membre de l'association"
+      subtitle: "Ton adhésion à Semisto et les Assemblées Générales de l'association."
+      card_title: "Mon adhésion"
+      type_adherent: "Membre adhérent"
+      type_effectif: "Membre effectif"
+      since: "membre depuis le %{date}"
+      since_label: "Membre depuis le"
+      effectif_since_label: "Effectif depuis le"
+      fee_offered_activity: "Adhésion offerte via ton inscription à %{activity} : 1 € prélevé sur ton paiement. En ordre jusqu'au %{date}."
+      fee_offered: "Adhésion offerte : en ordre jusqu'au %{date}."
+      fee_paid: "Cotisation de %{amount} payée le %{paid_on} : en ordre jusqu'au %{date}."
+      fee_requested: "Demande de cotisation envoyée le %{date}."
+      pay_now: "Régler ma cotisation (%{amount})"
+      fee_to_settle: "Ta cotisation %{year} (%{amount}) est à régler : tu recevras bientôt le lien de paiement par email."
+      fee_none: "Aucune cotisation pour l'instant."
+      an_activity: "une activité"
+      effectif_heading: "Devenir membre effectif"
+      effectif_explainer: "Les membres effectifs votent à l'Assemblée Générale et participent à la gouvernance de l'association. Les personnes rémunérées par Semisto sont invitées à le devenir."
+      become_effectif: "Devenir membre effectif"
+      motivation_label: "Ta motivation (facultatif)"
+      motivation_placeholder: "Un mot pour l'AG : pourquoi as-tu envie de t'impliquer ? (facultatif)"
+      already_effectif: "Tu es déjà membre effectif."
+      request_already_pending: "Ta demande est déjà enregistrée : décision à la prochaine AG."
+      request_sent_with_ag: "Demande enregistrée : la décision sera prise à l'AG du %{date}."
+      request_sent_no_ag: "Demande enregistrée : la décision sera prise à la prochaine AG (date à venir)."
+      request_pending_with_ag: "Demande envoyée le %{requested_on} : décision à l'AG du %{date}."
+      request_pending_no_ag: "Demande envoyée le %{requested_on} : décision à la prochaine AG (date à venir)."
+      assemblies:
+        title: "Assemblées Générales"
+        subtitle: "Les AG de tes périodes de membre effectif : clique pour voir le PV et les documents."
+        documents_count:
+          one: "1 document"
+          other: "%{count} documents"
+    assembly:
+      eyebrow: "Assemblée Générale"
+      back: "Membre de l'association"
+      notes_label: "Ordre du jour / notes"
+      documents_label: "Documents"
+      no_documents: "Aucun document publié pour cette AG."
+    profile:
+      eyebrow: Mon espace
+      title: Mon Profil
+      subtitle: Gère tes informations et ta visibilité dans l'annuaire
+      saved: Ton profil a été mis à jour.
+      email_taken: Cette adresse e-mail est déjà utilisée par un autre membre.
+      visibility:
+        title: Visible dans l'annuaire
+        visible: Ton profil apparaît dans l'annuaire Semisto
+        hidden: Ton profil n'est pas visible dans l'annuaire
+        saving: Enregistrement…
+        aria: Basculer ma visibilité dans l'annuaire
+      # Refonte, étape 4 — l'accueil par défaut (membre ou travail).
+      # 2026-10-27 — « Mon adhésion » est un onglet de « Mon profil ».
+      onglets:
+        aria: Mon profil
+        profil: Profil
+        adhesion: Mon adhésion
+        carte: Ma carte
+      avatar:
+        change: Changer la photo
+        remove: Supprimer
+        camera_aria: Changer ma photo de profil
+        confirm_remove: Supprimer ta photo de profil ?
+      fields:
+        first_name: Prénom
+        last_name: Nom
+        bio: Bio
+        bio_placeholder: Présente-toi en quelques mots...
+        email: Adresse e-mail
+        phone: Téléphone
+        phone_placeholder: "+32 xxx xx xx xx"
+        location: Localisation
+        location_placeholder: Bruxelles, Namur, Liège...
+        expertise: Compétences
+        expertise_placeholder: Ajoute une compétence et appuie sur Entrée...
+        expertise_hint: "Ex : greffe de fruitiers, permaculture, design, animation..."
+      geocode:
+        saved: Position enregistrée
+        hint: Ta ville te place sur la carte de l'annuaire, toute seule, dès que tu enregistres.
+      submit:
+        default: Enregistrer
+        saving: Enregistrement...
+        saved: Enregistré !
+
+    mailer:
+      login_link:
+        subject: My Semisto / Connexion à ton compte
+        heading: Connexion à My Semisto
+        intro: Voici ton lien de connexion à My Semisto, ton espace membre Semisto. Clique sur le bouton ci-dessous pour te connecter.
+        button: Accéder à My Semisto
+        expiry: Ce lien est valable 3 jours.
+        fallback: "Si le bouton ne fonctionne pas, copie-colle ce lien dans ton navigateur :"
+        ignore: Tu n'as pas demandé cette connexion ? Ignore simplement cet email.
+      semos_received:
+        subject: "%{name} t'a envoyé %{amount} Semos"
+        heading: "Tu as reçu %{amount} Semos"
+        intro: "%{name} t'a envoyé %{amount} Semos."
+        memo: "Pour : %{memo}"
+        button: Voir mes Semos
+        footer: "Un transfert est immédiat et définitif. S'il y a une erreur, toi seul·e peux renvoyer ces Semos."
+      semos_flagged:
+        subject:
+          one: "Une de tes lignes d'heures Semos attend une relecture"
+          other: "%{count} de tes lignes d'heures Semos attendent une relecture"
+        heading:
+          one: "Une ligne d'heures attend une relecture"
+          other: "%{count} lignes d'heures attendent une relecture"
+        intro:
+          one: "Le contrôle de cette nuit a retenu cette ligne de ton pointage. Elle n'est pas encore créditée en Semos :"
+          other: "Le contrôle de cette nuit a retenu ces lignes de ton pointage. Elles ne sont pas encore créditées en Semos :"
+        next: "Rien n'est décidé. Si c'est une erreur de saisie, corrige ton pointage dans My Semisto : le signalement se lève tout seul la nuit suivante. Sinon, le groupe de pilotage relit et peut te contacter avant toute décision."
+        button: Voir mes Semos
+        footer: "Ce contrôle applique des règles fixes, les mêmes pour tout le monde. Il ne reprend jamais des Semos déjà crédités."
+      semos_flag_reviewed:
+        cleared:
+          subject: "Ta ligne d'heures Semos est validée"
+          heading: "Ta ligne est validée"
+          intro: "Le groupe de pilotage a relu cette ligne : elle sera créditée en Semos la nuit prochaine."
+        rejected:
+          subject: "Ta ligne d'heures Semos est écartée"
+          heading: "Ta ligne est écartée"
+          intro: "Le groupe de pilotage a relu cette ligne et ne la crédite pas en Semos. Voici son mot :"
+
+    # ── P.2 — Pépinière (catalogue par usages, fiche plante, panier, commandes) ──
+    # V1.x T4 (D8) — « Mon jardin » : la page du porteur de projet design.
+    designs:
+      title: Mon jardin
+      subtitle: Où en est la conception de ton jardin-forêt.
+      empty: Aucun projet de jardin ne t'est rattaché pour l'instant.
+      phase_title: Où on en est
+      phase_intro: "Étape courante : %{phase}"
+      phase_help:
+        reception: On a reçu ta demande et on prend connaissance du lieu.
+        offer: "On prépare la proposition : contenu, calendrier, budget."
+        pre_design: On analyse le terrain et on pose les grandes intentions.
+        detailed_design: "On dessine le plan détaillé : patches, palette, quantités."
+        implementation: "Le chantier est lancé : préparation du sol et plantations."
+        # #1061 (ISC-956) — la phrase de Co-gestion est écrite DANS LA VOIX DU
+        # PORTAIL, pas recopiée de l'interne : côté équipe « Co-gestion » nomme
+        # une phase de travail ; ici, elle dit à quelqu'un ce qui se passe dans
+        # SON jardin, et que l'équipe reste là.
+        co_management: "On accompagne ton jardin au fil des saisons : entretien, observations et ajustements."
+        completed: Le jardin est planté. Place à l'observation et à l'entretien.
+      team_title: Qui s'en occupe
+      team_empty: L'équipe sera annoncée bientôt.
+      documents_title: Ce qui a été partagé
+      documents_empty: Aucun document partagé pour l'instant.
+      questionnaire_title: Ce qu'on aimerait savoir de toi
+      questionnaire_intro: Tes réponses arrivent directement chez la personne qui dessine ton jardin. Rien n'est obligatoire, et tu peux revenir les compléter.
+      answered: "%{count} réponse sur %{total}"
+      answered_plural: "%{count} réponses sur %{total}"
+      saved: Enregistré
+      saving: Enregistrement…
+      answered_by: "Répondu par %{name}, le %{date}"
+      # Vague devis (réponses 1 et 2) — le devis se lit et s'accepte ICI.
+      quotes_title: Ta proposition
+      quotes_intro: Voici ce qu'on te propose pour ton jardin. Tu peux l'accepter d'ici ; on t'appelle si tu préfères en reparler d'abord.
+      quotes_empty: Aucune proposition pour l'instant.
+      quote_version: "Version %{version}"
+      quote_valid_until: "Valable jusqu'au %{date}"
+      quote_expired: "Cette proposition a expiré le %{date} : on peut la remettre à jour."
+      quote_subtotal: Total hors TVA
+      quote_vat: "TVA (%{rate})"
+      quote_total: Total à payer
+      quote_deposit: "Acompte à la commande (%{percent} %)"
+      quote_lines_title: Le détail
+      quote_accept: Accepter cette proposition
+      quote_accept_confirm: "Accepter cette proposition ? On lance la suite du projet, et tu recevras une facture d'acompte."
+      quote_accepted: "Acceptée le %{date} : merci !"
+      quote_accepted_by_team: "Acceptée le %{date}."
+      quote_issuer: Émise par
+      quote_terms: Conditions
+      quote_read_terms: Lire les conditions générales de vente
+      quote_thanks: "Merci ! On revient vers toi très vite pour la suite."
+      fields:
+        expectations: Qu'attends-tu de ce jardin ?
+        uses: Comment aimerais-tu l'utiliser au quotidien ?
+        constraints: Y a-t-il des contraintes à respecter absolument ?
+        wishlist: Quelles plantes aimerais-tu absolument y trouver ?
+      placeholders:
+        expectations: Nourrir la famille, avoir de l'ombre l'été…
+        uses: Récolter en passant, y prendre le café, y accueillir du monde…
+        constraints: Le passage du tracteur, la vue depuis la cuisine…
+        wishlist: Un cerisier, des framboises, de la menthe…
+    nursery:
+      votre_commande: "Ta commande %{statut}."
+      ok: "OK"
+      title: Pépinière
+      subtitle: "Le catalogue des pépinières Semisto : plants comestibles à réserver, retrait sur place."
+      catalog:
+        search_label: Rechercher une plante
+        search_placeholder: Nom latin ou nom commun…
+        from_price: "à partir de %{price}"
+        from_price_short: "dès %{price}"
+        format_unknown: Format standard
+        table:
+          plant: Plante
+          price: Prix
+          add: Ajouter
+        open_detail: Voir le détail et les formats
+        formats_count:
+          one: "%{count} format"
+          other: "%{count} formats"
+        in_cart_badge:
+          one: "%{count} au panier"
+          other: "%{count} au panier"
+        formats_title: "Formats"
+        more_formats:
+          one: "…et %{count} autre format"
+          other: "…et %{count} autres formats"
+        add_short: Ajouter
+        other_formats:
+          one: "%{count} autre format"
+          other: "%{count} autres formats"
+        in_cart_aria:
+          one: "%{count} au panier"
+          other: "%{count} au panier"
+        stock_left:
+          one: "Il reste %{count} plant à ce format"
+          other: "Il reste %{count} plants à ce format"
+        sold_out_format: Épuisé à ce format
+        available_at: "Disponible %{when}"
+        no_search_results: Aucune plante ne correspond à ta recherche.
+        chips:
+          all: Tout
+          in_stock: En stock
+          in_production: En production
+        empty_title: Le catalogue se repose
+        empty_body: "Aucun plant n'est disponible pour le moment. Reviens bientôt : la pépinière prépare la prochaine saison."
+        seasonal_title: "Les prochains plants arrivent %{period}"
+        seasonal_body: Rien n'est encore en stock, mais la pépinière prépare déjà la saison à venir. Découvre ce qui pousse.
+        count:
+          one: "%{count} plante"
+          other: "%{count} plantes"
+      status:
+        available: En stock
+        in_production: En production
+        sold_out: Épuisé
+      categories:
+        fruit_trees: Fruitiers
+        small_fruits: Petits fruits
+        perennials: Vivaces et aromatiques
+        climbers: Grimpantes
+        others: Autres plants
+      plant:
+        back: Retour au catalogue
+        close: Fermer
+        view_full: Voir la fiche complète
+        common_names_label: Aussi appelé
+        availability_title: Où le trouver
+        in_production_title: Bientôt en production
+        characteristics_title: Caractéristiques
+        habit: Port
+        dimensions: Dimensions
+        exposure: Exposition
+        edible_rating: "Comestible %{rating}/5"
+        at_site: "chez %{site}"
+        quantity_available:
+          one: "%{count} plant disponible"
+          other: "%{count} plants disponibles"
+        quantity_hidden: Disponible
+        add_button: Ajouter au panier
+        gallery_title: Photos
+        calendar_title: Calendrier
+        calendar:
+          flowering: Floraison
+          fruiting: Fructification
+          harvest: Récolte
+          planting: Plantation
+          pruning: Taille
+        taste_title: Qualité gustative
+        taste_rating: "Qualité gustative %{rating}/5"
+        variety_title: La variété
+        variety_notes_title: Notes de terrain
+        photo:
+          credit: "© %{author}"
+          alt: "Photo de %{name}"
+      cart:
+        title: Mon panier
+        subtitle: Relis ta sélection, puis passe ta demande de réservation.
+        added: Ajouté à ton panier.
+        removed: Plant retiré de ton panier.
+        empty_title: Ton panier est vide
+        empty_body: Parcours le catalogue et ajoute les plants qui te font envie.
+        browse: Voir le catalogue
+        line_site: "chez %{site}"
+        quantity_label: Quantité
+        decrease: Retirer un exemplaire
+        increase: Ajouter un exemplaire
+        remove: Retirer
+        total: Total
+        cart_badge_aria: "%{count} plant(s) au panier"
+        bar:
+          cta: Voir mon panier
+          summary:
+            one: "%{count} plant · %{total}"
+            other: "%{count} plants · %{total}"
+          on_site: à régler sur place
+      checkout:
+        title: Passer ma commande
+        intro: "Plus qu'une étape : indique où retirer tes plants."
+        pickup_label: Point de retrait
+        pickup_promise: "Choisis ton point de retrait : on y rassemble tous tes plants."
+        pickup_placeholder: Choisir un point de retrait…
+        pickup_option: "%{name} · %{city}"
+        name_label: Nom
+        email_label: Email
+        phone_label: Téléphone
+        date_label: Date de retrait souhaitée
+        date_hint: "Optionnel : on s'arrange pour être prêts."
+        notes_label: Notes
+        notes_placeholder: Une précision pour la pépinière ?
+        expectations_title: Bon à savoir
+        expectations_body: "Ta commande est une demande de réservation : paiement sur place au retrait."
+        submit: Passer commande
+        placed: Ta demande de réservation est bien enregistrée.
+        errors:
+          empty_cart: Ton panier est vide.
+          name_required: Indique ton nom.
+          email_required: Indique ton email.
+          pickup_required: Choisis un point de retrait.
+          out_of_stock: "%{plant} : il ne reste que %{available} plant(s) disponible(s)."
+      orders:
+        title: Mes commandes
+        subtitle: Le suivi de tes demandes de réservation à la pépinière.
+        empty_title: Aucune commande pour l'instant
+        empty_body: Tes réservations de plants apparaîtront ici.
+        browse: Voir le catalogue
+        back: Retour à mes commandes
+        number_label: Commande
+        date_label: Passée le
+        total_label: Total
+        pickup_label: Point de retrait
+        status_label: Statut
+        lines_title: Tes plants
+        copy_sent: "Une copie a été envoyée à %{email}."
+        pay_on_pickup: "Total à régler au retrait : %{total}."
+        change_hint: Besoin de changer ? Répondez à l'email de confirmation.
+        partial_notice: "Certains plants n'ont pas pu être réservés en totalité : la pépinière te recontacte pour ajuster."
+        line_unreserved: À confirmer par la pépinière
+        pickup_undefined: À préciser
+        active_card_title: Ta commande à la pépinière
+        active_cta: Suivre ma commande
+        banner_cta: Voir
+        status:
+          new: Nouvelle
+          processing: En préparation
+          ready: Prête
+          picked_up: Retirée
+          cancelled: Annulée
+        phrase:
+          new: "a bien été reçue, la pépinière la prépare bientôt"
+          processing: "est en préparation à la pépinière"
+          ready: "est prête à être retirée"
+          picked_up: "a été retirée, merci !"
+          cancelled: "a été annulée"
+
+    # ── Base de données botanique (Planto côté membre) ──────────────────────
+    database:
+      title: Base de données
+      subtitle: "%{species} espèces et %{varieties} variétés comestibles, cherchables par ce qui compte quand on dessine un jardin-forêt."
+      species: Espèce
+      variety: Variété
+      genus: Genre
+      varieties: Variétés
+      search_placeholder: "Chercher une plante : nom latin ou nom français…"
+      search_label: Rechercher une plante
+      filters: Filtres
+      apply: Appliquer les filtres
+      columns:
+        name: Espèce
+        height: Hauteur
+        zone: Zone
+        edible: Comestible
+        thumbs: "\U0001F44D"
+        spread: Étalement
+        knowledge: Fiche
+      zone_short: "Z%{zone}"
+      photos: Photos
+      photo_roles:
+        habit: Port
+        flower: Fleur
+        fruit: Fruit
+        foliage: Feuillage
+        general: Autres
+      references: Liens et sources
+      common_names: Autres noms
+      thumb_label: Recommander cette fiche
+      comment_count:
+        one: 1 commentaire
+        other: "%{count} commentaires"
+      columns_title: Colonnes
+      columns_hint: Choisis ce que le tableau affiche. Ta sélection te suit d'un appareil à l'autre.
+      columns_save: Enregistrer les colonnes
+      audited_by: "Audité par %{who} le %{date}"
+      audited_default_author: Nova
+      not_documented: Non renseigné
+      unknown_note:
+        # En français, `count: 0` choisit la forme SINGULIÈRE : écrire « 1 » en dur
+        # dans la clé `one` ferait dire « 1 » à zéro. Toujours interpoler %{count}.
+        one: "%{count} fiche sans information sur ce critère : elle n'apparaîtra pas"
+        other: "%{count} fiches sans information sur ce critère : elles n'apparaîtront pas"
+      completeness:
+        documented: Fiche documentée
+        partial: Fiche partielle
+        undocumented: Fiche à documenter
+        count:
+          one: "%{count} critère de conception sur %{total}"
+          other: "%{count} critères de conception sur %{total}"
+        hint: Ce qui n'est pas renseigné n'est pas affiché comme un fait.
+      vigilance: Points de vigilance
+      palette_calendar: Calendrier de récolte
+      palette_gaps: "Rien à récolter en %{months} : c'est là qu'une palette se complète."
+      palette_no_gap: Une récolte chaque mois de l'année.
+      palette_gap_month: Rien à récolter ce mois-ci
+      palette_harvest_unknown:
+        one: "%{count} espèce dont on ignore la période de récolte"
+        other: "%{count} espèces dont on ignore la période de récolte"
+      palette_functions: Fonctions couvertes
+      palette_missing: "Aucune espèce ne rend : %{functions}."
+      palette_footprint: Emprise au sol
+      palette_footprint_hint:
+        one: "couronne adulte de %{count} plant"
+        other: "couronnes adultes de %{count} plants"
+      palette_spread_unknown:
+        one: "%{count} espèce sans emprise renseignée : non comptée"
+        other: "%{count} espèces sans emprise renseignée : non comptées"
+      palette_pollination: Pollinisation
+      pollination_self_sterile: "Autostérile : prévoir un second cultivar, sinon aucun fruit."
+      pollination_dioecious: "Dioïque : prévoir un pied mâle et un pied femelle."
+      cultivar_of: "Cultivar de %{species}"
+      quantity: Quantité
+      entry_note: Note du concepteur
+      entry_note_placeholder: "Note : emplacement, distance, intention…"
+      save_short: Noter
+      in_stock:
+        one: "%{count} en pépinière"
+        other: "%{count} en pépinière"
+      to_cart:
+        one: Ajouter au panier la plante disponible
+        other: Ajouter au panier les %{count} plantes disponibles
+      stock_summary: "%{available} des %{total} plantes de cette palette sont en stock à la pépinière."
+      cart_added: "Ajouté au panier : %{names}."
+      cart_none: Aucune plante de cette palette n'est disponible en pépinière pour le moment.
+      field_record: Observé chez nous
+      field_planted:
+        one: "%{count} plant mis en terre"
+        other: "%{count} plants mis en terre"
+      field_places:
+        one: "%{count} lieu"
+        other: "%{count} lieux"
+      field_since: "depuis %{year}"
+      field_other_places:
+        one: "+%{count} autre"
+        other: "+%{count} autres"
+      field_healthy:
+        one: "%{count} noté en bonne santé"
+        other: "%{count} notés en bonne santé"
+      field_gone:
+        one: "%{count} disparu"
+        other: "%{count} disparus"
+      field_planned:
+        one: "%{count} prévu, pas encore planté"
+        other: "%{count} prévus, pas encore plantés"
+      clear: Tout effacer
+      any: Peu importe
+      count:
+        zero: Aucune espèce
+        one: 1 espèce
+        other: "%{count} espèces"
+      on_total: "sur %{total}"
+      empty_title: Aucune plante ne répond à ces critères
+      empty_body: "Retire un filtre ou deux : la base est riche, mais tous les champs ne sont pas renseignés partout."
+      prev_page: Précédent
+      next_page: Suivant
+      page_of: "Page %{page} sur %{total}"
+      facets:
+        plant_type: Strate
+        edible_parts: Ce qui se mange
+        harvest_months: Mois de récolte
+        exposures: Exposition
+        soil_moisture: Humidité du sol
+        hardiness: Rusticité
+        height: Hauteur adulte
+        eco_services: Services rendus
+        foliage_type: Feuillage
+        life_cycle: Cycle de vie
+        fertility: Pollinisation
+      edible_only: Uniquement les comestibles
+      zone_option: "Zone %{zone} et plus rustique"
+      zone_with_temp: "Zone %{zone} (%{temp} °C)"
+      hardiness_hint: La Belgique se situe en zone 7 à 8.
+      height_option: "Jusqu'à %{m} m"
+      flags:
+        native_only: Indigène en Belgique
+        exclude_invasive: Exclure les invasives
+        with_varieties: Avec des variétés renseignées
+      # Fiche
+      dimensions: Dimensions
+      growth_rate: Croissance
+      calendar: L'année de la plante
+      calendar_rows:
+        flowering: Floraison
+        fruiting: Fructification
+        harvest: Récolte
+        pruning: Taille
+      uses: Usages
+      conditions: Conditions de culture
+      edible_rating: Intérêt comestible
+      medicinal_rating: Intérêt médicinal
+      transformations: Transformations
+      soil_types: Types de sol
+      soil_richness: Richesse du sol
+      watering_need: Besoin en eau
+      root_system: Racines
+      pollination: Pollinisation
+      origin: Origine
+      taste: Goût
+      maturity: Maturité
+      fruit_size: Calibre du fruit
+      storage_life: Conservation
+      productivity: Productivité
+      disease_resistance: Résistance aux maladies
+      juice_quality: Qualité du jus
+      characteristics: Caractéristiques
+      labels: Labels
+      variety_count:
+        one: 1 variété
+        other: "%{count} variétés"
+      warnings:
+        invasive: "Potentiellement invasive : à planter en connaissance de cause."
+        suckering: "Drageonne : prévois la place ou une barrière."
+        toxic: "Parties toxiques : %{detail}"
+        toxic_short: "Parties toxiques : voir la fiche."
+        self_sterile: "Autostérile : il lui faut un partenaire de pollinisation."
+        dioecious: "Dioïque : il faut un pied mâle et un pied femelle."
+      back_to_search: Retour à la recherche
+      open_full_page: Ouvrir la page complète
+      close: Fermer
+      # Palettes
+      my_palettes: Mes palettes
+      palettes_subtitle: Tes listes d'espèces, à composer seul ou à plusieurs.
+      palette_name: Nom de la palette
+      browse: Parcourir la base
+      add_to_palette: Ajouter à une palette
+      in_palettes: "Déjà dans : %{names}"
+      new_palette_placeholder: Nouvelle palette…
+      create_short: Créer
+      create_palette: Créer la palette
+      palette_created: Palette créée.
+      palette_deleted: Palette supprimée.
+      species_added: "%{name} ajoutée à la palette."
+      species_count:
+        zero: Aucune espèce
+        one: 1 espèce
+        other: "%{count} espèces"
+      add_species: Ajouter des espèces
+      remove: Retirer de la palette
+      delete: Supprimer la palette
+      rename: Renommer
+      palette_delete_confirm: Supprimer cette palette ? Les personnes avec qui elle est partagée la perdront aussi.
+      # #656 — même doctrine : on annonce l'effet, pas la question.
+      entry_remove_confirm: Retirer cette espèce de la palette ? Elle disparaîtra aussi pour les personnes avec qui la palette est partagée.
+      unshare_confirm: "Retirer le partage avec %{name} ? Cette personne n'aura plus accès à la palette."
+      palette_empty_title: Cette palette est vide
+      palette_empty_body: Ouvre la base de données et ajoutes-y tes premières espèces.
+      palettes_empty_title: Pas encore de palette
+      palettes_empty_body: Une palette, c'est une liste d'espèces nommée, pour un projet, un lieu, une envie.
+      strata: Répartition par strate
+      other_stratum: Autre
+      added_by: "ajoutée par %{name}"
+      shared_by: "partagée par %{name}"
+      share: Partager
+      share_hint: La personne retrouvera cette palette dans sa liste et pourra la modifier comme toi.
+      share_action: Partager la palette
+      share_emails_label: Adresses email
+      share_emails_placeholder: "prenom@exemple.be, autre@exemple.be"
+      share_no_email: Indique au moins une adresse email.
+      share_unknown: "Aucun membre du portail pour : %{emails}."
+      shared_with: "Palette partagée avec %{name}."
+      share_invalid: Ce membre ne peut pas recevoir la palette.
+      unshare: Retirer le partage
+      # Commentaires
+      comments: Commentaires
+      comment_placeholder: Un retour de terrain, une remarque de culture…
+      comment_submit: Publier
+      comment_added: Commentaire publié.
+      comment_delete: Supprimer mon commentaire
+      comment_delete_confirm: Supprimer ce commentaire ?

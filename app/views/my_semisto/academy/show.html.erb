@@ -1,0 +1,170 @@
+<% content_for :title, @activity.name %>
+
+<%# ── Retour ─────────────────────────────────────────────────────────────────── %>
+<%= link_to my_semisto_path("/academy"),
+      class: "group inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition-colors hover:text-[#B01A19]" do %>
+  <span class="transition-transform group-hover:-translate-x-0.5"><%= my_semisto_icon(:arrow_left, size: 16) %></span>
+  <%= t("my_semisto.academy.back") %>
+<% end %>
+
+<%
+  total_dated = @dated_sessions.size
+  show_progress = total_dated > 1
+  pct = total_dated.positive? ? (@past_count * 100.0 / total_dated).round : 0
+%>
+
+<%# ── En-tête de l'activité (2026-11-04 : l'en-tête commun de l'Espace Membre) ── %>
+<div class="mt-4">
+  <%= render "my_semisto/shared/page_hero", eyebrow: @activity.training_type&.name.presence || t("my_semisto.academy.eyebrow"),
+        title: @activity.name, plant: "pommier", testid: "fiche-header", title_testid: "fiche-title" do %>
+    <%# Album photos de l'activité (niveau formation, retour Michael 2026-07-11) —
+        distinct des albums par séance (_session_album). Rien si absent. %>
+    <% if @activity.photo_album_url.present? %>
+      <%= link_to @activity.photo_album_url, target: "_blank", rel: "noopener",
+            class: "mh-btn-ghost link-plain", data: { testid: "activity-album" } do %>
+        <%= my_semisto_icon(:images, size: 16) %>
+        <span><%= t("my_semisto.academy.activity_album") %></span>
+        <%= my_semisto_icon(:external_link, size: 14) %>
+      <% end %>
+    <% end %>
+
+    <% if show_progress %>
+      <div class="w-full max-w-sm basis-full">
+        <div class="flex items-center justify-between text-xs font-medium text-loam-500">
+          <span><%= t("my_semisto.academy.progress", done: @past_count, total: total_dated) %></span>
+          <span><%= t("my_semisto.academy.progress_pct", pct: pct) %></span>
+        </div>
+        <div class="my-progress-track mt-1.5 h-2 w-full">
+          <div class="my-progress-fill" style="width: <%= pct %>%"></div>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+<%# ── Mon inscription (#1076) — l'état de paiement, dit une seule fois ────────── %>
+<% if @my_participant %>
+  <%= render "my_semisto/academy/my_registration", participant: @my_participant %>
+<% end %>
+
+<%# ── Session vedette ─────────────────────────────────────────────────────────── %>
+<% if @featured %>
+  <% fsession   = @featured.recordable %>
+  <% state      = my_semisto_session_state(fsession) %>
+  <% accent     = state == :past ? "#5B5781" : "#2D6A4F" %>
+  <% index      = @sessions.index(@featured).to_i + 1 %>
+  <% topic      = @featured.title.presence %>
+  <% countdown  = my_semisto_session_countdown(fsession) %>
+  <% rdv        = my_semisto_session_rdv(fsession) %>
+  <section class="my-card my-fade-up mt-5 overflow-hidden" data-testid="featured-session">
+    <div class="border-l-4 p-6" style="border-color: <%= accent %>">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em]" style="color: <%= accent %>">
+          <%= my_semisto_icon(:calendar_clock, size: 15) %>
+          <span data-testid="featured-eyebrow"><%= my_semisto_featured_eyebrow(state) %></span>
+        </div>
+        <% if countdown %>
+          <span class="rounded-full px-3 py-1 text-xs font-semibold" style="background: <%= accent %>15; color: <%= accent %>" data-testid="featured-countdown"><%= countdown %></span>
+        <% end %>
+      </div>
+
+      <h2 class="my-serif mt-2 text-xl text-[#1B4332]">
+        <% if topic %>#<%= index %> <%= topic %><% else %><%= t("my_semisto.academy.featured.session_fallback", n: index) %><% end %>
+      </h2>
+
+      <% if my_semisto_session_dates(fsession) %>
+        <p class="mt-1 text-sm font-medium text-loam-600"><%= my_semisto_session_dates(fsession) %></p>
+      <% end %>
+      <% if rdv %>
+        <p class="mt-0.5 text-sm text-loam-500"><%= t("my_semisto.academy.featured.rdv", details: rdv) %></p>
+      <% end %>
+
+      <% if fsession.notes&.body.present? %>
+        <div class="prose prose-sm mt-3 max-w-none text-sm text-loam-700"><%= fsession.notes %></div>
+      <% end %>
+
+      <%= render "my_semisto/academy/session_album", session: fsession, activity: @activity, can_upload: @rights.can_upload? %>
+
+      <%= render "my_semisto/academy/session_documents",
+            documents: (@documents_by_session[fsession.id] || []), activity: @activity, can_upload: @rights.can_upload? %>
+
+      <%= render "my_semisto/academy/session_feedback",
+            session: fsession, activity: @activity, registered: @rights.registered?, my_feedback: @my_feedbacks[fsession.id] %>
+    </div>
+  </section>
+
+  <%# ── Infos pratiques (de la session vedette) ──────────────────────────────── %>
+  <% practical = capture do %>
+    <%= render "my_semisto/academy/practical_infos", session: fsession, activity: @activity %>
+  <% end %>
+  <% if practical.strip.present? %>
+    <section class="my-card my-fade-up mt-5 p-6" data-testid="practical-infos">
+      <h2 class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.academy.practical.title") %></h2>
+      <div class="mt-4"><%= practical %></div>
+    </section>
+  <% end %>
+<% end %>
+
+<%# ── Timeline « Toutes les sessions » ────────────────────────────────────────── %>
+<% if @sessions.size > 1 %>
+  <section class="my-fade-up mt-8" data-testid="sessions-timeline">
+    <h2 class="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+      <%= t("my_semisto.academy.timeline.title") %>
+      <span class="text-loam-400"><%= t("my_semisto.academy.count", count: @sessions.size) %></span>
+    </h2>
+    <div class="mt-4 space-y-2.5">
+      <% @sessions.each_with_index do |recording, i| %>
+        <%= render "my_semisto/academy/session_timeline_row",
+              recording: recording, index: i + 1, featured: @featured, activity: @activity,
+              documents: (@documents_by_session[recording.recordable.id] || []), can_upload: @rights.can_upload?,
+              registered: @rights.registered?, my_feedback: @my_feedbacks[recording.recordable.id] %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# ── Documents généraux + dépôt formateur (ISC-266/267) ───────────────────────── %>
+<% all_documents = @documents_by_session.values.flatten %>
+<section class="my-fade-up mt-8" data-testid="documents-section">
+  <% if @general_documents.any? %>
+    <details class="my-card overflow-hidden" data-testid="general-documents">
+      <summary class="flex cursor-pointer items-center gap-2.5 p-4">
+        <span class="flex h-8 w-8 flex-none items-center justify-center rounded-lg" style="background:#5B578115;color:#5B5781">
+          <%= my_semisto_icon(:file_text, size: 16) %>
+        </span>
+        <span class="flex-1 text-sm font-semibold text-loam-700"><%= t("my_semisto.academy.documents.general_count", count: @general_documents.size) %></span>
+        <span class="my-chevron flex-none text-loam-400"><%= my_semisto_icon(:chevron_down, size: 18) %></span>
+      </summary>
+      <div class="space-y-2 border-t border-loam-100 px-4 py-4">
+        <% @general_documents.each_with_index do |document, i| %>
+          <%= render "my_semisto/academy/document_item", document: document, index: i, activity: @activity, can_upload: @rights.can_upload? %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+
+  <% if all_documents.empty? %>
+    <p class="rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-500" data-testid="documents-empty">
+      <%= t("my_semisto.academy.documents.empty") %>
+    </p>
+  <% end %>
+
+  <% if @rights.can_upload? %>
+    <%= render "my_semisto/academy/document_upload", activity: @activity, sessions: @sessions %>
+  <% end %>
+</section>
+
+<%# ── Covoiturage (ISC-272/273/274) — inscrits, masqué si activité entièrement passée ── %>
+<% if @rights.registered? && @my_participant && my_semisto_activity_bucket(@activity) != :past %>
+  <%= render "my_semisto/academy/carpooling", activity: @activity, my_participant: @my_participant, carpooling: @carpooling %>
+<% end %>
+
+<%# ── Trombinoscope opt-in (ISC-275) — SECTION ABSENTE si le partage est OFF ────── %>
+<% if @directory_participants %>
+  <%= render "my_semisto/academy/participants", participants: @directory_participants, activity: @activity %>
+<% end %>
+
+<%# ── Widget WhatsApp contextualisé ───────────────────────────────────────────── %>
+<div class="my-fade-up mt-8">
+  <%= render "my_semisto/shared/whatsapp", message: t("my_semisto.whatsapp.message_activity", title: @activity.name) %>
+</div>

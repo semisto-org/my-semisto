@@ -1,0 +1,10 @@
+<%# ISC-621 (#778) — l'édition d'un savoir du RÉSEAU. %>
+<% content_for :title, @skill.title %>
+<% perma_toolbar crumbs: [ [ t("interface.network"), network_root_path ],
+                           [ t("network.nova_skills.title"), network_nova_skills_path ] ] %>
+
+<div class="mx-auto max-w-2xl">
+  <h1 class="text-2xl font-bold tracking-tight"><%= @skill.title %></h1>
+  <p class="mt-2 text-sm text-loam-500"><%= t("network.nova_skills.portee") %></p>
+  <%= render "form", skill: @skill %>
+</div>

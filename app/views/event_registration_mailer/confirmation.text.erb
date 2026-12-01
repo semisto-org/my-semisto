@@ -1,0 +1,8 @@
+<%= t("event_registration_mailer.confirmation.heading", name: @registration.first_name) %>
+
+<%= t("event_registration_mailer.confirmation.intro", event: @recording.title) %>
+
+<%= render "event_registration_mailer/event" %>
+<%= t("event_registration_mailer.add_to_calendar") %> : <%= @calendar_url %>
+
+<%= t("event_registration_mailer.unsubscribe_intro") %> <%= @unsubscribe_url %>

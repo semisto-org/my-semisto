@@ -1,0 +1,15 @@
+<%# 2026-10-28 (Michael) — l'anniversaire d'un membre actif sur le calendrier
+    du hub : un gâteau et le prénom. Le lien ouvre la fiche de la personne
+    (`person-card`), il n'ouvre pas le composer d'événement (`data-calendar-item`).
+
+    locals : user (requis) · agenda (optionnel) — la ligne, plus large, de l'agenda. %>
+<% agenda = local_assigns.fetch(:agenda, false) %>
+<%= link_to person_card_path(user),
+      class: (agenda ? "flex items-center gap-2 bg-brand-50 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100"
+                     : "flex items-center gap-1 truncate rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700 hover:bg-brand-100"),
+      title: t("birthdays.calendar.label", name: user.full_name),
+      aria: { haspopup: "dialog" },
+      data: { person_card: "", calendar_item: "", testid: "cal-birthday" } do %>
+  <%= dash_icon("cake", size: agenda ? 14 : 12, css: "flex-none") %>
+  <span class="min-w-0 truncate"><%= agenda ? t("birthdays.calendar.label", name: user.full_name) : user.display_name %></span>
+<% end %>

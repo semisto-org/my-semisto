@@ -1,0 +1,5 @@
+<% content_for :title, t("oauth.consent.title") %>
+<div class="mx-auto max-w-md text-center" data-testid="oauth-error">
+  <h1 class="text-xl font-semibold text-loam-900"><%= t("oauth.error.heading") %></h1>
+  <p class="mt-3 text-sm text-loam-600"><%= t("oauth.error.#{@reason}") %></p>
+</div>

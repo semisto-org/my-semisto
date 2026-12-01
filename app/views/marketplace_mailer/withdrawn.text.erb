@@ -1,0 +1,10 @@
+<%= t("marketplace.mailer.withdrawn.heading") %>
+
+<%= t("marketplace.mailer.withdrawn.intro", title: @listing.title) %>
+
+<%= t("marketplace.mailer.withdrawn.reason_label") %> :
+<%= @listing.withdrawal_reason %>
+
+<%= t("marketplace.mailer.withdrawn.next") %>
+
+<%= t("marketplace.mailer.withdrawn.button") %> : <%= @url %>

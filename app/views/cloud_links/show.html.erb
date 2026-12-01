@@ -1,0 +1,83 @@
+<%# ISC-152 — page propre d'un lien cloud (CloudLink). Métadonnées + bouton vers le
+    service d'origine (le fichier vit dans le service externe, l'accès s'y fait). Spine
+    partagée héritée du recordable. Libellés FR d'après le design (Humus & Prune). %>
+<% link = @cloud_link.recordable %>
+
+<% perma_toolbar crumbs: recording_crumbs(@cloud_link),
+     recording: @cloud_link, management: { url: cloud_link_url(@cloud_link) } %>
+
+<article class="mt-4 rounded-2xl border border-loam-200/70 bg-white p-6 shadow-sm" data-print-content>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600"><%= t("ui.lien_cloud") %></span>
+      <h1 class="mt-2 flex items-center gap-2 font-sans text-2xl font-bold tracking-tight text-loam-900">
+        <%# #817 — la pastille du service en tête, comme sur la carte du coffre. %>
+        <%= cloud_service_badge(link, size: 22) || nav_icon("external_link", size: 20, css: "text-loam-400 shrink-0") %>
+        <span class="break-words"><%= @cloud_link.title %></span>
+      </h1>
+      <%# La porte d'édition : sans elle, corriger une URL fautive demandait de
+          jeter le lien et de le recréer, en perdant son fil. %>
+      <%= link_to t("ui.cloud_link_edit"), edit_cloud_link_path(@cloud_link),
+            class: "mt-1 inline-block text-sm font-medium text-brand-700 hover:underline print:hidden print-hide",
+            data: { testid: "cloud-link-edit" } %>
+      <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-loam-400">
+        <%= render "shared/avatar", user: @cloud_link.creator, size: "h-7 w-7 text-xs" %>
+        <span>
+          <span class="font-semibold text-loam-700"><%= @cloud_link.creator.display_name %></span>
+          · <%= @cloud_link.created_at.strftime("%d/%m/%Y %H:%M") %>
+        </span>
+      </div>
+    </div>
+    <%= link_to link.url, target: "_blank", rel: "noopener noreferrer",
+          class: "btn btn-primary btn-sm inline-flex items-center gap-1.5 print:hidden print-hide",
+          data: { testid: "cloud-link-open" } do %>
+      <%= nav_icon("external_link", size: 15) %><%= t("ui.ouvrir_le_lien") %>
+    <% end %>
+  </div>
+
+  <%# ── Métadonnées ────────────────────────────────────────────────────── %>
+  <dl class="mt-5 space-y-2 text-sm">
+    <% if link.effective_service.present? %>
+      <div class="flex justify-between gap-2 border-b border-loam-100 py-1.5">
+        <dt class="text-loam-400"><%= t("ui.service") %></dt>
+        <%# #817 — le service AVEC sa pastille, et son libellé propre (« Google
+            Drive », pas « Google drive » qu'un `titleize` sur la clé produisait). %>
+        <dd class="flex items-center gap-2 font-medium text-loam-700">
+          <%= cloud_service_badge(link, size: 16) %><%= link.service_label %>
+        </dd>
+      </div>
+    <% end %>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-loam-100 py-1.5">
+      <dt class="text-loam-400"><%= t("ui.lien_cloud") %></dt>
+      <dd class="min-w-0 truncate font-medium text-brand-600">
+        <%= link_to link.url, link.url, target: "_blank", rel: "noopener noreferrer", class: "hover:underline", data: { testid: "cloud-link-url" } %>
+      </dd>
+    </div>
+    <% if link.notes.present? %>
+      <div class="border-b border-loam-100 py-1.5">
+        <dt class="text-loam-400"><%= t("ui.notes") %></dt>
+        <dd class="prose-sm mt-1 font-medium text-loam-700"><%= link.notes %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <%# ── Spine partagée : boost + lien public (parité recordable) ───────── %>
+  <%# ISC-887 (#1034) — LA BARRE PARTAGÉE (voir `documents/show` : même 🙌 figé,
+      même correction). %>
+  <div class="mt-5 print:hidden print-hide">
+    <%= render "shared/boost_bar", recording: @cloud_link %>
+  </div>
+
+  <div class="print:hidden print-hide"><%= render "public_links/control", recording: @cloud_link %></div>
+</article>
+
+<%# ISC-365 — la spine que ces trois recordables héritaient SANS la rendre : bloc
+    d'abonnement, ••• d'actions, et fil de commentaires. Tous trois viennent des
+    partials partagés — rien n'est réimplémenté par type. %>
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 print:hidden print-hide" data-testid="spine-actions">
+  <%= render "shared/subscribers", recording: @cloud_link %>
+  <%# Le ••• est monté dans la barre permanente. %>
+</div>
+
+<span id="comment-thread-anchor"></span>
+<%= render "shared/comment_thread", comments: @comments, url: cloud_link_comments_path(@cloud_link), recording: @cloud_link %>

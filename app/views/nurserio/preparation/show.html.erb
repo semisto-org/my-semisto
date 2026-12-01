@@ -1,0 +1,95 @@
+<%# Nurserio — LA FEATURE : vue « Préparation ». Sélecteur site + date → picking list
+    consolidée (espèce × contenant), imprimable. La feuille papier EST l'interface
+    dans les rangs : à l'impression, ni nav ni sélecteur, en-tête site+date, N&B. %>
+<% content_for :title, t("nurserio.preparation.title") %>
+
+<%# Feuille de style d'impression DÉDIÉE (N&B lisible, pas de shell/nav). %>
+<% content_for :head do %>
+  <style media="print" data-testid="preparation-print-styles">
+    @page { margin: 14mm; }
+    body { background: #fff !important; color: #000 !important; }
+    /* La feuille papier est NUE : rien d'autre que .np-sheet ne s'imprime
+       (bandeau, en-tête d'app, sous-nav, sélecteur, flash). */
+    body > :not(main) { display: none !important; }
+    main > :not(.np-sheet) { display: none !important; }
+    main { max-width: none !important; padding: 0 !important; }
+    .np-sheet, .np-sheet * { color: #000 !important; background: transparent !important;
+      box-shadow: none !important; border-color: #000 !important; }
+    .np-card { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+    .np-group { break-inside: avoid; border-bottom: 1px solid #000; padding-bottom: 6pt; margin-bottom: 6pt; }
+    .np-total { font-weight: 700; }
+    /* Case à cocher au crayon devant chaque ligne de récolte. */
+    .np-checkbox { display: inline-block !important; width: 10pt; height: 10pt;
+      border: 1.2pt solid #000 !important; margin-right: 6pt; vertical-align: -1pt; }
+  </style>
+<% end %>
+
+<% print_button = capture do %>
+  <button type="button" onclick="window.print()" class="btn btn-primary" data-testid="print-preparation">
+    <%= dash_icon("file-text", size: 16) %><%= t("nurserio.preparation.print") %>
+  </button>
+<% end %>
+<%= render "nurserio/header", current: :preparation,
+      title: t("nurserio.preparation.title"), subtitle: t("nurserio.preparation.subtitle"), actions: print_button %>
+
+<% if @site.nil? %>
+  <div class="mt-8 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("nurserio.preparation.no_site_heading"), body: t("nurserio.preparation.no_site_body") %>
+  </div>
+<% else %>
+  <%# Sélecteur site + date de retrait (masqué à l'impression) %>
+  <%= form_with url: nurserio_preparation_path, method: :get, class: "mt-6 flex flex-wrap items-end gap-3 print:hidden", data: { testid: "preparation-selector" } do %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.preparation.site") %></span>
+      <%= select_tag :site_id, options_from_collection_for_select(@sites, :id, :name, @site.id), class: "select-sm", data: { testid: "prep-site" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("nurserio.preparation.date") %></span>
+      <%= date_field_tag :on, @date.to_s, class: "input-sm", data: { testid: "prep-date" } %>
+    </label>
+    <%= submit_tag t("nurserio.preparation.show_sheet"), class: "btn btn-secondary" %>
+  <% end %>
+
+  <%# En-tête de la feuille (site + date) — visible écran ET impression. %>
+  <div class="np-sheet mt-6">
+    <div class="np-card rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-loam-200 pb-3" data-testid="preparation-sheet-header">
+        <h2 class="text-xl font-semibold text-brand-700"><%= @site.name %></h2>
+        <p class="text-sm font-medium text-loam-600"><%= t("nurserio.preparation.pickup_on", date: l(@date, format: "%A %-d %B %Y").capitalize) %></p>
+      </div>
+
+      <%# Commandes « Nouvelles » du périmètre — à traiter d'abord. %>
+      <% if @new_orders.any? %>
+        <div class="mt-3 rounded-lg bg-humus-50 px-3 py-2 text-sm text-humus-700 print:bg-transparent" data-testid="preparation-new-first">
+          <span class="font-semibold"><%= t("nurserio.preparation.new_first", count: @new_orders.size) %></span>
+          <span> <%= @new_orders.map(&:order_number).join(", ") %></span>
+        </div>
+      <% end %>
+
+      <% if @picking.any? %>
+        <ul class="mt-4 space-y-4" data-testid="picking-list">
+          <% @picking.each do |g| %>
+            <% orders_count = g[:breakdown].map { |b| b[:order].id }.uniq.size %>
+            <li class="np-group" data-testid="picking-group">
+              <p class="np-total text-base font-semibold text-loam-900">
+                <span class="np-checkbox hidden" aria-hidden="true"></span><%= t("nurserio.preparation.line_summary", species: g[:species], container: g[:container].presence || "", total: g[:total]) %>
+                <span class="ml-1 text-sm font-normal text-loam-500"><%= t("nurserio.preparation.for_orders", count: orders_count) %></span>
+              </p>
+              <ul class="mt-1.5 space-y-0.5 pl-1 text-sm text-loam-600">
+                <% g[:breakdown].each do |b| %>
+                  <li class="flex items-baseline gap-2" data-testid="picking-breakdown">
+                    <span class="font-mono text-xs font-semibold text-loam-500 tabular-nums"><%= b[:order].order_number %></span>
+                    <span class="text-loam-700"><%= b[:order].customer_name.presence || "—" %></span>
+                    <span class="ml-auto tabular-nums"><%= t("nurserio.preparation.qty", count: b[:quantity]) %></span>
+                  </li>
+                <% end %>
+              </ul>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-6 text-center text-lg text-loam-400" data-testid="preparation-empty"><%= t("nurserio.preparation.empty") %></p>
+      <% end %>
+    </div>
+  </div>
+<% end %>

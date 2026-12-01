@@ -1,0 +1,89 @@
+<%# ISC-1496 — « Nova documente » sur la fiche : les sources qu'elle lit et ce
+    qu'elle y trouve, en direct (chaque étape rafraîchit la page par morph, cf.
+    Plant::Documentation), puis les propositions à trancher. Visible de tous ;
+    demander et trancher = grant planto. locals: species %>
+<% documentation = species.documentations.recent.first %>
+<% pending = species.suggestions.select(&:pending?).sort_by { |s| [ s.correction? ? 1 : 0, -(s.confidence || 0) ] } %>
+<% running = documentation&.in_flight? %>
+<% fresh = documentation && (running || documentation.finished_at.to_i > 1.hour.ago.to_i) %>
+<% if pending.any? || can_edit_planto? || running %>
+  <%# Trait unique (VISUAL-PARITY) : le fond teinté seul, pas de bordure. %>
+  <section id="nova-documentation" class="mt-7 scroll-mt-20 rounded-xl bg-brand-50/50 p-4" data-testid="nova-suggestions">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <%= render "shared/avatar", user: User.nova, size: "h-6 w-6 text-glyph" %>
+        <div>
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-brand-800"><%= t("planto.suggestions.title") %></h2>
+          <p class="text-xs text-loam-500"><%= t("planto.documentation.subtitle") %></p>
+        </div>
+      </div>
+      <% if can_edit_planto? %>
+        <% if running %>
+          <span class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-200"
+                data-testid="nova-running">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-500 motion-safe:animate-pulse" aria-hidden="true"></span>
+            <%= t("planto.documentation.running") %>
+          </span>
+        <% else %>
+          <%= button_to t("planto.suggestions.ask_nova"), planto_suggestions_path(species_id: species.id),
+                class: "btn btn-secondary btn-sm", data: { testid: "ask-nova" } %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if fresh %>
+      <%# Les sources, dans l'ordre de lecture. Chaque pastille dit où Nova en est ;
+          une source lue montre ce qu'elle y a trouvé, avant même la synthèse. %>
+      <ol class="mt-3 space-y-1.5" data-testid="nova-sources" data-status="<%= documentation.status %>">
+        <% documentation.sources.each do |source| %>
+          <% status = source["status"] %>
+          <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm" data-testid="nova-source" data-status="<%= status %>">
+            <span class="flex w-4 flex-none justify-center" aria-hidden="true">
+              <% case status
+                 when "reading", "judging" %>
+                <span class="mt-1 h-2 w-2 rounded-full bg-brand-500 motion-safe:animate-pulse"></span>
+              <% when "done" %>
+                <span class="text-feuille-600">✓</span>
+              <% when "missing" %>
+                <span class="text-loam-300">–</span>
+              <% else %>
+                <span class="text-humus-500">!</span>
+              <% end %>
+            </span>
+            <% if source["url"].present? %>
+              <%= link_to source["name"], source["url"], target: "_blank", rel: "noopener",
+                    class: "font-medium text-loam-800 hover:text-feuille-700 hover:underline" %>
+            <% else %>
+              <span class="font-medium text-loam-800"><%= source["name"] %></span>
+            <% end %>
+            <span class="text-xs text-loam-500"><%= t("planto.documentation.source_status.#{status}", count: source["found"]&.size.to_i) %></span>
+            <% if status == "done" && source["found"].present? %>
+              <span class="basis-full pl-6 text-xs text-loam-500" data-testid="nova-source-found">
+                <%= planto_found_summary(source["found"]) %>
+              </span>
+            <% end %>
+          </li>
+        <% end %>
+        <% if running && documentation.sources.empty? %>
+          <li class="flex items-center gap-2 text-sm text-loam-500">
+            <span class="flex w-4 justify-center"><span class="h-2 w-2 rounded-full bg-brand-500 motion-safe:animate-pulse"></span></span>
+            <%= t("planto.documentation.queued") %>
+          </li>
+        <% end %>
+      </ol>
+      <% if documentation.status == "failed" %>
+        <p class="mt-2 text-sm text-humus-700" data-testid="nova-failed"><%= documentation.error %></p>
+      <% elsif documentation.status == "done" && documentation.suggestions_count.zero? && pending.empty? %>
+        <p class="mt-2 text-sm text-loam-500" data-testid="nova-nothing"><%= t("planto.documentation.nothing_new") %></p>
+      <% end %>
+    <% end %>
+
+    <% if pending.any? %>
+      <ul class="mt-4 space-y-2" data-testid="nova-suggestion-list">
+        <%= render partial: "planto/suggestions/suggestion", collection: pending %>
+      </ul>
+    <% elsif can_edit_planto? && !fresh %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("planto.suggestions.none") %></p>
+    <% end %>
+  </section>
+<% end %>

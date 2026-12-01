@@ -1,0 +1,8 @@
+<%# ISC-1513 — la part que la ventilation ne couvre pas, dite à côté d'elle.
+    Rien quand la part est nulle ou inconnue ; une note, pas une alerte.
+    locals : ratio, key (clé de libellé sous financio.coverage), testid (opt.). %>
+<% if ratio && ratio >= 0.01 %>
+  <p class="mt-3 rounded-lg bg-humus-50 px-3 py-2 text-sm leading-snug text-humus-700" data-testid="<%= local_assigns.fetch(:testid, "financio-coverage") %>">
+    <%= t("financio.coverage.#{key}", percent: financio_percent(ratio)) %>
+  </p>
+<% end %>

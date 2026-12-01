@@ -1,0 +1,128 @@
+<%# #739 — LA ligne d'un commentaire de la spine, écrite UNE fois.
+
+    Avant, un commentaire se rendait NU — avatar, nom, date, corps, et rien
+    d'autre. Aucun geste, sur aucun des douze écrans qui portent un fil. Pas
+    d'édition (aucune route `comments#update` n'existait : un commentaire publié
+    avec une faute restait faux pour toujours), pas de menu, pas de lien vers
+    lui-même. Et les deux fils de l'app — `shared/_recording_comments` et
+    `shared/_comment_thread` — rendaient chacun sa propre version de cette
+    ligne : deux dessins qui n'attendaient que de diverger, et un bouton 🙌 EN
+    DUR d'un côté (une réaction unique, là où le modèle en tient dix).
+
+    Le relevé de Michael du 2026-08-19 sur son Basecamp donne le menu ··· d'un
+    commentaire : Edit · Bookmark · Bubble up · Copy link · « No one was
+    notified » · Put in the trash. Toute cette mécanique existait déjà côté
+    spine — un commentaire EST un Recording : bookmarks (ISC-405)
+    (ISC-45), `boost!`, corbeille. Il ne manquait que l'UI par commentaire et la
+    route d'édition.
+
+    Le registre du menu est celui du chat (#596) : la GRILLE de réaction en
+    tête, puis un filet, puis les actions. Réagir est le geste le plus fréquent
+    d'un fil — il se paie d'un clic, il n'a pas à se chercher.
+
+    #819 — cette ligne porte aussi les TROIS NATURES d'un commentaire, qui
+    vivaient jusque-là dans un fil refait à la main sur la page d'un transfert
+    (`inbox_forwards/show`) : interne (le défaut, partout ailleurs), SORTANTE
+    (`reply?` — partie par email chez l'expéditeur du transfert) et ENTRANTE
+    (`inbound?` — revenue de lui par ActionMailbox). Sans marque, les trois se
+    ressemblent, et l'entrante est justement celle qu'on lit en se demandant
+    « qui a écrit ça ? ». Le liseré de gauche porte la distinction, le badge la
+    nomme, et `data-nature` la rend lisible aux tests sans dépendre d'une
+    couleur. Un fil ordinaire ne voit rien de tout cela : ses commentaires sont
+    tous `internal`.
+
+    locals : comment (le Recording du commentaire) ·
+             boxed (optionnel — le fil des annotations encadre ses lignes) %>
+<% boxed = local_assigns.fetch(:boxed, false) %>
+<%# La nature se lit sur le recordable, jamais sur le porteur du fil : c'est le
+    commentaire qui est entrant ou sortant, pas la page. %>
+<% entrant = comment.recordable.inbound? %>
+<% sortant = comment.recordable.reply? %>
+<% modifiable = comment.recordable.editable_by?(Current.user) %>
+<% jetable = comment.recordable.trashable_by?(Current.user) %>
+<%# L'ancre de la ligne : la cible du permalien que produit « Copier le lien ».
+    `scroll-mt-24` pour que la barre permanente ne la recouvre pas à l'arrivée. %>
+<div id="<%= comment_anchor(comment) %>"
+     class="group scroll-mt-24 <%= boxed ? "flex gap-2.5 rounded-lg border border-loam-200 bg-white p-4" : "mb-5 flex gap-3" %> <%= "border-l-4 border-l-brand-400 bg-brand-50/40" if entrant %>"
+     data-testid="comment" data-nature="<%= comment.recordable.kind %>">
+  <%# Un entrant n'a pas d'auteur DANS l'app — le compte porteur du recording est
+      celui qui a installé la boîte, pas le correspondant. Son avatar mentirait :
+      on met la marque du courrier à la place. %>
+  <% if entrant %>
+    <span class="grid flex-none place-items-center rounded-full bg-brand-100 font-semibold text-brand-700 <%= boxed ? "h-8 w-8 text-xs" : "h-9 w-9 text-xs" %>" aria-hidden="true">✉︎</span>
+  <% else %>
+    <%= person_card_link(comment.creator, testid: "person-card-avatar") { render "shared/avatar", user: comment.creator, size: boxed ? "h-8 w-8 text-xs" : "h-9 w-9 text-xs" } %>
+  <% end %>
+  <div class="min-w-0 flex-1">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-loam-400">
+        <span>
+          <span class="font-semibold text-loam-700"><%= entrant ? comment.recordable.author_label : person_card_link(comment.creator, comment.creator.display_name, link_class: "hover:underline") %></span>
+          · <%= comment.created_at.strftime("%d/%m %H:%M") %>
+        </span>
+        <%# 1100 §4.4 — le fil DIT qu'une réponse est partie, et à qui : interne
+            et sortant se ressemblent trop pour ne pas l'écrire. %>
+        <% if sortant && comment.recordable.reply_to_email.present? %>
+          <span class="rounded bg-humus-100 px-1.5 py-0.5 text-xs font-medium text-humus-700" data-testid="comment-reply-badge">✉️ <%= t("ui.fwd_reponse_envoyee", to: comment.recordable.reply_to_email) %></span>
+        <% elsif entrant %>
+          <span class="rounded bg-brand-100 px-1.5 py-0.5 text-xs font-medium text-brand-700" data-testid="comment-inbound-badge">↩️ <%= t("ui.fwd_reponse_recue", from: comment.recordable.author_label) %></span>
+        <% end %>
+      </div>
+      <%# Le ··· vit à DROITE de la méta, et ne se découvre qu'au survol de la
+          ligne — le registre du chat. Il est posé sur TOUTES les lignes, pas
+          seulement les siennes : sur celle d'un autre on peut la pointer, la
+          marquer, la faire remonter. Ce qui varie n'est pas la présence du menu
+          mais son CONTENU, et ce contenu suit ce que le serveur accorde
+          vraiment (`editable_by?`) — aucun item ne finit en 403. %>
+      <%# `relative` : le panneau du menu se positionne sur CETTE boîte. Le porteur
+          du contrôleur Stimulus est en `class="contents"` — il ne génère aucune
+          boîte, sinon il prendrait sa place dans le flex de la méta. %>
+      <div class="relative flex-none print:hidden print-hide sm:opacity-0 sm:transition sm:group-hover:opacity-100" data-testid="comment-gestures">
+        <%# ISC-1071 (#1170) — rien à faire sur un commentaire d'un projet
+            qu'on ne fait que lire : le ··· ne se rend pas. %>
+        <%= render "shared/comment_menu", comment: comment, modifiable: modifiable, jetable: jetable unless lecture_seule?(comment) %>
+      </div>
+    </div>
+    <div class="prose mt-1 max-w-none" data-testid="comment-body"><%= comment.recordable.body %></div>
+    <%= render "shared/voice_note", recordable: comment.recordable %>
+    <%# Les pièces jointes d'une réponse ENTRANTE : threader ne doit pas faire
+        perdre les fichiers que l'ancien comportement (un transfert de plus)
+        gardait. La question ne se pose que pour un entrant — rien d'autre n'en
+        attache —, et la poser seulement là épargne une requête par commentaire
+        sur les douze autres écrans qui portent un fil. %>
+    <% if entrant && comment.recordable.attachments.attached? %>
+      <ul class="mt-2 space-y-1.5" data-testid="comment-attachments">
+        <% comment.recordable.attachments.each do |att| %>
+          <li>
+            <%= link_to rails_blob_path(att, disposition: "attachment"),
+                  class: "inline-flex items-center gap-2 rounded-lg border border-loam-200 px-3 py-1.5 text-sm text-loam-700 hover:bg-loam-50" do %>
+              📎 <span class="truncate"><%= att.filename %></span>
+              <span class="text-xs text-loam-400"><%= number_to_human_size(att.byte_size) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%# Les chips de réaction : chacune porte l'AVATAR de qui a réagi — on voit
+        qui sans survoler — et son ✕ de retrait, découvert au survol de SA
+        pastille, pour son propre boost seulement (ISC-186). La rangée ne se rend
+        pas du tout quand personne n'a réagi : un conteneur vide réserverait de
+        l'espace sous chaque commentaire pour rien. %>
+    <% if comment.boosts.any? %>
+      <div class="mt-2 flex flex-wrap items-center gap-1 print:hidden print-hide" data-testid="comment-boosts" data-preserve-scroll>
+        <% comment.boosts.includes(:booster).each do |b| %>
+          <span class="group/chip inline-flex h-8 items-center gap-1 rounded-full bg-loam-900/5 py-0.5 pl-0.5 pr-3 text-sm text-loam-700" data-testid="comment-boost-chip">
+            <%= render "shared/avatar", user: b.booster, size: "h-7 w-7 text-xs" %>
+            <%= b.content %>
+            <% if b.removable_by?(Current.user) %>
+              <%= button_to "✕", boost_path(b), method: :delete,
+                    class: "ml-0.5 hidden leading-none text-loam-400 transition hover:text-red-500 group-hover/chip:inline",
+                    form: { class: "inline" }, aria: { label: t("ui.boost_remove") },
+                    data: { testid: "comment-boost-remove" } %>
+            <% end %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,75 @@
+<%# ISC-1075 (#1170) — L'ANNUAIRE DES PROJETS, « Tous les projets ».
+
+    Décision Michael du 2026-09-09 : « il doit pouvoir voir tous les projets qui
+    existent, bien classés, bien organisés, éventuellement par dossier, mais avec
+    la liste vraiment de tout » — et « un annuaire agréable à parcourir est
+    idéal ». D'où une GRILLE DE CARTES et non une liste à plat : un nom nu ne dit
+    ni qui travaille là, ni si ça bouge, ni si ça me concerne.
+
+    Cet écran est le SEUL à s'être élargi. La page d'accueil, elle, ne montre
+    toujours que MES projets (ISC-1074), et la recherche ne s'est pas élargie non
+    plus (ISC-1073) : le champ ci-dessous est un filtre de VUE, côté client, sur
+    la liste déjà rendue — il ne cherche pas dans le hub.
+
+    Design system Semisto (« Humus & Prune ») : fond blanc, filets loam,
+    typographie de titre d'écran, pastille de pôle. Rien de neuf inventé ici.  %>
+<% content_for :title, t("ui.annuaire_titre") %>
+
+<div data-controller="list-filter">
+  <div class="mb-8">
+    <h1 class="<%= screen_title_class %>"><%= t("ui.annuaire_titre") %></h1>
+    <p class="mt-2 max-w-2xl text-sm text-loam-500"><%= t("ui.annuaire_intro") %></p>
+  </div>
+
+  <%# La barre : la bascule (serveur, l'état reste partageable) puis le filtre au
+      clavier (client, il réduit ce qui est sous les yeux et garde le focus). %>
+  <div class="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-loam-200/70 pb-4">
+    <div class="inline-flex rounded-lg bg-loam-100 p-0.5 text-sm font-medium" data-testid="annuaire-scope">
+      <% [ [ "all", t("ui.annuaire_scope_tous") ], [ "mine", t("ui.annuaire_scope_miens") ] ].each do |valeur, libelle| %>
+        <%= link_to libelle, projects_directory_path(scope: valeur),
+              class: "rounded-[0.4rem] px-3 py-1.5 transition #{@scope == valeur ? "bg-white text-loam-900 shadow-sm" : "text-loam-500 hover:text-loam-800"}",
+              data: { testid: "annuaire-scope-#{valeur}", state: (@scope == valeur ? "on" : "off") } %>
+      <% end %>
+    </div>
+    <input type="search" placeholder="<%= t("ui.annuaire_filtre_ph") %>" class="input-sm w-56"
+           aria-label="<%= t("ui.annuaire_filtre_ph") %>"
+           data-action="input->list-filter#filter" data-testid="annuaire-filtre"
+           data-shortcut="filter">
+  </div>
+
+  <% if @groups.empty? && @archived.empty? %>
+    <%= render "shared/empty", heading: t("ui.annuaire_vide_heading"), body: t("ui.annuaire_vide_body") %>
+  <% end %>
+
+  <% @groups.each do |groupe| %>
+    <section class="mb-10" data-list-filter-target="group" data-testid="annuaire-groupe" data-group="<%= groupe[:key] %>">
+      <h2 class="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400">
+        <% if groupe[:icon] %><span aria-hidden="true" class="text-sm"><%= groupe[:icon] %></span><% end %>
+        <%= groupe[:label] %>
+        <span class="font-normal normal-case tracking-normal text-loam-300">(<%= groupe[:projects].size %>)</span>
+      </h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <% groupe[:projects].each do |projet| %>
+          <%= render "projects/directory_card", project: projet, member_ids: @member_ids, last_activity: @last_activity %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <%# Les ARCHIVÉS, dans une section repliée en bas : rangés, pas perdus. Un
+      `<details>` natif — il se déplie sans JS, et la recherche du navigateur
+      (⌘F) le rouvre toute seule. Les projets À LA CORBEILLE ne sont NULLE PART
+      ici : `readable_in_hub` les exclut (#807). %>
+  <% if @archived.any? %>
+    <details class="mt-4 border-t border-loam-200/70 pt-6" data-testid="annuaire-archives">
+      <summary class="cursor-pointer text-xs font-semibold uppercase tracking-[0.13em] text-loam-400 transition hover:text-loam-700">
+        <%= t("ui.annuaire_archives", count: @archived.size) %>
+      </summary>
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <% @archived.each do |projet| %>
+          <%= render "projects/directory_card", project: projet, member_ids: @member_ids, last_activity: @last_activity %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+</div>

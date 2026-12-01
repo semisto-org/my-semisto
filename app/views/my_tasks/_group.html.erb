@@ -1,0 +1,51 @@
+<%# #784 — un GROUPE de la popup : la pilule sombre du projet, puis un
+    sous-groupe en gras par endroit (liste de tâches, ou « Table de cartes :
+    <colonne> »), puis les lignes.
+
+    locals : groupes (le tableau [projet, [[libellé, recordings], …]]) · popup ·
+    dans_a_suivre (bool) · termine (bool) %>
+<% dans_a_suivre = local_assigns.fetch(:dans_a_suivre, false) %>
+<% termine = local_assigns.fetch(:termine, false) %>
+<% groupes.each do |projet, sous_groupes| %>
+  <div class="mt-4" data-testid="my-tasks-project">
+    <%# #884 (C) — le libellé de projet porte LA COULEUR DE SON PÔLE. Michael,
+        2026-08-24 : « pour les labels des noms de projets, utilise leur couleur
+        accent comme fond ».
+
+        `pole_soft_bg` existe déjà et rend exactement ça — la même teinte à 12 %.
+        `pole_color` donne l'encre. AUCUNE seconde palette n'est créée : elle
+        vivrait à côté de `POLE_HEX` et divergerait au premier changement.
+
+        LISIBILITÉ : le texte prend la teinte PLEINE du pôle sur son fond à 12 %,
+        pas du blanc. Les quatre teintes (grenade, artichaud, mangue, myrtille)
+        et le prune par défaut sont toutes des couleurs sombres — leur version
+        pleine sur leur version claire donne un contraste franc, là où du blanc
+        sur un fond à 12 % serait illisible pour les cinq. %>
+    <%# 2026-10-30 (Michael) — « je veux pouvoir accéder à un projet / une
+        liste » : la pilule et le titre de liste sont des LIENS. `_top` : ils
+        sortent de la frame de la popup (voir `_row`, #866). %>
+    <%= link_to projet.name, project_path(projet),
+          class: "inline-block rounded-full px-3 py-1 text-sm font-semibold hover:underline",
+          style: "background: #{pole_soft_bg(projet)}; color: #{pole_color(projet)}",
+          data: { turbo_frame: "_top", testid: "my-tasks-project-name",
+                  pole: projet.pole&.canonical_key || "default" } %>
+    <% sous_groupes.each do |libelle, lignes| %>
+      <div class="mt-2">
+        <% lieu = my_tasks_sublist_path(lignes.first) %>
+        <p class="text-sm font-bold text-loam-800" data-testid="my-tasks-sublist">
+          <% if lieu %>
+            <%= link_to libelle, lieu, class: "hover:underline", data: { turbo_frame: "_top", testid: "my-tasks-sublist-link" } %>
+          <% else %>
+            <%= libelle %>
+          <% end %>
+        </p>
+        <div class="mt-0.5">
+          <% lignes.each do |r| %>
+            <%= render "my_tasks/row", recording: r, popup: popup,
+                  dans_a_suivre: dans_a_suivre, termine: termine %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>

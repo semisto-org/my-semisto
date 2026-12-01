@@ -1,0 +1,20 @@
+<%# Une dépense trouvée par la recherche libre : date, n° de pièce, statut,
+    montant et « Rattacher ». locals : invoice, expense. %>
+<% badge_cls, status_label = expense_status_badge(expense.status) %>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="peppol-resultat">
+  <div class="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
+    <%= link_to expense.name, administratio_expense_path(expense),
+          class: "min-w-0 truncate text-sm font-bold text-loam-900 hover:text-adm-ink hover:underline" %>
+    <span class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-600">
+      <span class="font-semibold tabular-nums text-loam-800"><%= expense.invoice_date&.strftime("%d/%m/%Y") %></span>
+      <% if expense.piece_reference.present? %><span aria-hidden="true">·</span><span class="tabular-nums"><%= expense.piece_reference %></span><% end %>
+      <% if expense.supplier.present? %><span aria-hidden="true">·</span><span><%= expense.supplier %></span><% end %>
+      <span aria-hidden="true">·</span><%= liste_badge(badge_cls, status_label) %>
+    </span>
+  </div>
+  <span class="text-base font-black tabular-nums text-loam-900"><%= eur_cents(expense.total_incl_vat_cents) %></span>
+  <%= button_to t("administratio.peppol_invoices.rattacher"), attach_administratio_peppol_invoice_path(invoice),
+        params: { expense_id: expense.id }, form: { class: "flex-none" },
+        class: "min-h-9 rounded-lg border border-loam-200 bg-white px-3.5 text-xs font-bold text-loam-800 transition hover:bg-loam-50",
+        data: { testid: "peppol-attach" } %>
+</div>

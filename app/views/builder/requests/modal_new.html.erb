@@ -1,0 +1,26 @@
+<%# ISC-1140 (#1182) — LE FORMULAIRE, HABILLÉ POUR LA MODALE.
+    Rendu SANS LAYOUT : la réponse ne porte que le frame. Avec le layout, le
+    shell aurait rendu le lanceur — donc un SECOND `<turbo-frame
+    id="builder_capture">` dans la même réponse, et Turbo aurait recollé le
+    mauvais des deux.
+
+    Pas d'en-tête de lentille non plus : la modale porte déjà son titre et sa
+    croix. C'est toute la différence avec `new.html.erb` — le formulaire, lui,
+    est le même partial, au même endroit. %>
+<%= turbo_frame_tag "builder_capture" do %>
+  <%# ISC-1160 (#1184) — LA LIGNE DES NOUVEAUTÉS, là où les gens reviennent.
+      La modale de capture est l'endroit qu'on rouvre pour dire quelque chose ;
+      c'est donc l'endroit où apprendre que ce qu'on avait dit est arrivé. Le
+      lien sort du frame (`_top`) : les Nouveautés sont un écran, pas un
+      contenu de fenêtre. Absente quand il n'y a rien de neuf. %>
+  <% if builder_news_count.positive? %>
+    <p class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800"
+       data-testid="builder-capture-news">
+      <%= t("builder.news.since_last_visit", count: builder_news_count) %>
+      <%= link_to t("builder.news.see"), builder_news_path, class: "font-semibold underline underline-offset-2",
+            data: { turbo_frame: "_top" } %>
+    </p>
+  <% end %>
+  <%= render "builder/requests/form", demande: @request, url: builder_requests_path(modal: 1),
+        method: :post, bouton: t("builder.capture.submit"), modal: true %>
+<% end %>

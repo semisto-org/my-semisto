@@ -1,0 +1,34 @@
+fr:
+  # Refonte, étape 3 — le cadre unique : une seule barre, groupée par rôle.
+  cadre:
+    aria: Navigation de My Semisto
+    rechercher: Rechercher…
+    # 2026-10-28 (Michael) — deux contenus de barre : l'espace membre et le hub.
+    titres:
+      membre: My Semisto
+      hub: Semisto Hub
+    interrupteur:
+      aria: Changer d'espace
+      membre: Membre
+      hub: Hub
+      membre_aide: Espace membre (My Semisto)
+      hub_aide: Hub
+    sections:
+      espace: Mon espace membre
+      travail: Mon travail
+      academy: Academy
+      tableaux: Tableaux de bord
+      gestion: Gestion
+      outils: Outils
+    entrees:
+      messagerie: Messagerie
+      agenda: Calendrier
+      activite: Activité
+      playbook: Playbook
+      outils_equipe: Outils d'équipe
+    # 2026-10-28 (Michael) — le solde Semos, dans le pied de la barre.
+    semos:
+      aide: "Mes Semos : %{amount} Semos"
+      activer: "Mes Semos : activer mon portefeuille"
+    menu: Ouvrir le menu
+    fermer: Fermer le menu

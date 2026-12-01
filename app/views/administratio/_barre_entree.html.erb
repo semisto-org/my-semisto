@@ -1,0 +1,18 @@
+<%# Une entrée de la barre d'Administratif (`AdministratioBarreHelper::Entree`).
+    Le `data-testid` reprend celui des anciennes pastilles : l'entrée active porte
+    `aria-current="page"`, comme elles. local : entree. %>
+<% actif = administratio_barre_active?(entree) %>
+<%# Dans la barre d'icônes, le libellé passe dans l'infobulle, avec le compte
+    du badge ; le badge se pose en pastille sur le coin de l'icône. %>
+<% libelle = t("administratio.barre.entrees.#{entree.key}") %>
+<% libelle = "#{libelle} (#{entree.badge})" if entree.badge %>
+<%= link_to entree.chemin,
+      class: "adm-barre-entree link-plain group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-loam-700 transition hover:bg-loam-100 hover:text-loam-900 aria-[current=page]:bg-adm/10 aria-[current=page]:font-semibold aria-[current=page]:text-adm-ink aria-[current=page]:hover:bg-adm/10",
+      aria: { current: (actif ? "page" : nil) },
+      data: { testid: "administratio-tab-#{entree.key}", cadre_libelle: libelle } do %>
+  <span class="flex-none text-loam-400 group-aria-[current=page]:text-adm"><%= dash_icon(entree.icone, size: 16) %></span>
+  <span class="tn-cadre-texte min-w-0 flex-1 truncate"><%= t("administratio.barre.entrees.#{entree.key}") %></span>
+  <% if entree.badge %>
+    <span class="adm-barre-badge min-w-5 rounded-full bg-humus-100 px-1.5 text-center text-xs font-bold leading-5 tabular-nums text-humus-700" data-testid="<%= entree.key == :reconciliation ? "reconcile-badge" : "administratio-badge-#{entree.key}" %>"><%= entree.badge %></span>
+  <% end %>
+<% end %>

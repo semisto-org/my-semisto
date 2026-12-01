@@ -1,0 +1,46 @@
+require "test_helper"
+
+# ISC-378 — `GET /api/v1/me` : l'identité du porteur, ses hubs, ses grants et
+# les scopes EFFECTIFS du jeton (portés ∩ droits réels, la matière d'ISC-372).
+class ApiMeTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @hub = hubs(:wallonie)
+    @token = ApiToken.create!(user: @user, hub: @hub, name: "cli", scopes: %w[projecto administratio])
+    @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
+  end
+
+  test "requires a valid token" do
+    get "/api/v1/me"
+    assert_response :unauthorized
+  end
+
+  test "renders identity, hubs with roles, and the current hub" do
+    get "/api/v1/me", headers: @auth
+    assert_response :success
+    me = JSON.parse(response.body)["me"]
+    assert_equal @user.id, me["id"]
+    assert_equal @user.display_name, me["name"]
+    assert_equal @hub.id, me.dig("current_hub", "id")
+    roles = me["hubs"].to_h { |h| [ h["id"], h["role"] ] }
+    assert_includes Membership::ROLES, roles[@hub.id]
+  end
+
+  test "effective scopes are carried ∩ real rights — a scope without grant is absent" do
+    get "/api/v1/me", headers: @auth
+    me = JSON.parse(response.body)["me"]
+    assert_includes me.dig("token", "scopes_carried"), "administratio"
+    unless InterfaceGrant.exists?(user: @user, hub: @hub, interface: "administratio")
+      assert_not_includes me.dig("token", "effective_scopes"), "administratio",
+        "un scope porté sans grant réel ne doit jamais apparaître effectif"
+    end
+    assert_includes me.dig("token", "effective_scopes"), "projecto"
+  end
+
+  test "X-Hub-Id switches the current hub when the bearer is a member there" do
+    other = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @user, hub: other) { |m| m.role = "member" }
+    get "/api/v1/me", headers: @auth.merge("X-Hub-Id" => other.id.to_s)
+    assert_equal other.id, JSON.parse(response.body)["me"].dig("current_hub", "id")
+  end
+end

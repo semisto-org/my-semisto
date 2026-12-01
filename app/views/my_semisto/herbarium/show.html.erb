@@ -1,0 +1,67 @@
+<% content_for :title, t("my_semisto.herbarium.title") %>
+<%# 2026-11-04 — MON HERBIER (refonte « forêt comestible »). Un tampon par
+    activité vécue, rangé par année ; les cercles vides sont les rendez-vous à
+    venir. Données : `MySemisto::Herbarium`. %>
+<% herbarium = @herbarium %>
+<% collected = herbarium.collected %>
+
+<div class="hb-page mx-auto max-w-5xl">
+  <section class="mp-hero my-fade-up" data-testid="herbier-entete">
+    <div class="mp-hero__text">
+      <p class="mh-eyebrow"><%= t("my_semisto.herbarium.eyebrow") %></p>
+      <h1 class="mp-hero__title"><%= t("my_semisto.herbarium.title") %></h1>
+      <p class="mp-hero__lead"><%= t("my_semisto.herbarium.subtitle") %></p>
+      <% unless herbarium.empty? %>
+        <ul class="mp-stats" data-testid="herbier-compteurs">
+          <li><%= t("my_semisto.herbarium.stats.collected_html", count: collected.size) %></li>
+          <% if herbarium.since_year %><li><%= t("my_semisto.herbarium.stats.since_html", year: herbarium.since_year) %></li><% end %>
+          <% if herbarium.to_collect.any? %><li><%= t("my_semisto.herbarium.stats.to_collect_html", count: herbarium.to_collect.size) %></li><% end %>
+        </ul>
+      <% end %>
+    </div>
+    <%= image_tag "my_semisto/oxalis.webp", alt: "", class: "mp-hero__pic", width: 210, height: 262 %>
+  </section>
+
+  <% if herbarium.empty? %>
+    <div class="mh-section"><%= render "my_semisto/herbarium/empty" %></div>
+  <% else %>
+    <ul class="hb-legend" aria-label="<%= t("my_semisto.herbarium.legend") %>">
+      <li class="hb-legend__academy"><i aria-hidden="true"></i><%= t("my_semisto.herbarium.poles.academy") %></li>
+      <li class="hb-legend__heroes"><i aria-hidden="true"></i><%= t("my_semisto.herbarium.poles.heroes") %></li>
+    </ul>
+  <% end %>
+
+  <% if herbarium.to_collect.any? %>
+    <section class="mh-section" data-testid="herbier-section-a-cueillir">
+      <div class="hb-year">
+        <h2><%= t("my_semisto.herbarium.to_collect_title") %></h2>
+        <span><%= t("my_semisto.herbarium.to_collect_count", count: herbarium.to_collect.size) %></span>
+      </div>
+      <p class="hb-note"><%= t("my_semisto.herbarium.to_collect_sub") %></p>
+      <div class="hb-grid">
+        <% herbarium.to_collect.each_with_index do |stamp, i| %>
+          <%= render "my_semisto/herbarium/stamp", stamp: stamp, i: i %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <% herbarium.by_year.each do |year, stamps| %>
+    <section class="mh-section" data-testid="herbier-annee-<%= year %>">
+      <div class="hb-year">
+        <h2><%= year %></h2>
+        <span><%= t("my_semisto.herbarium.year_count", count: stamps.size) %></span>
+      </div>
+      <div class="hb-grid">
+        <% stamps.each_with_index do |stamp, i| %>
+          <%= render "my_semisto/herbarium/stamp", stamp: stamp, i: i %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <footer class="mh-foot">
+    <span class="mh-foot__motto"><%= t("my_semisto.herbarium.foot") %></span>
+    <span><%= t("my_semisto.herbarium.foot_help") %></span>
+  </footer>
+</div>

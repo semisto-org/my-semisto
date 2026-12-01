@@ -1,0 +1,160 @@
+<% content_for :title, @design.name %>
+
+<%# ISC-518 (D8) — la page du PORTEUR. Elle dit où on en est en langage clair,
+    qui s'en occupe, ce qui a été partagé — et elle lui donne la parole. Aucun
+    vocabulaire interne (« recordable », « patch », « phase 4 ») ne passe ici. %>
+<section class="my-fade-up">
+  <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= @design.name %></h1>
+  <p class="mt-1 max-w-xl text-sm text-loam-500"><%= t("my_semisto.designs.subtitle") %></p>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<section class="mt-6 rounded-2xl border border-loam-200 bg-white p-5" data-testid="design-phase">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.designs.phase_title") %></h2>
+  <p class="mt-2 flex flex-wrap items-center gap-2">
+    <span class="my-chip-design rounded-full px-3 py-1 text-sm font-bold" data-testid="design-phase-badge"><%= @phase_label %></span>
+  </p>
+  <p class="mt-2 text-sm text-loam-600" data-testid="design-phase-help"><%= t("my_semisto.designs.phase_help.#{@design.design_phase}", default: "") %></p>
+</section>
+
+<section class="mt-4 rounded-2xl border border-loam-200 bg-white p-5" data-testid="design-team">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.designs.team_title") %></h2>
+  <% if @team.any? %>
+    <ul class="mt-2 flex flex-wrap gap-2">
+      <% @team.each do |user| %>
+        <li class="rounded-full bg-loam-100 px-3 py-1 text-sm text-loam-700"><%= user.full_name %><%# #1063 (ISC-968 b) — portail client : nom complet %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-500"><%= t("my_semisto.designs.team_empty") %></p>
+  <% end %>
+</section>
+
+<%# Vague DEVIS (réponses 1 et 2) — LA PROPOSITION, là où le porteur peut la
+    lire ET l'accepter. Elle vient juste après « où on en est » : c'est ce qu'il
+    ouvre son courriel pour voir. Un brouillon n'arrive jamais ici (le
+    contrôleur ne montre que `sent` et `accepted`) — on ne fait pas espérer un
+    prix qui n'est pas arrêté. %>
+<% if @quotes.any? %>
+  <section class="mt-4 rounded-2xl border border-loam-200 bg-white p-5" data-testid="design-quotes">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.designs.quotes_title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.designs.quotes_intro") %></p>
+
+    <% @quotes.each do |recording| %>
+      <% quote = recording.recordable %>
+      <% document = QuoteDocument.new(recording) %>
+      <article class="mt-4 rounded-2xl border border-loam-200 p-4" data-testid="holder-quote-<%= recording.id %>">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="my-serif text-xl text-[var(--my-forest)]"><%= recording.title %></h3>
+          <span class="text-xs text-loam-400"><%= t("my_semisto.designs.quote_version", version: quote.version) %></span>
+        </div>
+
+        <ul class="mt-3 flex flex-col gap-1 text-sm text-loam-700">
+          <% quote.lines.each do |line| %>
+            <li class="flex justify-between gap-3">
+              <span><%= number_with_precision(line.quantity, precision: 2, strip_insignificant_zeros: true) %> × <%= line.description %></span>
+              <span class="whitespace-nowrap tabular-nums"><%= number_to_currency(line.total_cents / 100.0) %></span>
+            </li>
+          <% end %>
+        </ul>
+
+        <dl class="mt-3 border-t border-loam-100 pt-2 text-sm">
+          <div class="flex justify-between py-0.5">
+            <dt class="text-loam-500"><%= t("my_semisto.designs.quote_subtotal") %></dt>
+            <dd class="tabular-nums text-loam-700"><%= number_to_currency(quote.subtotal_cents / 100.0) %></dd>
+          </div>
+          <div class="flex justify-between py-0.5">
+            <dt class="text-loam-500"><%= t("my_semisto.designs.quote_vat", rate: "#{quote.vat_rate} %") %></dt>
+            <dd class="tabular-nums text-loam-700"><%= number_to_currency(quote.vat_cents / 100.0) %></dd>
+          </div>
+          <div class="flex justify-between border-t border-loam-200 py-1 font-bold">
+            <dt class="text-loam-800"><%= t("my_semisto.designs.quote_total") %></dt>
+            <dd class="tabular-nums text-loam-900" data-testid="holder-quote-total-<%= recording.id %>"><%= number_to_currency(quote.total_cents / 100.0) %></dd>
+          </div>
+          <% if quote.deposit? %>
+            <div class="flex justify-between py-0.5 text-[var(--my-forest)]">
+              <dt><%= t("my_semisto.designs.quote_deposit", percent: quote.deposit_percent) %></dt>
+              <dd class="tabular-nums font-semibold"><%= number_to_currency(quote.deposit_cents / 100.0) %></dd>
+            </div>
+          <% end %>
+        </dl>
+
+        <% if quote.valid_until %>
+          <p class="mt-2 text-xs <%= quote.expired? ? "font-semibold text-amber-700" : "text-loam-400" %>">
+            <%= quote.expired? ? t("my_semisto.designs.quote_expired", date: l(quote.valid_until, format: :long)) : t("my_semisto.designs.quote_valid_until", date: l(quote.valid_until, format: :long)) %>
+          </p>
+        <% end %>
+
+        <% if quote.accepted? %>
+          <p class="mt-3 rounded-xl bg-[var(--my-forest)]/10 px-3 py-2 text-sm font-semibold text-[var(--my-forest)]" data-testid="holder-quote-accepted-<%= recording.id %>">
+            <%= quote.accepted_by_holder? ? t("my_semisto.designs.quote_accepted", date: l(quote.accepted_on, format: :long)) : t("my_semisto.designs.quote_accepted_by_team", date: l(quote.accepted_on, format: :long)) %>
+          </p>
+        <% else %>
+          <%= button_to t("my_semisto.designs.quote_accept"),
+                my_semisto_path("/designs/#{@design.id}/quotes/#{recording.id}/accept"), method: :post,
+                class: "my-btn-save mt-3 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold",
+                form: { data: { turbo_confirm: t("my_semisto.designs.quote_accept_confirm") } },
+                data: { testid: "holder-quote-accept-#{recording.id}" } %>
+        <% end %>
+
+        <% if document.issuer_lines.any? %>
+          <p class="mt-3 border-t border-loam-100 pt-2 text-xs leading-relaxed text-loam-400">
+            <span class="font-semibold"><%= t("my_semisto.designs.quote_issuer") %></span><br>
+            <% document.issuer_lines.each do |line| %><%= line %><br><% end %>
+            <% if document.terms_url %>
+              <%= link_to t("my_semisto.designs.quote_read_terms"), document.terms_url, target: "_blank", rel: "noopener", class: "underline" %>
+            <% end %>
+          </p>
+        <% end %>
+      </article>
+    <% end %>
+  </section>
+<% end %>
+
+<section class="mt-4 rounded-2xl border border-loam-200 bg-white p-5" data-testid="design-documents">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.designs.documents_title") %></h2>
+  <% if @documents.any? %>
+    <ul class="mt-2 flex flex-col gap-1.5">
+      <% @documents.each do |recording| %>
+        <li class="text-sm text-loam-700">
+          <span class="font-semibold"><%= recording.title %></span>
+          <span class="text-loam-400">· <%= l(recording.created_at.to_date, format: :long) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-500"><%= t("my_semisto.designs.documents_empty") %></p>
+  <% end %>
+</section>
+
+<%# ISC-519 — les questionnaires. Ce que le porteur écrit ici arrive dans
+    l'analyse de site du designer, signé et daté. %>
+<section class="mt-4 rounded-2xl border border-loam-200 bg-white p-5" data-testid="design-questionnaire">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("my_semisto.designs.questionnaire_title") %></h2>
+    <span class="text-xs text-loam-400" data-testid="design-save-state" data-saving-text="<%= t("my_semisto.designs.saving") %>"><%= t("my_semisto.designs.saved") %></span>
+  </div>
+  <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.designs.questionnaire_intro") %></p>
+
+  <div class="mt-4 flex flex-col gap-4">
+    <% MySemisto::HolderQuestionnaire::FIELDS.each do |field| %>
+      <div data-testid="design-field-<%= field %>">
+        <label class="block text-sm font-semibold text-[var(--my-forest)]" for="holder-<%= field %>">
+          <%= t("my_semisto.designs.fields.#{field}") %>
+        </label>
+        <%= form_with url: my_semisto_path("/designs/#{@design.id}/answer"), method: :patch,
+                      data: { controller: "holder-answer", action: "change->holder-answer#save" }, class: "mt-1" do %>
+          <%= hidden_field_tag :field, field %>
+          <%= text_area_tag :value, @questionnaire.answer(field), id: "holder-#{field}", rows: 3,
+                            placeholder: t("my_semisto.designs.placeholders.#{field}"),
+                            class: "w-full rounded-xl border border-loam-200 px-3 py-2 text-sm text-loam-800 my-accent-design" %>
+        <% end %>
+        <% if (stamp = @questionnaire.meta(field)) %>
+          <p class="mt-1 text-xs italic text-loam-400" data-testid="design-stamp-<%= field %>">
+            <%= t("my_semisto.designs.answered_by", name: stamp["by"], date: l(Time.zone.parse(stamp["at"]).to_date, format: :long)) %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

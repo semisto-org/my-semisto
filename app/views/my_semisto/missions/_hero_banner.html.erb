@@ -1,0 +1,67 @@
+<%# Étape 2 — la mission t'est confiée : accepte ton engagement, puis le kit
+    de démarrage. %>
+<% if assignment&.pending? %>
+  <div class="my-fade-up mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="mission-engagement-callout">
+    <%= my_semisto_icon(:hand, size: 18) %>
+    <p class="min-w-[12rem] flex-1"><strong><%= t("missions.engagement.callout_title") %></strong> <%= t("missions.engagement.callout_text") %></p>
+    <%= link_to t("missions.engagement.callout_button"), my_semisto_path("/missions/#{mission.id}/engagement"),
+          class: "rounded-full bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700", data: { testid: "mission-engagement-link" } %>
+  </div>
+<% elsif assignment&.active? %>
+  <div class="my-card my-fade-up mt-4 p-5" id="kit" data-testid="mission-kit">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.kit.title") %></h2>
+    <p class="mt-1 text-sm text-loam-600"><%= t("missions.kit.welcome", name: current_member.first_name.presence || current_member.display_name) %></p>
+    <ol class="mt-3 space-y-2 text-sm text-loam-700">
+      <li class="flex gap-2"><span class="font-semibold text-brand-700">1.</span>
+        <span><%= mission.project ? t("missions.kit.project_html", link: link_to(mission.project.name, mission_project_link(mission.project), class: "font-semibold text-[var(--my-brand)] underline")) : t("missions.kit.project_soon") %></span></li>
+      <li class="flex gap-2"><span class="font-semibold text-brand-700">2.</span><span><%= t("missions.kit.hours") %></span></li>
+      <li class="flex gap-2"><span class="font-semibold text-brand-700">3.</span>
+        <span><%= mission.referent ? t("missions.kit.referent", name: mission.referent.display_name) : t("missions.kit.no_referent") %>
+          <% if assignment.mentor %><%= t("missions.together.kit_mentor", name: assignment.mentor.display_name) %><% end %></span></li>
+      <li class="flex gap-2"><span class="font-semibold text-brand-700">4.</span>
+        <span><%= link_to t("missions.kit.note"), my_semisto_path("/missions/#{mission.id}/engagement"), class: "text-[var(--my-brand)] underline" %></span></li>
+    </ol>
+
+    <%# Étape 4 — souffler, continuer, passer le relais. %>
+    <% if assignment.renewal_due? %>
+      <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900" data-testid="mission-renewal">
+        <%= my_semisto_icon(:sprout, size: 18) %>
+        <p class="min-w-[12rem] flex-1"><strong><%= t("missions.life.renewal_title") %></strong> <%= t("missions.life.renewal_text") %></p>
+        <%= button_to t("missions.life.renew"), my_semisto_path("/missions/#{mission.id}/renew"), method: :post,
+              class: "rounded-full bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700", data: { testid: "mission-renew" } %>
+      </div>
+    <% end %>
+    <% if assignment.paused? %>
+      <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="mission-paused">
+        <%= my_semisto_icon(:clock, size: 18) %>
+        <p class="min-w-[12rem] flex-1"><%= t("missions.life.paused_until", date: l(assignment.paused_until, format: :long)) %></p>
+        <%= button_to t("missions.life.resume"), my_semisto_path("/missions/#{mission.id}/pause"), method: :delete,
+              class: "rounded-full border border-loam-300 px-4 py-2 font-semibold text-loam-700 hover:border-brand-600", data: { testid: "mission-resume" } %>
+      </div>
+    <% end %>
+    <div class="mt-4 grid gap-3 border-t border-loam-100 pt-4 sm:grid-cols-2">
+      <% unless assignment.paused? %>
+        <details class="rounded-xl border border-loam-200 p-3" data-testid="mission-pause">
+          <summary class="cursor-pointer text-sm font-semibold text-loam-700"><%= t("missions.life.pause_title") %></summary>
+          <p class="mt-2 text-xs text-loam-500"><%= t("missions.life.pause_hint") %></p>
+          <%= form_with url: my_semisto_path("/missions/#{mission.id}/pause"), method: :post, class: "mt-2 flex flex-wrap items-end gap-2" do %>
+            <label class="text-xs text-loam-500"><%= t("missions.life.pause_until") %>
+              <%= date_field_tag :until, Date.current + 1.month, min: Date.current + 1, max: Date.current + MissionAssignment::MAX_PAUSE, class: "my-input mt-1", data: { testid: "mission-pause-until" } %>
+            </label>
+            <button type="submit" class="rounded-full bg-loam-700 px-4 py-2 text-sm font-semibold text-white hover:bg-loam-800" data-testid="mission-pause-submit"><%= t("missions.life.pause") %></button>
+          <% end %>
+        </details>
+      <% end %>
+      <details class="rounded-xl border border-loam-200 p-3" data-testid="mission-handover">
+        <summary class="cursor-pointer text-sm font-semibold text-loam-700"><%= t("missions.life.handover_title") %></summary>
+        <p class="mt-2 text-xs text-loam-500"><%= t("missions.life.handover_hint") %></p>
+        <%= form_with url: my_semisto_path("/missions/#{mission.id}/handover"), method: :post, class: "mt-2 space-y-2",
+              data: { turbo_confirm: t("missions.life.handover_confirm") } do %>
+          <%= text_area_tag :handover_note, nil, rows: 3, maxlength: 2000, placeholder: t("missions.life.handover_placeholder"),
+                class: "my-input", data: { testid: "mission-handover-note" } %>
+          <button type="submit" class="rounded-full border border-loam-300 px-4 py-2 text-sm font-semibold text-loam-700 hover:border-red-600 hover:text-red-700" data-testid="mission-handover-submit"><%= t("missions.life.handover") %></button>
+        <% end %>
+      </details>
+    </div>
+  </div>
+<% end %>

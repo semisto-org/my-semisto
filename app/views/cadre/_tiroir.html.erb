@@ -1,0 +1,19 @@
+<%# Refonte, étape 8 (Michael, 2026-10-18) — LE CADRE SUR TÉLÉPHONE. La barre
+    latérale n'y tient pas : elle devient un tiroir, ouvert par le bouton menu
+    de l'en-tête (`cadre/_bouton_tiroir`), avec les mêmes sections par rôle et
+    le même pied (profil, déconnexion). Il remplace le sélecteur d'apps, qui
+    était le seul accès aux outils sur petit écran.
+    Rendu HORS de l'en-tête : son `backdrop-blur` deviendrait le bloc conteneur
+    d'un élément `fixed`, et le tiroir serait coupé à sa hauteur. Le contrôleur
+    `cadre-tiroir` vit sur un ancêtre commun (le <body>). %>
+<div class="fixed inset-0 z-50 hidden lg:hidden print:hidden" data-cadre-tiroir-target="panneau" data-action="keydown@window->cadre-tiroir#echap" data-testid="cadre-tiroir">
+  <div class="absolute inset-0 bg-black/40" data-action="click->cadre-tiroir#fermer"></div>
+  <div class="my-cadre absolute inset-y-0 left-0 flex w-72 max-w-[85%] shadow-2xl" role="dialog" aria-modal="true" aria-label="<%= t("cadre.aria") %>">
+    <%# Administratif façon Stripe — dans Administratif, le tiroir porte sa barre. %>
+    <% if local_assigns[:administratio] %>
+      <%= render "administratio/barre_contenu", tiroir: true %>
+    <% else %>
+      <%= render "cadre/contenu", tiroir: true %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<%# Une personne sur la liste de pointage : une grande zone à toucher sur le
+    téléphone pour la présence, et à côté le bouton « Excusé·e » (absent·e mais
+    a prévenu : remercié·e comme les présent·es, Michael 2026-11-28). Chaque
+    geste envoie la valeur VOULUE (status=present|excused|absent).
+    locals : registration, recording. %>
+<% status = registration.attendance %>
+<% present = status == "present" %>
+<% excused = status == "excused" %>
+<li id="<%= dom_id(registration, :check_in) %>" class="flex items-stretch gap-2" data-testid="check-in-row" data-present="<%= present %>" data-attendance="<%= status %>">
+  <%= button_to check_in_schedule_entry_registration_path(recording, registration, status: present ? "absent" : "present"), method: :patch,
+        class: "flex h-full w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left transition #{present ? "border-feuille-300 bg-feuille-50" : (excused ? "border-humus-200 bg-humus-50" : "border-loam-200 bg-white hover:border-brand-300")}",
+        form: { class: "block min-w-0 flex-1" }, data: { testid: "check-in-toggle" } do %>
+    <span class="flex h-8 w-8 flex-none items-center justify-center rounded-full border-2 <%= present ? "border-feuille-600 bg-feuille-600 text-white" : "border-loam-300 text-transparent" %>">
+      <%= nav_icon("check", size: 18) %>
+    </span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-base font-semibold text-loam-900"><%= registration.full_name %></span>
+      <span class="block truncate text-sm text-loam-500"><%= [ registration.phone, registration.email ].compact.join(" · ") %></span>
+    </span>
+    <span class="flex-none text-sm font-medium <%= present ? "text-feuille-700" : (excused ? "text-humus-700" : "text-loam-400") %>" data-testid="check-in-status">
+      <% if present %>
+        <%= t("event_registrations.check_in.present_at", time: l(registration.checked_in_at, format: "%Hh%M")) %>
+      <% elsif excused %>
+        <%= t("event_registrations.check_in.excused") %>
+      <% else %>
+        <%= t("event_registrations.check_in.absent") %>
+      <% end %>
+    </span>
+  <% end %>
+  <%= button_to check_in_schedule_entry_registration_path(recording, registration, status: excused ? "absent" : "excused"), method: :patch,
+        class: "flex h-full items-center rounded-2xl border px-3 text-sm font-medium transition #{excused ? "border-humus-300 bg-humus-100 text-humus-700" : "border-loam-200 bg-white text-loam-500 hover:border-humus-300 hover:text-humus-700"}",
+        form: { class: "block flex-none" }, title: t(excused ? "event_registrations.check_in.unexcuse_title" : "event_registrations.check_in.excuse_title"),
+        aria: { pressed: excused }, data: { testid: "check-in-excuse" } do %>
+    <%= t("event_registrations.check_in.excuse") %>
+  <% end %>
+</li>

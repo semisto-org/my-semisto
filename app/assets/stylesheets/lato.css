@@ -1,0 +1,22 @@
+/* Lato 2.015 — police de l'interface, AUTO-HÉBERGÉE (demande Michael du
+   2026-10-05 : « la font de Slack », dont la police maison est une Lato).
+   Licence SIL OFL 1.1, texte dans app/assets/fonts/lato/OFL.txt.
+
+   Pourquoi la 2.015 (paquet npm `lato-font` 3.0.0) et pas celle de Google
+   Fonts : Google ne sert que la Lato 1, sans Medium ni Semibold, alors que
+   l'interface vit de `font-medium` (500) et `font-semibold` (600) — le
+   navigateur les aurait rabattus sur 400 et 700.
+
+   Pourquoi chez nous : aucune requête vers Google à chaque page (vie privée),
+   pas de connexion tierce à ouvrir avant d'afficher le texte (perf, PWA hors
+   ligne). Les fichiers sont réduits au latin (Latin-1 + Latin étendu-A,
+   ponctuation, €) et sans hinting : ~40 Ko par graisse au lieu de ~180. Seules
+   les graisses réellement utilisées par la page sont téléchargées. */
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 400; font-display: swap; src: url("/lato/lato-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: italic; font-weight: 400; font-display: swap; src: url("/lato/lato-normal-italic.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 500; font-display: swap; src: url("/lato/lato-medium.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: italic; font-weight: 500; font-display: swap; src: url("/lato/lato-medium-italic.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 600; font-display: swap; src: url("/lato/lato-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: italic; font-weight: 600; font-display: swap; src: url("/lato/lato-semibold-italic.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: normal; font-weight: 700; font-display: swap; src: url("/lato/lato-bold.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-style: italic; font-weight: 700; font-display: swap; src: url("/lato/lato-bold-italic.woff2") format("woff2"); }

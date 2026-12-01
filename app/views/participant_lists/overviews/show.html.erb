@@ -1,0 +1,171 @@
+<%# L'ONGLET « APERÇU » D'UNE SESSION (refonte, étape 6 — 2026-10-16).
+
+    Design « Périmètre de Terranova », écran 2 (inspiré de Luma) : tout ce qui
+    concerne une session tient sur une page, et chaque champ se modifie sur
+    place. À gauche ce qui vit (les séances, la note du coordinateur), à droite
+    la fiche, en haut ce qui partira tout seul.
+
+    La fiche écrit par la porte des Réglages (`TrainingsController#update`) et
+    revient ici. Les réglages qu'on touche une fois par session (prix, packs,
+    accès, checklist, gabarit) restent dans « Réglages ».
+    locals : cf. ParticipantLists::OverviewsController#show. %>
+<% content_for :title, "#{t('academio.session.tabs.overview')} · #{@activity.name}" %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ] ]),
+     link_url: participant_list_overview_url(@list) %>
+<%= render "participant_lists/session_header", header: @header, current: :overview, heading: true %>
+
+<%= render "participant_lists/upcoming_emails", header: @header, list: @list %>
+
+<div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <div class="min-w-0 space-y-8">
+    <%# ── La note du coordinateur — un post-it, modifiable ici. ─────────────── %>
+    <section data-controller="disclosure" data-testid="overview-note">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("academio.session.overview.note") %></h2>
+        <% unless @lecture %>
+          <button type="button" data-action="disclosure#toggle" class="text-xs font-medium text-brand-700 hover:underline" data-testid="sheet-note-edit">
+            <%= t("academio.session.overview.edit") %>
+          </button>
+        <% end %>
+      </div>
+      <% if @activity.coordinator_note.present? %>
+        <p class="mt-2 whitespace-pre-line rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-700 ring-1 ring-inset ring-humus-200/60" data-testid="coordinator-note"><%= @activity.coordinator_note %></p>
+      <% else %>
+        <div class="mt-2"><%= render "shared/empty", heading: t("academio.session.overview.note_empty"), testid: "overview-note-empty" %></div>
+      <% end %>
+      <% unless @lecture %>
+        <div data-disclosure-target="panel" class="tn-acc-panel">
+          <div class="tn-acc-panel-inner">
+            <%= form_with url: project_training_path(@activity, retour: "apercu"), method: :patch, scope: :project,
+                  class: "mt-2 space-y-2", data: { testid: "sheet-note-form" } do %>
+              <%= text_area_tag "project[coordinator_note]", @activity.coordinator_note, rows: 3, class: "input w-full",
+                    placeholder: t("academio.session.overview.note_placeholder"), data: { testid: "field-coordinator-note" } %>
+              <div class="flex gap-2">
+                <%= submit_tag t("academio.session.overview.save"), class: "btn btn-primary btn-sm", data: { testid: "sheet-note-save" } %>
+                <button type="button" data-action="disclosure#toggle" class="btn btn-ghost btn-sm"><%= t("academio.session.overview.cancel") %></button>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <%# ── Les séances — en ordre chronologique. Une séance reste un
+        ScheduleEntry du Calendrier du projet : « Ajouter une séance » mène à SON
+        formulaire, il n'y a jamais deux endroits où naît une date. ─────────── %>
+    <section>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("academio.session.overview.seances") %> <span class="font-normal text-loam-300"><%= @sessions.size %></span></h2>
+        <% if @schedule_root && !@lecture %>
+          <%= link_to t("academio.session.overview.add_seance"), new_schedule_schedule_entry_path(@schedule_root),
+                class: "btn btn-secondary btn-sm", data: { testid: "add-session" } %>
+        <% end %>
+      </div>
+      <% if @sessions.any? %>
+        <div class="mt-2 overflow-hidden rounded-xl border border-loam-200/70 bg-white">
+          <% @sessions.each do |rec| %>
+            <% session = rec.recordable %>
+            <%= link_to schedule_entry_path(rec), class: "link-plain flex items-center justify-between gap-3 border-b border-loam-100 px-4 py-3 text-sm transition last:border-0 hover:bg-loam-50/60", data: { testid: "session-row" } do %>
+              <span class="min-w-0">
+                <span class="block truncate font-medium <%= session.cancelled? ? "text-loam-400 line-through" : "text-loam-800" %>"><%= rec.title %></span>
+                <% if session.location.present? %><span class="block truncate text-xs text-loam-400"><%= session.location %></span><% end %>
+                <% if session.meeting_point.present? %>
+                  <span class="block truncate text-xs text-loam-400" data-testid="session-meeting-point"><%= session.meeting_point %></span>
+                <% end %>
+                <% if session.cancelled? %>
+                  <span class="mt-0.5 inline-block rounded-full bg-danger-50 px-2 py-0.5 text-xs font-medium text-danger-700"><%= t("academio.session.overview.seance_cancelled") %></span>
+                <% elsif session.logistics? %>
+                  <span class="mt-0.5 inline-block rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-medium text-feuille-700" data-testid="session-logistics-badge"><%= t("academio.sessions.logistics_badge") %></span>
+                <% end %>
+              </span>
+              <span class="shrink-0 text-right">
+                <span class="block text-xs font-semibold text-brand-700"><%= l(session.starts_at, format: "%-d %b %Y").capitalize %></span>
+                <% unless session.all_day %>
+                  <span class="block text-xs text-loam-400"><%= l(session.starts_at, format: "%H:%M") %></span>
+                <% end %>
+              </span>
+            <% end %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="mt-2"><%= render "shared/empty", heading: t("academio.session.overview.no_seance"), testid: "overview-seances-empty" %></div>
+      <% end %>
+    </section>
+  </div>
+
+  <%# ── La fiche — chaque ligne se modifie sur place. ──────────────────────── %>
+  <aside class="min-w-0" data-testid="session-sheet">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("academio.session.overview.sheet") %></h2>
+    <% unless @lecture %><p class="mt-0.5 text-xs text-loam-400"><%= t("academio.session.overview.sheet_hint") %></p><% end %>
+    <% unset = tag.span(t("academio.session.overview.unset"), class: "text-loam-400") %>
+    <div class="mt-2 rounded-xl border border-loam-200/70 bg-white px-4">
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "name", label: t("academio.session.overview.fields.name"), value: @activity.name, lecture: @lecture } do %>
+        <%= text_field_tag "project[name]", @activity.name, required: true, class: "input-sm min-w-0 grow", data: { testid: "field-name" } %>
+      <% end %>
+
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "dates", label: t("academio.session.overview.fields.dates"),
+                      value: (academio_date_range(@activity.starts_on, @activity.ends_on) || unset), lecture: @lecture } do %>
+        <label class="text-xs text-loam-500"><%= t("academio.session.overview.dates_from") %>
+          <%= date_field_tag "project[starts_on]", @activity.starts_on, class: "input-sm mt-0.5 block", data: { testid: "field-starts-on" } %></label>
+        <label class="text-xs text-loam-500"><%= t("academio.session.overview.dates_to") %>
+          <%= date_field_tag "project[ends_on]", @activity.ends_on, class: "input-sm mt-0.5 block", data: { testid: "field-ends-on" } %></label>
+      <% end %>
+
+      <% type = @activity.training_type %>
+      <% type_value = type ? safe_join([ tag.span(class: "mr-1.5 inline-block h-2 w-2 rounded-full", style: "background: #{type.color}"), type.name ]) : unset %>
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "activity", label: t("academio.session.overview.fields.activity"), value: type_value, lecture: @lecture } do %>
+        <%= select_tag "project[training_type_id]", options_for_select(@training_types.map { |ty| [ ty.name, ty.id ] }, type&.id),
+              include_blank: t("academio.session.overview.none"), class: "select-sm min-w-0 grow", data: { testid: "field-training-type" } %>
+      <% end %>
+
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "location", label: t("academio.session.overview.fields.location"),
+                      value: (@activity.training_location&.name || unset), lecture: @lecture } do %>
+        <%= select_tag "project[training_location_id]", options_for_select(@training_locations.map { |lo| [ lo.name, lo.id ] }, @activity.training_location_id),
+              include_blank: t("academio.session.overview.none"), class: "select-sm min-w-0 grow", data: { testid: "field-training-location" } %>
+      <% end %>
+
+      <% places = @activity.max_participants.to_i %>
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "seats", label: t("academio.session.overview.fields.seats"),
+                      value: (places.positive? ? places : t("academio.session.overview.seats_unlimited")), lecture: @lecture } do %>
+        <div>
+          <%= number_field_tag "project[max_participants]", places, min: 0, class: "input-sm w-28", data: { testid: "field-max-participants" } %>
+          <p class="mt-1 text-xs text-loam-400"><%= t("academio.session.overview.seats_hint") %></p>
+        </div>
+      <% end %>
+
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "registration", label: t("academio.session.overview.fields.registration"),
+                      value: t("academio.registration_mode.#{@activity.registration_mode}"), lecture: @lecture } do %>
+        <%= select_tag "project[registration_mode]", options_for_select(Project::REGISTRATION_MODES.map { |m| [ t("academio.registration_mode.#{m}"), m ] }, @activity.registration_mode),
+              class: "select-sm min-w-0 grow", data: { testid: "field-registration-mode" } %>
+      <% end %>
+
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "status", label: t("academio.session.overview.fields.status"),
+                      value: t("academio.status.#{@activity.academy_status}"), lecture: @lecture } do %>
+        <%= select_tag "project[academy_status]", options_for_select(Project::ACADEMY_STATUSES.map { |st| [ t("academio.status.#{st}"), st ] }, @activity.academy_status),
+              class: "select-sm min-w-0 grow", data: { testid: "field-academy-status" } %>
+      <% end %>
+
+      <%= render layout: "participant_lists/overviews/field",
+            locals: { activity: @activity, key: "facilitators", label: t("academio.session.overview.fields.facilitators"),
+                      value: (@header.facilitators.any? ? @header.facilitators.map(&:display_name).to_sentence : unset), lecture: @lecture } do %>
+        <div class="w-full">
+          <%= hidden_field_tag "project[facilitator_ids][]", "", id: nil %>
+          <%= render "shared/people_field", candidates: @facilitator_candidates, selected: @header.facilitators,
+                name: "project[facilitator_ids][]", testid: "sheet-facilitators" %>
+        </div>
+      <% end %>
+    </div>
+    <% unless @lecture %>
+      <p class="mt-2 text-xs text-loam-400">
+        <%= link_to t("academio.session.overview.more_settings"), edit_project_training_path(@activity), class: "hover:text-brand-700", data: { testid: "overview-more-settings" } %>
+      </p>
+    <% end %>
+  </aside>
+</div>

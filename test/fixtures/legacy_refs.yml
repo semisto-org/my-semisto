@@ -1,0 +1,4 @@
+# Fixture VIDE à dessein (#503) — purge `legacy_refs` au chargement des
+# fixtures. L'idempotence des importeurs (`LegacyRef.for`) LIT cette table :
+# un ref résiduel commis hors transaction de test ferait passer un rejeu pour
+# un premier import et rendrait les assertions dépendantes de l'historique.

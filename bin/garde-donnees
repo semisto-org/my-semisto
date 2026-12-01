@@ -1,0 +1,103 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Garde des données : ce dépôt est PUBLIC (AGPL-3.0). Aucune donnée réelle
+# (personnes, finances, exports, secrets) ne doit y entrer.
+#
+# Lancé par la CI sur chaque PR, et à la main avant de pousser :
+#
+#   bin/garde-donnees            # tous les fichiers suivis par git
+#   bin/garde-donnees fichier…   # seulement ces fichiers
+#
+# Il refuse :
+#   - les chemins réservés aux données (exports, reprises, captures d'écran) ;
+#   - les adresses e-mail de personnes réelles (seuls les domaines fictifs et
+#     les adresses de rôle de Semisto sont admis) ;
+#   - les IBAN et les secrets reconnaissables (clés Stripe, AWS, Slack, GitHub,
+#     clés privées).
+#
+# Un faux positif se lève en ajoutant `garde-donnees: ok` sur la même ligne,
+# avec la raison. Les données réelles, elles, vivent hors du dépôt.
+
+CHEMINS_INTERDITS = [
+  %r{\Adocs/screenshots/},
+  %r{\Ascreenshots/},
+  %r{\AReference/},
+  %r{\Adb/reprises/},
+  %r{\Adb/data/},
+  %r{\Ascript/notion_heal_backups/},
+  %r{\.(sql|dump|bak|xlsx|xls|cod|coda|eml|mbox)\z}i,
+  %r{(\A|/)\.env(\.[a-z]+)?\z}
+].freeze
+CHEMINS_ADMIS = [ ".env.test" ].freeze
+
+DOMAINES_FICTIFS = /(\A|\.)(email\.com|example|example\.[a-z]+|exemple\.[a-z]+|test|invalid|localhost|ex\.org|x\.be|y\.be|b\.be)\z/i
+ADRESSES_DE_ROLE = %w[
+  formations hello info contact admin google compta nova noreply no-reply
+].freeze
+DOMAINES_ORGANISATION = /\A((in\.)?terranova\.)?semisto\.org\z/i
+
+EMAIL = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}/
+IBAN = /\b[A-Z]{2}\d{2}(?: ?\d{4}){3,7}\b/
+# IBAN d'exemple publiés (banques, documentation) et IBAN nul : admis.
+IBAN_FICTIFS = %w[
+  BE68539007547034 BE71096123456769 BE00000000000000 BE26112233445529 BE00123456789012
+  BE41679200364210
+].freeze # le dernier : compte public du SPF Finances pour payer la TVA
+SECRETS = {
+  "clé Stripe live" => /\b(sk|rk|pk)_live_[0-9A-Za-z]{10,}/,
+  "clé AWS" => /\bAKIA[0-9A-Z]{16}\b/,
+  "jeton Slack" => /\bxox[abposr]-[0-9A-Za-z-]{10,}/,
+  "jeton GitHub" => /\b(ghp|gho|ghs|ghu)_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}/,
+  "clé privée" => /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/,
+  "DSN Sentry" => %r{https://[0-9a-f]{32}@[a-z0-9.]*sentry\.io/\d+}
+}.freeze
+LEVEE = "garde-donnees: ok"
+
+def fichiers(args)
+  return args unless args.empty?
+  `git ls-files -z`.split("\0")
+end
+
+def email_admise?(adresse)
+  local, domaine = adresse.downcase.split("@", 2)
+  return true if local.include?("..") || local.start_with?(".") # une plage Ruby, pas une adresse
+  return true if domaine.match?(DOMAINES_FICTIFS)
+  return true if ADRESSES_DE_ROLE.include?(local) # adresse de rôle d'une organisation, pas d'une personne
+  return true if domaine.match?(DOMAINES_ORGANISATION) && local.start_with?("inbox-", "experience-")
+  false
+end
+
+problemes = []
+
+fichiers(ARGV).each do |chemin|
+  next if CHEMINS_ADMIS.include?(chemin)
+  if CHEMINS_INTERDITS.any? { |motif| chemin.match?(motif) }
+    problemes << "#{chemin} — chemin réservé aux données, à garder hors du dépôt"
+    next
+  end
+  next unless File.file?(chemin)
+  next if chemin.start_with?("vendor/javascript/") # bibliothèques tierces publiées telles quelles
+  contenu = File.binread(chemin)
+  next if contenu.include?("\0") # binaire : seul le chemin est jugé
+  contenu.force_encoding("UTF-8").scrub.each_line.with_index(1) do |ligne, n|
+    next if ligne.include?(LEVEE)
+    ligne.scan(EMAIL) { problemes << "#{chemin}:#{n} — adresse e-mail réelle : #{Regexp.last_match[0]}" unless email_admise?(Regexp.last_match[0]) }
+    ligne.scan(IBAN) do
+      iban = Regexp.last_match[0]
+      problemes << "#{chemin}:#{n} — IBAN : #{iban}" unless IBAN_FICTIFS.include?(iban.delete(" "))
+    end
+    SECRETS.each { |nom, motif| problemes << "#{chemin}:#{n} — #{nom}" if ligne.match?(motif) }
+  end
+end
+
+if problemes.empty?
+  puts "[garde-donnees] aucun fichier de données, aucune adresse réelle, aucun secret."
+  exit 0
+end
+
+puts "[garde-donnees] #{problemes.size} problème(s) — ce dépôt est public :"
+problemes.uniq.first(300).each { |p| puts "  #{p}" }
+puts "  … #{problemes.uniq.size - 300} de plus" if problemes.uniq.size > 300
+puts "Remplace par une valeur fictive (exemple.org), déplace vers ENV ou credentials, ou lève un faux positif avec « #{LEVEE} » et la raison."
+exit 1

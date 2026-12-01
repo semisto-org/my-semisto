@@ -1,0 +1,47 @@
+<%# Une ligne de panneau : le titre, puis OÙ ça vit. Chez eux la seconde ligne
+    dit « Card Table: Ready in Cursus 2026-2027 » — sans elle, une tâche flotte
+    hors de tout contexte et le panneau ne sert qu'à rouvrir ce qu'on connaît
+    déjà par cœur.
+
+    locals : path · title · context (texte, optionnel) · meta (optionnel, à droite) ·
+             turbo_frame (optionnel — #770)
+
+    `turbo_frame` : cette ligne vit DANS le frame du panneau ; sans cible, Turbo
+    charge la destination À L'INTÉRIEUR des 320 px. C'est exactement le piège
+    déjà corrigé sur « Voir tout ». Les appelants dont la destination est une
+    PAGE passent `"_top"`. Optionnel pour ne rien changer aux cinq panneaux
+    existants, dont les lignes n'ont pas été mesurées ici. %>
+<%# `past:` (Michael 2026-11-11) : l'événement du jour déjà terminé reste
+    listé mais s'efface (ligne atténuée, heure grisée, mention « Terminé »).
+    Optionnel et faux par défaut, comme `struck:`. %>
+<%# `ongoing:` (Michael 2026-11-27) : l'événement en cours ressort (fond
+    feuille, liseré, mention « En cours »). Faux par défaut. %>
+<% past = local_assigns[:past] %>
+<% ongoing = local_assigns[:ongoing] && !past %>
+<li>
+  <%= link_to path, class: "flex items-start justify-between gap-3 px-4 py-2.5 transition #{ongoing ? "border-l-4 border-feuille-500 bg-feuille-50 pl-3 hover:bg-feuille-100" : "hover:bg-loam-50"}#{" opacity-60 hover:opacity-100" if past}",
+        data: { testid: "tray-row", turbo_frame: local_assigns[:turbo_frame], past: (true if past), ongoing: (true if ongoing) } do %>
+    <span class="min-w-0">
+      <%# ISC-1040 (#1161) — `struck:` : la ligne d'un objet ANNULÉ se barre.
+          Optionnel et faux par défaut — les cinq panneaux existants ne bougent
+          pas d'un pixel. Le seul appelant aujourd'hui est « Mes événements ». %>
+      <span class="block truncate text-sm font-medium <%= local_assigns[:struck] ? "text-loam-400 line-through" : "text-loam-800" %>"><%= title %></span>
+      <% if local_assigns[:context].present? %>
+        <span class="block truncate text-xs text-loam-400" data-testid="tray-row-context"><%= context %></span>
+      <% end %>
+    </span>
+    <% if local_assigns[:meta].present? %>
+      <span class="flex-none text-right text-xs <%= past ? "font-medium text-loam-400" : (ongoing ? "font-semibold text-feuille-700" : "font-semibold text-brand-700") %>">
+        <%= meta %>
+        <% if ongoing %>
+          <span class="mt-0.5 flex items-center justify-end gap-1 font-semibold text-feuille-700" data-testid="tray-row-ongoing">
+            <span class="h-1.5 w-1.5 rounded-full bg-feuille-500" aria-hidden="true"></span><%= t("current_event.label") %>
+          </span>
+        <% end %>
+        <% if past %>
+          <span class="block font-normal" data-testid="tray-row-past"><%= t("ui.tray_event_past") %></span>
+        <% end %>
+      </span>
+    <% end %>
+  <% end %>
+</li>

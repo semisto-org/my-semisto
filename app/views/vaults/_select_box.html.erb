@@ -1,0 +1,7 @@
+<%# #1204 — la sélection n'ouvre que des gestes groupés d'écriture. %>
+<% return if lecture_seule?(recording) %>
+<%# Case de sélection d'un élément du coffre (reliée nativement au form #vault-bulk). %>
+<input type="checkbox" name="ids[]" value="<%= recording.id %>" form="vault-bulk"
+       data-bulk-select-target="checkbox" data-action="change->bulk-select#toggle"
+       class="h-3.5 w-3.5 shrink-0 rounded border-loam-300 text-brand-600 focus:ring-brand-300"
+       aria-label="<%= t("ui.docs_select") %>" data-testid="vault-select-box">

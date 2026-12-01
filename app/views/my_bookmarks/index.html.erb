@@ -1,0 +1,22 @@
+<h1 class="text-2xl font-bold tracking-tight"><%= t("my_bar.bookmarks") %></h1>
+
+<div class="mt-4 overflow-hidden rounded-xl border border-loam-200 bg-white">
+  <% @recordings.each do |r| %>
+    <%# 1108 — ligne de la tray avec retrait ✕ (le ✕ hors de l'ancre = HTML valide). %>
+    <div class="group flex items-center gap-2 border-b border-loam-100 px-4 py-2 text-sm last:border-0 hover:bg-loam-50" data-testid="bookmark-row">
+      <%# La ligne mène à L'ÉLÉMENT mis en signet, pas à son projet. C'est le
+          défaut #1040, resté sur CETTE page après avoir été corrigé ailleurs :
+          un signet posé sur un message ramenait à la page du projet, où il faut
+          retrouver le message à la main — ce qui vide le geste de sa fonction.
+          Le PANNEAU de la My Bar pointait déjà l'élément : la page et son
+          panneau disaient deux choses différentes du même signet. %>
+      <%= link_to everything_item_path(r), class: "min-w-0 flex-1" do %>
+        <span class="font-medium text-loam-800"><%= r.title.presence || r.recordable_type %></span>
+        <span class="text-loam-400">· <%= r.recordable_type %> · <%= r.bucket.name %></span>
+      <% end %>
+      <%= button_to "✕", bookmarks_path(recording_id: r.id), class: "flex-none rounded px-1.5 text-loam-300 transition hover:text-red-500 sm:opacity-0 sm:group-hover:opacity-100",
+            title: t("ui.bookmark_remove"), aria: { label: t("ui.bookmark_remove") }, form: { class: "inline" }, data: { testid: "bookmark-remove" } %>
+    </div>
+  <% end %>
+  <% if @recordings.empty? %><p class="px-4 py-3 text-loam-500"><%= t("ui.aucun_bookmark") %></p><% end %>
+</div>

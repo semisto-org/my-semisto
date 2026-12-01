@@ -1,0 +1,18 @@
+<%# #1109 (ISC-1017) — LE BOUTON D'ÉCOUTE d'une réplique. Il ne charge rien : il
+    porte les bornes de la ligne (`start`, `end`, produites par
+    `Transcription::Merge` et conservées par `MeetingTranscript.ligne_propre`)
+    et le contrôleur Stimulus les pose sur l'unique <audio> de la page. Rendu
+    seulement quand il y a un enregistrement ET des bornes — pas de bouton mort.
+
+    locals : ligne (Hash avec "start" et éventuellement "end") · testid. %>
+<% horodatage = transcript_timecode(ligne["start"]) %>
+<%= tag.button type: "button",
+      class: "inline-flex flex-none items-center gap-1 rounded-lg border border-loam-200 px-2 py-0.5 text-xs font-medium text-loam-600 transition hover:border-brand-300 hover:text-brand-600",
+      aria: { label: t("meeting_transcript.ecouter_replique", horodatage: horodatage) },
+      data: { testid: testid,
+              action: "voice-attribution#ecouter",
+              voice_attribution_start_param: ligne["start"],
+              voice_attribution_end_param: ligne["end"] }.compact do %>
+  <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
+  <%= horodatage %>
+<% end %>

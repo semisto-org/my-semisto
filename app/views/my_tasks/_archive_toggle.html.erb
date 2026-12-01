@@ -1,0 +1,26 @@
+<%# #884 — ARCHIVER une tâche, à côté de la flèche de priorité. Michael,
+    2026-08-24 : « au clic, la tâche doit être archivée et elle disparaît de la
+    liste, mais l'utilisateur reste dans le panel "Mes tâches" ».
+
+    Même patron que `_up_next_toggle` — et ce n'est pas de la symétrie
+    décorative : c'est le RETOUR qui compte. Depuis la popup, le geste porte
+    `popup=1` (plus l'état de la vue), et le contrôleur renvoie le CONTENU de la
+    popup, que Turbo remet dans la frame intérieure. Sans ça, `redirect_back`
+    ramènerait la page de fond et la modale se viderait sous les doigts.
+
+    Une CONFIRMATION : archiver n'est pas anodin — la tâche quitte l'écran. Elle
+    reste restaurable par les chemins de la spine (les archivés du projet), et
+    c'est ce que le message annonce, plutôt que « es-tu sûr ? ».
+
+    locals : recording · popup (bool, défaut false) %>
+<% popup = local_assigns.fetch(:popup, false) %>
+<%= button_to archive_my_task_path(recording, popup: (popup ? "1" : nil),
+                                   tab: params[:tab], q: params[:q], completed: params[:completed]).to_s,
+      method: :patch,
+      class: "tn-tip shrink-0 rounded px-1.5 py-0.5 leading-none text-loam-300 transition hover:text-brand-600",
+      form: { class: "inline", data: { turbo_frame: (popup ? "my-tasks-popup-content" : nil),
+                                       turbo_confirm: t("ui.my_task_archive_confirm", title: recording.title) }.compact },
+      aria: { label: t("ui.my_task_archive") },
+      data: { tip: t("ui.my_task_archive"), testid: "my-task-archive" } do %>
+  <%= dash_icon("archive", size: 14) %>
+<% end %>

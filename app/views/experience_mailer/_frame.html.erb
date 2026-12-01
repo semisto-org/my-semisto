@@ -1,0 +1,10 @@
+<%# Semisto Experience — le corps commun des emails du parcours formateur, posé
+    dans le gabarit partagé (layouts/mailer) avec les styles du registre. %>
+<h1 style="<%= tn_mail(:titre) %>"><%= title %></h1>
+<% paragraphs.each do |p| %>
+  <p style="<%= tn_mail(:intro) %>"><%= p %></p>
+<% end %>
+<% if local_assigns[:url] %>
+  <p style="margin:24px 0;"><a href="<%= url %>" style="<%= tn_mail(:bouton) %>"><%= cta %></a></p>
+  <p style="<%= tn_mail(:meta) %>"><%= t("mailers.experience.fallback") %><br><a href="<%= url %>" style="<%= tn_mail(:lien) %>"><%= url %></a></p>
+<% end %>

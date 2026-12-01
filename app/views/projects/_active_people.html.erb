@@ -1,0 +1,32 @@
+<%# ISC-883 (#1031) — « N personnes actives ces dernières 24 h », SORTI de la
+    colonne de droite qui portait le fil du compte.
+
+    Le fil est parti (décision Michael 2026-09-02) ; ce bloc-là restait, et il
+    ne justifiait pas à lui seul une gouttière de 330 px à côté des projets.
+    Il devient donc une mention discrète : même donnée, même règle de calcul
+    (`@active_count` / `@active_people`, inchangés au contrôleur), une place qui
+    ne coûte NI colonne NI rangée. 2026-09-09 : il ne pose plus lui-même sa
+    marge ni son alignement — il tient dans la rangée d'action de l'accueil, à
+    droite de « Nouveau projet », et c'est l'appelant qui le pousse là (`ml-auto`).
+    Il portait `mt-5 justify-end` sur toute la largeur, ce qui ouvrait un vide
+    large comme la page à sa gauche (relevé Michael).
+
+    Rien ne se rend quand personne n'a bougé : une rangée qui annoncerait
+    « 0 personne active » occuperait de la place pour dire qu'il ne s'est rien
+    passé.
+
+    locals : people · count %>
+<% if count.to_i.positive? %>
+  <div class="flex items-center gap-x-2.5" data-testid="home-active-people">
+    <span class="flex items-center">
+      <% Array(people).each do |m| %>
+        <%# L'anneau blanc du chevauchement reste au POSTE (contexte de pile), le
+            rendu de la personne vient du registre (shared/_avatar). %>
+        <span class="-ml-1.5 flex h-7 w-7 flex-none overflow-hidden rounded-full border-2 border-white first:ml-0">
+          <%= render "shared/avatar", user: m, size: "h-full w-full text-xs" %>
+        </span>
+      <% end %>
+    </span>
+    <span class="text-sm text-loam-400"><%= t("ui.x_personnes_actives_24h", count: count) %></span>
+  </div>
+<% end %>

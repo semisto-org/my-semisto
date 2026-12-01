@@ -1,0 +1,784 @@
+class OpenapiGenerator
+  module Paths
+    # Parité interface ↔ API — domaine « administratio » : Administratio (pièces,
+    # grand livre, notes km, membres et envois en masse, barème, AG, comptoir,
+    # structures), Financio (dépenses prévues) et Adminland (fusion de personnes).
+    # Chemins relatifs à /api/v1. Un chemin déjà décrit au littéral central y
+    # garde ses verbes : les modules s'y ajoutent verbe par verbe.
+    module Administratio
+      def self.paths
+        administratio_pieces
+          .merge(administratio_ledger)
+          .merge(administratio_mileage)
+          .merge(administratio_members)
+          .merge(administratio_counter)
+          .merge(financio_and_adminland)
+          .merge(administratio_deadlines)
+      end
+
+      def self.param(name, type, description = nil, location: "query", required: false, format: nil)
+        schema = { "type" => type }
+        schema["format"] = format if format
+        p = { "name" => name, "in" => location, "schema" => schema }
+        p["required"] = true if required
+        p["description"] = description if description
+        p
+      end
+
+      def self.administratio_pieces
+        {
+          "/administratio/expenses/{id}" => {
+            "delete" => {
+              "summary" => "Delete an expense of the current hub (same gesture as the Administratio screen): 422 undeletable while reconciled with a movement; " \
+                           "the whole piece, its receipts and the reason stay in the journal, its number is never reused",
+              "parameters" => [ param("reason", "string", "Deletion reason — required once the piece is numbered (piece_reference); kept in the journal with the whole piece") ]
+            }
+          },
+          "/administratio/expenses/{id}/documents/{attachment_id}" => {
+            "delete" => {
+              "summary" => "Remove ONE receipt from an expense (attachment id from `documents[].id`); the others stay. The file is kept and logged in the journal",
+              "parameters" => [ param("attachment_id", "integer", location: "path", required: true) ]
+            }
+          },
+          "/administratio/revenues/{id}" => {
+            "delete" => {
+              "summary" => "Delete a revenue of the current hub (same gesture as the Administratio screen): 422 undeletable while reconciled with a movement; " \
+                           "the whole piece, its receipts and the reason stay in the journal, its number is never reused",
+              "parameters" => [ param("reason", "string", "Deletion reason — required once the piece is numbered (piece_reference); kept in the journal with the whole piece") ]
+            }
+          },
+          "/administratio/revenues/{id}/documents/{attachment_id}" => {
+            "delete" => {
+              "summary" => "Remove ONE receipt from a revenue (attachment id from `documents[].id`); the others stay. The file is kept and logged in the journal",
+              "parameters" => [ param("attachment_id", "integer", location: "path", required: true) ]
+            }
+          },
+          "/administratio/sales_invoices" => {
+            "get" => {
+              "summary" => "Sales invoices written in Administratif, newest first. A draft has no number; issuing takes the structure's next legal number " \
+                           "(continuous sequence), freezes the client, creates the revenue (or attaches the PDF to `revenue_id`) and produces the PDF",
+              "parameters" => [ param("status", "string", "draft | issued"), param("q", "string", "client, title or number") ]
+            },
+            "post" => {
+              "summary" => "Create a draft invoice. `lines`: [{description, quantity, unit_price_cents or unit_price_euros, vat_rate, position}], " \
+                           "ordered by `position`; `kind: \"section\"` makes a separator line (title only, no quantity, price or VAT, not sent on Peppol). " \
+                           "`from_revenue_id` prefills client, title and one line per VAT rate from a revenue already in the books (its amounts never change)",
+              "parameters" => [ param("from_revenue_id", "integer", "invoice a revenue already in the books") ]
+            }
+          },
+          "/administratio/sales_invoices/{id}" => {
+            "patch" => { "summary" => "Change a draft (lines with `id` are updated, `_destroy: true` removes one). 422 issued_invoice_frozen once issued" },
+            "delete" => { "summary" => "Delete a draft (no number was taken). 422 issued_invoice_frozen once issued: correct it with a credit note" }
+          },
+          "/administratio/sales_invoices/{id}/issue" => {
+            "post" => { "summary" => "Issue a draft: legal number, frozen client, revenue created (or the linked one completed), PDF attached to both. " \
+                                     "422 not_issuable with the reasons (no line, no client address, no IBAN on the structure…)" }
+          },
+          "/administratio/sales_invoices/{id}/deliver" => {
+            "post" => { "summary" => "Send an issued invoice to the client through Recommand.eu: over Peppol when the client's enterprise/VAT number is " \
+                                     "registered there (email fallback to the contact's address), by email with the PDF otherwise. Sending again is allowed. " \
+                                     "422 not_sendable with the reasons; 502 recommand_error with Recommand's validation messages, or email_error when the direct email (client without VAT number, sent by My Semisto instead of Recommand) failed" }
+          },
+          "/administratio/sales_invoices/{id}/credit_note" => {
+            "post" => { "summary" => "Create a DRAFT credit note for an issued invoice: same client, title, price mode and lines (adjust or remove lines " \
+                                     "to credit only part of it, then issue). It takes its number in the same continuous sequence as invoices; issuing it " \
+                                     "creates a negative revenue. 422 not_creditable unless the invoice is issued (a credit note is not credited again)" }
+          },
+          "/administratio/sales_invoices/{id}/duplicate" => {
+            "post" => { "summary" => "Create a new DRAFT invoice from an existing one (draft or issued): same client, structure, pole, title, buyer reference, " \
+                                     "note, price mode and all lines with their prices. No number, no dates, no revenue: they come at issue. " \
+                                     "422 not_duplicable for a credit note" }
+          },
+          "/administratio/invoice_email_templates" => {
+            "get" => { "summary" => "The messages that go with a sales invoice sent by email (client not on Peppol, or Peppol fallback): one per structure " \
+                                    "and optionally one per pole, which wins for that pole's invoices. Also returns the default subject/body and the " \
+                                    "`variables` usable as {name} in both (document, client, type, numero, objet, montant, echeance, paiement, iban, communication, structure, pole)" },
+            "put" => {
+              "summary" => "Write the message of a structure (no pole_id) or of a pole within it: subject (text) and body (HTML). Creates it or replaces it",
+              "parameters" => [ param("structure_id", "integer", required: true), param("pole_id", "integer", "omit for the structure's general message"),
+                                param("subject", "string", required: true), param("body", "string", "HTML") ]
+            },
+            "delete" => {
+              "summary" => "Remove a structure's or a pole's message: its invoices fall back to the more general one (pole → structure → default text)",
+              "parameters" => [ param("structure_id", "integer", required: true), param("pole_id", "integer") ]
+            }
+          },
+          "/administratio/sales_invoices/{id}/mark_sent" => {
+            "post" => {
+              "summary" => "Record that an issued invoice was sent to the client outside My Semisto (e.g. by the user's own email): nothing is sent. " \
+                           "Sets sent_at to `sent_on` (default today, not in the future, not before the issue date) and delivery_channel `manual`, " \
+                           "with no delivery status. Can be called again to change the date. 422 not_markable (draft, or already sent by My Semisto), invalid_date",
+              "parameters" => [ param("sent_on", "string", "YYYY-MM-DD, default today") ]
+            }
+          },
+          "/administratio/sales_invoices/{id}/unmark_sent" => {
+            "post" => { "summary" => "Undo a manual `mark_sent` (the invoice is back to not sent). 422 not_manual when it was really sent by My Semisto" }
+          },
+          "/administratio/sales_invoices/{id}/refresh_delivery" => {
+            "post" => { "summary" => "Read the delivery status again from Recommand.eu (also done hourly while pending)" }
+          },
+          "/administratio/billit_invoices" => {
+            "get" => {
+              "summary" => "Invoices to process, in both directions (the table keeps its historical Billit name; Billit was removed on 2026-10-29). Purchases received via Peppol arrive " \
+                           "from the Recommand.eu inbox (hourly), pending until someone handles them. Sales (`direction: income`, Billit history only): create the revenue (convert) or attach to an existing revenue (attach) — often the receipt of a payment " \
+                           "already in the books (Stripe registration, counter sale). Purchases (`direction: cost`, often received via Peppol): create the expense " \
+                           "or attach to an existing expense (typically one created from the bank statement, waiting for its receipt), or ignore",
+              "parameters" => [ param("status", "string", "pending | converted | attached | ignored"), param("direction", "string", "income | cost") ]
+            }
+          },
+          "/administratio/billit_invoices/{id}" => {
+            "get" => { "summary" => "One invoice to process, with `candidates`: for a sale, the revenues it most resembles (same amount incl. VAT, no invoice link, closest date; " \
+                                    "a cited invoice number first); for a purchase, the expenses scored like the Rapprochement proposals (score, niveau, raisons, alertes). " \
+                                    "A purchase carries the supplier (VAT number, email, country) and `vat_groups` (one per VAT rate, in cents)" }
+          },
+          "/administratio/billit_invoices/{id}/convert" => {
+            "post" => { "summary" => "Create the revenue (sale) or the expense (purchase) from a pending invoice, with its amounts as is and its PDF. " \
+                                     "A purchase also gets the invoice's VAT rates (one line per rate when several) and its supplier contact, found by VAT number or name, " \
+                                     "or created as an organisation. 422 already_processed" }
+          },
+          "/administratio/billit_invoices/{id}/attach" => {
+            "post" => {
+              "summary" => "Attach a pending invoice to an existing revenue (sale) or expense (purchase) of the hub: the piece gets the PDF and the invoice id. " \
+                           "A revenue's amounts do not change; an expense also gets the supplier contact when it has none and, when its amount incl. VAT is exactly " \
+                           "the invoice's, its VAT split. 422 already_processed, or revenue_taken when the piece already carries another invoice",
+              "parameters" => [ param("revenue_id", "integer", "for a sale"), param("expense_id", "integer", "for a purchase") ]
+            }
+          },
+          "/administratio/billit_invoices/{id}/ignore" => {
+            "post" => { "summary" => "Ignore a pending invoice already in the books another way: nothing is created or changed, it leaves the queue " \
+                                     "(it can be put back from the Factures Peppol screen). 422 already_processed" }
+          },
+          "/administratio/journal" => {
+            "get" => {
+              "summary" => "The hub's piece journal (append-only, hash-chained): every creation, change, receipt added/removed and deletion of an expense, " \
+                           "revenue or ledger movement, newest first. `chain.intact` says whether the hash chain is unbroken",
+              "parameters" => [
+                param("auditable_type", "string", "Expense | Revenue | Transaction | MileageClaim | FiscalYear | VatDeclaration | VatAdjustment"), param("auditable_id", "integer"),
+                param("event_action", "string", "created | updated | document_added | document_removed | deleted | closed | reopened"),
+                param("from", "string", format: "date"), param("to", "string", format: "date"),
+                param("limit", "integer"), param("offset", "integer")
+              ]
+            }
+          },
+          "/administratio/journal/{id}" => {
+            "get" => { "summary" => "One journal line (changeset: field => [before, after]; snapshot: the whole piece when deleted)" }
+          },
+          "/administratio/fiscal-years" => {
+            "get" => {
+              "summary" => "Fiscal years of the hub's legal structures, newest first (calendar years, created on demand from the first piece to the current year), " \
+                           "with revenues, expenses and result — frozen once closed",
+              "parameters" => [ param("structure_id", "integer") ]
+            }
+          },
+          "/administratio/fiscal-years/{id}" => {
+            "get" => { "summary" => "One fiscal year: its bilan (totals, categories, treasury, debts and receivables, pieces), while open the pre-closing checks, " \
+                                   "and `legal` — the annual accounts at the small ASBL model (revenues and expenses by legal rubric, patrimoine, annex texts)" },
+            "patch" => {
+              "summary" => "Update a fiscal year (hub admins). Open: the annex — evaluation rules, important rights and commitments, extra information, " \
+                           "and the patrimoine items the pieces do not know (422 closed once closed). Closed: the approval by the general assembly, the discharge and the filing (422 not_closed while open)",
+              "parameters" => [
+                param("approved_by_assembly_id", "integer", "Closed years only: the general assembly (same structure, held after the end) that approved the accounts; null removes it"),
+                param("discharge_granted", "boolean", "Closed years only"), param("filed_on", "string", "Closed years only: filing at the court registry", format: "date"),
+                param("regles_evaluation", "string"), param("droits_engagements", "string"), param("informations", "string"),
+                param("patrimoine", "object", "Manual items, in cents or euros (\"1.234,56\"): #{::FiscalYear::MANUAL_PATRIMOINE.join(", ")}. " \
+                                              "creances, liquidites, dettes_fournisseurs and dettes_membres are computed from the books")
+              ]
+            }
+          },
+          "/administratio/fiscal-years/{id}/accounts" => {
+            "get" => { "summary" => "The annual accounts as a PDF (application/pdf): statement of revenues and expenses with the previous year, then the annex. " \
+                                    "Every page says PROJET while the year is open" }
+          },
+          "/administratio/fiscal-years/{id}/close" => {
+            "post" => { "summary" => "Close the fiscal year (hub admins): freezes the bilan and locks every piece and movement dated in it. " \
+                                     "422 not_closable (with the blocking checks) or already_closed; 403 forbidden for non-admins" }
+          },
+          "/administratio/fiscal-years/{id}/reopen" => {
+            "post" => {
+              "summary" => "Reopen a closed fiscal year (hub admins). The reason and the frozen bilan stay in the journal. 422 when the reason is missing or the following year is closed",
+              "parameters" => [ param("reason", "string", "Why the year is reopened", required: true) ]
+            }
+          },
+          "/administratio/structures" => {
+            "post" => {
+              "summary" => "Create a legal structure of the hub (name, enterprise number, VAT regime, default, commercial identity)",
+              "parameters" => structure_params
+            }
+          },
+          "/administratio/structures/{id}" => {
+            "patch" => { "summary" => "Update a legal structure (same fields as create)", "parameters" => structure_params },
+            "delete" => { "summary" => "Delete a legal structure — refused (422 undeletable) while pieces or cash accounts are attached" }
+          },
+          # 2026-10-22 — Administratif › Catégories.
+          "/administratio/categories" => {
+            "get" => { "summary" => "Expense/revenue categories of the hub, in order, with how many expenses and revenues carry each label " \
+                                    "(`system` = written by My Semisto itself: not renamable nor deletable), plus `unlisted` labels typed on pieces but missing from the list" },
+            "post" => { "summary" => "Add a category at the end of the list, enabled",
+                        "parameters" => [ param("label", "string", required: true), param("kind", "string", "expense | revenue | both (default both)") ] }
+          },
+          "/administratio/categories/{id}" => {
+            "patch" => { "summary" => "Rename, change side or archive (enabled=false) a category. A rename moves every piece carrying the old label " \
+                                      "(`moved`); pieces of a closed fiscal year keep it (`kept`). 422 for a system label",
+                         "parameters" => [ param("label", "string"), param("kind", "string", "expense | revenue | both"), param("enabled", "boolean") ] },
+            "delete" => { "summary" => "Delete a category. Unused: deleted. Used: `replace_with` (another category id) receives its pieces; when some " \
+                                       "pieces keep the label (closed year), the category is archived instead (`result`: deleted | archived). 422 in_use without replace_with, or system label",
+                          "parameters" => [ param("replace_with", "integer", "Category receiving the pieces") ] }
+          },
+          "/administratio/categories/{id}/move" => {
+            "patch" => { "summary" => "Move a category one step up or down among the categories of the same state (active or archived)",
+                         "parameters" => [ param("direction", "string", "up | down", required: true) ] }
+          },
+          "/administratio/categories/merge" => {
+            "post" => { "summary" => "Move the pieces carrying an unlisted label (`from`) to an existing category (`into`)",
+                        "parameters" => [ param("from", "string", required: true), param("into", "integer", required: true) ] }
+          }
+        }
+      end
+
+      def self.subsidy_piece_params
+        %w[revenue_ids expense_ids].map do |name|
+          { "name" => "#{name}[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "integer" } } }
+        end
+      end
+
+      def self.subsidy_params
+        [
+          param("structure_id", "integer"), param("funder_id", "integer", "Contact of the funding body"),
+          param("funder_name", "string", "When the funder is not a contact"), param("title", "string"),
+          param("reference", "string", "File number at the funder"), param("project_id", "integer"), param("pole_id", "integer"),
+          param("status", "string", ::Subsidy::STATUSES.join(" | ")), param("granted_cents", "integer"),
+          param("decided_on", "string", format: "date"), param("period_starts_on", "string", format: "date"),
+          param("period_ends_on", "string", format: "date"), param("report_due_on", "string", "Justification deadline", format: "date"),
+          param("reported_on", "string", "Justification sent on", format: "date"), param("notes", "string")
+        ]
+      end
+
+      def self.budget_line_params
+        [
+          param("kind", "string", "revenue | expense"), param("pole_id", "integer", "Empty = common costs"),
+          param("category", "string", "Category label of the pieces; empty = the rest of the pole"),
+          param("amount_cents", "integer", "Amount excl. VAT"), param("notes", "string")
+        ]
+      end
+
+      def self.board_mandate_params
+        [
+          param("structure_id", "integer"), param("member_id", "integer", "Optional: a director need not be a registered member"),
+          param("full_name", "string", "Defaults to the member's name"),
+          param("role", "string", ::BoardMandate::ROLES.join(" | ")),
+          param("starts_on", "string", format: "date"), param("ends_on", "string", "Planned end; empty = indefinite", format: "date"),
+          param("appointed_by_assembly_id", "integer", "General assembly of the same structure"),
+          param("published_on", "string", "Publication in the Moniteur belge", format: "date"),
+          param("ended_on", "string", "Actual end (resignation, revocation)", format: "date"), param("notes", "string")
+        ]
+      end
+
+      def self.structure_params
+        [
+          param("name", "string"), param("enterprise_number", "string"),
+          param("vat_regime", "string", "normal | franchise"), param("default", "boolean"),
+          param("address", "string"), param("email", "string"), param("phone", "string"),
+          param("iban", "string"), param("website", "string"), param("terms_url", "string"),
+          param("ubo_confirmed_on", "string", "Last confirmation of the UBO register", format: "date")
+        ]
+      end
+
+      def self.administratio_ledger
+        movement = [
+          param("amount_cents", "integer", "Positive magnitude (or already signed); the sign follows `direction`"),
+          param("amount_euros", "string", "Alternative to amount_cents, e.g. 12,50"),
+          param("direction", "string", "in (credit) | out (debit)"),
+          param("date", "string", format: "date"), param("counterpart", "string"),
+          param("memo", "string"), param("category", "string")
+        ]
+        {
+          "/administratio/transactions" => {
+            "post" => {
+              "summary" => "Record a manual ledger movement (cash_account_id of the hub, else the cash box)",
+              "parameters" => movement + [ param("cash_account_id", "integer") ]
+            }
+          },
+          "/administratio/transactions/{id}" => {
+            "patch" => { "summary" => "Correct a ledger movement", "parameters" => movement },
+            "delete" => {
+              "summary" => "Delete a manual ledger movement: 422 undeletable while reconciled or when generated by a cash piece; the movement and the reason stay in the journal",
+              "parameters" => [ param("reason", "string", "Deletion reason (required for a manual movement)") ]
+            }
+          },
+          "/administratio/transactions/{id}/reconcile_km" => {
+            "post" => {
+              "summary" => "Pay an APPROVED mileage claim of the hub (its expense is generated or settled at the movement date) and reconcile this movement with it",
+              "parameters" => [ param("claim_id", "integer", required: true) ]
+            }
+          },
+          "/administratio/transactions/{id}/proposals" => {
+            "get" => {
+              "summary" => "Scored reconciliation proposals for this movement, as the Rapprochement screen shows them: exact-amount expenses/revenues, approved mileage claims, pending payments, plus open pieces of a close amount linked by counterparty or reference. Each has level (sur | probable | faible), score, reasons, warnings, days_apart, amount_gap_cents, obvious (what Enter would reconcile) and the action to call"
+            }
+          },
+          "/administratio/transactions/{id}/reconcile_inscription" => {
+            "post" => {
+              "summary" => "Cash in a pending payment of the hub (Academy registration or membership fee): creates the revenue, marks the payment paid, reconciles this movement",
+              "parameters" => [ param("payment_id", "integer", required: true) ]
+            }
+          }
+        }
+      end
+
+      def self.administratio_mileage
+        {
+          "/administratio/mileage_claims/{id}" => {
+            "patch" => {
+              "summary" => "Edit a mileage claim — hub admin, or its author while submitted (403 not_editable). Only the keys sent are written; the amount is recomputed (kilometers × rate). Kilometers and rate are frozen once an expense is linked (422)",
+              "parameters" => [
+                param("kilometers", "number", "Decimal allowed (one decimal)"),
+                param("rate_cents", "integer", "Rate per km, in cents"),
+                param("period", "string"), param("journey", "string", "Journey / purpose, plain text"),
+                param("external_requester_name", "string", "Only for a claim without a user account"),
+                param("external_requester_email", "string", "Only for a claim without a user account")
+              ]
+            },
+            "delete" => {
+              "summary" => "Delete a mileage claim — its author while still submitted, or a hub admin when no expense is linked (403/422 undeletable otherwise). The whole claim and the reason stay in the journal",
+              "parameters" => [ param("reason", "string", "Deletion reason — required unless the author withdraws a submitted claim") ]
+            }
+          },
+          "/administratio/mileage_claims/{id}/approve" => {
+            "post" => { "summary" => "Approve a submitted mileage claim — hub admin, not one's own claim unless the hub has a single admin (403 not_decidable). The token bearer is recorded as decider" }
+          },
+          "/administratio/mileage_claims/{id}/reject" => {
+            "post" => {
+              "summary" => "Reject a submitted mileage claim (same guard as approve), with an optional reason",
+              "parameters" => [ param("decision_reason", "string") ]
+            }
+          },
+          "/administratio/mileage_claims/{id}/mark_paid" => {
+            "post" => {
+              "summary" => "Mark an APPROVED mileage claim paid (hub admin): generates or settles its reimbursement expense (422 not_payable otherwise)",
+              "parameters" => [ param("paid_on", "string", "Defaults to today", format: "date") ]
+            }
+          }
+        }
+      end
+
+      def self.administratio_members
+        {
+          "/administratio/members" => {
+            "post" => {
+              "summary" => "Add a member manually: name + email → global Member (found or created) + enrollment in the hub",
+              "parameters" => [
+                param("email", "string", required: true), param("name", "string"),
+                param("membership_type", "string", "adherent (default) | effectif"),
+                param("joined_on", "string", "Defaults to today", format: "date")
+              ]
+            }
+          },
+          "/administratio/members/{id}/update_registry" => {
+            "patch" => {
+              "summary" => "Register of members (CSA art. 9:3): the member's domicile and the dated exit decision of an enrollment ({id})",
+              "parameters" => [
+                param("address", "string", "Domicile of the member (multi-line)"),
+                param("left_on", "string", "Exit date; empty = still a member", format: "date"),
+                param("leave_reason", "string", "demission | reputee_demission | exclusion | deces — required with left_on")
+              ]
+            }
+          },
+          "/administratio/mandates" => {
+            "get" => {
+              "summary" => "Board mandates of the hub's structures (president, treasurer, directors…), with their alerts: to_publish (not published in the Moniteur belge a month after appointment), expired, expiring (within 90 days)",
+              "parameters" => [ param("structure_id", "integer"), param("current", "boolean", "Only the mandates in force today") ]
+            },
+            "post" => { "summary" => "Record a board mandate (hub admins)", "parameters" => board_mandate_params }
+          },
+          "/administratio/mandates/{id}" => {
+            "patch" => { "summary" => "Update a board mandate — set ended_on to close it (resignation, early end); hub admins", "parameters" => board_mandate_params },
+            "delete" => { "summary" => "Delete a board mandate entered by mistake (hub admins). A mandate that ends keeps its trace: set ended_on instead" }
+          },
+          "/administratio/budgets" => {
+            "get" => {
+              "summary" => "Annual budgets of the hub's structures (priority 6 of the accounting audit): one per structure and year, " \
+                           "status draft | approved (frozen once a general assembly approved it), totals excl. VAT",
+              "parameters" => [ param("structure_id", "integer"), param("year", "integer") ]
+            },
+            "post" => {
+              "summary" => "Create the budget of a year for a structure, empty or prefilled (`prefill=true`) from the previous year's " \
+                           "actuals, line by line (pole x category, rounded to the euro). 422 already_exists with `budget_id`",
+              "parameters" => [ param("structure_id", "integer", "Defaults to the hub's default structure"),
+                                param("year", "integer", required: true), param("prefill", "boolean"), param("notes", "string") ]
+            }
+          },
+          "/administratio/budgets/{id}" => {
+            "get" => { "summary" => "A budget with its comparison to actuals: `comparison.rows` (one per budget line, plus " \
+                                    "`unbudgeted` rows for actuals no line takes), budget_cents, actual_cents, variance_cents, ratio, " \
+                                    "`unfavorable` (expense above or revenue below budget), totals and `year_elapsed`. Actuals are " \
+                                    "realised pieces excl. VAT; a line without category takes the rest of its pole" },
+            "patch" => { "summary" => "Update the budget's notes", "parameters" => [ param("notes", "string") ] },
+            "delete" => { "summary" => "Delete a draft budget (422 budget_approved once approved)" }
+          },
+          "/administratio/budgets/{id}/prefill" => {
+            "post" => { "summary" => "Replace the lines of a draft budget by the previous year's actuals" }
+          },
+          "/administratio/budgets/{id}/approve" => {
+            "post" => { "summary" => "Record the general assembly (same structure) that approved the budget; the budget freezes (hub admins)",
+                        "parameters" => [ param("approved_by_assembly_id", "integer", required: true) ] }
+          },
+          "/administratio/budgets/{id}/withdraw_approval" => {
+            "post" => { "summary" => "Withdraw the approval: the budget becomes an editable draft again (hub admins)" }
+          },
+          "/administratio/budgets/{budget_id}/lines" => {
+            "post" => { "summary" => "Add a line to a draft budget", "parameters" => budget_line_params }
+          },
+          "/administratio/budget_lines" => {
+            "get" => { "summary" => "The lines of a budget, without actuals (GET /administratio/budgets/{id} gives them with the comparison)",
+                       "parameters" => [ param("budget_id", "integer", required: true) ] }
+          },
+          "/administratio/budget_lines/{id}" => {
+            "patch" => { "summary" => "Update a line of a draft budget (422 if the budget is approved)", "parameters" => budget_line_params },
+            "delete" => { "summary" => "Remove a line of a draft budget" }
+          },
+          "/administratio/subsidies" => {
+            "get" => { "summary" => "Subsidies of the hub's structures (priority 6): granted amount, tranches received (linked revenues), " \
+                                    "amount to receive, justified expenses (linked expenses, excl. VAT), justification deadline (`report_state`: done | late | soon | later)",
+                       "parameters" => [ param("structure_id", "integer"), param("status", "string", ::Subsidy::STATUSES.join(" | ")) ] },
+            "post" => { "summary" => "Record a subsidy decision", "parameters" => subsidy_params }
+          },
+          "/administratio/subsidies/{id}" => {
+            "get" => { "summary" => "A subsidy with its figures and linked pieces" },
+            "patch" => { "summary" => "Update a subsidy (e.g. set reported_on once the justification is sent)", "parameters" => subsidy_params },
+            "delete" => { "summary" => "Delete a subsidy; its linked pieces stay, unlinked" }
+          },
+          "/administratio/volunteers" => {
+            "get" => { "summary" => "Annual nominative list of volunteer reimbursements (priority 8): the legal scale of the year " \
+                                    "(car ceiling per km, flat-rate allowance per day/year, 2 000 km cumulation rule), one row per person " \
+                                    "with their approved or paid mileage claims, and the checks (rate above the legal ceiling, more than 2 000 km). " \
+                                    "A member sees only their own row",
+                       "parameters" => [ param("year", "integer"), param("structure_id", "integer") ] }
+          },
+          "/administratio/volunteer_allowances" => {
+            "get" => { "summary" => "Volunteer flat-rate allowances (priority 8). A member reads only their own",
+                       "parameters" => [ param("year", "integer"), param("user_id", "integer") ] },
+            "post" => { "summary" => "Record a flat-rate allowance (hub admins). Refused (422) beyond the legal scale: daily cap × days, " \
+                                     "yearly cap (raised one for special categories), or when the person already has more than 2 000 km " \
+                                     "of real travel costs that year. Creates its expense, ready for payment",
+                        "parameters" => [ param("user_id", "integer", "A hub member; or volunteer_name"), param("volunteer_name", "string"),
+                                          param("volunteer_email", "string"), param("on", "string", required: true, format: "date"),
+                                          param("days", "integer"), param("amount_cents", "integer", required: true),
+                                          param("special_category", "boolean"), param("purpose", "string"), param("structure_id", "integer") ] }
+          },
+          "/administratio/volunteer_allowances/{id}" => {
+            "get" => { "summary" => "A flat-rate allowance" },
+            "delete" => { "summary" => "Withdraw an allowance and its expense, while the expense is neither paid nor reconciled (hub admins)" }
+          },
+          "/administratio/coda_imports" => {
+            "get" => { "summary" => "CODA bank statement imports (priority 7): account, statement period and balances, counts " \
+                                    "(created, adopted = matched to a manually entered movement, skipped = already imported, ignored = Stripe payouts) " \
+                                    "and the balance check (ledger vs bank at the new balance date)",
+                       "parameters" => [ param("cash_account_id", "integer") ] },
+            "post" => { "summary" => "Import a CODA statement (Febelfin v2) into a bank account's ledger, without duplicates. " \
+                                     "Send the file as multipart `file` or its text as `content`; `dry_run=true` returns the preview " \
+                                     "(movement by movement) without writing. Refused (422 coda_refused) if the file is unreadable, " \
+                                     "unbalanced or belongs to another account (IBAN)",
+                        "parameters" => [ param("cash_account_id", "integer", required: true), param("content", "string", "The statement text"),
+                                          param("filename", "string"), param("dry_run", "boolean") ] }
+          },
+          "/administratio/coda_imports/{id}" => {
+            "get" => { "summary" => "A CODA import with the ids of the movements it created and adopted" },
+            "delete" => { "summary" => "Undo the import: created movements are deleted (journaled with a reason), adopted ones lose their bank fingerprint. " \
+                                       "Refused while a created movement is reconciled" }
+          },
+          "/administratio/subsidies/{id}/link" => {
+            "post" => { "summary" => "Link revenues (tranches) and/or expenses (justified) of the same structure to the subsidy",
+                        "parameters" => subsidy_piece_params }
+          },
+          "/administratio/subsidies/{id}/unlink" => {
+            "post" => { "summary" => "Unlink revenues and/or expenses from the subsidy (the pieces stay)",
+                        "parameters" => subsidy_piece_params }
+          },
+          "/administratio/governance/registry" => {
+            "get" => {
+              "summary" => "The register of members of a structure as a PDF (effective members, domicile, admission date, dated exit decision)",
+              "parameters" => [ param("structure_id", "integer", "Defaults to the hub's default structure") ]
+            }
+          },
+          "/administratio/vat" => {
+            "get" => {
+              "summary" => "The VAT return of a quarter for a structure, as the TVA screen computes it: every grid of the Belgian periodic return in cents (00/01/02/03/44/49 outputs, 54/55/56/59/63/64 taxes, 81/82/85/86/87/88 inputs, 71/72 balance), out-of-scope revenues (membership fees, donations, subsidies), open checks, due date (25th of the following month) and the recorded filing with what changed since (`drift`: grid => [filed, now])",
+              "parameters" => [ param("quarter", "string", "e.g. 2026-T3; defaults to the last completed quarter"),
+                                param("structure_id", "integer", "Defaults to the hub's default structure") ]
+            }
+          },
+          "/administratio/vat/intervat" => {
+            "get" => {
+              "summary" => "The quarter's return as an Intervat XML file (VATConsignment schema), to upload in Intervat (« Charger un fichier »). 422 not_ready with `missing` (franchise, vat_number, address)",
+              "parameters" => [ param("quarter", "string", "e.g. 2026-T3"), param("structure_id", "integer"),
+                                param("restitution", "string", "1 = ask the refund of a credit"),
+                                param("payment", "string", "1 = ask for payment forms") ]
+            }
+          },
+          "/administratio/vat/listing" => {
+            "get" => {
+              "summary" => "The annual client listing of a structure (due March 31 of the next year): Belgian VAT-registered customers " \
+                           "with at least 250 € excl. VAT of 6/12/21 % revenues in the year (`clients`: vat_number, name, contact_id, " \
+                           "turnover_cents, vat_cents, revenue_ids), totals, `nihil` (no client: nothing to file, Q4 return says so), " \
+                           "`missing` (taxed revenues of an organisation without a Belgian VAT number, or a Billit invoice without client), " \
+                           "`below_threshold`, and what blocks the XML file (`blockers`)",
+              "parameters" => [ param("year", "integer", "Defaults to last calendar year"), param("structure_id", "integer") ]
+            }
+          },
+          "/administratio/vat/listing/xml" => {
+            "get" => {
+              "summary" => "The annual client listing as an Intervat XML file (ClientListingConsignment schema). 422 not_ready with " \
+                           "`blockers` (franchise, vat_number, address, nihil)",
+              "parameters" => [ param("year", "integer"), param("structure_id", "integer") ]
+            }
+          },
+          "/administratio/vat-declarations" => {
+            "get" => {
+              "summary" => "Recorded VAT filings, newest first: filing date, the grids as filed (frozen), balance, payment date",
+              "parameters" => [ param("structure_id", "integer") ]
+            },
+            "post" => {
+              "summary" => "Record that a quarter's return was filed on Intervat (hub admins): today's grids are frozen with it — or, for a filing made before/outside My Semisto, the `grids` as actually filed (the balance follows from 71/72). 422 when the quarter already has a filing, the structure is under the franchise, or `grids` holds a non-integer (invalid_grids)",
+              "parameters" => [ param("quarter", "string", "e.g. 2026-T3", required: true), param("structure_id", "integer"),
+                                param("filed_on", "string", "Defaults to today", format: "date"),
+                                param("restitution", "boolean", "Refund of a credit was asked"), param("notes", "string"),
+                                param("grids", "object", "Grids as filed on Intervat, in cents ({\"03\": 1345489, …, \"71\": 35617}); omit to freeze today's computation") ]
+            }
+          },
+          "/administratio/vat-adjustments" => {
+            "get" => {
+              "summary" => "VAT adjustments (grids 61/62) recorded for a quarter's return: a past filing that changed after it was filed is corrected in a later return",
+              "parameters" => [ param("structure_id", "integer"), param("quarter", "string", "e.g. 2026-T3") ]
+            },
+            "post" => {
+              "summary" => "Record an adjustment in a quarter's return (hub admins): grid 61 (in favour of the State) or 62 (in favour of the declarant), amount in cents, reason. It enters the grids, the balance and the Intervat file",
+              "parameters" => [ param("quarter", "string", "e.g. 2026-T3", required: true), param("structure_id", "integer"),
+                                param("grid", "string", "61 | 62", required: true), param("amount_cents", "integer", "Positive", required: true),
+                                param("reason", "string", nil, required: true) ]
+            }
+          },
+          "/administratio/vat-adjustments/{id}" => {
+            "delete" => { "summary" => "Remove an adjustment (hub admins); the piece journal keeps its trace" }
+          },
+          "/administratio/vat-declarations/{id}" => {
+            "patch" => { "summary" => "Record the payment date or notes of a filing (hub admins)",
+                         "parameters" => [ param("paid_on", "string", nil, format: "date"), param("notes", "string") ] },
+            "delete" => { "summary" => "Remove a filing recorded by mistake (hub admins); the piece journal keeps its trace" }
+          },
+          "/administratio/members/{id}/change_type" => {
+            "patch" => {
+              "summary" => "Change the membership type of an enrollment ({id}), journaled at its effective date",
+              "parameters" => [
+                param("membership_type", "string", "adherent | effectif", required: true),
+                param("effective_on", "string", "Defaults to today", format: "date")
+              ]
+            }
+          },
+          "/administratio/members/{id}/create_user_account" => {
+            "post" => { "summary" => "Create the Terranova user account of an enrollment's member (member role in the hub) and email a sign-in link — silent during the quiet period (`email_sent`). 422 already_user" }
+          },
+          "/administratio/members/{id}/mark_fee_paid" => {
+            "patch" => {
+              "summary" => "Mark the oldest pending membership fee of an enrollment paid (bank transfer, source paid_manual) — sends the confirmation email. 422 no_pending_fee",
+              "parameters" => [ param("paid_on", "string", "Defaults to today", format: "date") ]
+            }
+          },
+          "/administratio/members/{id}/send_fee_reminder" => {
+            "post" => { "summary" => "Email ONE member a reminder for the oldest pending membership fee (same payment link; creates it if missing) and stamp `reminded_at`. 422 no_reminder (no pending fee, zero amount or no email)" }
+          },
+          "/administratio/members/promote_contacts" => {
+            "post" => {
+              "summary" => "Promote hub contacts (email required, not yet members) to adherent members with an offered fee; optional welcome email. 422 none_promoted",
+              "parameters" => [
+                { "name" => "contact_ids[]", "in" => "query", "required" => true,
+                  "schema" => { "type" => "array", "items" => { "type" => "integer" } } },
+                param("send_welcome", "boolean", "Send the welcome email (default false)")
+              ]
+            }
+          },
+          "/administratio/members/fee_campaign" => {
+            "post" => { "summary" => "BULK EMAIL — membership fee campaign 2026: for every member not in good standing until Dec 31, opens a pending fee + payment link and emails it. Idempotent; returns `sent`" }
+          },
+          "/administratio/members/conversion_value_emails" => {
+            "post" => { "summary" => "BULK EMAIL — offered-membership conversion, send #1: the value email (no amount). Each enrollment receives it once; returns `sent`" }
+          },
+          "/administratio/members/conversion_invitations" => {
+            "post" => { "summary" => "BULK EMAIL — offered-membership conversion, send #2: voluntary invitation with payment link, 7+ days after the value email. Idempotent; returns `sent`" }
+          },
+          "/administratio/membership_fee_rates" => {
+            "post" => {
+              "summary" => "Add a membership fee rate period (read them at GET /asbl/rates)",
+              "parameters" => [
+                param("membership_type", "string", "adherent | effectif", required: true),
+                param("amount_cents", "integer"), param("amount_euros", "string", "Alternative to amount_cents"),
+                param("valid_from", "string", format: "date", required: true),
+                param("valid_until", "string", format: "date"), param("structure_id", "integer")
+              ]
+            }
+          },
+          "/administratio/membership_fee_rates/{id}" => {
+            "delete" => { "summary" => "Delete a fee rate period — refused (422 undeletable) once the period has started" }
+          },
+          "/administratio/general_assemblies" => {
+            "post" => { "summary" => "Create a general assembly (read them at GET /asbl/assemblies)", "parameters" => assembly_params }
+          },
+          "/administratio/general_assemblies/{id}" => {
+            "patch" => { "summary" => "Update a general assembly", "parameters" => assembly_params },
+            "delete" => { "summary" => "Delete a general assembly" }
+          },
+          "/administratio/general_assemblies/{id}/documents/{document_id}" => {
+            "delete" => {
+              "summary" => "Remove ONE document from a general assembly (the assembly stays)",
+              "parameters" => [ param("document_id", "integer", location: "path", required: true) ]
+            }
+          },
+          "/administratio/full-member-requests/{id}/accept" => {
+            "patch" => {
+              "summary" => "Accept a pending « become effectif » request: the enrollment becomes effectif at effective_on (journaled)",
+              "parameters" => [ param("effective_on", "string", "Defaults to today (on screen: the date of the GA)", format: "date") ]
+            }
+          },
+          "/administratio/full-member-requests/{id}/decline" => {
+            "patch" => { "summary" => "Decline a pending « become effectif » request" }
+          }
+        }
+      end
+
+      def self.assembly_params
+        [ param("held_on", "string", format: "date"), param("title", "string"),
+          param("notes", "string"), param("structure_id", "integer") ]
+      end
+
+      def self.administratio_counter
+        product = [
+          param("name", "string"), param("sku", "string"), param("description", "string"),
+          param("price_cents", "integer", "Price incl. VAT"), param("price_euros", "string", "Alternative to price_cents"),
+          param("vat_rate", "string", "One of the hub's configured rates"),
+          param("stock_quantity", "integer"), param("stock_kind", "string", "owned | consignment"),
+          param("active", "boolean")
+        ]
+        {
+          "/administratio/products" => {
+            "get" => { "summary" => "List the counter products of the current hub" },
+            "post" => { "summary" => "Create a counter product", "parameters" => product }
+          },
+          "/administratio/products/{id}" => {
+            "patch" => { "summary" => "Update a counter product", "parameters" => product },
+            "delete" => { "summary" => "Delete a counter product — 422 blocked once it has been sold" }
+          },
+          "/administratio/sales" => {
+            "get" => { "summary" => "List the counter sales of the current hub (100 per page, offset)" },
+            "post" => {
+              "summary" => "Record a counter sale: items_attributes[] = {shop_product_id, quantity}; generates the revenue(s), decrements stock, posts the cash movement when paid cash",
+              "parameters" => [
+                param("sold_at", "string", format: "date", required: true),
+                param("payment_method", "string", "cash | bank_transfer | bank_card | other"),
+                param("customer_label", "string", "Buyer as free text (anonymous counter sale)"),
+                param("contact_id", "integer", "Buyer as a contact of the hub (instead of customer_label); copied onto the revenue"),
+                param("note", "string"),
+                { "name" => "items_attributes[]", "in" => "query", "required" => true,
+                  "schema" => { "type" => "array", "items" => { "type" => "object", "properties" => {
+                    "shop_product_id" => { "type" => "integer" }, "quantity" => { "type" => "integer" }
+                  } } } }
+              ]
+            }
+          },
+          "/administratio/sales/{id}" => {
+            "get" => { "summary" => "One counter sale: its items (with id), buyer, total and the ids of its generated revenues" },
+            "patch" => {
+              "summary" => "Correct a counter sale: items (label, unit price incl. VAT, quantity, VAT rate, new or removed lines), date, payment method, buyer. " \
+                           "Its revenues are updated in place (same piece number, journaled), stock moves by the difference, the cash movement follows. " \
+                           "422 when the fiscal year is closed, or when a reconciled revenue would change amount, rate or payment method",
+              "parameters" => [
+                param("sold_at", "string", format: "date"),
+                param("payment_method", "string", "cash | bank_transfer | bank_card | other"),
+                param("customer_label", "string"), param("contact_id", "integer"), param("note", "string"),
+                { "name" => "items_attributes[]", "in" => "query",
+                  "schema" => { "type" => "array", "items" => { "type" => "object", "properties" => {
+                    "id" => { "type" => "integer", "description" => "Existing line; omit for a new line" },
+                    "shop_product_id" => { "type" => "integer" }, "product_name" => { "type" => "string" },
+                    "unit_price_cents" => { "type" => "integer", "description" => "Unit price incl. VAT" },
+                    "quantity" => { "type" => "integer" }, "vat_rate" => { "type" => "string" },
+                    "_destroy" => { "type" => "boolean" }
+                  } } } }
+              ]
+            },
+            "delete" => { "summary" => "Cancel a counter sale: its revenues are deleted with a reason (journaled), stock restored. 422 when the fiscal year is closed or a revenue is reconciled" }
+          }
+        }
+      end
+
+      def self.financio_and_adminland
+        {
+          "/financio/planned_expenses" => {
+            "post" => {
+              "summary" => "Report a planned expense (scope financio): amount incl. VAT, stored at rate 0; enters the projected treasury",
+              "parameters" => [
+                param("name", "string", required: true),
+                param("amount_excl_vat_euros", "string", "Amount incl. VAT, in euros (as the form)"),
+                param("amount_excl_vat_cents", "integer", "Alternative, in cents"),
+                param("payment_date", "string", format: "date"), param("category", "string"),
+                param("structure_id", "integer", "Defaults to the hub's default structure"),
+                param("pole_id", "integer")
+              ]
+            }
+          },
+          "/financio/planned_expenses/{id}" => {
+            "delete" => { "summary" => "Withdraw one's own planned expense while still planned (404 otherwise)" }
+          },
+          "/adminland/people_merges" => {
+            "post" => {
+              "summary" => "Merge two duplicate human accounts of the hub (hub admin; superadmin when one account belongs to another hub). DEFINITIVE — dry_run=true returns the counts only",
+              "parameters" => [
+                param("survivor_id", "integer", "The account that stays", required: true),
+                param("absorbed_id", "integer", "The account merged into the survivor", required: true),
+                param("dry_run", "boolean", "Return the preview counts without merging")
+              ]
+            }
+          }
+        }
+      end
+
+      # 2026-10-29 — l'échéancier administratif d'une structure, par exercice.
+      def self.administratio_deadlines
+        keys = ::AdministrativeCalendar::KEYS + [ ::AdministrativeDeadline::CUSTOM ]
+        writable = [
+          param("key", "string", keys.join(" | ")),
+          param("year", "integer", "Fiscal year (its starting year); 0 = every year (with status not_applicable: the obligation never concerns the structure)"),
+          param("period", "string", "Occurrence within the year: T1..T4 for vat_return, subsidy-{id} for subsidy_report, empty otherwise"),
+          param("status", "string", ::AdministrativeDeadline::STATUSES.join(" | ") + " (todo only for custom deadlines)"),
+          param("done_on", "string", "Defaults to today when status is done", format: "date"),
+          param("notes", "string"),
+          param("title", "string", "Custom deadlines only"),
+          param("due_on", "string", "Custom deadlines only", format: "date")
+        ]
+        {
+          "/administratio/deadlines" => {
+            "get" => {
+              "summary" => "The administrative deadlines of a structure for a fiscal year, by due date: VAT returns (T1..T4, VAT-liable " \
+                           "structures only), client listing, patrimony tax, closing the accounts, ordinary general assembly, next budget vote, " \
+                           "filing the annual accounts, legal entities tax, UBO confirmation, board changes publication, subsidy reports, plus " \
+                           "custom deadlines. `state`: done | late | soon (30 days) | todo | not_applicable; `source`: data (derived from records: " \
+                           "VAT filing, AG approval, filing date, UBO date, mandate publication, subsidy report) | manual (set by someone, see deadline_id)",
+              "parameters" => [ param("structure_id", "integer", "Defaults to the hub's default structure"),
+                                param("year", "integer", "Defaults to the current year") ]
+            },
+            "post" => {
+              "summary" => "Set the state of a catalogue obligation (done / not_applicable, updated if already set) or add a custom deadline " \
+                           "(key=custom, title, due_on). 422 on an unknown key",
+              "parameters" => [ param("structure_id", "integer", nil, required: true) ] + writable
+            }
+          },
+          "/administratio/deadlines/{id}" => {
+            "patch" => { "summary" => "Change a recorded state (status, done_on, notes; title and due_on of a custom deadline)", "parameters" => writable },
+            "delete" => { "summary" => "Remove a recorded state: the obligation goes back to what the records say; a custom deadline disappears" }
+          }
+        }
+      end
+
+      private_class_method :param, :structure_params, :assembly_params, :administratio_deadlines,
+                           :administratio_pieces, :administratio_ledger, :administratio_mileage,
+                           :administratio_members, :administratio_counter, :financio_and_adminland
+    end
+  end
+end

@@ -1,0 +1,121 @@
+<% content_for :title, @listing.title %>
+<% mine = @listing.authored_by?(current_member) %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to my_semisto_path("/marketplace"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("marketplace.back") %>
+  <% end %>
+
+  <%# La mention de modération, en clair, en tête de page. %>
+  <% if @listing.withdrawn? %>
+    <div class="my-fade-up mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900" data-testid="marketplace-withdrawn-notice">
+      <p><strong><%= t("marketplace.status.withdrawn") %>.</strong> <%= t(mine ? "marketplace.status.withdrawn_hint_author" : "marketplace.status.withdrawn_hint") %></p>
+      <p class="mt-2 whitespace-pre-line" data-testid="marketplace-withdrawal-reason"><%= @listing.withdrawal_reason %></p>
+    </div>
+  <% elsif @listing.archived? %>
+    <p class="my-fade-up mt-4 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-600" data-testid="marketplace-archived-notice"><%= t("marketplace.status.archived_hint") %></p>
+  <% elsif !@listing.validated? %>
+    <p class="my-fade-up mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="marketplace-pending-notice">
+      <strong><%= t("marketplace.status.not_validated") %>.</strong> <%= t("marketplace.status.not_validated_hint") %>
+    </p>
+  <% end %>
+
+  <article class="my-fade-up mt-4 grid gap-6 md:grid-cols-5" data-testid="marketplace-listing">
+    <%# ── Les photos ── %>
+    <div class="md:col-span-3">
+      <% if @listing.photos.any? %>
+        <div class="space-y-3">
+          <% @listing.photos.each_with_index do |photo, i| %>
+            <%= image_tag photo.variant(resize_to_limit: [ 1200, 1200 ]), alt: t("marketplace.show.photo_alt", n: i + 1),
+                  loading: (i.zero? ? "eager" : "lazy"), class: "w-full rounded-xl border border-loam-200 object-cover", data: { testid: "marketplace-photo" } %>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 text-brand-300"><%= my_semisto_icon(:package, size: 56) %></div>
+      <% end %>
+    </div>
+
+    <%# ── L'essentiel ── %>
+    <div class="md:col-span-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600"><%= t("marketplace.kinds.#{@listing.kind}") %></span>
+        <%= render "my_semisto/marketplace/status", listing: @listing %>
+      </div>
+      <h1 class="my-serif mt-2 text-3xl text-[var(--my-forest)]"><%= @listing.title %></h1>
+
+      <p class="mt-4 text-xl font-semibold tabular-nums text-[var(--my-brand)]" data-testid="marketplace-price">
+        <%= marketplace_semos_label(@listing) %>
+        <% if @listing.price_semos_cents && @listing.donation_cents %>
+          <span class="block text-base font-medium text-loam-600"><%= t("marketplace.price.or") %> <%= marketplace_donation_label(@listing) %></span>
+        <% else %>
+          <%= marketplace_donation_label(@listing) %>
+        <% end %>
+      </p>
+
+      <ul class="mt-4 space-y-2 text-sm text-loam-600" data-testid="marketplace-details">
+        <li class="flex items-center gap-2"><%= my_semisto_icon(@listing.online? ? :video : :map_pin, size: 16) %><%= marketplace_location_label(@listing) %></li>
+        <li class="flex items-center gap-2"><%= my_semisto_icon(:package, size: 16) %><%= marketplace_stock_label(@listing) %></li>
+      </ul>
+
+      <div class="my-card mt-5 p-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("marketplace.show.author") %></p>
+        <div class="mt-2 flex items-center gap-3">
+          <span class="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+            <% if @listing.member.avatar_image.attached? %>
+              <img src="<%= url_for(@listing.member.avatar_image) %>" alt="" class="h-full w-full object-cover">
+            <% else %>
+              <%= my_semisto_initials(@listing.member) %>
+            <% end %>
+          </span>
+          <div class="min-w-0">
+            <p class="font-semibold text-loam-800" data-testid="marketplace-author"><%= @listing.member.display_name %></p>
+            <% unless mine %>
+              <%= link_to t("marketplace.show.directory"), my_semisto_path("/directory/#{@listing.member_id}"), class: "text-sm text-[var(--my-brand)] underline-offset-2 hover:underline" %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <% if !mine && @listing.published? %>
+        <%= render "my_semisto/marketplace/request_form", listing: @listing, open_order: @open_order %>
+      <% end %>
+
+      <% if mine && @listing.reward %>
+        <p class="mt-4 text-sm text-loam-600" data-testid="marketplace-reward">
+          <%= t(@listing.reward.paid? ? "marketplace.reward.paid" : "marketplace.reward.pending", amount: Semos.amount(@listing.reward.amount_cents)) %>
+        </p>
+      <% end %>
+
+      <% if @moderator && !mine && @listing.published? %>
+        <%= render "my_semisto/marketplace/moderation_actions", listing: @listing, from: nil %>
+      <% end %>
+
+      <% if mine %>
+        <div class="mt-5 flex flex-wrap items-center gap-2" data-testid="marketplace-owner-actions">
+          <%= link_to my_semisto_path("/marketplace/#{@listing.id}/edit"),
+                class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+                data: { testid: "marketplace-edit" } do %>
+            <%= my_semisto_icon(:pen_line, size: 15) %><%= t("marketplace.show.edit") %>
+          <% end %>
+          <% if @listing.published? %>
+            <%= button_to t("marketplace.show.archive"), my_semisto_path("/marketplace/#{@listing.id}/archive"), method: :patch,
+                  form: { data: { turbo_confirm: t("marketplace.show.archive_confirm") } },
+                  class: "rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-600 hover:text-brand-600",
+                  data: { testid: "marketplace-archive" } %>
+          <% else %>
+            <%= button_to t("marketplace.show.republish"), my_semisto_path("/marketplace/#{@listing.id}/republish"), method: :patch,
+                  class: "rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-600 hover:text-brand-600",
+                  data: { testid: "marketplace-republish" } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </article>
+
+  <% if @listing.description.present? %>
+    <section class="my-card my-fade-up mt-6 p-6" data-testid="marketplace-description">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("marketplace.show.description") %></h2>
+      <div class="prose prose-sm mt-3 max-w-none text-loam-700"><%= @listing.description %></div>
+    </section>
+  <% end %>
+</div>

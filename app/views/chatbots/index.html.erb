@@ -1,0 +1,98 @@
+<%# Gestion des chatbots d'un chat (#49) : liste + création + URL de webhook
+    copiable + renommer / activer-désactiver / régénérer le token / supprimer.
+    @recording = Recording du campfire ; @campfire = recordable ; @chatbots, @chatbot. %>
+<%= render "shared/breadcrumb", crumbs: [
+      [t("ui.accueil"), root_path],
+      [@recording.bucket.name, project_path(@recording.bucket)],
+      [@recording.title, campfire_path(@recording)],
+      [t("ui.chatbots"), nil]
+    ] %>
+
+<div class="mt-4">
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("ui.chatbots") %></h1>
+  <p class="mt-2 max-w-2xl text-loam-600"><%= t("ui.chatbots_intro") %></p>
+</div>
+
+<%# Création — seul bouton primaire de l'écran. Labels au-dessus des champs. %>
+<article class="mt-6 max-w-2xl rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs">
+  <%= form_with model: @chatbot, url: campfire_chatbots_path(@recording), method: :post,
+        data: { testid: "chatbot-create-form" }, class: "space-y-4" do |f| %>
+    <% if @chatbot.errors.any? %>
+      <div class="rounded-lg border border-danger-100 bg-danger-50 p-3 text-sm text-danger-700">
+        <%= @chatbot.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="block text-sm font-medium text-loam-700"><%= t("ui.chatbot_name") %></span>
+        <%= f.text_field :name, placeholder: t("ui.chatbot_name_ph"),
+              class: "mt-1 w-full rounded-lg border border-loam-200 bg-loam-50/50 px-3 py-2 text-sm text-loam-800 focus:border-brand-300 focus:bg-white focus:outline-none" %>
+      </label>
+      <label class="block">
+        <span class="block text-sm font-medium text-loam-700"><%= t("ui.chatbot_service") %></span>
+        <%= f.text_field :service, placeholder: t("ui.chatbot_service_ph"),
+              class: "mt-1 w-full rounded-lg border border-loam-200 bg-loam-50/50 px-3 py-2 text-sm text-loam-800 focus:border-brand-300 focus:bg-white focus:outline-none" %>
+        <span class="mt-1 block text-xs text-loam-400"><%= t("ui.chatbot_service_hint") %></span>
+      </label>
+    </div>
+    <%= f.submit t("ui.chatbot_add"),
+          class: "cursor-pointer rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700" %>
+  <% end %>
+</article>
+
+<% if @chatbots.any? %>
+  <div class="mt-6 space-y-3">
+    <% @chatbots.each do |chatbot| %>
+      <div class="rounded-2xl border border-loam-200/70 bg-white p-4 shadow-xs" data-controller="clipboard" data-testid="chatbot-row">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <%# Renommer — champ inline, soumis à la perte du focus (comme les colonnes de carte). %>
+          <%= form_with url: campfire_chatbot_path(@recording, chatbot), method: :patch, class: "min-w-0 flex-1" do %>
+            <%= text_field_tag "chatbot[name]", chatbot.name, onblur: "this.form.requestSubmit()",
+                  "aria-label": t("ui.chatbot_name"),
+                  class: "w-full max-w-xs border-0 bg-transparent p-0 font-sans text-base font-semibold text-loam-800 focus:ring-0" %>
+          <% end %>
+          <div class="flex flex-none items-center gap-2">
+            <% if chatbot.active? %>
+              <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700"><%= t("ui.chatbot_active") %></span>
+            <% else %>
+              <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500"><%= t("ui.chatbot_inactive") %></span>
+            <% end %>
+            <span class="text-xs text-loam-400"><%= chatbot.service %></span>
+          </div>
+        </div>
+
+        <%# URL de webhook, copiable. %>
+        <div class="mt-3">
+          <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.chatbot_webhook_url") %></div>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <input type="text" readonly value="<%= chatbot_lines_url(chatbot.token) %>"
+                   data-clipboard-target="source" data-testid="chatbot-webhook-url"
+                   class="w-full max-w-lg rounded-lg border border-loam-200 bg-loam-50 px-3 py-1.5 text-sm text-loam-600 sm:w-auto">
+            <button type="button" data-action="clipboard#copy"
+                    class="cursor-pointer rounded-full border border-loam-200 px-3 py-1 text-sm text-loam-600 hover:bg-loam-50">
+              <span data-clipboard-target="label"><%= t("ui.chatbot_copy") %></span>
+            </button>
+          </div>
+        </div>
+
+        <%# Actions secondaires : activer/désactiver · régénérer · supprimer. %>
+        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-loam-100 pt-3">
+          <%= button_to (chatbot.active? ? t("ui.chatbot_deactivate") : t("ui.chatbot_activate")),
+                campfire_chatbot_path(@recording, chatbot), method: :patch,
+                params: { chatbot: { active: !chatbot.active } },
+                class: "cursor-pointer rounded-full border border-loam-200 px-3 py-1 text-sm text-loam-600 hover:bg-loam-50" %>
+          <%= button_to t("ui.chatbot_regenerate"),
+                regenerate_campfire_chatbot_path(@recording, chatbot), method: :post,
+                form: { data: { turbo_confirm: t("ui.chatbot_regenerate_confirm") } },
+                class: "cursor-pointer rounded-full border border-loam-200 px-3 py-1 text-sm text-loam-600 hover:bg-loam-50" %>
+          <%= button_to t("ui.chatbot_delete"),
+                campfire_chatbot_path(@recording, chatbot), method: :delete,
+                form: { data: { turbo_confirm: t("ui.chatbot_delete_confirm") } },
+                class: "cursor-pointer rounded-full px-3 py-1 text-sm text-danger-500 hover:bg-danger-50" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="mt-6 text-sm text-loam-500"><%= t("ui.chatbots_empty") %></p>
+<% end %>

@@ -1,0 +1,9 @@
+<%# #802 — la tranche suivante de « Mon activité ». %>
+<%= turbo_frame_tag @frame_id, target: "_top", class: "block" do %>
+  <%= render "my_activity/timeline", days: @days, offset: 1, continuation: @continuation %>
+  <% if @next_url %>
+    <%= turbo_frame_tag "mon-activite-suite-#{@next_cursor[:id]}", src: @next_url, loading: :lazy, target: "_top", class: "block" do %>
+      <p class="py-6 text-center text-sm text-loam-400" data-testid="activity-loading"><%= t("ui.activity_loading_more") %></p>
+    <% end %>
+  <% end %>
+<% end %>

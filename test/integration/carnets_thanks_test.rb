@@ -1,0 +1,131 @@
+require "test_helper"
+
+# 2026-10-23 — « Remercier Patrick » au bas d'un carnet (Michael) : 0,1 Semos du
+# lecteur vers les auteurs, à parts égales, une fois par lecteur et par carnet.
+class CarnetsThanksTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
+  setup do
+    MySemisto::AuthThrottle.reset!
+    travel_to Time.zone.local(2026, 10, 23, 12, 0)
+    @hub = hubs(:wallonie)
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
+    SemosAccount.ensure_for!(@hub)
+    @reader = members(:one_member)
+    @patrick = members(:two_member)
+    @patrick.update!(name: "Patrick Lambert")
+    @reader_wallet = Semos::Wallet.activate!(@reader, accepted_version: SemosCharter::VERSION)
+    @patrick_wallet = Semos::Wallet.activate!(@patrick, accepted_version: SemosCharter::VERSION)
+  end
+
+  teardown do
+    MySemisto::AuthThrottle.reset!
+    travel_back
+  end
+
+  def sign_in_portal(member = @reader) = get("/my/auth/verify", params: { token: MySemisto::Token.login_link(member) })
+
+  def carnet!(authors)
+    carnet = @hub.carnets.new(created_by: users(:one))
+    carnet.apply({ title: "La greffe" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
+                 author_ids: authors.map(&:id), publish: true)
+    carnet
+  end
+
+  def author!(name, wallet: true)
+    member = Member.create!(email: "#{name.parameterize}-#{SecureRandom.hex(2)}@example.com", name: name, locale: "fr",
+                            portal_enabled: true, portal_enabled_at: Time.current)
+    MemberEnrollment.create!(member: member, hub: @hub, structure: member_enrollments(:two_wallonie).structure, status: "active")
+    Semos::Wallet.activate!(member, accepted_version: SemosCharter::VERSION) if wallet
+    member
+  end
+
+  def balance(member) = SemosAccount.wallet_of(member).reload.balance_cents
+
+  test "le lecteur remercie Patrick : 0,1 Semos part, Patrick est prévenu, une seule fois" do
+    carnet = carnet!([ @patrick ])
+    sign_in_portal
+    get "/my/notebooks/#{carnet.id}"
+    assert_select "[data-testid=carnet-thank] button", text: /Remercier Patrick/
+    before_reader, before_patrick = balance(@reader), balance(@patrick)
+
+    assert_enqueued_email_with MySemistoMailer, :semos_received, params: nil, args: ->(args) { args.first[:member] == @patrick } do
+      post "/my/notebooks/#{carnet.id}/thank"
+    end
+    assert_redirected_to "/my/notebooks/#{carnet.id}#merci"
+    assert_equal before_reader - 10, balance(@reader)
+    assert_equal before_patrick + 10, balance(@patrick)
+    entry = SemosEntry.where(kind: "transfer").last
+    assert_equal "Merci pour le carnet « La greffe »", entry.memo
+
+    follow_redirect!
+    assert_select "[data-testid=carnet-thanked]", text: /Tu as remercié Patrick/
+    assert_select "[data-testid=carnet-thank]", 0
+    assert_select "[data-testid=carnet-thanks-count]", text: "1 merci reçu"
+
+    assert_no_difference -> { SemosEntry.count } do
+      post "/my/notebooks/#{carnet.id}/thank"
+    end
+    assert_equal before_reader - 10, balance(@reader)
+  end
+
+  test "plusieurs auteurs se partagent le merci au centième ; un auteur sans portefeuille est sauté" do
+    margot = author!("Margot Lenoir")
+    camille = author!("Camille Delvaux")
+    youssef = author!("Youssef Benali", wallet: false)
+    carnet = carnet!([ @patrick, margot, camille, youssef ])
+    sign_in_portal
+    get "/my/notebooks/#{carnet.id}"
+    assert_select "[data-testid=carnet-thank] button", text: "Remercier Patrick, Margot et Camille"
+
+    befores = [ @patrick, margot, camille ].map { balance(_1) }
+    post "/my/notebooks/#{carnet.id}/thank"
+    assert_equal [ 4, 3, 3 ], [ @patrick, margot, camille ].each_with_index.map { |m, i| balance(m) - befores[i] }
+    assert_nil SemosAccount.wallet_of(youssef)
+  end
+
+  test "l'auteur ne se remercie pas lui-même ; sans portefeuille, on l'invite à l'activer" do
+    own = carnet!([ @reader ])
+    sign_in_portal
+    get "/my/notebooks/#{own.id}"
+    assert_select "[data-testid=carnet-thanks]", 0
+    assert_no_difference -> { CarnetThank.count } do
+      post "/my/notebooks/#{own.id}/thank"
+    end
+
+    other = carnet!([ @reader, @patrick ])
+    CarnetThank.delete_all
+    sign_in_portal(author!("Sans Portefeuille", wallet: false))
+    get "/my/notebooks/#{other.id}"
+    assert_select "[data-testid=carnet-thanks-no-wallet] a[href=?]", "/my/semos"
+  end
+
+  test "le partage : le reste va aux premiers auteurs" do
+    assert_equal [ 10 ], CarnetThank.split(10, 1)
+    assert_equal [ 5, 5 ], CarnetThank.split(10, 2)
+    assert_equal [ 4, 3, 3 ], CarnetThank.split(10, 3)
+    assert_equal [ 1 ] * 10 + [ 0 ], CarnetThank.split(10, 11)
+  end
+
+  test "un admin qui regarde à la place d'un membre ne remercie pas en son nom" do
+    carnet = carnet!([ @patrick ])
+    admin = users(:one)
+    InterfaceGrant.create!(user: admin, interface: "contacto", hub: @hub)
+    contact = @hub.contacts.create!(kind: "person", first_name: "One", last_name: "Membre", email: "one-contact@example.com", member: @reader)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post impersonate_contacto_contact_path(contact)
+    get "/my/auth/verify", params: { token: Rack::Utils.parse_query(URI(response.location).query)["token"] }
+    assert_no_difference -> { CarnetThank.count } do
+      post "/my/notebooks/#{carnet.id}/thank"
+    end
+  end
+
+  test "l'API compte les mercis d'un carnet" do
+    carnet = carnet!([ @patrick ])
+    CarnetThank.thank!(carnet, @reader)
+    token = ApiToken.create!(user: users(:one), hub: @hub, name: "merci").raw_token
+    get "/api/v1/hub_settings/notebooks/#{carnet.id}", headers: { "Authorization" => "Bearer #{token}" }
+    assert_equal 1, JSON.parse(response.body).dig("carnet", "thanks")
+  end
+end

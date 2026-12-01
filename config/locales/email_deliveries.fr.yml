@@ -1,0 +1,128 @@
+# Journal des emails envoyés (2026-10-27) — Réglages du hub › Emails envoyés.
+fr:
+  email_deliveries:
+    title: Emails envoyés
+    subtitle: >-
+      Les emails que My Semisto a envoyés aux personnes du hub : à qui, quoi, quand,
+      et si le serveur d'envoi les a acceptés. Le contenu n'est jamais gardé. Le journal
+      couvre les %{days} derniers jours.
+    search_placeholder: Rechercher une adresse email
+    filter_on_recipient: Voir tous les emails de cette adresse
+    empty: Aucun email envoyé pour l'instant.
+    empty_filtered: Aucun email ne correspond à ces filtres.
+    older: Plus anciens →
+    newer: ← Plus récents
+    columns:
+      date: Date
+      recipient: Destinataire
+      kind: Type
+      status: Statut
+    filters:
+      all_kinds: Tous les types
+      sign_in: Connexion
+      all_statuses: Tous les statuts
+      submit: Filtrer
+      reset: Effacer les filtres
+    statuses:
+      sent: Envoyé
+      failed: Échec
+      skipped: Non envoyé
+    reasons:
+      no_portal_access: "Lien demandé, mais cette personne n'a pas accès à My Semisto (ni adhésion, ni jardin) : rien n'est parti."
+      no_account: "Code demandé sur l'écran de connexion de l'app, mais cette personne n'a pas de compte : son accès est le lien My Semisto."
+      rate_limited: Trop de demandes en peu de temps (plafond anti-abus) — rien n'est parti.
+    kinds:
+      academy_mailer:
+        registration_confirmation: Academy — confirmation d'inscription
+        payment_link: Academy — lien de paiement
+        deposit_reminder: Academy — rappel d'acompte
+        payment_plan: Academy — échéancier de paiement
+        installment_reminder: Academy — rappel d'échéance
+        session_reminder: Academy — rappel avant la formation
+        balance_reminder: Academy — rappel du solde
+        feedback_request: Academy — demande d'avis
+      carnets_mailer:
+        editorial_team: Carnets — à l'équipe éditoriale
+        editorial_author: Carnets — à l'auteur·rice
+        proposal_published: Carnets — carnet publié
+      event_registration_mailer:
+        confirmation: "Événement : confirmation d'inscription"
+        reminder: "Événement : rappel de la veille"
+        thank_you: "Événement : remerciement aux présent·es"
+      mission_mailer:
+        assigned: "Food Forest Heroes : une mission t'est confiée"
+        envelope_to_review: "Food Forest Heroes : heures au-delà du temps prévu"
+        monthly_reminder: "Food Forest Heroes : rappel des nouvelles du 25"
+        renewal: "Food Forest Heroes : un rôle porté depuis six mois"
+        inactivity: "Food Forest Heroes : prendre des nouvelles d'un Hero"
+        handover: "Food Forest Heroes : un Hero passe le relais"
+        accomplished: "Food Forest Heroes : mission accomplie"
+        proposal: "Food Forest Heroes : une idée de mission aux admins"
+        proposal_accepted: "Food Forest Heroes : idée validée"
+        interest: "Food Forest Heroes : quelqu'un est intéressé par une mission"
+        proposal_declined: "Food Forest Heroes : idée classée"
+        weekly: "Food Forest Heroes : l'e-mail du lundi"
+        new_mission: "Food Forest Heroes : une mission s'ouvre dans un chantier suivi"
+      marketplace_mailer:
+        withdrawn: "Marketplace : annonce retirée par la modération"
+        order_event: "Marketplace : étape d'un échange"
+      conceptio_mailer:
+        quote_to_holder: Design — devis au porteur du jardin
+      digest_mailer:
+        daily: Résumé quotidien
+      experience_mailer:
+        invitation: Semisto Experience — invitation
+        proposal_received: Semisto Experience — proposition reçue
+        proposal_acknowledged: Semisto Experience — accusé de réception
+        proposal_decided: Semisto Experience — décision sur la proposition
+        broadcast: Semisto Experience — message aux formateur·rices
+        relay: Semisto Experience — message relayé
+        unplanned_expense: Semisto Experience — dépense imprévue
+        cancelled_participant: Semisto Experience — annulation (participant·e)
+        cancelled_trainer: Semisto Experience — annulation (formateur·rice)
+        below_min: Semisto Experience — minimum non atteint
+        cancelled_summary: Semisto Experience — récapitulatif d'annulation
+      forward_reply_mailer:
+        reply: Réponse à un email transféré
+      invitation_mailer:
+        invite: Invitation au hub
+      login_codes_mailer:
+        sign_in: Code de connexion (app)
+      member_emails_mailer:
+        confirmation: Confirmation d'une adresse secondaire
+        added_notice: Avis d'ajout d'une adresse
+      membership_mailer:
+        welcome: Adhésion — bienvenue
+        welcome_paid: Adhésion — bienvenue (cotisation payée)
+        academy_welcome: Adhésion — bienvenue via l'Academy
+        renewal: Adhésion — renouvellement
+        reminder: Adhésion — rappel de cotisation
+        nouvelle_du_mois: Nouvelles du mois
+        conversion_value: Adhésion offerte — ce qu'elle a rendu possible
+        conversion_invitation: Adhésion offerte — invitation à cotiser
+        effectif_request_confirmation: Demande de membre effectif — confirmation
+        effectif_request_admin_alert: Demande de membre effectif — avis aux admins
+        payment_confirmation: Adhésion — confirmation de paiement
+      my_semisto_mailer:
+        login_link: Lien de connexion My Semisto
+        carpooling_message: Message de covoiturage
+        semos_received: Semos reçus
+        semos_flagged: Semos — lignes d'heures retenues
+        semos_flag_reviewed: Semos — décision sur une ligne retenue
+        internship_invitation: Invitation à un stage au Design Labs
+      my_tasks_mailer:
+        weekly: Mes tâches de la semaine
+      nurserio_mailer:
+        order_received: Pépinière — commande reçue
+        confirmation: Pépinière — commande confirmée
+        ready: Pépinière — commande prête
+      passwords_mailer:
+        reset: Mot de passe (réinitialisation ou premier accès)
+      project_invitation_mailer:
+        invite: Invitation à un projet
+      semos_mailer:
+        flags_to_review: Semos — lignes à relire
+      sales_invoice_mailer:
+        to_client: "Administratif : facture envoyée à un particulier"
+      training_message_mailer:
+        compose: Message aux participant·es d'une formation

@@ -1,0 +1,98 @@
+<%# Un Ping AU REGISTRE DU CHAT (2026-08-17). Chez eux (art. 1074), un Ping est
+    le même écran qu'un Campfire — mêmes bulles, mêmes séparateurs de jour, même
+    composer riche — simplement privé. Cet écran était une page de formulaire
+    (H1, carte à `max-h-[60vh]`, `<input>` mono-ligne) : il reprend maintenant
+    l'anatomie de `campfires/show`, pièce par pièce, avec les gestes propres aux
+    pings (renommer, couverture, ajouter quelqu'un, quitter) repliés dans le ···
+    de la barre — l'en-tête reste au nom de la conversation, comme chez eux. %>
+<% content_for :fill_height, true %>
+<% perma_toolbar crumbs: [ [ t("ui.pings"), pings_path ], [ @conversation.title_for(Current.user), nil ] ],
+     link_url: ping_url(@conversation),
+     actions: capture {
+       tag.span(@conversation.participants.map(&:display_name).join(" · "),
+         class: "hidden max-w-64 truncate text-sm text-loam-400 lg:inline", data: { testid: "ping-participants" })
+     },
+     menu_items: capture { %>
+  <%= link_to t("ui.ping_see_files"), files_ping_path(@conversation),
+        class: overflow_menu_item_class, role: "menuitem", data: { testid: "ping-see-files" } %>
+  <%# ISC-72 — ajouter quelqu'un : le geste vit dans le ···, l'en-tête reste au
+      titre. Un formulaire compact, pas une rangée permanente. %>
+  <% if @other_members.any? %>
+    <div class="border-t border-loam-100 p-2">
+      <%# #890 — le garde de soumission. Sans lui, « Ajouter » avec le choix vide
+          postait `user_id=""`, `pingable_users.find(nil)` levait, et le geste
+          rendait un 404 au lieu d'un refus lisible. Le contrôleur garde aussi
+          sa propre porte : ce menu n'est pas le seul chemin vers cette route. %>
+      <%= form_with url: add_member_ping_path(@conversation), method: :post,
+            class: "flex items-center gap-1.5",
+            data: { controller: "submit-guard", action: "change->submit-guard#refresh" } do %>
+        <%= select_tag :user_id, options_from_collection_for_select(@other_members, :id, :display_name), include_blank: t("ui.ping_add_someone"), class: "select-sm flex-1", data: { "submit-guard-target": "field" } %>
+        <%= submit_tag t("ui.ping_add"), class: "btn btn-secondary btn-sm", data: { "submit-guard-target": "submit", testid: "ping-add-submit" } %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @conversation.group? %>
+    <%# ISC-71 (art. 1074 §5.4) — renommer + couverture. %>
+    <div class="border-t border-loam-100 p-2">
+      <%= form_with url: ping_path(@conversation), method: :patch, class: "flex items-center gap-1.5" do %>
+        <%= text_field_tag "ping_conversation[name]", @conversation.name, placeholder: t("ui.ping_group_name"), class: "input-sm flex-1" %>
+        <%= submit_tag t("ui.ping_rename"), class: "btn btn-secondary btn-sm" %>
+      <% end %>
+      <%# #890 — Michael, 2026-08-24 : « je vois un lien "Couverture" dans le menu
+          ···, mais quand je clique il y a juste la page qui recharge. Je ne sais
+          pas à quoi ça sert. »
+
+          Ce n'était pas un lien mort : c'était le SUBMIT d'un formulaire en deux
+          temps, dont `submit_tag` rend la valeur comme libellé. « Couverture »
+          se lisait donc comme une action à part entière, alors qu'il fallait
+          d'abord « Choisir une image ». Cliqué seul, il postait un fichier vide,
+          `PingsController#update` n'attachait rien, et redirigeait : la page
+          rechargeait, à l'identique.
+
+          Le geste tient maintenant EN UN SEUL TEMPS — choisir l'image l'applique.
+          Il n'y a plus de second bouton à cliquer dans le vide. Et la légende dit
+          à quoi sert une couverture, ce que rien n'expliquait.
+
+          On GARDE la fonction : ce bloc ne se rend que pour un ping de GROUPE,
+          qui n'a ni projet derrière lui ni avatar unique — la couverture est sa
+          seule identité dans la liste des conversations. #869, qui veut que le
+          jeton d'une conversation de PROJET porte l'image du projet, ne recouvre
+          donc pas ce cas : ces conversations-là ne rendent jamais ce bloc. %>
+      <%= form_with url: ping_path(@conversation), method: :patch, html: { multipart: true, class: "mt-1.5" },
+            data: { controller: "submit-guard", testid: "ping-cover-form" } do %>
+        <label class="btn btn-secondary btn-sm inline-flex w-full cursor-pointer items-center justify-center gap-1.5" data-controller="file-button" data-file-button-default-value="<%= t('ui.ping_cover_pick') %>">
+          <span data-file-button-target="label"><%= t("ui.ping_cover_pick") %></span>
+          <%= file_field_tag "ping_conversation[cover]", accept: "image/*", class: "sr-only",
+                data: { "file-button-target": "input", testid: "ping-cover-input",
+                        action: "change->file-button#update change->submit-guard#submitNow" } %>
+        </label>
+        <p class="mt-1 text-xs text-loam-400"><%= t("ui.ping_cover_hint") %></p>
+      <% end %>
+      <% if @conversation.cover.attached? %>
+        <%= button_to t("ui.ping_cover_remove"), ping_path(@conversation), method: :patch,
+              params: { "ping_conversation[remove_cover]" => "1" },
+              class: "mt-1.5 w-full text-left text-sm text-loam-400 hover:text-danger-500",
+              form: { class: "block", data: { turbo_confirm: t("ui.ping_cover_remove_confirm") } } %>
+      <% end %>
+    </div>
+    <div class="border-t border-loam-100 pt-1">
+      <%= button_to t("ui.ping_leave"), leave_ping_path(@conversation), method: :delete,
+            class: overflow_menu_item_class, form: { class: "block", data: { turbo_confirm: t("ui.ping_leave_confirm") } },
+            role: "menuitem", data: { testid: "ping-leave" } %>
+    </div>
+  <% end %>
+  <div class="border-t border-loam-100 pt-1">
+    <%= button_to t("ui.ping_archive"), archive_ping_path(@conversation), method: :post,
+          class: overflow_menu_item_class(danger: true), form: { class: "block", data: { turbo_confirm: t("ui.ping_archive_confirm") } },
+          role: "menuitem", data: { testid: "ping-archive" } %>
+  </div>
+<% } %>
+
+<%# Le fil tient la hauteur et le composer se pose à son pied — la même
+    mécanique mesurée que le salon (`column-reverse` + `flex-1` + le composer en
+    frère suivant) : le PREMIER enfant du DOM se rend EN BAS, la diffusion
+    temps réel PREPEND (cf. PingMessage), et l'en-tête d'un jour se rend APRÈS
+    ses lignes pour apparaître au-dessus d'elles. %>
+<%# La conversation elle-même vit dans `pings/_room` : la Messagerie (vue
+    « façon Slack », 2026-10-05) rend le MÊME partiel. %>
+<%= render "pings/room" %>

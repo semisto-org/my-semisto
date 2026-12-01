@@ -1,0 +1,199 @@
+production:
+  member_geocode: # 2026-11-04 — les membres qui ont une ville mais pas de position sur la carte
+    class: MemberGeocodeJob
+    schedule: every day at 3:40am
+  trash_purge: # SEQUENCING 1.8 — la corbeille purge à 30 jours
+    class: TrashPurgeJob
+    schedule: every day at 4am
+  email_deliveries_purge: # 2026-10-27 — le journal des emails garde 180 jours
+    class: EmailDeliveryPurgeJob
+    schedule: every day at 4:20am
+  weekly_tasks_email: # « Emailing tasks every Monday » — le travail ouvert de chacun, opt-in
+    class: WeeklyTasksEmailJob
+    schedule: every monday at 8am
+  scheduled_drafts: # ISC-159 — publication programmée des documents
+    class: ScheduledDraftPublishJob
+    schedule: every 5 minutes
+  checkins: # 1051 — tick horaire : chaque question part à SON heure (ask_hour)
+    class: CheckinAskJob
+    schedule: every hour at minute 0
+  daily_digest:
+    class: DigestJob
+    schedule: every day at 8am
+  nova_watch: # Veille de Nova — le lundi, elle relit les projets qui l'ont activée
+    class: NovaWatchJob
+    schedule: every monday at 7am
+  event_reminders: # #132 / ISC-168 — rappels d'événements (fenêtre TICK = 15 min)
+    class: ScheduleReminderJob
+    schedule: every 15 minutes
+  deadline_reminders: # #132 — rappels d'échéances de to-dos (J-1)
+    class: DeadlineReminderJob
+    schedule: every day at 8am
+  todo_recurrences: # #601 — occurrence suivante des to-dos récurrentes (avant les rappels)
+    class: TodoRecurrenceJob
+    schedule: every day at 6am
+  schedule_expansions: # 2026-10-26 — horizon glissant des événements récurrents (six mois devant)
+    class: ScheduleExpansionJob
+    schedule: every day at 5:40am Europe/Brussels
+  organizer_reminders: # #746 — rappel J-5 aux organisateurs d'un événement
+    class: OrganizerReminderJob
+    schedule: every day at 8am
+  event_registration_reminders: # 2026-11-27 — la veille, rappel aux inscrit·es d'un événement public
+    class: EventRegistrationReminderJob
+    schedule: every day at 10am Europe/Brussels
+  meeting_topics_calls: # ISC-827 — appel à sujets J-7 aux participants d'une réunion typée
+    class: MeetingTopicsCallJob
+    schedule: every day at 8am
+  academy_lifecycle_emails: # Academio — rappel J-7 / relance solde / feedback
+    class: AcademyLifecycleEmailsJob
+    schedule: every day at 8am
+  academy_workflows: # 2026-10-28 — workflow des sessions : tâches, emails, événements à l'heure dite
+    class: AcademyWorkflowJob
+    schedule: every 15 minutes
+  design_loss_alerts: # 2026-10-24 — un projet de design en cours qui glisse vers une perte (ping, une fois par seuil)
+    class: DesignLossAlertJob
+    schedule: every day at 7am
+  experience_min_alerts: # Semisto Experience — alerte à J-7 sous le minimum (la coordination décide)
+    class: ExperienceMinAlertJob
+    schedule: every day at 7am
+  membership_renewals: # Epic #355 P3 — cotisations expirant ≤ 2 mois → demande + lien de paiement
+    class: MembershipRenewalsJob
+    schedule: every day at 8am
+  # mileage_claims (#749) N'EST PLUS PROGRAMMÉ (décision Michael, 2026-09-29) :
+  # le remboursement des km suit le circuit habituel, hors de Terranova. Relancé
+  # tel quel, le job rembourserait d'un coup tous les km importés depuis février,
+  # dont une partie l'a déjà été. `test/jobs/mileage_claims_not_scheduled_test.rb`
+  # le garde hors d'ici.
+  recording_visits_purge: # #822 — le journal de consultation garde 60 lignes par personne
+    class: RecordingVisitsPurgeJob
+    schedule: every day at 4am
+  stripe_monthly_fees: # Compta Stripe — dépense mensuelle des frais du mois écoulé
+    class: StripeMonthlyFeesJob
+    schedule: every month on the 1st at 7am
+  recommand_inbox: # 2026-10-29 — factures d'achat reçues par Peppol chez Recommand → file « Factures Peppol »
+    class: RecommandInboxJob
+    schedule: every hour at minute 40
+  sales_invoice_deliveries: # 2026-10-27 — suivi des factures envoyées par Recommand (Peppol / email)
+    class: SalesInvoiceDeliveryJob
+    schedule: every hour at minute 20
+  transcription_reaper: # #1092 — un transcript « en cours » dont le worker est mort redevient actionnable
+    class: TranscriptionReaperJob
+    schedule: every 5 minutes
+  builder_github_sync: # ISC-1175 (#1186) — l'œil sur les issues du Builder : En cours, puis Livré quand c'est déployé
+    class: BuilderGithubSyncJob
+    schedule: every hour at minute 40
+  heroes_weekly: # Food Forest Heroes, étape 8 : l'e-mail du lundi (le fil de la semaine, le défi du mois)
+    class: HeroesWeeklyJob
+    schedule: every monday at 8am Europe/Brussels
+  mission_life: # Food Forest Heroes, étape 4 : rappel du 25, renouvellement à six mois, prise de nouvelles
+    class: MissionLifeJob
+    schedule: every day at 9am Europe/Brussels
+  semos_control: # epic #826 (D7, ISC-1610) — le contrôle nocturne, avant l'émission : règles fixes et chaîne du registre
+    class: SemosControlJob
+    schedule: every day at 2:50am Europe/Brussels
+  semos_emission: # epic #826 phase 4 (D7) — les heures « Semos » du pointage, créditées chaque nuit
+    class: SemosEmissionJob
+    schedule: every day at 3am Europe/Brussels
+  semos_invoices: # epic #826 phase 5 (D1, D25) — la part des factures encaissées au pot commun et aux client·es
+    class: SemosInvoicesJob
+    schedule: every day at 3:10am Europe/Brussels
+  marketplace_rewards: # 2026-10-28 — les récompenses de la marketplace restées « à verser », après les crédits du pot commun
+    class: MarketplaceRewardsJob
+    schedule: every day at 3:15am Europe/Brussels
+  semos_history: # epic #826 phase 8 (D28, D35) — l'historique d'avant l'ouverture, un crédit par mois sur 10 ans, avant la fonte
+    class: SemosHistoryJob
+    schedule: every day at 3:20am Europe/Brussels
+  semos_month_end: # epic #826 phase 6 (D4, D14, D27) — la fonte et les Semos honorés, une fois par mois, après les crédits
+    class: SemosMonthEndJob
+    schedule: every day at 3:30am Europe/Brussels
+  clear_solid_queue_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12
+
+development:
+  trash_purge: # SEQUENCING 1.8 — la corbeille purge à 30 jours
+    class: TrashPurgeJob
+    schedule: every day at 4am
+  email_deliveries_purge: # 2026-10-27 — le journal des emails garde 180 jours
+    class: EmailDeliveryPurgeJob
+    schedule: every day at 4:20am
+  weekly_tasks_email: # « Emailing tasks every Monday » — le travail ouvert de chacun, opt-in
+    class: WeeklyTasksEmailJob
+    schedule: every monday at 8am
+  scheduled_drafts: # ISC-159 — publication programmée des documents
+    class: ScheduledDraftPublishJob
+    schedule: every 5 minutes
+  checkins: # 1051 — tick horaire : chaque question part à SON heure (ask_hour)
+    class: CheckinAskJob
+    schedule: every hour at minute 0
+  daily_digest:
+    class: DigestJob
+    schedule: every day at 8am
+  nova_watch: # Veille de Nova — le lundi, elle relit les projets qui l'ont activée
+    class: NovaWatchJob
+    schedule: every monday at 7am
+  event_reminders:
+    class: ScheduleReminderJob
+    schedule: every 15 minutes
+  deadline_reminders:
+    class: DeadlineReminderJob
+    schedule: every day at 8am
+  todo_recurrences: # #601 — occurrence suivante des to-dos récurrentes
+    class: TodoRecurrenceJob
+    schedule: every day at 6am
+  schedule_expansions:
+    class: ScheduleExpansionJob
+    schedule: every day at 5:40am Europe/Brussels
+  organizer_reminders: # #746 — rappel J-5 aux organisateurs d'un événement
+    class: OrganizerReminderJob
+    schedule: every day at 8am
+  meeting_topics_calls: # ISC-827 — appel à sujets J-7 aux participants d'une réunion typée
+    class: MeetingTopicsCallJob
+    schedule: every day at 8am
+  academy_lifecycle_emails:
+    class: AcademyLifecycleEmailsJob
+    schedule: every day at 8am
+  academy_workflows:
+    class: AcademyWorkflowJob
+    schedule: every 15 minutes
+  experience_min_alerts:
+    class: ExperienceMinAlertJob
+    schedule: every day at 7am
+  membership_renewals:
+    class: MembershipRenewalsJob
+    schedule: every day at 8am
+  # mileage_claims (#749) N'EST PLUS PROGRAMMÉ (décision Michael, 2026-09-29) :
+  # le remboursement des km suit le circuit habituel, hors de Terranova. Relancé
+  # tel quel, le job rembourserait d'un coup tous les km importés depuis février,
+  # dont une partie l'a déjà été. `test/jobs/mileage_claims_not_scheduled_test.rb`
+  # le garde hors d'ici.
+  builder_github_sync: # ISC-1175 (#1186) — l'œil sur les issues du Builder : En cours, puis Livré quand c'est déployé
+    class: BuilderGithubSyncJob
+    schedule: every hour at minute 40
+  heroes_weekly: # Food Forest Heroes, étape 8 : l'e-mail du lundi (le fil de la semaine, le défi du mois)
+    class: HeroesWeeklyJob
+    schedule: every monday at 8am Europe/Brussels
+  mission_life: # Food Forest Heroes, étape 4 : rappel du 25, renouvellement à six mois, prise de nouvelles
+    class: MissionLifeJob
+    schedule: every day at 9am Europe/Brussels
+  semos_control: # epic #826 (D7, ISC-1610) — le contrôle nocturne, avant l'émission : règles fixes et chaîne du registre
+    class: SemosControlJob
+    schedule: every day at 2:50am Europe/Brussels
+  semos_emission: # epic #826 phase 4 (D7) — les heures « Semos » du pointage, créditées chaque nuit
+    class: SemosEmissionJob
+    schedule: every day at 3am Europe/Brussels
+  semos_invoices: # epic #826 phase 5 (D1, D25) — la part des factures encaissées au pot commun et aux client·es
+    class: SemosInvoicesJob
+    schedule: every day at 3:10am Europe/Brussels
+  marketplace_rewards: # 2026-10-28 — les récompenses de la marketplace restées « à verser », après les crédits du pot commun
+    class: MarketplaceRewardsJob
+    schedule: every day at 3:15am Europe/Brussels
+  semos_history: # epic #826 phase 8 (D28, D35) — l'historique d'avant l'ouverture, un crédit par mois sur 10 ans, avant la fonte
+    class: SemosHistoryJob
+    schedule: every day at 3:20am Europe/Brussels
+  semos_month_end: # epic #826 phase 6 (D4, D14, D27) — la fonte et les Semos honorés, une fois par mois, après les crédits
+    class: SemosMonthEndJob
+    schedule: every day at 3:30am Europe/Brussels
+  playbook_revisions: # 2026-10-24 — le Playbook : rappel aux auteurs d'une page arrivée à sa date de révision
+    class: PlaybookRevisionJob
+    schedule: every day at 8am Europe/Brussels

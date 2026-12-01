@@ -1,0 +1,166 @@
+<%# NOUVELLE ACTIVITÉ (2026-10-28, Michael) — le formulaire propre à une session
+    Academy, à la place du formulaire générique d'un projet.
+
+    Deux temps sur la même adresse : sans type, les cartes du catalogue ; avec
+    un type (`?training_type_id=`), le formulaire pré-rempli de son gabarit.
+    locals : @types, @form (nil tant qu'aucun type n'est choisi), @locations,
+             @facilitator_candidates, @selected_facilitators. %>
+<% content_for :title, t("academio.session_form.title") %>
+<% academio_perma_toolbar :activities, [ t("academio.session_form.title"), nil ] %>
+
+<div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("academio.session_form.title") %></h1>
+</div>
+
+<% if @form.nil? %>
+  <%# ── 1. Le type ─────────────────────────────────────────────────────────── %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("academio.session_form.pick_type") %></h2>
+  <% if @types.any? %>
+    <div class="mt-3 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="new-session-types">
+      <% @types.each do |type| %>
+        <%= link_to new_academio_activity_path(training_type_id: type.id),
+              class: "group flex flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm",
+              data: { testid: "new-session-type-#{type.id}" } do %>
+          <span class="flex items-center gap-2">
+            <span class="inline-block h-3 w-3 shrink-0 rounded-full" style="background: <%= type.color %>" aria-hidden="true"></span>
+            <span class="font-semibold text-loam-800 group-hover:text-brand-700"><%= type.name %></span>
+          </span>
+          <% if type.description.present? %>
+            <span class="text-sm text-loam-500 line-clamp-2"><%= type.description %></span>
+          <% end %>
+          <% steps = type.workflow_steps.size %>
+          <span class="mt-auto pt-1 text-xs text-loam-400">
+            <%= steps.positive? ? t("academio.session_form.workflow_steps", count: steps) : t("academio.session_form.no_workflow") %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mt-3 max-w-2xl rounded-2xl border border-loam-200/70 bg-white">
+      <%= render "shared/empty", heading: t("academio.session_form.no_types"),
+            action_label: t("academio.types.new"), action_path: new_academio_type_path %>
+    </div>
+  <% end %>
+  <p class="mt-4 text-sm text-loam-500">
+    <%= link_to t("academio.types.new"), new_academio_type_path, class: "text-brand-700 underline-offset-2 hover:underline" %>
+  </p>
+<% else %>
+  <% type = @form.training_type %>
+  <%= form_with model: @form, scope: :session, url: academio_activities_path, method: :post,
+        class: "mt-8 max-w-3xl space-y-6", data: { testid: "new-session-form" } do |f| %>
+    <% if @form.errors.any? %>
+      <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700" data-testid="new-session-errors"><%= @form.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <%= f.hidden_field :training_type_id %>
+
+    <%# ── Le type choisi, et le nom de la session. ─────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-sm" data-testid="new-session-type">
+          <span class="text-loam-400"><%= t("academio.session_form.type") %></span>
+          <span class="inline-block h-3 w-3 rounded-full" style="background: <%= type.color %>" aria-hidden="true"></span>
+          <span class="font-semibold text-loam-800"><%= type.name %></span>
+        </span>
+        <%= link_to t("academio.session_form.change_type"), new_academio_activity_path, class: "text-sm text-brand-700 underline-offset-2 hover:underline" %>
+      </div>
+      <div class="field mt-4">
+        <%= f.label :name, t("academio.session_form.name"), class: "field-label" %>
+        <%= f.text_field :name, required: true, class: "input-sm", data: { testid: "new-session-name" } %>
+        <p class="field-hint"><%= t("academio.session_form.name_hint") %></p>
+      </div>
+    </section>
+
+    <%# ── Les journées : une rangée = une séance du Calendrier. ────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5" data-controller="session-days" data-testid="new-session-days">
+      <h2 class="text-xl text-loam-800"><%= t("academio.session_form.days") %></h2>
+      <p class="mt-0.5 text-sm text-loam-400"><%= t("academio.session_form.days_hint") %></p>
+      <div class="mt-4 space-y-2" data-session-days-target="rows">
+        <% (@form.days.presence || [ { "date" => "", "starts" => Academio::NewSession::DEFAULT_START, "ends" => Academio::NewSession::DEFAULT_END } ]).each do |day| %>
+          <%= render "academio/activities/session_day", day: day %>
+        <% end %>
+      </div>
+      <template data-session-days-target="template">
+        <%= render "academio/activities/session_day", day: { "date" => "", "starts" => Academio::NewSession::DEFAULT_START, "ends" => Academio::NewSession::DEFAULT_END } %>
+      </template>
+      <button type="button" data-action="session-days#add" data-testid="new-session-add-day"
+              class="mt-3 rounded-lg border border-dashed border-loam-300 px-3 py-1.5 text-sm text-loam-500 transition hover:border-brand-300 hover:text-brand-700">
+        + <%= t("academio.session_form.add_day") %>
+      </button>
+    </section>
+
+    <%# ── Lieu et animateur·rices. ────────────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5 space-y-4">
+      <h2 class="text-xl text-loam-800"><%= t("academio.session_form.who_where") %></h2>
+      <div class="field">
+        <%= f.label :training_location_id, t("academio.session_form.location"), class: "field-label" %>
+        <%= f.select :training_location_id, @locations.map { |l| [ l.name, l.id ] },
+              { include_blank: t("academio.session_form.location_tbd") }, class: "select-sm", data: { testid: "new-session-location" } %>
+      </div>
+      <div class="field">
+        <span class="field-label"><%= t("academio.session_form.trainers") %></span>
+        <%= hidden_field_tag "session[facilitator_ids][]", "" %>
+        <%= render "shared/people_field", candidates: @facilitator_candidates, selected: @selected_facilitators,
+              name: "session[facilitator_ids][]", testid: "new-session-trainers" %>
+        <p class="field-hint"><%= t("academio.session_form.trainers_hint") %></p>
+      </div>
+    </section>
+
+    <%# ── Prix et inscriptions. ───────────────────────────────────────────── %>
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5 space-y-4">
+      <h2 class="text-xl text-loam-800"><%= t("academio.session_form.price_registrations") %></h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="field">
+          <%= f.label :price_euros, t("training.price.price"), class: "field-label" %>
+          <%= f.number_field :price_euros, step: "0.01", min: 0, class: "input-sm", data: { testid: "new-session-price" } %>
+        </div>
+        <div class="field">
+          <%= f.label :deposit_euros, t("training.price.deposit"), class: "field-label" %>
+          <%= f.number_field :deposit_euros, step: "0.01", min: 0, class: "input-sm", data: { testid: "new-session-deposit" } %>
+        </div>
+        <div class="field">
+          <%= f.label :vat_rate, t("training.price.vat"), class: "field-label" %>
+          <%= f.number_field :vat_rate, step: "0.01", min: 0, class: "input-sm", placeholder: "21" %>
+        </div>
+      </div>
+      <p class="field-hint -mt-2"><%= t("academio.session_form.price_hint") %></p>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="field">
+          <%= f.label :max_participants, t("academio.details.max_participants"), class: "field-label" %>
+          <%= f.number_field :max_participants, min: 0, class: "input-sm", data: { testid: "new-session-seats" } %>
+          <p class="field-hint"><%= t("academio.details.max_participants_hint") %></p>
+        </div>
+        <div class="field sm:col-span-2">
+          <%= f.label :registration_mode, t("academio.details.registration_mode"), class: "field-label" %>
+          <%= f.select :registration_mode, Project::REGISTRATION_MODES.map { |m| [ t("academio.registration_mode.#{m}"), m ] },
+                {}, class: "select-sm" %>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-loam-700">
+        <%= f.check_box :requires_accommodation, class: "checkbox" %>
+        <%= t("academio.details.requires_accommodation") %>
+      </label>
+    </section>
+
+    <%# ── Le workflow du type : on le lance dans la foulée, ou plus tard. ──── %>
+    <% steps = @form.workflow_steps_count %>
+    <section class="rounded-2xl border border-loam-200/70 bg-loam-50/40 p-5" data-testid="new-session-workflow">
+      <% if steps.positive? %>
+        <label class="flex items-start gap-2 text-sm text-loam-700">
+          <%= f.check_box :start_workflow, class: "checkbox mt-0.5", data: { testid: "new-session-start-workflow" } %>
+          <span>
+            <span class="font-medium text-loam-800"><%= t("academio.session_form.start_workflow") %></span>
+            <span class="block text-loam-500"><%= t("academio.session_form.start_workflow_hint", count: steps, type: type.name) %></span>
+          </span>
+        </label>
+      <% else %>
+        <%= f.hidden_field :start_workflow, value: "0" %>
+        <p class="text-sm text-loam-500"><%= t("academio.session_form.no_workflow_hint", type: type.name) %></p>
+      <% end %>
+    </section>
+
+    <div class="flex items-center gap-3">
+      <%= f.submit t("academio.session_form.submit"), class: "btn btn-primary", data: { testid: "new-session-submit" } %>
+      <%= link_to t("ui.annuler", default: "Annuler"), academio_activities_path, class: "btn btn-secondary" %>
+    </div>
+  <% end %>
+<% end %>

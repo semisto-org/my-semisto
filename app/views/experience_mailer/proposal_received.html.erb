@@ -1,0 +1,4 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.proposal_received.title"),
+      paragraphs: [ t("mailers.experience.proposal_received.body", name: @trainer.name, title: @proposal.title, date: l(@slot.date, format: :long)),
+                    @proposal.summary ],
+      url: @url, cta: t("mailers.experience.proposal_received.cta") %>

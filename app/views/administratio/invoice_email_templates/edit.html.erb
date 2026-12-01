@@ -1,0 +1,56 @@
+<%# 2026-10-29 — éditer le message d'une structure ou d'un pôle : objet, message
+    riche, variables à gauche ; l'aperçu avec une vraie facture à droite. %>
+<% scope = "administratio.invoice_emails" %>
+<% label = @pole ? t("#{scope}.pole_row", pole: @pole.label) : t("#{scope}.structure_default", structure: @structure.name) %>
+<% content_for :title, t("#{scope}.edit_title", scope: label) %>
+<%= render "administratio/header", current: :structures, title: t("#{scope}.edit_title", scope: label), subtitle: @structure.name %>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <div class="space-y-4">
+    <div class="rounded-2xl border border-loam-200/70 bg-white p-6">
+      <%= form_with model: @template, url: administratio_invoice_email_path(@structure, @pole), method: :patch, class: "space-y-4",
+            data: { testid: "invoice-email-form" } do |f| %>
+        <% if @template.errors.any? %>
+          <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= @template.errors.full_messages.to_sentence %></div>
+        <% end %>
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("#{scope}.subject") %></span>
+          <%= f.text_field :subject, required: true, class: "input w-full", data: { testid: "invoice-email-subject" } %>
+        </label>
+        <div>
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("#{scope}.body") %></span>
+          <%= render "shared/rich_editor", form: f, method: :body, attachments: false, testid: "invoice-email-body" %>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= f.submit t("#{scope}.save"), class: "btn btn-primary", data: { testid: "invoice-email-save" } %>
+          <%= link_to t("#{scope}.back"), administratio_invoice_emails_path, class: "text-sm font-medium text-loam-500 hover:text-loam-800" %>
+        </div>
+      <% end %>
+      <% if @template.persisted? %>
+        <%= button_to t("#{scope}.reset"), administratio_invoice_email_path(@structure, @pole), method: :delete,
+              form: { data: { turbo_confirm: t("#{scope}.reset_confirm") } },
+              class: "mt-4 cursor-pointer text-xs font-medium text-danger-600 hover:underline", data: { testid: "invoice-email-reset" } %>
+      <% end %>
+    </div>
+
+    <section class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="invoice-email-preview">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("#{scope}.preview") %></p>
+      <p class="mt-0.5 text-xs text-loam-400"><%= t("#{scope}.preview_hint") %></p>
+      <p class="mt-3 text-sm font-semibold text-loam-900"><%= @preview[:subject] %></p>
+      <div class="trix-content mt-2 text-sm text-loam-800"><%= sanitize @preview[:html] %></div>
+    </section>
+  </div>
+
+  <aside class="self-start rounded-2xl border border-loam-200/70 bg-loam-50/60 p-5 text-sm" data-testid="invoice-email-variables">
+    <p class="font-semibold text-loam-800"><%= t("#{scope}.variables_heading") %></p>
+    <p class="mt-0.5 text-xs text-loam-500"><%= t("#{scope}.variables_hint") %></p>
+    <dl class="mt-3 space-y-2">
+      <% InvoiceEmailTemplate::VARIABLES.each do |name| %>
+        <div>
+          <dt class="font-mono text-xs font-semibold text-adm-ink">{<%= name %>}</dt>
+          <dd class="text-xs text-loam-600"><%= t("#{scope}.variables.#{name}") %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </aside>
+</div>

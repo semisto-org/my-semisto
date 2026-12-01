@@ -1,0 +1,49 @@
+<%# #1016 (ISC-853) — ce que la personne a RÉPONDU au formulaire public, en lecture.
+    Le coordinateur ne doit pas rouvrir la base pour savoir ce qui a été coché : la
+    source de l'inscription, les opt-ins, l'acceptation des conditions et les
+    réponses brutes se lisent ici. Rien n'est éditable — c'est une trace.
+    locals : participant. %>
+<section class="mt-8 max-w-2xl rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="form-answers">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.form_answers.title") %></h2>
+
+  <dl class="mt-2 divide-y divide-loam-100 text-sm">
+    <div class="flex flex-wrap justify-between gap-x-4 py-1.5" data-testid="answer-source">
+      <dt class="text-loam-500"><%= t("academio.form_answers.source") %></dt>
+      <dd class="text-loam-700"><%= t("academio.form_answers.sources.#{participant.source}", default: participant.source) %></dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 py-1.5" data-testid="answer-membership-opt-in">
+      <dt class="text-loam-500"><%= t("academio.form_answers.membership_opt_in") %></dt>
+      <dd class="text-loam-700"><%= participant.membership_opt_in ? t("academio.form_answers.yes") : t("academio.form_answers.no") %></dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 py-1.5" data-testid="answer-newsletter-opt-in">
+      <dt class="text-loam-500"><%= t("academio.form_answers.newsletter_opt_in") %></dt>
+      <dd class="text-loam-700"><%= participant.newsletter_opt_in ? t("academio.form_answers.yes") : t("academio.form_answers.no") %></dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-x-4 py-1.5" data-testid="answer-terms">
+      <dt class="text-loam-500"><%= t("academio.form_answers.terms_accepted_at") %></dt>
+      <dd class="text-loam-700">
+        <% if participant.terms_accepted_at %><%= l(participant.terms_accepted_at.in_time_zone, format: :short) %>
+        <% else %><span class="text-loam-400"><%= t("academio.form_answers.not_accepted") %></span><% end %>
+      </dd>
+    </div>
+
+    <%# 2026-10-09 — la question libre du type d'activité, avec sa réponse. %>
+    <% if participant.registration_question.present? %>
+      <div class="py-1.5" data-testid="answer-registration-question">
+        <dt class="text-loam-500"><%= participant.registration_question %></dt>
+        <dd class="mt-0.5 whitespace-pre-line break-words text-loam-700"><%= participant.registration_answer.presence || t("training.answers.no_answer") %></dd>
+      </div>
+    <% end %>
+
+    <% participant_form_answers(participant).each do |label, value| %>
+      <div class="flex flex-wrap justify-between gap-x-4 py-1.5" data-testid="form-answer">
+        <dt class="text-loam-500"><%= label %></dt>
+        <dd class="min-w-0 break-words text-loam-700"><%= value %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% if participant.form_data.blank? %>
+    <p class="mt-2 text-sm text-loam-400"><%= t("academio.form_answers.none") %></p>
+  <% end %>
+</section>

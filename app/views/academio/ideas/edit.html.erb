@@ -1,0 +1,35 @@
+<%# Édition d'une idée d'activité — registre « Projet et homepage » + formulaire
+    au système Terranova (passe CDO 2026-07-06). %>
+<% content_for :title, @idea.title %>
+
+<% academio_perma_toolbar :ideas %>
+
+<div>
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-humus-400"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("academio.ideas.edit_title", default: "Modifier l'idée") %></span>
+  </div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= @idea.title %></h1>
+</div>
+
+<%= tn_form_with model: @idea, url: academio_idea_path(@idea), method: :patch,
+      class: "mt-8 max-w-2xl space-y-5", data: { testid: "idea-form" } do |f| %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="sm:col-span-2">
+      <%= f.text_row :title, label: t("ui.titre", default: "Titre"), required: true %>
+    </div>
+    <%= f.text_row :category, label: t("academio.ideas.category", default: "Catégorie") %>
+  </div>
+  <%= f.rich_text_row :notes, label: t("academio.ideas.notes"), data: { testid: "idea-notes" } %>
+  <div class="field">
+    <label class="field-label" for="idea_note_tags"><%= t("academio.ideas.tags", default: "Tags") %></label>
+    <%= text_field_tag "idea_note[tags]", @idea.tags_text, class: "input", id: "idea_note_tags",
+          placeholder: t("academio.ideas.tags_placeholder", default: "Tags séparés par des virgules"),
+          data: { testid: "idea-tags" } %>
+    <p class="field-hint"><%= t("academio.ideas.tags_hint", default: "Séparés par des virgules.") %></p>
+  </div>
+  <%= f.actions do %>
+    <%= f.submit t("ui.enregistrer") %>
+    <%= link_to t("ui.annuler"), academio_ideas_path, class: "text-sm text-loam-500 hover:underline" %>
+  <% end %>
+<% end %>

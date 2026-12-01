@@ -1,0 +1,49 @@
+<%= link_to "← #{@vault.title}", vault_path(@vault), class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.nouveau_document") %></h1>
+
+<%# `multipart` — la note vocale voyage en fichier dans le même POST que le
+    corps ; sans lui, le navigateur n'envoie que le nom du blob. %>
+<%= form_with model: @document, url: vault_documents_path(@vault), multipart: true, class: "mt-6 max-w-2xl space-y-4" do |f| %>
+  <%# ISC-147 — on écrit DANS le titre du document, pas dans un champ de
+      formulaire : ni étiquette, ni bordure, grande typographie, un texte
+      d'attente à la place du libellé. L'étiquette part de l'écran mais pas de
+      l'arbre d'accessibilité — `aria-label` la remplace pour qui n'a pas l'œil
+      sur la grande typographie.
+      Le champ n'est PAS enveloppé dans un <label> : à côté, le champ Trix y perd
+      le focus (piège maison), et un écran cohérent vaut mieux que deux règles. %>
+  <div>
+    <%= text_field_tag "document[title]", nil, required: true,
+          placeholder: t("ui.document_title_placeholder"), "aria-label": t("ui.titre"),
+          class: "w-full border-0 bg-transparent p-0 font-sans text-3xl font-semibold tracking-tight text-loam-900 placeholder:text-loam-300 focus:outline-none focus:ring-0",
+          data: { testid: "document-title" } %>
+  </div>
+  <div>
+    <%# L'éditeur partagé (mandat 2026-08-17) — un document s'écrit dans le même
+        éditeur que partout, barre complète (tableaux, code, surligneur) en tête. %>
+    <%= render "shared/rich_editor", form: f, method: :body, container_class: "mt-1",
+          toolbar_id: "document_body_toolbar", placeholder: t("ui.document_body_placeholder") %>
+  </div>
+  <%# 1079 — « En publiant, prévenir… » (abonnés / personnes précises / personne). %>
+  <%= render "shared/notify_chooser", members: @members, project: @vault.bucket %>
+  <%# `flex-wrap` : quatre commandes en rangée forcent 659 px sans lui — l'oracle
+      mobile (390) l'a pris en flagrant délit à la capture du 2026-08-04. %>
+  <div class="flex flex-wrap items-center gap-3">
+    <%= f.submit t("ui.creer"), class: "btn btn-primary" %>
+    <%# 1130 — enregistrer sans publier : même formulaire, commit_action=draft
+        emprunte le chemin brouillon déjà en place dans documents#create. %>
+    <%= button_tag t("ui.enregistrer_le_brouillon"), type: "submit", name: "commit_action", value: "draft",
+          formnovalidate: true, class: "btn btn-secondary", data: { testid: "save-draft" } %>
+    <%# ISC-159 — programmer la publication : une date, à côté du brouillon,
+        parce que c'est le même geste — enregistrer sans publier maintenant. %>
+    <span class="inline-flex items-center gap-1.5">
+      <%= datetime_field_tag :publish_at, nil, class: "rounded-lg border border-loam-200 px-2 py-1 text-xs",
+            "aria-label": t("ui.document_schedule"), data: { testid: "publish-at" } %>
+      <%= button_tag t("ui.document_schedule"), type: "submit", name: "commit_action", value: "schedule",
+            formnovalidate: true, class: "btn btn-secondary btn-sm", data: { testid: "schedule-publication" } %>
+    </span>
+    <%# Parité 1056 — le micro du composer, le MÊME partial que partout ailleurs.
+        Seule la publication directe garde la note : un brouillon (Draft) n'a que
+        titre + corps. %>
+    <%= render "shared/voice_recorder", field: "document[voice_note]" %>
+  </div>
+<% end %>

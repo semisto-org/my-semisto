@@ -1,0 +1,35 @@
+<%# Pouce levé : le signal le plus léger qu'un concepteur laisse à ses pairs. Sa
+    valeur tient à ce qu'on VOIE qui l'a donné — d'où la pile d'avatars, qui dit
+    « Camille et Bruno la recommandent » là où « 2 » ne dirait rien.
+    La pile se lit de gauche à droite, les plus récents devant. %>
+<% thumbs = target.thumbs.includes(:member).order(created_at: :desc).to_a %>
+<% mine = thumbs.any? { |t| t.member_id == current_member.id } %>
+<div id="<%= dom_id(target, :thumbs) %>" class="flex items-center gap-3" data-testid="db-thumbs">
+  <%= button_to my_semisto_plant_thumbs_path,
+        params: { target_type: target.class.name, target_id: target.id },
+        form: { data: { turbo_stream: true } },
+        class: "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition #{mine ? 'border-[#6d7a00] bg-[#6d7a00]/10 text-[#4b5400]' : 'border-loam-200 text-loam-600 hover:border-[#6d7a00] hover:text-[#4b5400]'}",
+        data: { testid: "db-thumb-toggle" },
+        aria: { pressed: mine, label: t("my_semisto.database.thumb_label") } do %>
+    <%= my_semisto_icon(:thumbs_up, size: 15) %>
+    <span data-testid="db-thumb-count"><%= thumbs.size %></span>
+  <% end %>
+
+  <% if thumbs.any? %>
+    <div class="flex items-center">
+      <% thumbs.first(5).each_with_index do |thumb, i| %>
+        <span class="my-thumb-avatar" style="margin-left: <%= i.zero? ? 0 : '-8px' %>; z-index: <%= 10 - i %>; background: <%= my_semisto_avatar_color(thumb.member) %>"
+              title="<%= thumb.member.name %>" data-testid="db-thumb-avatar">
+          <% if thumb.member.avatar_image.attached? %>
+            <img src="<%= url_for(thumb.member.avatar_image) %>" alt="<%= thumb.member.name %>">
+          <% else %>
+            <%= my_semisto_initials(thumb.member) %>
+          <% end %>
+        </span>
+      <% end %>
+      <% if thumbs.size > 5 %>
+        <span class="ml-1.5 text-xs text-loam-400">+<%= thumbs.size - 5 %></span>
+      <% end %>
+    </div>
+  <% end %>
+</div>

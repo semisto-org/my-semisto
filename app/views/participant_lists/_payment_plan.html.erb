@@ -1,0 +1,89 @@
+<%# ÉCHÉANCIER (2026-10-20) — dans le panneau « Encaisser » d'une inscription.
+    Une personne demande à payer en plusieurs fois : la coordination pose les
+    échéances (montant + date), Terranova fait le reste — un paiement en attente
+    par échéance (lien de paiement, Rapprochement bancaire), rappels J-7 et J+3
+    copie à formations@semisto.org. Ce qui reste à la main : cocher une échéance
+    réglée hors de Terranova, et envoyer l'échéancier convenu.
+    locals : pr (Recording du Participant). %>
+<% pa = pr.recordable %>
+<% plan = pa.payment_plan %>
+<div class="sm:col-span-2" data-testid="payment-plan">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <div>
+      <div class="text-xs font-semibold text-loam-700"><%= t("echeancier.title") %></div>
+      <p class="mt-0.5 text-xs text-loam-400"><%= plan ? t("echeancier.hint_set", lead: PaymentInstallment::UPCOMING_LEAD_DAYS, lag: PaymentInstallment::OVERDUE_LAG_DAYS) : t("echeancier.hint_empty") %></p>
+    </div>
+    <% if plan %>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <%= button_to t("echeancier.deliver"), deliver_payment_plans_path(participant_recording_id: pr.id),
+              method: :post, class: "btn btn-secondary btn-sm", form: { class: "inline" },
+              data: { testid: "plan-deliver" } %>
+        <%= button_to t("echeancier.remove"), remove_payment_plans_path(participant_recording_id: pr.id),
+              method: :delete, class: "btn btn-ghost btn-sm text-loam-500", form: { class: "inline", data: { turbo_confirm: t("echeancier.remove_confirm") } },
+              data: { testid: "plan-remove" } %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if plan %>
+    <div class="mt-2 overflow-hidden rounded-lg border border-loam-200/70 bg-white">
+      <table class="w-full text-sm" data-testid="plan-installments">
+        <tbody>
+          <% plan.payment_installments.each do |inst| %>
+            <% pill_classes, pill_label, state = installment_state_pill(inst) %>
+            <tr class="border-b border-loam-100 last:border-0" data-testid="plan-installment" data-state="<%= state %>">
+              <td class="px-3 py-1.5 text-loam-700"><%= inst.label %></td>
+              <td class="px-3 py-1.5 text-loam-500 tabular-nums"><%= inst.due_on ? l(inst.due_on, format: :long_day) : "—" %></td>
+              <td class="px-3 py-1.5 text-right font-medium tabular-nums text-loam-800"><%= eur_cents(inst.amount_cents) %></td>
+              <td class="px-3 py-1.5 text-right"><span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= pill_classes %>"><%= pill_label %></span></td>
+              <td class="w-px whitespace-nowrap px-3 py-1.5 text-right">
+                <% if !inst.paid? %>
+                  <%= button_to t("echeancier.mark_paid"), mark_paid_payment_installment_path(inst), method: :post,
+                        class: "btn btn-ghost btn-sm", data: { testid: "installment-mark-paid" } %>
+                <% elsif inst.unmarkable? %>
+                  <%= button_to t("echeancier.unmark_paid"), unmark_paid_payment_installment_path(inst), method: :post,
+                        class: "btn btn-ghost btn-sm text-loam-400", data: { testid: "installment-unmark-paid" } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if plan.total_cents != pa.expected_cents && pa.expected_cents.positive? %>
+      <p class="mt-1.5 text-xs text-humus-600" data-testid="plan-total-mismatch"><%= t("echeancier.total_mismatch", total: eur_cents(plan.total_cents), expected: eur_cents(pa.expected_cents)) %></p>
+    <% end %>
+  <% end %>
+
+  <%# L'éditeur : replié quand un échéancier existe (on le lit plus souvent qu'on
+      ne le réécrit), ouvert sinon. Sans JavaScript, il reste visible. Sans
+      échéancier, pas de panneau : pas de contrôleur `disclosure` non plus. %>
+  <div <%= tag.attributes(data: { controller: ("disclosure" if plan) }) %> class="mt-2">
+    <% if plan %>
+      <button type="button" data-action="disclosure#toggle" class="text-xs font-semibold text-brand-600 transition hover:text-brand-700" data-testid="plan-edit-toggle"><%= t("echeancier.edit") %></button>
+    <% end %>
+    <div <% if plan %>data-disclosure-target="panel" class="tn-acc-panel"<% end %>>
+      <div class="<%= "tn-acc-panel-inner" if plan %>">
+        <% rows = plan ? plan.payment_installments.map { |i| { label: i.label, amount: format("%.2f", i.amount_cents / 100.0), due_on: i.due_on } } : [ { label: "", amount: nil, due_on: nil }, { label: "", amount: nil, due_on: nil } ] %>
+        <%= form_with url: payment_plans_path(participant_recording_id: pr.id), method: :post, class: "mt-2 space-y-1.5",
+              data: { controller: "echeancier", echeancier_expected_value: pa.expected_cents,
+                      echeancier_total_label_value: t("echeancier.live.total"), echeancier_equal_label_value: t("echeancier.live.equal"),
+                      echeancier_due_label_value: t("echeancier.live.due"), testid: "plan-form" } do %>
+          <div data-echeancier-target="rows" class="space-y-1.5">
+            <% rows.each_with_index do |row, i| %>
+              <%= render "participant_lists/payment_plan_row", index: i, row: row %>
+            <% end %>
+          </div>
+          <template data-echeancier-target="template">
+            <%= render "participant_lists/payment_plan_row", index: "INDEX", row: { label: "", amount: nil, due_on: nil } %>
+          </template>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" data-action="echeancier#add" class="btn btn-ghost btn-sm" data-testid="plan-add-row"><%= t("echeancier.add_row") %></button>
+            <span class="text-xs text-loam-400 tabular-nums" data-echeancier-target="total" data-testid="plan-live-total"></span>
+            <%= submit_tag t("echeancier.save"), class: "btn btn-primary btn-sm ml-auto", data: { testid: "plan-save" } %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

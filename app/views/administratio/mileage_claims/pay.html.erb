@@ -1,0 +1,21 @@
+<%# Administratio — marquer une note de frais kilométriques comme PAYÉE (#372).
+    La date saisie devient la date de paiement de l'Expense générée (elle sert au
+    rapprochement bancaire). %>
+<% content_for :title, t("administratio.mileage_claims.mark_paid") %>
+
+<%= link_to @claim.reference, administratio_mileage_claim_path(@claim), class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<h1 class="mt-3 font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("administratio.mileage_claims.mark_paid") %></h1>
+
+<div class="mt-6 max-w-xl rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+  <p class="mb-4 text-sm text-loam-600"><%= t("administratio.mileage_claims.pay_hint", amount: eur_cents(@claim.amount_cents)) %></p>
+  <%= form_with url: pay_administratio_mileage_claim_path(@claim), method: :post, data: { testid: "pay-claim-form" } do %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.mileage_claims.payment_date") %></span>
+      <%= date_field_tag :paid_on, Date.current, required: true, class: "input w-full" %>
+    </label>
+    <div class="mt-6 flex items-center gap-3">
+      <%= submit_tag t("administratio.mileage_claims.confirm_paid"), class: "btn btn-primary", data: { testid: "confirm-paid" } %>
+      <%= link_to t("ui.annuler"), administratio_mileage_claim_path(@claim), class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+    </div>
+  <% end %>
+</div>

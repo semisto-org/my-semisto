@@ -1,0 +1,76 @@
+<% content_for :title, t("my_semisto.semos_transfers.title") %>
+
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_semos_path, class: "my-fade-up inline-flex items-center gap-1 text-sm font-semibold text-[var(--my-brand)] hover:underline" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("my_semisto.semos.title") %>
+  <% end %>
+  <div class="mt-4">
+    <%= render "my_semisto/semos/header", title: t("my_semisto.semos_transfers.title"), subtitle: t("my_semisto.semos_transfers.subtitle") %>
+  </div>
+
+  <p class="my-fade-up mt-6 text-sm text-loam-600" data-testid="semos-transfer-spendable">
+    <%= t("my_semisto.semos_transfers.spendable", balance: Semos.amount(@balance_cents), amount: Semos.amount(@spendable_cents)) %>
+  </p>
+
+  <% if !@wallet.active? %>
+    <section class="my-card my-fade-up mt-6 p-5"><p class="text-sm font-semibold text-loam-600"><%= t("my_semisto.semos_transfers.frozen") %></p></section>
+  <% elsif @recipients.empty? %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="semos-transfer-empty">
+      <p class="text-sm text-loam-600"><%= t("my_semisto.semos_transfers.empty") %></p>
+    </section>
+  <% else %>
+    <%= form_with url: my_semisto_semos_transfer_path, method: :post, class: "my-card my-fade-up mt-6 space-y-6 p-5", data: { testid: "semos-transfer-form" } do %>
+      <fieldset>
+        <legend class="text-sm font-semibold text-loam-800"><%= t("my_semisto.semos_transfers.recipient") %></legend>
+        <p class="mt-0.5 text-xs text-loam-500"><%= t("my_semisto.semos_transfers.recipient_hint") %></p>
+        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <% @recipients.each do |member| %>
+            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-loam-200 bg-white p-3 transition has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-feuille-500" data-testid="semos-transfer-recipient">
+              <input type="radio" name="recipient_id" value="<%= member.id %>" required class="sr-only" <%= "checked" if member.id == @recipient_id %>>
+              <span class="my-dir-avatar flex-none" style="background: <%= my_semisto_avatar_color(member) %>">
+                <% if member.avatar_image.attached? %>
+                  <img src="<%= url_for(member.avatar_image) %>" alt="">
+                <% else %>
+                  <%= my_semisto_initials(member) %>
+                <% end %>
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold text-loam-800"><%= member.name %></span>
+                <% if member.city.present? %><span class="block truncate text-xs text-loam-500"><%= member.city %></span><% end %>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="semos-transfer-amount" class="text-sm font-semibold text-loam-800"><%= t("my_semisto.semos_transfers.amount") %></label>
+        <p class="mt-0.5 text-xs text-loam-500"><%= t("my_semisto.semos_transfers.amount_hint") %></p>
+        <div class="mt-2 w-28">
+          <input type="text" inputmode="decimal" name="amount" id="semos-transfer-amount" value="<%= @amount %>" required
+                 pattern="[0-9]+([.,][0-9]{1,2})?" class="my-input tabular-nums" data-testid="semos-transfer-amount">
+        </div>
+      </div>
+
+      <div>
+        <label for="semos-transfer-memo" class="text-sm font-semibold text-loam-800"><%= t("my_semisto.semos_transfers.memo") %></label>
+        <p class="mt-0.5 text-xs text-loam-500"><%= t("my_semisto.semos_transfers.memo_hint") %></p>
+        <input type="text" name="memo" id="semos-transfer-memo" value="<%= @memo %>" required maxlength="<%= Semos::Transfer::MEMO_MAX %>"
+               placeholder="<%= t("my_semisto.semos_transfers.memo_placeholder") %>" class="my-input mt-2" data-testid="semos-transfer-memo">
+      </div>
+
+      <label class="flex items-start gap-3 text-sm text-loam-700">
+        <input type="checkbox" name="confirm" value="1" required
+               class="mt-0.5 h-4 w-4 flex-none rounded border-loam-300 text-[var(--my-brand)] focus:ring-[var(--my-brand)]"
+               data-testid="semos-transfer-confirm">
+        <span><%= t("my_semisto.semos_transfers.confirm") %></span>
+      </label>
+
+      <button type="submit" class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold" data-testid="semos-transfer-submit">
+        <%= my_semisto_icon(:arrow_right, size: 16, css: "flex-none") %><%= t("my_semisto.semos_transfers.submit") %>
+      </button>
+    <% end %>
+  <% end %>
+
+  <p class="my-fade-up mt-6 text-sm"><%= render "my_semisto/semos/guide_link" %></p>
+</div>

@@ -1,0 +1,23 @@
+<%# T3 Réunions (ISC-819/820, D12) — la section « Participants » : avatars,
+    rond de présence en direct, présents réels après coup. Deux étages, la même
+    frontière que l'ODJ :
+    • ce wrapper (rendu PAR UTILISATEUR) porte le titre et le contrôleur de
+      présence — c'est LUI qui bat au canal MeetingPresenceChannel ;
+    • l'étage DIFFUSÉ (`_participants_stream`) est user-agnostique : le serveur
+      le rejoue chez tous les abonnés quand la présence change.
+    Rendue dans la sidebar PENDANT la réunion, sous l'en-tête APRÈS (D12) —
+    jamais les deux à la fois, l'id de diffusion reste unique.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement) ·
+             compact (bool, ISC-1444) — PENDANT la réunion : bandeau sous le
+             titre, intitulé réduit à un mot sur la même ligne. %>
+<% compact = local_assigns[:compact] %>
+<section data-testid="meeting-participants" data-compact="<%= compact ? "true" : "false" %>"
+         class="<%= "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-loam-50 px-4 py-2.5" if compact %>"
+         data-controller="meeting-presence"
+         data-meeting-presence-recording-id-value="<%= recording.id %>">
+  <h2 class="<%= compact ? "text-xs font-semibold uppercase tracking-wide text-loam-400" : "text-sm font-semibold uppercase tracking-wide text-loam-400" %>"><%= t(compact || entry.meeting_running? ? "ui.meeting_qui_est_la" : "ui.cal_participants") %></h2>
+  <div id="<%= dom_id(entry, :participants_stream) %>" class="<%= compact ? "min-w-0 flex-1" : "mt-3" %>">
+    <%= render "schedule_entries/participants_stream", entry: entry %>
+  </div>
+</section>

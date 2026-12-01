@@ -1,0 +1,187 @@
+<%# ISC-35 / phase 6.1 — fiche contact partagée par Adminland et Contacto (ISC-206).
+    Détail (champs, tags, liens org/personnes) + spine héritée (commentaires,
+    @mentions, activité) via le Recording du contact. locals: contact,
+    back (facultatif : [libellé, chemin] du lien de retour ; par défaut les
+    Contacts du CRM). %>
+<%# `back: false` — l'écran porte déjà son fil (Academy) : pas de second retour. %>
+<% unless local_assigns[:back] == false %>
+<% back_label, back_path = local_assigns[:back] || [ t("ui.contacts"), crm_contacts_path ] %>
+<%= link_to back_label, back_path, class: "text-sm font-medium text-loam-500 transition hover:text-brand-700", data: { testid: "contact-back" } %>
+<% end %>
+
+<% org = contact.organisation? %>
+<div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+  <div class="flex min-w-0 items-center gap-4">
+    <span class="flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white" style="background: <%= org ? "#946614" : "#5b5781" %>">
+      <%= contact_initials(contact) %>
+    </span>
+    <div class="min-w-0">
+      <div class="mb-1 flex items-center gap-2">
+        <%= dash_icon(org ? "building" : "user", size: 14, css: org ? "text-humus-500" : "text-brand-400") %>
+        <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= org ? t("ui.kind_org") : t("ui.kind_person") %></span>
+      </div>
+      <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= contact.display_name %></h1>
+    </div>
+  </div>
+  <div class="flex flex-none items-center gap-2">
+    <%# ISC-210.3 — prise d'identité My Semisto : Contacto, admin du hub, personne uniquement.
+        Actif seulement si le contact a un e-mail ET un membre relié (sinon désactivé). %>
+    <% if contacto_lens? && current_membership&.admin? && contact.person? %>
+      <%# Epic #355 P6 — le gate est l'adhésion : la fiche montre l'état membre OU
+          offre la promotion en adhérent (Turbo désactivé : redirection + flash). %>
+      <% if contact.email.present? %>
+        <% if contact_asbl_member?(contact) %>
+          <%# Même pastille de statut que la cellule du tableau (_portal_toggle) : un
+              état, pas une action — il ne doit pas ressembler à un bouton. %>
+          <span class="inline-flex items-center gap-1.5 self-center rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-1 text-xs font-semibold text-lichen-700" data-testid="portal-access-member">
+            <span class="h-1.5 w-1.5 rounded-full bg-lichen-700" aria-hidden="true"></span>
+            <%= t("ui.contacts_member_on") %>
+          </span>
+        <% else %>
+          <%= button_to t("ui.contacts_promote"),
+                portal_access_crm_contact_path(contact),
+                method: :patch, data: { testid: "portal-access-toggle" },
+                form: { data: { turbo: false, turbo_confirm: t("ui.contacts_promote_confirm", name: contact.display_name) } },
+                class: "btn btn-ghost btn-sm cursor-pointer text-brand-700 hover:text-brand-800" %>
+        <% end %>
+      <% end %>
+      <% impersonatable = contact.email.present? && contact.member.present? %>
+      <% label = t("ui.impersonate_my_semisto", name: contact.first_name.presence || contact.display_name) %>
+      <% if impersonatable %>
+        <%= button_to label, impersonate_crm_contact_path(contact),
+              class: "btn btn-ghost btn-sm cursor-pointer text-brand-700 hover:text-brand-800",
+              form: { target: "_blank", data: { turbo: false } } %>
+      <% else %>
+        <button type="button" disabled title="<%= t("flash.contacts.impersonation_unavailable") %>"
+                class="btn btn-ghost btn-sm cursor-not-allowed text-loam-300"><%= label %></button>
+      <% end %>
+    <% end %>
+    <%= link_to t("ui.modifier"), edit_crm_contact_path(contact), class: "btn btn-secondary btn-sm" %>
+    <%# Porte d'entrée fusion (#29) — Contacto uniquement, secondaire (pas un 2ᵉ bouton primaire). %>
+    <% if contacto_lens? %>
+      <%= link_to t("ui.merge_with"), new_contacto_merge_path(contact_id: contact.id),
+            class: "btn btn-ghost btn-sm text-loam-500 hover:text-brand-700" %>
+    <% end %>
+    <% if crm_can_destroy? %>
+      <%= button_to t("ui.supprimer"), crm_contact_path(contact), method: :delete,
+            class: "btn btn-ghost btn-sm cursor-pointer text-loam-400 hover:text-danger-500",
+            form: { data: { turbo_confirm: t("ui.supprimer_ce_contact_confirm") } } %>
+    <% end %>
+  </div>
+</div>
+
+<article class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+
+  <dl class="mt-4 grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
+    <% if contact.email.present? %><div><dt class="text-loam-400"><%= t("ui.email") %></dt><dd><%= mail_to contact.email %></dd></div><% end %>
+    <% if contact.phone.present? %><div><dt class="text-loam-400"><%= t("ui.telephone") %></dt><dd><%= contact.phone %></dd></div><% end %>
+    <% if contact.vat_number.present? %><div><dt class="text-loam-400"><%= t("ui.vat_number") %></dt><dd class="font-mono" data-testid="contact-detail-vat"><%= contact.vat_number %></dd></div><% end %>
+    <% if contact.person? && contact.linkedin_url.present? %>
+      <div><dt class="text-loam-400">LinkedIn</dt><dd><%= link_to contact.linkedin_url, contact.linkedin_url, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %></dd></div>
+    <% end %>
+    <% if contact.person? && contact.region.present? %><div><dt class="text-loam-400"><%= t("ui.region") %></dt><dd><%= contact.region %></dd></div><% end %>
+    <%# 2026-10-28 — dernière connexion à My Semisto, pour qui y a un accès (ou y est venu). %>
+    <% if contact.person? && (contact_last_seen_at(contact) || contact_my_semisto_access?(contact)) %>
+      <div data-testid="contact-detail-last-seen">
+        <dt class="text-loam-400"><%= t("ui.contacts_last_seen_label") %></dt>
+        <dd><%= render "contacts/last_seen", contact: contact %></dd>
+      </div>
+    <% end %>
+    <%# 2026-10-27 — stagiaire du Design Labs : invité·e, puis disponible ou non. %>
+    <% if contact.internship_invited? %>
+      <div data-testid="contact-internship-status">
+        <dt class="text-loam-400"><%= t("internships.contact.status_label") %></dt>
+        <dd>
+          <% if contact.member&.internship_available? %>
+            <%= t("internships.contact.status_available", date: l(contact.member.internship_available_since.to_date, format: "%-d %b %Y")) %>
+          <% else %>
+            <%= t("internships.contact.status_invited") %>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+    <%# Epic #355 (P4) — opt-out d'adhésion à l'inscription Academy : visible, daté.
+        Seuls les participants `source: "form"` ont vu la case (encodage admin et
+        import legacy restent à false par défaut, sans choix exprimé). Le choix le
+        plus récent fait foi ; si la personne est devenue membre entre-temps,
+        l'adhésion l'emporte et la mention disparaît. %>
+    <% declined = contact.participants.where(source: "form").order(:created_at).last %>
+    <% if declined && !declined.membership_opt_in? &&
+          !(contact.member && contact.member.member_enrollments.exists?(hub: contact.hub)) %>
+      <div><dt class="text-loam-400"><%= t("ui.adhesion_asbl") %></dt><dd data-testid="membership-declined"><%= t("ui.adhesion_declinee_le", date: l(declined.created_at.to_date, format: "%-d %b %Y")) %></dd></div>
+    <% end %>
+  </dl>
+
+  <% if contact.tags.any? %>
+    <div class="mt-4 flex flex-wrap gap-1.5">
+      <% contact.tags.order(:name).each do |tag| %>
+        <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-700"><%= tag.name %></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Organisations liées (personne) / personnes liées (organisation) — relation inverse. %>
+  <% if contact.person? && contact.linked_organisations.any? %>
+    <div class="mt-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.organisations_liees") %></h2>
+      <ul class="mt-1 space-y-0.5 text-sm">
+        <% contact.linked_organisations.order(:organisation_name).each do |org| %>
+          <li><%= link_to org.display_name, crm_contact_path(org), class: "text-brand-700 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <% if contact.organisation? && contact.linked_people.any? %>
+    <div class="mt-4">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.personnes_liees") %></h2>
+      <ul class="mt-1 space-y-0.5 text-sm">
+        <% contact.linked_people.order(:last_name, :first_name).each do |person| %>
+          <li><%= link_to person.display_name, crm_contact_path(person), class: "text-brand-700 hover:underline" %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if contact.notes.present? %>
+    <div class="mt-4 text-sm"><h2 class="text-loam-400"><%= t("ui.notes") %></h2><div class="prose-sm"><%= contact.notes %></div></div>
+  <% end %>
+</article>
+
+<%# Refonte, étape 6 (2026-10-16) — ce qu'une lentille ajoute sous la fiche,
+    avant le fil (l'historique Academy d'une personne). local : below_card. %>
+<%= local_assigns[:below_card] %>
+
+<%# Fil de commentaires (ISC-35 point 4) — réutilise Recording#comment!. %>
+<% recording = contact.recording %>
+<% if recording %>
+  <section class="mt-6">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.commentaires") %></h2>
+    <div class="mt-3 space-y-3">
+      <% recording.comments.includes(:creator, :recordable).each do |c| %>
+        <div class="flex gap-2.5 rounded-lg border border-loam-200 bg-white p-4">
+          <%= render "shared/avatar", user: c.creator, size: "h-8 w-8 text-xs" %>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs text-loam-400"><span class="font-semibold text-loam-700"><%= c.creator.display_name %></span> · <%= c.created_at.strftime("%d/%m %H:%M") %></div>
+            <div class="prose mt-1 max-w-none"><%= c.recordable.body %></div>
+          </div>
+        </div>
+      <% end %>
+      <% if recording.comments.empty? %><p class="text-loam-500"><%= t("ui.aucun_commentaire") %></p><% end %>
+    </div>
+
+    <%= form_with model: Comment.new, url: comment_crm_contact_path(contact), class: "mt-4 max-w-2xl space-y-2" do |f| %>
+      <%= render "shared/rich_editor", form: f, method: :body %>
+      <%= f.submit t("ui.commenter"), class: "btn btn-primary" %>
+    <% end %>
+  </section>
+
+  <%# Journal d'activité de la fiche. %>
+  <section class="mt-6">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.activite") %></h2>
+    <ul class="mt-2 space-y-1 text-sm text-loam-600">
+      <% recording.events.recent.limit(20).each do |e| %>
+        <li><%= e.actor.display_name %> · <%= t("ui.action_#{e.action}", default: e.action) %> · <%= e.created_at.strftime("%d/%m %H:%M") %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

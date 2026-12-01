@@ -1,0 +1,172 @@
+<%# Formulaire d'une recette. locals : revenue, url, method, submit_label ; @poles, @contacts. %>
+<% drawer = local_assigns[:drawer] %>
+<%= form_with model: revenue, url: url, method: local_assigns.fetch(:method, :post),
+      class: "space-y-5", data: { testid: "revenue-form", controller: "finance-amount" } do |f| %>
+  <% if revenue.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= revenue.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-4">
+    <label class="block sm:col-span-2">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.object") %></span>
+      <%= f.text_field :name, required: true, class: "input w-full", placeholder: t("administratio.revenues.object_ph"), data: { testid: "revenue-name" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.finances_structure") %></span>
+      <%= f.select :structure_id, @structures.map { |st| [ st.name, st.id ] }, {}, class: "select w-full", data: { testid: "finance-structure" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.status") %></span>
+      <%= f.select :status, Revenue::STATUSES.map { |s| [ t("administratio.revenues.status_label.#{s}"), s ] }, {}, class: "select w-full", data: { testid: "revenue-status" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <%= render "administratio/contact_picker", f: f, field: :contact_id,
+          contacts: @contacts, label: t("administratio.revenues.client") %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.category") %></span>
+      <%# #387 — le référentiel du hub alimente la saisie (datalist), sans FK :
+          une valeur hors référentiel reste acceptée. %>
+      <%= f.text_field :category, class: "input w-full", placeholder: t("administratio.revenues.category_ph"),
+            list: "revenue-category-options", autocomplete: "off", data: { testid: "revenue-category" } %>
+      <datalist id="revenue-category-options" data-testid="revenue-category-options">
+        <% @category_labels.each do |label| %><option value="<%= label %>"></option><% end %>
+      </datalist>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.legal_rubric") %></span>
+      <%# États légaux (priorité 3) — la rubrique des comptes annuels ; vide, elle
+          suit la catégorie (Cotisations, Dons, Subsides…). %>
+      <%= f.select :legal_rubric,
+            [ [ t("administratio.revenues.legal_rubric_auto"), "" ] ] + Revenue::LEGAL_RUBRICS.map { |r| [ t("administratio.fiscal_years.pdf.rubrics.#{r}"), r ] },
+            { selected: (f.object.new_record? && @source.nil? ? "" : f.object.legal_rubric) },
+            class: "select w-full", data: { testid: "revenue-legal-rubric" } %>
+    </label>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <%= render "administratio/amount_field", f: f, testid: "revenue" %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.vat_rate") %></span>
+      <%= f.select :vat_rate, vat_rate_options_for(f.object), {}, class: "select w-full", data: { testid: "revenue-vat", finance_amount_target: "rate", action: "change->finance-amount#compute" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.pole") %></span>
+      <%= f.select :pole_id, @poles.map { |p| [ p.label, p.id ] }, { include_blank: t("administratio.revenues.none") }, class: "select w-full" %>
+    </label>
+  </div>
+
+  <%# ── Multi-taux (reprise legacy vat_6/vat_21) : dès qu'une ligne existe, les
+      lignes font foi — HT/TVA/TTC sommés côté serveur, taux « multi ». %>
+  <% rate_options = vat_rate_options_for(revenue) %>
+  <details class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3" <%= "open" if revenue.lines.any? %>
+           data-controller="allocation-fields" data-testid="revenue-lines">
+    <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-loam-600 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+      <%= dash_icon("layers", size: 15) %><%= t("administratio.revenues.multi_rate_title") %>
+    </summary>
+    <p class="mt-1 text-xs text-loam-400"><%= t("administratio.revenues.multi_rate_hint") %></p>
+    <div data-allocation-fields-target="rows" class="mt-2 space-y-2">
+      <%= f.fields_for :lines do |lf| %>
+        <%= render "administratio/revenues/line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </div>
+    <template data-allocation-fields-target="template">
+      <%= f.fields_for :lines, RevenueLine.new(vat_rate: revenue.hub&.default_vat_rate || "21"), child_index: "NEW_RECORD" do |lf| %>
+        <%= render "administratio/revenues/line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </template>
+    <button type="button" data-action="allocation-fields#add" data-testid="add-revenue-line"
+            class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-loam-200/70 bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:border-brand-200">
+      <%= dash_icon("plus", size: 14) %><%= t("administratio.revenues.add_line") %>
+    </button>
+  </details>
+
+  <%# Ventilation multi-projets (2026-09-28) — pendant exact de la dépense : une
+      ligne par projet (tous kinds), montant HT affecté. Les lignes se partagent
+      le partial des dépenses, contrôleur Stimulus compris. %>
+  <% if @projects.any? %>
+    <div class="block" data-controller="allocation-fields" data-testid="revenue-allocations">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.allocations") %></span>
+      <div data-allocation-fields-target="rows" class="space-y-2">
+        <%= f.fields_for :allocations do |af| %>
+          <%= render "administratio/expenses/allocation_fields", af: af, projects: @projects %>
+        <% end %>
+      </div>
+      <template data-allocation-fields-target="template">
+        <%= f.fields_for :allocations, RevenueAllocation.new, child_index: "NEW_RECORD" do |af| %>
+          <%= render "administratio/expenses/allocation_fields", af: af, projects: @projects %>
+        <% end %>
+      </template>
+      <button type="button" data-action="allocation-fields#add" data-testid="add-allocation"
+              class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-loam-200/70 bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:border-brand-200">
+        <%= dash_icon("plus", size: 14) %><%= t("administratio.revenues.add_allocation") %>
+      </button>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.revenues.allocations_hint") %></span>
+      <%# Bilan Academy (2026-10-07) — recette qui matérialise des inscriptions déjà
+          comptées par leurs paiements : le bilan de la formation l'écarte de ses
+          « autres recettes ». La ventilation, elle, reste lue par la compta. %>
+      <label class="mt-3 flex items-start gap-2 text-sm text-loam-600">
+        <%= f.check_box :registration_income, class: "checkbox mt-0.5", data: { testid: "revenue-registration-income" } %>
+        <span><%= t("administratio.revenues.registration_income") %>
+          <span class="block text-xs text-loam-400"><%= t("administratio.revenues.registration_income_hint") %></span></span>
+      </label>
+    </div>
+  <% end %>
+  <%# #388 — part reversée au fonctionnement de l'ASBL (legacy contribution_semisto_amount).
+      Indicateur porté par la recette : aucune écriture comptable n'en est dérivée. %>
+  <label class="block sm:max-w-xs">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.contribution") %></span>
+    <%= f.text_field :contribution_euros, inputmode: "decimal", placeholder: "0,00",
+          class: "input w-full tabular-nums", data: { testid: "revenue-contribution" } %>
+    <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.revenues.contribution_hint") %></span>
+  </label>
+
+  <p class="text-sm text-loam-500" data-testid="revenue-computed">
+    <%= t("administratio.finance_amount.ht") %> <span class="font-semibold text-loam-700 tabular-nums" data-finance-amount-target="htOut"><%= eur_cents(revenue.amount_excl_vat_cents.to_i) %></span>
+    · <%= t("administratio.revenues.vat_rate") %> <span class="font-semibold text-loam-700 tabular-nums" data-finance-amount-target="vat"><%= eur_cents(revenue.vat_cents) %></span>
+    · <%= t("administratio.revenues.ttc") %> <span class="font-semibold text-feuille-600 tabular-nums" data-finance-amount-target="ttc"><%= eur_cents(revenue.total_incl_vat_cents) %></span>
+  
+    <span data-finance-amount-target="multiBadge" hidden class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700"><%= t("administratio.finance_preview.multi_badge") %></span>
+  </p>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.payment_method") %></span>
+      <%= f.select :payment_method, Revenue::PAYMENT_METHODS.map { |pm| [ t("administratio.revenues.payment_label.#{pm}"), pm ] }, {}, class: "select w-full", data: { testid: "revenue-payment-method" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.date") %></span>
+      <%= f.date_field :date, class: "input w-full" %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.received_at") %></span>
+      <%= f.date_field :received_at, class: "input w-full" %>
+    </label>
+  </div>
+
+  <%= render "administratio/documents_field", f: f, record: revenue,
+        label: t("administratio.revenues.documents"),
+        remove_path: ->(a) { document_administratio_revenue_path(revenue, attachment_id: a.id) },
+            frame: ("document_modal" if drawer) %>
+
+  <%# div, PAS label : un trix-editor dans un <label> perd le focus au clic (le
+      label redirige le focus vers son contrôle associé). %>
+  <div class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.revenues.notes") %></span>
+    <%= render "shared/rich_editor", form: f, method: :notes %>
+  </div>
+
+  <%# Dans le panneau, la barre d'enregistrement reste collée en bas : on
+      enregistre sans redescendre tout le formulaire. %>
+  <div class="flex items-center gap-3 <%= "sticky bottom-0 z-10 -mx-6 border-t border-loam-100 bg-white px-6 py-3" if drawer %>">
+    <%# Modale TVA — créer-depuis-un-mouvement (miroir des dépenses). %>
+    <% if params[:from_transaction].present? || params[:reconcile_transaction_id].present? %>
+      <%= hidden_field_tag :reconcile_transaction_id, params[:from_transaction].presence || params[:reconcile_transaction_id] %>
+      <%= hidden_field_tag :return_to, params[:return_to] %>
+    <% end %>
+    <%= f.submit local_assigns.fetch(:submit_label, t("administratio.revenues.create")), class: "btn btn-primary", data: { testid: "revenue-submit" } %>
+    <%# Dans le panneau (2026-11-01) : « Annuler » revient à la fiche, dans le panneau. %>
+    <%= link_to t("ui.annuler"), (drawer ? administratio_revenue_path(revenue) : administratio_revenues_path), class: "text-sm text-loam-500 transition hover:text-brand-700", data: { testid: "revenue-cancel" } %>
+  </div>
+<% end %>

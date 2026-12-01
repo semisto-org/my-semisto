@@ -1,0 +1,29 @@
+<%# ── #1261 (ISC-1316) — LES DEUX SURFACES DU NON-LU, EN UN SEUL MESSAGE ──────
+    Le lanceur d'en-tête et la boule de la My Bar se rafraîchissent ensemble ou
+    pas du tout. Deux `broadcast_replace_to` auraient fait deux messages
+    ActionCable : ils peuvent arriver séparés (le lanceur et la boule
+    clignoteraient l'un après l'autre), et le nombre de diffusions d'un geste est
+    un oracle des bancs de #804, qu'on ne change pas au passage.
+    Une cible absente du document est un non-événement : diffuser la boule à qui
+    lit une page sans My Bar ne coûte rien. %>
+<%= turbo_stream.replace "notifications_launcher",
+      partial: "shared/notifications_launcher",
+      locals: { notifications: notifications, pings: pings, chats: chats } %>
+<%# Refonte, étape 5 — l'exemplaire de la barre latérale, sur les écrans
+    entrés dans le cadre ; absent ailleurs, sa cible est un non-événement. %>
+<%= turbo_stream.replace "notifications_launcher_cadre",
+      partial: "shared/notifications_launcher",
+      locals: { notifications: notifications, pings: pings, chats: chats, cadre: true } %>
+<%= turbo_stream.replace "my_bar_pings",
+      partial: "shared/my_bar_pings",
+      locals: { pings: pings, chats: chats } %>
+<%# #1263 (ISC-1329) — ET LA FILE « À LIRE » DE L'ACCUEIL. Ouvrir une
+    conversation la marque lue : sa ligne doit quitter la file sans rechargement,
+    et le compteur de l'en-tête de section décroître avec elle. La cible est
+    l'ENVELOPPE `home_a_lire`, vide quand il n'y a rien — c'est ce qui garde une
+    ancre à diffuser quand la file se vide (une section absente du document ne
+    pourrait plus jamais se faire remplacer).
+    Ailleurs que sur l'accueil, la cible n'existe pas : Turbo l'ignore. %>
+<%= turbo_stream.replace "home_a_lire",
+      partial: "projects/a_lire",
+      locals: { a_lire: a_lire, viewer: viewer } %>

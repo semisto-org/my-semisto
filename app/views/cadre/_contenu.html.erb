@@ -1,0 +1,161 @@
+<%# Le contenu de la barre du cadre (`cadre/_barre`), partagé avec le tiroir du
+    téléphone (`cadre/_tiroir`). locals : fixe (barre posée par-dessus le flux
+    de l'app), tiroir (rendu dans le tiroir : bouton de fermeture, pas de
+    services — l'en-tête du téléphone les porte déjà). %>
+<% fixe = local_assigns.fetch(:fixe, false) %>
+<% tiroir = local_assigns.fetch(:tiroir, false) %>
+<% utilisateur = cadre_utilisateur %>
+<% membre = utilisateur&.member %>
+<%# 2026-10-27 — deux étages : la navigation DÉFILE dans sa propre zone, le
+    pied (profil, Feedback) reste dessous, hors du défilement. Le pied était
+    `sticky` dans la même colonne : il se posait PAR-DESSUS la fin de la
+    navigation (« Outils » coupé sous le profil, capture de Michael). %>
+<div class="flex w-full min-h-0 flex-col <%= tiroir ? "h-full bg-canvas" : "bg-white/60" %>">
+<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 <%= fixe ? "pb-4 pt-5" : "py-6" %>" data-testid="cadre-defilement">
+  <%# 2026-10-28 (Michael) — deux contenus de barre, selon la page : l'espace
+      membre (« My Semisto ») ou le hub (« Semisto Hub »). Le logo et le titre
+      mènent à l'accueil du mode : ils remplacent « Accueil » et « Projets ». %>
+  <% nav = cadre_navigation %>
+  <% accueil = nav.accueil %>
+  <% sur_accueil = request.path == accueil || request.path.chomp("/") == accueil.chomp("/") %>
+  <div class="tn-cadre-tete mb-6 flex items-center gap-3 px-2">
+    <%= link_to accueil, class: "flex min-w-0 items-center gap-3 rounded-xl",
+          aria: { current: (sur_accueil ? "page" : nil) },
+          data: { testid: "cadre-accueil", cadre_libelle: t(nav.titre) } do %>
+      <%= image_tag "/semisto-food-forest.png", alt: "", class: "h-12 w-12 flex-none object-contain", data: { testid: "cadre-logo" } %>
+      <%# Redesign 2026-10-24 : le mot-symbole en Lato grasse — la serif ne sert
+          plus qu'au grand titre de page. %>
+      <span class="tn-cadre-texte my-cadre-titre text-lg font-bold tracking-tight" data-testid="cadre-titre"><%= t(nav.titre) %></span>
+    <% end %>
+    <% if tiroir %>
+      <button type="button" class="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-100"
+              data-action="cadre-tiroir#fermer" aria-label="<%= t("cadre.fermer") %>" data-testid="cadre-tiroir-fermer">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    <% end %>
+  </div>
+
+  <%# Refonte, étape 5 — sur un écran entré dans le cadre, l'en-tête du haut
+      est replié sur grand écran : ses services montent ici. Rechercher (le
+      menu de saut, ⌘J) en tête ; Feedback en bas, avec les autres gestes de
+      service. 2026-10-27 — les Notifications sont parties dans la My Bar
+      (une cloche, à droite de « Timesheet + »). %>
+  <% plein = fixe && cadre_plein? %>
+  <% if plein %>
+    <div class="-mt-2 mb-4 flex flex-col gap-1" data-testid="cadre-services">
+      <%= render "shared/jump_menu", cadre: true %>
+    </div>
+  <% end %>
+
+  <nav class="flex flex-col gap-4" aria-label="<%= t("cadre.aria") %>">
+    <% nav.sections.each do |section| %>
+      <%# Redesign 2026-10-24 : libellé de section en casse phrase, précédé d'un
+          carré de 8 px de la couleur de la section (plus de capitales). Dans
+          le tiroir du téléphone, chaque section se replie (`details`) et
+          retient son état (`cadre-section`). Dans la barre d'icônes
+          (2026-10-27), le libellé laisse place à un filet. %>
+      <% libelle = capture do %>
+        <span class="h-2 w-2 flex-none rounded-[2px]" style="background: <%= Cadre::Navigation::COULEURS[section.key] %>" aria-hidden="true"></span>
+        <span class="flex-1 whitespace-nowrap"><%= t("cadre.sections.#{section.key}") %></span>
+              <% end %>
+      <% if tiroir %>
+        <details class="group" open data-testid="cadre-section-<%= section.key %>"
+                 data-controller="cadre-section" data-cadre-section-cle-value="<%= section.key %>"
+                 data-cadre-section-replie-value="<%= %i[gestion outils].include?(section.key) %>"
+                 data-action="toggle->cadre-section#retenir">
+          <summary class="tn-cadre-section flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-xs font-bold text-loam-500 hover:bg-loam-100">
+            <%= libelle %>
+            <svg class="h-4 w-4 flex-none text-loam-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="flex flex-col gap-0.5">
+            <%= render partial: "cadre/entree", collection: section.entrees, as: :entree %>
+          </div>
+        </details>
+      <% else %>
+        <div data-testid="cadre-section-<%= section.key %>">
+          <p class="tn-cadre-texte mb-1 flex items-center gap-2 px-3 text-xs font-bold text-loam-500"><%= libelle %></p>
+          <span class="tn-cadre-filet" aria-hidden="true"></span>
+          <div class="flex flex-col gap-0.5">
+            <%= render partial: "cadre/entree", collection: section.entrees, as: :entree %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+  </nav>
+</div>
+
+  <%# Le pied (profil, Feedback) : hors de la zone qui défile, toujours visible.
+      2026-10-28 (Michael) — sans bande ni filet : il se fond dans la barre.
+      « Me déconnecter » vit sur la page « Mon profil » (Michael, 2026-10-27). %>
+  <%# 2026-10-28 (Michael) — l'avatar ne vit que dans la barre de l'espace
+      membre : il mène à « Mon profil ». %>
+  <% avatar = membre && nav.mode == :membre %>
+  <% interrupteur = nav.interrupteur? %>
+  <% semos = nav.semos_wallet %>
+  <% if avatar || plein || interrupteur || semos %>
+  <div class="flex-none px-4 py-3" data-testid="cadre-pied">
+    <%# 2026-10-28 (Michael) — les Semos, une section à part : le solde, au-dessus
+        de la photo de profil, mène à « Mes Semos ». Sans portefeuille activé,
+        pas de chiffre : l'icône seule invite à l'ouvrir. %>
+    <% if semos %>
+      <% sur_semos = request.path == semos.path || request.path.start_with?("#{semos.path}/") %>
+      <% solde = semos.balance_cents && Semos.amount(semos.balance_cents) %>
+      <% aide = solde ? t("cadre.semos.aide", amount: solde) : t("cadre.semos.activer") %>
+      <%= link_to semos.path, class: "tn-cadre-semos link-plain mb-2 #{'is-active' if sur_semos}",
+            aria: { current: (sur_semos ? "page" : nil), label: aide },
+            data: { testid: "cadre-semos", cadre_libelle: aide } do %>
+        <span class="tn-cadre-semos-icone"><%= cadre_icone(:semos, size: 18) %></span>
+        <span class="tn-cadre-texte min-w-0 flex-1 truncate"><%= t("my_semisto.nav.semos_open") %></span>
+        <% if solde %>
+          <span class="tn-cadre-semos-solde" data-testid="cadre-semos-solde"><%= solde %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% if avatar %>
+      <% profil = cadre_portail("/profile") %>
+      <%# « Mon adhésion » est un onglet de « Mon profil » (2026-10-27). %>
+      <% sur_profil = [ profil, cadre_portail("/membership") ].include?(request.path) %>
+      <%= link_to profil, class: "my-identity #{'is-active' if sur_profil}",
+            aria: { current: (sur_profil ? "page" : nil) }, title: t("my_semisto.nav.profile"),
+            data: { testid: "cadre-identity", cadre_libelle: (membre.name.presence || t("my_semisto.nav.profile")) } do %>
+        <span class="my-identity-avatar" style="background: <%= my_semisto_avatar_color(membre) %>">
+          <% if membre.avatar_image.attached? %>
+            <img src="<%= url_for(membre.avatar_image) %>" alt="">
+          <% else %>
+            <%= my_semisto_initials(membre) %>
+          <% end %>
+        </span>
+        <span class="tn-cadre-texte min-w-0 leading-tight">
+          <!--email_off-->
+          <span class="my-identity-name"><%= membre.name.presence || membre.email %></span>
+          <!--/email_off-->
+          <span class="my-identity-link"><%= t("my_semisto.nav.profile") %></span>
+        </span>
+      <% end %>
+    <% end %>
+    <% if plein %>
+      <div class="<%= "mt-1" if avatar %>"><%= render "shared/feedback_launcher", cadre: true %></div>
+    <% end %>
+    <%# L'interrupteur « Membre / Hub » : seulement pour qui a un compte dans un
+        hub ET un espace membre (`Cadre::Navigation#interrupteur?`). Chaque côté
+        est un lien vers l'accueil de son mode. 2026-10-28 (Michael) : tout en
+        bas de la barre, dans le pied, hors de la zone qui défile. %>
+    <% if interrupteur %>
+      <div class="tn-cadre-interrupteur <%= "mt-2" if avatar || plein %>" role="group" aria-label="<%= t("cadre.interrupteur.aria") %>" data-testid="cadre-interrupteur">
+        <% Cadre::Navigation::MODES.each do |m| %>
+          <% actif = nav.mode == m %>
+          <%# `link-plain` : la règle globale de survol des liens (#885, bleu
+              souligné) peignait l'icône en bleu sur l'aplat prune du côté actif,
+              invisible (Michael, 2026-10-28). %>
+          <%= link_to nav.accueil(m), class: "tn-cadre-interrupteur-option link-plain #{"is-active" if actif}",
+                aria: { current: (actif ? "true" : nil) },
+                data: { testid: "cadre-interrupteur-#{m}", cadre_libelle: nav.aide(m) } do %>
+            <%= cadre_icone(m == :membre ? :espace_membre : :hub, size: 15) %>
+            <span class="tn-cadre-interrupteur-libelle"><%= t("cadre.interrupteur.#{m}") %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% end %>
+</div>

@@ -1,0 +1,65 @@
+# 2026-10-28 — ce qu'un n° de TVA dit d'une entreprise, pour remplir une fiche
+# contact (Michael : « comme Billit et OkiOki, le n° de TVA va chercher l'adresse »).
+#
+#   VIES      → validité, nom et adresse du siège (`ViesClient`) ;
+#   Recommand → l'entreprise reçoit-elle ses factures par Peppol ? (0208 puis
+#               9925 en Belgique, comme à l'envoi : `SalesInvoicePeppol`).
+#
+# Chaque source peut manquer sans faire tomber l'autre : VIES saturé rend
+# `found: nil`, Recommand non configuré rend `peppol: nil` (« on ne sait pas »).
+# Mis en cache une journée : le même numéro tapé deux fois ne refrappe personne.
+class VatLookup
+  CACHE_TTL = 1.day
+
+  def self.call(vat_number, vies: ViesClient.new, recommand: nil)
+    numero = NumeroTva.normalize(vat_number)
+    return nil unless numero && NumeroTva.valid?(numero)
+
+    key = [ "vat_lookup/v1", numero ]
+    Rails.cache.read(key) || new(numero, vies: vies, recommand: recommand).to_h.tap do |data|
+      # Une source muette ne se garde pas : on réessaiera au prochain passage.
+      Rails.cache.write(key, data, expires_in: CACHE_TTL) unless data[:found].nil? || data[:peppol].nil?
+    end
+  end
+
+  def initialize(numero, vies:, recommand:)
+    @numero = numero
+    @vies = vies
+    @recommand = recommand
+  end
+
+  def to_h
+    result = @vies.lookup(@numero)
+    address = peppol_address
+    {
+      vat_number: @numero,
+      found: result&.valid,
+      name: result&.name,
+      street: result&.street,
+      postal_code: result&.postal_code,
+      city: result&.city,
+      country: @numero[0, 2],
+      peppol: address.nil? ? nil : address.present?,
+      peppol_address: address.presence
+    }
+  end
+
+  private
+
+  # "" = vérifié, absent de Peppol ; nil = pas pu vérifier.
+  def peppol_address
+    client = recommand_client
+    return nil unless client
+    candidates = SalesInvoicePeppol.addresses_for(@numero)
+    return "" if candidates.empty?
+    candidates.find { |candidate| client.verify_recipient(candidate)["isValid"] == true } || ""
+  rescue RecommandClient::Error, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError
+    nil
+  end
+
+  def recommand_client
+    return @recommand if @recommand
+    return nil if RecommandConfig.api_key.blank? || RecommandConfig.api_secret.blank? || RecommandConfig.company_id.blank?
+    RecommandClient.from_config(http: SalesInvoiceDelivery.default_http) # même transport (et même crochet de test) que l'envoi
+  end
+end

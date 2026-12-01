@@ -1,0 +1,22 @@
+<%# « Copier le lien » en BOUTON ICÔNE, à côté d'une pastille qui ouvre ce lien
+    (demande de Michael, 2026-10-21 : le lien Google Meet qu'on vient de créer,
+    on veut le coller dans un mail ou un message sans l'ouvrir d'abord).
+
+    Le pendant de `shared/_copy_link_item`, qui sert les menus ··· : même
+    contrôleur `clipboard`, mais sans libellé à réécrire — l'icône devient une
+    coche le temps d'un « Copié », annoncé aussi aux lecteurs d'écran.
+
+    locals : url (requis) · testid (optionnel) · css (optionnel, classes en plus). %>
+<% testid = local_assigns.fetch(:testid, "copy-link-icon") %>
+<span data-controller="clipboard" data-clipboard-copied-value="<%= t("ui.copied") %>"
+      class="group inline-flex align-middle <%= local_assigns[:css] %>" data-testid="<%= testid %>">
+  <input type="hidden" data-clipboard-target="source" value="<%= url %>">
+  <button type="button" data-action="clipboard#copy" data-clipboard-target="button"
+          title="<%= t("ui.copy_link") %>" aria-label="<%= t("ui.copy_link") %>"
+          class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-loam-200 bg-white text-loam-500 transition hover:bg-loam-50 hover:text-loam-800 group-data-[copied=true]:border-feuille-300 group-data-[copied=true]:bg-feuille-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          data-testid="<%= testid %>-btn">
+    <span data-clipboard-target="idle"><%= nav_icon("copy", size: 14) %></span>
+    <span data-clipboard-target="done" class="hidden text-feuille-700"><%= nav_icon("check", size: 14) %></span>
+    <span class="sr-only" aria-live="polite" data-clipboard-target="label"></span>
+  </button>
+</span>

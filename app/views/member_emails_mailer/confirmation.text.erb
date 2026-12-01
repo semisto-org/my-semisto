@@ -1,0 +1,8 @@
+<%= t("adresses_secondaires.mailer.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("adresses_secondaires.mailer.confirmation.intro", email: @member_email.email, primary: @member.email) %>
+<%= member_email_confirmation_url(token: @token) %>
+
+<%= t("adresses_secondaires.mailer.confirmation.expiry", duration: distance_of_time_in_words(0, @expires_in)) %>
+
+<%= t("adresses_secondaires.mailer.confirmation.not_you") %>

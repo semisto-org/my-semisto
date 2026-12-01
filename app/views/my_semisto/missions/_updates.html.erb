@@ -1,0 +1,53 @@
+<%# Étape 4 — les nouvelles de la mission : un mot et une photo, du plus
+    récent au plus ancien. Les Heroes, le référent et les admins écrivent. %>
+<% updates = mission.updates.includes(:rich_text_body, :author, photo_attachment: :blob).to_a %>
+<% if can_post || updates.any? %>
+  <section id="nouvelles" data-testid="mission-updates">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.updates.title") %></h2>
+    <% if can_post %>
+      <%= form_with url: my_semisto_path("/missions/#{mission.id}/updates"), method: :post, multipart: true,
+            class: "my-card mt-3 space-y-3 p-4", data: { testid: "mission-update-form" } do %>
+        <p class="text-sm text-loam-600"><%= mission.updated_this_month? ? t("missions.updates.prompt_more") : t("missions.updates.prompt", month: l(Date.current, format: "%B")) %></p>
+        <%= render "shared/rich_editor", name: "body", value: nil, placeholder: t("missions.updates.placeholder"),
+              minimal: true, attachments: false, mentions: false, testid: "mission-update-body" %>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700">
+            <%= my_semisto_icon(:camera, size: 16) %><span><%= t("missions.updates.photo") %></span>
+            <%= file_field_tag :photo, accept: MissionUpdate::PHOTO_TYPES.join(","), class: "max-w-56 text-xs", data: { testid: "mission-update-photo" } %>
+          </label>
+          <button type="submit" class="ml-auto rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700" data-testid="mission-update-submit">
+            <%= t("missions.updates.submit") %>
+          </button>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if updates.empty? %>
+      <p class="mt-3 text-sm text-loam-500"><%= t("missions.updates.empty") %></p>
+    <% else %>
+      <ol class="mt-4 space-y-4">
+        <% updates.each do |update| %>
+          <li class="my-card p-4" data-testid="mission-update">
+            <div class="flex items-center gap-3">
+              <% if update.author %><%= render "my_semisto/missions/avatar", member: update.author %><% end %>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-loam-800"><%= update.author&.display_name || t("missions.updates.someone") %></p>
+                <p class="text-xs text-loam-500"><%= l(update.created_at.to_date, format: :long) %></p>
+              </div>
+              <% if update.author_id == current_member.id || admin %>
+                <%= button_to t("missions.updates.delete"), my_semisto_path("/missions/#{mission.id}/updates/#{update.id}"), method: :delete,
+                      form: { data: { turbo_confirm: t("missions.updates.delete_confirm") } },
+                      class: "text-xs font-medium text-loam-400 hover:text-red-700", data: { testid: "mission-update-delete" } %>
+              <% end %>
+            </div>
+            <div class="prose prose-loam mt-3 max-w-none text-sm" data-testid="mission-update-body-text"><%= update.body %></div>
+            <% if update.photo.attached? %>
+              <%= image_tag update.photo.variant(resize_to_limit: [ 1200, 1200 ]), alt: t("missions.updates.photo_alt"), loading: "lazy",
+                    class: "mt-3 w-full rounded-lg border border-loam-200 object-cover" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+  </section>
+<% end %>

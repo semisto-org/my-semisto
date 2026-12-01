@@ -1,0 +1,49 @@
+<% content_for :title, t("playbook.modifier_chapitre") %>
+<% chapitre = @chapitre.recordable %>
+<%= render layout: "playbook/mise_en_page", locals: { courant: @chapitre } do %>
+  <div class="max-w-3xl">
+    <%= link_to @chapitre.title, playbook_chapter_path(@chapitre), class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
+    <h1 class="mt-1 text-3xl font-semibold text-loam-900"><%= t("playbook.modifier_chapitre") %></h1>
+
+    <%= form_with model: chapitre, scope: :playbook_chapter, url: playbook_chapter_path(@chapitre), method: :patch, builder: TnFormBuilder, class: "mt-6 space-y-5" do |f| %>
+      <%= f.text_row :title, label: t("playbook.champs.titre"), value: @chapitre.title, required: true %>
+      <%= f.rich_text_row :description, label: t("playbook.champs.description") %>
+      <%= f.submit t("playbook.enregistrer"), class: "btn btn-primary" %>
+    <% end %>
+
+    <section class="mt-10 rounded-xl border border-loam-200 bg-white p-5" data-testid="playbook-coauteurs">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("playbook.coauteurs_titre") %></h2>
+      <p class="mt-1 text-sm text-loam-500"><%= t("playbook.coauteurs_intro") %></p>
+      <% if chapitre.coauthorships.any? %>
+        <ul class="mt-4 divide-y divide-loam-100">
+          <% chapitre.coauthorships.includes(:user).each do |c| %>
+            <li class="flex items-center justify-between gap-3 py-2">
+              <span class="flex items-center gap-2"><%= render "shared/avatar", user: c.user, size: "h-8 w-8 text-xs" %><span class="text-sm font-medium text-loam-700"><%= c.user.full_name.presence || c.user.display_name %></span></span>
+              <%= button_to t("playbook.retirer"), playbook_chapter_coauthor_path(@chapitre, c.user_id), method: :delete, class: "text-sm text-loam-500 hover:text-red-700",
+                    form: { data: { turbo_confirm: t("playbook.confirmer_retrait_coauteur", nom: c.user.display_name) } } %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% candidats = @membres - chapitre.coauthors.to_a %>
+      <% if candidats.any? %>
+        <%= form_with url: playbook_chapter_coauthors_path(@chapitre), class: "mt-4 flex flex-wrap items-end gap-2" do %>
+          <label class="flex-1">
+            <span class="field-label"><%= t("playbook.ajouter_coauteur") %></span>
+            <%= select_tag :user_id, options_from_collection_for_select(candidats, :id, ->(u) { u.full_name.presence || u.display_name }), class: "select" %>
+          </label>
+          <%= submit_tag t("playbook.ajouter"), class: "btn btn-secondary btn-sm" %>
+        <% end %>
+      <% end %>
+    </section>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-loam-200 pt-5">
+      <div class="flex gap-2">
+        <%= button_to t("playbook.monter"), deplacer_playbook_chapter_path(@chapitre, sens: "haut"), method: :patch, class: "btn btn-secondary btn-sm" %>
+        <%= button_to t("playbook.descendre"), deplacer_playbook_chapter_path(@chapitre, sens: "bas"), method: :patch, class: "btn btn-secondary btn-sm" %>
+      </div>
+      <%= button_to t("playbook.supprimer_chapitre"), trash_recording_path(@chapitre), method: :patch, class: "text-sm font-medium text-red-700 hover:underline",
+            form: { data: { turbo_confirm: t("playbook.confirmer_suppression_chapitre") } } %>
+    </div>
+  </div>
+<% end %>

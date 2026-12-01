@@ -1,0 +1,78 @@
+<%# Référentiel « lieux de formation » — la liste LISTE (lignes calmes, zéro
+    formulaire ouvert) ; l'édition vit sur la fiche complète (edit), l'ajout dans
+    une seule carte en pied. Passe CDO 2026-07-06 : avant, chaque lieu portait un
+    formulaire ouvert + un bouton primaire (27 « Enregistrer » sur une page). %>
+<% content_for :title, t("academio.locations.title") %>
+
+<%# 2026-10-28 — « Ajouter un lieu » d'Annuaire › Lieux arrive ici avec ?new=1 : le formulaire s'ouvre. %>
+<div id="academio-locations-new" data-controller="disclosure" data-disclosure-open-value="<%= params[:new].present? %>">
+<%= render "academio/header", current: :locations,
+      actions: capture {
+        button_tag(t("academio.locations.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-locations-new",
+                           action: "disclosure-trigger#toggle", testid: "new-location" },
+                   class: "btn btn-primary btn-sm")
+      } %>
+
+<%# Le formulaire vit EN TÊTE de liste, replié — il traînait en pied de page, déplié en
+    permanence, sans aucune action de création dans l'en-tête (cf. controllers/disclosure). %>
+<section data-disclosure-target="panel" class="tn-acc-panel">
+ <div class="tn-acc-panel-inner">
+ <div class="tn-acc-panel-content mt-7 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs">
+  <h2 class="text-xl text-loam-800"><%= t("academio.locations.new") %></h2>
+  <%= tn_form_with model: @location, url: academio_locations_path, class: "mt-4" do |f| %>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <%= f.text_row :name, label: t("academio.locations.name"), size: :sm,
+            placeholder: t("academio.locations.name_placeholder"), data: { testid: "new-location-name" } %>
+      <%= f.text_row :address, label: t("academio.locations.address"), size: :sm %>
+      <%= f.text_row :description, label: t("academio.locations.description"), size: :sm %>
+    </div>
+    <%= f.actions do %>
+      <%= f.submit t("academio.locations.create"), data: { testid: "create-location" } %>
+      <button type="button" data-action="disclosure#close"
+              class="rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100">
+        <%= t("shared.confirm_delete.cancel") %>
+      </button>
+    <% end %>
+  <% end %>
+ </div>
+ </div>
+</section>
+
+<% if @locations.any? %>
+  <p class="mt-6 text-sm text-loam-400"><%= t("academio.locations.count", count: @locations.size) %></p>
+  <div class="mt-2 overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <% @locations.each do |location| %>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-100 px-5 py-3.5 transition last:border-0 hover:bg-loam-50/60" data-testid="location-row">
+        <div class="min-w-0 flex-1">
+          <%= link_to edit_academio_location_path(location),
+                class: "font-semibold text-loam-900 transition hover:text-brand-700",
+                data: { testid: "location-edit-full" } do %>
+            <span data-testid="location-title"><%= location.name %></span>
+          <% end %>
+          <%# strip_tags : des descriptions importées du legacy contiennent du HTML. %>
+          <% secondary = [ location.address.presence, strip_tags(location.description.to_s).squish.presence ].compact.join(" · ") %>
+          <% if secondary.present? %>
+            <p class="truncate text-sm text-loam-400"><%= secondary %></p>
+          <% end %>
+        </div>
+        <div class="flex flex-none flex-wrap items-center gap-1.5 text-xs text-loam-500" data-testid="location-summary">
+          <% if location.location_type.present? %><span class="rounded-full bg-loam-100 px-2 py-0.5"><%= location.location_type %></span><% end %>
+          <% if location.capacity.present? %><span class="rounded-full bg-loam-100 px-2 py-0.5" data-testid="loc-capacity-badge"><%= t("academio.locations.capacity_n", default: "%{n} places", n: location.capacity) %></span><% end %>
+          <% if location.has_accommodation %><span class="rounded-full bg-feuille-50 px-2 py-0.5 text-feuille-700" data-testid="loc-accommodation-badge"><%= t("academio.locations.accommodation_short", default: "hébergement") %></span><% end %>
+          <span class="text-loam-300" aria-hidden="true">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+          </span>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%# L'état vide CONTIENT son action — il décrivait la procédure au lieu de l'offrir. %>
+    <%= render "shared/empty", heading: t("academio.locations.empty_heading"),
+          body: t("academio.locations.empty_body"),
+          action_label: t("academio.locations.new"),
+          action_data: { action: "disclosure#open" } %>
+  </div>
+<% end %>
+</div>

@@ -1,0 +1,13 @@
+<%# Une ligne multi-taux : libellé + HT (€) + taux + retirer.
+    locals : lf (form builder imbriqué), rate_options. %>
+<div class="flex flex-wrap items-center gap-2" data-allocation-row data-vat-line data-testid="revenue-line-row">
+  <%= lf.hidden_field :_destroy %>
+  <%= lf.text_field :label, placeholder: t("administratio.revenues.line_label_ph"), class: "input min-w-[180px] grow", data: { testid: "revenue-line-label" } %>
+  <%= lf.text_field :amount_euros, inputmode: "decimal", placeholder: t("administratio.revenues.line_amount_ph"),
+        class: "input w-32 text-right tabular-nums", data: { testid: "revenue-line-amount", vat_line_amount: true, action: "input->finance-amount#compute" } %>
+  <%= lf.select :vat_rate, rate_options, {}, class: "select w-28", data: { testid: "revenue-line-rate", vat_line_rate: true, action: "change->finance-amount#compute" } %>
+  <button type="button" data-action="allocation-fields#remove finance-amount#compute" title="<%= t("ui.supprimer") %>"
+          class="rounded-full p-1.5 text-loam-400 transition hover:bg-danger-50 hover:text-danger-600" data-testid="remove-revenue-line">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+</div>

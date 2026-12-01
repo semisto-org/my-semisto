@@ -1,0 +1,102 @@
+<%# LA barre de l'éditeur riche partagé — la barre COMPLÈTE de leur nouvel
+    éditeur (relevée sur leur pad le 2026-08-17, même relevé que la barre de
+    « Mes notes ») :
+    image · pièce jointe │ Gras · Italique · Barré · Titres ▾ · Surligneur ▾ ·
+    Lien │ Citation · Code · Puces · Numéros · Tableau · filet · Annuler · Refaire.
+
+    local : id — le DOM id par lequel l'éditeur retrouve SA barre
+    (`toolbar="<id>"`). Il n'est pas décoratif : une page peut porter plusieurs
+    éditeurs (le fil de commentaires + les formulaires de tâches), et chaque
+    barre ne doit répondre qu'au sien.
+
+    La barre vit en FRÈRE, posée AVANT l'éditeur : Turbo adopte le nouveau corps
+    d'un coup et les `connectedCallback` partent dans l'ordre du document — un
+    éditeur connecté avant sa barre la cherche en vain (mesuré sur le chat, voir
+    campfires/show.html.erb). C'est `shared/_rich_editor` qui garantit l'ordre.
+
+    `data-prevent-overflow` sur l'image : leur propre gabarit le pose — le
+    premier bouton de la barre ne se replie jamais. %>
+<lexxy-toolbar id="<%= id %>" class="tn-editor-toolbar" data-testid="editor-toolbar">
+  <%# `attachments: false` (email aux participant·es) : pas d'image ni de
+      fichier glissés dans le texte — les pièces jointes vivent à part. %>
+  <% unless local_assigns[:attachments] == false || local_assigns[:minimal] %>
+    <%= editor_format_button "image", command: "uploadImage", "data-prevent-overflow": "true" %>
+    <%= editor_format_button "attach", command: "uploadFile", name: "file", icon: "attach",
+          extra_class: "lexxy-editor__toolbar-group-end" %>
+  <% end %>
+
+  <%= editor_format_button "bold", command: "bold" %>
+  <%= editor_format_button "italic", command: "italic" %>
+  <%# `minimal: true` (bio du profil, 2026-10-28) : gras et italique, rien
+      d'autre — le serveur ne garde de toute façon que ces deux-là. %>
+  <% unless local_assigns[:minimal] %>
+  <%= editor_format_button "strike", command: "strikethrough", name: "strikethrough" %>
+
+  <%# Les titres : un déclencheur, un panneau — libellés à nous, commandes à eux.
+      On n'utilise pas leur `<lexxy-heading-dropdown>`, qui compose ses items en
+      anglais depuis le JS (même choix que les barres du chat et du pad). %>
+  <lexxy-toolbar-dropdown class="lexxy-editor__toolbar-dropdown tn-editor-format-dropdown" data-testid="editor-heading-dropdown">
+    <%= editor_format_button "heading", command: nil, name: "format", icon: "heading", extra_class: "tn-editor-format-button--chevron",
+          "data-dropdown-trigger": "", "aria-haspopup": "menu", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="menu" class="tn-editor-format-panel" hidden>
+      <%= editor_format_menu_item "paragraph", command: "setFormatParagraph" %>
+      <%= editor_format_menu_item "heading_large", command: "setFormatHeadingLarge", icon: "heading_flat" %>
+      <%= editor_format_menu_item "heading_medium", command: "setFormatHeadingMedium", icon: "heading_flat" %>
+      <%= editor_format_menu_item "heading_small", command: "setFormatHeadingSmall", icon: "heading_flat" %>
+      <%= editor_format_menu_item "clear", command: "clearFormatting" %>
+    </div>
+  </lexxy-toolbar-dropdown>
+
+  <%# Le surligneur : LEUR `<lexxy-highlight-dropdown>` remplit lui-même la
+      grille `.lexxy-highlight-colors` (9 encres × 9 fonds, variables
+      `--highlight-*` posées dans notes_pad.css, sur :root — elles servent donc
+      ici aussi) — seuls le déclencheur et la remise à zéro sont à nous. %>
+  <lexxy-highlight-dropdown class="lexxy-editor__toolbar-dropdown lexxy-editor__toolbar-dropdown--highlight tn-editor-format-dropdown" data-testid="editor-highlight-dropdown">
+    <%= editor_format_button "highlight", command: nil, name: "highlight", extra_class: "tn-editor-format-button--chevron",
+          "data-dropdown-trigger": "", "aria-haspopup": "menu", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="menu" class="tn-editor-format-panel tn-editor-format-panel--highlight" hidden>
+      <div class="lexxy-highlight-colors"></div>
+      <button data-command="removeHighlight" type="button" role="menuitem"
+              class="lexxy-editor__toolbar-button lexxy-editor__toolbar-dropdown-reset tn-editor-format-reset"
+              data-testid="editor-format-remove-highlight"><%= t("ui.pad_format_remove_highlight") %></button>
+    </div>
+  </lexxy-highlight-dropdown>
+
+  <%# Le lien : leur mécanique (`<lexxy-link-dropdown>`, champ d'URL, boutons
+      `value="link"`/`value="unlink"`), nos libellés. %>
+  <lexxy-link-dropdown class="lexxy-editor__toolbar-dropdown tn-editor-format-dropdown" data-testid="editor-link-dropdown">
+    <%= editor_format_button "link", command: nil, extra_class: "lexxy-editor__toolbar-group-end",
+          "data-dropdown-trigger": "", "data-hotkey": "cmd+k ctrl+k",
+          "aria-haspopup": "dialog", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="dialog" aria-label="<%= t("ui.pad_format_link") %>" class="tn-editor-format-panel tn-editor-format-panel--link" hidden>
+      <input type="url" class="input-sm w-full" placeholder="<%= t("ui.pad_format_link_url") %>" data-testid="editor-format-link-url">
+      <div class="tn-editor-format-panel-actions">
+        <button type="button" value="link" class="btn btn-secondary btn-sm"><%= t("ui.pad_format_link_apply") %></button>
+        <button type="button" value="unlink" class="btn btn-secondary btn-sm"><%= t("ui.pad_format_link_remove") %></button>
+      </div>
+    </div>
+  </lexxy-link-dropdown>
+
+  <%= editor_format_button "quote", command: "insertQuoteBlock" %>
+  <%= editor_format_button "code", command: "insertCodeBlock" %>
+  <%= editor_format_button "bullet_list", command: "insertUnorderedList", name: "unordered-list" %>
+  <%= editor_format_button "number_list", command: "insertOrderedList", name: "ordered-list" %>
+  <%= editor_format_button "table", command: "insertTable" %>
+  <%= editor_format_button "divider", command: "insertHorizontalDivider" %>
+
+  <%= editor_format_button "undo", command: "undo", extra_class: "lexxy-editor__toolbar-button--push-right",
+        disabled: true, "aria-disabled": "true" %>
+  <%= editor_format_button "redo", command: "redo", disabled: true, "aria-disabled": "true" %>
+  <% end %>
+
+  <%# Le débordement — pas un ornement : `LexicalToolbarElement` lit
+      `.lexxy-editor__toolbar-overflow` SANS garde et lève une TypeError sans
+      lui. C'est LUI qui range les derniers boutons quand la place manque — et
+      dans une colonne étroite (le panneau Conception fait 319 px), c'est lui
+      qui fait tenir la barre COMPLÈTE sans rien couper. %>
+  <lexxy-toolbar-dropdown class="lexxy-editor__toolbar-dropdown lexxy-editor__toolbar-overflow tn-editor-format-dropdown">
+    <%= editor_format_button "more", command: nil, icon: "more", testid: "editor-format-more",
+          "data-dropdown-trigger": "", "aria-haspopup": "menu", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="menu" class="tn-editor-format-panel tn-editor-format-panel--overflow" aria-label="<%= t("ui.pad_format_more") %>" hidden></div>
+  </lexxy-toolbar-dropdown>
+</lexxy-toolbar>

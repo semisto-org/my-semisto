@@ -1,0 +1,71 @@
+<%# Phase 7 — FICHE VARIÉTÉ / cultivar. Feuille de la hiérarchie : rattachée à
+    son espèce, caractères pomologiques (goût, calibre, maturité, conservation…)
+    et annexes. %>
+<% content_for :title, @variety.latin_name %>
+<% species = @variety.species %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to planto_varieties_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700", data: { turbo_frame: "_top" } do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_varieties") %>
+  <% end %>
+
+  <header class="mt-3">
+    <div class="mb-2 flex flex-wrap items-center gap-2">
+      <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+      <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_variety") %></span>
+      <% if species %>
+        <%= link_to species.latin_name, planto_species_path(species),
+              class: "text-xs font-semibold uppercase tracking-[0.13em] text-feuille-600 hover:text-feuille-800",
+              data: { turbo_frame: "_top" } %>
+      <% end %>
+    </div>
+    <h1 class="text-4xl italic tracking-tight text-brand-700"><%= @variety.latin_name %></h1>
+    <% if @variety.primary_common_name.present? %>
+      <p class="mt-1 text-lg text-loam-600"><%= @variety.primary_common_name %></p>
+    <% end %>
+  </header>
+
+  <% if @variety.taste_rating.present? %>
+    <div class="mt-3"><%= planto_big_rating(@variety.taste_rating, label: t("planto.fiche.taste"), color: "bg-humus-400") %></div>
+  <% end %>
+
+  <% if @variety.photos.any? %>
+    <div class="mt-6"><%= render "planto/fiche/photos", record: @variety %></div>
+  <% end %>
+
+  <% if @variety.description.present? %>
+    <div class="mt-6 max-w-2xl text-[15px] leading-relaxed text-loam-700"><%= simple_format @variety.description %></div>
+  <% end %>
+
+  <%# ── Caractères ────────────────────────────────────────────────────────── %>
+  <% if [ @variety.maturity, @variety.fruit_size, @variety.productivity, @variety.disease_resistance, @variety.storage_life, @variety.juice_quality, @variety.fertility, @variety.characteristics ].any? { |v| v.present? } %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.pomology"), icon: "leaf", accent: "#8a6d1f", top: "mt-8" %>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      <%= planto_datum(t("planto.fiche.maturity"), @variety.maturity) %>
+      <%= planto_datum(t("planto.fiche.fruit_size"), @variety.fruit_size) %>
+      <%= planto_datum(t("planto.fiche.productivity"), @variety.productivity) %>
+      <%= planto_datum(t("planto.fiche.disease_resistance"), @variety.disease_resistance) %>
+      <%= planto_datum(t("planto.fiche.storage_life"), @variety.storage_life) %>
+      <%= planto_datum(t("planto.fiche.juice_quality"), @variety.juice_quality) %>
+      <%= planto_datum(t("planto.fiche.fertility"), planto_token_label("fertility", @variety.fertility)) if @variety.fertility.present? %>
+    </dl>
+    <% if @variety.characteristics.present? %>
+      <div class="mt-4"><%= planto_datum(t("planto.fiche.characteristics"), @variety.characteristics) %></div>
+    <% end %>
+  <% end %>
+
+  <% if @variety.additional_notes.present? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.notes"), icon: "file-text", accent: "#3d7d42", top: "mt-8" %>
+    <div class="max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-loam-700"><%= @variety.additional_notes %></div>
+  <% end %>
+
+  <% if @variety.common_names.any? || can_edit_planto? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.common_names"), icon: "tag", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/common_names", record: @variety %>
+  <% end %>
+
+  <% if @variety.references.any? %>
+    <%= render "shared/section_header", label: t("planto.fiche.sections.references"), count: @variety.references.size, icon: "link", accent: "#8a6d1f", top: "mt-8" %>
+    <%= render "planto/fiche/references", record: @variety %>
+  <% end %>
+</div>

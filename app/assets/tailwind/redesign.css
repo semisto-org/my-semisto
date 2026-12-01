@@ -1,0 +1,80 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Redesign My Semisto (2026-10-24) — les briques partagées.
+   Proposition : https://claude.ai/artifact/QLkNUmM3nFVTMH5CtTLWjf
+   Règles UNLAYERED à dessein (comme my_semisto.css) : en Tailwind v4 une règle
+   hors @layer bat les utilitaires, et ces classes portent des états.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Le grand titre de page — LA place de la serif (Michael, 2026-10-24). Romain
+   500, jamais d'italique, jamais sous 24 px. Spécificité doublée : il prime sur
+   les registres plus anciens (`.tn-perma-title`, déclaré plus bas dans
+   application.css) que l'en-tête de lentille garde pour ses tests. */
+.tn-titre-page.tn-titre-page {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-style: normal;
+  font-size: 1.875rem;          /* 30 px au téléphone */
+  line-height: 2.25rem;
+  letter-spacing: -0.01em;
+  color: var(--color-brand-800);
+}
+@media (min-width: 640px) {
+  .tn-titre-page.tn-titre-page { font-size: 2.125rem; line-height: 2.5rem; }  /* 34/40 */
+}
+
+/* Onglets de section — une ligne, soulignement de 3 px dans la couleur du pôle. */
+.tn-onglets { position: relative; border-bottom: 1px solid var(--color-line); }
+.tn-onglets-rangee {
+  display: flex; gap: 0.25rem; margin: 0; padding: 0; list-style: none;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tn-onglets-rangee::-webkit-scrollbar { display: none; }
+@media (max-width: 1023px) {
+  /* Le fondu à droite dit « ça continue » : seulement quand la rangée
+     déborde encore à droite (`section-tabs` pose `data-fondu`), sinon il
+     peignait un pavé clair sur les fonds teintés (Espace Membre, 2026-11-04). */
+  .tn-onglets[data-fondu="true"]::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 1px; width: 2rem; pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--color-surface));
+  }
+}
+.tn-onglet {
+  position: relative; display: inline-flex; align-items: center; gap: 0.375rem;
+  min-height: 2.75rem; padding: 0 0.75rem; white-space: nowrap;
+  font-size: 0.9375rem; font-weight: 600; color: var(--color-loam-500);
+  border-radius: 6px 6px 0 0;
+  transition: color var(--duration-hover) var(--ease-smooth-out), background-color var(--duration-hover) var(--ease-smooth-out);
+}
+.tn-onglet::after {
+  content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: -1px; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--onglet, var(--color-brand-600));
+  transform: scaleX(0); transition: transform var(--duration-hover) var(--ease-smooth-out);
+}
+.tn-onglet:hover { color: var(--color-loam-900); background: var(--color-loam-50); }
+.tn-onglet[aria-current="page"] { color: var(--color-loam-900); }
+.tn-onglet[aria-current="page"]::after { transform: scaleX(1); }
+.tn-onglet-compte {
+  min-width: 1.25rem; padding: 0 0.375rem; border-radius: 9999px; text-align: center;
+  font-size: 0.8125rem; line-height: 1.25rem; font-weight: 700;
+  color: var(--color-loam-700); background: var(--color-loam-100);
+}
+
+/* Toast — fond terre profonde, texte blanc. */
+.tn-toast {
+  display: flex; align-items: center; gap: 0.75rem; max-width: 28rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem; border-radius: 12px;
+  background: var(--color-loam-900); color: #fff;
+  font-size: 0.9375rem; line-height: 1.375rem; box-shadow: var(--shadow-modal);
+}
+.tn-toast-icone { color: #8fd1aa; }
+.tn-toast-annuler {
+  min-height: 2rem; padding: 0 0.75rem; border-radius: 8px; font-weight: 700; color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  transition: background-color var(--duration-hover) var(--ease-smooth-out);
+}
+.tn-toast-annuler:hover { background: rgb(255 255 255 / 0.1); }
+.tn-toast :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-onglet, .tn-onglet::after, .tn-toast-annuler { transition: none; }
+}

@@ -1,0 +1,13 @@
+<%# « Pour toi » : ce que le chapitre veut dire pour le membre (calculé par le
+    contrôleur). Sans portefeuille, une invitation à l'activer. %>
+<% no_wallet = @wallet.nil? && %w[demurrage overdraft charter].include?(chapter.key) %>
+<% if @personal.any? || no_wallet %>
+  <aside class="my-semos-personal my-fade-up mt-6 rounded-r-xl px-4 py-3 text-sm text-loam-700" data-testid="semos-guide-personal">
+    <p class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("semos.guide.personal.title") %></p>
+    <% @personal.each do |line| %><p class="mt-1"><%= line %></p><% end %>
+    <% if no_wallet %>
+      <p class="mt-1"><%= t("semos.guide.personal.no_wallet") %></p>
+      <p class="mt-2"><%= link_to t("semos.guide.personal.activate"), my_semisto_semos_path, class: "font-semibold text-[var(--my-brand)] hover:underline" %></p>
+    <% end %>
+  </aside>
+<% end %>

@@ -1,0 +1,37 @@
+<%# #1204 — l'invitation à ajouter une tâche est un geste d'écriture : elle
+    disparaît pour qui lit sans être membre. La porte est la même partout. %>
+<% return if lecture_seule?(list) %>
+<%# La ligne d'AJOUT d'une tâche — #598, extraite en T-k parce qu'elle se rend
+    désormais sur DEUX écrans : le todoset et la page de liste. Relevé chez eux
+    le 2026-08-03 (`innerWidth: 616`) : le formulaire s'ouvre À LA PLACE de la
+    ligne d'ajout, montre la CASE de la future tâche, puis empile ses champs
+    dans la grille partagée (`todosets/_todo_form`).
+
+    `<details>` plutôt que Stimulus : le repli est NATIF, la création marche
+    sans une ligne de JavaScript. Le paramètre `?nouvelle_tache=<id>` ouvre le
+    repli côté SERVEUR — saisie en rafale et capture d'écran de l'état ouvert.
+
+    locals : list · cancel_url (l'écran sans le paramètre) ·
+             retour (nil = todoset ; "todolist" = revenir à la page de liste) %>
+<% ouvert = params[:nouvelle_tache].to_s == list.id.to_s %>
+<%# ISC-612 — Échap replie le formulaire : c'est le geste « j'ai fini d'ajouter »
+    de la saisie en rafale (le contrôleur rend le focus au déclencheur). %>
+<details class="group mt-1" data-testid="todo-add" data-list-id="<%= list.id %>" <%= "open" if ouvert %>
+         data-controller="todo-add" data-action="keydown.esc->todo-add#close">
+  <%# Le déclencheur suit la ligne de tâche : même gouttière (`pl-5`), même
+      aplat pleine largeur. Ouvert, il s'efface : le formulaire prend SA place.
+      ISC-612 — le libellé est un LIEN BLEU souligné, l'affordance mesurée chez
+      eux le 2026-08-19 (« Add a to-do » : rgb(35,119,210), poids 400,
+      souligné) — le gris de désemphase ne disait pas « cliquable ». Le +
+      reste hors du souligné : c'est un pictogramme, pas du texte de lien. %>
+  <summary class="flex cursor-pointer list-none items-center gap-2 py-0.5 pl-5 text-sm text-link transition hover:bg-loam-50 group-open:hidden [&::-webkit-details-marker]:hidden"
+           data-testid="todo-add-trigger">
+    <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true"></span>
+    <span class="flex h-5 w-5 flex-none items-center justify-center text-lg leading-none">+</span>
+    <span class="underline"><%= t("ui.ajouter_une_tache") %></span>
+  </summary>
+  <%= render "todosets/todo_form", url: todolist_todos_path(list), http_method: :post,
+        todo: nil, prefix: "todo-add", submit_label: t("ui.ajouter_cette_tache"),
+        contexte: { retour: local_assigns[:retour] }.compact,
+        cancel_url: cancel_url %>
+</details>

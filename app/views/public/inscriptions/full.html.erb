@@ -1,0 +1,15 @@
+<%# 2026-11-27 — la session est COMPLÈTE : on le dit d'entrée, sans formulaire,
+    pour que personne ne le remplisse en croyant encore pouvoir s'inscrire. %>
+<% content_for :title, "Inscription · #{@activity&.name}" %>
+<div class="mx-auto max-w-lg px-4 py-20 text-center" data-testid="inscription-full">
+  <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-200">
+    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg>
+  </span>
+  <p class="mt-5 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= @activity&.name %></p>
+  <h1 class="mt-2 font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.inscription.full_title") %></h1>
+  <p class="mt-2 text-loam-600"><%= t("public.inscription.full_body") %></p>
+  <div class="mt-8 rounded-2xl bg-loam-50/70 px-5 py-4 text-sm text-loam-600" data-testid="full-contact">
+    <%= t("public.inscription.full_contact") %>
+    <!--email_off--><a href="mailto:formations@semisto.org?subject=<%= ERB::Util.url_encode(t("public.inscription.full_mail_subject", activity: @activity&.name)) %>" class="font-medium text-feuille-700 underline decoration-feuille-300 underline-offset-2">formations@semisto.org</a><!--/email_off-->.
+  </div>
+</div>

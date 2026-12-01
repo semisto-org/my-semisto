@@ -1,0 +1,62 @@
+# Semisto Experience (2026-10-08) — étape 5 : les présences et les frais
+# encodés par le formateur depuis My Semisto.
+fr:
+  activerecord:
+    attributes:
+      expense:
+        beneficiary_contact: "Bénéficiaire du remboursement"
+        experience_trainer: "Formateur·rice Semisto Experience"
+        experience_unplanned: "Frais non prévu"
+  my_semisto:
+    experience:
+      after:
+        title: "Après l'activité"
+        body: "Coche les présences et encode tes frais avec leurs justificatifs : ils servent au décompte."
+      attendance:
+        title: "Présences"
+        empty: "Pas encore d'inscrit ou de séance : les présences se cochent le jour de l'activité."
+        not_yet: "Les présences se cochent à partir du jour de l'activité."
+        count: "%{present} présences cochées sur %{total}."
+        save: "Enregistrer les présences"
+        saved: "Présences enregistrées."
+      expenses:
+        title: "Frais"
+        mine: "Mes frais"
+        total: "Total : %{amount}"
+        none: "Aucun frais encodé pour l'instant."
+        planned: "Frais prévus dans ma proposition"
+        cap_hint: "Semisto te rembourse tes frais sur la recette hors TVA de l'activité. Si l'activité est annulée faute d'inscrits, tes frais engagés te sont remboursés quand même."
+        new: "Encoder un frais"
+        planned_cost: "Ce frais correspond à"
+        choose: "Choisir…"
+        unplanned_option: "Un frais non prévu"
+        unplanned_hint: "Un frais qui n'était pas dans ta proposition est marqué « non prévu » : la coordination en est prévenue, comme le prévoit la convention."
+        unplanned: "non prévu"
+        name: "Libellé"
+        name_placeholder: "Porte-greffes (20 pièces)"
+        supplier: "Fournisseur"
+        date: "Date"
+        amount: "Montant payé TVAC (€)"
+        document: "Justificatif (photo ou PDF)"
+        submit: "Encoder le frais"
+        created: "Frais encodé : la comptabilité te le remboursera avec ton décompte."
+        destroy: "Retirer"
+        destroy_confirm: "Retirer ce frais ?"
+        destroyed: "Frais retiré."
+        locked: "Ce frais est déjà traité par la comptabilité : écris à formations@semisto.org pour le modifier."
+        amount_required: "Indique le montant payé."
+        document_required: "Joins le justificatif (photo ou PDF)."
+        document_invalid: "Le justificatif doit être une image ou un PDF de 15 Mo au plus."
+        planned_required: "Dis à quel frais prévu il correspond, ou choisis « Un frais non prévu »."
+        statuses:
+          planned: "prévu"
+          processing: "en traitement"
+          ready_for_payment: "à payer"
+          paid: "remboursé"
+  mailers:
+    experience:
+      unplanned_expense:
+        subject: "Frais non prévu : %{name}, « %{activity} »"
+        title: "Un frais non prévu"
+        body: "%{name} a encodé un frais qui n'était pas dans sa proposition pour « %{activity} » : %{label}, %{amount}. La convention l'oblige à le signaler ; il attend votre regard dans les dépenses."
+        cta: "Voir la dépense"

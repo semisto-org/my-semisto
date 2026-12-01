@@ -1,0 +1,44 @@
+<%# ISC-592 — la consultation épingle déjà « Modifier » dans la barre permanente ;
+    l'édition laissait « Enregistrer » tout en bas du formulaire. Sur un document
+    long, publier sa correction demandait de dérouler la page entière. Même barre,
+    même logique : Enregistrer et Annuler vivent épinglés en haut. Le bouton habite
+    la barre du layout, HORS du <form> — l'attribut `form` les relie. %>
+<% sticky_actions = capture do %>
+  <%= link_to t("ui.annuler"), document_path(@document),
+        class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+        data: { testid: "document-edit-cancel" } %>
+  <%= submit_tag t("ui.enregistrer"), form: "document-edit-form",
+        class: "btn btn-primary btn-sm", data: { testid: "document-edit-save" } %>
+<% end %>
+<% perma_toolbar crumbs: recording_crumbs(@document) + [ [ @document.title, document_path(@document) ] ],
+     actions: sticky_actions %>
+
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.modifier_le_document") %></h1>
+
+<%= form_with model: @document.recordable, url: document_path(@document), method: :patch, multipart: true,
+      id: "document-edit-form", class: "mt-6 max-w-2xl space-y-3" do |f| %>
+  <%# ISC-147 — même champ titre qu'à la création : les deux écrans divergeaient
+      (input bordé ici, input bordé + étiquette là), ce qui donnait deux façons
+      d'écrire le même titre. %>
+  <%= text_field_tag "document[title]", @document.title, required: true,
+        placeholder: t("ui.document_title_placeholder"), "aria-label": t("ui.titre"),
+        class: "w-full border-0 bg-transparent p-0 font-sans text-3xl font-semibold tracking-tight text-loam-900 placeholder:text-loam-300 focus:outline-none focus:ring-0",
+        data: { testid: "document-title" } %>
+  <%# Le même éditeur qu'à la création — et le corps écrit en Trix se relit tel
+      quel dans Lexxy (prouvé sur le chat). %>
+  <%= render "shared/rich_editor", form: f, method: :body,
+        toolbar_id: "document_body_toolbar", placeholder: t("ui.document_body_placeholder") %>
+  <%# Parité 1056 — la note déjà attachée se réécoute ici ; ré-enregistrer la
+      remplace (has_one), la case la retire sans rien mettre à la place.
+      Pas de submit ici : « Enregistrer » vit dans la barre épinglée (ISC-592). %>
+  <% if @document.recordable.voice_note? %>
+    <div>
+      <%= render "shared/voice_note", recordable: @document.recordable %>
+      <label class="mt-1 inline-flex items-center gap-1.5 text-sm text-loam-500">
+        <%= check_box_tag "document[remove_voice_note]", "1", false, data: { testid: "remove-voice-note" } %>
+        <%= t("ui.voice_remove") %>
+      </label>
+    </div>
+  <% end %>
+  <%= render "shared/voice_recorder", field: "document[voice_note]" %>
+<% end %>

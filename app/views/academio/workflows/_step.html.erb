@@ -1,0 +1,21 @@
+<%# Une étape sur la toile : nom, moment, et une pastille par chose créée. La
+    carte entière ouvre l'étape dans le panneau. locals : step, type, selected. %>
+<%= link_to academio_type_workflow_path(type, step: step.id),
+      id: "step_#{step.id}",
+      class: "link-plain block rounded-xl border bg-white p-3.5 text-left transition hover:border-brand-400 #{selected ? "border-brand-600 ring-2 ring-brand-600/20" : "border-loam-200"}",
+      aria: { current: (selected ? "true" : nil) },
+      data: { testid: "workflow-step", workflow_canvas_target: (selected ? "selected" : nil) } do %>
+  <span class="flex items-start gap-3">
+    <span class="min-w-0 flex-1 font-semibold text-loam-900"><%= step.title %></span>
+    <span class="flex-none rounded-full border border-loam-200 bg-loam-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-plum-ink" data-testid="workflow-step-moment"><%= step.moment_label %></span>
+  </span>
+  <span class="mt-2 flex flex-wrap gap-1.5">
+    <% step.actions.each do |action| %>
+      <span class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs <%= workflow_chip_class(action.kind) %>" data-testid="workflow-action-<%= action.kind %>">
+        <%= workflow_kind_icon(action.kind) %>
+        <span class="font-semibold"><%= t("academio.workflow.kinds.#{action.kind}") %></span>
+        <span>· <%= action.title %></span>
+      </span>
+    <% end %>
+  </span>
+<% end %>

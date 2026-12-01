@@ -1,0 +1,42 @@
+<%# Corps des résultats — rendu dans le Turbo Frame, donc rechargé seul. %>
+<div class="flex items-center justify-between">
+  <p class="text-sm text-loam-500" data-testid="db-count">
+    <%= t("my_semisto.database.count", count: number_with_delimiter(total)) %>
+    <% if search.filtered? %>
+      <span class="text-loam-400">· <%= t("my_semisto.database.on_total", total: number_with_delimiter(Plant::Species.count)) %></span>
+    <% end %>
+  </p>
+</div>
+
+<% if species.empty? %>
+  <div class="mt-10 rounded-2xl border border-dashed border-loam-200 px-6 py-14 text-center" data-testid="db-empty">
+    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-loam-100 text-loam-400"><%= my_semisto_icon(:search, size: 22) %></span>
+    <p class="my-serif mt-4 text-lg text-[#1B4332]"><%= t("my_semisto.database.empty_title") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.database.empty_body") %></p>
+    <%= link_to t("my_semisto.database.clear"), my_semisto_database_path(filters: 1),
+          class: "mt-4 inline-block rounded-lg bg-[#6d7a00] px-4 py-2 text-sm font-semibold text-white", data: { turbo_frame: "_top" } %>
+  </div>
+<% else %>
+  <div class="mt-4">
+    <%= render "my_semisto/database/species_table", species: species, palettes: palettes,
+          search: search, columns: local_assigns.fetch(:columns, Plant::TableColumns::DEFAULT) %>
+  </div>
+
+  <% if last_page > 1 %>
+    <nav class="mt-8 flex items-center justify-center gap-3 text-sm" data-testid="db-pagination">
+      <% if page > 1 %>
+        <%= link_to my_semisto_database_path(search.params.to_h.merge(page: page - 1)),
+              class: "flex items-center gap-1 rounded-lg border border-loam-200 px-3 py-1.5 text-loam-600 hover:border-[#6d7a00]" do %>
+          <%= my_semisto_icon(:arrow_left, size: 15) %><%= t("my_semisto.database.prev_page") %>
+        <% end %>
+      <% end %>
+      <span class="text-loam-400"><%= t("my_semisto.database.page_of", page: page, total: last_page) %></span>
+      <% if page < last_page %>
+        <%= link_to my_semisto_database_path(search.params.to_h.merge(page: page + 1)),
+              class: "flex items-center gap-1 rounded-lg border border-loam-200 px-3 py-1.5 text-loam-600 hover:border-[#6d7a00]" do %>
+          <%= t("my_semisto.database.next_page") %><%= my_semisto_icon(:arrow_right, size: 15) %>
+        <% end %>
+      <% end %>
+    </nav>
+  <% end %>
+<% end %>

@@ -1,0 +1,103 @@
+<%# #739 — le ··· d'un commentaire. Relevé de Michael du 2026-08-19 sur son
+    Basecamp, dans l'ordre :
+
+      Edit · Bookmark · Bubble up · Copy link · « No one was notified » · Put in the trash
+
+    En tête, la GRILLE de réaction (le registre du chat, #596) : huit emoji en
+    deux rangées de quatre, tirés de `Boost::QUICK_MENU` — jamais un littéral
+    d'emoji dans cette vue, sinon la grille et la bande du composeur de boost
+    divergeraient à la première retouche. C'est elle qui remplace le 🙌 EN DUR
+    que le fil des annotations posait sous chaque commentaire : une réaction
+    unique, là où le modèle en tient dix depuis toujours.
+
+    Les libellés sont ceux du design FR, jamais l'anglais Basecamp verbatim.
+
+    locals : comment · modifiable · jetable %>
+<div class="contents" data-controller="overflow-menu">
+  <button type="button" data-overflow-menu-target="trigger" data-action="overflow-menu#toggle"
+          aria-haspopup="true" aria-expanded="false" aria-label="<%= t("ui.more_actions") %>"
+          data-testid="comment-menu"
+          class="relative flex h-dots w-dots cursor-pointer items-center justify-center rounded text-loam-400 transition hover:bg-loam-100 hover:text-loam-700">•••</button>
+  <div data-overflow-menu-target="panel" hidden role="menu" data-testid="comment-menu-panel"
+       data-origin="top-right"
+       class="tn-menu absolute right-0 z-30 mt-1 w-72 rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
+    <%# La grille de réaction, en tête. %>
+    <div class="grid grid-cols-4 gap-1 px-2 pb-2 pt-1" data-preserve-scroll role="group" aria-label="<%= t("ui.chat_react") %>">
+      <% Boost::QUICK_MENU.each do |emoji| %>
+        <%= button_to emoji, boosts_path(recording_id: comment.id, content: emoji), method: :post,
+              class: "flex h-9 w-9 items-center justify-center rounded-full bg-loam-900/5 text-lg leading-none transition hover:bg-loam-900/10",
+              form: { class: "flex justify-center" }, role: "menuitem",
+              title: t("ui.chat_react_with", emoji: emoji), aria: { label: t("ui.chat_react_with", emoji: emoji) },
+              data: { testid: "comment-boost-emoji" } %>
+      <% end %>
+    </div>
+    <%# « Modifier » — en tête des actions, comme leur « Edit ». Le formulaire
+        s'ouvre DANS le panneau, comme sur la ligne de chat (#597) : le fil se
+        rend sur douze écrans différents, et un `?edition=<id>` demanderait à
+        chacun de savoir le relire et le renvoyer. Ici le geste ne dépend
+        d'aucun écran — il voyage avec la ligne.
+
+        Pas de barre d'outils dans cet éditeur : elle serait rendue une fois PAR
+        commentaire éditable du fil. Le clavier garde tout (⌘B/⌘I/⌘U et les
+        raccourcis markdown de Lexxy), et le typeahead @mention reste posé — une
+        correction doit pouvoir ajouter une citation, pas seulement en retirer. %>
+    <% if modifiable %>
+      <div class="border-t border-loam-100 p-2">
+        <%= form_with url: comment_path(comment), method: :patch, class: "flex flex-col gap-2",
+              data: { testid: "comment-edit-form" } do %>
+          <%= lexxy_rich_text_area_tag "comment[body]", comment.recordable.body,
+                rows: 4, attachments: "false", toolbar: "false",
+                class: "lexxy-content trix-content block w-full",
+                "aria-label": t("ui.modifier"), data: { testid: "comment-edit-field" } do %>
+            <%= render "mentions/prompt", src: mentions_path(project_id: comment.bucket_id), remote: true %>
+          <% end %>
+          <%= submit_tag t("ui.enregistrer"), class: "btn btn-secondary btn-sm self-end",
+                data: { testid: "comment-edit-submit" } %>
+        <% end %>
+      </div>
+    <% end %>
+    <%# Bookmark — leur deuxième entrée. Le mécanisme est celui de la spine
+        (ISC-405), le même que la barre permanente : un commentaire EST un
+        recording, il se marque comme n'importe quel autre. %>
+    <div class="border-t border-loam-100 pt-1">
+      <% marque = comment.bookmarked?(Current.user) %>
+      <%= button_to (marque ? t("ui.bookmark_remove") : t("ui.pt_bookmark")),
+            bookmarks_path(recording_id: comment.id), role: "menuitem",
+            class: overflow_menu_item_class, form: { class: "block" },
+            data: { testid: "comment-bookmark", state: marque ? "on" : "off" } %>
+    </div>
+    <%# « Copier le lien » — l'ancre stable du commentaire sur la page de son
+        porteur, la mécanique du chat (#576). Le permalien peut manquer pour un
+        porteur exotique (un type sans route de retour) : mieux vaut ne pas
+        rendre l'entrée que copier une URL fausse. %>
+    <% if (permalien = comment_permalink(comment)) %>
+      <div class="border-t border-loam-100 pt-1">
+        <%= render "shared/copy_link_item", url: permalien, testid: "comment-copy-link" %>
+      </div>
+    <% end %>
+    <%# « Prévenus » — Basecamp l'écrit MÊME quand la réponse est « personne » :
+        c'est une information, pas une commande, et son absence laisserait croire
+        que la question n'est pas posée. %>
+    <div class="border-t border-loam-100 px-3 py-1.5 text-sm text-loam-500" data-testid="comment-notified">
+      <% prevenus = comment.comment_notified_users %>
+      <% if prevenus.any? %>
+        <%= t("ui.who_was_notified") %> : <span class="text-loam-700"><%= prevenus.map(&:display_name).join(", ") %></span>
+      <% else %>
+        <%= t("ui.nobody_notified") %>
+      <% end %>
+    </div>
+    <%# La corbeille — CONFIRMATION obligatoire (règle Michael 2026-08-05), et la
+        confirmation annonce la DESTINATION : « récupérable depuis la corbeille
+        du projet ». Un « es-tu sûr ? » n'apprend rien ; personne n'y répond non. %>
+    <% if jetable %>
+      <div class="border-t border-loam-100 pt-1">
+        <%= button_to trash_recording_path(comment), method: :patch, role: "menuitem",
+              class: overflow_menu_item_class(danger: true),
+              form: { class: "block", data: { turbo_confirm: t("ui.corbeille_confirm_defaut"), testid: "comment-trash-form" } },
+              data: { testid: "comment-trash" } do %>
+          <%= nav_icon("trash", size: 14) %> <%= t("ui.corbeille") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,59 @@
+<%# #1204 — importer un document dans la note de reunion est une ecriture. %>
+<% return if lecture_seule?(recording) %>
+<%# ISC-1047 (#1162) — LA MODALE D'IMPORT WORD (D14 : on ne quitte jamais la
+    page). Elle vit DANS le wrapper « meeting-note-mine » — donc rendue PAR
+    UTILISATEUR (elle porte un jeton CSRF, elle n'est jamais diffusée), et
+    remplacée avec lui à la réponse d'un import, ce qui la referme.
+
+    Le choix « ajouter / remplacer » n'apparaît QUE si la note dit déjà
+    quelque chose : proposer d'écraser du vide serait une question sans objet.
+
+    <dialog> natif, frère de tout <p> (piège connu) ; le contrôleur `modal`
+    est posé sur le wrapper parent, avec le déclencheur de la ligne d'état.
+
+    locals : entry · recording · note (MeetingNote ou nil). %>
+<dialog class="tn-modal w-[min(92vw,34rem)]" data-modal-target="dialog" data-action="click->modal#backdropClose"
+        aria-labelledby="<%= dom_id(entry, :meeting_note_import_title) %>" data-testid="meeting-note-import-modal">
+  <div class="tn-modal-box overflow-hidden p-0">
+    <div class="flex items-center gap-2.5 border-b border-loam-100 px-5 py-3.5">
+      <h3 id="<%= dom_id(entry, :meeting_note_import_title) %>" class="font-sans text-base font-semibold text-loam-900"><%= t("meeting_notes.import.titre") %></h3>
+      <button type="button" class="ml-auto flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="meeting-note-import-close">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <%= form_with url: import_schedule_entry_meeting_note_path(recording), method: :post, multipart: true,
+          data: { testid: "meeting-note-import-form" } do %>
+      <div class="px-5 py-4">
+        <label class="mb-1 block text-xs font-semibold text-loam-700" for="meeting-note-import-file"><%= t("meeting_notes.import.champ") %></label>
+        <%= file_field_tag :file, accept: ".docx,#{WordImport::CONTENT_TYPE}", id: "meeting-note-import-file",
+              class: "input w-full", data: { testid: "meeting-note-import-field" } %>
+        <p class="mt-1.5 text-xs text-loam-500"><%= t("meeting_notes.import.aide") %></p>
+
+        <% if note&.content? %>
+          <fieldset class="mt-4">
+            <legend class="text-xs font-semibold text-loam-700"><%= t("meeting_notes.import.mode_titre") %></legend>
+            <label class="mt-1.5 flex items-center gap-2 text-sm text-loam-700">
+              <%= radio_button_tag :mode, "append", true, data: { testid: "meeting-note-import-mode-append" } %>
+              <%= t("meeting_notes.import.mode_append") %>
+            </label>
+            <label class="mt-1 flex items-center gap-2 text-sm text-loam-700">
+              <%= radio_button_tag :mode, "replace", false, data: { testid: "meeting-note-import-mode-replace" } %>
+              <%= t("meeting_notes.import.mode_replace") %>
+            </label>
+          </fieldset>
+        <% end %>
+
+        <%# ISC-1049 — LA zone de refus : un import refusé la repeint et rien
+            d'autre, la modale reste ouverte et la note intacte. %>
+        <div id="<%= dom_id(entry, :meeting_note_import_error) %>">
+          <%= render "schedule_entries/meeting_notes/import_error", message: nil %>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 border-t border-loam-100 px-5 py-3.5">
+        <button type="button" class="btn btn-secondary" data-action="modal#close" data-testid="meeting-note-import-cancel"><%= t("meeting_notes.import.annuler") %></button>
+        <%= submit_tag t("meeting_notes.import.valider"), class: "btn btn-primary", data: { testid: "meeting-note-import-submit" } %>
+      </div>
+    <% end %>
+  </div>
+</dialog>

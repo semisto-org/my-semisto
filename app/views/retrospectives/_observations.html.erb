@@ -1,0 +1,11 @@
+<%= render layout: "retrospectives/section", locals: { anchor: "observations", title: t("retrospectives.show.observations.heading"),
+      intro: t("retrospectives.show.observations.intro") } do %>
+  <%= form_with url: retrospective_path(recording), method: :patch, scope: :retrospective, data: autosave, class: "mt-3 grid gap-3 lg:grid-cols-3" do |f| %>
+    <% Retrospective::OBSERVATIONS.each do |key| %>
+      <label class="field">
+        <span class="field-label"><%= t("retrospectives.show.observations.#{key}") %></span>
+        <%= text_area_tag "retrospective[follow_up_observations][#{key}]", retro.observation(key), rows: 4, class: "textarea", disabled: ro %>
+      </label>
+    <% end %>
+  <% end %>
+<% end %>

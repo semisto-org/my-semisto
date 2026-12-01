@@ -1,0 +1,76 @@
+<%# #1379 (ISC-1465) — LE CONTENU DE LA BULLE d'un événement, rendu UNE fois
+    par événement dans un `<template>` que le contrôleur `calendar-bubble`
+    clone dans son panneau flottant. Ouvrir un événement ne fait plus perdre la
+    grille : le détail se pose À CÔTÉ de ce qu'on a cliqué.
+
+    Tout vient de la fiche (`CalendarController#event_card`) : couleur du pôle,
+    organisateurs, participants, « à moi ». Aucune requête ici.
+
+    UN SEUL BOUTON, « Ouvrir » (décision Michael, 2026-09-22) : la bulle
+    renseigne, la page de l'événement agit. Pas de « Modifier », pas de
+    « Supprimer » ici.
+
+    Les `data-testid` sont propres à la bulle (`bubble-*`) : le `<template>`
+    vit dans le HTML servi, et les bancs d'intégration qui comptent
+    `cal-event-cancelled` sur la grille ne doivent pas le compter en double.
+
+    locals : card (requis) %>
+<% e = card[:entry] %>
+<% roles = [ (t("ui.cal_hub_you_organize") if card[:organizes]), (t("ui.cal_hub_you_participate") if card[:mine]) ].compact %>
+<template data-calendar-bubble-target="template" data-bubble-id="<%= card[:recording].id %>">
+  <div class="space-y-3">
+    <div class="flex items-start gap-2">
+      <span class="mt-1 h-2.5 w-2.5 flex-none rounded-full" style="background-color: <%= card[:color] %>" aria-hidden="true"></span>
+      <p class="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wide text-loam-500" data-testid="bubble-pole">
+        <%= card[:pole_label] %> · <%= card[:project].name %>
+      </p>
+      <button type="button" class="-mr-1 -mt-1 flex h-7 w-7 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-50"
+              data-action="calendar-bubble#close" aria-label="<%= t("ui.cal_hub_close") %>" data-testid="bubble-close">✕</button>
+    </div>
+    <h3 class="text-base font-semibold leading-snug text-loam-800 <%= "line-through" if card[:cancelled] %>" data-testid="bubble-title"><%= card[:recording].title %></h3>
+    <p class="text-sm text-loam-600" data-testid="bubble-when"><%= cal_hub_when(e) %></p>
+    <% if card[:cancelled] %>
+      <span class="inline-flex rounded-full bg-loam-100 px-2 text-xs font-semibold uppercase tracking-wide text-loam-500" data-testid="bubble-cancelled"><%= t("ui.cal_hub_cancelled") %></span>
+    <% end %>
+    <% if roles.any? %>
+      <p class="text-sm font-semibold text-brand-700" data-testid="bubble-role"><%= roles.join(" · ") %></p>
+    <% end %>
+    <dl class="space-y-2 text-sm">
+      <% [ [ t("ui.cal_hub_organized_by"), card[:organizers], "bubble-organizers", true ],
+           [ t("ui.cal_hub_participants"), card[:participants], "bubble-participants", false ] ].each do |intitule, gens, testid, orga| %>
+        <div class="flex items-start gap-3">
+          <dt class="w-24 flex-none text-loam-400"><%= intitule %></dt>
+          <dd class="min-w-0 flex-1" data-testid="<%= testid %>">
+            <% if gens.any? %>
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <% gens.each do |u| %>
+                  <span class="inline-flex items-center gap-1">
+                    <%= render "shared/avatar", user: u,
+                          size: "h-5 w-5 rounded-full text-glyph #{"ring-2 ring-brand-600 ring-offset-1" if orga}" %>
+                    <span class="text-loam-700"><%= u.display_name %></span>
+                  </span>
+                <% end %>
+              </span>
+            <% else %>
+              <span class="text-loam-400"><%= t("ui.cal_hub_nobody") %></span>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+      <div class="flex items-start gap-3">
+        <dt class="w-24 flex-none text-loam-400"><%= t("ui.cal_hub_project") %></dt>
+        <dd class="min-w-0 flex-1 truncate text-loam-700" data-testid="bubble-project"><%= card[:project].name %></dd>
+      </div>
+    </dl>
+    <div class="flex justify-end gap-2 pt-1">
+      <% if card[:website_url] %>
+        <%= link_to t("ui.cal_hub_website"), card[:website_url], target: "_blank", rel: "noopener",
+              class: "btn btn-secondary btn-sm", data: { testid: "bubble-website" } %>
+      <% end %>
+      <% if card[:openable] %>
+        <%= link_to t("ui.cal_hub_open"), schedule_entry_path(card[:recording]),
+              class: "btn btn-primary btn-sm", data: { turbo_frame: "_top", testid: "bubble-open", calendar_bubble_focus: "" } %>
+      <% end %>
+    </div>
+  </div>
+</template>

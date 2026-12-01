@@ -1,0 +1,154 @@
+<%# ISC-1136/1153 — LA FICHE EST UNE PAGE DE RECORDING STANDARD.
+    Rien n'y est propre au Builder sauf l'en-tête, le contexte, les soutiens, les
+    tags et les notes : la barre permanente, le favori, l'abonnement, les boosts,
+    les références entrantes et le fil de commentaires sont les partiels PARTAGÉS
+    de la spine. C'est tout le sens de « BuilderRequest est un recordable » — ce
+    qu'on n'écrit pas ici est exactement ce qu'on n'aura pas à corriger deux fois.
+
+    L'ORDRE DES BLOCS suit la question qu'on se pose en arrivant : de quoi
+    s'agit-il (en-tête), qu'est-ce qui est demandé (corps), d'où ça vient
+    (contexte), qui en a besoin (soutiens), de quoi ça parle (tags), et — pour
+    les bâtisseurs seulement — ce qu'on en pense entre nous (notes). %>
+<% demande = @demande %>
+<% content_for :title, @request.title %>
+
+<% perma_toolbar crumbs: [ [ t("interface.builder"), builder_root_path ] ],
+     recording: @request,
+     management: { url: builder_request_url(@request) },
+     actions: (capture {
+       safe_join([
+         # ISC-1158 (B4) — le menu « Statut » vit dans la barre permanente, à
+         # côté de « Modifier » : c'est le geste de traitement, il doit être là
+         # quel que soit l'endroit où l'on a fait défiler la fiche.
+         #
+         # Pas de « dièse + numéro d'issue » dans un commentaire RUBY d'une vue :
+         # le gate d'échelle visuelle retire les commentaires ERB avant de
+         # compter les couleurs, pas les commentaires Ruby — et un dièse suivi de
+         # quatre chiffres est un hex parfaitement valide. Mesuré à la porte.
+         (render("builder/requests/status_menu", recording: @request, demande: demande) if can_build? && !demande.merged?),
+         (link_to t("ui.modifier"), edit_builder_request_path(@request),
+           class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+           data: { testid: "builder-edit" } if demande.editable_by?(Current.user)),
+         (link_to t("builder.merge.open"), new_builder_request_merge_path(@request),
+           class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700",
+           data: { testid: "builder-merge-open", turbo_frame: "builder_merge" } if can_build? && !demande.merged?)
+       ].compact, " ")
+     }) %>
+
+<%# ISC-1151 — LE BANDEAU D'UNE DOUBLON. Il arrive AVANT tout le reste : on doit
+    savoir qu'on n'est pas au bon endroit avant de commencer à lire. %>
+<% if demande.merged? && demande.merged_into&.recording %>
+  <div class="mb-4 rounded-xl border border-loam-300 bg-loam-50 px-4 py-3 text-sm text-loam-700"
+       data-testid="builder-merged-banner">
+    <%= t("builder.merge.banner_html",
+          title: link_to(demande.merged_into.recording.title,
+                         builder_request_path(demande.merged_into.recording),
+                         class: "font-semibold text-brand-700 underline underline-offset-2")) %>
+  </div>
+<% end %>
+
+<article class="rounded-xl border border-loam-200 bg-white p-6" data-testid="builder-request">
+  <div class="flex flex-wrap items-center gap-3">
+    <%= builder_kind_badge(demande.kind) %>
+    <%= builder_status_pill(demande.status) %>
+  </div>
+  <h1 class="mt-2 font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= @request.title %></h1>
+  <div class="mt-1 text-xs text-loam-400">
+    <%= @request.creator.full_name %> · <%= l(@request.created_at, format: :long) %>
+  </div>
+
+  <%# ISC-1162 (#1184) — un refus se lit AVANT ce qui était demandé : on doit
+      savoir où l'on met les pieds avant de lire le texte. %>
+  <% if demande.declined? %>
+    <%= render "builder/requests/declined", demande: demande %>
+  <% end %>
+
+  <div class="prose mt-4 max-w-none" data-testid="builder-body"><%= demande.body %></div>
+
+  <%# ISC-1156 — LA FRISE. Après le corps, avant les soutiens : on lit ce qui est
+      demandé, puis où ça en est, puis qui est derrière. %>
+  <%= render "builder/requests/timeline", recording: @request, demande: demande %>
+
+  <%# ISC-1161 — « Résolu pour toi ? ». Juste sous la frise, parce que c'est la
+      suite directe du dernier pas qu'elle affiche (« Livré »). %>
+  <%= render "builder/requests/resolution", recording: @request, demande: demande %>
+
+  <%# ISC-1141 — d'où part cette demande. Dans l'article, après le corps : c'est
+      une pièce de la demande, pas une méta-donnée de page. %>
+  <%= render "builder/requests/context", demande: demande %>
+
+  <%# ISC-1153 — LE BLOC « SOUTIENS ». Le bouton, la phrase, et les visages :
+      « qui d'autre » est une information, pas une décoration — c'est ce qui
+      transforme un compteur en un groupe de gens. %>
+  <section class="mt-5 rounded-xl border border-brand-100 bg-brand-50/40 px-4 py-3" data-testid="builder-support">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-brand-700"><%= t("builder.vote.section") %></h2>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+      <%= render "builder/requests/vote", recording: @request %>
+      <% derniers = demande.recent_voters %>
+      <% if derniers.any? %>
+        <span class="flex -space-x-2" data-testid="builder-voters">
+          <% derniers.each do |votant| %>
+            <span title="<%= votant.full_name %>" class="inline-block ring-2 ring-white rounded-full">
+              <%= render "shared/avatar", user: votant, size: "h-6 w-6 text-xs" %>
+            </span>
+          <% end %>
+        </span>
+      <% end %>
+    </div>
+  </section>
+
+  <%# ISC-1150 — LES TAGS. Les bâtisseurs en posent, tout le monde les lit et
+      peut cliquer pour retrouver les demandes qui les portent. %>
+  <section class="mt-4" data-testid="builder-tags-section">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.tags.title") %></h2>
+    <div class="mt-1.5"><%= render "builder/requests/tags", recording: @request %></div>
+  </section>
+
+  <%# ISC-1151 — « Aussi demandé via » : les doublons absorbés gardent leur nom
+      et leur lien. Rien ne se perd, et l'on peut toujours remonter au texte
+      d'origine de quelqu'un. %>
+  <% if @duplicates.any? %>
+    <section class="mt-4" data-testid="builder-also-asked">
+      <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("builder.merge.also_asked") %></h2>
+      <ul class="mt-1.5 space-y-1 text-sm">
+        <% @duplicates.each do |doublon| %>
+          <% next if doublon.recording.nil? %>
+          <li data-testid="builder-also-asked-row">
+            <%= link_to doublon.recording.title, builder_request_path(doublon.recording),
+                  class: "text-brand-700 underline-offset-2 hover:underline" %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <div class="mt-4 print:hidden print-hide">
+    <%= render "shared/boost_bar", recording: @request %>
+  </div>
+</article>
+
+<% if can_build? %>
+  <%= render "builder/requests/builder_notes", recording: @request %>
+  <%# ISC-1174/1179 (#1186) — où en est le travail, et les deux boutons qui le
+      font bouger. Zone réservée, comme les notes : ce sont des numéros d'issue
+      dans un dépôt privé. %>
+  <%= render "builder/requests/github", recording: @request %>
+<% end %>
+
+<%# La modale de fusion vit dans un Turbo Frame chargé à la demande : son champ
+    de recherche interroge `similar` (B2), et une modale rendue d'avance sur
+    chaque fiche serait une requête de plus à chaque ouverture de page. %>
+<% if can_build? %>
+  <%= turbo_frame_tag "builder_merge" %>
+  <%# ISC-1158 — le frame d'accueil des modales de transition, vide tant qu'on
+      n'a rien choisi dans le menu « Statut ». %>
+  <%= turbo_frame_tag "builder_status" %>
+<% end %>
+
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 print:hidden print-hide" data-testid="spine-actions">
+  <%= render "shared/subscribers", recording: @request %>
+</div>
+
+<span id="comment-thread-anchor"></span>
+<%= render "shared/comment_thread", comments: @comments,
+      url: builder_request_comments_path(@request), recording: @request %>

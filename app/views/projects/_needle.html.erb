@@ -1,0 +1,54 @@
+<%#
+  Project health (Needle) — pill + dropdown in the project header (ISC-39 / ISC-46).
+  Wrapped in a Turbo Frame so #create can stream a fresh pill in place.
+  `needle` is the project's current NeedleUpdate (or nil for a neutral state).
+  With JS off, the dropdown <details> still opens natively (graceful degradation).
+%>
+<%= turbo_frame_tag "project_needle" do %>
+  <%# `compact` : la jauge vit dans la barre permanente, où il n'y a ni marge du
+      haut ni place pour le mot « Santé » — la pastille colorée le dit déjà. %>
+  <% compact = local_assigns.fetch(:compact, false) %>
+  <div class="relative flex flex-wrap items-center gap-2 <%= "mt-3" unless compact %>"
+       data-controller="needle"
+       data-action="keydown->needle#closeOnEsc click@window->needle#closeOnOutside">
+    <% unless compact %><span class="text-sm text-loam-500"><%= t("ui.sante") %></span><% end %>
+
+    <%# Trigger: the current-status pill (colored) + chevron, or a neutral pill. %>
+    <button type="button"
+            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium <%= needle ? needle.color : "bg-loam-100 text-loam-600" %>"
+            data-needle-target="trigger"
+            data-action="needle#toggle"
+            aria-haspopup="true" aria-expanded="false"
+            data-testid="needle-trigger">
+      <span class="inline-block h-2 w-2 rounded-full bg-current opacity-70"></span>
+      <span><%= needle ? needle.label : t("ui.sante_inconnue") %></span>
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+        <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <%# Dropdown panel: 3 status options (dot + label + check on active) + optional note. %>
+    <%# Ancré sous la jauge (`top-full`) et non par une marge devinée : dans la
+        barre permanente, le `mt-8` d'avant ouvrait le panneau VERS LE HAUT, à
+        moitié sous l'en-tête. Vu à l'écran, pas dans les tests. %>
+    <div class="absolute left-0 top-full z-30 mt-1 w-64 rounded-lg border border-loam-200 bg-white p-2 shadow-lg"
+         data-needle-target="panel" hidden
+         data-testid="needle-panel">
+      <%= form_with url: project_needle_updates_path(project), data: { turbo_frame: "project_needle" }, class: "flex flex-col gap-2" do %>
+        <div class="flex flex-col">
+          <% NeedleUpdate::STATUSES.each do |status| %>
+            <label class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-loam-50">
+              <%= radio_button_tag "needle_update[status]", status, needle&.status == status, class: "sr-only peer", data: { testid: "needle-option-#{status}" } %>
+              <span class="inline-block h-2.5 w-2.5 rounded-full <%= NeedleUpdate::COLORS[status] %>"></span>
+              <span class="flex-1"><%= t("needle.#{status}") %></span>
+              <span class="text-brand-700 opacity-0 peer-checked:opacity-100" aria-hidden="true">✓</span>
+            </label>
+          <% end %>
+        </div>
+        <%= text_field_tag "needle_update[note]", nil, placeholder: t("ui.note_optionnel"),
+              class: "input-sm w-full", data: { testid: "needle-note" } %>
+        <%= submit_tag t("ui.maj"), class: "btn btn-primary btn-sm self-end", data: { testid: "needle-submit" } %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

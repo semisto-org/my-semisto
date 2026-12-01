@@ -1,0 +1,29 @@
+<%# #389 — champ « Justificatifs » partagé dépenses/recettes : ajout multiple +
+    liste des pièces déjà attachées, chacune supprimable individuellement.
+    locals : f (form builder), record, label, remove_path (lambda attachment → url),
+    frame (2026-11-01 : `document_modal` quand le formulaire est dans le panneau). %>
+<div class="block" data-testid="finance-documents">
+  <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= label %></span>
+  <%= f.file_field :documents, multiple: true,
+        class: "block text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-700",
+        data: { testid: "finance-documents-input" } %>
+  <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.documents.hint") %></span>
+
+  <% if record.persisted? && record.documents.attached? %>
+    <ul class="mt-2 space-y-1" data-testid="finance-documents-list">
+      <% record.documents.attachments.each do |attachment| %>
+        <li class="flex items-center justify-between gap-2 rounded-lg border border-loam-200/70 bg-loam-50/50 px-3 py-1.5 text-sm" data-testid="finance-document-item">
+          <%= link_to attachment.filename.to_s, rails_blob_path(attachment, disposition: "inline"),
+                target: "_blank", rel: "noopener", class: "min-w-0 truncate text-brand-700 hover:underline" %>
+          <%# link_to turbo_method (PAS button_to) : un button_to génère un <form>
+              imbriqué dans le formulaire de la pièce → HTML invalide, le parseur
+              ferme le form parent et le bouton Enregistrer devient orphelin. %>
+          <%= link_to t("administratio.documents.remove"), remove_path.call(attachment),
+                class: "flex-none text-xs font-semibold text-loam-400 transition hover:text-danger-500",
+                data: { turbo_method: :delete, turbo_confirm: t("administratio.documents.confirm_remove"),
+                        turbo_frame: local_assigns[:frame], testid: "remove-finance-document" } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

@@ -1,0 +1,18 @@
+<%# #893 — le marqueur VISIBLE d'un projet de démonstration.
+
+    Le marqueur en base (`projects.demo`) répond aux requêtes ; celui-ci répond à
+    l'œil. Les deux sont nécessaires et disent la même chose : personne ne doit
+    pouvoir prendre ce projet pour du réel — ni Michael en présentation, ni un
+    membre qui tombe dessus le lendemain, ni un futur import.
+
+    Il se rend en JAUNE VIF et non aux couleurs du pôle, exprès : c'est un
+    avertissement, pas une catégorie. La retenue serait ici un défaut.
+
+    locals : project (Project), size: (:sm par défaut, :md pour l'en-tête). %>
+<% return unless project.demo? %>
+<% md = local_assigns[:size] == :md %>
+<span data-testid="demo-badge"
+      title="<%= t("ui.demo_badge_title") %>"
+      class="inline-flex flex-none items-center gap-1 rounded-full border border-humus-400 bg-humus-100 font-bold uppercase tracking-wide text-humus-700 <%= md ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-xs" %>">
+  <%= t("ui.demo_badge") %>
+</span>

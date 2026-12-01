@@ -1,0 +1,25 @@
+<%# #744 — le libellé COURT du mode d'accès, dans la barre permanente.
+
+    Demande explicite de Michael (« ce n'est pas clair, dans le menu du projet »)
+    et écart ASSUMÉ face au relevé : Basecamp n'affiche rien de l'accès sur la
+    page projet, tout vit sur « Who's on this project? ». Le mode pilote pourtant
+    des comportements réels — visibilité, pièce des @mentions, activité — et
+    aucune surface ne le disait en clair. On garde donc leur phrase là où elle
+    est, et on ajoute ici un rappel d'un mot, qui MÈNE à cette phrase.
+
+    Cliquable, jamais un badge mort : quelqu'un qui remarque le mode veut
+    généralement le comprendre ou le changer, et les deux se font là-bas.
+
+    locals : project %>
+<% invite_only = project.access == "invite_only" %>
+<%# Sous `sm`, pas de pastille (retour du 2026-09-29) : à 390 px, les actions
+    de droite prennent presque toute la barre, et une pastille rognée — un
+    liseré jaune sans mot — ne dit rien de plus qu'aucune. Le mode d'accès
+    reste sur « Qui est sur ce projet ? », où elle mène. %>
+<%= link_to project_people_path(project),
+      title: t(invite_only ? "ui.pp_access_mode_invite_only" : "ui.pp_access_mode_all"),
+      class: "hidden flex-none items-center sm:inline-flex gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition #{invite_only ? "bg-amber-50 text-amber-700 hover:bg-amber-100" : "bg-brand-50 text-brand-700 hover:bg-brand-100"}",
+      data: { testid: "pt-project-access", state: project.access } do %>
+  <%= nav_icon(invite_only ? "lock" : "globe", size: 12) %>
+  <span><%= t(invite_only ? "ui.pt_access_invite_only" : "ui.pt_access_all") %></span>
+<% end %>

@@ -1,0 +1,66 @@
+<%# #886 — LE GABARIT PARTAGÉ. Tous les e-mails de l'app passent par ici : c'est
+    le point de propagation unique de l'identité de Terranova en HTML d'e-mail.
+
+    Pourquoi des `<table>` et des styles en ligne : un e-mail n'est pas une page.
+    Gmail retire les `<style>`, Outlook ignore la moitié des propriétés modernes,
+    personne ne charge de feuille externe, et le JavaScript n'existe pas. Le
+    tableau est le seul conteneur qui se centre partout.
+
+    Ce que ce gabarit garantit à toutes les vues, sans qu'elles y pensent :
+      · le fond de page, la carte blanche bornée à 600 px, l'en-tête et le pied ;
+      · la police, rappelée sur chaque conteneur (l'héritage n'est pas fiable) ;
+      · une couleur de fond sur `body` ET sur le tableau — c'est ce qui tient en
+        client SOMBRE, où le fond par défaut est inversé mais les couleurs
+        explicites, elles, sont respectées ;
+      · la lisibilité SANS IMAGE : le nom de la marque est du TEXTE à côté du
+        logo, pas dans le logo. Un client qui bloque les images (le défaut chez
+        beaucoup) doit encore dire de qui vient ce courrier. %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title><%= t("mailers.marque") %></title>
+  </head>
+  <body style="<%= tn_mail(:page) %><%= tn_mail_police %>">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           style="background-color:<%= tn_mail_couleur(:canvas) %>;">
+      <tr>
+        <td align="center" style="padding:24px 12px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"
+                 width="600" style="<%= tn_mail(:carte) %><%= tn_mail_police %>">
+            <tr>
+              <td style="<%= tn_mail(:entete) %>">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <% if @brand_logo_url %>
+                      <td style="padding-right:10px;" valign="middle">
+                        <img src="<%= @brand_logo_url %>" alt="" width="28" height="28"
+                             style="display:block;border:0;border-radius:8px;">
+                      </td>
+                    <% end %>
+                    <%# Le nom en TEXTE : images bloquées, il reste lisible. %>
+                    <td valign="middle" style="font-size:15px;font-weight:700;color:<%= tn_mail_couleur(:marque) %>;<%= tn_mail_police %>">
+                      <%= t("mailers.marque") %>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="<%= tn_mail(:corps) %><%= tn_mail_police %>color:<%= tn_mail_couleur(:texte) %>;">
+                <%= yield %>
+              </td>
+            </tr>
+            <tr>
+              <td style="<%= tn_mail(:pied) %><%= tn_mail_police %>">
+                <%= t("mailers.pied") %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

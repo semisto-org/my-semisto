@@ -1,0 +1,6 @@
+<p>
+  <%= t("mailers.project_invitation.intro", inviter: @inviter.full_name, project: @project.name) %>
+</p>
+<p>
+  <%= link_to t("mailers.project_invitation.link_label"), project_url(@project) %>
+</p>

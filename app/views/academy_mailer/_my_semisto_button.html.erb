@@ -1,0 +1,10 @@
+<%# ISC-281 — bloc « My Semisto » (lien one-click 21 j) partagé par les emails Academio. %>
+<% if @my_semisto_url.present? %>
+  <div style="margin: 24px 0;">
+    <p style="font-size: 14px; line-height: 1.5; color: #554c3f; margin: 0 0 12px;"><%= t("mailers.academy.my_semisto.blurb") %></p>
+    <a href="<%= @my_semisto_url %>"
+       style="display: inline-block; background: #2D6A4F; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px;">
+      <%= t("mailers.academy.my_semisto.button") %>
+    </a>
+  </div>
+<% end %>

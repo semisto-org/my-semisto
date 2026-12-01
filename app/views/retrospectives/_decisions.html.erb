@@ -1,0 +1,85 @@
+<%= render layout: "retrospectives/section", locals: { anchor: "etape-4", number: 4, title: t("retrospectives.show.decisions.heading"),
+      minutes: 10, intro: t("retrospectives.show.decisions.intro") } do %>
+  <p class="mt-2 text-sm text-loam-500">
+    <% if retro.actions_list&.status == "active" %>
+      <%= t("retrospectives.show.decisions.todo_note", list: retro.actions_list.title) %>
+      <%= link_to t("retrospectives.show.decisions.open_list"), todolist_path(retro.actions_list), class: "font-medium text-brand-700 hover:underline" %>
+    <% else %>
+      <%= t("retrospectives.show.decisions.todo_note_new") %>
+    <% end %>
+  </p>
+
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-sm" data-testid="retro-actions">
+      <thead>
+        <tr class="border-b border-loam-200 text-left text-xs uppercase tracking-wide text-loam-500">
+          <th class="w-12 py-2"><%= t("retrospectives.show.decisions.done") %></th>
+          <th class="py-2 pr-3"><%= t("retrospectives.show.decisions.action") %></th>
+          <th class="w-48 py-2 pr-3"><%= t("retrospectives.show.decisions.assignee") %></th>
+          <th class="w-40 py-2"><%= t("retrospectives.show.decisions.due_on") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% actions.each do |action| %>
+          <% todo = action.recordable %>
+          <tr class="border-b border-loam-100" data-testid="retro-action">
+            <td class="py-2">
+              <% if ro %>
+                <span aria-hidden="true"><%= todo.completed? ? "☑" : "☐" %></span>
+              <% else %>
+                <%= button_to todo_path(action), method: :patch, class: "flex h-5 w-5 items-center justify-center rounded border #{todo.completed? ? "border-brand-600 bg-brand-600 text-white" : "border-loam-300 bg-white hover:border-brand-500"}",
+                      "aria-pressed": todo.completed?, title: action.title, data: { testid: "retro-action-toggle" } do %>
+                  <% if todo.completed? %><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><% end %>
+                <% end %>
+              <% end %>
+            </td>
+            <td class="py-2 pr-3"><%= link_to action.title, todo_path(action), class: "font-medium #{todo.completed? ? "text-loam-400 line-through" : "text-loam-900"} hover:underline" %></td>
+            <td class="py-2 pr-3 text-loam-700"><%= todo.assignees.map(&:display_name).join(", ").presence || "—" %></td>
+            <td class="py-2 text-loam-700"><%= todo.due_on ? l(todo.due_on, format: :long) : "—" %></td>
+          </tr>
+        <% end %>
+        <% if actions.empty? %>
+          <tr><td colspan="4" class="py-3 text-sm italic text-loam-400"><%= t("retrospectives.show.decisions.empty") %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% unless ro %>
+    <% if retro.actions_full? %>
+      <p class="mt-3 text-sm font-medium text-feuille-700" data-testid="retro-actions-full"><%= t("retrospectives.show.decisions.full") %></p>
+    <% else %>
+      <% pistes = RetroNote::KISS_KINDS.flat_map { |k| Array(notes[k]) }.select { |r| r.recordable.votes_count.positive? }
+                                       .sort_by { |r| -r.recordable.votes_count }.first(5) %>
+      <% if pistes.any? %>
+        <p class="mt-4 text-sm text-loam-600"><%= t("retrospectives.show.decisions.top_voted") %>
+          <% pistes.each do |p| %>
+            <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-alerte-bg px-2 py-0.5 text-xs font-medium text-loam-800"><%= p.title %> <span class="text-loam-500">· <%= p.recordable.votes_count %></span></span>
+          <% end %>
+        </p>
+      <% end %>
+      <%= form_with url: retrospective_retro_actions_path(recording), scope: :retro_action,
+            class: "mt-3 grid gap-2 md:grid-cols-[1fr_12rem_10rem_auto] md:items-end", data: { testid: "retro-action-form" } do |f| %>
+        <label class="field">
+          <span class="field-label"><%= t("retrospectives.show.decisions.action") %></span>
+          <%= f.text_field :title, class: "input", required: true, placeholder: t("retrospectives.show.decisions.title_placeholder"),
+                list: "retro-pistes-#{recording.id}", autocomplete: "off" %>
+          <datalist id="retro-pistes-<%= recording.id %>"><% pistes.each do |p| %><option value="<%= p.title %>"></option><% end %></datalist>
+        </label>
+        <%# 2026-10-31 — tout le hub sur un projet ouvert : un menu avec recherche. %>
+        <div class="field">
+          <span class="field-label"><%= t("retrospectives.show.decisions.assignee") %></span>
+          <%= render "shared/people_field", candidates: members, name: "retro_action[assignee_ids][]", selected: [],
+                single: true, blank_label: t("retrospectives.show.decisions.nobody"),
+                testid: "retro-action-assignee", dom_key: "retro-action-assignee-#{recording.id}" %>
+        </div>
+        <label class="field">
+          <span class="field-label"><%= t("retrospectives.show.decisions.due_on") %></span>
+          <%= f.date_field :due_on, class: "input", required: true %>
+        </label>
+        <%= f.submit t("retrospectives.show.decisions.add"), class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <p class="mt-3 text-sm text-loam-500"><%= t("retrospectives.show.decisions.review") %></p>
+<% end %>

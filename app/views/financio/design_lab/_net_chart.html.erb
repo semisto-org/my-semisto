@@ -1,0 +1,76 @@
+<%# 2026-10-24 (Michael) — le bénéfice net des projets TERMINÉS, comparés entre
+    eux : une barre par projet, du plus au moins rentable, à droite du zéro
+    quand le projet a laissé de l'argent, à gauche quand il en a coûté. Rendu
+    côté serveur, sans bibliothèque, comme la courbe de trésorerie.
+    locals : portfolio. %>
+<% rows = portfolio.net_rows %>
+<% missing = portfolio.completed_without_revenue_count %>
+<section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-dl-net-chart">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div>
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("financio.design_lab.net_chart.title") %></h2>
+      <p class="mt-0.5 text-sm text-loam-500"><%= t("financio.design_lab.net_chart.hint", count: rows.size) %></p>
+    </div>
+    <div class="flex-1"></div>
+    <% if rows.any? %>
+      <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-500"></span><%= t("financio.design_lab.net_chart.legend.profit") %></span>
+      <% if rows.any? { _1.net_cents.negative? } %><span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-humus-400"></span><%= t("financio.design_lab.net_chart.legend.loss") %></span><% end %>
+    <% end %>
+  </div>
+
+  <% if rows.any? %>
+    <% values = rows.map(&:net_cents) %>
+    <% low = [ values.min, 0 ].min.abs %>
+    <% high = [ values.max, 0 ].max %>
+    <% span = [ low + high, 1 ].max.to_f %>
+    <% zero = (low / span * 100).round(2) %>
+    <ul class="mt-5 space-y-1.5" role="list" aria-label="<%= t("financio.design_lab.net_chart.title") %>">
+      <% rows.each_with_index do |row, index| %>
+        <% net = values[index] %>
+        <% width = (net.abs / span * 100).round(2) %>
+        <% left = net.negative? ? zero - width : zero %>
+        <li class="group relative grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-3 rounded-md px-1 py-1 hover:bg-loam-50 sm:grid-cols-[minmax(0,15rem)_1fr]"
+            data-testid="financio-dl-net-row" data-net-cents="<%= net %>">
+          <%= link_to row.project.name, project_reporting_path(row.project), class: "truncate text-sm font-medium text-loam-900 hover:text-brand-700", title: row.project.name %>
+          <div class="relative h-7">
+            <span class="absolute inset-y-[-4px] w-px bg-loam-300" style="left: <%= zero %>%"></span>
+            <% if width.positive? %>
+              <span class="absolute top-1 h-5 <%= net.negative? ? "rounded-l bg-humus-400" : "rounded-r bg-feuille-500" %>"
+                    style="left: <%= left %>%; width: max(<%= width %>%, 2px)"></span>
+            <% end %>
+            <%# L'étiquette se pose au bout de la barre, côté extérieur ; si la
+                barre touche le bord, elle rentre dans la barre, en blanc. %>
+            <% outside_room = net.negative? ? left : 100 - (left + width) %>
+            <% if outside_room >= 14 %>
+              <span class="absolute top-1 flex h-5 items-center whitespace-nowrap px-1.5 text-xs font-semibold tabular-nums text-loam-800"
+                    style="<%= net.negative? ? "right: #{(100 - left).round(2)}%" : "left: #{(left + width).round(2)}%" %>"><%= eur(net, signed: true) %></span>
+            <% else %>
+              <span class="absolute top-1 flex h-5 items-center whitespace-nowrap px-2 text-xs font-semibold tabular-nums <%= net.negative? ? "text-loam-900" : "text-white" %>"
+                    style="<%= net.negative? ? "left: #{left.round(2)}%" : "right: #{(100 - left - width).round(2)}%" %>"><%= eur(net, signed: true) %></span>
+            <% end %>
+          </div>
+          <div class="pointer-events-none absolute right-2 top-full z-10 mt-1 hidden w-72 rounded-lg border border-loam-200 bg-white p-3 text-xs text-loam-700 shadow-lg group-hover:block" data-testid="financio-dl-net-tooltip">
+            <p class="font-semibold text-loam-900"><%= row.project.name %></p>
+            <dl class="mt-2 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums [&_dd]:pl-3">
+              <dt><%= t("financio.design_lab.net_chart.tooltip.invoiced") %></dt><dd class="text-right"><%= eur(row.invoiced_cents) %></dd>
+              <dt><%= t("financio.design_lab.net_chart.tooltip.expenses") %></dt><dd class="text-right"><%= eur(-row.expenses_cents) %></dd>
+              <dt class="border-t border-loam-100 pt-1 font-semibold text-loam-900"><%= t("financio.design_lab.net_chart.tooltip.net") %></dt>
+              <dd class="border-t border-loam-100 pt-1 text-right font-semibold text-loam-900"><%= eur(net, signed: true) %></dd>
+            </dl>
+            <% if row.hours.positive? %>
+              <p class="mt-2 text-loam-500"><%= t("financio.design_lab.net_chart.tooltip.hours", hours: financio_hours(row.hours)) %></p>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-loam-600">
+      <%= t("financio.design_lab.net_chart.method") %>
+      <% if missing.positive? %>
+        <span data-testid="financio-dl-net-missing"><%= t("financio.design_lab.net_chart.missing", count: missing) %></span>
+      <% end %>
+    </p>
+  <% else %>
+    <p class="mt-3 text-sm text-loam-500"><%= t("financio.design_lab.net_chart.empty") %></p>
+  <% end %>
+</section>

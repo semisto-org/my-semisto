@@ -1,0 +1,65 @@
+<%# L'ÉDITEUR riche partagé — un champ Lexxy complet : la barre, puis l'éditeur,
+    dans un cadre de champ de formulaire (mandat 2026-08-17 : leur « All new
+    text editor » est l'éditeur de PARTOUT, pas celui d'un écran).
+
+    locals :
+      form / method — le couple form builder (`f.lexxy_rich_text_area`), OU
+      name / value  — la voie tag (`lexxy_rich_text_area_tag`) pour les
+                      formulaires sans modèle (notes de tâches). `value` accepte
+                      un ActionText::RichText : le HTML Trix existant se relit
+                      tel quel dans Lexxy (prouvé sur le chat, #597).
+      toolbar_id    — DOM id de la barre ; DÉFAUT : un id unique par rendu,
+                      parce qu'une page peut porter plusieurs éditeurs (le fil
+                      de commentaires + les formulaires de tâches d'une liste)
+                      et que l'éditeur retrouve sa barre par
+                      `document.getElementById` — deux barres du même id, et la
+                      seconde répond au mauvais éditeur. Ne passer un id stable
+                      que si un test ou un style doit le viser.
+      placeholder   — texte d'attente (optionnel).
+      testid        — data-testid posé sur le <lexxy-editor> (optionnel).
+      container_class — classes en plus sur le cadre (marges…).
+
+    La barre est un FRÈRE posé AVANT l'éditeur — jamais un enfant : Turbo
+    connecte les custom elements dans l'ordre du document, et un éditeur promu
+    avant sa barre la cherche en vain (mesuré sur le chat). Ce partiel est le
+    SEUL à composer le couple : l'ordre est garanti ici, une fois. %>
+<% toolbar_id = local_assigns[:toolbar_id].presence || "editor_toolbar_#{SecureRandom.hex(4)}" %>
+<%# `trix-content` sur l'éditeur (#730) : la typographie Terranova
+    (actiontext.css) est écrite en sélecteurs descendants `.trix-content h2…` —
+    la classe posée ici les fait porter AUSSI sur ce qu'on tape, et l'éditeur
+    ressemble au rendu. Le rythme vertical (sélecteurs `>` directs, qui ne
+    traversent pas la structure Lexxy) est rejoué dans rich_editor.css. %>
+<%# `attachments: false` : pas de fichiers glissés dans le texte (un email aux
+    participant·es joint ses fichiers à part — 2026-10-24). %>
+<% options = { toolbar: toolbar_id,
+               placeholder: local_assigns[:placeholder],
+               attachments: (local_assigns[:attachments] == false ? "false" : nil),
+               class: "lexxy-content tn-editor-field trix-content",
+               data: { testid: local_assigns[:testid] }.compact }.compact %>
+<div class="tn-editor <%= local_assigns[:container_class] %>" data-controller="rich-editor">
+  <%= render "shared/editor_toolbar", id: toolbar_id, attachments: local_assigns[:attachments], minimal: local_assigns[:minimal] %>
+  <%# ISC-610 — chaque éditeur de la spine porte le typeahead @mention en
+      enfant (pièce du hub). Le prompt est DANS l'élément : c'est le contrat
+      Lexxy (`closest("lexxy-editor")`), et ce partial étant le SEUL à composer
+      un éditeur de spine, la mention y est posée une fois pour tous les
+      écrans — commentaires, notes de tâche, messages, docs.
+      PAS un bloc ERB (do…end de template) : la voie form builder traverse
+      `Tags::ActionText`, dont le `capture` swappe le buffer du template
+      EXTÉRIEUR (celui du builder) pendant que le bloc ERB écrit dans celui du
+      partial — le prompt sortait alors AVANT l'éditeur (attrapé par
+      `tn_form_builder_test`). Un bloc Ruby retournant la chaîne traverse tout
+      l'empilement sans dépendre du buffer. %>
+  <%# `mention_scope` (bug 2026-08-19) : l'id du BUCKET quand l'éditeur écrit
+      dans un projet — la source du typeahead s'y borne (membres d'un
+      invite_only, hub entier en all_access). Absent : la pièce du hub, pour
+      les contextes hors projet (brouillons, administratif). %>
+  <% scope = local_assigns[:mention_scope] %>
+  <%# `mentions: false` : pas de typeahead — le portail My Semisto (session
+      membre) n'a pas accès à la pièce du hub (carnets, 2026-10-23). %>
+  <% prompt = local_assigns[:mentions] == false ? "" : render("mentions/prompt", src: (mentions_path(project_id: scope) if scope), remote: scope.present?) %>
+  <% if local_assigns[:form] %>
+    <%= local_assigns[:form].lexxy_rich_text_area(local_assigns[:method], options) { prompt } %>
+  <% else %>
+    <%= lexxy_rich_text_area_tag(local_assigns[:name], local_assigns[:value], options) { prompt } %>
+  <% end %>
+</div>

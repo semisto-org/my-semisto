@@ -1,0 +1,44 @@
+<%# Audit comptable 2026-10-20 (priorité 1) — l'HISTORIQUE d'une pièce (dépense,
+    recette, mouvement) : chaque ligne du journal des pièces, dans l'ordre, avec
+    qui, quand, par quel chemin et ce qui a changé. Locals : piece. %>
+<% events = piece.journal_events.to_a %>
+<section class="mt-6" data-testid="piece-journal">
+  <h3 class="text-sm font-semibold text-loam-900"><%= t("finance_audit.title") %></h3>
+  <p class="mt-0.5 text-xs text-loam-500"><%= t("finance_audit.hint") %></p>
+  <% if events.any? %>
+    <ol class="mt-2 space-y-2">
+      <% events.each do |event| %>
+        <li class="rounded-xl border border-loam-200/70 px-3 py-2 text-sm" data-testid="piece-journal-event" data-action-name="<%= event.action %>">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span class="font-semibold text-loam-800"><%= journal_action_label(event) %></span>
+            <span class="text-xs tabular-nums text-loam-400">
+              <%= l(event.created_at, format: "%d/%m/%Y %H:%M") %> · <%= journal_actor(event) %> · <%= journal_source_label(event) %>
+            </span>
+          </div>
+          <% changes = event.action == "created" ? [] : journal_changes(event).reject { |label, _b, _a| label == journal_field_label("documents") } %>
+          <% if changes.any? %>
+            <ul class="mt-1 space-y-0.5 text-xs text-loam-600">
+              <% changes.each do |label, before, after| %>
+                <li><span class="text-loam-400"><%= label %> :</span> <span class="line-through decoration-loam-300"><%= before %></span> → <span class="font-medium text-loam-800"><%= after %></span></li>
+              <% end %>
+            </ul>
+          <% end %>
+          <% if event.reason.present? %>
+            <p class="mt-1 text-xs text-loam-600"><span class="text-loam-400"><%= t("finance_audit.reason") %> :</span> <%= event.reason %></p>
+          <% end %>
+          <% journal_documents(event).each do |filename, blob| %>
+            <p class="mt-1 text-xs text-loam-600">
+              <%= dash_icon("file-text", size: 12, css: "inline-block align-[-2px] text-loam-400") %>
+              <% if blob %>
+                <%= link_to filename, rails_blob_path(blob, disposition: "inline"), target: "_blank", rel: "noopener",
+                      class: "font-medium text-brand-700 underline-offset-2 hover:underline", data: { turbo_frame: "_top" } %>
+              <% else %><%= filename %><% end %>
+            </p>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="mt-2 text-xs text-loam-400" data-testid="piece-journal-empty"><%= t("finance_audit.empty") %></p>
+  <% end %>
+</section>

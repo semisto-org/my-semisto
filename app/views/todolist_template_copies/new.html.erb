@@ -1,0 +1,68 @@
+<%# « Use a to-do list template… » — l'écran de choix, relevé chez eux :
+    `template_library/copies/new?destination_parent_id=…`, avec le fil d'Ariane
+    du todoset d'où l'on vient. %>
+<%# Le todoset EST un ancêtre ici : la page courante est le choix du modèle, pas
+    la liste de tâches. Chez eux : « Making a Podcast ‹ To-dos ». %>
+<% perma_toolbar crumbs: recording_crumbs(@todoset, extra: [ [ @todoset.title, todoset_path(@todoset) ] ]) %>
+<h1 class="font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.todolist_templates_title") %></h1>
+
+<% if @templates.any? %>
+  <p class="mt-1 text-sm text-loam-500"><%= t("ui.template_copy_pick") %></p>
+
+  <%# #811 — LA DATE D'ANCRAGE, posée une fois pour tout l'écran. Les modèles
+      portent des échéances relatives (« J-7 », « J+30 ») : sans date sur quoi les
+      caler, un échéancier de plantation se repose à la main à chaque usage.
+      Aujourd'hui par défaut — le cas courant — mais on prépare souvent une
+      plantation datée d'un mois plus tard, d'où le champ. Un `form` ne pouvant
+      pas englober les cartes (chacune est déjà son propre formulaire), la valeur
+      est recopiée dans chaque carte par un champ caché tenu par Stimulus, avec
+      un repli serveur sur aujourd'hui si le JS ne répond pas. %>
+  <%# Le contrôleur enveloppe LA DATE ET LES CARTES : les champs cachés sont ses
+      cibles, et une cible Stimulus doit descendre de son élément de contrôleur.
+      Posé sur la seule rangée de la date, il ne voyait aucun champ à mettre à
+      jour — et la date choisie ne partait jamais (attrapé au banc système). %>
+  <div data-controller="template-anchor">
+  <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+    <label for="template-anchor-date" class="text-loam-600"><%= t("ui.template_anchor_label") %></label>
+    <%# `w-44` : `.input-sm` est en `width: 100%` par construction — sans borne,
+        le champ de date pousse le libellé et l'aide sur trois lignes pour une
+        valeur qui tient en dix caractères. %>
+    <%= date_field_tag :anchor_visible, Date.current, id: "template-anchor-date", class: "input-sm w-44",
+          data: { template_anchor_target: "source", action: "input->template-anchor#sync change->template-anchor#sync",
+                  testid: "template-anchor" } %>
+    <span class="text-xs text-loam-400"><%= t("ui.template_anchor_hint") %></span>
+  </div>
+  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <% @templates.each do |modele| %>
+      <%= form_with url: todoset_template_copy_path(@todoset), class: "contents" do %>
+        <%= hidden_field_tag :template_id, modele.id %>
+        <%= hidden_field_tag :anchor, Date.current.to_s, id: nil,
+              data: { template_anchor_target: "field", testid: "template-anchor-field" } %>
+        <div class="flex flex-col rounded-2xl border border-loam-200/70 bg-white p-5">
+          <div class="font-semibold text-loam-900"><%= modele.name %></div>
+          <div class="mt-1 text-xs text-loam-400"><%= t("ui.todolist_template_count", count: modele.items.size) %></div>
+          <ul class="mt-2 space-y-0.5 text-sm text-loam-500">
+            <%# L'aperçu montre le décalage : c'est ce qui distingue deux modèles
+                de même titre, et ce qu'on veut vérifier AVANT de déposer. %>
+            <% modele.items.first(5).each do |item| %>
+              <li class="truncate">· <%= item.title %><% if item.due_offset_days %><span class="ml-1 text-xs text-loam-400" data-testid="template-item-offset"><%= item.to_line.split("|").last.strip %></span><% end %></li>
+            <% end %>
+            <% if modele.items.size > 5 %><li class="text-loam-400">…</li><% end %>
+          </ul>
+          <%= submit_tag t("ui.template_copy_use"), class: "btn btn-primary btn-sm mt-3 self-start",
+                data: { testid: "use-template-#{modele.id}" } %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+  </div>
+<% else %>
+  <%# Leur état vide, mot pour mot dans l'esprit : « Do the same sorts of to-dos
+      over and over? Create a to-do list template… » %>
+  <p class="mt-2 max-w-xl text-sm text-loam-500" data-testid="template-copy-blank"><%= t("ui.template_copy_blank") %></p>
+  <% if current_membership&.admin? %>
+    <%= link_to t("ui.template_copy_create"), hub_settings_todolist_templates_path, class: "btn btn-secondary btn-sm mt-3" %>
+  <% end %>
+<% end %>
+
+<p class="mt-6"><%= link_to t("ui.template_copy_back"), todoset_path(@todoset), class: "text-sm text-loam-400 hover:underline" %></p>

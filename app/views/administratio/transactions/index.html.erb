@@ -1,0 +1,90 @@
+<%# Administratio (finances) — le GRAND LIVRE : tous les mouvements du hub.
+    2026-11-01 (Michael) : un tableau « façon Airtable », comme les Recettes et
+    les Dépenses : colonnes choisies par personne (menu « Colonnes » ou glisser
+    un en-tête), édition en ligne, totaux des entrées et sorties en pied, sans
+    pagination. Un mouvement s'ouvre et se corrige dans le panneau latéral. %>
+<% content_for :title, t("administratio.transactions.title") %>
+
+<% actions = capture do %>
+  <%= render "administratio/table_columns_menu", table: "transactions" %>
+  <%# Priorité 7 — les extraits de la banque entrent par l'import CODA. %>
+  <%= link_to administratio_coda_imports_path, class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-800 transition hover:bg-loam-50", data: { testid: "coda-import-link" } do %>
+    <%= dash_icon("inbox", size: 15) %><%= t("administratio.coda_imports.open") %>
+  <% end %>
+  <%= link_to new_administratio_transaction_path, class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "tx-full-form-link" } do %>
+    <%= dash_icon("plus", size: 16) %><%= t("administratio.transactions.tableau.nouveau") %>
+  <% end %>
+<% end %>
+<div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("transactions") %>" data-table-columns-table-value="transactions"
+     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+<%= table_columns_style("transactions") %>
+<%= render "administratio/header", current: :transactions,
+      title: t("administratio.transactions.title"), subtitle: t("administratio.transactions.subtitle"), actions: actions %>
+
+<%# Les onglets : le rapprochement de chaque mouvement, comptés dans les filtres. %>
+<% chemin = ->(p) { administratio_transactions_path(p) } %>
+<% onglets = [ [ nil, t("administratio.liste.tous"), @count_all ] ] +
+     Administratio::TransactionsController::ONGLETS.map { |s| [ s, t("administratio.transactions.tableau.onglets.#{s}"), @counts_by_status[s] ] } %>
+<%= render "administratio/liste_onglets", path: chemin, current: @status, onglets: onglets, keep: liste_keep(:status) %>
+
+<% filtres_actifs = liste_filtres_actifs?(:q, :cash_account_id) %>
+<% reset = administratio_transactions_path(liste_keep(:q, :cash_account_id)) %>
+<% resume = tag.p(class: "text-xs text-loam-500", data: { testid: "movements-totals" }) do %>
+  <%= t("administratio.transactions.tableau.mouvements", count: @total_count) %>
+  · <span class="font-semibold tabular-nums text-loam-800"><%= montant_signe(@credit_cents + @debit_cents) %></span>
+<% end %>
+<%# #403 — la recherche plein-texte (contrepartie, mémo, catégorie) garde les
+    testids du grand livre (`ledger-search`). %>
+<%= render "administratio/liste_filtres", path: administratio_transactions_path,
+      keep: liste_keep(:q, :cash_account_id),
+      recherche: { value: @query, placeholder: t("administratio.transactions.search_placeholder"), testid: "ledger-search", submit_testid: "ledger-search-submit" },
+      selects: (@accounts.size > 1 ? [
+        { name: :cash_account_id, label: t("administratio.transactions.account"), selected: @current_account&.id, testid: "account-filter",
+          options: [ [ t("administratio.transactions.all_accounts"), "" ] ] + @accounts.map { |a| [ a.name, a.id ] } }
+      ] : []),
+      bascules: [], reset_path: reset, actif: filtres_actifs, resume: resume %>
+
+<% if @transactions.any? %>
+  <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
+    <table class="min-w-full border-y border-loam-100 text-sm" data-testid="movements-table" data-columns-table="transactions" data-table-columns-target="table">
+      <%= render "entete" %>
+      <tbody>
+        <% accounts = @accounts.to_a %>
+        <% @transactions.each do |tx| %>
+          <%= render "rangee", tx: tx, accounts: accounts, courante: false %>
+        <% end %>
+      </tbody>
+      <%= render "administratio/table_columns_footer", table: "transactions", count: @total_count, label_col: "counterpart",
+            count_label: t("administratio.transactions.tableau.mouvements", count: @total_count),
+            td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
+            totaux: { "credit" => @credit_cents, "debit" => -@debit_cents } %>
+    </table>
+  </div>
+<% else %>
+  <%= render "administratio/liste_vide", aucun: @count_all.zero? && !filtres_actifs,
+        heading: t("administratio.transactions.empty_heading"), body: t("administratio.transactions.empty_body"),
+        filtre: t("administratio.transactions.tableau.vide_filtre"), reset_path: (filtres_actifs ? reset : nil) %>
+<% end %>
+</div>
+
+<%# Saisie rapide d'un mouvement, sous le tableau (repliée). %>
+<details class="mt-6 rounded-xl border border-loam-100 bg-loam-50/50 p-4" data-testid="ledger-quick-add" <%= "open" if @count_all.zero? %>>
+  <summary class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-loam-700 [&::-webkit-details-marker]:hidden">
+    <span class="text-adm"><%= dash_icon("plus", size: 15) %></span><%= t("administratio.transactions.add") %>
+  </summary>
+  <div class="mt-3">
+    <%= render "administratio/transactions/form", transaction: @transaction,
+          url: administratio_transactions_path,
+          accounts: (@accounts.size > 1 ? @accounts : nil),
+          fixed_account_id: (@accounts.size > 1 ? nil : @caisse.id),
+          submit_label: t("administratio.transactions.add") %>
+  </div>
+</details>
+
+<datalist id="tx-category-options"><% Array(@category_labels).each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<datalist id="tx-categories"><% Array(@category_labels).each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+
+<%# Le mouvement ouvert dans le panneau latéral ; `?piece=<id>` le rouvre au chargement. %>
+<%= turbo_frame_tag "document_modal", src: (administratio_transaction_path(@piece) if @piece) %>

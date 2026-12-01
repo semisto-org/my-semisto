@@ -1,0 +1,201 @@
+require "test_helper"
+
+# Issue #29 — Fusion de contacts en double (Merge people, Basecamp art. 1182).
+# Couvre Contact#merge_into!(other) : report de TOUTES les FK contact_id du perdant
+# vers le gagnant, sans doublon, dans une transaction, puis suppression du perdant
+# et trace via Event. Scoping hub strict + même kind.
+class ContactMergeTest < ActiveSupport::TestCase
+  setup do
+    @hub = hubs(:wallonie)
+    @actor = users(:one) # admin du hub
+    Current.user = @actor
+    Current.hub = @hub
+    @winner = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin", email: "lea@example.com")
+    @loser  = @hub.contacts.create!(kind: "person", first_name: "Lea", email: "lea.dup@example.com")
+  end
+
+  teardown do
+    Current.user = nil
+    Current.hub = nil
+  end
+
+  test "merge reassigns the loser's participants to the winner and removes the loser" do
+    p1 = Participant.create!(contact: @loser)
+    p2 = Participant.create!(contact: @loser)
+
+    assert_difference -> { Contact.count }, -1 do
+      @winner.merge_into!(@loser, actor: @actor)
+    end
+
+    assert_nil Contact.find_by(id: @loser.id), "le perdant est supprimé"
+    assert_equal @winner.id, p1.reload.contact_id
+    assert_equal @winner.id, p2.reload.contact_id
+    assert_equal 0, Participant.where(contact_id: @loser.id).count, "aucune FK orpheline"
+  end
+
+  test "merge moves the loser's tags to the winner without creating duplicates" do
+    shared_tag = @hub.tags.create!(name: "bénévole")
+    loser_only  = @hub.tags.create!(name: "formateur")
+    @winner.tags << shared_tag
+    @loser.tags << shared_tag # doublon potentiel
+    @loser.tags << loser_only
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    @winner.reload
+    assert_equal %w[bénévole formateur].sort, @winner.tags.map(&:name).sort
+    # idempotence : pas de doublon de jointure
+    assert_equal 1, ContactTag.where(contact_id: @winner.id, tag_id: shared_tag.id).count
+    assert_equal 0, ContactTag.where(contact_id: @loser.id).count, "aucune FK orpheline"
+  end
+
+  test "merge moves the loser's organisation links to the winner without duplicates" do
+    org_shared = @hub.contacts.create!(kind: "organisation", organisation_name: "Natagora")
+    org_loser  = @hub.contacts.create!(kind: "organisation", organisation_name: "Les 4 Sources")
+    @winner.linked_organisations << org_shared
+    @loser.linked_organisations << org_shared # doublon potentiel
+    @loser.linked_organisations << org_loser
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    @winner.reload
+    names = @winner.linked_organisations.map(&:display_name).sort
+    assert_equal [ "Les 4 Sources", "Natagora" ], names
+    assert_equal 1, ContactLink.where(person_contact_id: @winner.id, organisation_contact_id: org_shared.id).count
+    assert_equal 0, ContactLink.where(person_contact_id: @loser.id).count, "aucune FK orpheline (côté personne)"
+    assert_equal 0, ContactLink.where(organisation_contact_id: @loser.id).count, "aucune FK orpheline (côté organisation)"
+  end
+
+  test "merging two organisations moves links where the loser is the organisation side" do
+    win_org  = @hub.contacts.create!(kind: "organisation", organisation_name: "Natagora")
+    lose_org = @hub.contacts.create!(kind: "organisation", organisation_name: "Natagora (doublon)")
+    person   = @hub.contacts.create!(kind: "person", first_name: "Inès")
+    person.linked_organisations << lose_org
+
+    win_org.merge_into!(lose_org, actor: @actor)
+
+    assert_nil Contact.find_by(id: lose_org.id)
+    assert_includes person.reload.linked_organisations.map(&:id), win_org.id
+    assert_equal 0, ContactLink.where(organisation_contact_id: lose_org.id).count
+  end
+
+  test "merge logs an Event recording the merge (loser -> winner)" do
+    assert_difference -> { Event.where(action: "merged").count }, 1 do
+      @winner.merge_into!(@loser, actor: @actor)
+    end
+    event = Event.where(action: "merged").order(:created_at).last
+    assert_equal @actor, event.actor
+    assert_equal @loser.id, event.details["merged_contact_id"]
+    assert_equal @loser.display_name, event.details["merged_display_name"]
+  end
+
+  test "merge is transactional: a failure rolls everything back" do
+    Participant.create!(contact: @loser)
+    # On force un échec après le report en simulant une erreur sur la suppression.
+    @loser.define_singleton_method(:destroy!) { raise ActiveRecord::RecordNotDestroyed }
+
+    assert_raises(ActiveRecord::RecordNotDestroyed) do
+      @winner.merge_into!(@loser, actor: @actor)
+    end
+
+    assert Contact.exists?(@loser.id), "le perdant existe encore (rollback)"
+    assert_equal 1, Participant.where(contact_id: @loser.id).count, "les FK sont revenues sur le perdant"
+  end
+
+  test "merge refuses contacts from another hub (hub isolation)" do
+    other_hub = hubs(:catalunya)
+    foreign = other_hub.contacts.create!(kind: "person", first_name: "Pau")
+
+    assert_raises(Contact::MergeError) do
+      @winner.merge_into!(foreign, actor: @actor)
+    end
+    assert Contact.exists?(foreign.id), "le contact étranger n'est pas touché"
+  end
+
+  test "merge refuses contacts of a different kind" do
+    org = @hub.contacts.create!(kind: "organisation", organisation_name: "Natagora")
+
+    assert_raises(Contact::MergeError) do
+      @winner.merge_into!(org, actor: @actor)
+    end
+    assert Contact.exists?(org.id)
+  end
+
+  test "merge refuses to merge a contact into itself" do
+    assert_raises(Contact::MergeError) do
+      @winner.merge_into!(@winner, actor: @actor)
+    end
+  end
+
+  # 2026-10-22 — les doublons nés de Stripe (#1616) et de Billit (#1621) portent
+  # des pièces : leur fusion échouait sur les clés étrangères.
+  test "merge moves revenues, supplier expenses and design holdings to the winner" do
+    base = { amount_excl_vat_cents: 6000, vat_rate: "exempt", status: "received",
+             date: Date.new(2026, 7, 27), received_at: Date.new(2026, 7, 27) }
+    recette = @hub.revenues.create!(base.merge(name: "Inscription — Focus", contact: @loser))
+    depense = @hub.expenses.create!(name: "Facture", vat_rate: "21", amount_excl_vat_cents: 1000,
+                                    invoice_date: Date.current, supplier_contact_id: @loser.id)
+    design = Project.create!(hub: @hub, name: "Les Griants", kind: "design", creator: @actor, access: "all_access")
+    deux_fois = Project.create!(hub: @hub, name: "Le Verger", kind: "design", creator: @actor, access: "all_access")
+    ProjectHolder.create!(project: design, contact: @loser, primary: true)
+    ProjectHolder.create!(project: deux_fois, contact: @loser, primary: true)
+    ProjectHolder.create!(project: deux_fois, contact: @winner)
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal @winner.id, recette.reload.contact_id
+    assert_equal @winner.id, depense.reload.supplier_contact_id
+    assert_equal [ @winner.id ], design.project_holders.pluck(:contact_id)
+    assert_equal [ [ @winner.id, true ] ], deux_fois.project_holders.pluck(:contact_id, :primary)
+  end
+
+  test "merge fills the winner's blank fields and member link, never overwrites" do
+    member = Member.create!(email: "lea.dup@example.com", name: "Lea")
+    sans_adresse = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin", region: "Namur")
+    @loser.update!(phone: "0475 12 34 56", region: "Liège", member: member, notes: "<p>Vue au Focus</p>")
+
+    sans_adresse.merge_into!(@loser, actor: @actor)
+
+    sans_adresse.reload
+    assert_equal "lea.dup@example.com", sans_adresse.email
+    assert_equal "0475 12 34 56", sans_adresse.phone
+    assert_equal "Namur", sans_adresse.region, "un champ rempli n'est jamais écrasé"
+    assert_equal member.id, sans_adresse.member_id
+    assert_includes sans_adresse.notes.to_plain_text, "Vue au Focus"
+  end
+
+  test "merge keeps the loser's different e-mail and phone in the winner's notes" do
+    @winner.update!(phone: "0470 00 00 00")
+    @loser.update!(phone: "0475 12 34 56")
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    notes = @winner.reload.notes.to_plain_text
+    assert_includes notes, "Autre adresse (fiche fusionnée) : lea.dup@example.com"
+    assert_includes notes, "Autre téléphone (fiche fusionnée) : 0475 12 34 56"
+    assert_equal "lea@example.com", @winner.email
+  end
+
+  # 2026-10-24 — fusion de Clément Lecomte en 500 juste après un déploiement :
+  # le vieux plan préparé refusé en pleine transaction. Le geste est rejoué une
+  # fois, sur une base intacte, et la fusion passe.
+  test "transaction_rejouable rejoue une fois après un plan préparé périmé" do
+    tentatives = 0
+    Contact.transaction_rejouable do
+      tentatives += 1
+      raise ActiveRecord::PreparedStatementCacheExpired, "cached plan must not change result type" if tentatives == 1
+    end
+    assert_equal 2, tentatives
+  end
+
+  test "transaction_rejouable ne rejoue qu'une fois" do
+    tentatives = 0
+    assert_raises(ActiveRecord::PreparedStatementCacheExpired) do
+      Contact.transaction_rejouable do
+        tentatives += 1
+        raise ActiveRecord::PreparedStatementCacheExpired, "toujours périmé"
+      end
+    end
+    assert_equal 2, tentatives
+  end
+end

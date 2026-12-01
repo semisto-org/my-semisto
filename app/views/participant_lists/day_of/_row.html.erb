@@ -1,0 +1,25 @@
+<%# Une personne au Jour J : toute la ligne est le bouton, pour un pouce.
+    locals : list, seance (recording), rec (recording Participant), attendance (Attendance|nil), lecture. %>
+<% pa = rec.recordable %>
+<% arrived = attendance&.present == true %>
+<li id="day-of-row-<%= rec.id %>" data-testid="day-of-row" data-arrived="<%= arrived %>">
+  <% inner = capture do %>
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-semibold <%= arrived ? "bg-feuille-500 text-white" : "bg-white text-loam-300 ring-1 ring-inset ring-loam-300" %>" aria-hidden="true">✓</span>
+    <span class="min-w-0 flex-1 text-left">
+      <span class="block truncate font-semibold text-loam-900" data-testid="day-of-name"><%= pa.contact.display_name %></span>
+      <% if pa.remarks.present? %>
+        <span class="mt-0.5 block text-sm text-brand-700" data-testid="day-of-remarks"><%= pa.remarks %></span>
+      <% end %>
+    </span>
+    <span class="shrink-0 text-xs font-medium <%= arrived ? "text-feuille-700" : "text-loam-400" %>">
+      <%= arrived ? t("academio.jour_j.arrived") : t("academio.jour_j.expected") %>
+    </span>
+  <% end %>
+  <% row_class = "flex w-full items-center gap-3 rounded-xl px-3 py-3.5 transition #{arrived ? "bg-feuille-50" : "bg-loam-50 active:bg-loam-100"}" %>
+  <% if lecture %>
+    <div class="<%= row_class %>"><%= inner %></div>
+  <% else %>
+    <%= button_to toggle_participant_list_day_of_path(list, seance: seance.id, participant: rec.id),
+          class: row_class, aria: { pressed: arrived }, form: { class: "block", data: { testid: "day-of-toggle" } } do %><%= inner %><% end %>
+  <% end %>
+</li>

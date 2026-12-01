@@ -1,0 +1,61 @@
+<%# Mode TABLEAU — l'inventaire d'un concepteur qui balaie mille espèces. Registre
+    de feuille de calcul : pleine largeur, lignes serrées, en-tête qui colle au
+    défilement, colonnes au choix. Le nom reste figé à gauche quand on pousse le
+    tableau vers la droite — on doit toujours savoir de quelle plante parle la
+    ligne qu'on lit.
+
+    Les colonnes viennent du profil du membre (`Plant::TableColumns`), et chaque
+    cellule est rendue par une seule boucle : ajouter une colonne, c'est ajouter un
+    partial, pas une branche de plus dans une cascade de conditions. %>
+<div class="my-sheet" data-testid="db-table-wrapper">
+  <table class="my-sheet-table" data-testid="db-table">
+    <thead>
+      <tr>
+        <th class="my-sheet-th my-sheet-sticky"><%= t("my_semisto.database.columns.name") %></th>
+        <% columns.each do |key| %>
+          <th class="my-sheet-th"><%= Plant::TableColumns.label(key) %></th>
+        <% end %>
+        <th class="my-sheet-th" style="width:3rem"><span class="sr-only"><%= t("my_semisto.database.add_to_palette") %></span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% species.each do |sp| %>
+        <tr class="my-sheet-row" data-testid="db-species-row">
+          <td class="my-sheet-td my-sheet-sticky">
+            <%= link_to my_semisto_database_species_path(sp), class: "block min-w-0",
+                  data: { turbo_frame: MySemisto::DatabaseController::MODAL_FRAME, testid: "db-species-link" } do %>
+              <span class="my-serif block truncate italic text-[#1B4332]"><%= sp.latin_name %></span>
+              <span class="flex items-center gap-1.5">
+                <% if sp.common_names_fr.present? %>
+                  <span class="min-w-0 truncate text-xs text-loam-500"><%= truncate(sp.common_names_fr, length: 42) %></span>
+                <% end %>
+                <%# La bulle dit qu'il y a du vécu sur cette fiche — l'avis d'un
+                    pair vaut souvent la fiche elle-même. %>
+                <% if (comments = sp.member_comments.size).positive? %>
+                  <span class="inline-flex flex-none items-center gap-0.5 text-xs text-[#6d7a00]"
+                        title="<%= t("my_semisto.database.comment_count", count: comments) %>" data-testid="db-comment-badge">
+                    <%= my_semisto_icon(:message_circle, size: 12) %><%= comments %>
+                  </span>
+                <% end %>
+                <%# La vigilance se lit là où l'on compose, pas au fond de la fiche :
+                    on ajoute une espèce à une palette depuis CETTE ligne. %>
+                <% warnings = plant_warnings(sp, short: true) %>
+                <% if warnings.any? %>
+                  <span class="inline-flex flex-none items-center text-amber-600" title="<%= warnings.join(" · ") %>" data-testid="db-row-warning">
+                    <%= my_semisto_icon(:alert_triangle, size: 12) %>
+                  </span>
+                <% end %>
+              </span>
+            <% end %>
+          </td>
+          <% columns.each do |key| %>
+            <td class="my-sheet-td"><%= render "my_semisto/database/cells/#{key}", species: sp %></td>
+          <% end %>
+          <td class="my-sheet-td">
+            <div id="species-palette-<%= sp.id %>"><%= render "my_semisto/database/palette_button", species: sp, palettes: palettes %></div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

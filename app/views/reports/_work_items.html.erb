@@ -1,0 +1,41 @@
+<%# Liste de travail partagée par les rapports d'assignation (ISC-39, art. 1161).
+    Une seule table pour to-dos ET cartes : Basecamp les traite comme « du
+    travail », et un écran par type doublerait la maintenance pour rien.
+    locals : items (Reports::WorkQuery::Item), empty (message si vide) %>
+<% if items.any? %>
+  <div class="overflow-x-auto rounded-xl border border-loam-200 bg-white">
+    <table class="w-full text-sm" data-testid="report-items">
+      <thead class="border-b border-loam-100 text-left text-xs uppercase tracking-wide text-loam-400">
+        <tr>
+          <th class="px-4 py-2 font-semibold"><%= t("ui.report_col_work") %></th>
+          <th class="px-4 py-2 font-semibold"><%= t("ui.report_col_project") %></th>
+          <th class="px-4 py-2 font-semibold"><%= t("ui.report_col_assignees") %></th>
+          <th class="px-4 py-2 font-semibold"><%= t("ui.report_col_due") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-loam-100">
+        <% items.each do |item| %>
+          <tr data-testid="report-item">
+            <td class="px-4 py-2">
+              <%= link_to item.title.presence || t("ui.sans_titre"), everything_item_path(item.recording), class: "font-medium text-loam-800 hover:underline" %>
+              <span class="ml-1 text-xs text-loam-400"><%= t("ui.report_kind_#{item.kind}") %></span>
+            </td>
+            <td class="px-4 py-2 text-loam-600"><%= link_to item.project.name, project_path(item.project), class: "hover:underline" %></td>
+            <td class="px-4 py-2">
+              <% if item.assignees.any? %>
+                <span class="text-loam-600"><%= item.assignees.map(&:display_name).join(", ") %></span>
+              <% else %>
+                <span class="text-loam-400"><%= t("ui.report_nobody") %></span>
+              <% end %>
+            </td>
+            <td class="px-4 py-2 <%= item.overdue? ? "font-semibold text-danger-600" : "text-loam-600" %>">
+              <%= item.due_on ? l(item.due_on, format: :long) : t("ui.report_no_due") %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="rounded-xl border border-loam-200 bg-white px-4 py-6 text-center text-sm text-loam-400" data-testid="report-empty"><%= empty %></p>
+<% end %>

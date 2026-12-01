@@ -1,0 +1,68 @@
+<%# Phase 7 — ajout d'une ESPÈCE. Formulaire court (Getting Real : on ne demande
+    que l'épicentre — nom, genre, type ; le reste s'enrichit dans le tableur et la
+    fiche). Registre Basecamp : labels clairs, espace, un seul bouton primaire. %>
+<% content_for :title, t("planto.form.new_species_title") %>
+
+<div class="mx-auto max-w-xl">
+  <%= link_to planto_species_index_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700" do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_species") %>
+  <% end %>
+
+  <div class="mb-2 mt-3 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_species") %></span>
+  </div>
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("planto.form.new_species_title") %></h1>
+  <p class="mt-2 text-loam-600"><%= t("planto.form.new_species_help") %></p>
+
+  <%= form_with model: @species, scope: :species, url: planto_species_index_path, class: "mt-6 space-y-5" do |f| %>
+    <%= render "planto/form/errors", record: @species %>
+
+    <div>
+      <%= f.label :latin_name, t("planto.columns.species.latin_name"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.text_field :latin_name, class: "input", autofocus: true, autocomplete: "off",
+            placeholder: "Malus domestica", "aria-invalid": @species.errors[:latin_name].any? %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("planto.form.latin_hint") %></p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div>
+        <%= f.label :genus_id, t("planto.columns.species.genus_id"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.select :genus_id,
+              options_for_select(@genera.map { |g| [ g.latin_name, g.id ] }, @species.genus_id),
+              { include_blank: t("planto.form.genus_blank") }, class: "select" %>
+      </div>
+      <div>
+        <%= f.label :plant_type, t("planto.columns.species.plant_type"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.select :plant_type,
+              options_for_select(Plant::Species::PLANT_TYPES.map { |v| [ planto_value_label("plant_type", v), v ] }, @species.plant_type),
+              {}, class: "select" %>
+      </div>
+    </div>
+
+    <div>
+      <%= f.label :common_names_fr, t("planto.columns.species.common_names_fr"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.text_field :common_names_fr, class: "input", autocomplete: "off", placeholder: "Pommier commun" %>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div>
+        <%= f.label :strate, t("planto.columns.species.strate"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.select :strate,
+              options_for_select([ [ t("planto.blank_option"), "" ] ] + Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
+              {}, class: "select" %>
+      </div>
+      <div>
+        <%= f.label :edible_rating, t("planto.columns.species.edible_rating"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.select :edible_rating,
+              options_for_select([ [ t("planto.blank_option"), "" ] ] + (1..5).map { |n| [ "#{n}/5", n ] }, @species.edible_rating),
+              {}, class: "select" %>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <%= f.submit t("planto.form.create_species"), class: "btn btn-primary" %>
+      <%= link_to t("planto.cancel"), planto_species_index_path, class: "btn btn-ghost" %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,174 @@
+<%# #887 (A) — UNE CASE DE CALENDRIER, écrite une fois pour les DEUX calendriers.
+    Michael, 2026-08-24, capture à l'appui : « quand l'heure d'un événement est
+    définie, elle prend pas mal de place dans la case ».
+
+    Le calendrier du HUB rendait `● 09:30 CA Semist…` : la pastille et l'heure
+    mangeaient la première moitié de la ligne, et le titre était tronqué au bout
+    de deux mots. Or c'est LE TITRE qui permet de reconnaître un événement d'un
+    coup d'œil ; l'heure ne sert qu'une fois qu'on sait lequel.
+
+    Le calendrier de PROJET, lui, avait déjà la bonne hiérarchie (relevé du
+    2026-07-31 : titre en gras sur sa ligne, heure dessous en gris). Les deux
+    écrans se ressemblaient sans partager quoi que ce soit — d'où ce partial :
+    ils rendent maintenant LE MÊME objet, et la prochaine correction vaudra pour
+    les deux sans qu'on y pense.
+
+    ── LA PASTILLE DE COULEUR ────────────────────────────────────────────────
+    Elle portait une information (la couleur du projet / du pôle) et ne peut pas
+    disparaître sans remplacement. Elle devient un LISERÉ GAUCHE de 3 px sur la
+    puce : même information, même encre — et zéro caractère volé au titre, là où
+    un rond de 8 px en coûtait trois.
+
+    locals :
+      item      — une entrée de `@items_by_day`
+      href      — la destination de la puce
+      couleur   — hex du liseré, ou nil (le calendrier de projet n'en a pas :
+                  un seul projet, la couleur n'y apprendrait rien)
+      compact   — true : pas d'avatars. Plus personne ne le pose depuis
+                  ISC-1412 (#1331) : Michael, 2026-09-19, « les avatars des
+                  participants doivent apparaître aussi sur le calendrier du
+                  hub ». Le local reste, parce qu'une case peut redevenir
+                  étroite ; il ne se justifie plus par la largeur du hub.
+      hub       — #1379 : true pour le calendrier du HUB, et lui seul. Défaut
+                  false, et le calendrier de PROJET ne le pose pas : son rendu
+                  reste identique au pixel près. Paramètre EXPLICITE, jamais
+                  déduit de la présence d'un champ de l'item. Allumé, il
+                  change trois choses :
+                    · la 2ᵉ ligne dit « HH:MM Projet » (ISC-1463) ;
+                    · la 3ᵉ ligne porte TOUS les visages, organisateurs d'abord
+                      et cerclés, cinq au plus puis « +N » (ISC-1463) ;
+                    · un clic ouvre la BULLE au lieu de naviguer (ISC-1465) —
+                      sans JS, la puce reste un lien vers l'événement. %>
+<% couleur = local_assigns[:couleur] %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% hub = local_assigns.fetch(:hub, false) %>
+<% recording = item[:recording] %>
+<%# ISC-1040 (#1161) — UN ÉVÉNEMENT ANNULÉ RESTE LÀ, barré. Il ne disparaît de
+    rien : sinon chacun se demande où est passé le Semisto Day. Les avatars et la pastille de
+    compte rendu, eux, restent : ils disent qui devait venir et ce qui a été
+    écrit, deux faits que l'annulation ne défait pas. %>
+<% annule = item[:cancelled] %>
+<%# ── ISC-1078 (#1171) — « CE QUI ME CONCERNE » ─────────────────────────────
+    Michael, 2026-09-09 : « on devrait clairement voir sur ce calendrier les
+    événements qui nous concernent, où on est participant ». Depuis ISC-1077 le
+    calendrier du hub montre TOUT le collectif — sans marquage, les trois
+    réunions qui sont les miennes se noient dans les quarante du mois.
+
+    TROIS ÉTATS, et le troisième porte tout le reste de l'écran :
+      · `true`  — j'y participe ou je l'organise → habit PRUNE, encre pleine.
+      · `false` — c'est la vie du collectif, pas la mienne → encre atténuée.
+      · `nil`   — CET ÉCRAN NE DIT RIEN DE ÇA. Le calendrier de PROJET ne pose
+                  pas le drapeau : on y est membre par construction, et atténuer
+                  tout un calendrier de chantier n'apprendrait rien à personne.
+                  Il retrouve donc son habit d'origine, à l'identique.
+
+    Le drapeau vient de l'item (`CalendarController#build_event_items`), jamais
+    d'un `entry.participants.include?(...)` recopié ici : une seule définition,
+    trois lecteurs. %>
+<% mien = item[:mine] %>
+<% autrui = mien == false %>
+<%# ── ISC-1337 (#1273) — « CE CHANTIER EST RANGÉ » ──────────────────────────
+    Décision Michael, 2026-09-17 : le calendrier global est aussi l'HISTORIQUE du
+    collectif, donc les événements d'un projet archivé y reviennent toujours. Sans
+    marquage, l'écran mentirait dans l'autre sens — « la plantation de Beauvechain »
+    se lirait comme un chantier en cours.
+
+    Le drapeau vient de l'item (`CalendarController#build_event_items`), jamais
+    d'un `project.archived?` recalculé ici : une seule définition, trois lecteurs.
+    Il est INDÉPENDANT de `cancelled` — un événement annulé dans un projet archivé
+    porte les DEUX pastilles, aucune n'efface l'autre (ISC-1344). %>
+<% archive = item[:archived] %>
+<%# 2026-11-27 (Michael) — L'ÉVÉNEMENT EN COURS RESSORT : habit feuille, anneau
+    et mention « En cours ». Lu sur l'entrée (`ScheduleEntry#ongoing?`), au
+    rendu de la page. %>
+<% en_cours = !annule && item[:entry].respond_to?(:ongoing?) && item[:entry].ongoing? %>
+<%# ── ISC-1409 (#1331) — L'INFOBULLE DIT D'OÙ VIENT L'ÉVÉNEMENT ─────────────
+    Michael, 2026-09-19 : « rien ne dit à quel projet appartient un événement ».
+    Le liseré de couleur était le seul indice, et l'infobulle ne répétait que le
+    titre déjà lisible — il fallait ouvrir la modale pour savoir.
+
+    Le projet vient de l'item (`CalendarController#build_event_items` pose
+    `project:`), donc il n'apparaît QUE là où il apprend quelque chose : sur le
+    calendrier d'un projet, `item[:project]` est absent et l'infobulle se lit
+    « HH:MM · Titre ». Un événement toute la journée n'a pas d'heure, et la
+    phrase se referme d'elle-même — d'où le `compact_blank` plutôt qu'un
+    gabarit à trous.
+
+    ISC-1407 — quand l'événement me concerne, l'infobulle le DIT : la pastille
+    prune quitte la case (trois canaux pour une information, c'était deux de
+    trop), et ce qu'elle portait pour les lecteurs d'écran ne peut pas partir
+    avec elle. %>
+<% infobulle = [ item[:project]&.name, item[:time_label], recording&.title ].compact_blank.join(" · ") %>
+<% infobulle = "#{infobulle} · #{t("ui.cal_event_mine")}" if mien %>
+<%# 2026-11-27 — LE CALENDRIER DU HUB a sa propre puce (« Carnet de saison »,
+    direction C choisie par Michael) : `shared/_calendar_hub_chip`. La puce
+    ci-dessous ne sert plus qu'au calendrier de projet, inchangée. %>
+<% if hub %>
+<%= render "shared/calendar_hub_chip", item: item, href: href, couleur: couleur, recording: recording,
+      annule: annule, mien: mien, autrui: autrui, archive: archive, en_cours: en_cours, infobulle: infobulle %>
+<% else %>
+<%= link_to href,
+      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{annule ? "bg-loam-50 text-loam-400" : en_cours ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mien ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
+      style: (couleur ? "border-left: 3px solid #{couleur};" : nil),
+      title: infobulle,
+      "aria-label": infobulle,
+      data: { calendar_item: "", testid: "cal-event", ongoing: (true if en_cours) } do %>
+  <%# LE TITRE D'ABORD, sur toute la largeur — et sur DEUX LIGNES (ISC-1406,
+      #1331). Michael, 2026-09-19, capture à l'appui : 7 titres sur 14 étaient
+      illisibles sans survol (« Visio avec Coralie Had… », « Onboarding outil
+      de … ») alors que la case avait de la place vide dessous. `truncate`
+      coupait à UNE ligne par principe ; `line-clamp-2` laisse le titre se
+      replier comme chez Basecamp, et ne coupe qu'au bout de la deuxième —
+      la case est haute de 7 rem, deux lignes de 11 px n'y coûtent rien. %>
+  <%# Le poids de l'encre porte la distinction SANS voler un pixel au titre :
+      #887 a mesuré que la largeur du titre est le bien le plus rare de la case
+      (un test système garde ≥ 90 % de la puce). Le marqueur va donc à la ligne
+      secondaire, et la couleur de fond fait le reste. %>
+  <span class="line-clamp-2 <%= autrui ? "font-medium" : "font-semibold" %> <%= "line-through" if annule %>" data-testid="cal-event-title"><%= recording&.title %></span>
+  <%# `overflow-hidden` : la ligne secondaire porte désormais des visages de
+      taille fixe (ISC-1412). Dans une case de 55 px — la grille à 390 px —
+      trois avatars et un « +2 » dépassent la puce ; ils se coupent ici, dans
+      leur propre boîte, plutôt que de déborder par-dessus la case voisine. %>
+  <span class="mt-0.5 flex min-w-0 items-center gap-1 overflow-hidden">
+    <% if annule %>
+      <span class="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-semibold uppercase tracking-wide text-loam-500"
+            data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+    <% end %>
+    <% if archive %>
+      <span class="flex-none rounded-full bg-loam-100 px-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"
+            data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
+    <% end %>
+    <% if en_cours %>
+      <%# Un point, pas une étiquette : la case est étroite et l'heure ne doit
+          pas être poussée dehors. L'anneau feuille fait le reste. %>
+      <span class="h-2 w-2 flex-none rounded-full bg-feuille-500" title="<%= t("current_event.label") %>"
+            data-testid="cal-event-ongoing"><span class="sr-only"><%= t("current_event.label") %></span></span>
+    <% end %>
+    <%# L'HEURE, ENSUITE : plus petite, moins contrastée, sur sa propre ligne.
+        Elle reste lisible sans jamais concurrencer le titre. %>
+    <% if item[:time_label] %>
+      <span class="flex-none text-xs text-loam-500" data-testid="cal-event-time"><%= item[:time_label] %></span>
+    <% end %>
+    <span class="flex-1"></span>
+    <%# ISC-445 — la pastille du compte-rendu, avant les visages : savoir si les
+        notes sont faites prime sur savoir qui vient. %>
+    <% if item[:minutes] %>
+      <span class="flex-none text-feuille-600" data-testid="cal-event-minutes"
+            title="<%= t("ui.cal_minutes_done_title") %>" aria-label="<%= t("ui.cal_minutes_done_title") %>">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/></svg>
+      </span>
+    <% end %>
+    <% people = compact ? [] : Array(item[:participants]) %>
+    <% if people.any? %>
+      <span class="flex flex-none items-center -space-x-1" data-testid="cal-event-participants">
+        <% people.first(3).each do |u| %>
+          <%= render "shared/avatar", user: u, size: "h-4 w-4 text-glyph ring-1 ring-white" %>
+        <% end %>
+        <% if people.size > 3 %>
+          <span class="pl-1.5 text-xs font-medium text-loam-400">+<%= people.size - 3 %></span>
+        <% end %>
+      </span>
+    <% end %>
+  </span>
+<% end %>
+<% end %>

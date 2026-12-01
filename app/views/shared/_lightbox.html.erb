@@ -1,0 +1,68 @@
+<%# Modale d'aperçu (lightbox) réutilisable — pilotée par le contrôleur `lightbox`.
+    À rendre UNE fois à l'intérieur d'un conteneur `data-controller="lightbox"`.
+    Art. 1069 : flèches de navigation entre aperçus, taille réelle, téléchargement.
+    `galerie:` (optionnel) : les images d'un chat, en vignettes sous l'image ouverte. %>
+<div data-lightbox-target="modal" hidden data-action="click->lightbox#backdrop"
+     class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 print:hidden"
+     data-testid="lightbox-modal" role="dialog" aria-modal="true">
+  <%# `data-pdf` (posé par le contrôleur) élargit la modale : un PDF ou un
+      document Google se lit. %>
+  <div data-lightbox-target="panel" class="relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl data-pdf:max-w-6xl">
+    <div class="flex items-center gap-3 border-b border-loam-200 px-4 py-2.5">
+      <span class="min-w-0 flex-1 truncate text-sm font-medium text-loam-700" data-lightbox-target="title"></span>
+      <span class="shrink-0 text-xs tabular-nums text-loam-400" data-lightbox-target="counter" data-testid="lightbox-counter"></span>
+      <button type="button" data-action="lightbox#close" aria-label="<%= t("ui.fermer") %>"
+              class="shrink-0 rounded-lg px-2 py-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700" data-testid="lightbox-close">✕</button>
+    </div>
+
+    <%# La scène garde une assise : sans hauteur plancher, une petite image réduit
+        la modale à une bande et l'aperçu paraît cassé. On ne grossit jamais le fichier. %>
+    <div class="relative flex min-h-[40vh] flex-1 items-center justify-center overflow-auto bg-loam-50 p-3 sm:min-h-[50vh]">
+      <img data-lightbox-target="image" hidden src="" alt="" class="max-h-[70vh] w-auto max-w-full rounded-lg object-contain">
+      <embed data-lightbox-target="frame" hidden src="" type="application/pdf" class="h-[70vh] w-full sm:h-[80vh]">
+      <%# Un document Google (Docs, Sheets, Slides, Drive) : sa page d'aperçu,
+          servie par Google au navigateur de la personne, avec SA session. %>
+      <iframe data-lightbox-target="page" hidden src="" title="<%= t("ui.link_preview_google_frame") %>"
+              allow="fullscreen" referrerpolicy="no-referrer" class="h-[70vh] w-full rounded-lg bg-white sm:h-[80vh]"
+              data-testid="lightbox-google"></iframe>
+
+      <%# Flèches latérales — masquées par le contrôleur quand un seul aperçu existe. %>
+      <button type="button" data-action="lightbox#previous" data-lightbox-target="nav" hidden
+              aria-label="<%= t("ui.docs_preview_prev") %>" title="<%= t("ui.docs_preview_prev") %>"
+              class="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-loam-600 shadow-xs ring-1 ring-loam-200 transition hover:bg-white hover:text-brand-700"
+              data-testid="lightbox-prev"><%= nav_icon("chevron_left", size: 18) %></button>
+      <button type="button" data-action="lightbox#next" data-lightbox-target="nav" hidden
+              aria-label="<%= t("ui.docs_preview_next") %>" title="<%= t("ui.docs_preview_next") %>"
+              class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-loam-600 shadow-xs ring-1 ring-loam-200 transition hover:bg-white hover:text-brand-700"
+              data-testid="lightbox-next"><%= nav_icon("chevron_right", size: 18) %></button>
+    </div>
+
+    <%# La galerie d'un chat (`galerie:`, des `ActiveStorage::Attachment` images,
+        cf. `GalerieDuChat`) : ouverte depuis une image, la visionneuse montre
+        sous elle les vignettes de toutes les images de la conversation. Une
+        image arrivée en direct après l'ouverture de la page y est ajoutée par
+        le contrôleur, depuis le gabarit. Masquée pour un PDF ou un document. %>
+    <% if local_assigns.key?(:galerie) %>
+      <div data-lightbox-target="strip" hidden aria-label="<%= t("ui.chat_galerie") %>"
+           class="flex gap-2 overflow-x-auto border-t border-loam-200 bg-white px-3 py-2" data-testid="lightbox-galerie">
+        <% galerie.each do |image| %>
+          <% vignette = image.variable? && attachment_blob_available?(image.blob) ? cached_representation_path(image.variant(resize_to_fill: [ 112, 112 ])) : rails_blob_path(image, disposition: "inline") %>
+          <%= render "shared/lightbox_vignette", cle: image.id, vignette: vignette, titre: image.filename.to_s,
+                url: rails_blob_path(image, disposition: "inline"), download: rails_blob_path(image, disposition: "attachment") %>
+        <% end %>
+      </div>
+      <template data-lightbox-target="modele"><%= render "shared/lightbox_vignette", cle: "", vignette: "", titre: "", url: "", download: "" %></template>
+    <% end %>
+
+    <div class="flex items-center justify-end gap-4 border-t border-loam-200 px-4 py-2.5 text-sm">
+      <a data-lightbox-target="fullsize" href="#" target="_blank" rel="noopener"
+         class="inline-flex items-center gap-1.5 text-loam-600 transition hover:text-brand-700" data-testid="lightbox-fullsize">
+        <%= nav_icon("expand", size: 15) %><span data-lightbox-target="fullsizeLabel" data-default="<%= t("ui.docs_preview_fullsize") %>"><%= t("ui.docs_preview_fullsize") %></span>
+      </a>
+      <a data-lightbox-target="download" href="#" hidden
+         class="inline-flex items-center gap-1.5 text-loam-600 transition hover:text-brand-700" data-testid="lightbox-download">
+        <%= nav_icon("download", size: 15) %><%= t("ui.docs_download") %>
+      </a>
+    </div>
+  </div>
+</div>

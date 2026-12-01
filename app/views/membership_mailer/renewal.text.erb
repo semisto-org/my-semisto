@@ -1,0 +1,21 @@
+<%= t("mailers.membership.renewal.title") %>
+
+<%= t("mailers.membership.renewal.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("mailers.membership.renewal.intro_text") %>
+
+--- <%= t("mailers.membership.renewal.benefits_label") %> ---
+- <%= t("mailers.membership.renewal.benefit_support") %>
+- <%= t("mailers.membership.renewal.benefit_my_semisto") %>
+<% if @enrollment.membership_type == "effectif" %>- <%= t("mailers.membership.renewal.benefit_effectif") %>
+<% end %>
+
+--- <%= t("mailers.membership.renewal.amount_label", year: @year) %> ---
+<%= eur_cents(@amount_cents) %> — <%= t("mailers.membership.renewal.type_label.#{@enrollment.membership_type}") %>
+<%= t("mailers.membership.renewal.period", date: l(@period_ends_on, format: "%-d %B %Y")) %>
+
+<%= t("mailers.membership.renewal.payment_text") %>
+
+<%= t("mailers.membership.renewal.button") %> : <%= @pay_url %>
+
+<%= t("mailers.membership.renewal.footer") %>

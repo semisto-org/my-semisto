@@ -1,0 +1,56 @@
+<%# Phase 7 — ajout d'une VARIÉTÉ / cultivar. Court : nom, espèce, goût, maturité.
+    Le reste s'enrichit dans le tableur variétés et la fiche. %>
+<% content_for :title, t("planto.form.new_variety_title") %>
+
+<div class="mx-auto max-w-xl">
+  <%= link_to planto_varieties_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700" do %>
+    <%= dash_icon("arrow-right", size: 14, css: "rotate-180") %><%= t("planto.fiche.back_to_varieties") %>
+  <% end %>
+
+  <div class="mb-2 mt-3 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #3d7d42"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("planto.fiche.eyebrow_variety") %></span>
+  </div>
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("planto.form.new_variety_title") %></h1>
+  <p class="mt-2 text-loam-600"><%= t("planto.form.new_variety_help") %></p>
+
+  <%= form_with model: @variety, scope: :variety, url: planto_varieties_path, class: "mt-6 space-y-5" do |f| %>
+    <%= render "planto/form/errors", record: @variety %>
+
+    <div>
+      <%= f.label :latin_name, t("planto.columns.varieties.latin_name"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.text_field :latin_name, class: "input", autofocus: true, autocomplete: "off",
+            placeholder: "Malus domestica 'Reinette grise'", "aria-invalid": @variety.errors[:latin_name].any? %>
+    </div>
+
+    <div>
+      <%= f.label :species_id, t("planto.columns.varieties.species_id"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.select :species_id,
+            options_for_select(@species_list.map { |s| [ s.latin_name, s.id ] }, @variety.species_id),
+            { include_blank: t("planto.form.species_blank") }, class: "select" %>
+    </div>
+
+    <div>
+      <%= f.label :common_names_fr, t("planto.columns.varieties.common_names_fr"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+      <%= f.text_field :common_names_fr, class: "input", autocomplete: "off", placeholder: "Reinette grise du Canada" %>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div>
+        <%= f.label :taste_rating, t("planto.columns.varieties.taste_rating"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.select :taste_rating,
+              options_for_select([ [ t("planto.blank_option"), "" ] ] + (1..5).map { |n| [ "#{n}/5", n ] }, @variety.taste_rating),
+              {}, class: "select" %>
+      </div>
+      <div>
+        <%= f.label :maturity, t("planto.columns.varieties.maturity"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
+        <%= f.text_field :maturity, class: "input", autocomplete: "off", placeholder: "Octobre" %>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <%= f.submit t("planto.form.create_variety"), class: "btn btn-primary" %>
+      <%= link_to t("planto.cancel"), planto_varieties_path, class: "btn btn-ghost" %>
+    </div>
+  <% end %>
+</div>

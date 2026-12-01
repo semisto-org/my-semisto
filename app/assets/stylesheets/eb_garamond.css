@@ -1,0 +1,6 @@
+/* EB Garamond — la serif du GRAND TITRE de page, et de lui seul (Michael,
+   2026-10-24 : « on garde la police serif pour le grand titre, et Lato pour le
+   reste »). Romain 500 uniquement : l'italique est proscrit par la charte.
+   AUTO-HÉBERGÉE comme Lato (pas de requête vers Google à chaque page) ;
+   sous-ensemble latin de Google Fonts (v33), ~25 Ko. Licence SIL OFL 1.1. */
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("/eb-garamond/eb-garamond-500.woff2") format("woff2"); }

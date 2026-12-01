@@ -1,0 +1,127 @@
+<%# LES DOCUMENTS DE LA FORMATION — sous-page de l'outil Formation (#1015 ;
+    ISC-850/851).
+
+    Elle est la SŒUR de « Réglages de la formation » : même shell Projecto, même
+    barre permanente, même échelle de titre, même bouton de retour. On ne change
+    pas de monde en passant d'une sous-page à l'autre.
+
+    L'ORDRE DIT LE MÉTIER : les documents GÉNÉRAUX d'abord — le plan d'accès, la
+    liste de matériel, ce qui vaut pour toute la formation — puis une section par
+    séance, dans l'ordre CHRONOLOGIQUE. Une séance sans document ne fait pas de
+    section : la page montre ce qu'elle a, elle ne répète pas huit fois qu'elle
+    n'a rien.
+
+    Le dépôt est REPLIÉ en tête de liste (`disclosure`) et non déployé sous le
+    contenu : un formulaire permanent avant la liste est un formulaire qui
+    empêche de lire. L'état vide, lui, PORTE l'action — c'est le même
+    déclencheur, pas une phrase qui décrit un geste situé ailleurs.
+
+    locals : cf. TrainingDocumentsController#index. %>
+<% content_for :title, t("training.documents.title") %>
+<%# Le fil remonte « Projet › Formation » — le même maillon que la page de
+    l'outil s'ajoute depuis la décision Michael du 2026-09-02, et c'est
+    précisément pour des sous-pages comme celle-ci qu'il existe. %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ] ]) %>
+<%# Refonte, étape 6 — l'en-tête partagé de la session et ses onglets. %>
+<% if @list.bucket.academy? %>
+  <%= render "participant_lists/session_header", header: Academio::SessionHeader.new(@list), current: :documents %>
+<% end %>
+
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="min-w-0">
+    <h1 class="mt-2 text-xl font-semibold tracking-tight text-loam-900"><%= t("training.documents.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("training.documents.subtitle") %></p>
+  </div>
+</div>
+
+<div class="mt-8" data-controller="disclosure" data-testid="training-documents">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400" data-testid="documents-count">
+      <%= t("training.documents.count", count: @total_count) %>
+    </h2>
+    <button type="button" data-action="disclosure#toggle" data-testid="new-document"
+            class="btn btn-primary btn-sm"><%= t("training.documents.add") %></button>
+  </div>
+
+  <%# ── LE DÉPÔT — multi-fichiers, cible facultative, nom facultatif. La limite
+      de 200 Mo est contrôlée ICI par le même contrôleur Stimulus que le portail
+      (`document-upload`), et de toute façon par le serveur : un contrôle
+      navigateur n'est jamais une garantie. ─────────────────────────────────── %>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+   <div class="tn-acc-panel-inner">
+    <div class="mt-4 rounded-2xl border border-loam-200/70 bg-white p-5"
+         data-testid="document-upload"
+         data-controller="document-upload"
+         data-document-upload-max-bytes-value="<%= TrainingDocument::MAX_FILE_BYTES %>"
+         data-document-upload-too-large-value="<%= t('training.documents.too_large', name: '§NAME§') %>"
+         data-document-upload-no-file-value="<%= t('training.documents.no_file') %>">
+      <%= form_with url: participant_list_documents_path(@list), method: :post, multipart: true,
+            class: "grid gap-4 sm:grid-cols-2", data: { document_upload_target: "form", testid: "document-form" } do %>
+        <div class="field sm:col-span-2">
+          <label class="field-label" for="document-files"><%= t("training.documents.file_label") %></label>
+          <input type="file" id="document-files" name="files[]" multiple required class="file-input w-full"
+                 data-document-upload-target="input" data-action="change->document-upload#validateFiles">
+          <p class="field-hint"><%= t("training.documents.file_hint") %></p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="document-session"><%= t("training.documents.attach_to") %></label>
+          <select id="document-session" name="session_id" class="select-sm">
+            <option value=""><%= t("training.documents.general_option") %></option>
+            <% @sessions.each do |rec| %>
+              <% entry = rec.recordable %>
+              <option value="<%= entry.id %>"><%= training_document_session_option(rec) %></option>
+            <% end %>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="document-name"><%= t("training.documents.name_label") %></label>
+          <input type="text" id="document-name" name="name" class="input-sm">
+          <p class="field-hint"><%= t("training.documents.name_hint") %></p>
+        </div>
+
+        <div class="form-actions sm:col-span-2">
+          <%= submit_tag t("training.documents.submit"), class: "btn btn-primary btn-sm",
+                data: { testid: "document-submit", turbo_submits_with: t("training.documents.submitting") } %>
+        </div>
+      <% end %>
+    </div>
+   </div>
+  </div>
+
+  <%# L'état vide vit DANS le `disclosure` : c'est ce qui lui permet d'ouvrir le
+      dépôt sur place, au lieu de décrire un geste situé ailleurs. %>
+  <% if @total_count.zero? %>
+    <%= render "shared/empty", heading: t("training.documents.empty_heading"),
+          body: t("training.documents.empty_body"),
+          action_label: t("training.documents.add"),
+          action_data: { action: "disclosure#open" } %>
+  <% end %>
+</div>
+
+<%# LES GROUPES SONT HORS du `disclosure` ci-dessus, et c'est désormais de la
+    seule mise en page : le dépôt se déplie AU-DESSUS de la liste, la liste n'a
+    pas à vivre dedans.
+    Ce n'était pas le cas jusqu'au 2026-09-03. Chaque ligne porte SON propre
+    `disclosure` (le renommage en place), et les règles de fermeture de
+    `motion/panneaux.css` s'écrivaient en sélecteurs DESCENDANTS : un panneau
+    imbriqué dans un disclosure fermé restait `visibility: hidden` quoi qu'en
+    dise son propre contrôleur — mesuré au `getComputedStyle` le 2026-09-02,
+    `rows: 0px, visibility: hidden` alors que la ligne portait bien
+    `open-value="true"`. #1073 a passé ces règles en ENFANT DIRECT (`>`) : les
+    replis s'emboîtent maintenant sans se refermer l'un l'autre, et cette
+    disposition côte à côte n'est plus une contrainte, juste un choix.
+    L'état vide, lui, n'existe QUE quand il n'y a aucune ligne : il peut donc
+    rester dedans sans jamais croiser un panneau de renommage. %>
+<% if @general_documents.any? %>
+  <%= render "training_documents/group", title: t("training.documents.general_title"),
+        subtitle: nil, documents: @general_documents, testid: "documents-general" %>
+<% end %>
+
+<% @sessions_with_documents.each do |rec| %>
+  <%= render "training_documents/group", title: rec.title,
+        subtitle: training_document_session_dates(rec),
+        documents: @documents_by_session[rec.recordable_id],
+        testid: "documents-session" %>
+<% end %>

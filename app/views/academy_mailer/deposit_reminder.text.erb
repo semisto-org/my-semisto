@@ -1,0 +1,17 @@
+<%= t("mailers.academy.deposit_reminder.title") %>
+
+<%= t("mailers.academy.deposit_reminder.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.deposit_reminder.body_text", activity: @activity.name, amount: eur_cents(@amount_cents)) %>
+<% if @next_session&.starts_at %>
+<%= t("mailers.academy.deposit_reminder.session", date: l(@next_session.starts_at.to_date, format: :long_day)) %>
+<% end %>
+<%= t("mailers.academy.deposit_reminder.amount") %> : <%= eur_cents(@amount_cents) %>
+
+<%= t("mailers.academy.deposit_reminder.cta") %> : <%= @pay_url %>
+
+<%= t("mailers.academy.deposit_reminder.transfer") %>
+
+<%= t("mailers.academy.deposit_reminder.reply") %>
+
+<%= t("mailers.academy.deposit_reminder.footer") %>

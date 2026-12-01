@@ -1,0 +1,4 @@
+<%= turbo_stream.replace dom_id(@registration, :check_in), partial: "schedule_entries/registrations/check_in_row",
+      locals: { registration: @registration, recording: @recording } %>
+<%= turbo_stream.update "check-in-count", @form.active_registrations.where.not(checked_in_at: nil).count %>
+<%= turbo_stream.update "check-in-excused", t("event_registrations.check_in.excused_count", count: @form.active_registrations.where.not(excused_at: nil).count) %>

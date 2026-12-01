@@ -1,0 +1,18 @@
+<% date = @offered_until ? l(@offered_until, format: "%-d %B %Y") : "—" -%>
+<%= t("mailers.membership.conversion_value.title") %>
+
+<%= t("mailers.membership.conversion_value.hello", name: @member.name.presence || @member.email) %>
+
+<%= t("mailers.membership.conversion_value.intro", date: date) %>
+
+--- <%= t("mailers.membership.conversion_value.highlights_label") %> ---
+<% %w[forests academy nursery network].each do |key| -%>
+- <%= t("mailers.membership.conversion_value.highlight_#{key}") %>
+<% end -%>
+
+<%= t("mailers.membership.conversion_value.my_semisto_blurb") %>
+<%= t("mailers.membership.conversion_value.button") %> : <%= @my_semisto_url %>
+
+<%= t("mailers.membership.conversion_value.next_text") %>
+
+<%= t("mailers.membership.conversion_value.footer") %>

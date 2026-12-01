@@ -1,0 +1,191 @@
+<%# #1204 — LA PORTE DE LA VUE des sous-tâches, posée UNE fois pour la fiche
+    to-do ET la fiche carte : cocher, éditer, réordonner et ajouter sont des
+    écritures sur le projet. La LISTE, elle, se lit — c'est la variable `lecture`
+    qui circule dans le partial, pas un `return` sec. %>
+<% lecture = lecture_seule?(parent) %>
+<%# ISC-126 — liste de sous-tâches d'un recording (carte ou to-do : dans les deux
+    cas des `Todo` enfants, un seul modèle, un seul `SubtasksController`).
+
+    Écrite comme partial partagé pour que la fiche to-do et la fiche carte
+    n'aient jamais deux implémentations du même objet (dette soldée en ISC-598).
+
+    Quatre points de parité Basecamp portés ici : cases RONDES · sous-tâche
+    ÉDITABLE (libellé, assignés, date) · ajout par une LIGNE, pas un panneau ·
+    réordonnancement au glisser, persisté.
+
+    PASSE DU 2026-08-28 — ce que Michael a demandé d'améliorer, et pourquoi :
+
+    · L'AJOUT ÉTAIT REPLIÉ derrière une invite, et rendait un bloc de trois
+      champs. Écrire cinq sous-tâches demandait donc cinq allers-retours par un
+      formulaire qui s'ouvrait et se refermait. Il devient une LIGNE, toujours
+      là, à la suite des autres : un champ, Entrée, la ligne suivante — et le
+      focus y revient tout seul (`subtask_composer_controller`). L'échéance et
+      les assigné·e·s restent atteignables, repliés SOUS le champ : on les pose
+      quand on les a, sans les traverser quand on ne les a pas.
+
+    · L'ÉDITION N'AVAIT PAS DE SORTIE. On pouvait créer une sous-tâche et
+      changer son libellé, jamais la retirer : il fallait ouvrir sa page propre
+      pour la mettre à la corbeille. Le panneau d'édition porte donc le geste,
+      derrière une confirmation (règle Michael du 2026-08-05) et par la
+      corbeille de la spine — récupérable, jamais détruite sèche.
+
+    · TOUT PASSAIT PAR UN RECHARGEMENT DE PAGE. La liste vit dans un cadre
+      Turbo : ajouter, éditer, cocher, retirer ne redessinent que ce cadre.
+      Sans JavaScript, les redirections restent entières — le cadre n'est
+      qu'un raccourci, jamais la condition du geste.
+
+    LE TITRE DE SECTION ENTRE DANS LE CADRE (`heading`). Il n'y était pas, et le
+    décompte « 1/5 » qui le suit restait donc PÉRIMÉ après un ajout ou une case
+    cochée : le cadre se redessinait sans lui. Les deux fiches gardent leur
+    propre registre de titre (h2 sur la page tâche, capitales sur la carte) —
+    seule la pastille est écrite ici, une fois.
+
+    locals : subtasks (Recordings enfants, ordonnés) · members · parent
+             (le Recording porteur) · add_url (POST d'ajout) · reorder_url ·
+             heading (le titre de section, déjà balisé par l'appelant) %>
+<%= turbo_frame_tag "subtasks_#{parent.id}", data: {
+      controller: "subtask-composer", action: "turbo:frame-render->subtask-composer#focusComposer" } do %>
+  <div class="flex items-center gap-2">
+    <%= heading %>
+    <% if subtasks.any? %>
+      <span class="rounded-full bg-loam-100 px-1.5 text-xs text-loam-600" data-testid="subtask-progress"><%= subtasks.count { |s| s.recordable.completed? } %>/<%= subtasks.size %></span>
+    <% end %>
+  </div>
+  <div class="mt-2" <% unless lecture %>data-controller="subtask-reorder" data-subtask-reorder-url-value="<%= reorder_url %>"<% end %>>
+    <ul class="space-y-px" data-subtask-reorder-target="list" data-testid="subtask-list">
+      <% subtasks.each do |s| %>
+        <% st = s.recordable %>
+        <li class="group flex items-start gap-2 rounded-lg py-1 pl-1 pr-1.5 transition hover:bg-loam-50" <% unless lecture %>draggable="true"
+            data-subtask-reorder-target="row" data-key="<%= s.id %>"
+            data-action="dragstart->subtask-reorder#dragStart dragend->subtask-reorder#dragEnd dragover->subtask-reorder#dragOver drop->subtask-reorder#drop"<% end %>
+            data-testid="subtask-row">
+          <%# Case RONDE — même affordance que la fiche to-do, jamais une case
+              carrée. Hors du <details> : cocher n'ouvre pas l'éditeur.
+              La coche se TRACE (skill transitions-dev #25, cf. docs/design-
+              motion.md) : le SVG est rendu dans les DEUX états, sans
+              condition de vue autour — `check_controller` calcule la
+              longueur réelle du tracé et rejoue le dessin au montage. %>
+          <% if lecture %>
+            <span class="mt-0.5 shrink-0" role="img" data-testid="subtask-check-lecture"
+                  aria-label="<%= st.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full border-2 <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>" data-testid="subtask-check">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg>
+              </span>
+            </span>
+          <% else %>
+          <%= button_to todo_path(s), method: :patch, class: "t-check mt-0.5 shrink-0 cursor-pointer",
+                role: "checkbox", aria: { checked: st.completed?.to_s },
+                data: { controller: "check" },
+                form: { class: "inline" },
+                title: (st.completed? ? t("ui.marquer_non_accomplie") : t("ui.marquer_accomplie")) do %>
+            <span class="flex h-5 w-5 items-center justify-center rounded-full border-2 transition <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 group-hover:border-feuille-400" %>" data-testid="subtask-check">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg>
+            </span>
+          <% end %>
+          <% end %>
+          <%# ÉDITABLE : la ligne EST le déclencheur — un clic sur le libellé
+              ouvre l'éditeur en place (le panneau est un FRÈRE du summary,
+              jamais imbriqué). En lecture seule, la ligne n'est plus qu'une
+              ligne : pas de `<details>` qui ouvre un éditeur refusé. %>
+          <%# La MATIÈRE de la ligne — titre, assigné·e·s, échéance — est la même
+              dans les deux cas : elle se capture une fois, puis se pose dans un
+              `<summary>` (membre) ou dans une simple boîte (lecture seule). %>
+          <% contenu_ligne = capture do %>
+              <span class="<%= st.completed? ? "text-loam-400" : "text-loam-800" %>"><%= s.title %></span>
+              <% st.assignees.each do |a| %>
+                <span class="inline-flex flex-none items-center gap-1 rounded-full bg-loam-100 py-0.5 pl-0.5 pr-2 text-xs text-loam-700" title="<%= a.display_name %>"><%= render "shared/avatar", user: a, size: "h-4 w-4 text-glyph" %><span><%= a.display_name %></span></span>
+              <% end %>
+              <% if st.due_on %>
+                <%# L'échéance PASSÉE d'une sous-tâche ouverte se dit en rouge :
+                    une date grise à côté d'une date grise ne se remarque pas. %>
+                <span class="inline-flex flex-none items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium <%= st.due_on < Date.current && !st.completed? ? "bg-danger-50 text-danger-600" : "bg-humus-100 text-humus-700" %>"><%= l(st.due_on, format: :short) %></span>
+              <% end %>
+          <% end %>
+          <% if lecture %>
+          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm" data-testid="subtask-row-lecture"><%= contenu_ligne %></div>
+          <% else %>
+          <details class="min-w-0 flex-1" data-testid="subtask-edit">
+            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm [&::-webkit-details-marker]:hidden">
+              <%= contenu_ligne %>
+              <%# L'affordance d'édition : un crayon qui s'allume au survol, à
+                  droite. Le mot « Modifier » y prenait la place d'un libellé. %>
+              <span class="ml-auto flex-none text-loam-300 opacity-0 transition group-hover:opacity-100" title="<%= t("ui.modifier") %>" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+            </summary>
+            <%# Fond + bordure, PAS d'ombre : le trait unique (lint) — un panneau
+                qui s'ouvre dans une ligne se détache déjà par sa boîte blanche. %>
+            <div class="mt-1.5 rounded-xl border border-loam-200 bg-white p-3">
+              <%= tn_form_with model: st, url: todo_path(s), method: :patch, scope: :todo,
+                    class: "flex flex-wrap items-start gap-3", data: { testid: "subtask-edit-form" } do |f| %>
+                <div class="min-w-[12rem] flex-1"><%= f.text_row :title, label: t("ui.titre"), size: :sm %></div>
+                <%= f.date_row :due_on, label: t("ui.echeance"), size: :sm %>
+                <%# LE sélecteur multi-membres à jetons (mandat Michael
+                    2026-08-29) : compact par nature, il ne pousse plus le
+                    panneau d'édition plus haut que la liste qu'il édite. %>
+                <div class="min-w-[14rem] field">
+                  <span class="field-label"><%= t("ui.subtask_assign") %></span>
+                  <%= hidden_field_tag "todo[assignee_ids][]", "" %>
+                  <%= render "shared/people_field", candidates: members, selected: st.assignees,
+                        name: "todo[assignee_ids][]", testid: "subtask-#{s.id}-assignees",
+                        placeholder: t("ui.assigner_des_personnes") %>
+                </div>
+                <%= submit_tag t("ui.mettre_a_jour"), class: "btn btn-sm btn-primary" %>
+              <% end %>
+              <%# LA SORTIE. Frère du formulaire (un formulaire ne s'imbrique
+                  pas), sous un filet : le geste qui retire ne se confond pas
+                  avec celui qui enregistre. Corbeille de la spine —
+                  récupérable — et confirmation, comme toute suppression. %>
+              <div class="mt-3 flex justify-end border-t border-loam-100 pt-2.5">
+                <%= button_to t("ui.corbeille"), subtask_path_for(parent, s), method: :delete,
+                      form: { class: "inline" }, class: "text-xs font-semibold text-danger-600 transition hover:text-danger-700",
+                      data: { testid: "subtask-trash", turbo_confirm: t("ui.subtask_trash_confirm", title: s.title) } %>
+              </div>
+            </div>
+          </details>
+          <% end %>
+        </li>
+      <% end %>
+      <% if subtasks.empty? %>
+        <li class="px-1 pb-1 text-sm text-loam-400" data-testid="subtask-empty"><%= t("ui.subtask_none") %></li>
+      <% end %>
+    </ul>
+
+    <%# L'AJOUT — une LIGNE de plus au bas de la liste, alignée sur les autres :
+        cercle pointillé, champ nu, Entrée. Le bouton n'apparaît qu'au focus (il
+        reste atteignable au clavier et sans JavaScript, jamais masqué à
+        `display: none`). %>
+    <% unless lecture %>
+    <%= tn_form_with model: Todo.new, url: add_url, method: :post, scope: :todo,
+          class: "group/add mt-0.5", data: { testid: "subtask-add-form", action: "submit->subtask-composer#armFocus" } do |f| %>
+      <div class="flex items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 transition focus-within:bg-loam-50">
+        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-loam-300 text-loam-300 transition group-focus-within/add:border-brand-400 group-focus-within/add:text-brand-500" aria-hidden="true">
+          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <%= f.text_field :title, required: true, placeholder: t("ui.ajouter_sous_tache"),
+              class: "min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-loam-800 placeholder:text-loam-400 focus:ring-0",
+              "aria-label": t("ui.ajouter_sous_tache"),
+              data: { testid: "subtask-add-title", subtask_composer_target: "input" } %>
+        <%= submit_tag t("ui.ajouter"), class: "btn btn-sm btn-primary opacity-0 transition focus:opacity-100 group-focus-within/add:opacity-100" %>
+      </div>
+      <%# Les détails, repliés SOUS le champ : posés quand on les a, jamais
+          traversés quand on ne les a pas. %>
+      <%# `ml-4` et non `ml-8` : le chevron (12 px) et son gouttière (4 px)
+          rendent le TEXTE de l'invite aligné sur le champ, pas décalé de 16 px. %>
+      <details class="ml-4" data-testid="subtask-add">
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 rounded px-1 py-0.5 text-xs text-loam-400 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+          <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <%= t("ui.subtask_add_details") %>
+        </summary>
+        <div class="mb-2 mt-1.5 flex flex-wrap items-start gap-3">
+          <%= f.date_row :due_on, label: t("ui.echeance"), size: :sm, hint: t("ui.subtask_no_date_hint") %>
+          <div class="min-w-[14rem] field">
+            <span class="field-label"><%= t("ui.subtask_assign") %></span>
+            <%= render "shared/people_field", candidates: members, selected: [],
+                  name: "todo[assignee_ids][]", testid: "subtask-add-assignees",
+                  placeholder: t("ui.assigner_des_personnes") %>
+          </div>
+        </div>
+      </details>
+    <% end %>
+    <% end %>
+  </div>
+<% end %>

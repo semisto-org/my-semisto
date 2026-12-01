@@ -1,0 +1,6 @@
+<% zone = plant_knows?(species, "hardiness") ? Plant::Vocabulary.canonical_zone(species.hardiness) : nil %>
+<% if zone %>
+  <span class="whitespace-nowrap"><%= t("my_semisto.database.zone_short", zone: zone) %></span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

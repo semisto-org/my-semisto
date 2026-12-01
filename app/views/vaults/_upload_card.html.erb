@@ -1,0 +1,62 @@
+<%# Une carte du coffre. Extraite pour que le TRI MANUEL puisse rendre les
+    quatre types dans une seule liste ordonnée sans dupliquer leur balisage.
+    locals : r (le recording) · drag (rangé à la main ?) · item_card (les classes de la carte) %>
+  <% file = r.recordable.file %>
+  <%# `preview:` — la lightbox n'existe que là où la page la monte (le coffre).
+      « La totale » réutilise cette carte sans elle : un déclencheur y serait un
+      contrôle mort, comme la case de lot que #891 a déjà retirée. %>
+  <% previewable = local_assigns.fetch(:preview, true) && file.attached? &&
+       (file.content_type.to_s.start_with?("image/") || file.content_type == "application/pdf") %>
+  <div class="<%= item_card %>"
+           <%= drag_attrs(r, drag) %> data-testid="vault-item">
+    <div class="flex min-w-0 flex-1 items-center gap-2.5">
+      <%# #891 — la case n'est rendue QUE là où le formulaire de lot existe.
+          « La totale » réutilise cette carte, et une case reliée à
+          `form#vault-bulk` absent de la page serait un contrôle mort. %>
+      <% if local_assigns.fetch(:selectable, true) %><%= render "vaults/select_box", recording: r %><% end %>
+      <%# ISC-366 — vignette réelle (image, 1ʳᵉ page d'un PDF) ; `nil` = repli sur l'icône de type. %>
+      <% thumbnail = vault_thumbnail_path(file) %>
+      <% vignette = capture do %>
+        <% if thumbnail %>
+          <%= image_tag thumbnail, alt: "", loading: "lazy",
+                class: "h-11 w-11 shrink-0 rounded-lg border border-loam-200/70 bg-loam-50 object-cover",
+                data: { testid: "vault-thumbnail" } %>
+        <% else %>
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-loam-200/70 bg-loam-50 text-loam-400"
+                data-testid="vault-thumbnail-fallback"><%= nav_icon("paperclip", size: 16) %></span>
+        <% end %>
+      <% end %>
+      <%# #970 — L'APERÇU CHANGE DE CIBLE : la vignette l'ouvre, le titre mène à la
+          page du fichier. Le titre était un bouton de lightbox : on voyait le
+          fichier en grand, et rien d'autre — ni commentaires, ni boost, ni
+          abonnement, ni versions, ni notes, alors que sa page les porte toutes.
+          Le geste d'aperçu rapide n'est pas perdu pour autant ; il se prend là
+          où l'œil est déjà, sur l'image elle-même. %>
+      <% if previewable %>
+        <button type="button" class="shrink-0 cursor-zoom-in rounded-lg transition hover:opacity-80"
+                data-action="lightbox#open"
+                data-lightbox-target="trigger"
+                data-lightbox-url-param="<%= rails_blob_path(file, disposition: 'inline') %>"
+                data-lightbox-type-param="<%= file.content_type == 'application/pdf' ? 'pdf' : 'image' %>"
+                data-lightbox-title-param="<%= r.title %>"
+                data-lightbox-download-param="<%= rails_blob_path(file, disposition: 'attachment') %>"
+                aria-label="<%= t("ui.docs_preview_open", name: r.title) %>"
+                title="<%= t("ui.docs_preview_open", name: r.title) %>"
+                data-testid="vault-preview"><%= vignette %></button>
+      <% else %>
+        <%= vignette %>
+      <% end %>
+      <div class="min-w-0">
+        <span class="inline-flex min-w-0 items-center gap-1.5">
+          <%# Le MÊME titre que le document et le lien cloud voisins : ces trois
+              lignes se suivent dans la liste, elles ne peuvent pas se lire de
+              trois façons. %>
+          <%= link_to r.title, upload_path(r), class: "truncate text-loam-800 hover:text-brand-700",
+                data: { testid: "vault-item-title" } %>
+        </span>
+        <% if r.recordable.caption.present? %><div class="text-xs text-loam-400"><%= r.recordable.caption %></div><% end %>
+      </div>
+    </div>
+    <%= render "vaults/item_menu", recording: r, open_url: upload_path(r), vault: @vault,
+          download_url: (rails_blob_path(file, disposition: "attachment") if file.attached?) %>
+  </div>

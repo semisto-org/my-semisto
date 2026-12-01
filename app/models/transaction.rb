@@ -1,0 +1,175 @@
+# Administratio (finances) — une ligne du GRAND LIVRE : un mouvement signé sur un
+# compte de trésorerie. Repris de legacy `bank_transactions` (sans synchro bancaire).
+# Hub atteint via le compte (scope_regime :hub, via: :cash_account). Le signe de
+# `amount_cents` encode le sens : + entrée (crédit) / − sortie (débit).
+class Transaction < ApplicationRecord
+  require "bigdecimal"
+  require "bigdecimal/util"
+
+  STATUSES = %w[unmatched matched ignored].freeze
+  SOURCES  = %w[manual cash_expense cash_revenue].freeze
+  DIRECTIONS = %w[in out].freeze # UI : entrée(+) / sortie(−)
+
+  belongs_to :cash_account
+  scope_regime :hub, via: :cash_account
+  has_one :hub, through: :cash_account
+  # Rapprochement : rattachement 1:1 à une pièce comptable (dépense OU recette).
+  belongs_to :reconciled_document, polymorphic: true, optional: true
+  # Priorité 7 — le mouvement vient d'un extrait CODA ; `bank_ref` est son
+  # empreinte bancaire (unique par compte), qui empêche un double import.
+  belongs_to :coda_import, optional: true
+  # Audit comptable 2026-10-20 (priorité 1) — chaque geste sur un mouvement va au
+  # journal des pièces ; un mouvement rapproché ne se supprime pas, un mouvement
+  # saisi à la main demande un motif (ceux de la caisse suivent leur pièce).
+  include FinanceJournaled
+  # Audit comptable (priorité 2) — un mouvement d'un exercice clôturé est figé ;
+  # seuls son rapprochement et sa note restent libres.
+  include FiscalYearGuarded
+  FISCAL_FREE_ATTRIBUTES = %w[status reconciled_document_type reconciled_document_id memo bank_ref coda_import_id].freeze
+
+  # `direction` (in/out) : la saisie UI porte un montant POSITIF + un sens ; le signe
+  # de `amount_cents` en découle. En lecture, le sens se dérive du signe stocké (pour
+  # que l'édition ré-affiche le bon sens sans le stocker en base).
+  attr_writer :direction
+  before_validation :apply_direction
+
+  def direction
+    return @direction if @direction.present?
+    return "out" if amount_cents.nil?
+    amount_cents.negative? ? "out" : "in"
+  end
+
+  validates :amount_cents, numericality: { only_integer: true }
+  validates :date, presence: true
+  validates :status, inclusion: { in: STATUSES }
+  validates :source, inclusion: { in: SOURCES }
+  validate :amount_not_zero
+
+  scope :recent,  -> { order(date: :desc, id: :desc) }
+  scope :credits, -> { where("amount_cents > 0") }
+  scope :debits,  -> { where("amount_cents < 0") }
+  # « À rapprocher » : mouvements saisis à la main, en attente (les mouvements de caisse
+  # générés par une dépense/recette cash sont déjà réglés ; les ignorés sont écartés).
+  scope :to_reconcile, -> { where(source: "manual", status: "unmatched", reconciled_document_id: nil) }
+  scope :ignored_manual, -> { where(source: "manual", status: "ignored") } # écartés (frais bancaires…)
+
+  def credit? = amount_cents.to_i.positive?
+  def debit?  = amount_cents.to_i.negative?
+
+  def reconciled? = reconciled_document_id.present?
+
+  # ── Journal des pièces (FinanceJournaled) ────────────────────────────────────
+  def journal_hub_id = cash_account&.hub_id
+  def journal_structure_id = cash_account&.structure_id
+  def journal_reconciled? = reconciled?
+  # Un mouvement de caisse né d'une pièce payée en espèces suit sa pièce.
+  def journal_locked? = cash_generated?
+  def deletion_reason_required? = source == "manual"
+
+  # ── Verrou d'exercice (FiscalYearGuarded) ─────────────────────────────────
+  def fiscal_date = date
+  def fiscal_date_was = date_in_database
+  def fiscal_free_attributes = FISCAL_FREE_ATTRIBUTES
+  def fiscal_structure_id = cash_account&.structure_id
+  def fiscal_structure_id_was
+    return fiscal_structure_id unless will_save_change_to_cash_account_id? && cash_account_id_in_database
+    CashAccount.where(id: cash_account_id_in_database).pick(:structure_id)
+  end
+  # Généré automatiquement par une dépense/recette payée en espèces (déjà rapproché).
+  def cash_generated? = source != "manual"
+
+  # Pièces candidates au rapprochement : même montant EXACT et bon sens (débit ↔ dépense,
+  # crédit ↔ recette), non encore réglées. C'est le cœur de la « facilitation » : la
+  # correspondance par montant identique rend la plupart des rapprochements en un clic.
+  # Rapprochement « parfait » (2026-10-20) : l'ordre vient du moteur de propositions
+  # (`Transaction::Propositions` — date, référence, contrepartie, statut), qui dit
+  # aussi POURQUOI ; cette méthode n'en garde que les pièces, pour l'API.
+  def reconciliation_candidates(limit: 6)
+    propositions.select(&:document?).first(limit).map(&:record)
+  end
+
+  # Toutes les propositions (pièces, notes km, paiements en attente), notées.
+  def propositions = Transaction::Propositions.pour(self)
+
+  # Rapproche ce mouvement avec une pièce, et — facilitation — SOLDE la pièce (le
+  # mouvement bancaire prouve que l'argent a bougé) : dépense → payée, recette → encaissée,
+  # déclaration TVA → payée (ou remboursée) à la date du mouvement.
+  def reconcile_with!(document)
+    self.class.transaction do
+      update!(reconciled_document: document, status: "matched")
+      case document
+      when Expense
+        document.update!(status: "paid", payment_date: document.payment_date || date) unless document.paid?
+      when Revenue
+        document.update!(status: "received", received_at: document.received_at || date) unless document.received?
+      when VatDeclaration
+        document.update!(paid_on: date) unless document.paid?
+      end
+    end
+  end
+
+  def unreconcile!
+    update!(reconciled_document: nil, status: "unmatched")
+  end
+
+  # Payer une note de frais km APPROUVÉE (sa dépense est générée ou soldée, à la
+  # date du mouvement) et rapprocher ce mouvement avec elle. Partagé par l'écran
+  # de rapprochement et l'API (parité 2026-10-05).
+  def reconcile_with_mileage_claim!(claim)
+    claim.mark_paid!(on: date)
+    reconcile_with!(claim.expense)
+  end
+
+  # Encaisser un paiement en attente (inscription Academy / cotisation) : crée la
+  # recette correspondante, marque le paiement payé (le payable est notifié par
+  # l'invariant modèle) et rapproche ce mouvement. Renvoie la recette. Partagé par
+  # l'écran de rapprochement et l'API (parité 2026-10-05).
+  def reconcile_with_payment!(payment)
+    revenue = nil
+    ActiveRecord::Base.transaction do
+      membership_fee = payment.membership?
+      revenue = cash_account.hub.revenues.create!(
+        name: payment.description,
+        category: membership_fee ? "Cotisations" : "Formations",
+        vat_rate: "exempt", status: "received",
+        date: date, received_at: date,
+        amount_excl_vat_cents: payment.amount_cents,
+        payment_method: "bank_transfer",
+        contact: payment.participant&.contact,
+        project: membership_fee ? nil : payment.participant&.bucket,
+        registration_income: !membership_fee,
+        origine_interne: membership_fee ? "cotisation" : "inscription",
+        # Une cotisation va tout entière au fonctionnement de l'ASBL (Michael, 2026-10-21).
+        contribution_cents: membership_fee ? payment.amount_cents : 0
+      )
+      payment.mark_paid!
+      reconcile_with!(revenue)
+    end
+    revenue
+  end
+
+  # Montant en euros, TOUJOURS positif en affichage (le sens est porté par `direction`).
+  # Le setter accepte une chaîne FR (« 12,50 ») et stocke une magnitude en cents ; le
+  # signe est appliqué par `apply_direction` avant validation.
+  def amount_euros = amount_cents ? (amount_cents.abs / 100.0) : nil
+
+  def amount_euros=(value)
+    self.amount_cents = value.blank? ? nil : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round.abs
+  rescue ArgumentError
+    self.amount_cents = nil
+  end
+
+  private
+
+  # Applique le sens (in/out) à la magnitude. Cohérent aussi quand le bookkeeper pose
+  # un `amount_cents` déjà signé : le sens dérivé du signe le laisse inchangé.
+  def apply_direction
+    return if amount_cents.nil?
+    self.amount_cents = amount_cents.abs * (direction == "out" ? -1 : 1)
+  end
+
+  def amount_not_zero
+    return if amount_cents.nil? # déjà signalé par numericality
+    errors.add(:amount_cents, I18n.t("administratio.transactions.err_zero", default: "ne peut pas être nul")) if amount_cents.zero?
+  end
+end

@@ -1,0 +1,24 @@
+<%# « Proposer un point » — le formulaire inline, rendu PAR UTILISATEUR (aux
+    seuls participants et organisateurs, via `_section`), jamais diffusé : il
+    n'est donc jamais clobbé par le live pendant qu'on tape. Un titre, et deux
+    lignes de contexte si l'on veut — une proposition n'est pas un document.
+
+    locals : entry · recording · proposal (AgendaProposal neuve, ou invalide à rejouer). %>
+<div id="<%= dom_id(entry, :proposal_form) %>">
+  <%= form_with model: proposal, url: schedule_entry_agenda_proposals_path(recording), scope: :agenda_proposal,
+        data: { testid: "proposal-form" },
+        class: "mt-2 flex flex-col gap-2 rounded-xl border border-dashed border-loam-300 bg-white p-3" do |f| %>
+    <% if proposal.errors.any? %>
+      <p class="text-xs font-medium text-humus-700" data-testid="proposal-form-errors"><%= proposal.errors.full_messages.to_sentence %></p>
+    <% end %>
+    <%= f.text_field :title, placeholder: t("agenda_proposals.titre_placeholder"), maxlength: AgendaProposal::TITLE_MAX,
+          required: true, class: "input-sm w-full", aria: { label: t("agenda_proposals.titre_placeholder") },
+          data: { testid: "proposal-title-input" } %>
+    <%= f.text_area :description, rows: 2, placeholder: t("agenda_proposals.descriptif_placeholder"),
+          maxlength: AgendaProposal::DESCRIPTION_MAX, class: "input-sm w-full resize-y py-2 leading-snug",
+          aria: { label: t("agenda_proposals.descriptif_placeholder") }, data: { testid: "proposal-description-input" } %>
+    <div class="flex justify-end">
+      <%= f.submit t("agenda_proposals.envoyer"), class: "btn btn-primary btn-sm min-h-11 lg:min-h-0", data: { testid: "proposal-submit" } %>
+    </div>
+  <% end %>
+</div>

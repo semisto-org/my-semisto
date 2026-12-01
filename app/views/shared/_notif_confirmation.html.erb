@@ -1,0 +1,9 @@
+<%# ISC-1352/1353 (#1274) — LA CONFIRMATION INLINE, transitoire.
+    « Remontera ce soir à 18:00 » se lit LÀ OÙ le geste a eu lieu, sur la ligne
+    qu'on vient de toucher, au lieu d'un flash en haut de page obtenu au prix
+    d'un rechargement de toute la page.
+    Elle s'efface seule (`.tn-notif-confirm`, motion/retours.css) : aucune
+    minuterie en dur dans une vue.
+    locals : id (celui de la notification), texte. %>
+<span id="notif_confirmation_<%= id %>" role="status" data-testid="notif-confirm"
+      class="tn-notif-confirm ml-1 inline-flex rounded-full bg-humus-50 px-2 py-0.5 font-medium text-humus-700"><%= texte %></span>

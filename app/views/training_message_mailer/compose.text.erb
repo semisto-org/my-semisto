@@ -1,0 +1,5 @@
+<%= @message.body.to_plain_text %>
+
+--
+<%= t("training_messages.mail.footer_page") %> <%= @activity_url %>
+<%= @login_email.present? ? t("training_messages.mail.footer_login_address", email: @login_email) : t("training_messages.mail.footer_login") %>

@@ -1,0 +1,8 @@
+<%# #823 — la pastille d'absence, posée sur l'avatar. Discrète par dessin : elle
+    informe, elle ne crie pas — l'absence n'est ni une alerte ni un reproche. Le
+    `title` du conteneur porte déjà le retour prévu ; ici c'est le signal visuel,
+    plus le libellé pour les lecteurs d'écran. %>
+<span class="absolute -bottom-0.5 -right-0.5 grid h-1/3 w-1/3 min-h-3 min-w-3 place-items-center rounded-full bg-humus-500 ring-2 ring-white"
+      data-testid="avatar-away-badge">
+  <span class="sr-only"><%= t("account.away.badge", on: l(user.away_return_on, format: :short)) %></span>
+</span>

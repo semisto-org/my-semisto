@@ -1,0 +1,7 @@
+<p><%= t("adresses_secondaires.mailer.hello", name: @member.name.presence || @member.email) %></p>
+
+<p><%= t("adresses_secondaires.mailer.added_notice.intro", email: @member_email.email) %></p>
+
+<p><%= t("adresses_secondaires.mailer.added_notice.usage") %></p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("adresses_secondaires.mailer.added_notice.not_you") %></p>

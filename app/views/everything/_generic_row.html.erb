@@ -1,0 +1,8 @@
+<%# #891 — le repli : un type RATTACHÉ à une famille sans avoir de partial à
+    lui (`InboxForward`, `Answer`). Sa famille sait déjà le rendre — celui-ci
+    n'existe que pour un type futur qu'on aurait rattaché sans y penser. Mieux
+    vaut une ligne sobre qu'un écran qui plante. %>
+<%= link_to everything_item_path(r), class: "block rounded-lg border border-loam-200 bg-white px-4 py-2 text-sm transition hover:bg-loam-50" do %>
+  <span class="mr-1.5 inline-block align-[-2px]"><%= recordable_icon(r.recordable_type) %></span>
+  <span class="font-medium"><%= r.title.presence || recordable_label(r.recordable_type) %></span>
+<% end %>

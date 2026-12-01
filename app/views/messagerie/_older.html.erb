@@ -1,0 +1,17 @@
+<%# Les messages plus anciens d'un fil de la Messagerie (2026-11-16, Michael :
+    « d'abord vide, quelques secondes, puis tout apparaît d'un coup »). Le fil
+    se rend avec ses dernières lignes seulement ; ce cadre va chercher les
+    précédentes. Le premier part tout de suite (`eager`) : on retrouve les cent
+    dernières lignes d'avant sans rien faire. Les suivants attendent qu'on
+    remonte jusqu'à eux (`lazy`) : tout l'historique se lit en défilant.
+
+    `target: "_top"` : un lien ou un bouton d'une ligne mène la page, pas le cadre.
+
+    locals : id, url, cut_day (utilisé par le fil qui l'inclut), eager %>
+<%= turbo_frame_tag id, src: url, loading: (local_assigns[:eager] ? :eager : :lazy), target: "_top",
+      class: "block", data: { testid: "messagerie-older" } do %>
+  <div class="flex justify-center py-3" role="status">
+    <span class="h-4 w-4 animate-spin rounded-full border-2 border-loam-200 border-t-brand-600" aria-hidden="true"></span>
+    <span class="sr-only"><%= t("messagerie.chargement") %></span>
+  </div>
+<% end %>

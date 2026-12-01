@@ -1,0 +1,50 @@
+<%# Une ligne de facture : poignée, description, quantité, prix unitaire, TVA,
+    puis monter, descendre, retirer. Un séparateur (kind « section ») n'a qu'un
+    titre sur toute la largeur (2026-11-03). locals : lf, rate_options. %>
+<% line = lf.object %>
+<% move_cls = "rounded-full p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700 disabled:pointer-events-none disabled:opacity-30" %>
+<div class="grid grid-cols-[1.25rem_minmax(0,1fr)_5rem_8rem_7rem_4.75rem] items-center gap-2 rounded-lg transition"
+     data-invoice-lines-target="row" data-testid="<%= line.section? ? "sales-invoice-section" : "sales-invoice-line" %>"
+     data-action="dragstart->invoice-lines#dragStart dragend->invoice-lines#dragEnd dragover->invoice-lines#dragOver drop->invoice-lines#drop">
+  <%# L'id DANS la rangée (2026-11-27) : sans lui, fields_for le pose après le
+      bloc, hors de la rangée ; « retirer » ne le trouvait pas, ôtait la ligne du
+      DOM au lieu de cocher _destroy, et la ligne survivait à l'enregistrement. %>
+  <%= lf.hidden_field :id if line.persisted? %>
+  <%= lf.hidden_field :_destroy %>
+  <%= lf.hidden_field :kind %>
+  <%= lf.hidden_field :position, data: { invoice_lines_target: "position" } %>
+  <span class="flex cursor-grab items-center justify-center text-loam-300 hover:text-loam-600 active:cursor-grabbing"
+        title="<%= t("administratio.sales_invoices.fields.drag_line") %>" data-testid="line-handle"
+        data-action="mousedown->invoice-lines#arm touchstart->invoice-lines#arm"><%= dash_icon("grip-vertical", size: 16) %></span>
+  <% if line.section? %>
+    <%= lf.text_field :description, class: "input col-span-4 w-full border-dashed !bg-transparent font-semibold text-adm-ink placeholder:font-normal",
+          placeholder: t("administratio.sales_invoices.fields.section_ph"),
+          aria: { label: t("administratio.sales_invoices.fields.section") }, data: { testid: "section-description" } %>
+  <% else %>
+    <%= lf.text_field :description, class: "input w-full", placeholder: t("administratio.sales_invoices.fields.description"),
+          aria: { label: t("administratio.sales_invoices.fields.description") }, data: { testid: "line-description" } %>
+    <%= lf.text_field :quantity, value: (line.quantity && number_with_precision(line.quantity, precision: 3, strip_insignificant_zeros: true, separator: ",")),
+          inputmode: "decimal", class: "input w-full text-right tabular-nums",
+          aria: { label: t("administratio.sales_invoices.fields.quantity") }, data: { testid: "line-quantity" } %>
+    <%= lf.text_field :unit_price_euros, value: (line.unit_price_cents.to_i.positive? ? number_with_precision(line.unit_price_cents / 100.0, precision: 2, separator: ",", delimiter: " ") : nil),
+          inputmode: "decimal", placeholder: "0,00", class: "input w-full text-right tabular-nums",
+          aria: { label: t("administratio.sales_invoices.fields.unit_price") }, data: { testid: "line-unit-price" } %>
+    <%= lf.select :vat_rate, rate_options, {}, class: "select w-full", aria: { label: t("administratio.sales_invoices.fields.vat_rate") }, data: { testid: "line-vat" } %>
+  <% end %>
+  <span class="flex items-center justify-end">
+    <button type="button" data-action="invoice-lines#moveUp" data-invoice-lines-target="up" data-testid="line-up"
+            title="<%= t("administratio.sales_invoices.fields.move_up") %>" aria-label="<%= t("administratio.sales_invoices.fields.move_up") %>" class="<%= move_cls %>">
+      <%= dash_icon("chevron-up", size: 15) %>
+    </button>
+    <button type="button" data-action="invoice-lines#moveDown" data-invoice-lines-target="down" data-testid="line-down"
+            title="<%= t("administratio.sales_invoices.fields.move_down") %>" aria-label="<%= t("administratio.sales_invoices.fields.move_down") %>" class="<%= move_cls %>">
+      <%= dash_icon("chevron-down", size: 15) %>
+    </button>
+    <button type="button" data-action="invoice-lines#remove" data-testid="line-remove"
+            title="<%= t("administratio.sales_invoices.fields.#{line.section? ? "remove_section" : "remove_line"}") %>"
+            aria-label="<%= t("administratio.sales_invoices.fields.#{line.section? ? "remove_section" : "remove_line"}") %>"
+            class="rounded-full p-1 text-loam-400 transition hover:bg-danger-50 hover:text-danger-600">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </span>
+</div>

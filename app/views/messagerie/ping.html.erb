@@ -1,0 +1,24 @@
+<% nom = @conversation.title_for(Current.user) %>
+<%= render layout: "messagerie/cadre", locals: { actif: @conversation } do %>
+  <%# #1444 — le fil ouvert, à droite (à la place, sur un téléphone). %>
+  <div class="flex min-h-0 flex-1">
+    <div class="min-w-0 flex-1 flex-col <%= @fil ? "hidden md:flex" : "flex" %>">
+      <%= render "messagerie/entete", titre: nom,
+            sous_titre: (@conversation.participants.map(&:display_name).join(" · ") if @conversation.group?),
+            lien: [ t("ui.ping_see_files"), files_ping_path(@conversation) ],
+            recherche: messagerie_ping_recherche_path(@conversation),
+            sourdine: [ @messagerie.directs.find { |d| d.conversation == @conversation }&.sourdine, messagerie_ping_sourdine_path(@conversation) ] %>
+      <div class="flex min-h-0 flex-1 flex-col px-3 pb-3" data-controller="messagerie-fil">
+        <%= render "pings/room", older: @older %>
+      </div>
+    </div>
+    <% if @fil %>
+      <%= render "messagerie/panneau_fil", racine: @fil, reponses: @reponses_du_fil, canal: nom,
+            fermer: messagerie_ping_path(@conversation), suivi: messagerie_ping_fil_unfollow_path(@conversation, @fil),
+            ligne: ->(m) { render("ping_messages/message", message: m, conversation: @conversation, en_fil: true) },
+            composer: render("messagerie/composer_fil", url: ping_ping_messages_path(@conversation), champ: "ping_message",
+                             racine: @fil, mentions: mentions_path(ping_id: @conversation.id),
+                             fichiers: "ping_message[files][]", canal: nom) %>
+    <% end %>
+  </div>
+<% end %>

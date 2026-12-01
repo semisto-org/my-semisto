@@ -1,0 +1,6 @@
+<%# La pastille d'état d'un subside. locals : subsidy. %>
+<% classes = { "requested" => "bg-humus-100 text-humus-700", "granted" => "bg-lichen-100 text-lichen-700",
+               "refused" => "bg-loam-100 text-loam-600", "closed" => "bg-brand-50 text-brand-700" } %>
+<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold <%= classes[subsidy.status] %>" data-testid="subsidy-status" data-status="<%= subsidy.status %>">
+  <%= t("administratio.subsidies.statuses.#{subsidy.status}") %>
+</span>

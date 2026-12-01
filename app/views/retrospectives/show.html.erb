@@ -1,0 +1,71 @@
+<%# Une rétrospective (2026-10-27) — la trame « Rétro de fin de projet » de
+    Michael, jouée en séance : chaque étape est une section, chaque champ
+    s'enregistre seul (`retro-autosave`), les post-its se collent et se votent,
+    les actions deviennent des tâches du projet. %>
+<% ro = lecture_seule?(@recording) %>
+<% perma_toolbar crumbs: recording_crumbs(@recording),
+     recording: @recording,
+     management: { url: retrospective_url(@recording), trash_confirm: t("retrospectives.show.trash_confirm") } %>
+<% autosave = { controller: "retro-autosave", action: "input->retro-autosave#queue change->retro-autosave#save" } %>
+
+<div class="mt-4 flex flex-wrap items-start justify-between gap-3">
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700" data-testid="retro-kind"><%= t("retrospectives.kinds.#{@retro.kind}") %></span>
+      <span class="text-sm text-loam-500">
+        <%= t("retrospectives.show.held_on") %> : <%= @retro.held_on ? l(@retro.held_on, format: :long) : t("retrospectives.index.no_date") %>
+        · <%= t("retrospectives.show.facilitator") %> : <%= @retro.facilitator&.display_name || t("retrospectives.show.no_facilitator") %>
+      </span>
+    </div>
+    <h1 class="<%= screen_title_class("mt-1") %>"><%= @recording.title %></h1>
+  </div>
+  <span class="ml-auto pt-1 text-xs text-loam-400" data-testid="retro-save-state"
+        data-saving-text="<%= t("retrospectives.show.saving") %>" data-saved-text="<%= t("retrospectives.show.save_state") %>"><%= t("retrospectives.show.save_state") %></span>
+</div>
+
+<%# Un écran par étape (Michael, 2026-10-27) : la frise dit où l'on est, et
+    Précédent / Suivant font avancer la séance sans tout montrer d'un coup. %>
+<% numbers = { "timeline" => 1, "aar" => 2, "kiss" => 3, "decisions" => 4 } %>
+<% step_label = ->(key) { [ numbers[key] && "#{numbers[key]}.", t("retrospectives.show.steps.#{key}") ].compact.join(" ") } %>
+<% index = @steps.index(@step) %>
+<nav class="mt-5 flex flex-wrap gap-2" aria-label="<%= t("retrospectives.show.nav_label") %>" data-testid="retro-steps">
+  <% @steps.each_with_index do |key, i| %>
+    <% current = key == @step %>
+    <%= link_to step_label.(key), retrospective_path(@recording, step: key),
+          aria: { current: (current ? "step" : nil) }, data: { testid: "retro-step-#{key}" },
+          class: [ "rounded-full border px-3 py-1 text-sm font-medium transition",
+                   current ? "border-brand-600 bg-brand-600 text-white" :
+                   i < index ? "border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300" :
+                               "border-loam-200 bg-white text-loam-700 hover:border-brand-300 hover:text-brand-700" ] %>
+  <% end %>
+</nav>
+
+<% locals = { recording: @recording, retro: @retro, ro: ro, autosave: autosave } %>
+<% case @step %>
+<% when "prep" %><%= render "retrospectives/prep", **locals, members: @members %>
+<% when "observations" %><%= render "retrospectives/observations", **locals %>
+<% when "timeline" %><%= render "retrospectives/timeline", **locals, notes: @notes %>
+<% when "aar" %><%= render "retrospectives/aar", **locals %>
+<% when "kiss" %><%= render "retrospectives/kiss", **locals, notes: @notes, votes_left: @votes_left %>
+<% when "decisions" %><%= render "retrospectives/decisions", **locals, notes: @notes, actions: @actions, members: @members %>
+<% when "follow" %><%= render "retrospectives/follow", **locals %>
+<% end %>
+
+<div class="mt-4 flex items-center justify-between gap-3" data-testid="retro-pager">
+  <% if index.positive? %>
+    <%= link_to "← #{t("retrospectives.show.previous")} · #{step_label.(@steps[index - 1])}", retrospective_path(@recording, step: @steps[index - 1]),
+          class: "btn btn-secondary btn-sm", data: { testid: "retro-previous" } %>
+  <% else %><span></span><% end %>
+  <span class="text-xs text-loam-400"><%= t("retrospectives.show.step_of", current: index + 1, total: @steps.size) %></span>
+  <% if @steps[index + 1] %>
+    <%= link_to "#{t("retrospectives.show.next")} · #{step_label.(@steps[index + 1])} →", retrospective_path(@recording, step: @steps[index + 1]),
+          class: "btn btn-primary btn-sm", data: { testid: "retro-next" } %>
+  <% else %><span></span><% end %>
+</div>
+
+<div class="mt-8 flex flex-wrap items-center gap-2 print:hidden print-hide">
+  <%= render "shared/boost_bar", recording: @recording %>
+  <%= render "shared/subscribers", recording: @recording %>
+</div>
+
+<%= render "shared/comment_thread", comments: @comments, url: retrospective_comments_path(@recording), recording: @recording %>

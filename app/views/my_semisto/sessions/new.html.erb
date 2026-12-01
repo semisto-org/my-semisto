@@ -1,0 +1,36 @@
+<% content_for :title, t("my_semisto.title") %>
+
+<div class="my-glass my-fade-up w-full max-w-sm rounded-2xl p-8">
+  <div class="flex flex-col items-center text-center">
+    <div class="my-auth-logo"><%= my_semisto_leaf(size: 40) %></div>
+    <h1 class="my-serif mt-5 text-2xl text-stone-900"><%= my_semisto_greeting %></h1>
+    <p class="mt-1 text-sm text-stone-500"><%= t("my_semisto.auth.subtitle") %></p>
+  </div>
+
+  <%# Flashs notice/alert — bandeaux clairs sur carte claire (parité legacy). %>
+  <% flash.each do |type, message| %>
+    <% alert = type.to_s == "alert" %>
+    <div role="<%= alert ? "alert" : "status" %>"
+         class="mt-5 rounded-lg px-3 py-2 text-sm font-medium <%= alert ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800" %>">
+      <%= message %>
+    </div>
+  <% end %>
+
+  <%= form_with url: my_semisto_path("/login"), method: :post, class: "mt-6 space-y-4" do |f| %>
+    <div>
+      <%= f.label :email, t("my_semisto.auth.email_label"), class: "block text-sm font-medium text-stone-700" %>
+      <%= f.email_field :email, required: true, autofocus: true,
+            autocomplete: "email",
+            placeholder: t("my_semisto.auth.email_placeholder"),
+            class: "mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-stone-900 placeholder-stone-400 focus:border-[#2D6A4F] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/25" %>
+      <p class="mt-1.5 text-xs text-stone-500"><%= t("my_semisto.auth.email_hint") %></p>
+    </div>
+
+    <%= f.submit t("my_semisto.auth.submit"),
+          class: "w-full cursor-pointer rounded-lg bg-[#2D6A4F] px-4 py-2.5 font-semibold text-white shadow-lg transition hover:bg-[#25573f]" %>
+  <% end %>
+</div>
+
+<p class="my-fade-up mt-6 text-center text-sm text-white/60" style="--i:2">
+  <%= t("my_semisto.auth.tagline") %>
+</p>

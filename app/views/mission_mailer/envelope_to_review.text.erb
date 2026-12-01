@@ -1,0 +1,11 @@
+<%= t("missions.mailer.envelope.heading") %>
+
+<%= t("missions.mailer.envelope.intro", title: @mission.title) %>
+
+<% @flags.each do |flag| %>
+- <%= flag.timesheet&.user&.member&.display_name %> · <%= flag.line_label %>
+<% end %>
+
+<%= t("missions.mailer.envelope.next") %>
+
+<%= t("missions.mailer.envelope.button") %> : <%= @url %>

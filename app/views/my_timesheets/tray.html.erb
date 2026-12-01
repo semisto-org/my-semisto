@@ -1,0 +1,20 @@
+<%# #770 — le sixième panneau de la barre du bas : pointer ses heures sans quitter
+    ce qu'on est en train de faire.
+
+    #883 — LA LISTE EST PARTIE. Michael, 2026-08-24 : « n'affiche pas les derniers
+    timesheets. Uniquement le formulaire pour ajouter une timesheet. » Ce n'est
+    pas un revirement, c'est la décision d'origine menée à son terme : ISC-626
+    posait déjà que « le pointage est le cas d'école du geste qu'on fait EN
+    PASSANT ». Un panneau de passage n'a rien à faire consulter — la relecture,
+    l'édition et l'export vivent sur `/my/timesheets`, à un clic derrière
+    « Voir tout », qui reste. %>
+<%= render layout: "shared/tray_panel",
+      locals: { title: t("ui.tray_timesheet_titre"), all_path: my_timesheets_path,
+                all_label: t("ui.tray_timesheet_toutes"),
+                frame_id: "tray-timesheets", empty: nil, no_empty: true, modal: true,
+                head: capture { render "my_timesheets/tray_form",
+                                       projects: @projects, saisie: @saisie,
+                                       selected_project_id: @selected_project_id,
+                                       erreur: @erreur, confirmation: @confirmation,
+                                       today: @today } } do %>
+<% end %>

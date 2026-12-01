@@ -1,0 +1,56 @@
+<%# Gouvernance (priorité 4) — ce que le registre des membres garde d'un membre :
+    son domicile, et la décision de sortie datée (CSA art. 9:3). %>
+<% member = @enrollment.member %>
+<% formulaire = capture do %>
+<div class="<%= "mt-6 max-w-3xl rounded-2xl border border-loam-200/70 bg-white p-6" unless drawer_request? %>">
+  <%= form_with model: @enrollment, url: update_registry_administratio_member_path(@enrollment), method: :patch,
+        class: "space-y-5", data: { testid: "registry-form" } do |f| %>
+    <% if @enrollment.errors.any? || member.errors.any? %>
+      <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= (@enrollment.errors.full_messages + member.errors.full_messages).to_sentence %></div>
+    <% end %>
+    <%= hidden_field_tag :return_to, params[:return_to] %>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.members.registry.address") %></span>
+      <%= text_area_tag "member_enrollment[address]", member.address, rows: 2,
+            class: "block w-full rounded-xl border border-loam-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none",
+            placeholder: t("administratio.members.registry.address_ph"), data: { testid: "registry-address" } %>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.members.registry.address_hint") %></span>
+    </label>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.members.registry.left_on") %></span>
+        <%= f.date_field :left_on, class: "input w-full", data: { testid: "registry-left-on" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.members.registry.leave_reason") %></span>
+        <%= f.select :leave_reason, MemberEnrollment::LEAVE_REASONS.map { |r| [ t("administratio.governance.register_pdf.reasons.#{r}"), r ] },
+              { include_blank: true }, class: "select w-full", data: { testid: "registry-leave-reason" } %>
+      </label>
+    </div>
+    <p class="text-xs text-loam-400"><%= t("administratio.members.registry.leave_hint") %></p>
+    <div class="flex items-center gap-3">
+      <%= f.submit t("administratio.members.registry.submit"), class: "btn btn-primary", data: { testid: "registry-submit" } %>
+      <%= link_to t("ui.annuler"), (drawer_request? ? administratio_member_path(@enrollment) : administratio_members_path), class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+    </div>
+  <% end %>
+</div>
+<% end %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) : dans le panneau latéral du tableau des membres. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "member-registry-title", testid: "member-registry-drawer", piece_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
+    <%= render layout: "administratio/drawer_form",
+          locals: { title: t("administratio.members.edit_registry"), title_id: "member-registry-title", testid: "member-registry",
+                    back_path: administratio_member_path(@enrollment), meta: @enrollment.member.name.presence || @enrollment.member.email } do %>
+      <%= formulaire %>
+    <% end %>
+  <% end %>
+<% else %>
+<% content_for :title, t("administratio.members.edit_registry") %>
+
+<%= render "administratio/header", current: :members,
+      title: t("administratio.members.edit_registry"),
+      subtitle: member.name.presence || member.email %>
+
+<%= formulaire %>
+<% end %>

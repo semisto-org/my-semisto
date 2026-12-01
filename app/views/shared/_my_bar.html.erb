@@ -1,0 +1,310 @@
+<%# LA MY BAR — la barre du bas, et les deux ports d'attache sans lesquels elle
+    ne ferait rien. Partagée par les DEUX shells de l'application interne :
+    `layouts/application` (Projecto) et `layouts/interface` (toute la
+    constellation — Academio, Administratio, Nurserio, Planto, Contacto,
+    Conceptio, Builder, Network).
+
+    #1257 — elle n'a longtemps vécu QUE dans le layout `application` : qui
+    passait sa journée dans Administratio n'avait plus accès à ses tâches, ses
+    notes ni son pointage sans repasser d'abord par Projecto. Une seconde copie
+    dans l'autre layout aurait fait deux vérités à entretenir, et la prochaine
+    icône ne serait arrivée que d'un côté — d'où ce partial, rendu par les deux.
+
+    Le rendu reste conditionné par l'appelant (`if Current.user`) : la barre n'a
+    aucun sens déconnecté. Elle n'entre PAS dans `editor`, `projection`,
+    `my_semisto`, `my_semisto_auth`, `public` ni `welcome` — décision de #1257
+    (ISC-1282), gardée par `test/integration/my_bar_layouts_test.rb`.
+
+    Ce que ce partial rend, dans cet ordre :
+      1. le `<footer class="tn-my-bar">` lui-même ;
+      2. la coquille de la popup « Mes tâches », HORS du footer ;
+      3. le port d'attache du calque « mis en avant », HORS du footer.
+    Les deux derniers sont dehors pour une raison mesurée, écrite à leur place :
+    le footer porte un `backdrop-blur` et deviendrait leur bloc conteneur. %>
+<%# print:hidden (#31) — My Bar retiré à l'impression. %>
+<%# 2026-10-28 (Michael : « fais passer My Bar par-dessus la sidebar pour aller
+    jusqu'au bout ») — la My Bar couvre toute la largeur de l'écran, barre
+    latérale comprise ; la barre latérale se réserve sa hauteur en bas
+    (my_semisto.css) pour que l'avatar et Feedback restent visibles. %>
+<%# Redesign 2026-10-24 (PR 5) — LA BARRE PASSE À L'ENCRE PRUNE. Michael : « My
+    Bar est vraiment un chouette espace pour les membres actifs… avec son fond
+    blanc, elle reste très discrète ». Le fond, l'encre, le survol et le focus
+    vivent dans `.tn-my-bar` (application.css) — une seule vérité pour les deux
+    shells. Elle dit aussi QUI tu es (prénom + prochain rendez-vous) et OÙ tu en
+    es (le pointage du jour), au lieu d'aligner sept pictogrammes muets. %>
+<footer class="tn-my-bar fixed inset-x-0 bottom-0 z-20 backdrop-blur print:hidden" data-testid="my-bar">
+  <%# #1055 — LE VOILE. Ouvrir le pad « Mes notes » assombrit l'application ;
+      la My Bar, elle, reste à sa clarté normale (demande Michael du
+      2026-09-02 : « je veux que le background de l'app soit rendu sombre…
+      la My Bar doit toujours être bien visible »).
+
+      IL EST `absolute`, ENFANT DE LA BARRE, ET C'EST TOUT LE TRUC. Le pied
+      porte un `backdrop-blur` : il est donc le BLOC CONTENEUR de tout
+      descendant `fixed` comme de tout descendant `absolute` — un
+      `fixed inset-0` posé ici se replierait DANS la barre (piège déjà
+      mesuré sur les panneaux ancrés, cf. shared/_my_bar_tray l. 46-49).
+      On retourne le piège en outil : `bottom: 100%` accroche le bord BAS
+      du voile au bord HAUT de la barre, et `height: 100dvh` le fait monter
+      jusqu'au-delà du haut de l'écran. La géométrie ne dépend donc d'aucune
+      hauteur de barre écrite à la main — la barre peut grandir, le voile
+      reste exactement au-dessus d'elle, jamais dessus.
+
+      Il vit AVANT la rangée d'icônes dans le document : à z-index égal,
+      c'est l'ordre du document qui tranche, et la barre doit peindre
+      au-dessus. Il ne la recouvre de toute façon jamais (il s'arrête à son
+      bord haut) — la mesure de couleur du banc le prouve, pas ce commentaire.
+
+      `tray-closer` : cliquer le voile referme le pad. Sans lui, le clic
+      « à l'extérieur » — le geste naturel pour sortir d'un mode d'écriture —
+      atterrirait sur un calque qui ne fait rien. La règle « ce qui ferme un
+      panneau » n'est pas réécrite ici : elle est appelée là où elle vit
+      (`TrayController.closeAll`). Échap et le second clic sur l'onglet
+      restent inchangés. %>
+  <div class="tn-my-bar-veil" data-testid="my-bar-veil" aria-hidden="true"
+       data-controller="tray-closer" data-action="click->tray-closer#closeTrays"></div>
+  <%# `relative` : sous 640 px, les panneaux des « trays » s'ancrent à CETTE
+      barre et non à leur onglet — voir shared/_my_bar_tray. %>
+  <%# #1269 — `gap-1 sm:gap-4` : à 390 px, l'écart de 16 px ne rentre pas. La
+      rangée porte NEUF cibles (l'avatar, puis huit boutons de 34 px), soit
+      300 px de contenu ; avec `gap-4` il fallait 300 + 8 × 16 = 428 px pour
+      358 px disponibles entre les marges. Les deux dernières sortaient de
+      l'écran — mesuré à l'octet près le 2026-09-18, `my-bar-pings` à
+      `right: 394` et le tiroir « Mes heures » à `left: 410`, c'est-à-dire
+      INATTEIGNABLE AU DOIGT : on ne pouvait plus pointer ses heures depuis un
+      téléphone. À 4 px d'écart, la rangée redescend à 332 px et il reste 26 px
+      de marge. Au-dessus de `sm` rien ne change : la place ne manque pas là-bas,
+      et resserrer les icônes de bureau serait une régression visuelle gratuite.
+      Ce n'est PAS un réglage cosmétique — le banc `my_bar_overflow_1269_test`
+      gèle la mesure, parce qu'une classe utilitaire suffit à la défaire. %>
+  <div class="tn-my-bar-rangee relative mx-auto flex max-w-6xl items-center gap-1 px-4 py-2.5 text-sm sm:gap-2">
+    <%# 1149 — menu avatar « Mon compte » (parité Basecamp art. 1149) : ouvre vers le haut. %>
+    <details class="group relative">
+      <summary class="tn-my-bar-moi flex cursor-pointer list-none items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 [&::-webkit-details-marker]:hidden" title="<%= t("my_bar.my_account") %>" data-testid="my-bar-moi">
+        <%= render "shared/avatar", user: Current.user, size: "h-8 w-8 rounded-full text-xs ring-2 ring-white" %>
+        <%# Le nom est masqué sous `sm` : l'avatar suffit à désigner le menu,
+            et c'est lui qu'on vise du pouce. La seconde ligne n'apparaît que
+            pour une absence déclarée ; la réunion qui approche allume la
+            boule d'« Agenda » (2026-10-28, Michael). %>
+        <span class="tn-my-bar-qui hidden min-w-0 flex-col leading-tight sm:flex">
+          <span class="font-semibold text-bar-fg"><%= Current.user.display_name %></span>
+          <% if (sous_titre = my_bar_sous_titre(Current.user)) %>
+            <span class="max-w-56 truncate text-xs text-bar-fg2" data-testid="my-bar-sous-titre"><%= sous_titre %></span>
+          <% end %>
+        </span>
+      </summary>
+      <div class="absolute bottom-full left-0 z-30 mb-2 w-60 overflow-hidden rounded-2xl border border-loam-200 bg-white py-1 shadow-lg">
+        <div class="px-4 pb-1.5 pt-2.5 text-[15px] text-brand-600"><%= t("my_bar.my_account") %></div>
+        <% entrees = [["user", t("my_bar.my_profile"), account_path, nil],
+            # #742 — « Mon activité » pointait `activity_path`, le fil du HUB
+            # ENTIER : un libellé qui ment. Il mène désormais à la même page
+            # que « Voir tout » du panneau et que ⇧Y.
+            ["activity", t("my_bar.my_activity"), my_activity_path, nil],
+            ["pencil", t("my_bar.my_drafts"), drafts_path, nil],
+            ["rocket", t("my_bar.my_boosts"), boosts_path, nil],
+            ["settings", t("my_bar.account_settings"), account_path, "my-bar-account"]] %>
+        <%# 2026-10-28 (Michael) — « Rapports » et « La totale » quittent le
+            panneau de recherche pour ce menu, réservés aux comptes de
+            `User::PREVIEW_EMAILS` tant qu'ils ne sont pas prêts. %>
+        <% if Current.user.preview_screens? %>
+          <% entrees += [["reports", t("nav.reports"), reports_path, "my-bar-reports"],
+                         ["everything", t("nav.everything"), everything_path, "my-bar-everything"]] %>
+        <% end %>
+        <% entrees.each do |icon, label, path, testid| %>
+          <%= link_to path, class: "flex items-center gap-3 border-t border-loam-100 px-4 py-2.5 text-sm text-loam-700 transition hover:bg-loam-50", data: { testid: testid } do %>
+            <span class="text-loam-400"><%= %w[reports everything].include?(icon) ? nav_icon(icon, size: 16) : dash_icon(icon, size: 16) %></span><%= label %>
+          <% end %>
+        <% end %>
+        <%= button_to session_path, method: :delete, class: "flex w-full items-center gap-3 border-t border-loam-100 px-4 py-2.5 text-left text-sm text-loam-700 transition hover:bg-loam-50", data: { testid: "logout" } do %>
+          <span class="text-loam-400"><%= dash_icon("log-out", size: 16) %></span><%= t("my_bar.log_out") %>
+        <% end %>
+      </div>
+    </details>
+    <%# Les quatre panneaux ancrés (parité Basecamp — leurs « trays »). Ils
+        n'emmènent plus nulle part : ils s'ouvrent sur place, et la page
+        complète reste à un clic derrière « Voir tout ». %>
+    <%# #784 — « Mes tâches » n'est PAS un panneau de 320 px : chez eux
+        l'onglet ouvre un overlay large qui porte l'écran complet. C'est le
+        seul des cinq onglets dans ce cas ; ses quatre voisins restent des
+        `<details>` ancrés. La frame ci-dessous est vide au chargement — la
+        popup ne part se chercher qu'au clic. %>
+    <span class="mx-1 hidden h-6 w-px bg-white/15 sm:block" aria-hidden="true"></span>
+    <%= link_to my_tasks_popup_path,
+          class: "tn-my-bar-entree link-plain",
+          title: t("my_bar.tasks"), aria: { label: t("my_bar.tasks") },
+          data: { turbo_frame: "my-tasks-popup", testid: "tray-toggle-tasks",
+                  controller: "tray-closer", action: "tray-closer#closeTrays" } do %>
+      <%= dash_icon("check-square", size: 18) %>
+      <span class="tn-my-bar-libelle"><%= t("my_bar.tasks") %></span>
+    <% end %>
+    <% reunion = my_bar_reunion_a_venir %>
+    <%= render "shared/my_bar_tray", key: "events", icon: "calendar", label: t("my_bar.events"),
+          src: my_events_tray_path, path: calendar_path(view: "agenda"),
+          boule: (t("my_bar.prochain", titre: reunion.title.truncate(28), heure: quand_heure(reunion.starts_at)) if reunion) %>
+    <%# #883 — un SIGNET, pas une étoile. Le geste s'appelle « Bookmark »
+        partout dans l'app et se dessinait ici autrement : deux symboles
+        pour un même sens apprennent qu'il s'agit de deux gestes.
+        L'étoile garde son sens propre — elle épingle un PROJET en favori. %>
+    <%= render "shared/my_bar_tray", key: "bookmarks", icon: "bookmark", label: t("my_bar.bookmarks"),
+          src: my_bookmarks_tray_path, path: my_bookmarks_path %>
+    <%# `wide` : le panneau des notes n'est pas une liste, c'est l'ÉDITEUR
+        lui-même (parité Basecamp) — il prend la barre entière et sa hauteur. %>
+    <%# #742 — « Mon activité », à SA place chez eux : entre Mes bookmarks et
+        Mes notes. Même mécanique que ses quatre voisins (details + frame
+        paresseuse + Échap) — on n'écrit pas un second panneau. %>
+    <%= render "shared/my_bar_tray", key: "my-activity", icon: "activity", label: t("ui.my_activity_title"),
+          src: my_activity_tray_path, path: my_activity_path %>
+    <%# #741 — `notebook` et non `file-text` : « Mes notes » et « Brouillons »
+        partageaient le même glyphe. Ça passait tant que le libellé était
+        écrit à côté ; sans lui, deux accès différents sous le même dessin
+        deviennent indiscernables. %>
+    <%= render "shared/my_bar_tray", key: "notes", icon: "notebook", label: t("my_bar.notes"),
+          src: my_notes_tray_path, path: my_notes_path, wide: true %>
+    <%# 2026-10-08 — l'icône « Brouillons » a quitté la barre (demande Michael) :
+        « Mes brouillons » ne vit plus que dans le menu avatar ci-dessus. %>
+    <%# #771 — Pings ouvre la barre latérale au lieu de naviguer ; #1261 — et
+        porte la boule rouge des messages non lus. Le bouton vit dans son
+        propre partial depuis #1261 : la diffusion Turbo le REMPLACE par son
+        `id` (`my_bar_pings`), et ce qui est diffusé doit être exactement ce
+        qui est rendu au chargement. Le pourquoi du reste est écrit là-bas. %>
+    <%# 2026-10-05 — « si quelqu'un est en train d'écrire, voir sur l'icône
+        qu'il y a de l'activité ». L'indicateur est un FRÈRE du bouton, pas un
+        enfant : la diffusion du non-lu remplace le bouton entier, et
+        effacerait l'activité en cours à chaque message lu ailleurs. %>
+    <span class="relative inline-flex">
+      <%= render "shared/my_bar_pings" %>
+      <%= render "shared/my_bar_pings_activite" %>
+    </span>
+    <%# #770 — Timesheets QUITTE la file des liens simples et devient le sixième
+        panneau. Pointer ses heures est précisément le geste qu'on veut faire
+        sans quitter ce qu'on est en train de faire : partir sur un écran de
+        consultation — qui n'offrait même pas de saisie — pour revenir
+        ensuite, c'est ce qui fait qu'on ne pointe pas. Même partial que ses
+        cinq frères, pas un second panneau. %>
+    <%# Redesign 2026-10-24 (PR 5) — le pointage passe à DROITE, en bouton blanc :
+        c'est le geste qu'on veut voir faire chaque jour ; c'est toujours le même
+        panneau. 2026-10-28 (Michael) : le bouton ne compte plus les heures du
+        jour, c'est la modale qui liste les timesheets du jour. %>
+    <%# 2026-11-27 (Michael) : la pastille de l'événement en cours vit DANS la
+        rangée, juste avant « Timesheet », au lieu de flotter sur la page.
+        Rendue sur les seules pages qui ont un événement du jour. %>
+    <%= render "shared/current_event_button" %>
+    <%= render "shared/my_bar_tray", key: "timesheets", icon: "clock", label: t("my_bar.timesheets"),
+          src: my_timesheets_tray_path, path: my_timesheets_path,
+          pointage: true %>
+    <%# 2026-10-27 (Michael) — les Notifications REVIENNENT dans la My Bar, à
+        droite de « Timesheet + » : une cloche, un petit cercle rouge s'il y a
+        quelque chose à lire, et la cloche se secoue toutes les 20 secondes tant
+        que c'est le cas (my_semisto.css, `.tn-my-bar-cloche`). C'est
+        l'exemplaire « cadre » du lanceur (même `id`, que les diffusions
+        remplacent) : il a quitté la barre latérale. Dans Administratif, la
+        barre du haut porte déjà le sien — deux exemplaires d'un même `id`
+        feraient qu'une diffusion n'en rafraîchirait qu'un. %>
+    <% unless administratio_coquille? %>
+      <%# Sous `lg`, l'en-tête du haut reste là et porte son lanceur : la cloche
+          ne s'y double pas, et la rangée tient à 390 px (#1269). %>
+      <span class="tn-my-bar-cloche hidden lg:inline-flex" data-testid="my-bar-cloche">
+        <%= render "shared/notifications_launcher", cadre: true %>
+      </span>
+    <% end %>
+  </div>
+</footer>
+
+<%# #784 — la coquille de la popup « Mes tâches ». Vide au chargement : la
+    frame ne part chercher son contenu qu'au clic sur l'onglet, exactement
+    comme les panneaux paresseux de ses quatre voisins. Hors du <footer>,
+    qui porte un `backdrop-blur` et deviendrait le bloc conteneur du
+    <dialog> (piège déjà payé sur les panneaux ancrés). %>
+<%= turbo_frame_tag "my-tasks-popup" %>
+
+<%# #1062 (ISC-962) — le port d'attache du calque d'animation « mis en
+    avant ». Vide au chargement : la réponse Turbo du geste y APPEND un
+    contrôleur qui joue puis se retire. Il faut une cible stable pour
+    qu'un `turbo_stream.append` ait où atterrir depuis n'importe quel
+    écran ; hors du <footer>, qui porte un `backdrop-blur` et deviendrait
+    le bloc conteneur d'un calque en `position: fixed`. %>
+<div id="tn-spotlight-flight"></div>
+
+<%# 2026-10-07 — LA MESSAGERIE EN PANNEAU. Michael : « ce serait super pratique
+    que ça s'affiche comme un panel (quasi pleine page) par-dessus la page
+    actuelle, et qu'on puisse retourner à la page actuelle en recliquant
+    l'icône ». Le bouton Pings reste un LIEN vers `/messaging` (clic molette,
+    ⌘-clic, sans JS : la pleine page d'avant) ; `messagerie_panneau_controller`
+    prend le clic simple et ouvre ici la Messagerie dans un cadre.
+
+    Un <iframe> et pas un Turbo Frame, exprès : la Messagerie est une
+    application entière (redirections, flux temps réel, composer, fils,
+    recherche, raccourcis) écrite pour être une page. Dans un cadre, elle
+    reste une page — rien de ce qu'elle fait n'est à réécrire — et elle reste
+    VIVANTE quand on referme le panneau : on la retrouve là où on l'a laissée.
+
+    Pas de `data-turbo-permanent` : Turbo DÉPLACE un élément permanent d'un
+    corps à l'autre, et un <iframe> déplacé se recharge — le cadre se serait
+    rechargé en arrière-plan à chaque page visitée. Une visite referme le
+    panneau ; le suivant rouvre la Messagerie là où on l'avait laissée (le
+    dernier canal est retenu par `MessagerieController#show`). Hors du <footer> pour la même raison que
+    ses deux voisins (le `backdrop-blur` en ferait le bloc conteneur), et il
+    s'arrête au bord HAUT de la My Bar : l'icône qui l'a ouvert reste visible
+    et cliquable pour le refermer. %>
+<div id="messagerie-panneau" class="tn-panneau-messagerie print:hidden" hidden
+     data-controller="messagerie-panneau"
+     data-messagerie-panneau-url-value="<%= messagerie_path(nouveau: 1, panneau: 1) %>"
+     data-messagerie-panneau-nouveau-value="<%= messagerie_path(nouveau: 1) %>"
+     data-testid="messagerie-panneau-page">
+  <div class="tn-panneau-messagerie-voile" data-action="click->messagerie-panneau#fermer" aria-hidden="true"></div>
+  <div class="tn-panneau-messagerie-cadre" role="dialog" aria-label="<%= t("messagerie.titre") %>">
+    <%# 2026-10-27 — EN GRAND ou SUR LE CÔTÉ. Michael : « je dois discuter avec
+        une personne de quelque chose qu'on est en train de regarder sur
+        l'écran […] pouvoir passer à un mode qui permet d'avoir la messagerie
+        flottante sur le côté ». La bascule vit ici, côté page, et pas dans le
+        cadre : la Messagerie n'a pas à savoir comment on la montre. Sur le
+        côté, pas de voile — la page reste lisible ET cliquable. Pas sous `md` :
+        un téléphone n'a pas de « côté ». %>
+    <div class="tn-panneau-messagerie-poignee" data-testid="messagerie-panneau-poignee">
+      <span class="min-w-0 flex-1 truncate text-sm font-semibold text-loam-600"><%= t("messagerie.titre") %></span>
+      <button type="button" class="tn-panneau-messagerie-bouton tn-panneau-messagerie-vers-cote"
+              data-action="messagerie-panneau#mettreSurLeCote"
+              title="<%= t("messagerie.panneau.sur_le_cote_aide") %>" data-testid="messagerie-panneau-sur-le-cote">
+        <%= nav_icon("cote_droit", size: 16) %><span><%= t("messagerie.panneau.sur_le_cote") %></span>
+      </button>
+      <button type="button" class="tn-panneau-messagerie-bouton tn-panneau-messagerie-vers-grand"
+              data-action="messagerie-panneau#agrandir"
+              title="<%= t("messagerie.panneau.agrandir_aide") %>" data-testid="messagerie-panneau-agrandir">
+        <%= nav_icon("expand", size: 16) %><span><%= t("messagerie.panneau.agrandir") %></span>
+      </button>
+      <button type="button" class="tn-panneau-messagerie-bouton"
+              data-action="messagerie-panneau#fermer"
+              title="<%= t("messagerie.panneau.fermer") %>" aria-label="<%= t("messagerie.panneau.fermer") %>" data-testid="messagerie-panneau-fermer">
+        <%= nav_icon("fermer", size: 16) %>
+      </button>
+    </div>
+    <%# 2026-11-16 (Michael : « d'abord vide, quelques secondes, puis tout
+        apparaît d'un coup ») : la silhouette de la Messagerie se dessine dès le
+        clic, SOUS le cadre. Tant que le cadre n'a rien peint, il est
+        transparent et on la voit ; elle s'en va quand il a fini de charger. %>
+    <div class="tn-panneau-messagerie-scene">
+      <div class="tn-panneau-messagerie-squelette" aria-hidden="true" data-testid="messagerie-panneau-squelette">
+        <div class="tn-panneau-messagerie-squelette-colonne">
+          <div class="h-8 rounded-lg bg-loam-100 mb-4"></div>
+          <% %w[w-24 w-32 w-20 w-28 w-36 w-24 w-16 w-28 w-32 w-20].each_with_index do |largeur, i| %>
+            <% if i == 4 %><div class="h-2.5 w-16 rounded bg-loam-100 mt-5 mb-3"></div><% end %>
+            <div class="flex items-center gap-2 py-1.5"><div class="h-5 w-5 flex-none rounded bg-loam-100"></div><div class="h-3 <%= largeur %> rounded bg-loam-100"></div></div>
+          <% end %>
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <div class="flex h-14 flex-none items-center gap-3 border-b border-loam-200 px-4"><div class="h-4 w-48 rounded bg-loam-100"></div></div>
+          <div class="flex flex-1 flex-col justify-end gap-5 overflow-hidden p-4">
+            <% %w[w-3/4 w-1/2 w-2/3 w-5/6 w-1/3 w-3/5].each do |largeur| %>
+              <div class="flex items-start gap-2">
+                <div class="h-9 w-9 flex-none rounded-md bg-loam-100"></div>
+                <div class="flex-1 space-y-2 pt-1"><div class="h-3 w-28 rounded bg-loam-100"></div><div class="h-3 <%= largeur %> rounded bg-loam-100"></div></div>
+              </div>
+            <% end %>
+          </div>
+          <div class="h-12 flex-none rounded-lg border-2 border-loam-200 m-3 mt-0"></div>
+        </div>
+      </div>
+      <iframe title="<%= t("messagerie.titre") %>" data-messagerie-panneau-target="cadre" data-testid="messagerie-panneau-cadre"
+              data-action="load->messagerie-panneau#charge"></iframe>
+    </div>
+  </div>
+</div>

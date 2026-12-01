@@ -1,0 +1,14 @@
+<%# Refonte, étape 8 — le bandeau de la base GELÉE (`Plant::Gel`). En tête de la
+    lentille Planto comme de la base du portail : elle a déménagé, voici où, et
+    ce qui reste possible ici (lire). %>
+<% if Plant::Gel.actif? %>
+  <div class="mb-6 flex flex-col gap-3 rounded-xl bg-humus-50 px-4 py-3 ring-1 ring-inset ring-humus-100 sm:flex-row sm:items-center" role="note" data-testid="planto-gel">
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-semibold text-loam-800"><%= t("planto.gel.titre") %></p>
+      <p class="mt-0.5 text-sm text-loam-600"><%= t("planto.gel.texte") %></p>
+    </div>
+    <%= link_to t("planto.gel.lien"), Plant::Gel::DESIGNER_URL,
+          class: "flex-none rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800",
+          target: "_blank", rel: "noopener", data: { testid: "planto-gel-lien" } %>
+  </div>
+<% end %>

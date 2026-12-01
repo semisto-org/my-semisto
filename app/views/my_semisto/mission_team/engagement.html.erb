@@ -1,0 +1,36 @@
+<% content_for :title, t("missions.engagement.title") %>
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_path("/missions/#{@mission.id}"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= @mission.title %>
+  <% end %>
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("missions.engagement.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.engagement.intro", title: @mission.title) %></p>
+  </section>
+
+  <article class="my-card my-fade-up mt-6 space-y-4 p-6 text-sm leading-relaxed text-loam-700" data-testid="mission-note">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.engagement.note_title") %></h2>
+    <% %w[organisation purpose insurance costs discretion leave].each do |key| %>
+      <div>
+        <p class="font-semibold text-loam-800"><%= t("missions.engagement.note.#{key}.title") %></p>
+        <p class="mt-0.5"><%= t("missions.engagement.note.#{key}.text") %></p>
+      </div>
+    <% end %>
+  </article>
+
+  <% if @assignment.pending? %>
+    <%= form_with url: my_semisto_path("/missions/#{@mission.id}/engagement"), method: :post, class: "my-card my-fade-up mt-4 space-y-4 p-6", data: { testid: "mission-engagement-form" } do %>
+      <label class="field-check text-sm">
+        <%= check_box_tag :engagement, "1", false, class: "checkbox", data: { testid: "mission-engagement-box" } %>
+        <span><%= t("missions.engagement.tick") %></span>
+      </label>
+      <button type="submit" class="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700" data-testid="mission-engagement-submit">
+        <%= my_semisto_icon(:check, size: 15) %><%= t("missions.engagement.accept") %>
+      </button>
+    <% end %>
+  <% else %>
+    <p class="my-fade-up mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="mission-engagement-done">
+      <%= t("missions.engagement.accepted_on", date: l(@assignment.engagement_accepted_at.to_date, format: :long)) %>
+    </p>
+  <% end %>
+</div>

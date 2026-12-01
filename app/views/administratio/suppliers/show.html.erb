@@ -1,0 +1,248 @@
+<%# 2026-10-21 (Michael) — la page d'UN fournisseur : ses chiffres de la période,
+    ce qui reste à payer ou à justifier, par année (ou trimestre), par pôle et par
+    catégorie, puis TOUTES ses dépenses et recettes (les rangées des listes, avec
+    leur édition en ligne et leur panneau), et ses mouvements bancaires. %>
+<% f = @fournisseur %>
+<% content_for :title, f.nom %>
+<% periode = { structure_id: @filter_structure&.id }.compact %>
+<% ici = ->(extra = {}) { f.contact ? administratio_fournisseur_path(f.contact, periode.merge(extra)) : par_nom_administratio_fournisseurs_path(periode.merge(nom: f.nom).merge(extra)) } %>
+<% liste_q = { q: f.nom }.merge(periode) %>
+
+<%= link_to administratio_fournisseurs_path(periode.merge(annee: @annee).compact),
+      class: "link-plain mb-2 inline-flex items-center gap-1 text-xs font-medium text-loam-500 hover:text-loam-900", data: { testid: "fournisseur-retour" } do %>
+  <span class="rotate-180"><%= dash_icon("chevron-right", size: 12) %></span><%= t("administratio.fournisseurs.page.retour") %>
+<% end %>
+
+<% sous_titre = capture do %>
+  <% role = if f.fournisseur? && f.client? then :les_deux elsif f.client? then :client else :fournisseur end %>
+  <span data-testid="fournisseur-role"><%= t("administratio.fournisseurs.role.#{role}") %></span>
+  <% if f.premiere_piece %>
+    · <%= t("administratio.fournisseurs.page.depuis", date: l(f.premiere_piece, format: "%B %Y")) %>,
+    <%= t("administratio.fournisseurs.page.derniere", date: l(f.derniere_piece, format: "%d/%m/%Y")) %>
+  <% end %>
+  <% if f.contact %>
+    <% [ f.contact.email, f.contact.phone ].compact_blank.each do |info| %> · <%= info %><% end %>
+  <% end %>
+<% end %>
+
+<% actions = capture do %>
+  <nav class="inline-flex rounded-lg border border-loam-100 bg-loam-50 p-0.5" aria-label="<%= t("administratio.fournisseurs.page.periode_aria") %>" data-testid="fournisseur-periode">
+    <% ([ [ nil, t("administratio.fournisseurs.page.tout") ] ] + f.annees.first(5).map { |a| [ a, a.to_s ] }).each do |a, libelle| %>
+      <%= link_to libelle, ici.call(annee: a),
+            class: "link-plain inline-flex h-8 items-center rounded-md px-3 text-xs font-medium text-loam-600 transition hover:text-loam-900 aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-loam-900 aria-[current=page]:shadow-xs",
+            aria: { current: (@annee == a ? "page" : nil) } %>
+    <% end %>
+  </nav>
+  <% if f.contact %>
+    <%= link_to contacto_contact_path(f.contact), class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full border border-loam-200 px-4 text-sm font-medium text-loam-700 transition hover:bg-loam-50",
+          data: { testid: "fournisseur-fiche-contact" } do %>
+      <%= dash_icon("id-card", size: 15) %><%= t("administratio.fournisseurs.page.fiche_contact") %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= render "administratio/header", current: :suppliers, title: f.nom, subtitle: nil, actions: actions %>
+<p class="mt-1 text-sm text-loam-500"><%= sous_titre %></p>
+<% unless f.contact %>
+  <p class="mt-1 text-xs text-loam-400" data-testid="fournisseur-sans-fiche"><%= t("administratio.fournisseurs.page.sans_fiche") %></p>
+<% end %>
+
+<%# ── Indicateurs ──────────────────────────────────────────────────────── %>
+<div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-loam-100 bg-loam-100 lg:grid-cols-4" data-testid="fournisseur-kpis">
+  <div class="bg-white p-5">
+    <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.depenses") %></p>
+    <p class="mt-1 text-2xl font-bold tabular-nums text-loam-900" data-testid="kpi-fournisseur-depenses"><%= eur_cents(f.depenses_ttc) %></p>
+    <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.depenses_detail", pieces: t("administratio.liste.pieces", count: f.depenses_nb), tva: eur_cents(f.depenses_ttc - f.depenses_ht)) %></p>
+  </div>
+  <div class="bg-white p-5">
+    <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.recettes") %></p>
+    <% if f.recettes_nb.positive? %>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-loam-900" data-testid="kpi-fournisseur-recettes"><%= eur_cents(f.recettes_ttc) %></p>
+      <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.recettes_detail", pieces: t("administratio.liste.pieces", count: f.recettes_nb), ht: eur_cents(f.recettes_ht)) %></p>
+    <% else %>
+      <p class="mt-1 text-2xl font-bold tabular-nums text-loam-300" data-testid="kpi-fournisseur-recettes"><%= eur_cents(0) %></p>
+      <p class="mt-1 text-xs text-loam-400"><%= t("administratio.fournisseurs.page.kpis.aucune_recette") %></p>
+    <% end %>
+  </div>
+  <% a_payer_nb = f.a_payer.count %>
+  <%= link_to (a_payer_nb.positive? ? administratio_expenses_path(liste_q.merge(status: "ready_for_payment")) : "#fournisseur-depenses"),
+        class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
+    <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.a_payer") %></p>
+    <p class="mt-1 text-2xl font-bold tabular-nums <%= f.a_payer_cents.positive? ? "text-brand-700" : "text-loam-300" %>" data-testid="kpi-fournisseur-a-payer"><%= eur_cents(f.a_payer_cents) %></p>
+    <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.a_payer_detail", count: a_payer_nb) %></p>
+    <% if f.a_encaisser_cents.positive? %>
+      <p class="mt-0.5 text-xs font-medium text-humus-700" data-testid="kpi-fournisseur-a-encaisser"><%= t("administratio.fournisseurs.page.kpis.a_encaisser", montant: eur_cents(f.a_encaisser_cents)) %></p>
+    <% end %>
+  <% end %>
+  <% manquants = f.sans_justificatif_nb %>
+  <%= link_to (manquants.positive? ? administratio_expenses_path(liste_q.merge(justificatif: "manquant")) : "#fournisseur-depenses"),
+        class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
+    <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs") %></p>
+    <p class="mt-1 text-2xl font-bold tabular-nums <%= manquants.positive? ? "text-danger-600" : "text-loam-300" %>" data-testid="kpi-fournisseur-justificatifs"><%= manquants %></p>
+    <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs_detail", count: manquants) %></p>
+  <% end %>
+</div>
+
+<% if f.depenses_nb.zero? && f.recettes_nb.zero? %>
+  <p class="mt-8 rounded-xl border border-loam-100 px-4 py-10 text-center text-sm text-loam-500" data-testid="fournisseur-vide"><%= t("administratio.fournisseurs.page.vide") %></p>
+<% else %>
+  <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <%# ── Par année, ou par trimestre de l'année choisie ─────────────────── %>
+    <section class="min-w-0" data-testid="fournisseur-par-periode">
+      <h2 class="mb-3 text-lg font-bold text-loam-900"><%= @annee ? t("administratio.fournisseurs.page.par_trimestre", annee: @annee) : t("administratio.fournisseurs.page.par_annee") %></h2>
+      <% client = f.recettes_nb.positive? %>
+      <div class="overflow-x-auto rounded-xl border border-loam-100">
+        <table class="min-w-full text-sm">
+          <thead class="bg-loam-50/60 text-xs font-medium text-loam-500">
+            <tr>
+              <th class="px-4 py-2 text-left"><%= t("administratio.fournisseurs.page.colonnes.periode") %></th>
+              <th class="px-3 py-2 text-right"><%= t("administratio.fournisseurs.page.colonnes.depenses_ht") %></th>
+              <th class="px-3 py-2 text-right"><%= t("administratio.fournisseurs.page.colonnes.tva") %></th>
+              <th class="px-3 py-2 text-right"><%= t("administratio.fournisseurs.page.colonnes.depenses_ttc") %></th>
+              <% if client %><th class="px-3 py-2 text-right"><%= t("administratio.fournisseurs.page.colonnes.recettes_ttc") %></th><% end %>
+              <th class="px-4 py-2 text-right"><%= t("administratio.fournisseurs.page.colonnes.pieces") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-loam-100">
+            <% f.par_periode.each do |r| %>
+              <tr data-testid="fournisseur-periode-ligne">
+                <td class="px-4 py-2 font-medium text-loam-900">
+                  <% if r.annee.is_a?(Integer) %>
+                    <%= link_to r.annee, ici.call(annee: r.annee), class: "link-plain hover:text-adm-ink hover:underline" %>
+                  <% else %><%= r.annee %><% end %>
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums text-loam-700"><%= eur_cents(r.depenses_ht) %></td>
+                <td class="px-3 py-2 text-right tabular-nums text-loam-500"><%= eur_cents(r.depenses_tva) %></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(r.depenses_ttc) %></td>
+                <% if client %><td class="px-3 py-2 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(r.recettes_ttc) %></td><% end %>
+                <td class="px-4 py-2 text-right tabular-nums text-loam-500"><%= r.depenses_nb + r.recettes_nb %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <% if f.par_periode.size > 1 %>
+            <tfoot class="border-t border-loam-200 bg-loam-50/60">
+              <tr>
+                <td class="px-4 py-2 text-xs font-semibold text-loam-600"><%= t("administratio.fournisseurs.page.colonnes.total") %></td>
+                <td class="px-3 py-2 text-right tabular-nums text-loam-700"><%= eur_cents(f.depenses_ht) %></td>
+                <td class="px-3 py-2 text-right tabular-nums text-loam-500"><%= eur_cents(f.par_periode.sum(&:depenses_tva)) %></td>
+                <td class="px-3 py-2 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(f.depenses_ttc) %></td>
+                <% if client %><td class="px-3 py-2 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(f.recettes_ttc) %></td><% end %>
+                <td class="px-4 py-2 text-right tabular-nums text-loam-500"><%= f.depenses_nb + f.recettes_nb %></td>
+              </tr>
+            </tfoot>
+          <% end %>
+        </table>
+      </div>
+    </section>
+
+    <%# ── Répartition HTVA : pôles et catégories ──────────────────────────── %>
+    <section class="min-w-0" data-testid="fournisseur-repartition">
+      <h2 class="mb-3 text-lg font-bold text-loam-900"><%= t("administratio.fournisseurs.page.repartition") %></h2>
+      <div class="rounded-xl border border-loam-100 p-4">
+        <% [ [ :par_pole, f.par_pole ], [ :par_categorie, f.par_categorie.first(6) ] ].each_with_index do |(cle, parts), i| %>
+          <% total = parts.sum { _2 }.nonzero? || 1 %>
+          <h3 class="<%= "mt-5" if i.positive? %> mb-2 text-xs font-semibold text-loam-500" <%= tag.attributes(title: (t("administratio.fournisseurs.page.par_pole_aide") if cle == :par_pole)) %>><%= t("administratio.fournisseurs.page.#{cle}") %></h3>
+          <ul class="space-y-2" data-testid="fournisseur-<%= cle.to_s.tr("_", "-") %>">
+            <% parts.each do |quoi, cents, nb| %>
+              <% libelle = cle == :par_pole ? (quoi&.label || t("administratio.liste.sans_pole")) : (quoi.presence || t("administratio.fournisseurs.page.sans_categorie")) %>
+              <% couleur = cle == :par_pole ? (quoi ? pole_color_of(quoi) : "var(--color-loam-300)") : "var(--color-adm)" %>
+              <li>
+                <div class="flex items-baseline justify-between gap-3 text-xs">
+                  <span class="truncate text-loam-700"><%= libelle %> <span class="text-loam-400">· <%= nb %></span></span>
+                  <span class="flex-none font-medium tabular-nums text-loam-900"><%= eur_cents(cents) %></span>
+                </div>
+                <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+                  <div class="h-full rounded-full" style="width:<%= [ (cents.to_f / total * 100).round(1), 0 ].max %>%;background:<%= couleur %>"></div>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <%# ── Dépenses : les rangées de la liste (édition en ligne, panneau) ────── %>
+  <% [ [ :depenses, @expenses, f.depenses_nb, "expenses", administratio_expenses_path(liste_q) ],
+       [ :recettes, @revenues, f.recettes_nb, "revenues", administratio_revenues_path(liste_q) ] ].each do |cle, pieces, total, dossier, liste| %>
+    <% next if pieces.empty? && cle == :recettes %>
+    <section id="fournisseur-<%= cle %>" class="mt-10" data-testid="fournisseur-<%= cle %>">
+      <div class="mb-1 flex items-baseline gap-2">
+        <h2 class="text-lg font-bold text-loam-900"><%= t("administratio.fournisseurs.page.#{cle}") %></h2>
+        <span class="text-xs text-loam-500"><%= t("administratio.liste.pieces", count: total) %></span>
+        <% if total > pieces.size %>
+          <%= link_to t("administratio.fournisseurs.page.voir_tout", count: total), liste, class: "ml-auto text-xs font-medium text-adm hover:text-adm-ink" %>
+        <% end %>
+      </div>
+      <% if pieces.any? %>
+        <div class="relative -mx-4 overflow-x-auto sm:-mx-8">
+          <%# 2026-11-01 — les colonnes choisies sur la liste valent ici aussi. %>
+          <%= table_columns_style(dossier) %>
+          <table class="min-w-full border-y border-loam-100 text-sm" data-testid="<%= dossier %>-table" data-columns-table="<%= dossier %>">
+            <%= render "administratio/#{dossier}/entete", sans_fournisseur: true %>
+            <tbody>
+              <% pieces.each do |piece| %>
+                <% if cle == :depenses %>
+                  <%= render "administratio/expenses/rangee", ex: piece, reconciled_count: @expense_counts[piece.id], reconciled_accounts: @expense_accounts[piece.id], poles: @poles, courante: false, sans_fournisseur: true %>
+                <% else %>
+                  <%= render "administratio/revenues/rangee", rev: piece, reconciled_count: @revenue_counts[piece.id], reconciled_accounts: @revenue_accounts[piece.id], poles: @poles, courante: false, sans_fournisseur: true %>
+                <% end %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <p class="border-y border-loam-100 py-8 text-center text-sm text-loam-500"><%= t("administratio.fournisseurs.page.aucune_depense") %></p>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>
+
+<%# ── Mouvements bancaires ─────────────────────────────────────────────── %>
+<% a_rapprocher = f.mouvements_a_rapprocher %>
+<% rapproches = f.mouvements_rapproches %>
+<% if a_rapprocher.any? || rapproches.any? %>
+  <section class="mt-10" data-testid="fournisseur-mouvements">
+    <h2 class="mb-3 text-lg font-bold text-loam-900"><%= t("administratio.fournisseurs.page.mouvements") %></h2>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <% [ [ :a_rapprocher, a_rapprocher ], [ :rapproches, rapproches ] ].each do |cle, mouvements| %>
+        <div class="min-w-0" data-testid="fournisseur-mouvements-<%= cle.to_s.tr("_", "-") %>">
+          <div class="mb-2 flex items-baseline gap-2">
+            <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.fournisseurs.page.#{cle}") %></h3>
+            <span class="text-xs text-loam-500"><%= mouvements.size %></span>
+          </div>
+          <% if cle == :a_rapprocher && mouvements.any? %>
+            <p class="mb-2 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.a_rapprocher_aide") %></p>
+          <% end %>
+          <% if mouvements.empty? %>
+            <p class="rounded-xl border border-loam-100 px-4 py-5 text-xs text-loam-500"><%= cle == :rapproches ? t("administratio.fournisseurs.page.aucun_mouvement") : "—" %></p>
+          <% else %>
+            <ul class="divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-100">
+              <% mouvements.first(20).each do |tx| %>
+                <li class="flex items-center gap-3 px-4 py-2.5 text-sm" data-testid="fournisseur-mouvement">
+                  <span class="w-20 flex-none tabular-nums text-xs text-loam-600"><%= l(tx.date, format: "%d/%m/%Y") %></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "—" %></span>
+                    <span class="block truncate text-xs text-loam-500"><%= [ tx.cash_account&.name, (tx.memo if tx.counterpart.present?) ].compact_blank.join(" · ") %></span>
+                  </span>
+                  <span class="flex-none font-semibold tabular-nums <%= tx.amount_cents.negative? ? "text-loam-900" : "text-feuille-700" %>"><%= eur_cents(tx.amount_cents) %></span>
+                  <% if cle == :a_rapprocher %>
+                    <%= link_to t("administratio.fournisseurs.page.rapprocher"), administratio_reconciliation_path(tx: tx.id),
+                          class: "link-plain flex-none rounded-full border border-loam-200 px-2.5 text-xs font-medium leading-6 text-loam-700 transition hover:bg-loam-50" %>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# Édition en ligne et panneau latéral, comme dans les listes. %>
+<datalist id="expense-category-options"><% Array(@expense_category_labels).each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<datalist id="revenue-category-options"><% Array(@revenue_category_labels).each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+<%= render "administratio/project_picker_template", projects: @picker_projects %>
+<%= turbo_frame_tag "document_modal" %>

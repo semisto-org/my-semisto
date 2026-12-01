@@ -1,0 +1,55 @@
+<%# ISC-1147 (#1183) — « MOI AUSSI ».
+    LE MÊME PARTIAL POUR LA LIGNE ET LA FICHE, et c'est tout le point : dire
+    « moi aussi » doit être le même geste où qu'on le rencontre, et un second
+    habit aurait divergé au premier ajustement. Le bloc porte une classe dérivée
+    de l'id de la demande (`builder-vote-<id>`) : c'est ce que la réponse Turbo
+    vise (`replace_all`), donc le bouton se met à jour DANS LA LISTE comme SUR LA
+    FICHE sans qu'on ait à inventer deux cibles.
+
+    Le bouton DISPARAÎT pour l'auteur (il a déjà dit « moi ») et sur une demande
+    fusionnée (elle ne porte plus la discussion). Dans les deux cas le NOMBRE
+    reste : c'est l'information, le bouton n'est que le geste.
+
+    locals : recording · compact (la variante de ligne de liste, sans la phrase) %>
+<% demande = recording.recordable %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% a_vote = demande.voted_by?(Current.user) %>
+<%# ISC-1162 (#1184) — une demande REFUSÉE perd elle aussi son bouton : la
+    décision est prise et motivée, et laisser voter donnerait à croire qu'assez
+    de voix la renverseraient. On peut toujours argumenter — en commentaire, ce
+    qui est exactement le geste qu'un bâtisseur peut lire et reconsidérer. Le
+    NOMBRE, lui, reste : il dit combien de gens attendaient ça. %>
+<% sans_bouton = demande.merged? || demande.declined? || recording.creator_id == Current.user&.id %>
+<%# `flex-wrap` et NON `flex-none` : le bloc porte le bouton ET la phrase
+    (« 3 personnes ont aussi besoin de ça »). Mesuré à 390 px avec `flex-none`,
+    il refusait de rétrécir et poussait la fiche à déborder de 25 px — le
+    débordement n'est apparu qu'en corrigeant le libellé du bouton, qui sortait
+    jusque-là en « Off » (deux fois plus court que « Moi aussi »). %>
+<div class="builder-vote-<%= recording.id %> flex min-w-0 flex-wrap items-center gap-2">
+  <% if sans_bouton %>
+    <span class="inline-flex items-center gap-1 text-xs font-semibold text-loam-500"
+          data-testid="builder-vote-count-compact">
+      <%= dash_icon("users", size: 13, stroke: 1.8) %><%= demande.votes_count %>
+    </span>
+  <% else %>
+    <%# Le retrait est un DELETE : l'état voulu voyage dans la méthode, jamais
+        dans un paramètre — même convention que le boost et le marque-page. %>
+    <%= button_to builder_request_vote_path(recording), method: (a_vote ? :delete : :post),
+          class: "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset transition " +
+                 (a_vote ? "bg-brand-600 text-white ring-brand-600 hover:bg-brand-700"
+                         : "bg-white text-brand-700 ring-brand-200 hover:bg-brand-50"),
+          data: { testid: "builder-vote", state: (a_vote ? "on" : "off"), id: recording.id } do %>
+      <%= dash_icon(a_vote ? "check-square" : "plus", size: 13, stroke: 2) %>
+      <span><%= t(a_vote ? "builder.vote.on" : "builder.vote.off") %></span>
+      <span class="tabular-nums opacity-80"><%= demande.votes_count %></span>
+    <% end %>
+  <% end %>
+
+  <%# La phrase ne sort que sur la FICHE : deux cents lignes de « 3 personnes ont
+      aussi besoin de ça » feraient une colonne de bruit. %>
+  <% unless compact %>
+    <span class="text-sm text-loam-500" data-testid="builder-vote-count">
+      <%= t("builder.vote.count", count: demande.votes_count) %>
+    </span>
+  <% end %>
+</div>

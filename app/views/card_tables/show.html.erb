@@ -1,0 +1,126 @@
+<% perma_toolbar crumbs: recording_crumbs(@table), recording: @table, link_url: card_table_url(@table) %>
+<%# #1204 — LA PORTE DE LA VUE pour le tableau : raccourcis de création, bouton
+    « + » de colonne et glisser-déposer. %>
+<% lecture = lecture_seule?(@table) %>
+<%# Le titre reste — mais à LEUR échelle. J'avais commencé par le retirer, en
+    étendant au tableau la règle mesurée sur le chat (« la barre seule dit où
+    l'on est »). Vérification faite sur leur écran de tableau : il porte bien un
+    H1, « Card Table », en **24 px / poids 800 / `letter-spacing -0,57px`**.
+    C'est le CHAT qui est l'exception — son salon prend toute la hauteur, un
+    titre la lui mangerait. Le nôtre était en 30 px / 600 : plus gros et plus
+    mou que le leur. %>
+<h1 class="<%= screen_title_class %>"><%= @table.title %></h1>
+
+<%# Shift+M target (ISC-123, keyboard_controller) — new card on the first column,
+    dans la MÊME modale que les autres chemins d'ajout. %>
+<% if !lecture && @columns.first %><%= link_to "", new_card_column_card_path(@columns.first), data: { shortcut: "new-card", turbo_frame: "card_modal" }, class: "hidden", tabindex: -1, "aria-hidden": "true" %><% end %>
+
+<%# ISC-134 — filtre du tableau : champ texte simple, état porté par l'URL (donc
+    partageable et rechargeable — `turbo_action: replace` la tient à jour sans
+    empiler l'historique), et une croix pour tout rétablir. VIVANT (parité
+    « live filtering ») : la frappe, temporisée par `live-search`, re-rend le
+    frame du tableau seul — le champ, dehors, garde le focus. Le param reste
+    `filter` (distinct du `?q` de la recherche globale du shell), c'est pourquoi
+    l'écran ne consomme pas `shared/list_filter`, qui parle `q`.
+    ISC-123 — le bouton d'ajout en TÊTE (troisième chemin, à côté du filtre) ne
+    remplace pas l'entrée par colonne — il s'y ajoute. Destination par défaut = la
+    première colonne, comme le raccourci Shift+M. %>
+<div class="mt-4 flex flex-wrap items-center gap-2">
+  <%= form_with url: card_table_path(@table), method: :get,
+        data: { turbo_frame: "tableau-resultats", turbo_action: "replace", controller: "live-search" } do %>
+    <%= search_field_tag :filter, @filter, placeholder: t("ui.filter"), class: "input-sm w-64",
+          data: { shortcut: "filter", action: "input->live-search#search" } %>
+  <% end %>
+  <% if @filter %>
+    <%= link_to card_table_path(@table), class: "inline-flex items-center gap-1 text-sm text-loam-500 transition hover:text-brand-700",
+          title: t("ui.filter_clear"), data: { testid: "filter-clear" } do %>
+      ✕ <%= t("ui.filter_clear") %>
+    <% end %>
+  <% end %>
+  <%# ISC-363 — archiver une colonne était un cul-de-sac : rien n'y menait depuis
+      le tableau. Le lien n'apparaît que s'il y a quelque chose à consulter, et
+      pointe la surface d'archivés du projet — celle qui existe déjà, pas une
+      seconde propre aux colonnes. %>
+  <% if @archived_columns > 0 %>
+    <%= link_to archived_project_path(@table.bucket), class: "text-sm text-loam-500 underline transition hover:text-brand-700",
+          data: { testid: "archived-columns-link" } do %>
+      <%= t("ui.archived_columns_link") %> (<%= @archived_columns %>)
+    <% end %>
+  <% end %>
+  <% if !lecture && @columns.first %>
+    <%= link_to t("ui.ajouter_une_carte"), new_card_column_card_path(@columns.first),
+          class: "btn btn-sm btn-primary", data: { turbo_frame: "card_modal", testid: "board-add-card", shortcut: "new" } %>
+  <% end %>
+</div>
+
+<%# Basecamp Card Table layout — NOT a flat kanban. Triage = full-width top lane,
+    work columns = kanban below, Not Now / Done = compact rails (right) that open
+    as their own column page. %>
+<% triage  = @columns.find { |c| c.recordable.triage? } %>
+<% work    = @columns.select { |c| c.recordable.normal? } %>
+<% not_now = @columns.find { |c| c.recordable.not_now? } %>
+<% done    = @columns.find { |c| c.recordable.done? } %>
+<%# ISC-134 — sous filtre, une colonne devenue vide DISPARAÎT du tableau (parité
+    Basecamp) : on ne garde que celles qui portent encore une carte. Hors filtre,
+    toutes restent — une colonne vide est un état de travail normal. %>
+<% if @filter %>
+  <% has_cards = ->(col) { col && (@cards_by_column[col.id] || []).any? } %>
+  <% triage = nil unless has_cards.call(triage) %>
+  <% work = work.select { |c| has_cards.call(c) } %>
+  <% not_now = nil unless has_cards.call(not_now) %>
+  <% done = nil unless has_cards.call(done) %>
+<% end %>
+
+<%# Frame du filtre vivant — tout le tableau, colonnes et rails : sous filtre,
+    une colonne vidée disparaît, il faut donc re-rendre l'ensemble. Le calcul
+    triage/work/rails vit AVANT le frame mais ne coûte que hors rendu ; les
+    modales (`card_modal`) restent dehors, la frappe ne les referme pas.
+    `target="_top"` : cartes et menus naviguent la page entière, comme avant. %>
+<turbo-frame id="tableau-resultats" target="_top" class="block">
+<div class="mt-6 flex gap-4" <% unless lecture %>data-controller="card-drag"<% end %>>
+  <%# LEFT — Triage lane (top) over the work-column kanban (bottom) %>
+  <div class="min-w-0 flex-1 space-y-4">
+    <% if triage %><%= render "card_tables/column", col: triage, horizontal: true %><% end %>
+    <%# Work columns stay side by side and scroll horizontally on overflow —
+        flex-nowrap makes the no-wrap intent explicit (never stack vertically). %>
+    <%# ISC-362 — la rangée des colonnes de travail est le scope du réordonnancement.
+        Triage vit au-dessus et Not now / Done à droite : ils ne peuvent pas y entrer. %>
+    <%# Pas mesuré chez eux : colonnes de 255 px posées à x = 10, 270, 530, 790 —
+        soit un pas de 260, donc 5 px entre deux colonnes. Nous étions à 288 + 16.
+        Un tableau se lit en balayant : plus les colonnes sont proches, plus on en
+        embrasse d'un coup d'œil. %>
+    <div class="flex flex-nowrap gap-1 overflow-x-auto pb-2"
+         <% unless lecture %>data-controller="column-reorder"
+         data-column-reorder-url-value="<%= reorder_card_table_card_columns_path(@table) %>"<% end %>>
+      <% work.each do |col| %><%= render "card_tables/column", col: col %><% end %>
+      <%# ISC-131 — un BOUTON « + » rond à droite de la dernière colonne, qui ouvre
+          une modale. Ce n'était qu'un champ texte planté en permanence sur le board. %>
+      <div class="shrink-0 pt-1">
+        <% unless lecture %>
+        <%= link_to new_card_table_card_column_path(@table),
+              class: "flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-loam-300 text-xl text-loam-400 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+              title: t("ui.ajouter_une_colonne"), aria: { label: t("ui.ajouter_une_colonne") },
+              data: { turbo_frame: "card_modal", testid: "board-add-column" } do %>+<% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <%# RIGHT — Not Now rail over Done rail; each opens its own column page %>
+  <% if not_now || done %>
+    <div class="flex w-16 shrink-0 flex-col gap-4">
+      <% if not_now %><%= render "card_tables/rail", col: not_now %><% end %>
+      <% if done %><%= render "card_tables/rail", col: done, accent: "feuille" %><% end %>
+    </div>
+  <% end %>
+</div>
+</turbo-frame>
+
+<%# Frame persistante des modales du tableau (ajout de carte · ajout de colonne) —
+    posée en FRÈRE du tableau, jamais imbriquée dans un élément que le parseur HTML
+    referme tout seul (piège connu du projet : un <dialog> dans un <p> perd son
+    scope Stimulus). Les trois chemins d'ajout la ciblent (data-turbo-frame) ; la
+    réponse porte le <dialog> qui s'ouvre seul (shared/_modal_frame). `src` la
+    préremplit après « Enregistrer et nouvelle », pour rouvrir la modale sur la
+    même colonne. %>
+<%= turbo_frame_tag "card_modal", src: (@add_to ? new_card_column_card_path(@add_to) : nil) %>

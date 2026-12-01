@@ -1,0 +1,93 @@
+# Academy (2026-10-20) — l'échéancier d'une inscription : payer en plusieurs
+# fois, suivi échéance par échéance, rappels automatiques copie à
+# formations@semisto.org.
+fr:
+  echeancier:
+    title: "Échéancier"
+    hint_empty: "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."
+    hint_set: "Rappel automatique %{lead} jours avant chaque échéance, puis %{lag} jours après si rien n'est arrivé, avec copie à formations@semisto.org. Un virement rapproché en banque coche l'échéance tout seul."
+    amount: "Montant (€)"
+    due_on: "Date de l'échéance"
+    label_placeholder: "Libellé (facultatif)"
+    add_row: "+ Ajouter une échéance"
+    remove_row: "Retirer cette échéance"
+    save: "Enregistrer l'échéancier"
+    edit: "Modifier l'échéancier"
+    deliver: "Envoyer l'échéancier"
+    remove: "Retirer"
+    remove_confirm: "Retirer l'échéancier ? Les liens de paiement des échéances non réglées ne fonctionneront plus ; ce qui est déjà payé reste payé."
+    mark_paid: "Marquer payée"
+    unmark_paid: "Annuler"
+    overdue_badge: "Échéance en retard"
+    total_mismatch: "Le total de l'échéancier (%{total}) ne correspond pas au montant dû (%{expected})."
+    live:
+      total: "Total %{amount}"
+      equal: "égal au montant dû"
+      due: "montant dû %{amount}"
+    state:
+      paid: "Payée"
+      overdue: "En retard"
+      partial: "Reste %{amount}"
+      upcoming: "À venir"
+    labels:
+      deposit: "Acompte"
+      balance: "Solde"
+      nth: "Échéance %{n}"
+    errors:
+      empty: "Indique au moins une échéance avec un montant."
+      already_paid: "Cette échéance est déjà payée."
+      not_unmarkable: "Seul un paiement coché à la main se décoche ici."
+    flash:
+      saved: "Échéancier enregistré."
+      sent: "Échéancier envoyé à %{email}, copie à formations@semisto.org."
+      not_sent: "Rien à envoyer : pas d'échéancier, ou pas d'adresse e-mail."
+      removed: "Échéancier retiré."
+      marked_paid: "« %{label} » marquée payée."
+      unmarked: "« %{label} » n'est plus marquée payée."
+    mail:
+      hello: "Bonjour %{name},"
+      no_date: "date à convenir"
+      cta: "Régler cette échéance"
+      cta_amount: "Régler %{amount} maintenant"
+      fallback: "Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :"
+      whole_plan: "Ton échéancier complet :"
+      crossed: "Tu as déjà fait le virement ? Compte quelques jours avant qu'il nous parvienne : ce message s'est sans doute croisé avec ton paiement, tu peux l'ignorer."
+      reply: "Une question, un imprévu ? Réponds simplement à cet e-mail, on regarde ça avec toi."
+      footer: "Merci, et à bientôt,\nL'équipe Semisto"
+      state:
+        paid: "payée ✓"
+        overdue: "en attente"
+        partial: "en partie payée"
+        upcoming: "à venir"
+      plan:
+        subject: "Ton échéancier de paiement — %{activity}"
+        title: "Ton échéancier de paiement"
+        body_html: "Comme convenu, tu règles ton inscription à <strong>%{activity}</strong> (%{total}) en plusieurs fois. Voici les échéances :"
+        reminders: "Tu recevras un petit rappel %{days} jours avant chaque échéance."
+      upcoming:
+        subject: "Prochaine échéance le %{date} — %{activity}"
+        title: "Ta prochaine échéance approche"
+        body_html: "Petit rappel : l'échéance « %{label} » de ton inscription à <strong>%{activity}</strong> tombe le <strong>%{date}</strong>. Montant : <strong>%{amount}</strong>."
+      overdue:
+        subject: "Échéance du %{date} en attente — %{activity}"
+        title: "Une échéance est en attente"
+        body_html: "L'échéance « %{label} » du <strong>%{date}</strong> pour ton inscription à <strong>%{activity}</strong> ne nous est pas encore parvenue. Montant : <strong>%{amount}</strong>."
+  training:
+    emails:
+      kinds:
+        payment_plan: "Échéancier envoyé"
+        installment_upcoming: "Rappel d'échéance"
+        installment_overdue: "Échéance en attente"
+        installments: "Rappels d'échéance"
+      kinds_short:
+        payment_plan: "Échéancier"
+        installment_upcoming: "Échéance J-7"
+        installment_overdue: "Échéance J+3"
+  academio:
+    types:
+      emails:
+        installments: "Rappels d'échéancier (J-7 avant chaque échéance, J+3 si non réglée)"
+    session:
+      auto_emails:
+        kinds:
+          installments: "Rappel d'échéance"

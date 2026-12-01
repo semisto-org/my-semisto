@@ -1,0 +1,20 @@
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — modifié DANS le panneau latéral du tableau
+      (Administratio::DrawerEditing). %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "subsidy-edit-title", testid: "subsidy-edit-drawer", piece_id: @subsidy.id, url: administratio_subsidy_path(@subsidy) } do %>
+    <%= render layout: "administratio/drawer_form",
+          locals: { title: t("administratio.subsidies.edit"), title_id: "subsidy-edit-title", testid: "subsidy-edit",
+                    back_path: administratio_subsidy_path(@subsidy), meta: @subsidy.title } do %>
+      <%= render "administratio/subsidies/form", subsidy: @subsidy, drawer: true %>
+    <% end %>
+  <% end %>
+<% else %>
+<% content_for :title, @subsidy.title %>
+<%= render "administratio/header", current: :subsidies, title: @subsidy.title, subtitle: t("administratio.subsidies.form_hint") %>
+<%= render "administratio/subsidies/form", subsidy: @subsidy %>
+<%= button_to t("administratio.subsidies.delete"), administratio_subsidy_path(@subsidy), method: :delete,
+      class: "mt-8 text-sm font-semibold text-danger-700 hover:underline",
+      form: { data: { turbo_confirm: t("administratio.subsidies.delete_confirm", count: @subsidy.revenues.size + @subsidy.expenses.size) } },
+      data: { testid: "subsidy-delete" } %>
+<% end %>

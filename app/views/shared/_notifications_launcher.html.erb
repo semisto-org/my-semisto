@@ -1,0 +1,84 @@
+<%# Le lanceur de notifications — leur pastille « ● New » en haut à droite.
+    Il DIT s'il y a du nouveau (point rouge + « Nouveau ») et le clic ouvre la
+    barre latérale Pings + notifications (le même toggle que ⇧S) : on jette un
+    œil sans quitter la page. Sans nouveau, la pastille reste, éteinte — un
+    lanceur qui disparaît n'est plus un endroit. %>
+<%# #804 — les compteurs en locals (avec repli sur le helper) parce que ce
+    partial est aussi rendu HORS requête, par la diffusion Turbo : là-bas il n'y
+    a ni `Current.user` ni helper de contrôleur. L'`id` stable est la cible du
+    remplacement — sans lui, le badge n'a pas d'adresse.
+    #1261 (ISC-1313) — DEUX composantes et non plus un `count` : le lanceur
+    s'allume aussi pour un PING, qui ne crée jamais de `Notification` (ISC-66).
+    Il reste SANS CHIFFRE — c'est leur pastille (art. 1150), le nombre vit sur la
+    My Bar. Les deux composantes arrivent quand même séparées : le partial ne
+    doit jamais avoir à recalculer, et l'appelant hors requête n'a qu'un objet à
+    déplier (`UnreadTally#to_locals`). %>
+<%# #1262 (ISC-1323) — TROISIÈME composante : les lignes de salon non lues. Le
+    lanceur s'allume donc aussi pour un CHAT, qui ne crée ni `Notification` ni
+    ping. Il reste SANS CHIFFRE ; c'est son `title` qui détaille l'origine, parce
+    qu'un point rouge qui ne dit pas d'où il vient envoie chercher dans trois
+    endroits. La boule de la My Bar, elle, ne bouge pas : elle est le bouton
+    Pings, et un chat n'est pas un ping. %>
+<% notifications = local_assigns.fetch(:notifications) { unread_tally.notifications }.to_i %>
+<% pings = local_assigns.fetch(:pings) { unread_tally.pings }.to_i %>
+<% chats = local_assigns.fetch(:chats) { unread_tally.chats }.to_i %>
+<%# 2026-11-02 (Michael) : « La petite boule rouge sur "Messagerie" est
+    suffisante. » Pings et salons ne rallument plus la cloche : la boule de la
+    My Bar les dit déjà. La cloche ne s'allume que pour les notifications, qui
+    excluent elles-mêmes les messages (`Notification.outside_messaging`). %>
+<% nouveau = notifications.positive? %>
+<%# Le détail, seulement quand il y a quelque chose à détailler : à zéro, le
+    `title` reprend le nom du lanceur — on ne dit pas « 0 notification ». Chaque
+    composante nulle est omise plutôt qu'écrite à zéro. %>
+<% detail = (t("ui.notif_detail_notifications", count: notifications) if notifications.positive?) %>
+<%# La pastille de l'icône de l'app installée (Dock du Mac, écran d'accueil) :
+    ce qui m'est ADRESSÉ — notifications et pings — et non les lignes de salon,
+    comme Slack compte les messages directs et les mentions, pas tout ce qui
+    passe dans les canaux. Le lanceur est re-rendu à chaque diffusion : le
+    contrôleur se remonte et la pastille suit sans rien écouter d'autre. %>
+<%# Refonte, étape 5 — `cadre: true` : l'exemplaire de la barre latérale, sur
+    les écrans entrés dans le cadre. Même bouton, même toggle, même pastille ;
+    son propre `id`, que les réponses `turbo_stream` remplacent À CÔTÉ de celui
+    de l'en-tête (`cadre_notifications_launcher`). Une rangée de la barre, pas
+    une pilule : il s'aligne sur les entrées qu'il précède. %>
+<% if local_assigns[:cadre] %>
+  <button type="button" id="notifications_launcher_cadre" data-controller="sidebar-launcher" data-action="sidebar-launcher#toggle"
+          data-testid="cadre-notifications" aria-haspopup="dialog"
+          title="<%= detail.presence || t("my_bar.notifications") %>"
+          style="--accent: <%= Cadre::Navigation::COULEURS[:travail] %>"
+          class="my-nav-item w-full text-left">
+    <span class="my-nav-icon"><%= dash_icon("bell", size: 16) %></span>
+    <span class="flex-1"><%= t("ui.notif_launcher") %></span>
+    <% if nouveau %>
+      <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" data-testid="cadre-notifications-dot"></span>
+    <% end %>
+  </button>
+<% else %>
+<button type="button" id="notifications_launcher" data-controller="sidebar-launcher app-badge" data-action="sidebar-launcher#toggle"
+        data-app-badge-count-value="<%= notifications + pings %>"
+        data-testid="notif-launcher" aria-haspopup="dialog"
+        title="<%= detail.presence || t("my_bar.notifications") %>"
+        aria-label="<%= t("my_bar.notifications") %>"
+        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset transition <%= nouveau ? "bg-humus-50 text-loam-800 ring-humus-200 hover:ring-humus-300" : "text-loam-400 ring-loam-200 hover:text-brand-700 hover:ring-brand-200" %>">
+  <% if nouveau %>
+    <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" data-testid="notif-launcher-dot"></span>
+    <%# #retour-mobile — LE TEXTE LONG N'A PAS DE PLACE À 390 px. L'état éteint
+        a toujours eu sa variante compacte (`hidden sm:inline` / `sm:hidden`) ;
+        l'état ALLUMÉ, lui, rendait « Il y a du nouveau ! 👋 » à toutes les
+        largeurs. Le titre du shell est centré en `absolute left-1/2` — il ne
+        participe pas au flux, donc rien ne le pousse : la pastille lui passait
+        simplement PAR-DESSUS. C'est le chevauchement que la ligne 25 du
+        `_shell_header` croyait réglé avec la pastille hub ; il était seulement
+        revenu par l'autre bout.
+        Le point rouge, lui, reste à toutes les largeurs : c'est LUI qui dit
+        qu’il y a du nouveau — la phrase ne fait que l’écrire en toutes lettres.
+        #1261 (ISC-1318) est arrivée sur la même correction par l’autre bout :
+        un ping rend ce chevauchement atteignable tous les jours. %>
+    <span class="hidden sm:inline"><%= t("ui.notif_nouveau") %></span>
+    <span class="sm:hidden"><%= dash_icon("bell", size: 16) %></span>
+  <% else %>
+    <span class="hidden sm:inline"><%= t("ui.notif_launcher") %></span>
+    <span class="sm:hidden"><%= dash_icon("bell", size: 16) %></span>
+  <% end %>
+</button>
+<% end %>

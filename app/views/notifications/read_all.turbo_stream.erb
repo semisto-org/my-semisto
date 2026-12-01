@@ -1,0 +1,28 @@
+<%# ISC-1351 (#1274) — « TOUT MARQUER LU » NE RECHARGE RIEN.
+    On VIDE les listes « Nouveau pour toi » (les deux : page « Hey ! » et sidebar
+    du shell) plutôt que de les REMPLACER par leur version vide — un `replace`
+    par sélecteur donnerait le même `id` aux deux copies. Les groupes retirés,
+    l'état vide « Tu es à jour » redevient le seul enfant et son `only:block` le
+    rend de lui-même : du CSS, pas une branche de plus.
+    2026-11-16 — avec `@group`, seul le groupe de CE projet s'en va. %>
+<% if @group %>
+  <%= turbo_stream.remove_all(".#{Notification.group_dom_id(@group).tr('_', '-')}") %>
+<% else %>
+  <%= turbo_stream.remove_all(".notif-new-for-you-list [data-testid=notif-group]") %>
+<% end %>
+<%# Chaque ligne lue rejoint « Précédentes ». En `prepend_all`, dans l'ordre
+    croissant préparé par le contrôleur : la dernière posée finit en tête. %>
+<% @lues.each do |n| %>
+  <%= turbo_stream.prepend_all(".notif-previous-list", partial: "shared/notification_item",
+        locals: { n: n, unread: false, hub: current_hub }) %>
+<% end %>
+<%= turbo_stream.replace("notifications_launcher", partial: "shared/notifications_launcher",
+      locals: @tally.to_locals) %>
+<%= turbo_stream.replace("notifications_launcher_cadre", partial: "shared/notifications_launcher",
+      locals: @tally.to_locals.merge(cadre: true)) %>
+<%= turbo_stream.replace("sidebar_pill", partial: "shared/notif_sidebar_pill",
+      locals: @tally.to_locals) %>
+<%# Le bouton global s'en va avec la liste qu'il vient de vider ; après un seul
+    projet, il reste tant qu'il y a du non-lu ailleurs. %>
+<%= turbo_stream.replace("notif_new_for_you_header", partial: "shared/notif_new_for_you_header",
+      locals: { notifications: @group ? sidebar_new_for_you : [] }) %>

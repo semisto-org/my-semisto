@@ -1,0 +1,35 @@
+<%# L'aperçu riche du premier lien d'un message (#1445), sous son corps — comme
+    Slack : le nom du site, le titre (le lien), une description courte et
+    l'image, rangée chez nous (jamais chargée depuis le site d'origine).
+
+    Le ✕ de retrait est rendu pour tout le monde puis CACHÉ sauf pour l'auteur :
+    la diffusion temps réel rend ce partiel hors requête, sans lecteur, et
+    `own-message` rétablit `data-mine` à la connexion. Le serveur, lui, vérifie
+    l'auteur à la requête.
+
+    locals : apercu (LinkPreview prêt) · auteur_id · retrait (chemin DELETE) %>
+<% if apercu.google %>
+  <%= render "shared/link_preview_google", apercu: apercu, lien: apercu.google, auteur_id: auteur_id, retrait: retrait %>
+<% else %>
+<div class="tn-apercu-lien group/apercu relative mt-2 flex max-w-xl gap-3 border-l-4 border-loam-200 py-0.5 pl-3 pr-6"
+     data-controller="own-message" data-own-message-creator-id-value="<%= auteur_id %>" data-testid="link-preview">
+  <div class="min-w-0 flex-1">
+    <p class="truncate text-sm font-semibold text-loam-500" data-testid="link-preview-site"><%= apercu.nom_du_site %></p>
+    <%= link_to apercu.title, apercu.url, target: "_blank", rel: "noopener noreferrer nofollow",
+          class: "block font-semibold leading-snug text-brand-700 hover:underline", data: { testid: "link-preview-title" } %>
+    <% if apercu.description.present? %>
+      <p class="mt-0.5 line-clamp-3 text-sm text-loam-600" data-testid="link-preview-description"><%= apercu.description %></p>
+    <% end %>
+  </div>
+  <% if apercu.image.attached? && attachment_blob_available?(apercu.image.blob) %>
+    <%= link_to apercu.url, target: "_blank", rel: "noopener noreferrer nofollow", class: "flex-none", tabindex: -1, aria: { hidden: true } do %>
+      <img src="<%= rails_blob_path(apercu.image, disposition: "inline") %>" alt="" loading="lazy"
+           class="h-16 w-16 rounded-md border border-loam-200 object-cover sm:h-24 sm:w-32" data-testid="link-preview-image">
+    <% end %>
+  <% end %>
+  <%= button_to "✕", retrait, method: :delete, form: { class: "absolute right-0 top-0", data: { turbo_confirm: t("ui.link_preview_remove_confirm") } },
+        class: "tn-apercu-retrait rounded px-1 leading-none text-loam-400 transition hover:text-red-500",
+        title: t("ui.link_preview_remove"), aria: { label: t("ui.link_preview_remove") },
+        data: { testid: "link-preview-remove" } %>
+</div>
+<% end %>

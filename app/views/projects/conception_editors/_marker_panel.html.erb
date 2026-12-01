@@ -1,0 +1,120 @@
+<%# F4 + F1 (retours de Michael, 2026-08-12) — le panneau d'UN PLANT du plan.
+    Il n'existait pas : un marqueur se traînait, et c'est tout. Deux besoins l'y
+    amènent, et ils partagent la même carte —
+
+      F4 « Sur certains terrains, il y a une numérotation pré-existante. Ce
+      serait pratique de pouvoir définir à la main le numéro d'un spécimen
+      placé sur le plan. Ce sera rarement le cas donc ce ne doit pas être
+      directement accessible. » → double-clic sur le plant, jamais un bouton de
+      plus dans la bande d'outils.
+
+      F1 les sujets isolés ont besoin d'un endroit d'où on les retire — sans
+      ligne de composition, le geste « retirer les placements » ne les atteint
+      pas. %>
+<%= turbo_frame_tag "cn-selection" do %>
+  <% marker = recording.recordable %>
+  <% item = marker.palette_item %>
+  <% isolated = recording.parent&.recordable_type == "Concept" %>
+  <div class="flex flex-col gap-4 p-4" data-testid="marker-panel" data-marker-panel-id="<%= recording.id %>">
+    <div>
+      <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-loam-400">
+        <span class="h-2.5 w-2.5 flex-none rounded-full <%= isolated ? "border-2 border-waspa-plants" : "bg-waspa-plants" %>"></span>
+        <%= isolated ? t("conceptio.editor.marker_panel.isolated_title") : t("conceptio.editor.marker_panel.in_patch_title", patch: recording.parent&.recordable&.name) %>
+      </div>
+      <div class="mt-1 truncate text-lg font-bold text-loam-800" data-testid="marker-species"><%= item&.display_name.presence || marker.display_species.presence || t("conceptio.editor.marker_panel.unknown_species") %></div>
+      <% if item&.name.present? && item.name != item.display_name %>
+        <div class="truncate text-xs italic text-loam-400"><%= item.name %></div>
+      <% end %>
+    </div>
+
+    <%= form_with url: conception_plant_marker_path(recording), method: :patch, class: "flex flex-col gap-1.5" do %>
+      <label class="text-xs font-bold uppercase tracking-wider text-loam-400" for="marker-number-<%= recording.id %>">
+        <%= t("conceptio.editor.marker_panel.number_label") %>
+      </label>
+      <div class="flex items-center gap-2">
+        <%= number_field_tag "plant_marker[number]", marker.number, id: "marker-number-#{recording.id}", min: 1, step: 1,
+              class: "w-24 rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-bold tabular-nums text-loam-800",
+              data: { testid: "marker-number" } %>
+        <button type="submit" class="btn btn-secondary btn-sm" data-testid="marker-number-submit"><%= t("conceptio.editor.marker_panel.number_submit") %></button>
+      </div>
+      <span class="text-xs text-loam-400"><%= t("conceptio.editor.marker_panel.number_hint") %></span>
+      <%# Le doublon se DIT, il ne se refuse pas : renuméroter un plan passe par
+          des états transitoires (échanger 12 et 13 exige de poser deux fois 12).
+          Un refus bloquerait le geste au milieu. %>
+      <% if duplicates.positive? %>
+        <span class="rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700" data-testid="marker-number-duplicate">
+          <%= t("conceptio.editor.marker_panel.number_duplicate", count: duplicates, number: marker.number) %>
+        </span>
+      <% end %>
+    <% end %>
+
+    <%# #1324 — LE HOUPPIER ATTENDU. « Le cercle autour des plantes placées sur le
+        plan représente la dimension du houppier. Donc après placement,
+        l'utilisateur doit pouvoir définir le diamètre attendu de la plante »
+        (Michael, 2026-09-19). En MÈTRES : c'est l'unité dans laquelle on parle
+        d'un tilleul sur le terrain ; la colonne, elle, garde des centimètres.
+
+        La proposition se LIT (dans le placeholder, avec sa source) et se
+        REPREND (un bouton) — elle ne s'écrit jamais toute seule : un houppier
+        inventé dessiné sur le plan serait un avenir affirmé que personne n'a
+        mesuré (décision du 2026-08-12). %>
+    <% proposal = marker.proposed_crown %>
+    <%= form_with url: conception_plant_marker_path(recording), method: :patch, class: "flex flex-col gap-1.5" do %>
+      <label class="text-xs font-bold uppercase tracking-wider text-loam-400" for="marker-diameter-<%= recording.id %>">
+        <%= t("conceptio.editor.marker_panel.diameter_label") %>
+      </label>
+      <div class="flex items-center gap-2">
+        <%= number_field_tag "plant_marker[diameter_m]", marker.diameter_m, id: "marker-diameter-#{recording.id}", min: 0.5, step: 0.5,
+              placeholder: crown_proposal_placeholder(proposal, item),
+              class: "w-24 rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-bold tabular-nums text-loam-800",
+              data: { testid: "marker-diameter" } %>
+        <button type="submit" class="btn btn-secondary btn-sm" data-testid="marker-diameter-submit"><%= t("conceptio.editor.marker_panel.number_submit") %></button>
+      </div>
+      <span class="text-xs text-loam-400"><%= t("conceptio.editor.marker_panel.diameter_hint") %></span>
+    <% end %>
+    <% if proposal %>
+      <%= form_with url: conception_plant_marker_path(recording), method: :patch, class: "flex" do %>
+        <%# La valeur part en écriture MACHINE (point décimal) : « 2,5 ».to_f
+            vaut 2.0, et le houppier proposé arriverait rogné. %>
+        <%= hidden_field_tag "plant_marker[diameter_m]", proposal.metres.round(1) %>
+        <button type="submit" class="text-xs font-semibold text-brand-600 underline transition hover:text-brand-800" data-testid="marker-diameter-default">
+          <%= t("conceptio.editor.marker_panel.diameter_use_proposal") %>
+        </button>
+      <% end %>
+    <% end %>
+    <% unless concept&.calibrated? %>
+      <%# L'alerte Échelle de `ConceptAlerts` (rule "scale"), dite ici où elle se
+          décide : sans échelle, aucun houppier ne peut être dessiné à sa taille. %>
+      <span class="rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700"
+            data-alert-rule="scale" data-testid="marker-diameter-uncalibrated">
+        <%= t("conceptio.editor.marker_panel.diameter_uncalibrated") %>
+      </span>
+    <% end %>
+
+    <% if item %>
+      <div class="flex flex-col gap-1 rounded-xl border border-loam-200 p-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.marker_panel.specimen_title") %></span>
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-loam-600">
+          <span class="h-2 w-2 rounded-full <%= strata_chip_class(item.strata) %>"></span><%= item.strata_label %>
+        </span>
+        <%= link_to t("conceptio.editor.marker_panel.open_palette"),
+              project_conception_editor_path(recording.bucket, tab: "palette", q: item.display_name),
+              class: "text-xs font-semibold text-brand-600 underline transition hover:text-brand-800",
+              data: { turbo_frame: "_top", testid: "marker-open-palette" } %>
+      </div>
+    <% end %>
+
+    <%# ISC-931 (#1051) — les photos de chantier qui montrent CE plant. L'autre
+        bord du rattachement posé depuis la visionneuse de l'album. %>
+    <%= render "projects/conception_editors/subject_photos", recording: recording %>
+
+    <%= form_with url: conception_plant_marker_path(recording), method: :delete, class: "flex",
+                  data: { turbo_frame: "_top",
+                          turbo_confirm: t("conceptio.editor.marker_panel.remove_confirm",
+                                           name: item&.display_name.presence || marker.display_species.presence || t("conceptio.editor.marker_panel.unknown_species")) } do %>
+      <button type="submit" class="text-xs font-semibold text-loam-500 underline transition hover:text-red-600" data-testid="marker-remove">
+        <%= t("conceptio.editor.marker_panel.remove") %>
+      </button>
+    <% end %>
+  </div>
+<% end %>

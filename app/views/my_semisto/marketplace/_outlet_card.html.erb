@@ -1,0 +1,23 @@
+<%# Un débouché d'un pôle dans la marketplace (« Proposé par Semisto ») :
+    pôle, titre, prix en Semos, ce qu'il en reste. Il ouvre sa page, où l'on achète. %>
+<% remaining = outlet.remaining_for(current_member) %>
+<li class="my-card flex flex-col overflow-hidden" id="debouche-<%= outlet.id %>" data-testid="marketplace-outlet">
+  <%= link_to my_semisto_marketplace_outlet_path(outlet), class: "group flex flex-1 flex-col p-4" do %>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700"><%= t("marketplace.semisto.badge") %></span>
+      <span class="rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600"><%= outlet.pole.label %></span>
+    </div>
+    <h3 class="mt-2 font-semibold text-loam-800 group-hover:text-brand-700"><%= outlet.title %></h3>
+    <% if outlet.description.present? %><p class="mt-1 line-clamp-2 text-sm text-loam-500"><%= outlet.description %></p><% end %>
+    <p class="mt-3 font-semibold tabular-nums text-[var(--my-brand)]" data-testid="marketplace-card-price"><%= t("marketplace.price.semos", amount: Semos.amount(outlet.price_cents)) %></p>
+    <ul class="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-xs text-loam-500">
+      <% if remaining&.zero? %>
+        <li class="font-semibold"><%= outlet.sold_out? ? t("my_semisto.semos_outlets.sold_out") : t("my_semisto.semos_outlets.cap_reached") %></li>
+      <% else %>
+        <% unless outlet.stock.nil? %><li><%= t("my_semisto.semos_outlets.stock", count: outlet.stock) %></li><% end %>
+        <% if outlet.member_yearly_cap %><li><%= t("marketplace.semisto.left", count: [ outlet.member_yearly_cap - outlet.units_taken_by(current_member), 0 ].max) %></li><% end %>
+      <% end %>
+      <li class="ml-auto font-semibold text-[var(--my-brand)]"><%= t("marketplace.semisto.see") %></li>
+    </ul>
+  <% end %>
+</li>

@@ -1,0 +1,79 @@
+<%# T7 (ISC-816/824/825) — LES PASTILLES du mockup Après, diffusées à chaque
+    mutation du transcript : l'audio déposé, l'état du pipeline (« transcrit sur
+    le serveur · 3 h 08 »), et le compte des voix attribuées (« Voix attribuées
+    · 6/6 »). Rendu HORS requête au broadcast : rigoureusement user-agnostique,
+    aucun jeton, que des liens GET vers les modales.
+
+    locals : entry (ScheduleEntry). %>
+<% transcript = entry.meeting_transcript %>
+<% if transcript.nil? %>
+  <p class="text-sm text-loam-400" data-testid="meeting-transcript-empty"><%= t("meeting_transcript.vide") %></p>
+<% else %>
+  <% recording = entry.recording %>
+  <div class="flex flex-wrap items-center gap-2.5" data-testid="meeting-transcript-chips"
+       data-status="<%= transcript.status %>">
+    <% if transcript.audio.attached? %>
+      <span class="inline-flex items-center gap-2 rounded-xl border border-loam-200 px-3.5 py-2 text-sm text-loam-800"
+            data-testid="transcript-audio-chip">
+        <svg class="h-4 w-4 flex-none text-loam-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2l2-5 3 10 3-14 3 12 2-5h3"/></svg>
+        <%= transcript.audio.filename %>
+        <% if transcript.duration_seconds.present? %>
+          <span class="text-xs text-loam-500"><%= transcript_duration(transcript.duration_seconds) %></span>
+        <% end %>
+      </span>
+    <% end %>
+
+    <%# La pastille du TRANSCRIPT : un lien vers la modale quand il y a quelque
+        chose à lire, une simple mention d'état sinon. %>
+    <% if transcript.ready? %>
+      <%= link_to schedule_entry_transcript_path(recording),
+            class: "inline-flex items-center gap-2 rounded-xl border border-loam-200 px-3.5 py-2 text-sm text-loam-800 hover:border-loam-300",
+            data: { turbo_frame: dom_id(entry, :meeting_transcript_modal), testid: "transcript-open" } do %>
+        <svg class="h-4 w-4 flex-none text-loam-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+        <%= t("meeting_transcript.fichier") %>
+        <span class="text-xs text-loam-500" data-testid="transcript-status"><%= transcript_status_label(transcript) %></span>
+      <% end %>
+    <% else %>
+      <span class="inline-flex items-center gap-2 rounded-xl border border-loam-200 px-3.5 py-2 text-sm text-loam-600"
+            data-testid="transcript-status"><%= transcript_status_label(transcript) %></span>
+    <% end %>
+
+    <%# Les VOIX (ISC-824) — vert quand tout est attribué, sobre sinon.
+        #1109 (ISC-1015) : la pastille mène à une PAGE, plus à une modale. Une
+        navigation ordinaire, donc — et il n'y a plus deux chemins pour le
+        même geste. %>
+    <% if transcript.voices_total.positive? %>
+      <%= link_to voices_schedule_entry_transcript_path(recording),
+            class: "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold #{transcript.voices_complete? ? 'border border-feuille-200 text-feuille-700' : 'border border-loam-200 text-loam-700'}",
+            data: { testid: "transcript-voices" } do %>
+        <% if transcript.voices_complete? %>
+          <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12.5l2.5 2.5 4.5-5"/><circle cx="12" cy="12" r="9" stroke-width="1.6"/></svg>
+        <% end %>
+        <%= t("meeting_transcript.voix_attribuees", faites: transcript.voices_attributed, total: transcript.voices_total) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# Les états qui demandent une phrase, pas une pastille. %>
+  <% if transcript.processing? %>
+    <%# #1092 — DEPUIS QUAND le serveur y travaille. Le rendu se rejoue à
+        chaque tranche acquise (le flux Turbo ci-dessus), donc la mention
+        avance avec le travail. Elle ne dépend que du transcript : aucune
+        affordance, rien qui sache qui regarde — `_stream` reste
+        user-agnostique. %>
+    <p class="mt-2 text-sm text-loam-500" data-testid="transcript-processing-since">
+      <%= t("meeting_transcript.processing_depuis", duree: transcript_duration(transcript.processing_elapsed_seconds)) %>
+    </p>
+  <% elsif transcript.unavailable? %>
+    <p class="mt-2 text-sm text-loam-500" data-testid="transcript-unavailable"><%= t("meeting_transcript.unavailable_hint") %></p>
+  <% elsif transcript.failed? %>
+    <%# #1075 — CE QUI a raté, puis seulement après, l'invitation à relancer.
+        « Relance quand tu veux » tout seul ne disait rien : le pipeline nomme
+        chacun de ses arrêts et l'écran jetait le nom. La phrase ne dépend que
+        du code d'erreur — donc user-agnostique, donc diffusable ici sans rien
+        faire fuiter. Le DÉTAIL technique, lui, demande de savoir qui regarde :
+        il vit dans `_section`, rendu par utilisateur (voir l'en-tête). %>
+    <p class="mt-2 text-sm text-loam-700" data-testid="transcript-failed-reason"><%= t(transcript.failure_key) %></p>
+    <p class="mt-1 text-sm text-loam-500" data-testid="transcript-failed"><%= t("meeting_transcript.echec_hint") %></p>
+  <% end %>
+<% end %>

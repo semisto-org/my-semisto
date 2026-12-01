@@ -1,0 +1,93 @@
+# Administratio — base des écrans de la lentille FINANCES du hub. Grant-gated
+# (`administratio`) et hub-scopé via `current_hub` : toute lecture/écriture passe par
+# `current_hub.cash_accounts` / `current_hub.transactions`, donc aucune fuite inter-hubs.
+class Administratio::BaseController < InterfaceController
+  self.interface_key = "administratio"
+  include Administratio::Exercice
+
+  PER_PAGE = 25
+  # Listes de pièces (Dépenses, Recettes) : 100 par page, demande de Michael
+  # (2026-10-20) — on parcourt un trimestre sans tourner les pages.
+  PER_PAGE_PIECES = 100
+
+  private
+
+  # #405 — filtre STRUCTURE d'un écran Administratio. Pose `@filter_structures`
+  # (toutes les structures du hub, pour le sélecteur) et `@filter_structure` :
+  #   • `required: false` → nil quand aucun `structure_id` valide n'est passé, ce
+  #     qui veut dire « toutes les structures » (écrans de lecture agrégée) ;
+  #   • `required: true`  → repli sur la structure par défaut du hub (écrans qui
+  #     regardent forcément UNE structure, comme la caisse).
+  # `find_by` sur le scope du hub : un id d'un AUTRE hub ne sélectionne rien (ISC-204).
+  def set_structure_filter(required: false)
+    @filter_structures = current_hub.structures.ordered
+    @filter_structure = @filter_structures.find_by(id: params[:structure_id])
+    @filter_structure ||= Structure.default_for(current_hub) if required
+    @filter_structure
+  end
+
+  # Administratif façon Stripe, PR 5a — filtre MONTANT des listes (Dépenses,
+  # Recettes) : bornes TTC comprises, saisies en euros (« 1 200,50 » accepté).
+  # Une borne illisible est ignorée ; min > max est remis dans l'ordre.
+  def filtre_montant(scope)
+    min, max = montant_borne(params[:montant_min]), montant_borne(params[:montant_max])
+    min, max = max, min if min && max && min > max
+    @montant_bornes = [ min, max ]   # ce qui filtre VRAIMENT, pour la pastille
+    return scope unless min || max
+    scope.where(total_incl_vat_cents: min..max)
+  end
+
+  def montant_borne(valeur)
+    texte = valeur.to_s.gsub(/[\s\u00a0€]/, "").tr(",", ".")
+    return nil unless texte.match?(/\A-?\d+(\.\d+)?\z/)
+    (BigDecimal(texte) * 100).round.to_i
+  end
+
+  # Pagination simple (offset/limit, patron Planto). Pose @total_count, @page, @pages
+  # et renvoie la tranche de la page courante. Les totaux se calculent AVANT (sur le
+  # scope complet), pas sur la page.
+  def paginate(scope, per: PER_PAGE)
+    @per_page = per
+    @total_count = scope.count
+    @pages = [ (@total_count.to_f / per).ceil, 1 ].max
+    @page  = params[:page].to_i.clamp(1, @pages)
+    scope.limit(per).offset((@page - 1) * per)
+  end
+
+  # #404 — nombre de mouvements rapprochés par pièce, pour la page affichée : UNE
+  # requête groupée pour toute la page (jamais un `find_by` par ligne). Renvoie un
+  # Hash{id => nombre} ; une pièce absente du hash n'est pas rapprochée.
+  # Isolation : les ids viennent déjà d'un scope `current_hub`.
+  def reconciled_counts_for(documents)
+    ids = documents.map(&:id)
+    return {} if ids.empty?
+    Transaction.where(reconciled_document_type: documents.first.class.name, reconciled_document_id: ids)
+               .group(:reconciled_document_id).count
+  end
+
+  # 2026-11-01 — les projets sur lesquels au moins une pièce de la liste est
+  # ventilée : ce que propose le filtre « Projet ventilé » (archivés compris,
+  # une pièce de l'an dernier y pointe peut-être encore).
+  def projets_ventiles(allocation_class, foreign_key, pieces)
+    ids = allocation_class.where(foreign_key => pieces.select(:id)).distinct.select(:project_id)
+    current_hub.projects.where(id: ids).includes(:pole).order(:name).to_a
+  end
+
+  # Les projets qu'on peut choisir dans la cellule « Projet » (les actifs du
+  # hub, comme au formulaire de la pièce).
+  def projets_proposables
+    current_hub.projects.active.where(is_template: false).includes(:pole).order(:name).to_a
+  end
+
+  # Les comptes (Stripe, Triodos, caisse…) des mouvements rapprochés de chaque
+  # pièce, sans doublon : { id de la pièce => [CashAccount, …] }. Sert le logo
+  # de la colonne rapprochement des Recettes et des Dépenses (2026-11-01, Michael).
+  def reconciled_accounts_for(documents)
+    ids = documents.map(&:id)
+    return {} if ids.empty?
+    pairs = Transaction.where(reconciled_document_type: documents.first.class.name, reconciled_document_id: ids)
+                       .distinct.pluck(:reconciled_document_id, :cash_account_id)
+    accounts = CashAccount.where(id: pairs.map(&:last).uniq).index_by(&:id)
+    pairs.group_by(&:first).transform_values { |ps| ps.filter_map { |(_, a)| accounts[a] }.sort_by(&:id) }
+  end
+end

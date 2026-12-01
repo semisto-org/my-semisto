@@ -1,0 +1,9 @@
+<%# #1320 (ISC-1369) — LE TOTAL EN TÊTE DU RAIL : « 212 / 391 posés ».
+
+    La même addition que les lignes (`PlantedQuantities#placed_total`), jamais un
+    second comptage : c'est la règle de cet objet depuis F1 — onze surfaces
+    additionnaient les plants chacune de leur côté avant lui.
+
+    Et quand il y en a, les marqueurs SANS specimen, dits à part : un total
+    incomplet qui se voit vaut mieux qu'un total faux. %>
+<p id="rail-total" class="px-1 pb-0.5 text-xs font-bold tabular-nums text-loam-500" data-testid="rail-total"><%= t("conceptio.editor.palette_rail.total", placed: placed, planned: planned) %><% if unlinked.positive? %> <span class="font-semibold text-loam-400" data-testid="rail-unlinked"><%= t("conceptio.editor.palette_rail.unlinked", count: unlinked) %></span><% end %></p>

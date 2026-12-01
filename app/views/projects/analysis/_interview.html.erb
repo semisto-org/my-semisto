@@ -1,0 +1,33 @@
+<%# ISC-514 — l'entrevue du porteur : 12 questions canoniques de la trame
+    « Observation / Entrevue », plus les notes libres pour ce qui déborde. %>
+<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+  <p class="text-sm text-loam-500"><%= t("conceptio.analysis.interview.intro") %></p>
+  <span class="flex-none rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700"
+        data-testid="interview-answered"><%= t("conceptio.analysis.interview.answered", count: @interview.answered_count, total: Interview::QUESTIONS.size) %></span>
+</div>
+
+<div class="mt-4 flex max-w-3xl flex-col gap-4">
+  <% Interview::QUESTIONS.each do |question| %>
+    <div data-testid="interview-question-<%= question %>">
+      <label class="block text-sm font-semibold text-loam-700" for="interview-<%= question %>">
+        <%= t("conceptio.analysis.interview.questions.#{question}") %>
+      </label>
+      <%= form_with url: project_interview_path(@design), method: :patch,
+                    data: { controller: "field-autosave", action: "change->field-autosave#save" }, class: "mt-1" do %>
+        <%= hidden_field_tag :question, question %>
+        <%= text_area_tag :value, @interview.answer(question), id: "interview-#{question}", rows: 2,
+                          class: "w-full rounded-lg border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div data-testid="interview-notes">
+    <label class="block text-sm font-semibold text-loam-700" for="interview-notes"><%= t("conceptio.analysis.interview.notes_label") %></label>
+    <%= form_with url: project_interview_path(@design), method: :patch,
+                  data: { controller: "field-autosave", action: "change->field-autosave#save" }, class: "mt-1" do %>
+      <%= text_area_tag :notes, @interview.notes, id: "interview-notes", rows: 4,
+                        placeholder: t("conceptio.analysis.interview.notes_placeholder"),
+                        class: "w-full rounded-lg border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none" %>
+    <% end %>
+  </div>
+</div>

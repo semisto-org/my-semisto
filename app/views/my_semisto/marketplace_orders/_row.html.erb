@@ -1,0 +1,12 @@
+<%# Une ligne de « Mes échanges » : l'annonce, l'autre partie, la quantité, le prix, l'état. %>
+<% other = order.seller?(current_member) ? order.buyer : order.seller %>
+<li data-testid="marketplace-order-row">
+  <%= link_to my_semisto_path("/marketplace/orders/#{order.id}"), class: "flex items-center gap-3 py-3 transition hover:text-brand-600" do %>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-sm font-medium text-loam-800"><%= "#{order.quantity} × " unless order.rental_period? %><%= order.listing.title %></p>
+      <% if order.rental_period? %><p class="mt-0.5 text-xs text-loam-600" data-testid="marketplace-order-row-period"><%= order.period_label.upcase_first %></p><% end %>
+      <p class="mt-0.5 text-xs text-loam-500"><%= other.display_name %> · <%= marketplace_order_price(order) %> · <%= l(order.created_at.to_date, format: "%-d %B %Y") %></p>
+    </div>
+    <%= render "my_semisto/marketplace_orders/status", order: order %>
+  <% end %>
+</li>

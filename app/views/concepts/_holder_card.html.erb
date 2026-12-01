@@ -1,0 +1,70 @@
+<%# #1179 (ISC-1120/1121) — LA CARTE D'UN PORTEUR.
+    Le jeton en pilule d'avant ne portait que le nom : pour appeler ou écrire au
+    porteur, il fallait quitter la conception et retrouver la fiche dans Contacto.
+    La carte porte ce dont on se sert — l'e-mail, le téléphone, et l'état de sa
+    page My Semisto — et s'ouvre en fiche au clic.
+    Locals : holder, design. %>
+<% contact = holder.contact %>
+<% org = contact.organisation_name.presence || contact.linked_organisations.first&.display_name %>
+<div id="holder_card_<%= holder.id %>"
+     class="group relative min-w-0 rounded-xl border border-loam-200 bg-loam-50/50 p-3 transition hover:border-loam-300"
+     data-testid="holder-card-<%= holder.id %>">
+  <%# La croix reste HORS de l'ancre — un bouton dans un lien n'est pas du HTML
+      valide, et le navigateur referme l'ancre au passage (même patron que le
+      bouton favori de `projects/_project_card`). %>
+  <%= button_to project_holder_path(design, holder), method: :delete,
+        class: "absolute right-1.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-danger-500",
+        title: t("conceptio.holders.remove"),
+        aria: { label: t("conceptio.holders.remove") },
+        data: { turbo_confirm: t("conceptio.holders.confirm_remove"), testid: "remove-holder-#{holder.id}" } do %>
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  <% end %>
+
+  <%# L'ancre du nom s'ÉTIRE sur toute la carte (`after:inset-0`) : la carte
+      entière ouvre la fiche, sans imbriquer d'ancre dans une ancre — les liens
+      `mailto:` et `tel:` ci-dessous repassent au-dessus avec `relative z-10`. %>
+  <h3 class="min-w-0 truncate pr-7 text-sm font-bold text-loam-900">
+    <%= link_to contact.display_name, project_holder_contact_path(design, holder),
+          class: "transition after:absolute after:inset-0 after:content-[''] hover:text-brand-700",
+          data: { turbo_frame: "holder_contact_modal", testid: "holder-open-#{holder.id}" } %>
+  </h3>
+  <% if org.present? %>
+    <p class="mt-0.5 truncate text-xs text-loam-400" data-testid="holder-org-<%= holder.id %>"><%= org %></p>
+  <% end %>
+
+  <%# Une coordonnée absente se DIT. Une ligne vide laisse croire à un oubli
+      d'affichage, et on rouvre Contacto pour vérifier — ce que la carte existe
+      justement pour éviter. %>
+  <div class="mt-2 space-y-1 text-xs">
+    <p class="min-w-0 truncate" data-testid="holder-email-<%= holder.id %>">
+      <% if contact.email.present? %>
+        <%= mail_to contact.email, class: "relative z-10 text-brand-700 hover:underline" %>
+      <% else %>
+        <span class="text-loam-300"><%= t("conceptio.holders.no_email") %></span>
+      <% end %>
+    </p>
+    <p class="min-w-0 truncate" data-testid="holder-phone-<%= holder.id %>">
+      <% if contact.phone.present? %>
+        <%= phone_to contact.phone.delete(" "), contact.phone, class: "relative z-10 text-brand-700 hover:underline" %>
+      <% else %>
+        <span class="text-loam-300"><%= t("conceptio.holders.no_phone") %></span>
+      <% end %>
+    </p>
+  </div>
+
+  <%# Trois états, et trois seulement — l'état se décide au modèle
+      (`ProjectHolder#portal_freshness`), jamais dans l'ERB. %>
+  <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+    <% if holder.member %>
+      <span class="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white" data-testid="holder-portal-<%= holder.id %>"><%= t("conceptio.holders.has_portal") %></span>
+    <% end %>
+    <% case holder.portal_freshness %>
+    <% when :no_account %>
+      <span class="text-xs text-loam-400" data-testid="holder-freshness-no-account-<%= holder.id %>"><%= t("conceptio.holders.freshness.no_account") %></span>
+    <% when :never_seen %>
+      <span class="text-xs text-loam-400" data-testid="holder-freshness-never-<%= holder.id %>"><%= t("conceptio.holders.freshness.never_seen") %></span>
+    <% else %>
+      <span class="text-xs text-lichen-700" data-testid="holder-freshness-seen-<%= holder.id %>"><%= t("conceptio.holders.freshness.seen", date: l(holder.portal_last_seen_on, format: :long)) %></span>
+    <% end %>
+  </div>
+</div>

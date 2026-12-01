@@ -1,0 +1,14 @@
+<%= t("marketplace.mailer.order.#{@event}.heading") %>
+
+<%= t("marketplace.mailer.order.#{@event}.intro", name: @other.display_name, title: @listing.title, quantity: @order.quantity) %>
+<% if @order.rental_period? %>
+<%= t("marketplace.mailer.order.period", period: @order.period_label) %>
+<% end %>
+<% note = @event == "requested" ? @order.message : (@order.seller_note if %w[accepted refused].include?(@event)) %>
+<% if note.present? %>
+
+<%= t("marketplace.mailer.order.note_label", name: @other.display_name) %> :
+<%= note %>
+<% end %>
+
+<%= t("marketplace.mailer.order.button") %> : <%= @url %>

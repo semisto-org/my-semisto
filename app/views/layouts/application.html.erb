@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%# #1037 — QUI LIT LA PAGE. Un fil de ping se range à deux voix (ses propres
+        messages à droite), et la diffusion temps réel rend le MÊME HTML pour
+        tous les abonnés d'une conversation : le côté ne peut pas y être décidé
+        au rendu. Le contrôleur `own-message` lit ce repère pour rétablir le
+        côté d'une ligne arrivée par diffusion. %>
+    <% if Current.user %><meta name="current-user-id" content="<%= Current.user.id %>"><% end %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <link rel="icon" type="image/png" sizes="32x32" href="/my-semisto-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/my-semisto-16.png">
+    <link rel="apple-touch-icon" href="/my-semisto-192.png">
+    <link rel="manifest" href="<%= pwa_manifest_path %>">
+    <meta name="theme-color" content="#5b5781">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&display=swap">
+
+    <%# La feuille de Lexxy, APP-WIDE depuis que le pad « Mes notes » vit dans la
+        barre du bas — donc sur chaque page (le chat la liait par écran). AVANT
+        nos feuilles : à spécificité égale c'est l'ordre qui tranche, et nos
+        habillages (chat_editor.css, notes_pad.css) doivent battre les siens —
+        mesuré : liée après, son `svg { fill: currentColor }` remplissait nos
+        icônes au trait. %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <% if ENV["SENTRY_DSN"].present? %>
+      <meta name="sentry-dsn" content="<%= ENV["SENTRY_DSN"] %>">
+      <meta name="sentry-environment" content="<%= Rails.env %>">
+      <% if ENV["SENTRY_RELEASE"].present? %><meta name="sentry-release" content="<%= ENV["SENTRY_RELEASE"] %>"><% end %>
+    <% end %>
+    <%= javascript_importmap_tags %>
+    <%# La Messagerie en panneau (2026-10-07) — le filet. Une page de la
+        Messagerie chargée EN ENTIER dans le cadre sans en porter le repère
+        (rechargement forcé par Turbo quand les feuilles changent, F5 dans le
+        cadre) arriverait avec tout son chrome, My Bar comprise, dans le
+        panneau : elle se recharge aussitôt avec `panneau=1`. %>
+    <% if Current.user && controller_path == "messagerie" && !dans_panneau_messagerie? %>
+      <%= javascript_tag(<<~JS, nonce: true)
+            try {
+              if (window.self !== window.top && window.frameElement && window.frameElement.closest("#messagerie-panneau")) {
+                const u = new URL(window.location.href)
+                u.searchParams.set("panneau", "1")
+                window.location.replace(u)
+              }
+            } catch (e) {}
+          JS
+      %>
+    <% end %>
+  </head>
+
+  <%# `fill_height` : un écran qui doit TENIR la hauteur (le chat, dont le
+      composer se pose au pied du salon) le déclare, et la chaîne
+      body → main → panneau devient une colonne flex qui lui passe la hauteur.
+      Chez eux c'est le mécanisme du chat : `.chat-panel { flex: 1 1 0% }`, et
+      `.chat__lines` absorbe le reste. Sans cette chaîne, le seul recours est un
+      `h-[calc(100dvh-14rem)]` calé à la main sur la hauteur du shell — qui
+      devient faux au premier pixel de shell qui bouge.
+
+      `h-dvh` et non `min-h-screen` : avec un simple minimum, une longue
+      conversation fait grandir le document et `flex-1` répartit la hauteur
+      RÉELLE, pas celle de la fenêtre — le composer repart alors sous la ligne
+      de flottaison. Ici la page ne défile pas ; c'est la liste qui défile. %>
+  <%# #894 — la teinte de fond PERSONNELLE, et rien d'autre que le fond du body.
+      En style en ligne exprès : `bg-canvas` est une classe, l'attribut `style`
+      la bat, et la teinte s'arrête donc à cet élément. Écrite dans `--color-canvas`
+      elle aurait débordé sur l'en-tête, les panneaux et les cartes qui lisent la
+      même variable — précisément ce que Michael met hors périmètre pour cette
+      première étape.
+      À l'impression, la feuille force déjà `body { background: #fff !important }` :
+      une déclaration `!important` d'auteur bat un style en ligne ordinaire, donc
+      la teinte ne part pas à l'imprimante. Vérifié, pas supposé (voir le test). %>
+  <% teinte_de_fond = Current.user&.background_tint_color %>
+  <%# La Messagerie en panneau (2026-10-07) : rendue DANS le cadre que la My Bar
+      ouvre par-dessus la page, elle n'a pas de chrome à elle — l'en-tête, la My
+      Bar et la barre latérale sont déjà ceux de la page du dessous. `chrome`
+      dit si ce document les porte. %>
+  <% panneau = dans_panneau_messagerie? %>
+  <% chrome = Current.user && !panneau %>
+  <% cadre = chrome && cadre_actif? %>
+  <body class="min-h-screen <%= cadre ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if cadre %>"
+        <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
+        data-controller="keyboard<%= " messagerie-dans-panneau" if panneau %><%= " cadre-tiroir" if cadre %>"
+        data-keyboard-me-value="<%= Current.user&.id %>"
+        <%# ISC-1141 (#1182) — la route et la lentille de la page COURANTE, pour
+            la modale de capture : le formulaire arrive dans un Turbo Frame et ne
+            connaît que sa propre route, pas celle d'où l'on a cliqué. %>
+        <%= tag.attributes(data: builder_shell_data) %>>
+    <%# #131 — bandeau permanent d'impersonation, avant tout le chrome. %>
+    <%= render "shared/impersonation_banner" %>
+    <%# Refonte, étape 3 — le cadre unique, pour toute personne connectée : la
+        barre groupée par rôle a remplacé le sélecteur d'apps. %>
+    <%= render "cadre/barre", fixe: true if cadre %>
+    <%# Étape 8 — et sur téléphone, la même navigation en tiroir. %>
+    <%= render "cadre/tiroir" if cadre %>
+    <% if chrome %>
+      <%# print:hidden (#31) — le chrome du shell est retiré à l'impression (Basecamp 1135). %>
+      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && cadre_plein? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+        <%# Leur composition (2026-08-17) : Accueil de l'outil · nom de l'outil
+            (→ menu de saut) · notifications. Une seule implémentation, partagée
+            avec le layout des lentilles — le détail vit dans le partial. %>
+        <%= render "shared/shell_header" %>
+      </header>
+    <% end %>
+
+    <%# La Messagerie (2026-10-05) déclare `pleine_largeur` : une colonne de canaux
+        plus un fil de chat ne tiennent pas dans les 72 rem d'une page de projet.
+        Et elle occupe TOUT l'espace entre la barre du haut et la My Bar, bord à
+        bord (Michael : « full width, full height ») : ni marge ni réserve fixe
+        en bas — `.tn-plein-ecran` réserve la hauteur MESURÉE de la My Bar. %>
+    <% plein_ecran = content_for?(:pleine_largeur) %>
+    <main class="mx-auto w-full <%= plein_ecran ? "#{"tn-plein-ecran" unless panneau} max-w-none" : "max-w-6xl px-4 py-8" %> <%= "pb-24" if chrome && !plein_ecran %> <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>">
+      <%# Le message MONTE en entrant (skill transitions-dev #22, cf. docs/
+          design-motion.md) : `.t-toast` pose l'état de départ (invisible,
+          translaté), `toast_controller` ajoute `.is-open` une frame après
+          le montage. Rien d'autre ne change — libellés, couleurs,
+          `data-testid` éventuels restent identiques. `notice`/`alert`
+          restent les seuls vecteurs ici (#894, garde par test dédié). %>
+      <%# #1187 c — certaines vues placent le message ELLES-MÊMES parce que leur
+          mise en page l'exige : l'écran de connexion le veut DANS sa carte, pas
+          flottant au-dessus. Elles le déclarent avec `content_for :message_in_view`
+          et le layout se tait — sinon le même texte s'affiche deux fois. %>
+      <%# #1274 (ISC-1353) — le bloc vit dans son partial, avec un `id` : une
+          réponse `turbo_stream` peut y poser un message sans rechargement.
+          `notice`/`alert` y restent les seuls vecteurs, et le garde de #894 lit
+          désormais les DEUX fichiers. %>
+      <% unless content_for?(:message_in_view) %>
+        <%= render "shared/shell_messages" %>
+      <% end %>
+      <% if Current.user && !content_for?(:no_panel) %>
+        <%# Panneau blanc signature de la maquette : bordure-pôle en haut, ombre, padding généreux.
+            Couleur de bordure = pôle du projet courant via content_for(:pole_color), sinon prune. %>
+        <%# Redesign 2026-10-24 (PR 7) — LA FEUILLE BLANCHE. Avec le cadre, la page
+            entière est blanche, bord à bord : plus de carte posée sur du beige,
+            plus de filet de couleur en haut. Le pôle se dit par son badge
+            (`shared/_pole_badge`), pas par une bordure qu'on ne lit pas. Le
+            padding reste : la barre permanente l'annule par ses marges négatives. %>
+        <div data-panel class="<%= cadre ? "bg-white" : "border-t-4 bg-white shadow-panel" %> px-5 pb-12 pt-8 sm:px-11 <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>" <% unless cadre %>style="border-top-color: <%= content_for?(:pole_color) ? yield(:pole_color) : "var(--color-brand-700)" %>"<% end %>>
+          <%# La barre permanente est le PREMIER enfant du panneau — elle lui
+              appartient (VISUAL-SPEC §1). Ses marges négatives annulent le
+              padding pour qu'elle en occupe toute la largeur, et le contenu
+              défile dessous. %>
+          <%= yield :perma_toolbar %>
+          <%= yield %>
+        </div>
+      <% else %>
+        <%# Pages « pleine toile » (tableau de bord) : rendu directement sur le canvas. %>
+        <%= yield %>
+      <% end %>
+    </main>
+
+    <% if chrome %>
+      <%# #1257 — LA MY BAR, sortie d'ici vers `shared/_my_bar` (160 lignes qui
+          vivaient en dur dans ce layout). Elle n'existait que sur Projecto ;
+          `layouts/interface` rend désormais le MÊME partial, si bien qu'un ajout
+          d'onglet arrive des deux côtés par construction. Le partial rend aussi
+          la coquille de la popup « Mes tâches » et le port d'attache du calque
+          « mis en avant » — tous deux HORS du footer, dont le `backdrop-blur`
+          deviendrait sinon leur bloc conteneur. %>
+      <%= render "shared/my_bar" %>
+
+
+      <%# #804 — le flux temps réel de la sidebar Hey! Nommé par (utilisateur, hub)
+          et signé par Turbo : impossible de s'abonner au flux de quelqu'un d'autre.
+          Sans JS, cette balise ne fait rien — le rendu au chargement reste la vérité. %>
+      <% if Current.user && Current.hub %>
+        <%= turbo_stream_from Current.user, Current.hub, :notifications %>
+      <% end %>
+      <%# Pings + Notifications overlay sidebar (ISC-191→200) — rendered in the shell. %>
+      <%= render "shared/notifications_sidebar" %>
+
+      <%# Aide clavier (ISC-78) — extraite avec la barre (#1257) : la touche « ? »
+          ne faisait rien sur les lentilles, faute de cible `help` dans leur shell. %>
+      <%= render "shared/keyboard_help" %>
+    <% end %>
+
+    <% if Current.user %>
+      <%# La fiche d'une personne (2026-10-06) : l'hôte vide du panneau qui
+          s'ouvre au clic sur une @mention, un nom ou un avatar — dans la
+          Messagerie en panneau aussi, où les noms se cliquent autant. %>
+      <div data-controller="person-card" id="person-card-host"></div>
+      <%# « En ligne » (2026-10-14) : le battement de cœur de l'onglet, et
+          l'allumage des pastilles vertes des Messages directs. %>
+      <div data-controller="presence" data-presence-url-value="<%= presence_path %>" hidden></div>
+    <% end %>
+  </body>
+</html>

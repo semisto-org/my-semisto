@@ -1,0 +1,61 @@
+<%# Une recette (ou une vente shop) du trimestre, sur la page TVA (2026-10-21) :
+    un repère de ce qui lui manque, puis les champs qui pèsent sur la déclaration,
+    éditables en ligne — d'abord ce qui fait les grilles, puis la comptabilité.
+    Locals : rev, vat, poles, contexte, shop, courante, enregistre / erreur. %>
+<% td = "px-2 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
+<% url = administratio_tva_piece_champ_path(contexte.merge(kind: "revenue", id: rev.id)) %>
+<% issues = vat.piece_issues(rev) %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% cellule = ->(field, kind, classes, **opts) {
+     render "administratio/cellule_editable", piece: rev, field: field, kind: kind, url: url,
+            td_class: "#{td} #{classes}#{tva_cellule_alerte(issues, field)}", testid: "tva-recette-#{field.dasherize}",
+            enregistre: enregistre, erreur: erreur, **opts } %>
+<% badge_cls, status_label = revenue_status_badge(rev.status) %>
+<tr id="<%= dom_id(rev, :tva) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="tva-piece-<%= shop ? "shop" : "recette" %>"
+    data-manques="<%= issues.map { |i| i[:key] }.join(" ") %>"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_revenue_path(rev) %>" data-row-link-frame-value="document_modal"
+    data-action="click->row-link#visit">
+  <td class="<%= td %> w-8 text-center" <%= tag.attributes(style: liste_pole_style(rev.pole)) %>><%= tva_repere(issues) %></td>
+  <%= cellule.("date", :date, "whitespace-nowrap tabular-nums text-loam-600", valeur: rev.date&.iso8601,
+        affichage: (rev.date ? l(rev.date, format: "%d/%m/%Y") : tva_vide(issues, "date", vide))) %>
+  <td class="<%= td %> max-w-48">
+    <span class="block truncate">
+      <%= link_to rev.name.presence || "—", administratio_revenue_path(rev), title: rev.name,
+            class: "link-plain font-medium text-loam-900 hover:text-adm-ink", data: { turbo_frame: "document_modal", testid: "tva-piece-ouvrir" } %>
+    </span>
+  </td>
+  <% nom = rev.contact&.display_name %>
+  <%= cellule.("contrepartie", :texte, "min-w-24 max-w-36 text-loam-700", valeur: nom, liste: "tva-contacts",
+        affichage: (nom ? tag.span(nom, class: "block truncate", title: nom) : vide)) %>
+  <% numero = rev.contact&.vat_number %>
+  <%= cellule.("vat_number", :texte, "whitespace-nowrap font-mono text-xs text-loam-600", valeur: numero,
+        affichage: (numero.presence || tva_vide(issues, "vat_number", vide))) %>
+  <% if rev.multi_rate? %>
+    <td class="<%= td %> whitespace-nowrap text-xs tabular-nums text-loam-600" data-testid="tva-recette-vat-rate">
+      <%= link_to edit_administratio_revenue_path(rev, return_to: administratio_tva_path(contexte)), class: "link-plain inline-flex items-center gap-1 hover:text-adm-ink", data: { turbo_frame: "_top" }, title: t("administratio.tva.pieces.lignes_titre") do %>
+        <%= vat_rate_cell(rev) %><span class="rounded-md bg-brand-50 px-1.5 text-xs font-semibold leading-4 text-brand-700"><%= t("administratio.filters.vat_multi") %></span>
+      <% end %>
+    </td>
+  <% else %>
+    <%= cellule.("vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: rev.vat_rate,
+          options: vat_rate_options_for(rev), affichage: vat_rate_label(rev.vat_rate)) %>
+  <% end %>
+  <%= cellule.("legal_rubric", :select, "whitespace-nowrap text-xs text-loam-600", valeur: rev.legal_rubric,
+        options: Revenue::LEGAL_RUBRICS.map { |k| [ t("administratio.fiscal_years.pdf.rubrics.#{k}", default: k.humanize), k ] },
+        affichage: t("administratio.fiscal_years.pdf.rubrics.#{rev.legal_rubric}", default: rev.legal_rubric.humanize)) %>
+  <%= cellule.("category", :texte, "min-w-20 max-w-32 text-xs text-loam-600", valeur: rev.category, liste: "revenue-category-options",
+        affichage: (rev.category.present? ? tag.span(rev.category, class: "block truncate", title: rev.category) : vide)) %>
+  <%= cellule.("pole_id", :select, "whitespace-nowrap", valeur: rev.pole_id,
+        options: [ [ t("administratio.liste.sans_pole"), "" ] ] + poles.map { |p| [ p.label, p.id ] },
+        affichage: (rev.pole ? tag.span(class: "inline-flex items-center gap-1.5 text-xs text-loam-700") { tag.span(class: "inline-block h-2 w-2 rounded-full", style: "background:#{pole_color_of(rev.pole)}") + rev.pole.label } : vide)) %>
+  <%= cellule.("status", :select, "whitespace-nowrap", valeur: rev.status,
+        options: Revenue::STATUSES.map { |st| [ revenue_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
+  <td class="<%= td %> text-center">
+    <%= render "administratio/cellule_justificatif", piece: rev, prefix: "revenue", path: administratio_revenue_path(rev) %>
+  </td>
+  <td class="<%= td %> whitespace-nowrap text-right tabular-nums text-loam-700"><%= eur_cents(rev.amount_excl_vat_cents) %></td>
+  <td class="<%= td %> whitespace-nowrap text-right tabular-nums text-loam-500"><%= eur_cents(rev.vat_cents) %></td>
+  <td class="<%= td %> whitespace-nowrap text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(rev.total_incl_vat_cents) %></td>
+  <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500"><%= rev.numbered? ? rev.piece_reference : vide %></td>
+</tr>

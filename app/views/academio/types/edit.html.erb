@@ -1,0 +1,51 @@
+<%# Gabarit d'un type d'activité — nom/couleur/description + les gabarits qui
+    pré-remplissent une nouvelle activité (checklist, tâches, catégories, packs,
+    formateurs, emails auto). Formulaire au système Terranova ; nuancier de
+    pastilles (pas d'hex brut) ; suppression déplacée ici depuis la liste. %>
+<% content_for :title, @type.name %>
+<%# Refonte, étape 6 — ouverte depuis la page de l'activité (« Modifier la fiche »),
+    la fiche y ramène : retour, annulation et enregistrement. %>
+<% depuis_activite = params[:retour] == "activite" %>
+<% retour_path = depuis_activite ? academio_activity_path(@type) : academio_types_path %>
+
+<% if depuis_activite %>
+  <% academio_perma_toolbar :types, [ @type.name, retour_path ] %>
+<% else %>
+  <% academio_perma_toolbar :types, [ t("academio.tabs.types"), retour_path ] %>
+<% end %>
+
+<div>
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: <%= @type.color %>"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("academio.types.edit_title", default: "Gabarit du type d'activité") %></span>
+  </div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= @type.name %></h1>
+  <%# Le modèle de coûts vit sous le formulaire : on y saute d'un clic. %>
+  <%= link_to t("price_estimate.model_jump"), "#price-calculator", class: "mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline", data: { testid: "jump-cost-model" } %>
+</div>
+
+<%= render "academio/types/form", url: academio_type_path(@type, retour: (depuis_activite ? "activite" : nil)), retour_path: retour_path %>
+
+<%# Le MODÈLE DE COÛTS (2026-11-04) — il pré-remplit le calcul du prix de chaque
+    nouvelle session de ce type. Son propre formulaire : il s'enregistre à part. %>
+<div class="max-w-5xl">
+  <%= render "price_estimates/calculator",
+        estimate: PriceEstimate.for_type(@type), url: academio_type_cost_model_path(@type, retour: (depuis_activite ? "activite" : nil)),
+        title: t("price_estimate.model_title"), subtitle: t("price_estimate.model_subtitle"),
+        source_note: nil, save_label: t("price_estimate.save_model"), apply: false,
+        contribution_rate: nil, current_price_cents: nil, reset_url: nil,
+        testid: "type-cost-model" %>
+</div>
+
+<%# Suppression — hors formulaire, calme, confirmée. La confirmation annonce le COÛT :
+    supprimer un type détache les activités qui le portent (elles perdent leur type ET leur
+    couleur de repérage dans le planning). Décompte serveur — cf. shared/_confirm_delete. %>
+<div class="mt-10 flex max-w-2xl justify-end border-t border-loam-100 pt-4">
+  <%= render "shared/confirm_delete",
+        trigger_label: t("academio.types.delete"),
+        heading: t("academio.types.confirm_heading", name: @type.name),
+        impact: t("academio.types.confirm_impact", count: @attached_activities),
+        confirm_label: t("academio.types.confirm_submit"),
+        url: academio_type_path(@type),
+        testid: "delete-type" %>
+</div>

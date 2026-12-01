@@ -1,0 +1,48 @@
+<%# Administratio — changer le type d'adhésion d'un membre (adhérent↔effectif), à une
+    date effective (ex. la date de l'AG qui accepte un effectif). Journalisé (P1). %>
+<% formulaire = capture do %>
+<div class="<%= "mt-6 max-w-3xl rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs" unless drawer_request? %>">
+  <%= form_with model: @enrollment, url: change_type_administratio_member_path(@enrollment), method: :patch, data: { testid: "change-type-form" } do |f| %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.members.form.type") %></span>
+        <%= f.select :membership_type, MemberEnrollment::MEMBERSHIP_TYPES.map { |type| [ t("administratio.members.type_label.#{type}"), type ] },
+              { selected: @enrollment.membership_type }, class: "select w-full" %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.members.form.effective_on") %></span>
+        <%= date_field_tag "member_enrollment[effective_on]", Date.current, class: "input w-full" %>
+      </label>
+    </div>
+    <div class="mt-6 flex items-center gap-3">
+      <%= f.submit t("administratio.members.change_type_submit"), class: "btn btn-primary" %>
+      <%= link_to t("ui.annuler"), (drawer_request? ? administratio_member_path(@enrollment) : administratio_members_path), class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+    </div>
+  <% end %>
+</div>
+<% end %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) : dans le panneau latéral du tableau des membres. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "member-type-title", testid: "member-type-drawer", piece_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
+    <%= render layout: "administratio/drawer_form",
+          locals: { title: t("administratio.members.change_type"), title_id: "member-type-title", testid: "member-type",
+                    back_path: administratio_member_path(@enrollment), meta: @enrollment.member.name.presence || @enrollment.member.email } do %>
+      <%= formulaire %>
+    <% end %>
+  <% end %>
+<% else %>
+<% content_for :title, t("administratio.members.change_type") %>
+
+<%= link_to t("administratio.members.title"), administratio_members_path, class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
+<div class="mt-3">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #234766"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("interface.administratio") %></span>
+  </div>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("administratio.members.change_type") %></h1>
+  <p class="mt-1 text-sm text-loam-500"><%= @enrollment.member.name.presence || @enrollment.member.email %></p>
+</div>
+
+<%= formulaire %>
+<% end %>

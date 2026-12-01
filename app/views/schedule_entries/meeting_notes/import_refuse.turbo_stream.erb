@@ -1,0 +1,7 @@
+<%# ISC-1049 — l'import est REFUSÉ : on ne touche ni à la note ni à l'éditeur,
+    on repeint la seule zone d'erreur de la modale, qui reste ouverte. %>
+<%= turbo_stream.replace dom_id(@entry, :meeting_note_import_error) do %>
+  <div id="<%= dom_id(@entry, :meeting_note_import_error) %>">
+    <%= render "schedule_entries/meeting_notes/import_error", message: @message %>
+  </div>
+<% end %>

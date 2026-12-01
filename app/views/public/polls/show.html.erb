@@ -1,0 +1,102 @@
+<%# LA PAGE PUBLIQUE D'UN SONDAGE (2026-10-22), lien ouvert. En tête la
+    question, puis le formulaire (nom + réponses), puis ce qu'ont répondu les
+    autres. Un membre connecté répond sans taper son nom ; une personne sans
+    compte se voit proposer de se connecter. Fermé : seulement les réponses.
+    locals : @poll, @member, @mine, @response, @responses, @tally. %>
+<% content_for :title, @poll.title %>
+<% values = params[:answers]&.to_unsafe_h || {} %>
+
+<div data-testid="public-poll-page">
+  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public.poll.eyebrow") %></p>
+  <h1 class="mt-1 font-sans text-2xl font-semibold tracking-tight text-brand-600" data-testid="public-poll-title"><%= @poll.title %></h1>
+  <% if @poll.description.present? %>
+    <p class="mt-2 whitespace-pre-line text-loam-700"><%= @poll.description %></p>
+  <% end %>
+  <% if @poll.open? && @poll.closes_on %>
+    <p class="mt-2 text-sm text-loam-500"><%= t("public.poll.until", date: l(@poll.closes_on, format: :long)) %></p>
+  <% end %>
+
+  <% flash.each do |type, message| %>
+    <div class="mt-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <% if @poll.open? %>
+    <%= form_with url: public_poll_path(@poll.token), method: :post, class: "mt-6 space-y-6", data: { turbo: false, testid: "public-poll-form" } do %>
+      <% if @member %>
+        <p class="rounded-xl bg-brand-50 px-4 py-3 text-sm text-loam-700" data-testid="public-poll-member">
+          <%= t("public.poll.as_member", name: @response.name.presence || @member.display_name) %>
+        </p>
+      <% else %>
+        <label class="block max-w-sm">
+          <span class="text-sm font-medium text-loam-800"><%= t("public.poll.name") %></span>
+          <%= text_field_tag :name, params[:name] || @response.name, required: true, maxlength: 120, autocomplete: "name",
+                class: "mt-1 w-full rounded-xl border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200",
+                data: { testid: "public-poll-name" } %>
+        </label>
+      <% end %>
+
+      <% if @poll.dates? %>
+        <fieldset>
+          <legend class="text-sm font-medium text-loam-800"><%= t("public.poll.dates_legend") %></legend>
+          <div class="mt-2 divide-y divide-loam-100 rounded-2xl border border-loam-200">
+            <% @poll.items.each do |item| %>
+              <% current = values[item.id.to_s] || @mine&.answer_for(item)&.choice %>
+              <div class="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="public-poll-date">
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-loam-900"><%= l(item.date, format: "%A %-d %B %Y").capitalize %></p>
+                  <% if item.time_range.present? %><p class="text-sm tabular-nums text-loam-500"><%= item.time_range %></p><% end %>
+                </div>
+                <div class="flex gap-1.5" role="radiogroup" aria-label="<%= l(item.date, format: :long) %>">
+                  <% [ [ "yes", "peer-checked:border-success-500 peer-checked:bg-success-50 peer-checked:text-success-700" ],
+                       [ "maybe", "peer-checked:border-humus-400 peer-checked:bg-humus-50 peer-checked:text-humus-700" ],
+                       [ "no", "peer-checked:border-loam-400 peer-checked:bg-loam-100 peer-checked:text-loam-700" ] ].each do |choice, checked_css| %>
+                    <label class="cursor-pointer">
+                      <%= radio_button_tag "answers[#{item.id}]", choice, current.to_s == choice, id: "answer_#{item.id}_#{choice}",
+                            class: "peer sr-only", data: { testid: "choice-#{item.id}-#{choice}" } %>
+                      <span class="inline-flex items-center rounded-xl border border-loam-200 px-3 py-1.5 text-sm font-semibold text-loam-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300 <%= checked_css %>"><%= t("polls.choices.#{choice}") %></span>
+                    </label>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+          <p class="mt-1.5 text-xs text-loam-400"><%= t("public.poll.dates_hint") %></p>
+        </fieldset>
+      <% else %>
+        <% @poll.items.each do |item| %>
+          <label class="block" data-testid="public-poll-question">
+            <span class="text-sm font-medium text-loam-800"><%= item.label %></span>
+            <%= text_area_tag "answers[#{item.id}]", values[item.id.to_s] || @mine&.answer_for(item)&.text, rows: 3, maxlength: 5000, id: "answer_#{item.id}",
+                  class: "mt-1 w-full rounded-xl border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200",
+                  data: { testid: "answer-#{item.id}" } %>
+          </label>
+        <% end %>
+      <% end %>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <%= submit_tag t(@mine ? "public.poll.update" : "public.poll.submit"), class: "btn btn-primary", data: { testid: "public-poll-submit" } %>
+        <% if @mine %><span class="text-sm text-loam-500"><%= t("public.poll.can_edit") %></span><% end %>
+      </div>
+
+      <% unless @member %>
+        <p class="text-sm text-loam-500" data-testid="public-poll-login">
+          <%= t("public.poll.have_account") %>
+          <%= link_to t("public.poll.login"), new_session_path, class: "font-semibold text-brand-700 hover:text-brand-600" %>
+        </p>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="mt-6 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-600" data-testid="public-poll-closed"><%= t("public.poll.closed") %></p>
+  <% end %>
+
+  <section id="reponses" class="mt-10">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t("public.poll.answers_title") %></h2>
+    <div class="mt-3">
+      <% if @poll.dates? %>
+        <%= render "polls/dates_table", poll: @poll, responses: @responses, tally: @tally, mine: @mine %>
+      <% else %>
+        <%= render "polls/questions_answers", poll: @poll, responses: @responses, mine: @mine %>
+      <% end %>
+    </div>
+  </section>
+</div>

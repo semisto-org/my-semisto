@@ -1,0 +1,193 @@
+<%# ── #876 — LE champ multi-membres. UN SEUL, partout ────────────────────────
+    Trois composants coexistaient : `shared/_participants_field` (événements),
+    `people_picker_controller` (invitation projet, ISC-630) et une liste de cases
+    à cocher (« Assigné à » d'une tâche). Trois implémentations divergent au
+    premier changement — c'est l'invariant du projet, « pas d'architecture
+    parallèle », appliqué à l'interface.
+
+    Le retenu est celui d'ISC-630, parce qu'il est le seul à porter les qualités
+    que Michael demande : filtre sur le nom ET l'email, insensible à la casse et
+    aux accents, candidat affiché en PERSONNE ENTIÈRE (avatar, nom, email),
+    jetons retirables, clavier complet (↑ ↓ Entrée Retour-arrière Échap), et
+    repli fonctionnel sans JavaScript.
+
+    Ce partial est la SEULE écriture de son balisage. Avant #876, il était
+    recopié dans deux vues ; la troisième recopie aurait été celle de trop.
+
+    locals :
+      candidates    — les personnes proposables (déjà filtrées par l'appelant)
+      name          — nom du champ caché de chaque jeton (ex. "user_ids[]")
+      selected      — les personnes déjà choisies (rendues en jetons, côté serveur)
+      testid        — préfixe des repères de test ; sert aussi de préfixe d'id
+      label         — libellé du champ (nil = pas de <label>)
+      placeholder   — texte d'attente du champ de saisie
+      invite        — proposer « inviter cette adresse » ? (défaut : false)
+      email_name    — nom du champ caché d'une adresse invitée
+      empty_label   — texte « rien ne correspond » (défaut : personne)
+      fallback_size — hauteur du <select multiple> de secours
+
+    #1030 — la variante SÉLECTION UNIQUE (`single: true`). Un FILTRE par personne
+    ne choisit qu'un nom : « Voir … par [tout le monde] ». Elle vit ici, comme une
+    option du composant, et non dans une copie — c'est toute la leçon de #876.
+    Ce qu'elle change : le secours devient un `<select>` simple avec son option
+    vide, un seul jeton tient à la fois, et le champ peut soumettre son
+    formulaire au changement.
+      single       — un seul choix à la fois (défaut : false)
+      blank_label  — le libellé de l'option vide du secours, en sélection unique
+      auto_submit  — soumettre le formulaire dès que le choix change
+      submit_label — bouton de soumission de SECOURS, masqué dès que le
+                     contrôleur se connecte : sans lui, couper JavaScript
+                     retirerait la capacité de filtrer sur un formulaire qui n'a
+                     pas d'autre bouton
+
+    Depuis 2026-08-29, les candidats ne sont plus forcément des PERSONNES : tout
+    `<select multiple>` de l'app rend ce composant (mandat Michael). Un candidat
+    est n'importe quel record — son libellé vient de `display_name` ou `name`,
+    son email (facultatif) de `email_address` ou `email`, sa couleur de pastille
+    de sa propre colonne `color` s'il en a une (types d'activité), sinon de la
+    palette avatar. Le contrôleur JS n'affiche la ligne email que si elle existe. %>
+<% candidates = Array(local_assigns.fetch(:candidates, [])) %>
+<% selected = Array(local_assigns.fetch(:selected, [])) %>
+<% name = local_assigns.fetch(:name, "user_ids[]") %>
+<% testid = local_assigns.fetch(:testid, "people") %>
+<% placeholder = local_assigns.fetch(:placeholder, t("ui.pf_placeholder")) %>
+<% invite = local_assigns.fetch(:invite, false) %>
+<% email_name = local_assigns.fetch(:email_name, "emails[]") %>
+<% empty_label = local_assigns.fetch(:empty_label, t("ui.pp_picker_empty")) %>
+<% fallback_size = local_assigns.fetch(:fallback_size, 4) %>
+<% single = local_assigns.fetch(:single, false) %>
+<% auto_submit = local_assigns.fetch(:auto_submit, false) %>
+<% blank_label = local_assigns[:blank_label] %>
+<% submit_label = local_assigns[:submit_label] %>
+<%# La variable du lambda ne s'appelle SURTOUT pas `label` : un lambda partage
+    les variables locales de la vue, et l'affectation écrasait le local `label`
+    du partial — le libellé du champ affichait alors le nom du dernier candidat
+    (souvent un email, pour une personne invitée sans nom). %>
+<% entry_of = ->(c) {
+     candidate_label = c.respond_to?(:display_name) ? c.display_name : c.name
+     # Ce qu'on CHERCHE n'est pas ce qu'on AFFICHE : le libellé porte le prénom
+     # (issue 1085), la recherche porte le nom complet — sans quoi taper un nom
+     # de famille ne trouve plus personne. Deux pièges se croisent dans ce
+     # commentaire, et ils m'ont eu tous les deux le 2026-09-03 :
+     #   • un numéro d'issue précédé d'un croisillon compte comme une couleur
+     #     CSS pour le cliquet `echelle_visuelle_lint` — d'où « issue 1085 » ;
+     #   • un délimiteur ERB écrit ici referme le bloc au milieu, et la vue ne
+     #     compile plus. On n'en écrit donc AUCUN dans un commentaire Ruby logé
+     #     dans un bloc ERB — pas même entre guillemets, pas même en exemple.
+     recherche = (c.try(:full_name).presence || candidate_label).to_s
+     { id: c.id, label: candidate_label, search: recherche,
+       email: (c.try(:email_address) || c.try(:email)).to_s,
+       initial: initials_for(c.try(:full_name).presence || candidate_label),
+       color: c.try(:color).presence || avatar_bg(c),
+       avatar: people_field_avatar_path(c) }
+   } %>
+<%# Les photos de profil se préchargent en UNE requête : une liste de membres
+    en ferait sinon deux par personne (pièce jointe, blob). %>
+<% avec_photo = (candidates + selected).select { |c| c.is_a?(ActiveRecord::Base) && c.class.reflect_on_attachment(:avatar) }.uniq %>
+<% ActiveRecord::Associations::Preloader.new(records: avec_photo, associations: { avatar_attachment: :blob }).call if avec_photo.any? %>
+<% entries = candidates.map(&entry_of) %>
+<% chosen = selected.map(&entry_of) %>
+<%# Un id PAR CHAMP : un écran peut en porter plusieurs (organisateurs ET
+    participants d'un événement, un sélecteur par groupe). Des ids en dur s'y
+    dupliqueraient — invalide en HTML, et trompeur pour `aria-activedescendant`.
+
+    #1035 — `dom_key` sépare l'IDENTITÉ DOM du REPÈRE DE TEST. L'écran To-dos
+    rend un formulaire d'ajout PAR LISTE : cinq listes, cinq champs de personnes,
+    et un `testid` volontairement stable pour les tests (`todo-add-assignee`)
+    aurait donné cinq fois le même `id`. Les tests continuent de viser le testid ;
+    les ids, eux, se dérivent d'une clé unique par rendu. %>
+<% pid = "pf-#{local_assigns.fetch(:dom_key, testid)}" %>
+<div data-controller="people-picker"
+     data-testid="<%= testid %>-field"
+     data-people-picker-single-value="<%= single %>"
+     data-people-picker-submit-on-change-value="<%= auto_submit %>"
+     data-people-picker-field-name-value="<%= name %>"
+     data-people-picker-email-field-name-value="<%= email_name %>"
+     data-people-picker-invite-value="<%= invite %>"
+     data-people-picker-invite-label-value="<%= invite ? t("ui.pp_picker_invite", email: "%{email}") : "" %>"
+     data-people-picker-remove-label-value="<%= t("ui.pp_picker_remove", name: "%{name}") %>"
+     data-people-picker-empty-label-value="<%= empty_label %>">
+  <% if local_assigns[:label].present? %>
+    <label class="block text-xs text-loam-500" for="<%= pid %>-input"><%= local_assigns[:label] %></label>
+  <% end %>
+
+  <%# ── Secours sans JS ──────────────────────────────────────────────────────
+      C'est la VRAIE soumission par défaut : elle reste dans le DOM et n'est
+      masquée — et neutralisée — que si le contrôleur Stimulus se connecte. Un
+      écran d'administration ne doit pas mourir avec un script. %>
+  <div data-people-picker-target="fallback" class="space-y-2">
+    <%# #1030 — en sélection UNIQUE, le secours est un `<select>` simple avec son
+        option vide : un `<select multiple>` d'où l'on ne pourrait choisir qu'un
+        nom mentirait sur ce qu'il fait. `onchange` soumet quand JavaScript est
+        là ; le bouton de secours ci-dessous prend le relais quand il ne l'est pas. %>
+    <% if single %>
+      <%= select_tag name, options_for_select([ [ blank_label.presence || placeholder, "" ] ] + entries.map { |e| [ e[:label], e[:id] ] }, selected.first&.id),
+            class: "select-sm w-full", id: "#{pid}-fallback",
+            onchange: (auto_submit ? "this.form.requestSubmit()" : nil),
+            data: { testid: "#{testid}-fallback" } %>
+    <% else %>
+      <%= select_tag name, options_for_select(entries.map { |e| [ e[:label], e[:id] ] }, selected.map(&:id)),
+            multiple: true, size: fallback_size, class: "select-sm w-full", id: "#{pid}-fallback",
+            data: { testid: "#{testid}-fallback" } %>
+    <% end %>
+    <%# Le bouton vit DANS le bloc de secours : le contrôleur le masque et le
+        neutralise avec lui, sans avoir à le connaître. Sans JavaScript il reste
+        le seul moyen de soumettre le filtre. %>
+    <% if submit_label.present? %>
+      <%= submit_tag submit_label, name: nil, class: "btn btn-secondary btn-sm",
+            data: { testid: "#{testid}-submit" } %>
+    <% end %>
+    <%# Là où l'on peut inviter, le secours doit pouvoir inviter aussi : sans ce
+        champ, couper JavaScript retirerait une capacité, pas seulement du confort. %>
+    <% if invite %>
+      <label class="block text-xs text-loam-500" for="<%= pid %>-fallback-email"><%= t("ui.pp_picker_fallback_email") %></label>
+      <%= email_field_tag email_name.sub("[]", ""), nil, id: "#{pid}-fallback-email",
+            placeholder: "prenom@exemple.org", class: "input-sm w-full",
+            data: { testid: "#{testid}-fallback-email" } %>
+    <% end %>
+  </div>
+
+  <%# ── Le combobox, révélé par le contrôleur ────────────────────────────────- %>
+  <div hidden data-people-picker-target="panel" class="relative">
+    <div class="input-sm flex w-full flex-wrap items-center gap-1.5" data-action="click->people-picker#focus">
+      <span data-people-picker-target="tokens" class="contents">
+        <%# Les jetons DÉJÀ POSÉS sont rendus par le serveur, au format exact que
+            produit le contrôleur — sans quoi un formulaire d'ÉDITION s'ouvrirait
+            vide et « enregistrer » effacerait ce qui était choisi. %>
+        <% chosen.each do |personne| %>
+          <span data-token data-testid="<%= testid %>-token"
+                class="inline-flex items-center gap-1 rounded-full bg-loam-50 py-0.5 pl-1 pr-1 text-sm text-loam-700">
+            <input type="hidden" name="<%= name %>" data-kind="user" value="<%= personne[:id] %>">
+            <span class="relative inline-flex h-5 w-5 flex-none items-center justify-center overflow-hidden rounded-full text-glyph font-semibold leading-none text-white"
+                  style="background-color: <%= personne[:color] %>" aria-hidden="true"><%= personne[:initial] %><% if personne[:avatar] %><img src="<%= personne[:avatar] %>" alt="" loading="lazy" class="absolute inset-0 h-full w-full rounded-full object-cover" data-action="error->people-picker#avatarFailed"><% end %></span>
+            <span class="px-1"><%= personne[:label] %></span>
+            <button type="button" class="inline-flex text-loam-400 transition hover:text-brand-700"
+                    data-action="people-picker#remove" aria-label="<%= t("ui.pp_picker_remove", name: personne[:label]) %>">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </span>
+        <% end %>
+      </span>
+      <input id="<%= pid %>-input" type="text" autocomplete="off" role="combobox"
+             aria-expanded="false" aria-autocomplete="list" aria-controls="<%= pid %>-list"
+             aria-describedby="<%= pid %>-hint"
+             placeholder="<%= placeholder %>"
+             class="min-w-[8rem] grow border-0 bg-transparent p-0 text-sm outline-none placeholder:text-loam-400 focus:ring-0"
+             data-people-picker-target="input" data-testid="<%= testid %>-input"
+             data-action="input->people-picker#filter keydown->people-picker#keydown focus->people-picker#open blur->people-picker#blur">
+    </div>
+    <p id="<%= pid %>-hint" class="sr-only"><%= t("ui.pp_picker_hint") %></p>
+    <ul id="<%= pid %>-list" role="listbox" hidden data-people-picker-target="list"
+        data-testid="<%= testid %>-list"
+        class="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-loam-200 bg-white py-1 shadow-lg"></ul>
+  </div>
+
+  <%# Le catalogue des candidats. C'est l'APPELANT qui décide qui y entre — le
+      composant ne connaît ni les hubs ni les projets, il rend ce qu'on lui donne. %>
+  <template data-people-picker-target="source">
+    <% entries.each do |c| %>
+      <div data-id="<%= c[:id] %>" data-name="<%= c[:label] %>" data-search="<%= c[:search] %>" data-email="<%= c[:email] %>"
+           data-initial="<%= c[:initial] %>" data-color="<%= c[:color] %>" data-avatar="<%= c[:avatar] %>"></div>
+    <% end %>
+  </template>
+</div>

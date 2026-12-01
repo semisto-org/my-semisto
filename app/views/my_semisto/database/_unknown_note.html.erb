@@ -1,0 +1,10 @@
+<%# Ce que ce filtre ne peut pas atteindre. Un filtre muet sur une colonne à
+    moitié vide donne l'illusion de chercher dans tout le catalogue tout en en
+    masquant la moitié — et c'est silencieux, donc invérifiable pour qui l'utilise.
+    Local requis : `field` (nom de colonne ou critère au sens de Plant::Knowledge). %>
+<% count = Plant::Knowledge.unknown_count(field) %>
+<% if count.positive? %>
+  <p class="mt-1.5 text-xs text-loam-400" data-testid="db-unknown-note">
+    <%= t("my_semisto.database.unknown_note", count: number_with_delimiter(count)) %>
+  </p>
+<% end %>

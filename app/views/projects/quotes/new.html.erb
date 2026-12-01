@@ -1,0 +1,84 @@
+<%# ISC-521 — le devis proposé DEPUIS la palette : les lignes sont pré-remplies
+    des specimens chiffrés et restent RÉVISABLES. Rien n'est écrit tant que le
+    formulaire n'est pas soumis — jamais d'écriture silencieuse. %>
+<%= link_to t("conceptio.quotes.back"), project_quotes_path(@design), class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl text-loam-800"><%= t("conceptio.quotes.new") %></h1>
+
+<%= form_with url: project_quotes_path(@design), method: :post, class: "mt-4 max-w-4xl" do %>
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-64 flex-1">
+      <label class="block text-xs font-semibold text-loam-500" for="quote-title"><%= t("conceptio.quotes.columns.description") %></label>
+      <%= text_field_tag :title, @title, id: "quote-title", class: "mt-1 w-full rounded-lg border border-loam-200 px-3 py-2 text-sm text-loam-800" %>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-loam-500" for="quote-vat"><%= t("conceptio.quotes.vat_rate") %></label>
+      <%= select_tag :vat_rate, options_for_select(current_hub.vat_rate_options, "21"), id: "quote-vat",
+                     class: "mt-1 rounded-lg border border-loam-200 px-2 py-2 text-sm text-loam-800" %>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-loam-500" for="quote-valid"><%= t("conceptio.quotes.valid_until") %></label>
+      <%= date_field_tag :valid_until, nil, id: "quote-valid", class: "mt-1 rounded-lg border border-loam-200 px-2 py-2 text-sm text-loam-800" %>
+    </div>
+  </div>
+
+  <% if params[:from] == "palette" %>
+    <p class="mt-4 text-sm text-loam-500" data-testid="proposed-intro"><%= t("conceptio.quotes.proposed_intro") %></p>
+    <% if @pricing_coefficient %>
+      <p class="mt-1 text-xs text-loam-400" data-testid="price-coefficient-note">
+        <%= t("conceptio.quotes.price_coefficient_note",
+              coefficient: number_with_precision(@pricing_coefficient, precision: 2, strip_insignificant_zeros: true)) %>
+      </p>
+    <% end %>
+    <%# Une palette sans prix produit un devis à 0 € : le dire vaut mieux que
+        laisser croire que le chiffrage est fait. %>
+    <% if @proposed_lines.any? && @proposed_lines.all? { |line| line[:unit_price].to_f.zero? } %>
+      <p class="mt-1 text-sm font-semibold text-amber-700" data-testid="proposed-unpriced"><%= t("conceptio.quotes.proposed_unpriced") %></p>
+    <% end %>
+  <% end %>
+
+  <div class="mt-2 overflow-x-auto">
+    <table class="w-full min-w-[40rem] text-sm">
+      <thead>
+        <tr class="border-b border-loam-200 text-left text-xs uppercase tracking-wide text-loam-400">
+          <th class="py-2"><%= t("conceptio.quotes.columns.description") %></th>
+          <th class="py-2 w-20"><%= t("conceptio.quotes.columns.quantity") %></th>
+          <th class="py-2 w-24"><%= t("conceptio.quotes.columns.unit") %></th>
+          <th class="py-2 w-32"><%= t("conceptio.quotes.columns.unit_price") %></th>
+        </tr>
+      </thead>
+      <tbody data-testid="proposed-lines">
+        <% rows = @proposed_lines.presence || [ {} ] %>
+        <% (rows + [ {}, {}, {} ]).each_with_index do |line, index| %>
+          <tr class="border-b border-loam-100">
+            <td class="py-1 pr-2"><%= text_field_tag "lines[#{index}][description]", line[:description], class: "w-full rounded border border-loam-200 px-2 py-1" %></td>
+            <td class="py-1 pr-2"><%= text_field_tag "lines[#{index}][quantity]", (number_with_precision(line[:quantity], precision: 2, strip_insignificant_zeros: true, separator: ",", delimiter: "") if line[:quantity]), inputmode: "decimal", class: "w-full rounded border border-loam-200 px-2 py-1" %></td>
+            <td class="py-1 pr-2"><%= text_field_tag "lines[#{index}][unit]", line[:unit], class: "w-full rounded border border-loam-200 px-2 py-1" %></td>
+            <td class="py-1">
+              <%= text_field_tag "lines[#{index}][unit_price]", (number_with_precision(line[:unit_price], precision: 2, separator: ",", delimiter: "") if line[:unit_price]), inputmode: "decimal", class: "w-full rounded border border-loam-200 px-2 py-1" %>
+              <%# RÉPONSE 3 — l'origine du prix, sous le champ. Un prix dont on ne
+                  sait pas d'où il vient ne se corrige jamais : ici on lit
+                  « prix pépinière 12,00 € × 1,5 » et on peut trancher. %>
+              <% if line[:price_origin] == "nursery" %>
+                <span class="mt-0.5 block text-xs text-loam-400" data-testid="price-origin-<%= index %>">
+                  <%= t("conceptio.quotes.price_origin.nursery",
+                        source: number_to_currency(line[:price_source].to_i / 100.0),
+                        coefficient: number_with_precision(@pricing_coefficient, precision: 2, strip_insignificant_zeros: true)) %>
+                </span>
+              <% elsif line[:price_origin] == "manual" %>
+                <span class="mt-0.5 block text-xs text-loam-400" data-testid="price-origin-<%= index %>"><%= t("conceptio.quotes.price_origin.manual") %></span>
+              <% elsif line[:description].present? %>
+                <span class="mt-0.5 block text-xs font-semibold text-amber-700" data-testid="price-origin-<%= index %>"><%= t("conceptio.quotes.price_origin.missing") %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if params[:from] == "palette" && @proposed_lines.empty? %>
+    <p class="mt-2 text-sm text-loam-400" data-testid="proposed-empty"><%= t("conceptio.quotes.proposed_empty") %></p>
+  <% end %>
+
+  <%= submit_tag t("conceptio.quotes.save"), class: "btn btn-primary btn-sm mt-4 h-11 md:h-8", data: { testid: "save-quote" } %>
+<% end %>

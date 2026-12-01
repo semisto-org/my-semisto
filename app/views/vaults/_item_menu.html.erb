@@ -1,0 +1,71 @@
+<%# #1204 — ce ••• ne porte QUE des gestes d'écriture (modifier, déplacer,
+    copier, colorer, archiver, corbeille) : il ne se rend pas à qui ne peut pas
+    les faire. La porte est `lecture_seule?`, la même partout. %>
+<% return if lecture_seule?(recording) %>
+<%# ••• d'un élément de coffre (Docs & Files, art. 1069).
+    locals : recording · open_url · edit_url (nil si N/A) · download_url (nil si N/A) ·
+             vault (le coffre parent, requis pour les gestes de couleur).
+
+    #816 — il n'offrait que QUATRE gestes (Ouvrir, Modifier, Télécharger,
+    Corbeille) là où Basecamp en porte huit. Déplacer, Copier, Archiver, la
+    couleur et le lien public n'existaient QUE par la multi-sélection ou en
+    ouvrant la page de l'élément : pour archiver un fichier, il fallait le
+    sélectionner à la case, viser la barre d'actions, et n'archiver que lui.
+
+    Ce qui manquait n'était pas à écrire : `shared/recording_management` porte
+    déjà Copier le lien / Envoyer à quelqu'un / Journal / Déplacer / Copier /
+    Archiver / Corbeille, et la couleur vit dans `vault_items#bulk`. On les
+    APPELLE — recopier leurs formulaires ici ferait une seconde implémentation à
+    tenir, et c'est exactement ce que demande le critère « pas de logique
+    dupliquée ». %>
+<% edit_url ||= nil %>
+<% download_url ||= nil %>
+<% vault = local_assigns[:vault] %>
+<%= render "shared/overflow_menu", label: t("ui.docs_item_actions") do %>
+  <%= link_to t("ui.docs_open"), open_url, class: overflow_menu_item_class, role: "menuitem", data: { testid: "item-open" } %>
+  <% if edit_url %>
+    <%= link_to t("ui.modifier"), edit_url, class: overflow_menu_item_class, role: "menuitem", data: { testid: "item-edit" } %>
+  <% end %>
+  <% if download_url %>
+    <%= link_to t("ui.docs_download"), download_url, class: overflow_menu_item_class, role: "menuitem", data: { testid: "item-download" } %>
+  <% end %>
+
+  <%# La COULEUR passe par le MÊME endpoint que la barre de sélection, avec un
+      lot d'un seul élément : `vault_items#bulk` relit toujours la sélection
+      depuis `vault.children`, donc l'isolation vaut ici sans un mot de plus. %>
+  <% if vault && recording.recordable.respond_to?(:color) %>
+    <div class="border-t border-loam-100 px-3 py-1.5" data-testid="item-colors">
+      <%# `text-xs` et non un `text-xs` inventé : le lint d'échelle refuse tout
+          cran hors du registre, et c'est celui des étiquettes de section. %>
+      <div class="pb-1 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.docs_bulk_color") %></div>
+      <div class="flex items-center gap-1">
+        <%= form_with url: bulk_vault_items_path(vault_id: vault.id), class: "contents" do %>
+          <%= hidden_field_tag "ids[]", recording.id, id: nil %>
+          <%= hidden_field_tag :bulk_action, "color", id: nil %>
+          <%= champ_retour_coffre %>
+          <%= button_tag type: "submit", name: "color", value: "",
+                class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300 bg-white",
+                title: t("ui.docs_bulk_color_none"), "aria-label": t("ui.docs_bulk_color_none"),
+                data: { testid: "item-color-none" } do %>
+            <span class="block h-full w-full rounded-full bg-[linear-gradient(45deg,transparent_45%,var(--color-danger-500)_45%,var(--color-danger-500)_55%,transparent_55%)]"></span>
+          <% end %>
+          <% Vault::COLORS.each do |couleur| %>
+            <%# Contenu vide EXPLICITE : `button_tag` à qui l'on ne passe qu'un
+                hash rend ses attributs comme CONTENU du bouton (leçon de la
+                barre de sélection, prise en flagrant délit sur une capture). %>
+            <%= button_tag "", type: "submit", name: "color", value: couleur,
+                  class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300",
+                  style: "background-color: #{Vault::COLOR_HEX[couleur]}",
+                  title: t("ui.docs_colors.#{couleur}"), "aria-label": t("ui.docs_colors.#{couleur}"),
+                  data: { testid: "item-color" } %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# La spine partagée : Copier le lien, Envoyer à quelqu'un, Journal,
+      Déplacer, Copier, Archiver, Corbeille — dont la confirmation de mise à la
+      corbeille (règle Michael du 2026-08-05). %>
+  <%= render "shared/recording_management", recording: recording, url: open_url, compact: true %>
+<% end %>

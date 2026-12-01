@@ -1,0 +1,10 @@
+<%= t("mailers.membership.nouvelle_du_mois.surtitre") %>
+
+<%= @recording.title %>
+<%= t("mailers.membership.nouvelle_du_mois.par", date: l(@recording.created_at.to_date, format: "%-d %B %Y"), auteur: @recording.creator&.display_name) %>
+
+<%= @corps_texte %>
+
+<%= t("mailers.membership.nouvelle_du_mois.bouton") %> : <%= @nouvelle_url %>
+
+<%= t("mailers.membership.nouvelle_du_mois.pourquoi") %>

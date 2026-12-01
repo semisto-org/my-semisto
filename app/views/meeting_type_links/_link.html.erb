@@ -1,0 +1,20 @@
+<%# ISC-1566 — UN lien utile, tel qu'il se lit partout (fiche de réunion, page
+    du type, Réglages). Interne : même onglet, navigation Turbo, et `_top` pour
+    sortir de la modale du calendrier. Externe : nouvel onglet, `noopener
+    noreferrer`, et la petite flèche qui le dit avant le clic — plus une phrase
+    pour les lecteurs d'écran, qui ne voient pas la flèche.
+    locals : link, internal (booléen, calculé par l'appelant). %>
+<% if internal %>
+  <%= link_to link.url, class: "font-medium text-brand-600 hover:underline",
+        data: { turbo_frame: "_top", testid: "meeting-type-link", link_kind: "internal" } do %><%= link.label %><% end %>
+<% else %>
+  <%= link_to link.url, target: "_blank", rel: "noopener noreferrer",
+        class: "font-medium text-brand-600 hover:underline",
+        data: { testid: "meeting-type-link", link_kind: "external" } do %>
+    <%# La flèche reste collée au DERNIER mot : sans ça, un long libellé la
+        laisse seule sur sa ligne (vu à 390 px). %>
+    <% *debut, dernier = link.label.split(" ") %>
+    <%= debut.any? ? "#{debut.join(" ")} " : "" %><span class="whitespace-nowrap"><%= dernier %><span class="ml-1 inline-block align-[-1px] text-loam-400"><%= nav_icon("external_link", size: 13) %></span></span>
+    <span class="sr-only"><%= t("meeting_type_links.nouvel_onglet") %></span>
+  <% end %>
+<% end %>

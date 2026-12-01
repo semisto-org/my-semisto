@@ -1,0 +1,72 @@
+<%# "Pings + Notifications" overlay sidebar (ISC-191→200, Basecamp article 1150).
+    Rendered in the shell on every internal page. Toggling (open/close) is client-side
+    via the Stimulus `notifications-sidebar` controller (Shift+S). The four sections are
+    ordered: Pings → Bubbled up → New for you → Previous. Visual/animation polish is
+    Michael's (Playwright); here we render the structure + data-testid anchors. %>
+<%# ISC-1356 (#1274) — LE HASH `labels` EST MORT. Il portait un second jeu de
+    libellés de kinds (`ui.notif_*`) à côté de `notifications.kinds.*` ; les deux
+    avaient déjà divergé (`chat` n'existait que dans l'un, `document` et
+    `cloud_link` dans aucun des deux et tombaient sur `humanize`). Un seul jeu
+    désormais, lu par la ligne elle-même. %>
+
+<%# Le bouton flottant en bas à droite a été RETIRÉ (demande Michael, 2026-08-15) :
+    il faisait doublon avec « Pings & notifications » de la barre du bas, qui porte
+    déjà la même cloche et le même compteur de non-lus. Deux pastilles rouges pour
+    le même chiffre, à quinze centimètres l'une de l'autre.
+    Le panneau reste ouvrable par ⇧S — le raccourci est listé dans l'aide clavier,
+    donc la fonction ne devient pas invisible. %>
+
+<%# The overlay panel itself. %>
+<aside data-testid="notifications-sidebar"
+       data-controller="notifications-sidebar"
+       <%# #870 — le message que la fermeture pose si un enregistrement est en
+           cours. Il vit ici, en i18n, plutôt qu'en dur dans le JS. %>
+       data-voice-recording-warning="<%= t("ui.voice_recording_warning") %>"
+       data-notifications-sidebar-target="panel"
+       hidden
+       aria-label="<%= t("ui.notifications") %>"
+       <%# `max-w-[400px]` et non `max-w-md` (448 px) : le relevé du 2026-08-20 mesure
+           leur `aside.sidebar` à 400 px de large. Sous 400 px (téléphone), `w-full`
+           reprend la main et le panneau occupe l'écran — refermable par ✕ et Échap. %>
+       <%# .tn-panel-slide : glisse depuis le bord droit à l'ouverture/fermeture
+           (motion/panneaux.css, fiche 07-panel-reveal) — translateX plutôt que le
+           translateY par défaut de la fiche, parce que ce panneau-ci est ancré au
+           bord de l'écran, pas encarté dans une carte. %>
+       <%# ISC-902 (#1037) — FOND BLANC FRANC, sur toute la hauteur. Le panneau
+           était rendu en `bg-canvas`, c'est-à-dire la teinte EXACTE de la page
+           qu'il recouvre (#f7f5f2 des deux côtés, 1,00:1) : rien ne disait où il
+           commençait, il flottait sur le fond au lieu de s'imposer comme une
+           surface. Ce qu'il gagne, mesuré (SidebarSurfacesContrastTest) :
+           1,09:1 contre le canvas par défaut — c'est peu, et ce n'est PAS ce qui
+           porte la séparation ; le filet de gauche (`border-l border-loam-200`,
+           1,48:1 contre le blanc) et l'ombre portée la portent, et le panneau se
+           détache franchement des teintes de fond personnelles (#894), qui sont
+           toutes plus sombres que le blanc. %>
+       class="tn-panel-slide fixed inset-y-0 right-0 z-40 flex w-full max-w-[400px] flex-col border-l border-loam-200 bg-white shadow-2xl print:hidden">
+  <%# Leur en-tête (2026-08-17) : une PASTILLE centrée « Pings + ● Nouveau pour
+      toi » — le point rouge ne s'allume qu'avec du non-lu — et le ✕ à droite. %>
+  <header class="relative flex items-center justify-center border-b border-loam-200 px-4 py-3">
+    <%# ISC-1350 — la pastille vit dans SON partial, avec un `id` stable : les
+        réponses `turbo_stream` la remplacent (son point rouge s'éteint à zéro
+        non-lu) au lieu d'attendre un rechargement de page. %>
+    <%= render "shared/notif_sidebar_pill", **unread_tally.to_locals %>
+    <button type="button" data-action="notifications-sidebar#close" aria-label="<%= t("ui.fermer") %>"
+            class="absolute right-4 text-loam-400 transition hover:text-loam-700">✕</button>
+  </header>
+
+  <%# Vitesse (2026-10-19) — LE CORPS DU PANNEAU NE SE REND PLUS SUR CHAQUE PAGE.
+      Il était calculé et envoyé, caché, à chaque navigation : jusqu'à 200 lignes
+      de notifications avec leur menu, soit ~85 % du temps serveur d'une page
+      légère et ~900 Ko de HTML sur un compte bien rempli (mesuré sur /drafts,
+      600 notifications : 565 ms → voir PR). Le frame est paresseux : le panneau
+      étant `hidden`, il ne se charge qu'à l'ouverture, et une seule fois par
+      page. Les flux qui visent ses listes (`notif_new_for_you_list`…) restent
+      sans effet tant qu'il n'est pas chargé — il arrivera de toute façon à jour. %>
+  <%= turbo_frame_tag "notifications_sidebar_corps", src: panneau_notifications_path, loading: :lazy,
+        class: "relative block flex-1 overflow-y-auto", data: { testid: "notifications-sidebar-corps" } do %>
+    <p class="px-4 py-6 text-center text-sm text-loam-400"><%= t("ui.chargement") %></p>
+  <% end %>
+
+  <%= render "shared/notif_footer" %>
+
+</aside>

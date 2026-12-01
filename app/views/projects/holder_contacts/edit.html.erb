@@ -1,0 +1,24 @@
+<%# #1179 (ISC-1125/1126) — LE FORMULAIRE DE LA FICHE, DANS LA MÊME MODALE.
+    On rend le formulaire PARTAGÉ (`contacts/_form`, déjà namespace-agnostique :
+    il prend son `url:` en local). Aucun second formulaire n'est écrit ici — le
+    jour où un champ s'ajoute à la fiche contact, il apparaît des deux côtés
+    sans qu'on y pense. %>
+<%= render layout: "shared/modal_frame",
+      locals: { frame_id: "holder_contact_modal", labelledby: "holder-contact-edit-title",
+                testid: "holder-contact-edit-modal" } do %>
+  <div class="mb-2 flex items-start justify-between gap-4">
+    <h2 id="holder-contact-edit-title" class="min-w-0 font-sans text-xl font-semibold tracking-tight text-brand-600">
+      <%= t("conceptio.holders.edit_title", name: @contact.display_name) %>
+    </h2>
+    <%= link_to project_holder_contact_path(@design, @holder),
+          class: "-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700",
+          aria: { label: t("ui.annuler") },
+          data: { turbo_frame: "holder_contact_modal", testid: "holder-contact-edit-cancel" } do %>
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    <% end %>
+  </div>
+  <div data-testid="holder-contact-form">
+    <%= render "contacts/form", contact: @contact, url: project_holder_contact_path(@design, @holder),
+          method: :patch, submit_label: t("ui.enregistrer"), organisations: @organisations %>
+  </div>
+<% end %>

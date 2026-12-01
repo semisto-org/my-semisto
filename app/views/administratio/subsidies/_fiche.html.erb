@@ -1,0 +1,38 @@
+<%# La fiche d'un subside : chiffres, faits, notes, pièces reliées. Rendue sur la
+    page et, resserrée (`drawer: true`), dans le panneau latéral du tableau
+    (2026-11-01). %>
+<% s = @subsidy %>
+<div class="<%= local_assigns[:drawer] ? "grid grid-cols-2 gap-3" : "mt-6 grid gap-4 sm:grid-cols-4" %>" data-testid="subsidy-kpis">
+  <% [ [ :granted, s.granted_cents, nil ],
+       [ :received, s.received_cents, (t("administratio.subsidies.kpi.announced", amount: eur_cents(s.announced_cents)) if s.announced_cents.positive?) ],
+       [ :to_receive, s.to_receive_cents, nil ],
+       [ :justified, s.justified_cents, t("administratio.subsidies.kpi.to_justify", amount: eur_cents(s.to_justify_cents)) ] ].each do |key, cents, hint| %>
+    <div class="rounded-2xl border border-loam-200/70 bg-white p-4">
+      <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("administratio.subsidies.kpi.#{key}") %></div>
+      <div class="mt-1 text-2xl font-semibold tabular-nums text-loam-900" data-testid="subsidy-kpi-<%= key %>"><%= eur_cents(cents) %></div>
+      <% if hint %><div class="text-xs text-loam-500"><%= hint %></div><% end %>
+    </div>
+  <% end %>
+</div>
+
+<dl class="mt-5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 <%= "lg:grid-cols-3" unless local_assigns[:drawer] %>" data-testid="subsidy-facts">
+  <% { decided_on: (l(s.decided_on, format: :long) if s.decided_on),
+       period: (t("administratio.subsidies.period", from: l(s.period_starts_on), to: l(s.period_ends_on)) if s.period_starts_on && s.period_ends_on),
+       project: (link_to(s.project.name, project_path(s.project), class: "text-brand-700 hover:underline") if s.project),
+       pole: s.pole&.label }.compact.each do |key, value| %>
+    <div>
+      <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.subsidies.facts.#{key}") %></dt>
+      <dd class="text-loam-800"><%= value %></dd>
+    </div>
+  <% end %>
+  <div>
+    <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.subsidies.facts.report") %></dt>
+    <dd><%= render "administratio/subsidies/report", subsidy: s %></dd>
+  </div>
+</dl>
+<% if s.notes.present? %>
+  <p class="mt-4 max-w-3xl whitespace-pre-line text-sm text-loam-600"><%= s.notes %></p>
+<% end %>
+
+<%= render "administratio/subsidies/pieces", subsidy: s, kind: "revenues", pieces: @revenues, candidates: s.candidate_revenues %>
+<%= render "administratio/subsidies/pieces", subsidy: s, kind: "expenses", pieces: @expenses, candidates: s.candidate_expenses %>

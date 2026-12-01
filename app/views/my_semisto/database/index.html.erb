@@ -1,0 +1,98 @@
+<% content_for :title, t("my_semisto.database.title") %>
+<% content_for :wide, true %>
+
+<%= render "planto/gel" %>
+
+<%# ── En-tête ───────────────────────────────────────────────────────────────── %>
+<section class="my-fade-up">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex items-start gap-3">
+      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background:#6d7a0015;color:#6d7a00">
+        <%= my_semisto_icon(:database, size: 24) %>
+      </span>
+      <div>
+        <h1 class="my-serif text-3xl text-[#1B4332]"><%= t("my_semisto.database.title") %></h1>
+        <p class="mt-1 max-w-xl text-sm text-loam-500">
+          <%= t("my_semisto.database.subtitle", species: number_with_delimiter(Plant::Species.count), varieties: number_with_delimiter(Plant::Variety.count)) %>
+        </p>
+      </div>
+    </div>
+    <%= link_to my_semisto_palettes_path,
+          class: "flex flex-none items-center gap-2 rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm font-semibold text-[#1B4332] hover:border-[#6d7a00]",
+          data: { testid: "db-palettes-link" } do %>
+      <%= my_semisto_icon(:layers, size: 18) %><%= t("my_semisto.database.my_palettes") %>
+      <% if @palettes.any? %><span class="rounded-full bg-[#6d7a00]/12 px-2 py-0.5 text-xs font-bold text-[#4b5400]"><%= @palettes.size %></span><% end %>
+    <% end %>
+  </div>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<%# Recherche et filtres visent le FRAME des résultats : seul l'inventaire se
+    recharge. Rien d'autre ne bouge — ni le tiroir, ni la position de lecture, ni
+    le focus dans le champ de recherche. L'URL suit quand même (`data-turbo-action:
+    advance`), donc une recherche se met en favori et le retour arrière fonctionne. %>
+<%= form_with url: my_semisto_database_path, method: :get, class: "mt-6",
+      data: { controller: "db-search", action: "change->db-search#submit",
+              turbo_frame: MySemisto::DatabaseController::RESULTS_FRAME, turbo_action: "advance" } do |f| %>
+  <%= hidden_field_tag :filters, @filters_open ? "1" : "0", data: { db_search_target: "filtersFlag" } %>
+
+  <div class="flex items-center gap-3">
+    <label class="relative flex-1">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-loam-400"><%= my_semisto_icon(:search, size: 18) %></span>
+      <%= f.search_field :q, value: @search.query, class: "my-input my-input-leading", autocomplete: "off",
+            placeholder: t("my_semisto.database.search_placeholder"),
+            aria: { label: t("my_semisto.database.search_label") },
+            data: { testid: "db-search", action: "input->db-search#debounced" } %>
+    </label>
+
+    <button type="button" class="flex flex-none items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition <%= @filters_open ? "border-[#6d7a00] bg-[#6d7a00]/8 text-[#4b5400]" : "border-loam-200 bg-white text-[#1B4332] hover:border-[#6d7a00]" %>"
+            data-action="db-search#toggleFilters" data-testid="db-filters-toggle" aria-expanded="<%= @filters_open %>">
+      <%= my_semisto_icon(:filter, size: 16) %><span class="hidden sm:inline"><%= t("my_semisto.database.filters") %></span>
+      <% if @search.active_filter_count.positive? %>
+        <span class="rounded-full bg-[#6d7a00] px-1.5 text-xs font-bold text-white"><%= @search.active_filter_count %></span>
+      <% end %>
+    </button>
+
+    <%= link_to my_semisto_database_columns_path, class: "flex flex-none items-center gap-2 rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm font-semibold text-[#1B4332] hover:border-[#6d7a00]",
+          data: { turbo_frame: MySemisto::DatabaseController::MODAL_FRAME, testid: "db-columns-open" },
+          title: t("my_semisto.database.columns_title") do %>
+      <%= my_semisto_icon(:list, size: 16) %><span class="hidden lg:inline"><%= t("my_semisto.database.columns_title") %></span>
+    <% end %>
+  </div>
+
+  <%# Le tiroir glisse par-dessus l'inventaire : cocher une case ne déplace pas la
+      ligne qu'on lisait. %>
+  <div class="my-drawer-scrim <%= "is-open" if @filters_open %>" data-action="click->db-search#toggleFilters" data-db-search-target="scrim" aria-hidden="true"></div>
+  <aside class="my-drawer <%= "is-open" if @filters_open %>" data-db-search-target="filters" data-testid="db-filters"
+         aria-label="<%= t("my_semisto.database.filters") %>">
+    <div class="flex items-center justify-between border-b border-loam-100 px-5 py-3">
+      <p class="text-xs font-semibold uppercase tracking-wider text-loam-500"><%= t("my_semisto.database.filters") %></p>
+      <div class="flex items-center gap-3">
+        <% if @search.filtered? %>
+          <%= link_to t("my_semisto.database.clear"), my_semisto_database_path(filters: 1),
+                class: "text-xs text-[#6d7a00] underline underline-offset-2",
+                data: { turbo_frame: "_top", testid: "db-clear" } %>
+        <% end %>
+        <button type="button" class="rounded-lg p-1 text-loam-400 hover:bg-loam-100 hover:text-loam-700"
+                data-action="db-search#toggleFilters" aria-label="<%= t("my_semisto.database.close") %>">
+          <%= my_semisto_icon(:x, size: 16) %>
+        </button>
+      </div>
+    </div>
+    <div class="my-drawer-body">
+      <%= render "my_semisto/database/filters", f: f, search: @search %>
+    </div>
+  </aside>
+
+  <noscript><%= f.submit t("my_semisto.database.apply"), class: "mt-3 cursor-pointer rounded-lg bg-[#6d7a00] px-4 py-2 text-sm font-semibold text-white" %></noscript>
+<% end %>
+
+<div class="my-sheet-shift mt-6">
+  <%= turbo_frame_tag MySemisto::DatabaseController::RESULTS_FRAME do %>
+    <%= render "my_semisto/database/results_body", search: @search, species: @species,
+          total: @total, page: @page, last_page: @last_page, palettes: @palettes, columns: @columns %>
+  <% end %>
+</div>
+
+<%# Coquille de la modale — fiche d'espèce et réglage des colonnes s'y rendent. %>
+<%= turbo_frame_tag MySemisto::DatabaseController::MODAL_FRAME %>

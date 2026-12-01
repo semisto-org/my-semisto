@@ -1,0 +1,127 @@
+<%# ISC-35 / ISC-206 — Contacto : l'ANNUAIRE VIVANT (#264). Un tableau dense UNIQUE
+    (ni cartes ; Personnes et Organisations se basculent par le switch de tête) pour balayer des centaines de
+    contacts, trier (Nom + Mise à jour), filtrer (Type / Étiquette / Accès), et activer
+    l'accès My Semisto d'un geste. Hotwire pur — Turbo Frames + Stimulus, aucune lib JS.
+    Reco Directeur Design : « un annuaire vivant, pas un tableur ». locals : contacts. %>
+<% actions = capture do %>
+  <%# Fusion (#29) — Contacto uniquement, action secondaire. %>
+  <% if contacto_lens? %>
+    <%= link_to t("contacto_doublons.entree"), contacto_doublons_path,
+          class: "inline-flex items-center gap-2 rounded-full border border-loam-200 px-4 py-2.5 text-sm font-medium text-loam-600 transition hover:border-brand-300 hover:text-brand-700",
+          data: { testid: "doublons-entry" } %>
+    <%= link_to t("ui.merge_entry"), new_contacto_merge_path,
+          class: "inline-flex items-center gap-2 rounded-full border border-loam-200 px-4 py-2.5 text-sm font-medium text-loam-600 transition hover:border-brand-300 hover:text-brand-700",
+          data: { testid: "merge-entry" } %>
+  <% end %>
+  <%= link_to new_crm_contact_path, class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700" do %>
+    <%= dash_icon("plus", size: 16) %><%= t("ui.nouveau_contact") %>
+  <% end %>
+<% end %>
+<%= render "shared/interface_header", eyebrow: crm_eyebrow, accent: "#5b5781",
+      title: t("ui.contacts_crm"),
+      subtitle: (t("ui.contacts_count", count: @total_count.to_i) if @total_count.to_i.positive?),
+      actions: actions %>
+
+<%# ── Switch Personnes / Organisations (2026-10-28, Michael) : en tête, il choisit la
+    famille regardée (personnes par défaut). Navigation pleine page (_top) : le switch
+    vit hors de la frame et doit refléter l'état ; la recherche, l'étiquette et le tri
+    le suivent, la page et le filtre d'accès (propre aux personnes) non. ───────────── %>
+<% persons = @kind != "organisation" %>
+<% switch_query = request.query_parameters.symbolize_keys.except(:page, :portal, :type) %>
+<% switch_cls = ->(on) { "px-4 py-1.5 font-medium transition #{on ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200" : "text-loam-500 hover:bg-loam-50"}" } %>
+<div class="mt-4 inline-flex overflow-hidden rounded-lg border border-loam-200 bg-white text-sm" role="tablist"
+     aria-label="<%= t("ui.contacts_kind_switch") %>" data-testid="contacts-kind-switch">
+  <%= link_to t("ui.contacts_filter_persons"), crm_contacts_path(**switch_query),
+        role: "tab", "aria-selected": persons.to_s, class: switch_cls.call(persons),
+        data: { turbo_frame: "_top", testid: "contacts-kind-person" } %>
+  <%= link_to t("ui.contacts_filter_orgs"), crm_contacts_path(**switch_query, type: "organisation"),
+        role: "tab", "aria-selected": (!persons).to_s, class: "border-l border-loam-200 #{switch_cls.call(!persons)}",
+        data: { turbo_frame: "_top", testid: "contacts-kind-organisation" } %>
+</div>
+
+<%# ── Barre d'outils : recherche + 3 filtres (Type / Étiquette / Accès), auto-submit
+    Turbo Frame. Une seule barre discrète, jamais un panneau (reco Directeur Design).
+    Sans JS : Entrée soumet, la page entière se rend — rien ne casse. ──────────────── %>
+<% filters_active = params[:q].present? || params[:tag_id].present? || (persons && params[:portal].present?) %>
+<% sel = "rounded-full border border-loam-200 bg-white px-3 py-2 text-sm text-loam-600 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+<%= form_with url: crm_contacts_path, method: :get,
+      data: { controller: "contacts-table", turbo_frame: "contacts-results", turbo_action: "advance", testid: "contacts-search" },
+      class: "mt-3 flex flex-wrap items-center gap-2" do %>
+  <%= hidden_field_tag :type, "organisation", id: nil unless persons %>
+  <div class="relative">
+    <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-loam-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <%= search_field_tag :q, @q, placeholder: t("ui.contacts_search_ph"), autocomplete: "off",
+          data: { action: "input->contacts-table#debouncedSubmit", testid: "contacts-search-input" },
+          class: "w-full max-w-xs rounded-full border border-loam-200 bg-white py-2 pl-8 pr-3 text-sm text-loam-700 placeholder:text-loam-400 focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+  </div>
+  <%= select_tag :tag_id,
+        options_for_select([ [ t("ui.contacts_filter_tag_all"), "" ] ] + @tags.map { |tag| [ tag.name, tag.id ] }, params[:tag_id]),
+        class: sel, data: { action: "change->contacts-table#submit", testid: "contacts-filter-tag" } %>
+  <% if persons %>
+    <%= select_tag :portal,
+          options_for_select([ [ t("ui.contacts_filter_portal_all"), "" ], [ t("ui.contacts_filter_portal_on"), "on" ], [ t("ui.contacts_filter_portal_off"), "off" ] ], params[:portal]),
+          class: sel, data: { action: "change->contacts-table#submit", testid: "contacts-filter-portal" } %>
+  <% end %>
+  <%# « Réinitialiser » vit dans la barre STABLE (hors frame). UN seul mécanisme :
+      navigation PLEINE PAGE (turbo_frame _top) vers la liste non filtrée — remet d'un
+      coup la frame ET les selects de la barre (rendu frais). Action peu fréquente : le
+      rechargement complet est le plus déterministe. Stimulus ne fait qu'AFFICHER/MASQUER
+      le lien selon les champs réels (la barre ne se re-rend pas lors d'une mise à jour
+      frame-only).
+      #1367 — CE COMMENTAIRE A DIT « clic toujours fiable », ET C'ÉTAIT FAUX. Vivre hors
+      de la frame protège le lien d'être RE-RENDU, pas d'être ANNULÉ : pendant ~130 ms
+      après un filtrage, la visite Drive différée que Turbo lance pour cette frame
+      « advance » commençait par `stop()` et avalait la navigation du clic — sans erreur,
+      sans trace. Ce qui rend le clic fiable aujourd'hui n'est pas cette barre, c'est
+      `app/javascript/frame_visit_guard.js`, où la mécanique est écrite en entier. %>
+  <%= link_to t("ui.contacts_clear_filters"), crm_contacts_path(**(persons ? {} : { type: "organisation" })), hidden: !filters_active,
+        class: "text-xs text-loam-500 underline underline-offset-2 transition hover:text-brand-700",
+        data: { contacts_table_target: "clear", testid: "contacts-clear", turbo_frame: "_top" } %>
+<% end %>
+
+<%# ── Résultats : tableau + pagination se remplacent ensemble. Recherche, filtres, tri
+    et pagination naviguent ce frame (turbo_action advance → l'URL suit). La barre
+    d'outils, elle, reste hors frame (donc stable). ────────────────────────────────── %>
+<%= turbo_frame_tag "contacts-results", data: { turbo_action: "advance" } do %>
+  <%# La recherche trouve aussi dans l'autre famille : le dire, à un clic. %>
+  <% if @other_kind_count.to_i.positive? %>
+    <% other = persons ? "organisation" : "person" %>
+    <%= link_to t("ui.contacts_other_kind_#{other}", count: @other_kind_count, q: @q),
+          crm_contacts_path(**request.query_parameters.symbolize_keys.except(:page, :portal, :type), **(persons ? { type: "organisation" } : {})),
+          class: "mt-3 inline-flex items-center gap-1 text-xs text-brand-700 underline underline-offset-2 hover:text-brand-800",
+          data: { turbo_frame: "_top", testid: "contacts-other-kind" } %>
+  <% end %>
+  <% if contacts.any? %>
+    <div class="mt-3 overflow-x-auto rounded-xl border border-loam-200 bg-white shadow-card">
+      <table class="min-w-full border-collapse text-sm" data-testid="contacts-table">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="px-3 py-2"><%= contacts_sort_link(:nom, t("ui.contacts_col_contact")) %></th>
+            <% if persons %>
+              <th class="hidden px-3 py-2 lg:table-cell"><%= t("ui.contacts_col_organisation") %></th>
+            <% end %>
+            <th class="hidden px-3 py-2 xl:table-cell"><%= t("ui.contacts_col_tags") %></th>
+            <% if persons %>
+              <th class="px-3 py-2"><%= t("ui.contacts_col_portal") %></th>
+              <th class="hidden px-3 py-2 md:table-cell" data-testid="contacts-col-last-seen"><%= t("ui.contacts_col_last_seen") %></th>
+            <% end %>
+            <th class="hidden px-3 py-2 text-right md:table-cell"><%= contacts_sort_link(:maj, t("ui.contacts_col_updated")) %></th>
+          </tr>
+        </thead>
+        <tbody data-testid="contacts-rows">
+          <%= render partial: "contacts/row", collection: contacts, as: :contact %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "shared/pagination", page: @page, pages: @pages %>
+  <% else %>
+    <div class="mt-3 rounded-xl border border-loam-200/70 bg-white shadow-xs">
+      <% if filters_active %>
+        <%= render "shared/empty", heading: t("ui.contacts_no_result"),
+              body: (params[:q].present? ? t("ui.contacts_no_result_body", q: params[:q]) : t("ui.contacts_no_result_filtered")) %>
+      <% else %>
+        <%= render "shared/empty", heading: t("ui.aucun_contact"), body: t("ui.aucun_contact_body") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -1,0 +1,26 @@
+<%# Les lignes de « Ce que j'ai confié », groupées par PERSONNE : la question
+    qu'on se pose devant cet écran est « qu'est-ce que j'attends d'Untel ? »,
+    pas « qu'est-ce qui traîne ».
+
+    Écrit UNE fois pour les deux listes de l'onglet — ce qui reste et ce qui est
+    fait. Deux implémentations du même groupe divergeraient au premier
+    changement, et c'est déjà la raison d'être de `_row` en face.
+
+    locals : groupes ([personne, recordings]) · termine (bool, défaut false) %>
+<% termine = local_assigns.fetch(:termine, false) %>
+<div class="space-y-5">
+  <% groupes.each do |personne, recordings| %>
+    <section data-testid="<%= termine ? "assigned-completed-group" : "assigned-group" %>">
+      <h3 class="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] <%= termine ? "text-loam-400" : "text-loam-500" %>">
+        <%= render "shared/avatar", user: personne, size: "h-5 w-5 text-glyph" %>
+        <span data-testid="<%= termine ? "assigned-completed-person" : "assigned-person" %>"><%= personne.display_name %></span>
+        <span class="font-normal text-loam-400">(<%= recordings.size %>)</span>
+      </h3>
+      <div class="mt-0.5">
+        <% recordings.each do |r| %>
+          <%= render "my_tasks/assigned_row", recording: r, termine: termine %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

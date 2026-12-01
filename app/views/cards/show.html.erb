@@ -1,0 +1,144 @@
+<% card = @card.recordable %>
+<%# #1204 — LA PORTE DE LA VUE de la fiche carte. %>
+<% lecture = lecture_seule?(@card) %>
+<%# Fil : projet › tableau › colonne — comme chez eux, où la carte affiche
+    « Making a Podcast › Card Table › Episode Ideas ». La chaîne est déduite des
+    ancêtres ; pas d'`extra`, sinon la colonne s'écrit deux fois. %>
+<% perma_toolbar crumbs: recording_crumbs(@card),
+     recording: @card,
+     management: { url: card_url(@card), change_log_anchor: "#card-thread",
+                   trash_confirm: t("ui.mettre_la_carte_a_la_corbeille") },
+     actions: capture {
+       link_to t("ui.modifier"), edit_card_path(@card),
+         class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" } %>
+
+<div class="flex items-start justify-between gap-4">
+  <h1 class="text-3xl font-medium tracking-tight <%= card.done? ? "text-loam-400 line-through" : "text-brand-800" %>"><%= @card.title %></h1>
+  <%# ISC-134.1 — « Modifier » et le ••• de la carte sont montés dans la barre
+      permanente. Chaque entrée du ••• APPELLE le mécanisme déjà écrit sur la
+      spine : copier le lien = controller `clipboard`,
+      journal = le fil d'`Event` ci-dessous, archiver/corbeille = `recordings#…`. %>
+</div>
+<p class="mt-1 text-sm text-loam-400"><%= t("ui.ajoutee_par", name: @card.creator.display_name) %></p>
+
+<%# ISC-134.1 — engagement hérité du recording : booster et suivre. Le bookmark a
+    rejoint la barre permanente, où il est sur CHAQUE écran ; le garder ici en
+    ferait deux, à deux endroits, pour un seul état. %>
+<div class="mt-3 flex flex-wrap items-center gap-1.5">
+  <%= render "shared/boost_bar", recording: @card %>
+  <% unless lecture %>
+  <%= button_to subscriptions_path(recording_id: @card.id), class: "btn btn-sm btn-ghost", form: { class: "inline", data: { preserve_scroll: true } } do %>
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 004 0"/></svg>
+    <%= @card.subscribed?(Current.user) ? t("ui.tg_suivi") : t("ui.tg_suivre") %>
+  <% end %>
+  <% end %>
+</div>
+
+<div class="mt-6 grid max-w-lg gap-5">
+  <% unless lecture %>
+  <div>
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.deplacer_vers") %></div>
+    <%= form_with url: card_path(@card), method: :patch, class: "mt-1" do %>
+      <% move_options = @columns.flat_map { |c| o = [ [ c.recordable.display_name, c.id ] ]; o << [ "#{c.recordable.display_name} : #{t("ui.on_hold")}", "#{c.id}:hold" ] if c.recordable.on_hold_enabled; o } %>
+      <%= select_tag "card[card_column_id]",
+            options_for_select(move_options, card.on_hold? ? "#{@card.parent_id}:hold" : @card.parent_id),
+            onchange: "this.form.requestSubmit()", class: "select", "aria-label": t("ui.deplacer_vers") %>
+    <% end %>
+  </div>
+  <% end %>
+
+  <%# #252 — assignés et échéance ÉDITABLES depuis la fiche : la valeur s'affiche,
+      l'édition vit derrière une divulgation <details> (DS § Formulaires, règle 5). %>
+  <div>
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.assignee_a") %></div>
+    <% if card.assignees.any? %>
+      <div class="mt-1 flex flex-wrap gap-2">
+        <% card.assignees.each do |u| %>
+          <span class="rounded-full bg-loam-100 px-2 py-0.5 text-sm text-loam-700"><%= u.display_name %></span>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="mt-1 text-sm text-loam-400">—</p>
+    <% end %>
+    <% unless lecture %>
+    <details class="mt-1" data-testid="card-assignees-edit">
+      <summary class="cursor-pointer list-none text-sm text-loam-500 hover:text-brand-700 hover:underline [&::-webkit-details-marker]:hidden"><%= t("ui.modifier") %></summary>
+      <%= tn_form_with url: card_path(@card), method: :patch, scope: :card, class: "mt-2 space-y-2" do |f| %>
+        <%# LE sélecteur multi-membres à jetons (mandat Michael 2026-08-29). %>
+        <div class="field">
+          <span class="field-label"><%= t("ui.assigner") %></span>
+          <%= hidden_field_tag "card[assignee_ids][]", "" %>
+          <%= render "shared/people_field", candidates: @members, selected: card.assignees,
+                name: "card[assignee_ids][]", testid: "card-assignees",
+                placeholder: t("ui.assigner_des_personnes") %>
+        </div>
+        <%= submit_tag t("ui.mettre_a_jour"), class: "btn btn-sm btn-secondary" %>
+      <% end %>
+    </details>
+    <% end %>
+  </div>
+
+  <div>
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.echeance") %></div>
+    <p class="mt-1 text-sm text-loam-700"><%= card.due_on ? card.due_on.strftime("%d/%m/%Y") : "—" %></p>
+    <% unless lecture %>
+    <details class="mt-1" data-testid="card-due-edit">
+      <summary class="cursor-pointer list-none text-sm text-loam-500 hover:text-brand-700 hover:underline [&::-webkit-details-marker]:hidden"><%= t("ui.modifier") %></summary>
+      <%= tn_form_with url: card_path(@card), method: :patch, scope: :card, class: "mt-2 flex flex-wrap items-end gap-2" do |f| %>
+        <%= f.date_row :due_on, label: t("ui.echeance"), value: card.due_on, size: :sm %>
+        <%= submit_tag t("ui.mettre_a_jour"), class: "btn btn-sm btn-secondary" %>
+      <% end %>
+    </details>
+    <% end %>
+  </div>
+
+  <div>
+    <% subs = card.subtask_recordings.to_a %>
+    <%# Le titre et sa pastille vivent DANS le cadre du partial : redessiné après
+        un ajout ou une case cochée, le décompte y reste juste. %>
+    <%# ISC-126 — la liste vit dans `shared/_subtask_list` : cases rondes, édition
+        en place, ajout par une ligne, retrait à la corbeille, ordre persisté. %>
+    <%= render "shared/subtask_list", subtasks: subs, members: @members, parent: @card,
+          heading: tag.div(t("ui.sous_taches"), class: "text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"),
+          add_url: card_subtasks_path(@card), reorder_url: reorder_card_subtasks_path(@card) %>
+  </div>
+
+  <div>
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.notes") %></div>
+    <div class="prose prose-sm mt-1 max-w-none text-loam-700"><%= card.content %></div>
+  </div>
+</div>
+
+<%# ISC-134.1/128 — LE FIL de la carte : déplacements datés et commentaires mêlés
+    dans l'ordre chronologique, comme sous une carte Basecamp. Les deux sources
+    sont héritées de la spine (`Recording#thread` = ses Comments + ses Events) —
+    aucune table de fil propre aux cartes. %>
+<%# #651 — les références croisées, juste avant la discussion — comme sur les
+    pages qui passent par le fil partagé. %>
+<%= render "shared/recording_references", recording: @card %>
+<section class="mt-8 max-w-lg" id="card-thread">
+  <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.fil") %></h2>
+  <div class="mt-3 space-y-3" data-testid="card-thread">
+    <% @thread.each do |kind, entry| %>
+      <% if kind == :comment %>
+        <div class="rounded-lg border border-loam-200 bg-white p-4 shadow-sm" data-testid="thread-comment">
+          <div class="text-xs text-loam-400"><%= entry.creator.display_name %> · <%= entry.created_at.strftime("%d/%m %H:%M") %></div>
+          <div class="prose prose-sm mt-1 max-w-none"><%= entry.recordable.body %></div>
+        </div>
+      <% else %>
+        <p class="text-sm text-loam-500" data-testid="thread-event">
+          <span class="font-medium text-loam-700"><%= entry.actor.display_name %></span>
+          <%= entry.action == "moved" ? t("ui.card_moved_to", column: entry.details["column"]) : activity_action_label(entry) %>
+          · <%= entry.created_at.strftime("%d/%m %H:%M") %>
+        </p>
+      <% end %>
+    <% end %>
+    <% if @thread.empty? %><p class="text-loam-500"><%= t("ui.aucun_commentaire") %></p><% end %>
+  </div>
+  <% unless lecture %>
+  <%= form_with model: Comment.new, url: card_comments_path(@card), class: "mt-4 space-y-2" do |f| %>
+    <%= render "shared/rich_editor", form: f, method: :body %>
+    <%= f.submit t("ui.commenter"), class: "btn btn-primary" %>
+  <% end %>
+  <% end %>
+</section>

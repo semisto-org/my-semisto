@@ -1,0 +1,26 @@
+<%# En-tête de page (redesign 2026-10-24) — LE grand titre : un seul h1 par
+    page, en EB Garamond romaine (Michael, 2026-10-24 : la serif pour le grand
+    titre, Lato pour le reste). Au-dessus, le badge de pôle ou un sur-titre ;
+    dessous, une phrase. Les actions sont à DROITE, le « Nouveau… » en dernier
+    (règle de Michael du 2026-10-15).
+    `basis-80` : sur téléphone, les actions passent SOUS le titre plutôt que
+    d'écraser la phrase dans une colonne étroite.
+    Locaux : `title` (requis), `pole`, `eyebrow`, `subtitle`, `actions` (bloc
+    déjà rendu, `capture { … }`). %>
+<header class="flex flex-wrap items-end gap-x-6 gap-y-4" data-testid="page-header">
+  <div class="min-w-0 flex-1 basis-80">
+    <% if local_assigns[:pole].present? || local_assigns[:eyebrow].present? %>
+      <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold text-loam-500">
+        <%= render "shared/pole_badge", pole: local_assigns[:pole] if local_assigns[:pole].present? %>
+        <% if local_assigns[:eyebrow].present? %><span data-testid="page-eyebrow"><%= eyebrow %></span><% end %>
+      </div>
+    <% end %>
+    <h1 class="tn-titre-page text-balance"><%= title %></h1>
+    <% if local_assigns[:subtitle].present? %>
+      <p class="mt-1.5 max-w-prose text-sm text-loam-500" data-testid="page-subtitle"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <% if local_assigns[:actions].present? %>
+    <div class="ml-auto flex flex-none flex-wrap items-center justify-end gap-2" data-testid="page-actions"><%= actions %></div>
+  <% end %>
+</header>

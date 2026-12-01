@@ -1,0 +1,33 @@
+<%# Composer « Nouvel événement » (ScheduleEntriesController#new → create). Toute
+    la richesse vit dans le partial partagé `_form`. Deux rendus : dans la modale
+    du calendrier (Turbo Frame, art. 1120) ou en page pleine (accès direct). %>
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal_frame",
+        locals: { labelledby: "composer-new-title", testid: "schedule-composer-modal" } do %>
+    <div class="mb-4 flex items-start justify-between gap-4">
+      <h2 id="composer-new-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600"><%= t("ui.ajouter_l_evenement") %></h2>
+      <button type="button" class="-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div data-testid="schedule-entry-new-form">
+      <%= render "schedule_entries/form",
+            entry: @entry, recording: nil,
+            url: schedule_schedule_entries_path(@schedule), method: :post,
+            members: @members, submit_label: t("ui.ajouter_l_evenement"),
+            schedule: @schedule, modal: true %>
+    </div>
+  <% end %>
+<% else %>
+  <%= link_to "← #{@schedule.title}", schedule_path(@schedule), class: "text-sm text-loam-400 hover:underline" %>
+  <h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= t("ui.ajouter_l_evenement") %></h1>
+
+  <div class="mt-6 max-w-xl" data-testid="schedule-entry-new-form">
+    <%= render "schedule_entries/form",
+          entry: @entry, recording: nil,
+          url: schedule_schedule_entries_path(@schedule), method: :post,
+          members: @members, submit_label: t("ui.ajouter_l_evenement"),
+          schedule: @schedule %>
+  </div>
+<% end %>

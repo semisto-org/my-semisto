@@ -1,0 +1,67 @@
+<%# Audit comptable (priorité 6, partie 2) — les SUBSIDES d'une structure : ce
+    qui a été accordé, reçu, ce qui reste à recevoir, et les justifications à
+    rendre. Le calcul vit dans `Subsidy`.
+    2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
+    personne, totaux en pied ; le subside s'ouvre et se modifie dans le panneau. %>
+<% content_for :title, t("administratio.subsidies.title") %>
+<% actions = capture do %>
+  <%= render "administratio/table_columns_menu", table: "subsidies" %>
+  <%= link_to new_administratio_subsidy_path(structure_id: @structure.id), class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "subsidy-new" } do %>
+    <%= dash_icon("plus", size: 15) %><%= t("administratio.subsidies.new") %>
+  <% end %>
+<% end %>
+<div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("subsidies") %>" data-table-columns-table-value="subsidies"
+     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+<%= table_columns_style("subsidies") %>
+<%= render "administratio/header", current: :subsidies, title: t("administratio.subsidies.title"),
+      subtitle: t("administratio.subsidies.subtitle", structure: @structure.name), actions: actions %>
+
+<% active = @subsidies.select(&:granted?) %>
+<p class="mt-6 text-xs text-loam-500" data-testid="subsidies-kpis">
+  <%= t("administratio.subsidies.tableau.en_cours") %>
+  <% [ [ :granted, active.sum(&:granted_cents) ], [ :received, active.sum(&:received_cents) ], [ :to_receive, active.sum(&:to_receive_cents) ] ].each_with_index do |(key, cents), i| %>
+    <%= "·" if i.positive? %> <%= t("administratio.subsidies.kpi.#{key}") %>
+    <span class="font-semibold tabular-nums text-loam-800" data-testid="subsidies-kpi-<%= key %>"><%= eur_cents(cents) %></span>
+  <% end %>
+</p>
+
+<% if @subsidies.empty? %>
+  <div class="mt-4 rounded-2xl border border-dashed border-loam-200 bg-white p-6 text-sm text-loam-500" data-testid="subsidies-empty">
+    <%= t("administratio.subsidies.empty") %>
+  </div>
+<% else %>
+  <% th = "lg:sticky lg:top-14 z-10 whitespace-nowrap bg-white px-3 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+  <% montants = %w[granted received to_receive justified to_justify] %>
+  <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
+    <table class="min-w-full border-y border-loam-100 text-sm" data-testid="subsidies-table" data-columns-table="subsidies" data-table-columns-target="table">
+      <thead>
+        <% heads = Administratio::TableColumns::TABLES["subsidies"][:columns].index_with do |col|
+             tag.th(table_column_label(col, "subsidies"), class: "#{th}#{" text-right" if montants.include?(col)}", draggable: "true",
+                    data: { col: col, testid: "table-head-#{col}",
+                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+           end %>
+        <tr>
+          <%= table_open_head(th) %>
+          <%= table_columns_cells(:subsidies, heads) %>
+          <th class="<%= th %>"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @subsidies.each do |subsidy| %>
+          <%= render "rangee", subsidy: subsidy, courante: false %>
+        <% end %>
+      </tbody>
+      <%= render "administratio/table_columns_footer", table: "subsidies", count: @subsidies.size, label_col: "title",
+            count_label: t("administratio.subsidies.tableau.subsides", count: @subsidies.size),
+            td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
+            totaux: montants.index_with { |col| @subsidies.sum(&:"#{col}_cents") } %>
+    </table>
+  </div>
+<% end %>
+<p class="mt-2 text-xs text-loam-400"><%= t("administratio.subsidies.kpi_hint") %></p>
+</div>
+
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+<%# Le subside ouvert dans le panneau latéral ; `?piece=<id>` le rouvre au chargement. %>
+<%= turbo_frame_tag "document_modal", src: (administratio_subsidy_path(@piece) if @piece) %>

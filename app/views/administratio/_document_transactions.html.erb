@@ -1,0 +1,58 @@
+<%# #404 — les mouvements bancaires qui soldent une pièce (dépense ou recette).
+    Depuis 2026-07-23 une pièce peut être soldée en PLUSIEURS fois : on liste tous
+    les mouvements et on compare leur total au TTC (soldée vs partiellement
+    rapprochée). Locals : transactions, reconciled_cents, total_cents. %>
+<div class="mt-6" data-testid="document-transactions">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-sm font-semibold text-loam-900"><%= t("administratio.filters.reconciled_movements") %></h3>
+    <% if transactions.any? %>
+      <% settled = reconciled_cents == total_cents.to_i.abs %>
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= settled ? "bg-lichen-100 text-lichen-700 ring-lichen-200" : "bg-humus-50 text-humus-600 ring-humus-200" %>"
+            data-testid="document-reconcile-badge">
+        <%= settled ? t("administratio.filters.settled") : t("administratio.filters.partially_reconciled") %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if transactions.any? %>
+    <ul class="divide-y divide-loam-100 rounded-xl border border-loam-200/70">
+      <% transactions.each do |tx| %>
+        <li class="flex items-center justify-between gap-3 px-3 py-2.5" data-testid="document-transaction">
+          <div class="flex min-w-0 items-center gap-3">
+            <%= calendrier_date(tx.date) %>
+            <div class="min-w-0">
+              <% if tx.cash_account %>
+                <div class="flex items-center gap-2 text-xs font-semibold text-loam-700">
+                  <%= compte_logo(tx.cash_account, css: "h-5 w-5") %>
+                  <span class="truncate"><%= tx.cash_account.name %></span>
+                </div>
+              <% end %>
+              <%# La communication bancaire complète : c'est souvent elle qui dit de
+                  quoi il s'agit vraiment (même parti pris que la modale de rapprochement). %>
+              <% if tx.memo.present? || tx.counterpart.present? %>
+                <p class="mt-0.5 whitespace-pre-line break-words text-sm text-loam-700"><%= tx.memo.presence || tx.counterpart %></p>
+              <% end %>
+            </div>
+          </div>
+          <div class="flex flex-none items-center gap-2">
+            <%= tx_amount(tx) %>
+            <%= link_to edit_administratio_transaction_path(tx), class: "text-loam-400 transition hover:text-brand-700",
+                  title: t("administratio.filters.open_movement"), data: { turbo_frame: "_top", testid: "document-transaction-open" } do %>
+              <%= dash_icon("arrow-right", size: 15) %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <div class="mt-2 flex items-center justify-between text-xs text-loam-500">
+      <span><%= t("administratio.filters.reconciled_total") %></span>
+      <span class="font-semibold tabular-nums text-loam-800" data-testid="document-reconciled-total">
+        <%= eur_cents(reconciled_cents) %> / <%= eur_cents(total_cents.to_i.abs) %>
+      </span>
+    </div>
+  <% else %>
+    <p class="rounded-xl border border-dashed border-loam-200 px-3 py-3 text-sm text-loam-400" data-testid="document-no-transaction">
+      <%= t("administratio.filters.no_reconciled_movement") %>
+    </p>
+  <% end %>
+</div>

@@ -1,0 +1,133 @@
+fr:
+  # Vocabulaire botanique canonique (Plant::Vocabulary) — les libellés que voit le
+  # membre. Les clés sont stables ; les écritures hétérogènes de la base (« S »,
+  # « Feuilles », « september ») sont ramenées à ces clés avant affichage.
+  plant:
+    vocabulary:
+      plant_type:
+        tree: Arbre
+        shrub: Arbuste
+        small-shrub: Petit arbuste
+        herbaceous: Herbacée
+        climber: Grimpante
+        ground-cover: Couvre-sol
+        aquatic: Aquatique
+      exposures:
+        sun: Soleil
+        partial-shade: Mi-ombre
+        shade: Ombre
+      soil_moisture:
+        dry: Sec
+        moist: Frais
+        wet: Humide
+        waterlogged: Détrempé
+      foliage_type:
+        deciduous: Caduc
+        evergreen: Persistant
+        semi-evergreen: Semi-persistant
+        marcescent: Marcescent
+      life_cycle:
+        perennial: Vivace
+        annual: Annuelle
+        biennial: Bisannuelle
+      fertility:
+        self-fertile: Autofertile
+        partially-self-fertile: Partiellement autofertile
+        self-sterile: Autostérile
+        dioecious: Dioïque
+      edible_parts:
+        fruit: Fruit
+        leaf: Feuille
+        flower: Fleur
+        seed: Graine
+        root: Racine
+        shoot: Jeune pousse
+        sap: Sève
+        bark: Écorce
+      eco_services_provided:
+        mellifere: Mellifère
+        nitrogen: Fixateur d'azote
+        windbreak: Brise-vent
+        ground-cover: Couvre-sol
+        beneficial-insects: Auxiliaires
+        birds: Habitat des oiseaux
+        organic-matter: Matière organique
+        erosion-control: Retient le sol
+        minerals: Accumulateur de minéraux
+        light-shade: Ombre légère
+        pioneer: Pionnière
+        cross-pollination: Pollinisatrice
+        ornamental: Ornementale
+      months:
+        jan: Janvier
+        feb: Février
+        mar: Mars
+        apr: Avril
+        may: Mai
+        jun: Juin
+        jul: Juillet
+        aug: Août
+        sep: Septembre
+        oct: Octobre
+        nov: Novembre
+        dec: Décembre
+      # Abréviations conventionnelles — tronquer à l'aveugle donnait « Octo » et
+      # « Déce ». En français, ces formes-là sont celles des calendriers.
+      months_short:
+        jan: Jan
+        feb: Fév
+        mar: Mars
+        apr: Avr
+        may: Mai
+        jun: Juin
+        jul: Juil
+        aug: Août
+        sep: Sep
+        oct: Oct
+        nov: Nov
+        dec: Déc
+      growth_rate:
+        slow: Lente
+        medium: Moyenne
+        fast: Rapide
+        slow-start: Lente au départ
+        fast-start: Rapide au départ
+      soil_richness:
+        poor: Pauvre
+        moderate: Ordinaire
+        rich: Riche
+        very-rich: Très riche
+      root_system:
+        taproot: Pivotante
+        fibrous: Fasciculée
+        spreading: Traçante
+        shallow: Superficielle
+        deep: Profonde
+      pollination_type:
+        insect: Insectes
+        wind: Vent
+        self: Autopollinisation
+        bird: Oiseaux
+      soil_types:
+        loam: Limoneux
+        sandy: Sableux
+        clay: Argileux
+        chalky: Calcaire
+        peaty: Tourbeux
+        stony: Caillouteux
+      transformations:
+        jam: Confiture
+        jelly: Gelée
+        compote: Compote
+        juice: Jus
+        syrup: Sirop
+        liqueur: Liqueur
+        wine: Vin
+        vinegar: Vinaigre
+        dried: Séché
+        frozen: Congelé
+        chutney: Chutney
+        oil: Huile
+        flour: Farine
+        tea: Tisane
+        fermented: Fermenté

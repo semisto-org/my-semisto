@@ -1,0 +1,91 @@
+<% content_for :title, t("ui.templates_titre") %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
+<%# Les deux onglets de la bibliothèque (parité « Project Templates | To-do List
+    Templates »). Sans lui, le second onglet n'existerait que pour qui connaît
+    son chemin. %>
+<nav class="mb-4 flex flex-wrap gap-1" data-testid="template-tabs">
+  <%= link_to t("ui.templates_titre"), hub_settings_templates_path,
+        class: "rounded-full bg-brand-600 px-3.5 py-1.5 text-sm font-medium text-white", "aria-current": "page" %>
+  <%= link_to t("ui.todolist_templates_title"), hub_settings_todolist_templates_path,
+        class: "rounded-full px-3.5 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-white hover:text-brand-700" %>
+</nav>
+
+<div data-testid="templates-index">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight"><%= t("ui.templates_titre") %></h1>
+
+    <%# ── Filtrer… (serveur, ?q) ───────────────────────────────────────────── %>
+    <%= form_with url: hub_settings_templates_path, method: :get, class: "flex items-center gap-2", data: { testid: "templates-filter" } do %>
+      <%= search_field_tag :q, @query, placeholder: t("ui.templates_filtrer_ph"),
+            class: "input-sm w-52", autocomplete: "off", data: { testid: "templates-filter-input" } %>
+    <% end %>
+  </div>
+  <p class="mt-1 text-sm text-loam-500"><%= t("ui.templates_intro") %></p>
+
+  <%# ── Grille : cartes de templates + carte « + Nouveau template » ────────── %>
+  <div class="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+    <% @templates.each do |template| %>
+      <div class="flex flex-col gap-3 rounded-xl border border-loam-200 bg-white p-4" data-testid="template-tile">
+        <div class="flex items-center gap-2">
+          <span class="text-loam-400"><%= nav_icon("template", size: 18) %></span>
+          <span class="flex-1 font-semibold text-loam-800"><%= template.name %></span>
+
+          <%# ── Menu ••• par carte ──────────────────────────────────────────── %>
+          <details class="group relative" data-controller="popover">
+            <summary class="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700 [&::-webkit-details-marker]:hidden"
+                     title="<%= t("ui.templates_options") %>" data-testid="template-menu-<%= template.id %>">
+              <span class="text-lg leading-none">•••</span>
+            </summary>
+            <div class="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-2xl border border-loam-200 bg-white py-1 shadow-lg">
+              <%# Renommer — formulaire inline %>
+              <%= form_with url: hub_settings_template_path(template), method: :patch, scope: :template,
+                    class: "flex items-center gap-1.5 border-b border-loam-100 px-3 py-2.5", data: { testid: "template-rename-#{template.id}" } do |f| %>
+                <%= f.text_field :name, value: template.name, class: "input-sm flex-1", "aria-label": t("ui.templates_renommer") %>
+                <%= f.submit t("ui.templates_enregistrer"), class: "btn btn-secondary btn-sm", data: { testid: "template-rename-submit-#{template.id}" } %>
+              <% end %>
+              <%= button_to t("ui.templates_dupliquer"), duplicate_hub_settings_template_path(template), method: :post,
+                    class: "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-loam-700 transition hover:bg-loam-50",
+                    data: { testid: "template-duplicate-#{template.id}" } %>
+              <%= button_to t("ui.templates_archiver"), archive_hub_settings_template_path(template), method: :patch,
+                    class: "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-loam-700 transition hover:bg-loam-50",
+                    form: { data: { turbo_confirm: t("ui.templates_confirmer_archive") } },
+                    data: { testid: "template-archive-#{template.id}" } %>
+              <%= button_to hub_settings_template_path(template), method: :delete,
+                    class: "flex w-full items-center gap-3 border-t border-loam-100 px-4 py-2.5 text-left text-sm text-danger-600 transition hover:bg-loam-50",
+                    form: { data: { turbo_confirm: t("ui.templates_confirmer_suppression") } },
+                    data: { testid: "template-delete-#{template.id}" } do %>
+                <span><%= nav_icon("trash", size: 14) %></span><%= t("ui.templates_supprimer") %>
+              <% end %>
+            </div>
+          </details>
+        </div>
+
+        <%# Instancier un projet depuis ce template (chemin existant). %>
+        <%= form_with url: from_template_projects_path, class: "mt-auto flex items-center gap-1.5", data: { testid: "template-instantiate-form" } do %>
+          <%= hidden_field_tag :template_id, template.id %>
+          <%= text_field_tag :name, nil, placeholder: t("ui.nom_du_nouveau_projet"), class: "input-sm flex-1" %>
+          <%= submit_tag t("ui.utiliser"), class: "btn btn-secondary btn-sm" %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# ── Carte « + Nouveau template » (remplace le formulaire en haut) ─────── %>
+    <%= form_with url: hub_settings_templates_path,
+          class: "flex flex-col justify-center gap-2 rounded-xl border border-dashed border-loam-300 bg-loam-50/40 p-4",
+          data: { testid: "template-new-card" } do %>
+      <span class="text-sm font-semibold text-loam-600">+ <%= t("ui.templates_nouvelle_carte") %></span>
+      <%= text_field_tag :name, nil, placeholder: t("ui.templates_nom_ph"), class: "input-sm", data: { testid: "template-new-input" } %>
+      <%= submit_tag t("ui.templates_nouveau"), class: "btn btn-primary btn-sm", data: { testid: "template-new-submit" } %>
+    <% end %>
+  </div>
+
+  <% if @templates.empty? && @query.present? %>
+    <p class="mt-4 text-sm text-loam-500" data-testid="templates-no-results"><%= t("ui.templates_aucun_resultat") %></p>
+  <% end %>
+
+  <%# ── Accès aux archivés ───────────────────────────────────────────────── %>
+  <div class="mt-8 border-t border-loam-200 pt-4">
+    <%= link_to t("ui.templates_voir_archives"), archived_hub_settings_templates_path,
+          class: "text-sm font-medium text-brand-700 underline-offset-2 hover:underline", data: { testid: "templates-archived-link" } %>
+  </div>
+</div>

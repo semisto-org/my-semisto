@@ -1,0 +1,10 @@
+fr:
+  vat_lookup:
+    searching: "Recherche dans le registre TVA européen…"
+    found: "Registre TVA : %{name}"
+    filled: "· champs vides remplis"
+    apply: "Reprendre les données du registre"
+    not_found: "Ce numéro n'existe pas dans le registre TVA européen (VIES)."
+    unavailable: "Registre TVA injoignable pour l'instant : remplis l'adresse à la main."
+    peppol_yes: "Sur Peppol"
+    peppol_no: "Pas sur Peppol"

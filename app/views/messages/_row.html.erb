@@ -1,0 +1,42 @@
+<%# #891 — UNE ligne de tableau de messages, écrite UNE fois.
+    Extraite de `message_boards/show` pour que « La totale » rende ses messages
+    EXACTEMENT comme leur outil les rend. C'est le principe de l'issue : une vue
+    agrégée réutilise les partials de l'outil d'origine plutôt que d'entretenir
+    une présentation parallèle — sinon la passe est à refaire à chaque évolution.
+
+    locals : message (le Recording) · projet (bool — nommer le projet ; vrai
+             dans l'agrégat, où deux messages peuvent venir de deux projets, et
+             faux dans le tableau, où il n'y en a qu'un) ·
+             testid (le repère de la ligne — il nomme le CONTEXTE, pas la ligne :
+             les bancs du tableau cherchent `mb-message-row`, ceux de la totale
+             `everything-row`, et c'est la MÊME ligne qui répond aux deux) %>
+<% projet = local_assigns.fetch(:projet, false) %>
+<% testid = local_assigns.fetch(:testid, "mb-message-row") %>
+<li class="flex gap-2 border-b border-loam-200/70 pb-4 pt-6" data-testid="<%= testid %>">
+  <%= render "shared/avatar", user: message.creator, size: "h-10 w-10 text-sm" %>
+  <%= link_to everything_item_path(message), class: "group min-w-0 flex-1" do %>
+    <div class="flex flex-wrap items-baseline gap-2">
+      <h2 class="font-sans text-base font-bold leading-snug text-loam-900 group-hover:text-brand-700" data-testid="mb-message-title"><%= message.title %></h2>
+      <% if message.recordable.respond_to?(:category_label) && (cat = message.recordable.category_label).present? %>
+        <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600"><%= cat %></span>
+      <% end %>
+      <% unless message.read_by?(Current.user) %><span class="inline-block h-2 w-2 rounded-full bg-brand-500" title="<%= t("ui.non_lu") %>"></span><% end %>
+    </div>
+    <%# La signature vient APRÈS le sujet, en méta : on sait de quoi il
+        s'agit avant de savoir qui l'a écrit. %>
+    <p class="mt-0.5 text-xs text-loam-400" data-testid="mb-message-byline">
+      <%= message.creator.display_name %> · <%= l(message.created_at.to_date) %><% if projet %> · <span data-testid="everything-bucket"><%= message.bucket.name %></span><% end %>
+    </p>
+    <% corps = message.recordable.try(:body) %>
+    <% excerpt = corps.respond_to?(:to_plain_text) ? corps.to_plain_text.to_s.strip : corps.to_s.strip %>
+    <% if excerpt.present? %>
+      <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-loam-500"><%= truncate(excerpt, length: 160) %></p>
+    <% end %>
+  <% end %>
+  <%# Leur `span.comments-balloon`, 17×17, à l'extrémité droite de la ligne. %>
+  <% if (n = message.comments.size) > 0 %>
+    <span class="flex flex-none items-center gap-1 text-xs text-loam-400" title="<%= t("ui.commentaires_compte", count: n) %>">
+      <%= nav_icon("message_board", size: 14) %><%= n %>
+    </span>
+  <% end %>
+</li>

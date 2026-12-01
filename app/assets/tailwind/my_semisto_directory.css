@@ -1,0 +1,117 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   L'ANNUAIRE EN CARTE PAR COMMUNE · classes `dm-*` (2026-11-04)
+
+   Refonte « forêt comestible » v2 : sur un fond de carte adouci (sépia léger),
+   une pastille par commune, visages empilés et « Namur · 31 ». À côté, le
+   panneau : la commune choisie, « Près de chez toi », ou la liste des
+   communes. Couleurs : jetons `--mh-*` (my_semisto_home.css).
+   UNLAYERED comme les autres feuilles de l'Espace Membre.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.dm-layout { display: grid; gap: 16px; }
+@media (min-width: 1024px) { .dm-layout { grid-template-columns: minmax(0, 1fr) 20rem; gap: 0; border: 1px solid var(--mh-line); border-radius: 20px; overflow: hidden; background: #fff; } }
+
+.dm-map.dm-map { height: 26rem; border-radius: 18px; border: 1px solid var(--mh-line); }
+@media (min-width: 1024px) { .dm-map.dm-map { height: 36rem; border: 0; border-radius: 0; } }
+.dm-map .leaflet-tile-pane { filter: sepia(.32) saturate(.72) brightness(1.04) contrast(.94); }
+.dm-map .my-map-badge { color: var(--mh-prune-ink); }
+.dm-map .my-map-badge svg { color: var(--mh-prune); }
+
+.dm-privacy {
+  position: absolute; left: 12px; bottom: 12px; z-index: 500; margin: 0; max-width: calc(100% - 70px);
+  padding: 7px 12px; border-radius: 10px; background: rgba(255, 255, 255, .92);
+  box-shadow: 0 2px 8px rgba(60, 57, 86, .12); color: var(--mh-ink-70); font-size: .75rem; line-height: 1.35;
+}
+.dm-empty-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mh-prune-mist); color: var(--mh-prune); }
+.dm-empty-title { font-weight: 600; color: var(--mh-prune-ink); }
+
+/* ── Une pastille de commune ─────────────────────────────────────────────── */
+.dm-pin { background: transparent; border: 0; }
+.dm-pin:focus-visible { outline: none; }
+.dm-pin:focus-visible .dm-place__label { outline: 2px solid var(--mh-prune); outline-offset: 2px; }
+.dm-place {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -19px);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;
+}
+.dm-faces { display: flex; }
+.dm-face {
+  display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%;
+  border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(60, 57, 86, .25); object-fit: cover;
+  color: #fff; font-size: .75rem; font-weight: 700; letter-spacing: .02em;
+}
+.dm-face + .dm-face { margin-left: -12px; }
+.dm-place__label {
+  display: inline-flex; align-items: baseline; gap: 4px; max-width: 11rem; overflow: hidden; text-overflow: ellipsis;
+  padding: 3px 9px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(60, 57, 86, .18);
+  color: var(--mh-prune-ink); font-size: .75rem; font-weight: 700;
+}
+.dm-place__label i { font-style: normal; opacity: .55; }
+.dm-place__label em { font-style: normal; font-weight: 600; opacity: .7; }
+.dm-map .leaflet-control-attribution { font-size: .625rem; color: var(--mh-ink-50); background: rgba(255, 255, 255, .75); }
+.dm-map .leaflet-control-attribution a { color: var(--mh-ink-70); }
+.dm-place.is-mine .dm-place__label { box-shadow: 0 0 0 2px var(--mh-lime), 0 2px 6px rgba(60, 57, 86, .18); }
+.dm-place.is-active .dm-place__label, .dm-place:hover .dm-place__label { background: var(--mh-prune); color: #fff; }
+.dm-place:hover .dm-faces { transform: translateY(-2px); }
+.dm-faces { transition: transform .2s ease; }
+
+/* ── Le panneau ──────────────────────────────────────────────────────────── */
+.dm-panel { padding: 4px 2px; }
+@media (min-width: 1024px) { .dm-panel { padding: 26px 22px; border-left: 1px solid var(--mh-line); max-height: 36rem; overflow-y: auto; } }
+.dm-panel__title.dm-panel__title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 1.625rem; line-height: 1.1; color: var(--mh-prune-ink); }
+.dm-panel__sub { margin: 4px 0 0; color: var(--mh-ink-50); font-size: .875rem; }
+.dm-panel__none { margin: 16px 0 0; color: var(--mh-ink-50); font-size: .875rem; }
+.dm-panel__hint { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--mh-line); color: var(--mh-ink-70); font-size: .8125rem; line-height: 1.45; }
+
+.dm-rows { display: grid; gap: 8px; margin-top: 16px; }
+.dm-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--mh-line);
+  border-radius: 14px; background: #fff; color: var(--mh-ink-70); transition: border-color .15s ease, box-shadow .15s ease;
+}
+.dm-row:hover { border-color: var(--mh-prune-soft); box-shadow: 0 4px 14px rgba(60, 57, 86, .10); }
+.dm-row__face {
+  display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%;
+  object-fit: cover; color: #fff; font-size: .8125rem; font-weight: 700;
+}
+.dm-row__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.dm-row__text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mh-ink); font-size: .9375rem; }
+.dm-row__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mh-ink-50); font-size: .8125rem; }
+.dm-row__km { flex: none; color: var(--mh-ink-50); font-size: .75rem; font-weight: 600; }
+
+.dm-communes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.dm-commune {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--mh-line-strong); background: #fff; color: var(--mh-ink-70); font-size: .875rem;
+}
+.dm-commune b { color: var(--mh-prune-ink); }
+.dm-commune:hover { border-color: var(--mh-prune-soft); color: var(--mh-prune-ink); }
+.dm-back {
+  margin-top: 14px; width: 100%; padding: 10px 14px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--mh-line-strong); background: #fff; color: var(--mh-prune-ink); font-weight: 600; font-size: .875rem;
+}
+.dm-back:hover { border-color: var(--mh-prune-soft); }
+
+@media (prefers-reduced-motion: reduce) { .dm-faces, .dm-row { transition: none; } }
+
+/* ── Les visages, aux couleurs de la refonte (prune, plus de vert d'avant) ── */
+.dm-directory .my-toggle-btn.is-active { color: var(--mh-prune-ink); }
+.dm-directory .my-letter { background: var(--mh-prune-mist); color: var(--mh-prune-ink); font-family: var(--font-display); font-weight: 500; font-size: 1.125rem; }
+.dm-directory .my-card-accent::before { background: linear-gradient(180deg, var(--mh-prune), var(--mh-prune-ink)); }
+.dm-directory .my-card-accent:hover { border-color: rgba(91, 87, 129, .28); box-shadow: 0 12px 30px -12px rgba(60, 57, 86, .32); }
+.dm-card__name { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; line-height: 1.25; color: var(--mh-prune-ink); transition: color .15s ease; }
+.dm-directory .group:hover .dm-card__name { color: var(--mh-prune); }
+.dm-directory .my-dir-tag { background: var(--mh-prune-mist); color: var(--mh-prune-ink); }
+.dm-directory .my-dir-tag-btn:hover { background: color-mix(in srgb, var(--mh-prune) 20%, transparent); }
+.dm-directory .my-dir-tag-btn[aria-pressed="true"] { background: var(--mh-prune); color: #fff; }
+.dm-directory .my-skill-chip { border-color: var(--mh-line-strong); color: var(--mh-prune-ink); }
+.dm-directory .my-skill-chip:hover { background: var(--mh-prune-mist); }
+.dm-directory .my-skill-chip[aria-pressed="true"] { background: var(--mh-prune); border-color: var(--mh-prune); color: #fff; }
+.dm-directory .my-skill-chip-count { background: var(--mh-prune-mist); color: var(--mh-prune-ink); }
+.dm-directory .my-skill-chip[aria-pressed="true"] .my-skill-chip-count { background: rgba(255, 255, 255, .25); color: #fff; }
+.dm-directory .my-filter-pill { background: var(--mh-prune); }
+.dm-directory .my-filter-pill:hover { background: var(--mh-prune-ink); }
+
+/* La fiche d'un membre (modale, ou page seule sur lien direct) : même encre
+   prune que l'annuaire, plus de vert de l'ancien portail (2026-11-04). */
+.dm-fiche h2 { color: var(--mh-prune-ink); font-family: var(--font-display); font-weight: 500; }
+.dm-fiche .my-coord svg { color: var(--mh-prune); }
+.dm-fiche li p.font-medium { color: var(--mh-prune-ink); }

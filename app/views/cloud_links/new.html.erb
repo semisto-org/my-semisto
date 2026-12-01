@@ -1,0 +1,23 @@
+<%# Cloud-link form (CloudLinksController#new → create). Reachable from the Vault
+    "+ Nouveau" menu (vaults/show.html.erb, data-testid="vault-new-cloud-link").
+    Mirrors documents/new; reuses existing `ui.*` keys. Minimal — restyle at will. %>
+<%# 2026-10-08 — ouvert depuis la lentille Academy (`retour=academio`), le
+    formulaire y ramène : lien retour, « Annuler » et la publication elle-même
+    (`ApplicationController#chemin_retour_coffre`). %>
+<% retour = params[:retour] == "academio" ? academio_documents_path(dossier: @vault.id) : vault_path(@vault) %>
+<%= link_to "← #{@vault.title}", retour, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.lien_cloud") %></h1>
+
+<%= form_with model: @cloud_link, url: vault_cloud_links_path(@vault), class: "mt-6 max-w-2xl space-y-4" do |f| %>
+  <%= hidden_field_tag :retour, "academio", id: nil if params[:retour] == "academio" %>
+  <%# #817 — champs partagés avec l'édition. Deux copies auraient divergé au
+      premier champ ajouté — c'est exactement comme ça que `service` avait
+      disparu du formulaire alors que la colonne et le `permit` l'attendaient. %>
+  <%= render "cloud_links/form_fields", link: @cloud_link %>
+  <%# 1079 — « En publiant, prévenir… » (même chooser que le composer document). %>
+  <%= render "shared/notify_chooser", members: @members, project: @vault.bucket %>
+  <div class="flex items-center gap-3">
+    <%= f.submit t("ui.creer"), class: "btn btn-primary" %>
+    <%= link_to t("ui.annuler"), retour, class: "text-sm text-loam-500 hover:underline" %>
+  </div>
+<% end %>

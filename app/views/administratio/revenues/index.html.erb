@@ -1,0 +1,85 @@
+<%# Administratio (finances) — les RECETTES du hub : onglets de statut, filtres,
+    résumé et tableau dense (modèle de liste partagé, Administratif façon Stripe PR 5a).
+    Le pôle n'a plus de colonne : un liseré de 4 px à sa couleur en tête de ligne. %>
+<% content_for :title, t("administratio.revenues.title") %>
+
+<% actions = capture do %>
+  <%# 2026-11-01 (Michael) — les colonnes du tableau, choisies par personne. %>
+  <%= render "administratio/table_columns_menu", table: "revenues" %>
+  <%= link_to new_administratio_revenue_path, class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "new-revenue" } do %>
+    <%= dash_icon("plus", size: 16) %><%= t("administratio.revenues.new") %>
+  <% end %>
+<% end %>
+<%# 2026-11-01 — le contrôleur des colonnes englobe le menu (dans l'en-tête) et le tableau. %>
+<div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("revenues") %>" data-table-columns-table-value="revenues"
+     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+<%= table_columns_style("revenues") %>
+<%= render "administratio/header", current: :revenues,
+      title: t("administratio.revenues.title"), subtitle: t("administratio.revenues.subtitle"), actions: actions %>
+
+<%# ── Onglets de statut, filtres (résumé retiré le 2026-11-02, le pied du tableau totalise) ── %>
+<% chemin = ->(p) { administratio_revenues_path(p) } %>
+<% onglets = [ [ nil, t("administratio.liste.tous"), @count_all ] ] +
+     %w[confirmed draft received].map { |s| [ s, t("administratio.revenues.onglets.#{s}"), @counts_by_status[s] ] } %>
+<%= render "administratio/liste_onglets", path: chemin, current: @status, onglets: onglets, keep: liste_keep(:status) %>
+
+<% cles_filtres = %i[q quarter pole_id project_id justificatif montant_min montant_max] %>
+<% filtres_actifs = liste_filtres_actifs?(:q, :quarter, :pole_id, :project_id, :justificatif) || @montant_bornes&.any? %>
+<% reset = administratio_revenues_path(liste_keep(*cles_filtres)) %>
+<%= render "administratio/liste_filtres", path: administratio_revenues_path,
+      keep: liste_keep(:q, :quarter, :pole_id, :project_id, :montant_min, :montant_max),
+      recherche: { value: @query, placeholder: t("administratio.liste.recherche.recettes") },
+      montant: { min: @montant_bornes&.first, max: @montant_bornes&.last, clear_path: administratio_revenues_path(liste_keep(:montant_min, :montant_max)) },
+      selects: [
+        { name: :quarter, label: t("administratio.liste.periode"), selected: @quarter&.key, testid: "finance-quarter",
+          options: [ [ t("administratio.filters.all_quarters"), "" ] ] + @quarters.map { |q| [ q.label, q.key ] } },
+        { name: :pole_id, label: t("administratio.liste.pole"), selected: (@sans_pole ? "aucun" : @filter_pole&.id), testid: "finance-pole-filter",
+          options: [ [ t("administratio.filters.all_poles"), "" ] ] + @filter_poles.map { |p| [ p.label, p.id ] } + [ [ t("administratio.liste.sans_pole"), "aucun" ] ] }
+      ],
+      pastilles: (render("shared/project_field", projects: @filter_projects, name: "project_id", selected: @filter_project&.id,
+                 blank_label: t("administratio.liste.projet_filtre.tous"), label: nil, testid: "finance-project-filter", group_by: :kind,
+                 auto_submit: true, width: "", panel_width: "min-w-72",
+                 control_class: "h-8 max-w-56 rounded-full border px-3 text-xs font-medium #{@filter_project ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 bg-white text-loam-600"}") if @filter_projects.any?),
+      bascules: [
+        { url: administratio_revenues_path(@justificatif_manquant ? liste_keep(:justificatif) : liste_keep.merge(justificatif: "manquant")),
+          label: t("administratio.liste.sans_justificatif"), active: @justificatif_manquant, testid: "finance-sans-justificatif",
+          compte: @sans_justificatif_count }
+      ],
+      reset_path: reset, actif: filtres_actifs %>
+
+<% if @revenues.any? %>
+  <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
+    <table class="min-w-full border-y border-loam-100 text-sm" data-testid="revenues-table" data-columns-table="revenues" data-table-columns-target="table">
+      <%= render "entete" %>
+      <tbody>
+        <% @revenues.each do |rev| %>
+          <%= render "rangee", rev: rev, reconciled_count: @reconciled_counts[rev.id], reconciled_accounts: @reconciled_accounts[rev.id], poles: @filter_poles, courante: false %>
+        <% end %>
+      </tbody>
+      <%= render "administratio/table_columns_footer", table: "revenues", count: @total_count, td: "px-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
+            totaux: { "amount_excl_vat" => @total_ht_cents, "total_incl_vat" => @total_ttc_cents } %>
+    </table>
+  </div>
+<% else %>
+  <%= render "administratio/liste_vide", aucun: !@any_revenue,
+        heading: t("administratio.revenues.empty_heading"), body: t("administratio.revenues.empty_body"),
+        filtre: (if filtres_actifs then t("administratio.revenues.liste_vide.filtre")
+                 elsif @status.present? then t("administratio.revenues.liste_vide.statut.#{@status}")
+                 elsif @filter_structure then t("administratio.revenues.liste_vide.structure", structure: @filter_structure.name)
+                 else t("administratio.revenues.liste_vide.filtre") end),
+        reset_path: (filtres_actifs ? reset : nil) %>
+<% end %>
+
+</div>
+
+<%= render "administratio/project_picker_template", projects: @picker_projects %>
+
+<%# Édition en ligne (2026-10-21) : le référentiel de catégories (une seule fois
+    pour toute la page) et l'annonce « Enregistré » des lecteurs d'écran. %>
+<datalist id="revenue-category-options"><% Array(@category_labels).each do |label| %><option value="<%= label %>"></option><% end %></datalist>
+<div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
+
+<%# #404 — cible de la fiche de pièce ouverte en modale. %>
+<%# PR 4 — `?piece=<id>` rouvre le panneau latéral au chargement (lien partageable). %>
+<%= turbo_frame_tag "document_modal", src: (administratio_revenue_path(@piece) if @piece) %>

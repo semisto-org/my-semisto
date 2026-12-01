@@ -1,0 +1,6 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("marketplace.mailer.withdrawn.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("marketplace.mailer.withdrawn.intro", title: @listing.title) %></p>
+<p style="<%= tn_mail(:section) %>"><%= t("marketplace.mailer.withdrawn.reason_label") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= simple_format(@listing.withdrawal_reason, {}, wrapper_tag: "span") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("marketplace.mailer.withdrawn.next") %></p>
+<p style="margin:20px 0;"><%= link_to t("marketplace.mailer.withdrawn.button"), @url, style: tn_mail(:bouton) %></p>

@@ -1,0 +1,14 @@
+<%# Un taux (0.0..1.0 ou nil) rendu comme pourcentage tabulaire + mini-barre
+    proportionnelle (plum). locals: rate (Float|nil), cap (bool — borne la barre à
+    100% pour le remplissage qui peut dépasser). « — » si indéfini. %>
+<% if rate.nil? %>
+  <span class="tabular-nums text-loam-300"><%= t("academio.reporting.na") %></span>
+<% else %>
+  <% width = cap ? [ rate, 1.0 ].min : rate %>
+  <span class="inline-flex items-center justify-end gap-2">
+    <span class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-loam-100 sm:inline-block" aria-hidden="true">
+      <span class="block h-full rounded-full bg-brand-500" style="width: <%= (width * 100).round %>%"></span>
+    </span>
+    <span class="w-10 text-right font-medium tabular-nums text-loam-800"><%= academio_rate(rate) %></span>
+  </span>
+<% end %>

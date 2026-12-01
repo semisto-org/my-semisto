@@ -1,0 +1,140 @@
+<%# Formulaire d'un brouillon de facture. locals : invoice, url, method, submit_label. %>
+<% label_cls = "mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500" %>
+<%= form_with model: invoice, url: url, method: local_assigns.fetch(:method, :post), class: "space-y-5", data: { testid: "sales-invoice-form" } do |f| %>
+  <% if invoice.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= invoice.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <%= f.hidden_field :revenue_id %>
+  <% if invoice.revenue %>
+    <p class="rounded-lg bg-adm/10 px-3 py-2 text-sm text-loam-700" data-testid="sales-invoice-revenue-hint">
+      <strong><%= t("administratio.sales_invoices.linked_revenue") %> : <%= invoice.revenue.name %></strong><br>
+      <%= t("administratio.sales_invoices.linked_revenue_hint") %>
+    </p>
+  <% end %>
+
+  <% if invoice.credit_note? && (credited = invoice.credited_invoice) %>
+    <%# 2026-10-29 — une note de crédit cite sa facture : client et structure en viennent. %>
+    <p class="rounded-lg bg-adm/10 px-3 py-2 text-sm text-loam-700" data-testid="sales-invoice-credited">
+      <strong><%= t("administratio.sales_invoices.credited_invoice") %> :
+        <%= link_to credited.label, administratio_sales_invoice_path(credited), class: "text-adm-ink hover:underline" %></strong>
+      · <%= invoice.buyer[:name] %><br>
+      <%= t("administratio.sales_invoices.creditable", amount: eur_cents(credited.creditable_cents)) %>
+    </p>
+  <% end %>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block sm:col-span-2">
+      <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.title") %></span>
+      <%= f.text_field :title, required: true, class: "input w-full", placeholder: t("administratio.sales_invoices.fields.title_ph"), data: { testid: "sales-invoice-title" } %>
+    </label>
+    <% unless invoice.credit_note? %>
+      <label class="block">
+        <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.structure") %></span>
+        <%= f.select :structure_id, @structures.map { |st| [ st.name, st.id ] }, {}, class: "select w-full" %>
+      </label>
+    <% end %>
+  </div>
+
+  <% unless invoice.credit_note? %>
+  <div class="grid gap-4 sm:grid-cols-3">
+    <%# 2026-10-28 — sous le client choisi, ce que sa fiche dit pour la facture
+        (n° de TVA, adresse, email), rechargé à chaque choix ; modifiable en modale. %>
+    <div class="sm:col-span-2" data-controller="invoice-buyer"
+         data-invoice-buyer-url-value="<%= administratio_invoice_buyer_path("ID") %>"
+         data-action="change->invoice-buyer#reload">
+      <%= render "administratio/contact_picker", f: f, field: :contact_id, contacts: @contacts, label: t("administratio.sales_invoices.fields.client") %>
+      <%= turbo_frame_tag "sales-invoice-buyer", src: (administratio_invoice_buyer_path(invoice.contact_id) if invoice.contact_id),
+            data: { invoice_buyer_target: "frame", testid: "sales-invoice-buyer" } %>
+    </div>
+    <label class="block">
+      <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.pole") %></span>
+      <%= f.select :pole_id, @poles.map { |p| [ p.label, p.id ] }, { include_blank: t("administratio.sales_invoices.fields.none") }, class: "select w-full" %>
+    </label>
+  </div>
+  <% end %>
+
+  <fieldset class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3" data-controller="invoice-lines prices-mode">
+    <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales_invoices.fields.lines") %></legend>
+    <%# 2026-10-28 — prix saisis HTVA ou TVAC : en TVAC, le total reste au cent près. %>
+    <div class="mb-2 flex items-center justify-end gap-2 text-xs text-loam-500">
+      <span><%= t("administratio.sales_invoices.fields.prices_mode") %></span>
+      <span class="inline-flex rounded-full border border-loam-200 bg-white p-0.5 font-semibold" role="radiogroup"
+            aria-label="<%= t("administratio.sales_invoices.fields.prices_mode") %>" data-testid="sales-invoice-prices-mode">
+        <% [ [ false, "excl" ], [ true, "incl" ] ].each do |value, key| %>
+          <label class="cursor-pointer rounded-full px-2 py-0.5 text-loam-500 transition has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300"
+                 title="<%= t("administratio.sales_invoices.fields.prices_#{key}_title") %>">
+            <%= f.radio_button :prices_include_vat, value, class: "sr-only",
+                  data: { testid: "sales-invoice-prices-#{key}", action: "change->prices-mode#switch",
+                          head: t("administratio.sales_invoices.fields.#{value ? "unit_price_incl" : "unit_price"}") } %>
+            <%= t("administratio.sales_invoices.fields.prices_#{key}") %>
+          </label>
+        <% end %>
+      </span>
+    </div>
+    <div class="hidden grid-cols-[1.25rem_minmax(0,1fr)_5rem_8rem_7rem_4.75rem] gap-2 px-0.5 pb-1 text-xs text-loam-500 sm:grid">
+      <span></span>
+      <span><%= t("administratio.sales_invoices.fields.description") %></span>
+      <span class="text-right"><%= t("administratio.sales_invoices.fields.quantity") %></span>
+      <span class="text-right" data-prices-mode-target="head"><%= t("administratio.sales_invoices.fields.#{invoice.prices_include_vat? ? "unit_price_incl" : "unit_price"}") %></span>
+      <span><%= t("administratio.sales_invoices.fields.vat_rate") %></span>
+    </div>
+    <% rate_options = vat_rate_options_for(invoice) %>
+    <%# 2026-11-03 : dans l'ordre choisi (position), y compris quand le formulaire
+        revient avec une erreur : l'ordre saisi ne se perd pas. %>
+    <div data-invoice-lines-target="rows" class="space-y-2" data-testid="sales-invoice-lines">
+      <%= f.fields_for :lines, invoice.lines.each_with_index.sort_by { |line, i| [ line.position.to_i, i ] }.map(&:first) do |lf| %>
+        <%= render "administratio/sales_invoices/line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </div>
+    <template data-invoice-lines-target="itemTemplate">
+      <%= f.fields_for :lines, SalesInvoiceLine.new(quantity: 1, vat_rate: current_hub.default_vat_rate), child_index: "NEW_RECORD" do |lf| %>
+        <%= render "administratio/sales_invoices/line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </template>
+    <template data-invoice-lines-target="sectionTemplate">
+      <%= f.fields_for :lines, SalesInvoiceLine.new(kind: "section"), child_index: "NEW_RECORD" do |lf| %>
+        <%= render "administratio/sales_invoices/line_fields", lf: lf, rate_options: rate_options %>
+      <% end %>
+    </template>
+    <% add_cls = "inline-flex items-center gap-1.5 rounded-full border border-loam-200/70 bg-white px-3 py-1.5 text-sm font-semibold text-adm-ink transition hover:border-adm/40" %>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <button type="button" data-action="invoice-lines#addItem" data-testid="add-invoice-line" class="<%= add_cls %>">
+        <%= dash_icon("plus", size: 14) %><%= t("administratio.sales_invoices.fields.add_line") %>
+      </button>
+      <button type="button" data-action="invoice-lines#addSection" data-testid="add-invoice-section" class="<%= add_cls %>"
+              title="<%= t("administratio.sales_invoices.fields.add_section_title") %>">
+        <%= dash_icon("plus", size: 14) %><%= t("administratio.sales_invoices.fields.add_section") %>
+      </button>
+    </div>
+  </fieldset>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <label class="block">
+      <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.issue_date") %></span>
+      <%= f.date_field :issue_date, class: "input w-full" %>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.sales_invoices.fields.issue_date_hint") %></span>
+    </label>
+    <% unless invoice.credit_note? %>
+      <label class="block">
+        <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.due_date") %></span>
+        <%= f.date_field :due_date, class: "input w-full" %>
+        <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.sales_invoices.fields.due_date_hint") %></span>
+      </label>
+    <% end %>
+    <label class="block">
+      <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.buyer_reference") %></span>
+      <%= f.text_field :buyer_reference, class: "input w-full" %>
+      <span class="mt-1 block text-xs text-loam-400"><%= t("administratio.sales_invoices.fields.buyer_reference_hint") %></span>
+    </label>
+  </div>
+
+  <label class="block">
+    <span class="<%= label_cls %>"><%= t("administratio.sales_invoices.fields.note") %></span>
+    <%= f.text_area :note, rows: 2, class: "input w-full" %>
+  </label>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit submit_label, class: "inline-flex h-9 cursor-pointer items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "sales-invoice-submit" } %>
+    <%= link_to t("ui.annuler", default: "Annuler"), (invoice.persisted? ? administratio_sales_invoice_path(invoice) : administratio_sales_invoices_path), class: "text-sm font-medium text-loam-500 hover:text-loam-800" %>
+  </div>
+<% end %>

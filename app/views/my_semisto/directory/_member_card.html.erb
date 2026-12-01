@@ -1,0 +1,53 @@
+<%# Carte membre de l'annuaire (ISC-276).
+    • Le clic sur la carte ouvre la fiche modale : un lien « stretched » (.my-stretched-link)
+      couvre toute la carte SAUS les tags — donc l'a11y reste propre (pas de <button>
+      imbriqué dans un <a>), et chaque tag de compétence reste cliquable au-dessus.
+    • `data-search`  alimente la recherche texte (nom / ville / bio / compétences) ;
+      `data-skills`  (compétences normalisées, JSON) alimente le filtre par compétence. %>
+<% tags   = Array(member.expertise).filter_map { |t| t.to_s.strip.presence } %>
+<% search = [ member.name, member.city, member.bio_text, tags.join(" ") ].join(" ").strip.downcase %>
+<% skills = tags.map(&:downcase).uniq %>
+<div class="my-card my-card-accent group relative flex items-start gap-3 p-4"
+     data-my-semisto-directory-target="card"
+     data-search="<%= search %>"
+     data-skills="<%= skills.to_json %>"
+     data-testid="dir-card">
+  <%= link_to my_semisto_directory_member_path(member),
+        class: "my-stretched-link",
+        data: { turbo_frame: "ms-directory-modal", testid: "dir-card-link" } do %>
+    <span class="sr-only"><%= t("my_semisto.directory.open_fiche", name: member.name) %></span>
+  <% end %>
+
+  <span class="my-dir-avatar" style="background: <%= my_semisto_avatar_color(member) %>">
+    <% if member.avatar_image.attached? %>
+      <img src="<%= url_for(member.avatar_image) %>" alt="">
+    <% else %>
+      <%= my_semisto_initials(member) %>
+    <% end %>
+  </span>
+
+  <div class="min-w-0 flex-1">
+    <p class="dm-card__name truncate"><%= member.name %></p>
+
+    <% if member.bio.present? %>
+      <p class="mt-0.5 truncate text-sm text-loam-500"><%= member.bio_text %></p>
+    <% end %>
+
+    <% if member.city.present? %>
+      <p class="mt-1 inline-flex items-center gap-1 text-xs text-loam-400">
+        <%= my_semisto_icon(:map_pin, size: 13) %><%= member.city %>
+      </p>
+    <% end %>
+
+    <% if tags.any? %>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        <% tags.first(3).each do |tag| %>
+          <%= render "my_semisto/directory/skill_tag", tag: tag %>
+        <% end %>
+        <% if tags.size > 3 %>
+          <span class="my-dir-tag my-dir-tag-more"><%= t("my_semisto.directory.more_tags", count: tags.size - 3) %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

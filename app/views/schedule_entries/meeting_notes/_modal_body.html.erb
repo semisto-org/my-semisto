@@ -1,0 +1,18 @@
+<%# Le CORPS de la modale d'une note — la seule partie remplacée à chaque
+    sauvegarde (D6, record-level) : contenu en lecture, une colonne, et le
+    pied qui redit qui écrit et quand. User-agnostique (« %{name} écrit, tu
+    lis » vaut pour quiconque REGARDE cette modale : l'auteur, lui, ne
+    l'ouvre jamais — sa ligne est masquée).
+
+    locals : note (MeetingNote). %>
+<div class="max-h-[60dvh] overflow-y-auto px-6 py-5" data-testid="meeting-note-modal-content">
+  <% if note.content? %>
+    <div class="trix-content"><%= note.body %></div>
+  <% else %>
+    <p class="text-sm italic text-loam-400"><%= t("meeting_notes.empty") %></p>
+  <% end %>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-loam-100 bg-loam-50 px-5 py-2.5 text-xs text-loam-500">
+  <span><%= t("meeting_notes.read_only", name: note.author_first_name) %></span>
+  <span data-testid="meeting-note-updated"><%= t("meeting_notes.updated_ago", delay: time_ago_in_words(note.updated_at)) %></span>
+</div>

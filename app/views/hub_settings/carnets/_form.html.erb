@@ -1,0 +1,57 @@
+<%# 2026-10-23 — le formulaire d'un carnet : titre, descriptif, auteurs (des
+    membres du hub, dans l'ordre où ils signent) et le PDF. À la création, deux
+    boutons : enregistrer le brouillon, ou mettre en ligne tout de suite.
+    locals : carnet, candidates (Member). %>
+<%= tn_form_with model: carnet, url: (carnet.persisted? ? hub_settings_carnet_path(carnet) : hub_settings_carnets_path),
+      class: "mt-6 max-w-2xl space-y-6", data: { testid: "carnet-form" } do |f| %>
+  <% if carnet.errors.any? %>
+    <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="carnet-errors">
+      <%= carnet.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div class="grid gap-4">
+    <%= f.text_row :title, label: t("carnets.admin.form.title"), required: true, maxlength: 200,
+          placeholder: t("carnets.admin.form.title_placeholder"), data: { testid: "carnet-title-input" } %>
+    <%= f.rich_text_row :description, label: t("carnets.admin.form.description"),
+          hint: t("carnets.admin.form.description_hint"), data: { testid: "carnet-description-input" } %>
+  </div>
+
+  <fieldset class="field">
+    <legend class="field-label"><%= t("carnets.admin.form.authors") %></legend>
+    <p class="field-hint mb-2"><%= t("carnets.admin.form.authors_hint") %></p>
+    <%= hidden_field_tag "carnet[author_ids][]", "", id: nil %>
+    <% selected = carnet.persisted? && params.dig(:carnet, :author_ids).nil? ? carnet.authors.to_a :
+                    Array(params.dig(:carnet, :author_ids)).compact_blank.filter_map { |id| candidates.find_by(id: id) } %>
+    <%= render "shared/people_field", candidates: candidates, selected: selected,
+          name: "carnet[author_ids][]", testid: "carnet-authors", placeholder: t("carnets.admin.form.authors_placeholder") %>
+  </fieldset>
+
+  <div class="field">
+    <%= f.label :pdf, t("carnets.admin.form.pdf"), class: "field-label" %>
+    <% if carnet.pdf.attached? && carnet.pdf.blob.persisted? %>
+      <p class="mb-2 text-sm text-loam-600" data-testid="carnet-current-pdf">
+        <%= link_to carnet.pdf.filename.to_s, rails_blob_path(carnet.pdf, disposition: "inline"), target: "_blank", rel: "noopener", class: "font-medium text-brand-700 hover:underline" %>
+        <span class="text-loam-400">· <%= number_to_human_size(carnet.pdf.byte_size) %></span>
+      </p>
+    <% end %>
+    <%= f.file_field :pdf, accept: "application/pdf", required: !carnet.pdf.attached? || !carnet.pdf.blob.persisted?,
+          class: "block w-full text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100",
+          data: { testid: "carnet-pdf-input" } %>
+    <p class="field-hint mt-1"><%= carnet.persisted? ? t("carnets.admin.form.pdf_replace_hint") : t("carnets.admin.form.pdf_hint") %></p>
+  </div>
+
+  <%= f.actions do %>
+    <% if carnet.persisted? %>
+      <%= f.submit t("carnets.admin.form.save"), data: { testid: "carnet-save" } %>
+    <% else %>
+      <%= button_tag t("carnets.admin.form.publish_now"), type: "submit", name: "publish", value: "1",
+            class: "btn btn-primary", data: { testid: "carnet-publish-now" } %>
+      <button type="submit" class="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50" data-testid="carnet-save-draft">
+        <%= t("carnets.admin.form.save_draft") %>
+      </button>
+    <% end %>
+    <%= link_to t("ui.annuler"), hub_settings_carnets_path,
+          class: "rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100" %>
+  <% end %>
+<% end %>

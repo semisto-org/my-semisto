@@ -1,0 +1,11 @@
+<%# ISC-1351 (#1274) — L'EN-TÊTE de « Nouveau pour toi », extrait pour que
+    « Tout marquer lu » puisse DISPARAÎTRE avec la liste qu'il vide, dans le même
+    flux. Il ne peut pas vivre DANS la liste : l'état vide y est un `<li>` rendu
+    par `only:block`, et un bouton de plus lui retirerait son « seul enfant ».
+    locals : notifications. %>
+<div id="notif_new_for_you_header" class="flex items-center justify-between px-4 py-2">
+  <h3 class="text-xs font-semibold uppercase tracking-wide text-humus-700"><%= t("ui.new_for_you") %></h3>
+  <% if notifications.any? %>
+    <%= button_to t("ui.tout_marquer_lu"), read_all_notifications_path, class: "text-xs font-medium text-brand-700 hover:underline", form: { class: "inline" }, data: { testid: "notif-mark-all-read" } %>
+  <% end %>
+</div>

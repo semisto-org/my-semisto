@@ -1,0 +1,347 @@
+<%# L'ÉCRAN D'UN COFFRE (Docs & Files), sans sa barre d'outils de page.
+    2026-10-08 — rendu tel quel par `vaults/show` ET par la lentille Academy
+    (`academio/documents/show`) : mêmes enregistrements, même écran. Les liens de
+    filtre et de tri passent par `coffre_path`, les formulaires portent
+    `champ_retour_coffre` — c'est ce qui garde la lentille dans la lentille.
+    locals : titre (défaut vrai — le h1 du coffre ; faux dans la lentille). %>
+<%# #1204 — LA PORTE DE LA VUE pour tout l'écran du coffre : dépôt, menu
+    « + Nouveau », gestes groupés et cases de sélection. %>
+<% lecture = lecture_seule?(@vault) %>
+
+<%# #815 — LA ZONE DE DÉPÔT enveloppe tout l'écran du coffre : on lâche ses
+    fichiers n'importe où sur la page, comme chez Basecamp, et non sur une cible
+    de 200 px qu'il faudrait viser. Elle fonctionne à l'identique dans un
+    sous-dossier — un dossier EST un coffre (`Vault` enfant d'un `Vault`), donc
+    `@vault` désigne toujours le dossier courant et les fichiers y atterrissent.
+
+    Sans JavaScript, rien de tout ça n'existe et le menu « + Nouveau » reste la
+    porte — qui accepte désormais plusieurs fichiers lui aussi. %>
+<%# #1204 — en lecture, l'écran n'est plus une zone de dépôt : lâcher un fichier
+    y déclencherait un téléversement que le modèle refuse. Le conteneur reste (il
+    porte la mise en page), il perd son contrôleur et ses cibles. %>
+<div <% unless lecture %>data-controller="vault-drop"
+     data-vault-drop-direct-upload-url-value="<%= rails_direct_uploads_url %>"
+     data-action="dragenter->vault-drop#enter dragover->vault-drop#over dragleave->vault-drop#leave drop->vault-drop#drop"<% end %>
+     data-testid="vault-dropzone">
+
+  <% unless lecture %>
+  <%# Le voile de dépôt : `hidden` au repos, révélé quand des FICHIERS survolent
+      (et non un simple texte sélectionné, qui déclencherait aussi `dragover`).
+      `pointer-events-none` : il ne doit jamais intercepter le lâcher lui-même. %>
+  <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-brand-900/20 backdrop-blur-[1px]"
+       data-vault-drop-target="overlay" hidden data-testid="vault-drop-overlay">
+    <%# Pas d'ombre : la règle du trait unique (VISUAL-PARITY) refuse qu'un bloc
+        cumule fond + filet + ombre, et le lint l'a attrapé. Elle n'apportait
+        rien ici de toute façon — le voile assombri derrière détache déjà le
+        panneau du contenu. %>
+    <div class="rounded-2xl border-2 border-dashed border-brand-300 bg-white px-8 py-6 text-center">
+      <p class="text-lg font-semibold text-brand-700"><%= t("ui.vault_drop_here") %></p>
+      <p class="mt-1 text-sm text-loam-500"><%= t("ui.vault_drop_hint") %></p>
+    </div>
+  </div>
+
+  <%# La progression réelle du transfert (rappel `directUploadWillStoreFileWithXHR`).
+      Un téléversement muet de douze photos laisse croire que rien ne se passe. %>
+  <div class="mt-3" data-testid="vault-drop-progress-zone">
+    <progress class="h-1.5 w-full" max="100" value="0" data-vault-drop-target="progress" hidden></progress>
+    <p class="mt-1 text-xs text-loam-500" data-vault-drop-target="label" hidden
+       data-template="<%= t('ui.vault_drop_progress') %>" data-testid="vault-drop-label"></p>
+  </div>
+
+  <%# Le formulaire que le contrôleur remplit de `signed_id` puis soumet : c'est
+      le MÊME endpoint que le menu, donc une seule route d'écriture à tenir. %>
+  <%= form_with url: vault_uploads_path(@vault), class: "hidden", data: { vault_drop_target: "form", testid: "vault-drop-form" } do %>
+    <%= champ_retour_coffre %>
+    <span data-vault-drop-target="signedIds"></span>
+  <% end %>
+  <% end %>
+
+<%# Dans la lentille Academy, le titre est celui de la lentille (`academio/header`) :
+    la rangée ne garde que ses gestes, alignés à droite. %>
+<% titre = local_assigns.fetch(:titre, true) %>
+<div class="mt-4 flex flex-wrap items-center <%= titre ? "justify-between" : "justify-end" %> gap-3">
+  <% if titre %>
+  <%# 24 px / 800 : l'échelle de titre d'écran mesurée chez eux. %>
+  <h1 class="<%= screen_title_class %>"><%= @vault.title %></h1>
+  <% end %>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <%# ISC-158 — l'état de l'archive, qui se met à jour tout seul : le job
+        rediffuse ce bloc quand elle est prête. %>
+    <%= turbo_stream_from @vault, :archive %>
+    <%= render "vaults/archive", vault: @vault %>
+    <%# ISC-158 — « Télécharger ce dossier » (zip async) : action secondaire, pas un 2ᵉ bouton primaire. %>
+    <%= link_to t("ui.download_folder"), download_vault_path(@vault, **retour_coffre_param),
+          class: "text-sm font-medium text-loam-500 transition hover:text-brand-700",
+          data: { testid: "vault-download-folder" } %>
+
+    <%# 1079 — menu « + Nouveau » (parité Basecamp art. 1079) : regroupe document / import
+        fichier / dossier / lien cloud sous une seule entrée, au lieu de formulaires épars. %>
+    <% unless lecture %>
+    <details class="group relative" data-controller="popover" data-testid="vault-new-menu" data-shortcut="new">
+      <summary class="btn btn-primary inline-flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+        <%= dash_icon("plus", size: 16) %><%= t("ui.nouveau") %>
+      </summary>
+    <div class="absolute right-0 top-full z-20 mt-2 w-80 space-y-3 rounded-2xl border border-loam-200 bg-white p-3.5 shadow-lg">
+      <%= link_to new_vault_document_path(@vault), class: "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium text-loam-700 transition hover:bg-loam-50", data: { testid: "vault-new-document" } do %>
+        <span class="text-loam-400"><%= nav_icon("document", size: 16) %></span><%= t("ui.nouveau_document") %>
+      <% end %>
+      <%= link_to new_vault_cloud_link_path(@vault, **retour_coffre_param), class: "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium text-loam-700 transition hover:bg-loam-50", data: { testid: "vault-new-cloud-link" } do %>
+        <span class="text-loam-400"><%= dash_icon("plus", size: 16) %></span><%= t("ui.lien_cloud") %>
+      <% end %>
+      <hr class="border-loam-100">
+      <%# multipart obligatoire : le champ fichier passe par `file_field_tag` (hors
+          form builder), donc form_with ne détecte pas seul l'upload → sans `multipart:
+          true` le fichier n'est jamais envoyé (param manquant → 400). %>
+      <%= form_with url: vault_uploads_path(@vault), multipart: true, class: "space-y-2", data: { testid: "vault-upload-form" } do %>
+        <%= champ_retour_coffre %>
+        <%# #815 — `multiple` : le menu accepte lui aussi plusieurs fichiers. Le nom
+            passe au pluriel (`upload[files][]`) ; le contrôleur tolère toujours
+            l'ancien `upload[file]`, que d'autres appelants postent encore. %>
+        <%= file_field_tag "upload[files][]", multiple: true, required: true, class: "file-input w-full",
+              data: { testid: "vault-upload-field" } %>
+        <%= text_field_tag "upload[caption]", nil, placeholder: t("ui.legende"), class: "input-sm w-full" %>
+        <%= submit_tag t("ui.televerser"), class: "btn btn-secondary btn-sm w-full" %>
+      <% end %>
+      <hr class="border-loam-100">
+      <%= form_with url: vault_folders_path(@vault), class: "flex items-center gap-2", data: { testid: "vault-folder-form" } do %>
+        <%= champ_retour_coffre %>
+        <%= text_field_tag "folder[title]", nil, placeholder: t("ui.nouveau_dossier"), required: true, class: "input-sm flex-1" %>
+        <%= submit_tag t("ui.creer"), class: "btn btn-secondary btn-sm" %>
+      <% end %>
+    </div>
+    </details>
+    <% end %>
+  </div>
+</div>
+
+<%# #788 — « Continuer la rédaction… » : mes brouillons de CE coffre, en tête.
+    Un document laissé en plan se retrouve là où on l'a commencé. %>
+<%= render "drafts/continue_writing", recording: @vault %>
+
+<%# Barre tri / filtre par type (art. 1069). %>
+<%# `min-w-0` sur la carte : un enfant de grille a `min-width: auto` par défaut,
+    donc il se laisse dimensionner par son contenu. La carte d'un fichier mesurait
+    403 px dans une cellule de 318, et la page défilait de 50 px de côté sur un
+    écran de 390. Même piège que le `flex-none` de l'en-tête partagé : une boîte
+    qui refuse de rétrécir sous son contenu. %>
+<%# Mesuré chez eux le 2026-08-03 (VISUAL-SPEC §11) : Docs & Files est une
+    LISTE, pas une grille de vignettes. `article.vaultable-line` fait toute la
+    largeur du panneau, **85,8 px** de haut, `display: grid`,
+    `align-items: center` — et **aucun cadre** : ni fond, ni bordure, ni rayon,
+    ni ombre, ni padding. Les lignes se suivent sans le moindre écart ; c'est
+    leur hauteur constante qui fait la grille.
+
+    Nous en faisions une grille de trois colonnes de petites cartes bordées :
+    un nom de fichier long y était tronqué à « Tableur de suivi des arrosag… »
+    alors que 1120 px de panneau étaient disponibles. %>
+<% item_card = "group flex min-w-0 items-center justify-between gap-2 border-b border-loam-200/70 py-3 transition hover:bg-loam-50" %>
+<div class="mt-5 flex flex-wrap items-center gap-3" data-testid="vault-toolbar">
+  <%# 1069 — « Filter… », que Basecamp pose à côté du filtre par type et du tri.
+      VIVANT (parité « live filtering ») : la frappe re-rend le frame de la liste. %>
+  <%= render "shared/list_filter", url: coffre_path(@vault), q: @q,
+        keep: { type: @type, sort: @sort, file_type: @file_type, **coffre_dossier_param },
+        clear_url: coffre_path(@vault, type: @type, sort: @sort, file_type: @file_type),
+        testid: "vault-filter-q", frame: "coffre-resultats" %>
+  <%# Un contrôle segmenté ne se coupe pas : à 390 px il défile dans sa propre
+      boîte plutôt que de pousser la page entière. %>
+  <div class="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-loam-200/80 p-0.5 text-xs font-semibold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="vault-type-filter">
+    <% [ [ nil, t("ui.docs_all") ], [ "folders", t("ui.docs_folders") ], [ "documents", t("ui.docs_documents") ], [ "uploads", t("ui.docs_uploads") ], [ "cloud_links", t("ui.docs_cloud_links") ] ].each do |val, label| %>
+      <%= link_to label, coffre_path(@vault, type: val, sort: @sort, q: @q, file_type: @file_type),
+            class: "rounded-md px-3 py-1.5 #{@type == val ? "bg-brand-600 text-white" : "text-loam-500 hover:bg-loam-50"}", data: { testid: "vault-filter" } %>
+    <% end %>
+  </div>
+  <%# « File type » — la liste des extensions RÉELLEMENT présentes dans ce coffre.
+      Rien en dur : une entrée « Images » figée mentirait sur un coffre de PDF. %>
+  <% if @file_types.any? %>
+    <%= render "shared/overflow_menu", label: t("ui.docs_file_type"), panel_class: "min-w-[12rem] py-1",
+          trigger_label: @file_type ? @file_type.upcase : t("ui.docs_file_type") do %>
+      <%= link_to coffre_path(@vault, type: @type, sort: @sort, q: @q),
+            class: overflow_menu_item_class, role: "menuitem", data: { testid: "vault-file-type-all" } do %>
+        <span class="w-4 text-center text-brand-600"><%= "✓" if @file_type.nil? %></span> <%= t("ui.docs_all") %>
+      <% end %>
+      <% @file_types.each do |ext| %>
+        <%= link_to coffre_path(@vault, type: @type, sort: @sort, q: @q, file_type: ext),
+              class: overflow_menu_item_class, role: "menuitem", data: { testid: "vault-file-type" } do %>
+          <span class="w-4 text-center text-brand-600"><%= "✓" if @file_type == ext %></span> <%= ext.upcase %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <div class="flex items-center gap-2 text-xs text-loam-500" data-testid="vault-sort">
+    <span class="font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.docs_sort") %> :</span>
+    <% [ [ "kind", t("ui.docs_sort_kind") ], [ "name", t("ui.docs_sort_name") ], [ "recent", t("ui.docs_sort_recent") ], [ "manual", t("ui.docs_sort_manual") ] ].each do |val, label| %>
+      <%= link_to label, coffre_path(@vault, sort: val, type: @type, q: @q, file_type: @file_type),
+            class: @sort == val ? "font-bold text-brand-700" : "hover:text-brand-700" %>
+    <% end %>
+  </div>
+  <span class="ml-auto text-xs text-loam-400" data-testid="vault-count"><%= t("ui.docs_count", count: @total) %></span>
+</div>
+
+<%# Aperçu en lightbox + multi-sélection / actions groupées (art. 1069). %>
+<div data-controller="lightbox bulk-select vault-keep-open"
+     data-vault-keep-open-url-value="<%= vault_folders_keep_open_path %>"
+     data-action="folder-expand:collapsed@document->vault-keep-open#disable">
+<%# « Keep folders open » — leur bascule (V3). Elle n'a de sens que depuis que
+    les dossiers s'ouvrent en place (V4) : sans ça, il n'y avait rien à garder
+    ouvert. Depuis #569 c'est une préférence portée par `users` — la case rend
+    l'état persisté, plus un souvenir du navigateur. %>
+<% if @subfolders.any? %>
+  <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-loam-500" data-testid="vault-keep-open">
+    <%= check_box_tag "keep_folders_open", "1", Current.user.keep_folders_open?, id: nil,
+          class: "rounded border-loam-300 text-brand-600",
+          data: { vault_keep_open_target: "checkbox", action: "vault-keep-open#toggle" } %>
+    <%= t("ui.docs_keep_folders_open") %>
+  </label>
+<% end %>
+
+  <%# ISC-154 — barre d'actions groupées (apparaît quand des éléments sont
+      cochés). Elle n'offrait que la corbeille ; elle porte maintenant les gestes
+      que Basecamp propose sur une sélection. Un seul formulaire (`#vault-bulk`)
+      porte les cases — reliées nativement par `form=` — et chaque bouton nomme
+      son geste via `name`/`value`, donc rien n'est recopié par action. %>
+  <% unless lecture %>
+  <div data-bulk-select-target="bar" hidden
+       class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-2 text-sm shadow-xs" data-testid="vault-bulk-bar">
+    <span class="font-medium text-brand-800"><span data-bulk-select-target="count">0</span> <%= t("ui.docs_selected") %></span>
+
+    <%= form_with url: bulk_vault_items_path, method: :post, id: "vault-bulk", class: "flex flex-wrap items-center gap-2" do %>
+      <%= hidden_field_tag :vault_id, @vault.id %>
+      <%= champ_retour_coffre %>
+      <%# Cible du déplacement / de la copie, et du glisser vers un dossier. %>
+      <% if @subfolders.any? %>
+        <%= select_tag :target_folder_id,
+              options_for_select([ [ t("ui.docs_bulk_root"), "" ] ] + @subfolders.map { |f| [ f.title, f.id ] }),
+              class: "rounded-lg border-loam-200 text-xs", "aria-label": t("ui.docs_bulk_target"),
+              data: { bulk_select_target: "moveTarget", testid: "vault-bulk-target" } %>
+      <% end %>
+      <%= button_tag t("ui.docs_bulk_move"), name: "bulk_action", value: "move",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "vault-bulk-move" } %>
+      <%= button_tag t("ui.docs_bulk_copy"), name: "bulk_action", value: "copy",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "vault-bulk-copy" } %>
+
+      <%# Renommer — un seul élément, le champ le dit plutôt que de laisser
+          l'utilisateur découvrir le refus après coup. %>
+      <span class="inline-flex items-center gap-1">
+        <%= text_field_tag :title, nil, placeholder: t("ui.docs_bulk_rename_placeholder"),
+              class: "w-36 rounded-lg border border-loam-200 px-2 py-1 text-xs", data: { testid: "vault-bulk-rename-input" } %>
+        <%= button_tag t("ui.docs_bulk_rename"), name: "bulk_action", value: "rename",
+              class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+              data: { testid: "vault-bulk-rename" } %>
+      </span>
+
+      <%# Palette — la première pastille, barrée, retire la couleur. %>
+      <span class="inline-flex items-center gap-1" data-testid="vault-bulk-colors">
+        <%= button_tag name: "bulk_action", value: "color",
+              class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300 bg-white",
+              title: t("ui.docs_bulk_color_none"), "aria-label": t("ui.docs_bulk_color_none"),
+              data: { testid: "vault-bulk-color-none" } do %>
+          <%# La barre oblique en token (`--color-danger-500`), pas en hex : le
+              cliquet d'échelle a rougi à 147/146 vues portant une couleur en dur. %>
+          <span class="block h-full w-full rounded-full bg-[linear-gradient(45deg,transparent_45%,var(--color-danger-500)_45%,var(--color-danger-500)_55%,transparent_55%)]"></span>
+        <% end %>
+        <% Vault::COLORS.each do |color| %>
+          <%# Contenu vide EXPLICITE : `button_tag` à qui l'on ne passe qu'un
+              hash le rend comme CONTENU du bouton — la soupe d'attributs en
+              texte que la capture mobile a prise en flagrant délit. %>
+          <%= button_tag "", name: "bulk_action", value: "color",
+                class: "h-5 w-5 cursor-pointer rounded-full border border-loam-300",
+                style: "background-color: #{Vault::COLOR_HEX[color]}",
+                title: t("ui.docs_colors.#{color}"), "aria-label": t("ui.docs_colors.#{color}"),
+                onclick: "this.form.querySelector('[name=color]').value = '#{color}'",
+                data: { testid: "vault-bulk-color" } %>
+        <% end %>
+        <%= hidden_field_tag :color, nil %>
+      </span>
+
+      <%= button_tag t("ui.docs_bulk_download"), name: "bulk_action", value: "download",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "vault-bulk-download" } %>
+      <%= button_tag t("ui.docs_bulk_archive"), name: "bulk_action", value: "archive",
+            class: "cursor-pointer rounded-lg border border-loam-200 bg-white px-3 py-1 text-xs font-medium hover:bg-loam-50",
+            data: { testid: "vault-bulk-archive" } %>
+      <%= button_tag t("ui.docs_bulk_trash"), name: "bulk_action", value: "trash",
+            class: "cursor-pointer rounded-lg bg-danger-500 px-3 py-1 text-xs font-medium text-white shadow-xs transition hover:bg-danger-700",
+            data: { turbo_confirm: t("ui.docs_bulk_confirm"), testid: "vault-bulk-trash" } %>
+    <% end %>
+    <button type="button" data-action="bulk-select#clear" class="text-xs text-loam-500 underline underline-offset-2 hover:text-brand-700"><%= t("ui.docs_cancel_selection") %></button>
+  </div>
+  <% end %>
+
+  <%# Tri manuel (V2) : les quatre types se mêlent dans UNE liste ordonnée, sinon
+      « manuellement » voudrait dire « manuellement, à l'intérieur de son type »,
+      ce qui n'est pas ranger. Les autres tris gardent le regroupement par type. %>
+  <%# Frame du filtre vivant. Le compteur et les pastilles de type restent hors
+      du frame (ils vivent dans la barre, qu'on ne peut pas enjamber) : pendant
+      la frappe ils gardent l'état du dernier rendu complet — assumé, « effacer »
+      ou toute navigation les remet d'aplomb. `target="_top"` : les cartes
+      naviguent la page entière, comme avant. %>
+  <turbo-frame id="coffre-resultats" target="_top" class="block">
+  <%# #1177 — le glisser vit dans les QUATRE tris : ranger un élément dans un
+      dossier a du sens partout, seul le réordonnancement appartient au tri
+      manuel. Le contrôleur le sait par `manual-value` ; l'URL de l'ordre, elle,
+      n'est posée que là où il y a un ordre à écrire. %>
+  <div class="mt-4" data-testid="vault-list"
+       <% unless lecture %>data-controller="vault-drag"
+       data-vault-drag-manual-value="<%= @sort == "manual" %>"
+       <% if @sort == "manual" %>data-vault-drag-url-value="<%= reorder_vault_path(@vault) %>"<% end %><% end %>>
+
+    <%# UN seul formulaire pour toute la liste, et c'est le chemin d'écriture
+        déjà en place : `vault_items#bulk`, `bulk_action=move`, un lot d'un
+        élément — celui de la barre de sélection et du ···. Le contrôleur y pose
+        l'id glissé et la destination, puis le soumet. Un formulaire par carte
+        aurait mis quatre contrôles morts dans « La totale », qui rend les mêmes
+        partials sans coffre courant (la leçon de #891). %>
+    <% unless lecture %>
+    <%= form_with url: bulk_vault_items_path, method: :post, class: "hidden",
+          data: { vault_drag_target: "form", turbo_frame: "_top", testid: "vault-drag-form" } do %>
+      <%= hidden_field_tag :vault_id, @vault.id, id: nil %>
+      <%= champ_retour_coffre %>
+      <%= hidden_field_tag :bulk_action, "move", id: nil %>
+      <%= hidden_field_tag "ids[]", nil, id: nil, data: { vault_drag_target: "ids" } %>
+      <%= hidden_field_tag :target_folder_id, nil, id: nil, data: { vault_drag_target: "destination" } %>
+    <% end %>
+    <% end %>
+
+    <%# « Remonter dans … » — la sortie d'un sous-dossier. Elle n'existe QUE
+        pendant le glissement (`.tn-unfiled`, révélé par `.is-filing` posé sur la
+        liste), comme la zone « Sans dossier » de l'accueil (#824) : au repos, un
+        rectangle en pointillés de plus serait du bruit sur un écran qui vit de
+        calme. Un dossier EST un coffre, donc « le parent » est le coffre du
+        dessus — et il n'y en a un que si l'on est descendu. %>
+    <% if @vault.parent&.recordable_type == "Vault" %>
+      <div class="tn-unfiled tn-drop mb-2 items-center gap-2 border border-dashed border-loam-300 px-3 py-2 text-sm text-loam-500"
+           data-vault-drag-target="up" data-parent-id="<%= @vault.parent_id %>"
+           data-action="dragover->vault-drag#overUp dragleave->vault-drag#leaveUp drop->vault-drag#dropUp"
+           data-testid="vault-move-up-dropzone">
+        <%= nav_icon("folder", size: 16) %>
+        <span><%= t("ui.docs_move_up_to", dossier: @vault.parent.title) %></span>
+      </div>
+    <% end %>
+
+    <% if @sort == "manual" %>
+      <% @ordered.each do |r| %>
+        <%= render "vaults/#{r.recordable_type.underscore}_card", r: r, item_card: item_card, drag: true %>
+      <% end %>
+    <% else %>
+      <% @subfolders.each  do |r| %><%= render "vaults/vault_card",      r: r, item_card: item_card, drag: true %><% end %>
+      <% @documents.each   do |r| %><%= render "vaults/document_card",   r: r, item_card: item_card, drag: true %><% end %>
+      <% @uploads.each     do |r| %><%= render "vaults/upload_card",     r: r, item_card: item_card, drag: true %><% end %>
+      <%# Liens cloud (art. 1076) — ils vivaient dans le coffre sans jamais y être listés. %>
+      <% @cloud_links.each do |r| %><%= render "vaults/cloud_link_card", r: r, item_card: item_card, drag: true %><% end %>
+    <% end %>
+
+    <%# Au REGISTRE (§14) — c'était une phrase grise nue. `folders/show` disait
+        DÉJÀ la même chose par `shared/empty` : le même coffre vide se rendait
+        de deux façons selon le chemin par lequel on y arrivait. %>
+    <% if @total.zero? %>
+      <%= render "shared/empty", heading: t("ui.dossier_vide") %>
+    <% end %>
+  </div>
+  </turbo-frame>
+
+  <%= render "shared/lightbox" %>
+</div>
+</div>

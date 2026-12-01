@@ -1,0 +1,364 @@
+<%# Composer partagé d'événement (Calendrier, art. 1120/1109) — new · edit · inline.
+    Expose tout ce que le backend gère déjà : dates, langée entière, Circle, lieu,
+    notes (rich text), participants, récurrence + config personnalisée, et — à
+    l'édition d'une série — le scope « cet événement / et les suivants / la série ».
+    Locals : entry · recording (nil sur new) · url · method · members · submit_label
+    · schedule (recording, pour Annuler ; nil sur le calendrier général) · show_scope
+    (bool) · modal (bool) · target_selector (bool, calendrier général : sélecteur de
+    projet/hub cible) · projects (pour le sélecteur) · cancel_url (repli d'Annuler
+    hors modale quand il n'y a pas de `schedule`). %>
+<% recording ||= nil %>
+<% members ||= [] %>
+<% show_scope = local_assigns.fetch(:show_scope, false) %>
+<% target_selector = local_assigns.fetch(:target_selector, false) %>
+<% projects = local_assigns.fetch(:projects, []) %>
+<% schedule = local_assigns.fetch(:schedule, nil) %>
+<% cancel_url = local_assigns.fetch(:cancel_url, nil) %>
+<%# T10 (ISC-833) — « Planifier la prochaine » monte ce même composer sur une
+    entrée NEUVE prégarnie : le titre, les organisateurs et les participants ne
+    viennent alors ni d'un recording ni des associations (l'entrée n'est pas
+    sauvée, elle n'a pas d'association à lire). Trois locals optionnels, et le
+    composer reste UN — dupliquer le formulaire pour cette variante l'aurait
+    fait diverger au premier champ ajouté. %>
+<% title_value = local_assigns.fetch(:title_value) { recording&.title } %>
+<% selected_organizers = local_assigns.fetch(:selected_organizers) { entry.organizers } %>
+<% selected_participants = local_assigns.fetch(:selected_participants) { entry.participants } %>
+<%# La date est OBLIGATOIRE quand le composer s'ouvre SANS date (décision
+    Michael : « Planifier la prochaine » s'ouvre sans date). Sans ce `required`,
+    la composition retomberait en silence sur « dans une heure » — une date
+    inventée est pire qu'une date absente. %>
+<% date_required = local_assigns.fetch(:date_required, false) %>
+<%# modal : le composer vit dans la modale du calendrier. La soumission doit alors
+    casser la frame (`data-turbo-frame=_top`) pour que la redirection recharge la
+    page calendrier (et non se piéger dans la petite frame), et « Annuler » ferme
+    la modale au lieu de naviguer. %>
+<% modal = local_assigns.fetch(:modal, false) %>
+<%# La logistique (RDV, hébergement, repas, à emporter, animateurs) ne concerne que
+    les ACTIVITÉS de Semisto Academy — décision Michael, 2026-08-01. Sur un
+    événement de Projecto (cercle, projet, agenda du hub, calendrier général) ces
+    cinq champs n'ont pas de sens et alourdissent le composer. On la montre donc
+    quand — et seulement quand — l'événement vit dans un projet `academy`. %>
+<% event_bucket = local_assigns[:bucket] || recording&.bucket || schedule&.bucket %>
+<% show_logistics = event_bucket&.academy? %>
+<% cfg = entry.recurrence_config || {} %>
+<% weekdays = [ [ "MO", "lun." ], [ "TU", "mar." ], [ "WE", "mer." ], [ "TH", "jeu." ], [ "FR", "ven." ], [ "SA", "sam." ], [ "SU", "dim." ] ] %>
+<%# #252 — le composer passe par TnFormBuilder : composant date+heure du DS (deux
+    champs natifs date/heure, recombinés contrôleur) à la place du datetime-local
+    natif (rendu US mm/dd/yyyy + AM/PM). %>
+<%= tn_form_with url: url, method: method, scope: :schedule_entry, class: "space-y-4",
+      data: { controller: "schedule-form", schedule_form_new_value: entry.new_record?, testid: "schedule-entry-form", **(modal ? { turbo_frame: "_top" } : {}) } do |f| %>
+  <%# Calendrier général (G1) : projet/hub cible — le calendrier est cross-projet,
+      il faut choisir OÙ atterrit l'événement. « Agenda du hub » ⇒ projet QG. %>
+  <% if target_selector %>
+    <%# Dropdown de calendrier cible (G5) — le calendrier général est cross-projet :
+        « Agenda du hub » (projet QG) ou un projet précis, groupés proprement. %>
+    <%# #731 — le défaut est l'Agenda du hub, et RIEN d'autre : la présélection
+        silencieuse depuis les filtres du calendrier (`project_ids`) envoyait
+        l'événement ailleurs que là où l'utilisateur croyait le poser. Seul un
+        `target_project_id` EXPLICITE dans l'URL présélectionne un projet.
+        2026-10-28 — le champ projet partagé (recherche au clavier, pastilles,
+        groupes de pôle) remplace le `select_tag` nu, « comme ailleurs dans
+        l'app » ; l'Agenda du hub y entre comme option de tête. %>
+    <%= render "shared/project_field", projects: projects, name: "target_project_id",
+          selected: params[:target_project_id].presence || "hub", blank_label: nil,
+          leading_options: [ [ t("ui.cal_hub_calendar"), "hub" ] ],
+          label: t("ui.cal_target_calendar"), testid: "target-project", width: "w-full",
+          control_class: "select" %>
+  <% end %>
+
+  <%# À l'ÉDITION, l'événement change de projet (Michael, 2026-09-30). Le champ
+      projet partagé (`shared/_project_field` : recherche au clavier, pastille et
+      groupes de pôle) et non un `select_tag` de plus. Le projet actuel est
+      présélectionné ; le laisser tel quel ne déplace rien. Une série déménage
+      avec toutes ses occurrences (voir `ScheduleEntriesController#update`). %>
+  <% if local_assigns[:move_projects].present? %>
+    <%= render "shared/project_field", projects: move_projects, name: "target_project_id",
+          selected: event_bucket&.id, blank_label: nil, label: t("ui.cal_event_project"),
+          testid: "event-project", width: "w-full" %>
+  <% end %>
+
+  <%= text_field_tag "schedule_entry[title]", title_value, placeholder: t("ui.titre_de_l_evenement"),
+        required: true, class: "input w-full text-lg", "aria-label": t("ui.cal_event_title") %>
+
+  <%# « Toute la journée » masque ET désactive les heures (Michael, 2026-10-28) :
+      un champ désactivé n'est pas posté, et l'heure absente vaut 00:00 côté
+      serveur (`combine_date_time!`). Sans JS, les heures restent visibles et
+      simplement ignorées, comme avant. %>
+  <%# La fin suit le début (Michael, 2026-11-27 : « la plupart des événements
+      sont sur la même journée ») : à la création, elle se pose le même jour, une
+      heure après ; déplacer le début la déplace en gardant la durée ; une heure de
+      fin saisie sans date prend le jour du début. Logique dans
+      `schedule_form_controller#syncEnd`. Sans JS, les deux champs restent libres. %>
+  <div class="grid gap-3 sm:grid-cols-2"
+       data-action="change->schedule-form#syncEnd">
+    <%= f.date_time_row :starts_at, label: t("ui.cal_starts_at"), value: entry.starts_at, required: date_required %>
+    <%= f.date_time_row :ends_at, label: t("ui.cal_ends_at"), value: entry.ends_at %>
+  </div>
+
+  <%# Comme Google Agenda (Michael, 2026-11-27) : tant que l'événement tient sur
+      une journée, la date de fin se cache (elle reste postée, calée sur le début) ;
+      « Sur plusieurs jours » la fait réapparaître. Caché sans JS : la date de fin
+      reste alors visible et le bouton n'a pas lieu d'être. %>
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+  <label class="flex w-fit items-center gap-2 text-sm text-loam-600"><%= check_box_tag "schedule_entry[all_day]", "1", entry.all_day,
+        data: { schedule_form_target: "allDay", action: "change->schedule-form#syncAllDay", testid: "all-day-toggle" } %> <%= t("ui.cal_all_day") %></label>
+    <button type="button" hidden class="text-sm text-loam-600 hover:underline"
+            data-schedule-form-target="multiDay" data-action="schedule-form#revealEndDate"
+            data-testid="multi-day-toggle">+ <%= t("ui.cal_multi_day") %></button>
+  </div>
+
+  <%# ── Rangée d'actions du composer (parité Basecamp art. 1120/303, G5) : Lien /
+      Répéter / Notes en sections repliables + bascule « En évidence » (Circle event).
+      Libellés FR d'après le design. Repliées PAR DÉFAUT, révélées à la demande (à la
+      Basecamp : le formulaire respire, on n'ajoute que ce dont on a besoin). Ce sont
+      des <details> natifs → chaque champ reste atteignable sans JS (clic sur le
+      titre). Une teinte apparaît quand une section porte déjà une valeur. %>
+  <%# Rangée d'actions — relevée sur le Basecamp de Michael (2026-07-31) et
+      déclarée essentielle par lui : quatre pastilles côte à côte, et celle qu'on
+      active QUITTE la rangée pour devenir une ligne du formulaire, avec une croix
+      pour y renoncer. Le composer se construit au fur et à mesure au lieu d'exposer
+      tous ses champs d'emblée.
+
+      Compromis assumé : ces sections étaient des <details> natifs, donc ouvrables
+      sans JS. Le modèle Basecamp exige du script — comme tout le reste d'une app
+      Hotwire (Turbo pilote déjà la modale qui contient ce formulaire). %>
+  <div class="space-y-2" data-controller="composer-actions" data-testid="composer-actions">
+    <div class="rounded-xl border border-loam-200 bg-loam-50/40 px-3 py-3" hidden
+         data-composer-actions-target="section" data-section="repeat" data-filled="<%= entry.recurring? %>" data-testid="action-repeat">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_repeat") %></span>
+        <button type="button" class="rounded p-0.5 text-loam-300 transition hover:text-loam-600"
+                data-action="composer-actions#hide" aria-label="<%= t("ui.retirer") %>" data-testid="action-repeat-remove">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <label class="block">
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_recurrence") %></span>
+          <%= select_tag "schedule_entry[recurrence]",
+                options_for_select(ScheduleEntry.recurrence_options, entry.recurrence),
+                class: "select w-full",
+                data: { schedule_form_target: "recurrence", action: "change->schedule-form#sync", testid: "recurrence-select" } %>
+        </label>
+
+        <div data-schedule-form-target="customWeekly" hidden class="space-y-2" data-testid="custom-weekly">
+          <label class="flex items-center gap-2 text-sm text-loam-600">
+            <%= t("ui.cal_every") %>
+            <%= number_field_tag "schedule_entry[interval]", cfg["interval"] || 1, min: 1, class: "input-sm w-16" %>
+            <%= t("ui.cal_interval_weeks") %>
+          </label>
+          <div class="flex flex-wrap gap-1.5" data-testid="weekday-toggles">
+            <% weekdays.each do |code, label| %>
+              <label class="cursor-pointer rounded-full border border-loam-200 px-2.5 py-1 text-xs text-loam-600 transition has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700">
+                <%= check_box_tag "schedule_entry[weekdays][]", code, Array(cfg["weekdays"]).include?(code), class: "sr-only" %><%= label %>
+              </label>
+            <% end %>
+          </div>
+        </div>
+
+        <div data-schedule-form-target="customMonthly" hidden data-testid="custom-monthly">
+          <label class="flex items-center gap-2 text-sm text-loam-600">
+            <%= t("ui.cal_monthday") %>
+            <%= number_field_tag "schedule_entry[monthday]", cfg["monthday"] || entry.starts_at&.day, min: 1, max: 31, class: "input-sm w-16" %>
+          </label>
+        </div>
+
+        <div data-schedule-form-target="until" hidden data-testid="repeat-until">
+          <label class="flex flex-wrap items-center gap-2 text-sm text-loam-600">
+            <%= t("ui.cal_repeat_until") %>
+            <%= date_field_tag "schedule_entry[recurrence_until]", entry.recurrence_until, class: "input-sm" %>
+            <span class="text-xs text-loam-400"><%= t("ui.cal_repeat_until_hint") %></span>
+          </label>
+        </div>
+    </div>
+    <%# Le « Compte-rendu — en bref » a quitté le composer (Michael, 2026-10-28) :
+        l'ordre du jour et les notes l'ont remplacé. Le compte rendu lui-même
+        (`minutes`, celui qu'écrit Nova) reste, et se retouche depuis la page
+        de l'événement — seul ce raccourci du formulaire disparaît. Le « Lien »
+        (`location`) est parti le même jour : la colonne reste (API, Google
+        Agenda, fiche), le composer ne l'écrit plus — et ne l'efface donc plus.
+        Idem pour « Notes » (`notes`) : celles déjà écrites restent sur la fiche. %>
+    <div class="flex flex-wrap gap-2" data-composer-actions-target="row" data-testid="composer-chips">
+      <button type="button" class="inline-flex items-center gap-1.5 rounded-full border border-loam-200 bg-white px-3 py-1.5 text-sm font-medium text-loam-600 transition hover:border-brand-300 hover:text-brand-700"
+              data-composer-actions-target="chip" data-section="repeat"
+              data-action="composer-actions#reveal" data-testid="chip-repeat">
+        <span class="text-loam-400"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span><%= t("ui.cal_repeat") %>
+      </button>
+    </div>
+    <%# ⚠️ Pas de </div> ici (#696) : la rangée G5 (809fed5) en avait laissé un
+        de TROP — le parseur HTML refermait alors le <form> lui-même et ÉJECTAIT
+        tout ce qui suit (submit compris, orphelin → clic inerte). Le </div>
+        ci-dessous ferme le conteneur composer-actions. %>
+  </div>
+
+  <%# Phase 12 T1 (D1) — le TYPE de réunion, optionnel et discret : un select des
+      types du hub. Plus de création inline depuis le 2026-11-27 (Michael) : les
+      types se gèrent dans les Réglages du hub, admins seulement. La garde
+      (types du hub porteur uniquement) vit au modèle. Le composer du calendrier
+      général ne connaît pas encore le hub cible → pas de rangée (et rien n'est
+      effacé : la composition ne touche au type que si le formulaire en parle). %>
+  <%# T10 (retour de vérification prod, 2026-09-01) — la rangée manquait au
+      formulaire de CRÉATION. `event_bucket` se déduit du recording ou du
+      calendrier : le composer du calendrier GÉNÉRAL n'a ni l'un ni l'autre (il
+      choisit son projet cible dans le formulaire lui-même), donc pas de hub,
+      donc pas de rangée — et c'est par là qu'on crée le plus d'événements. On
+      retombe sur le hub COURANT, qui est exactement celui où le projet cible
+      sera choisi (`accessible_projects` est hub-scopé). Aucun relâchement de
+      garde : `assign_meeting_type!` revérifie le type contre le hub RÉEL de
+      l'événement composé, un id forgé d'ailleurs ne pose toujours rien. %>
+  <%# ISC-1254 (#1255) — LA CASE, libellé de Michael verbatim. Cochée par défaut
+      sur un événement neuf (le défaut de la colonne est `true`), elle vaut à la
+      création COMME à l'édition, dans la modale comme en page pleine — c'est le
+      même composer partout.
+
+      Le champ caché porte le « 0 » : sans lui, décocher n'enverrait rien et le
+      serveur ne verrait jamais la bascule. Décocher à l'édition passe par la
+      MÊME porte de modèle que l'entrée du menu ··· (`set_meeting_mode!`), donc
+      les mêmes gardes et la même absence de destruction. Aucune garde neuve
+      ici : l'édition de l'événement est déjà la porte des organisateurs. %>
+  <% mode_reunion = entry.new_record? ? true : entry.meeting_mode? %>
+  <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-loam-200 bg-loam-50/40 px-3 py-2.5 text-sm font-medium text-loam-600 transition hover:bg-loam-50"
+         data-testid="meeting-mode-row">
+    <span><%= t("meeting_mode.case") %></span>
+    <%= render "shared/help_tip", text: t("meeting_mode.aide"), testid: "meeting-mode-hint" %>
+    <%= hidden_field_tag "schedule_entry[meeting_mode]", "0", id: nil %>
+    <%= check_box_tag "schedule_entry[meeting_mode]", "1", mode_reunion, class: "checkbox ml-auto",
+          data: { testid: "meeting-mode-toggle" } %>
+  </label>
+
+  <% type_hub = (event_bucket&.hub || (target_selector ? current_hub : nil)) if mode_reunion %>
+  <% if type_hub %>
+    <div data-testid="meeting-type-row">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.meeting_type_form_label") %></span>
+      <div class="flex flex-wrap items-center gap-2">
+        <%# 2026-10-28 — liste avec recherche (`select-search`), comme le
+            calendrier cible : le <select> reste ce qui est soumis. %>
+        <div class="relative min-w-56" data-controller="select-search" data-testid="meeting-type-field">
+          <%= select_tag "schedule_entry[meeting_type_id]",
+                options_from_collection_for_select(type_hub.meeting_types.order(:name), :id, :name, entry.meeting_type_id),
+                include_blank: t("ui.meeting_type_none"), class: "select w-full", id: "meeting-type-select",
+                "aria-label": t("ui.meeting_type_form_label"),
+                data: { testid: "meeting-type-select", select_search_target: "select" } %>
+          <button type="button" hidden class="select flex w-full items-center gap-2 text-left"
+                  aria-haspopup="listbox" aria-expanded="false"
+                  data-select-search-target="button" data-action="select-search#toggle"
+                  data-testid="meeting-type-button">
+            <span class="min-w-0 flex-1 truncate" data-select-search-target="label"></span>
+          </button>
+          <div hidden class="absolute left-0 right-0 top-full z-20 mt-1 min-w-56 rounded-xl border border-loam-200 bg-white p-1.5 shadow-lg"
+               data-select-search-target="panel" role="listbox">
+            <%= search_field_tag "meeting_type_q", nil, name: nil, id: "meeting-type-search",
+                  class: "input-sm mb-1 w-full", autocomplete: "off",
+                  placeholder: t("ui.meeting_type_search"), "aria-label": t("ui.meeting_type_search"),
+                  data: { select_search_target: "input",
+                          action: "input->select-search#filter keydown->select-search#keydown",
+                          testid: "meeting-type-search" } %>
+            <div class="max-h-64 overflow-y-auto" data-select-search-target="list" data-testid="meeting-type-list"></div>
+            <p hidden class="px-2 py-2 text-xs text-loam-400" data-select-search-target="empty"><%= t("ui.meeting_type_search_empty") %></p>
+          </div>
+        </div>
+      </div>
+      <%# 2026-11-27 — on ne crée plus de type ici : la ligne dit où ça se passe,
+          avec le lien pour l'admin du hub, à qui ce geste est réservé. %>
+      <p class="mt-1 text-xs text-loam-400" data-testid="meeting-type-hint">
+        <% if type_hub == current_hub && current_membership&.admin? %>
+          <%= t("ui.meeting_type_hint_admin") %>
+          <%= link_to t("ui.meeting_type_manage"), hub_settings_meeting_types_path,
+                class: "font-medium text-brand-600 hover:underline", target: "_top", data: { testid: "meeting-type-manage" } %>
+        <% else %>
+          <%= t("ui.meeting_type_hint") %>
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+
+  <% if members.any? %>
+    <%# #746 — « Qui organise ? » AVANT « Qui participe ? » : on décide qui porte
+        l'événement avant de décider qui vient. Les deux listes sont
+        INDÉPENDANTES — organiser n'implique pas participer — d'où deux champs,
+        et non une case à cocher sur la liste des participants. Un NOUVEL
+        organisateur rejoint toutefois les participants d'office (2026-10-21,
+        `ScheduleEntry#designate_organizers!`).
+
+        #876 — les deux rendent LE champ multi-membres (`shared/people_field`),
+        celui d'ISC-630. Seuls le `name` et le repère changent. L'ancien
+        `shared/participants_field` a disparu : deux composants pour un même
+        geste divergent au premier changement. %>
+    <%# 2026-10-28 — choisir un organisateur l'ajoute AUSSITÔT aux participants,
+        à l'écran, d'où l'on peut le retirer (Michael). Le drapeau
+        `organizers_in_participants` dit au serveur de ne pas l'y remettre
+        d'office ; le champ vide garantit que la clé des participants voyage,
+        même quand on a retiré tout le monde. %>
+    <div data-action="people-picker:chosen->schedule-form#organizerChosen">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_organizers") %></span>
+      <%= render "shared/people_field", candidates: members, selected: selected_organizers,
+            name: "schedule_entry[organizer_ids][]", testid: "organizers",
+            placeholder: t("ui.cal_organizers_placeholder") %>
+    </div>
+    <div>
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_participants") %></span>
+      <%= hidden_field_tag "schedule_entry[participant_ids][]", "", id: nil %>
+      <%= hidden_field_tag "organizers_in_participants", "1", id: nil %>
+      <div data-schedule-form-target="participants">
+      <%= render "shared/people_field", candidates: members, selected: selected_participants,
+            name: "schedule_entry[participant_ids][]", testid: "participants",
+            placeholder: t("ui.cal_participants_placeholder") %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ── Logistique (parité legacy academy_training_sessions) — RDV, hébergement,
+      repas, à emporter, animateurs. Réservée aux activités Academy (cf. en-tête). %>
+  <% if show_logistics %>
+  <details class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3" <%= "open" if entry.logistics? %> data-testid="logistics-section">
+    <summary class="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-loam-500 [&::-webkit-details-marker]:hidden"><%= t("ui.cal_logistics", default: "Logistique (facultatif)") %></summary>
+    <div class="mt-3 space-y-3">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_meeting_point", default: "Point de rendez-vous") %></span>
+        <%= text_field_tag "schedule_entry[meeting_point]", entry.meeting_point, class: "input w-full", placeholder: t("ui.cal_meeting_point_ph", default: "ex. 8h30 au parking de la ferme"), data: { testid: "meeting-point" } %>
+      </label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_accommodation", default: "Hébergement") %></span>
+          <%= render "shared/rich_editor", name: "schedule_entry[accommodation_info]", value: entry.accommodation_info, testid: "accommodation-info" %>
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_meals", default: "Repas") %></span>
+          <%= render "shared/rich_editor", name: "schedule_entry[meals_info]", value: entry.meals_info, testid: "meals-info" %>
+        </label>
+      </div>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_packing_list", default: "À emporter") %></span>
+        <%= text_area_tag "schedule_entry[packing_list]", entry.packing_list.join("\n"), rows: 3, class: "input w-full font-mono text-xs", placeholder: t("ui.cal_one_per_line", default: "Une entrée par ligne"), data: { testid: "packing-list" } %>
+      </label>
+      <%# Animateurs : des CONTACTS, comme ceux de la formation (2026-10-07). %>
+      <div>
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.cal_facilitators", default: "Animateurs de la session") %></span>
+        <%# Même sélecteur à jetons que organisateurs/participants ci-dessus
+            (mandat Michael 2026-08-29) ; champ caché vide pour tout retirer. %>
+        <%= hidden_field_tag "schedule_entry[facilitator_ids][]", "" %>
+        <%= render "shared/people_field", candidates: Contact.animateurs_proposables(event_bucket.hub, entry.facilitator_ids),
+              selected: entry.facilitators, name: "schedule_entry[facilitator_ids][]", testid: "session-facilitators" %>
+      </div>
+    </div>
+  </details>
+  <% end %>
+
+  <%# Scope de modification — édition d'un événement récurrent (ISC-171). %>
+  <% if show_scope && entry.recurring? %>
+    <fieldset class="rounded-xl border border-brand-200 bg-brand-50/50 p-3" data-testid="scope-selector">
+      <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-brand-700"><%= t("ui.cal_scope_legend") %></legend>
+      <% [ [ "this", t("ui.cal_scope_this") ], [ "following", t("ui.cal_scope_following") ], [ "all", t("ui.cal_scope_all") ] ].each_with_index do |(val, label), i| %>
+        <label class="flex items-center gap-2 py-0.5 text-sm text-loam-700"><%= radio_button_tag "recurring_scope", val, i.zero? %> <%= label %></label>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="flex items-center gap-3 pt-1">
+    <%= submit_tag submit_label, class: "btn btn-primary", data: { testid: "event-submit" } %>
+    <% if modal %>
+      <button type="button" class="text-sm text-loam-500 hover:underline" data-action="modal#close"><%= t("ui.cal_cancel") %></button>
+    <% else %>
+      <%= link_to t("ui.cal_cancel"), (cancel_url || schedule_path(schedule)), class: "text-sm text-loam-500 hover:underline" %>
+    <% end %>
+  </div>
+<% end %>

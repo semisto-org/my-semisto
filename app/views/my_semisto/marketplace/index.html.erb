@@ -1,0 +1,132 @@
+<% content_for :title, t("marketplace.title") %>
+
+<%# ── En-tête ──────────────────────────────────────────────────────────────── %>
+<%= render "my_semisto/shared/page_hero", eyebrow: t("marketplace.eyebrow"), title: t("marketplace.title"),
+      lead: t("marketplace.subtitle"), plant: "alisma", testid: "marketplace-entete" do %>
+  <% if @to_review %>
+    <%= link_to my_semisto_path("/marketplace/review"),
+          class: "inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 transition hover:border-brand-600 hover:text-brand-600",
+          data: { testid: "marketplace-review-link" } do %>
+      <%= my_semisto_icon(:badge_check, size: 15) %><%= t("marketplace.moderation.link", count: @to_review) %>
+    <% end %>
+  <% end %>
+  <%= link_to my_semisto_path("/marketplace/new"),
+        class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+        data: { testid: "marketplace-publish" } do %>
+    <%= my_semisto_icon(:plus, size: 15) %><%= t("marketplace.publish") %>
+  <% end %>
+<% end %>
+
+<section class="my-fade-up">
+  <%# La recherche, le mode de paiement, « validées seulement » (étape 4). %>
+  <% searching = @q.present? || @pay || @validated %>
+  <%= form_with url: my_semisto_path("/marketplace"), method: :get, class: "mt-5 flex flex-wrap items-center gap-2",
+        data: { testid: "marketplace-search", turbo_action: "advance" } do %>
+    <%= hidden_field_tag :kind, @kind, id: nil if @kind %>
+    <%= hidden_field_tag :filter, (@mine ? "mine" : "semisto"), id: nil if @mine || @semisto %>
+    <label class="relative min-w-[14rem] flex-1">
+      <span class="sr-only"><%= t("marketplace.search.label") %></span>
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-loam-400"><%= my_semisto_icon(:search, size: 16) %></span>
+      <%= search_field_tag :q, @q, id: "marketplace_q", placeholder: t("marketplace.search.placeholder"), maxlength: 100,
+            class: "my-input my-input-leading", data: { testid: "marketplace-search-input" } %>
+    </label>
+    <div class="w-full sm:w-56">
+      <label class="sr-only" for="marketplace_pay"><%= t("marketplace.search.pay") %></label>
+      <%= select_tag :pay, options_for_select([ [ t("marketplace.search.pay_all"), "" ], [ t("marketplace.search.pay_semos"), "semos" ],
+                                              [ t("marketplace.search.pay_donation"), "donation" ] ], @pay),
+          id: "marketplace_pay", class: "my-input", data: { testid: "marketplace-search-pay" } %>
+    </div>
+    <label class="inline-flex items-center gap-2 text-sm text-loam-600">
+      <%= check_box_tag :validated, "1", @validated, id: "marketplace_validated", data: { testid: "marketplace-search-validated" } %><%= t("marketplace.search.validated") %>
+    </label>
+    <button type="submit" class="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+            data-testid="marketplace-search-submit"><%= t("marketplace.search.submit") %></button>
+    <% if searching %>
+      <%= link_to t("marketplace.search.clear"), my_semisto_path("/marketplace#{"?" + { kind: @kind, filter: (@mine ? "mine" : (@semisto ? "semisto" : nil)) }.compact.to_query if @kind || @mine || @semisto}"),
+            class: "text-sm font-medium text-loam-500 underline-offset-2 hover:text-brand-600 hover:underline", data: { testid: "marketplace-search-clear" } %>
+    <% end %>
+  <% end %>
+
+  <%# Les filtres : tout, par type, mes annonces. Ils gardent la recherche. %>
+  <% keep = { q: @q.presence, pay: @pay, validated: (@validated ? "1" : nil) }.compact %>
+  <% with_keep = ->(extra = {}) { query = keep.merge(extra).to_query; "/marketplace#{"?#{query}" if query.present?}" } %>
+  <nav class="mt-4 flex flex-wrap gap-2" aria-label="<%= t("marketplace.filters.aria") %>" data-testid="marketplace-filters">
+    <% filters = [ [ t("marketplace.filters.all"), with_keep.call, !@kind && !@mine && !@semisto ] ] %>
+    <% filters << [ t("marketplace.semisto.title"), with_keep.call(filter: "semisto"), @semisto ] %>
+    <% MarketplaceListing::KINDS.each { |k| filters << [ t("marketplace.kinds_plural.#{k}"), with_keep.call(kind: k), @kind == k && !@mine && !@semisto ] } %>
+    <% filters << [ t("marketplace.filters.mine"), with_keep.call(filter: "mine"), @mine ] %>
+    <% filters << [ t("marketplace.orders.link"), "/marketplace/orders", false ] %>
+    <% filters.each do |label, path, active| %>
+      <%= link_to label, my_semisto_path(path), aria: { current: (active ? "page" : nil) },
+            class: "rounded-full border px-3 py-1.5 text-sm font-medium transition #{active ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:border-brand-600 hover:text-brand-600"}" %>
+    <% end %>
+  </nav>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<%# ── Proposé par Semisto : les débouchés des pôles en vente ──────────────
+     2026-11-03 (Michael) : c'est ici qu'on dépense ses Semos auprès des pôles.
+     Filtré sur « Proposé par Semisto », la page montre aussi le solde et les
+     bons ; l'achat se fait sur la page du débouché. %>
+<% if @semisto %>
+  <section class="my-fade-up mt-6" data-testid="marketplace-semisto">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("marketplace.semisto.title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("marketplace.semisto.hint") %></p>
+    <p class="mt-3 text-sm text-loam-600" data-testid="semos-outlets-spendable">
+      <% if @wallet %>
+        <%= t("my_semisto.semos_outlets.spendable", balance: Semos.amount(@balance_cents), amount: Semos.amount(@spendable_cents)) %>
+      <% else %>
+        <%= t("marketplace.semisto.no_wallet") %>
+        <%= link_to t("marketplace.semisto.activate"), my_semisto_semos_path, class: "font-semibold text-[var(--my-brand)] hover:underline" %>
+      <% end %>
+    </p>
+    <% if @outlets.empty? %>
+      <div class="my-card mt-3 p-8 text-center" data-testid="semos-outlets-empty">
+        <p class="text-sm text-loam-500"><%= searching ? t("marketplace.list.empty_search") : t("my_semisto.semos_outlets.empty") %></p>
+      </div>
+    <% else %>
+      <ul class="mt-3 grid list-none gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <% @outlets.each do |outlet| %>
+          <%= render "my_semisto/marketplace/outlet_card", outlet: outlet %>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+  <%= render "my_semisto/semos_outlets/redemptions" %>
+  <p class="my-fade-up mt-6 text-sm"><%= render "my_semisto/semos/guide_link" %></p>
+<% elsif @outlets.any? %>
+  <section class="my-fade-up mt-6" data-testid="marketplace-semisto">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("marketplace.semisto.title") %></h2>
+      <%= link_to t("marketplace.semisto.all"), my_semisto_path("/marketplace?filter=semisto"),
+            class: "text-sm font-semibold text-[var(--my-brand)] underline-offset-2 hover:underline", data: { testid: "marketplace-semisto-all" } %>
+    </div>
+    <p class="mt-1 text-sm text-loam-500"><%= t("marketplace.semisto.hint") %></p>
+    <ul class="mt-3 grid list-none gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <% @outlets.each do |outlet| %>
+        <%= render "my_semisto/marketplace/outlet_card", outlet: outlet %>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<%# ── Les annonces des membres ─────────────────────────────────────────────── %>
+<% unless @semisto %>
+<section class="my-fade-up mt-8" data-testid="marketplace-listings">
+  <p class="text-sm font-medium text-loam-600" data-testid="marketplace-count"><%= t("marketplace.list.count", count: @listings.size) %></p>
+  <% if @listings.empty? %>
+    <div class="my-card mt-3 p-8 text-center" data-testid="marketplace-empty">
+      <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-loam-100 text-loam-400">
+        <%= my_semisto_icon(:basket, size: 22) %>
+      </span>
+      <p class="mt-3 text-sm text-loam-500"><%= searching ? t("marketplace.list.empty_search") : (@mine ? t("marketplace.list.empty_mine") : t("marketplace.list.empty")) %></p>
+    </div>
+  <% else %>
+    <ul class="mt-3 grid list-none gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <% @listings.each do |listing| %>
+        <%= render "my_semisto/marketplace/card", listing: listing %>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+<% end %>

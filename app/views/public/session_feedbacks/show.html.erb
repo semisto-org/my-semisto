@@ -1,0 +1,57 @@
+<%# Le formulaire d'avis de l'email « Comment c'était ? » (sans connexion). %>
+<% content_for :title, t("public.session_feedback.title", activity: @activity.name) %>
+
+<div class="mx-auto max-w-lg" data-testid="session-feedback-page">
+  <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public.session_feedback.eyebrow") %></p>
+  <h1 class="mt-1 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= @activity.name %></h1>
+  <% if @session.starts_at %>
+    <p class="mt-1 text-sm text-loam-500"><%= l(@session.starts_at.to_date, format: :long) %></p>
+  <% end %>
+
+  <% flash.each do |type, message| %>
+    <div class="mt-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+
+  <% if @feedback %>
+    <div class="mt-6 rounded-2xl bg-feuille-50 px-5 py-6 text-center ring-1 ring-inset ring-feuille-200" data-testid="session-feedback-thanks">
+      <h2 class="text-2xl font-semibold tracking-tight text-feuille-700"><%= t("public.session_feedback.thanks_title") %></h2>
+      <p class="mt-1.5 text-sm text-loam-600"><%= t("public.session_feedback.thanks_body") %></p>
+    </div>
+  <% else %>
+    <%= form_with url: public_session_feedback_path(params[:token]), method: :post, class: "mt-6 space-y-6", data: { turbo: false } do %>
+      <fieldset>
+        <legend class="text-sm font-medium text-loam-800"><%= t("public.session_feedback.rating") %></legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <% SessionFeedback::RATING_RANGE.each do |n| %>
+            <label class="cursor-pointer">
+              <%= radio_button_tag :rating, n, params[:rating].to_s == n.to_s, class: "peer sr-only", required: true, data: { testid: "rating-#{n}" } %>
+              <span class="inline-flex min-w-11 items-center justify-center rounded-xl border border-loam-200 px-3 py-2 text-sm font-semibold text-loam-600 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300"><%= n %> ★</span>
+            </label>
+          <% end %>
+        </div>
+        <p class="mt-1 text-xs text-loam-400"><%= t("public.session_feedback.rating_hint") %></p>
+      </fieldset>
+
+      <fieldset>
+        <legend class="text-sm font-medium text-loam-800"><%= t("public.session_feedback.recommend") %></legend>
+        <div class="mt-2 flex gap-2">
+          <% [ [ "1", :yes ], [ "0", :no ] ].each do |value, key| %>
+            <label class="cursor-pointer">
+              <%= radio_button_tag :would_recommend, value, params[:would_recommend] == value, class: "peer sr-only", required: true, data: { testid: "recommend-#{key}" } %>
+              <span class="inline-flex items-center rounded-xl border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-600 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-300"><%= t("public.session_feedback.#{key}") %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <label class="block">
+        <span class="text-sm font-medium text-loam-800"><%= t("public.session_feedback.comment") %></span>
+        <%= text_area_tag :comment, params[:comment], rows: 5, maxlength: 4000, placeholder: t("public.session_feedback.comment_placeholder"),
+              class: "mt-1 w-full rounded-xl border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200", data: { testid: "comment" } %>
+      </label>
+
+      <p class="text-xs text-loam-400"><%= t("public.session_feedback.privacy") %></p>
+      <%= submit_tag t("public.session_feedback.submit"), class: "btn btn-primary", data: { testid: "submit" } %>
+    <% end %>
+  <% end %>
+</div>

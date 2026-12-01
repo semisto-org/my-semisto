@@ -1,0 +1,11 @@
+<%# #1063 (ISC-968 b) — un e-mail porte le NOM COMPLET %><%= t("mailers.invitation.greeting", name: @user.full_name) %>
+
+<%= t("mailers.invitation.intro", inviter: @inviter.full_name, hub: @hub.name) %>
+<% if @note.present? %>
+« <%= @note %> »
+<% end %>
+<%= t("mailers.invitation.what_it_is") %>
+
+<%= edit_password_url(@token) %>
+
+<%= t("mailers.invitation.expiry", duration: distance_of_time_in_words(0, User::INVITATION_TOKEN_EXPIRES_IN)) %>

@@ -1,0 +1,143 @@
+<%# Une ligne du bureau des inscriptions : QUI, sous quel statut, OÙ EN EST L'ARGENT.
+    L'encaissement (paiement reçu + échéancier) se déplie à la demande — l'écran
+    reste une liste lisible, pas un mur de champs. locals : pr (Recording du
+    Participant), categories (recordings des tarifs, pour contexte). %>
+<% pa = pr.recordable %>
+<% status_classes, status_label = participant_status_badge(pa.status) %>
+<% pay_classes, pay_label, pay_state = participant_payment_state(pa) %>
+<%# 2026-10-27 — `?collect=<id>` (lien « Gérer dans la formation » de la fiche
+    de la personne) arrive sur la ligne avec « Encaisser » déjà déplié. %>
+<% collect_open = params[:collect].to_s == pr.id.to_s %>
+<div id="participant-<%= pr.id %>" class="group/row scroll-mt-24 border-b border-loam-100 transition last:border-0 hover:bg-loam-50/40" data-controller="disclosure" data-disclosure-open-value="<%= collect_open %>" data-testid="participant-row">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+    <%# 2026-10-21 — LA LIGNE SE LIT EN TROIS BLOCS, chacun sa nature :
+        QUI (nom + repères discrets : covoiturage, photos, e-mail, téléphone),
+        OÙ EN EST L'INSCRIPTION (statut, seulement s'il sort de l'ordinaire),
+        OÙ EN EST L'ARGENT (une seule pastille, datée quand rien n'est arrivé).
+        Les coordonnées ne s'étalent plus en clair : une icône, l'adresse en
+        infobulle, le lien mailto:/tel: au clic (#1016 reste vrai : relancer ne
+        demande pas d'ouvrir la fiche). %>
+    <span class="flex min-w-0 grow basis-52 flex-col gap-0.5">
+      <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <%= link_to pa.contact.display_name, edit_participant_path(pr),
+              class: "truncate font-medium text-loam-800 transition hover:text-brand-700", data: { testid: "edit-registration" } %>
+        <span class="flex flex-none items-center gap-1.5 text-loam-400" data-testid="participant-markers">
+          <% if pa.carpooling? %>
+            <span class="text-xs leading-none" title="<%= t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling) %><%= " — #{pa.departure}" if pa.departure.present? %>" data-testid="carpool-badge">🚗</span>
+          <% end %>
+          <% if pa.photo_consent %>
+            <span class="text-xs leading-none" title="<%= t("academio.plist.photo_consent") %>" data-testid="consent-badge">📷</span>
+          <% end %>
+          <%# <!--email_off--> : e-mail EN CLAIR. Sans ça, l'obfuscation Cloudflare
+              réécrit le lien en /cdn-cgi/l/email-protection et la ligne ment. %>
+          <% if pa.contact.email.present? %>
+            <!--email_off-->
+            <%= link_to "mailto:#{pa.contact.email}", title: pa.contact.email, "aria-label": pa.contact.email,
+                  class: "rounded p-0.5 opacity-60 transition hover:text-brand-700 hover:opacity-100 group-hover/row:opacity-100", data: { testid: "participant-email" } do %><%= dash_icon("mail", size: 14) %><% end %>
+            <!--/email_off-->
+          <% end %>
+          <% if pa.contact.phone.present? %>
+            <%= link_to "tel:#{pa.contact.phone.gsub(/[^+0-9]/, '')}", title: pa.contact.phone, "aria-label": pa.contact.phone,
+                  class: "rounded p-0.5 opacity-60 transition hover:text-brand-700 hover:opacity-100 group-hover/row:opacity-100", data: { testid: "participant-phone" } do %><%= dash_icon("phone", size: 14) %><% end %>
+          <% end %>
+        </span>
+      </span>
+      <%# Sous le nom, seulement ce qui DISTINGUE la personne : son tarif quand la
+          liste en mêle plusieurs, son code promo (sans lui, « 780 € » sur un tarif
+          à 980 € ressemble à une erreur), sa réponse à la question libre. %>
+      <% category_label = pa.participant_category&.label if local_assigns.fetch(:show_category, true) %>
+      <% if category_label.present? || pa.promo_code %>
+        <span class="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-loam-400">
+          <% if category_label.present? %><span class="truncate"><%= category_label %></span><% end %>
+          <% if pa.promo_code %><span class="font-medium text-humus-600" title="<%= t("academio.plist.promo_title", before: eur_cents(pa.gross_expected_cents)) %>" data-testid="promo-badge"><%= t("academio.plist.promo_badge", code: pa.promo_code.code, amount: eur_cents(pa.discount_cents)) %></span><% end %>
+        </span>
+      <% end %>
+      <% if pa.registration_answer.present? %>
+        <span class="line-clamp-2 min-w-0 text-xs italic text-loam-500" title="<%= pa.registration_question %> — <%= pa.registration_answer %>" data-testid="participant-answer">« <%= pa.registration_answer %> »</span>
+      <% end %>
+    </span>
+
+    <span class="flex max-w-full flex-wrap items-center justify-end gap-1.5">
+      <%# « Inscrit » sur chaque ligne n'apprend rien : le statut ne se montre que
+          lorsqu'il sort de l'ordinaire (confirmé, liste d'attente, annulé). %>
+      <% unless pa.status == "registered" %>
+        <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= status_classes %>" data-testid="participant-status"><%= status_label %></span>
+      <% end %>
+      <% if pa.payment_plan&.overdue? %>
+        <span class="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700 ring-1 ring-inset ring-danger-100" data-testid="plan-overdue"><%= t("echeancier.overdue_badge") %></span>
+      <% end %>
+      <% unless pay_state == :free %>
+        <%# #1077 — l'attente se DATE, dans la MÊME pastille : « Rien reçu » ne dit
+            pas s'il s'agit d'hier ou de six semaines ; c'est pourtant ce qui
+            décide de relancer. %>
+        <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= pay_classes %>" data-testid="payment-state"><%= pay_label %><% if pa.awaiting_deposit? %> <span class="font-normal" data-testid="awaiting-deposit"><%= t("academio.plist.awaiting_since", count: pa.awaiting_deposit_days) %></span><% end %></span>
+      <% end %>
+      <%# Passé 24 h sans acompte, l'inscription ne retient plus sa place : le dire,
+          sans pastille de plus — c'est une conséquence, pas un état à part. %>
+      <% if pa.awaiting_deposit? && !pa.seat_held? %>
+        <span class="text-xs text-loam-400" data-testid="seat-released" title="<%= t("academio.plist.seat_released_hint") %>"><%= t("academio.plist.seat_released") %></span>
+      <% end %>
+    </span>
+
+    <span class="w-36 flex-none text-right text-xs tabular-nums">
+      <% if pa.expected_cents.positive? || pa.paid_cents.positive? %>
+        <span class="font-semibold <%= pay_state == :settled ? "text-success-700" : "text-loam-800" %>"><%= eur_cents(pa.paid_cents) %></span>
+        <% if pa.expected_cents.positive? %><span class="text-loam-400">/ <%= eur_cents(pa.expected_cents) %></span><% end %>
+      <% else %>
+        <span class="text-loam-300">—</span>
+      <% end %>
+    </span>
+
+    <button type="button" data-action="disclosure#toggle" data-testid="collect-toggle"
+            class="btn btn-ghost btn-sm flex-none opacity-70 transition group-hover/row:opacity-100">
+      <%= t("academio.plist.collect") %>
+    </button>
+  </div>
+
+  <%# Échéancier — chaque échéance se lit d'un coup d'œil sur la ligne : payée,
+      en retard, à venir. Le détail et les gestes sont dans « Encaisser ». %>
+  <% if pa.payment_plan %>
+    <div class="flex flex-wrap items-center gap-1.5 px-4 pb-2 text-xs text-loam-400" data-testid="plan-strip">
+      <span><%= t("ui.echeancier") %></span>
+      <% pa.payment_plan.payment_installments.each do |inst| %>
+        <% pill_classes, pill_label, state = installment_state_pill(inst) %>
+        <span class="rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset <%= pill_classes %>" title="<%= inst.label %> — <%= pill_label %>" data-testid="plan-chip" data-state="<%= state %>"><%= "✓ " if state == :paid %><%= eur_cents(inst.amount_cents) %><%= " · #{l(inst.due_on, format: :short)}" if inst.due_on %></span>
+      <% end %>
+      <% if pa.payment_plan.outstanding_cents.positive? %>
+        <span><%= t("ui.echeancier_reste") %> <span class="font-medium tabular-nums text-loam-500"><%= eur_cents(pa.payment_plan.outstanding_cents) %></span></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <div class="mx-4 mb-3 grid gap-4 rounded-xl border border-loam-200/70 bg-loam-50/50 p-3 sm:grid-cols-2">
+        <div>
+          <div class="text-xs font-semibold text-loam-700"><%= t("academio.plist.collect_title") %></div>
+          <p class="mt-0.5 text-xs text-loam-400"><%= t("academio.plist.collect_hint") %></p>
+          <%= form_with url: payments_path(participant_recording_id: pr.id), method: :post, class: "mt-2 flex flex-wrap items-center gap-1.5" do %>
+            <%= number_field_tag "payment[amount_euros]", nil, step: "0.01", placeholder: t("academio.plist.amount"), required: true, class: "input-sm w-28" %>
+            <%= select_tag "payment[kind]", options_for_select(Payment::KINDS.map { |k| [ t("academio.payments.kind.#{k}"), k ] }, "full"), class: "select-sm w-32" %>
+            <%= select_tag "payment[status]", options_for_select(Payment::STATUSES.map { |s| [ t("academio.payments.status.#{s}"), s ] }, "paid"), class: "select-sm w-32" %>
+            <%= submit_tag t("ui.enregistrer_paiement"), class: "btn btn-primary btn-sm" %>
+          <% end %>
+        </div>
+        <%# #1077 — LE GESTE MANUEL. Il vit à côté de l'encaissement, dans le même
+            panneau : « qui a payé, qui relancer » est une seule question, et la
+            réponse ne doit pas demander d'ouvrir la fiche. Il n'apparaît que s'il y a
+            quelque chose à relancer — un bouton qui ne peut rien faire est un piège. %>
+        <% if pa.awaiting_deposit? %>
+          <div>
+            <div class="text-xs font-semibold text-loam-700"><%= t("academio.plist.remind_deposit") %></div>
+            <p class="mt-0.5 text-xs text-loam-400"><%= t("academio.plist.remind_deposit_hint") %></p>
+            <%= button_to t("academio.plist.remind_deposit"), remind_deposit_participant_path(pr),
+                  method: :post, class: "btn btn-secondary btn-sm mt-2",
+                  form: { data: { testid: "remind-deposit-form" } },
+                  data: { testid: "remind-deposit" } %>
+          </div>
+        <% end %>
+        <%= render "participant_lists/payment_plan", pr: pr %>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,1326 @@
+<%# 7b.4-V1 T2/T3 (ISC-488/493/495/497) — l'éditeur « Conception » plein écran.
+    Libellés et agencement : prototype Claude Design « Conception » (PRD §6.1–6.4).
+    Une donnée · trois vues : l'éditeur ne rend QUE des recordables du projet. %>
+<% content_for :title, "#{t('conceptio.editor.title')} · #{@design.name}" %>
+<% concept = @concept.recordable %>
+<%# #1325 (ISC-1374) — le fond que CETTE personne regarde, résolu au contrôleur
+    (préférence → défaut). Tout ce qui parlait « du » fond lit celui-ci. %>
+<% background = @background %>
+
+<% if @tab == "patches" %>
+  <div class="flex h-full flex-col">
+    <%= render "chrome", active_tab: "patches" %>
+    <%= render "patches_tab", concept: concept %>
+  </div>
+<% elsif @tab == "palette" %>
+  <div class="flex h-full flex-col">
+    <%= render "chrome", active_tab: "palette" %>
+    <%= render "palette_tab" %>
+  </div>
+<% elsif @tab == "temporal" %>
+  <div class="flex h-full flex-col">
+    <%= render "chrome", active_tab: "temporal" %>
+    <%= render "temporal_tab" %>
+  </div>
+<% else %>
+<% geo_eq = [ 1, 2.5, 5 ].include?(params[:eq].to_f) ? params[:eq].to_f : 2.5 %>
+<% geo_contours = concept.contours(equidistance: geo_eq) %>
+<% survey_affine = concept.geo_anchored? ? concept.geo_affine : nil %>
+<div class="flex h-full flex-col"
+     data-controller="concept-canvas surveying"
+     <%# #752 — l'arpentage GPS. Les coefficients affines WGS84 → scène sont
+         calculés AU SERVEUR, au point d'ancrage : le navigateur ne porte pas
+         un gramme de math Lambert, il n'applique qu'une affine pour voir le
+         tracé se dessiner pendant la marche. %>
+     <% if survey_affine %>
+       data-surveying-affine-value="<%= survey_affine.to_json %>"
+       data-surveying-url-value="<%= conception_surveys_path %>"
+       data-surveying-concept-id-value="<%= @concept.id %>"
+       data-surveying-max-accuracy-value="<%= SurveyTrack::MAX_ACCURACY_M %>"
+       data-surveying-label-active-value="<%= t('conceptio.editor.survey.active') %>"
+       data-surveying-label-paused-value="<%= t('conceptio.editor.survey.paused') %>"
+       data-surveying-label-pause-value="<%= t('conceptio.editor.survey.pause') %>"
+       data-surveying-label-resume-value="<%= t('conceptio.editor.survey.resume') %>"
+       data-surveying-label-status-value="<%= t('conceptio.editor.survey.status', points: '%{points}', duration: '%{duration}') %>"
+       data-surveying-label-saving-value="<%= t('conceptio.editor.survey.saving') %>"
+       data-surveying-label-failed-value="<%= t('conceptio.editor.survey.failed') %>"
+       data-surveying-label-stop-value="<%= t('conceptio.editor.survey.stop') %>"
+       data-surveying-label-retry-value="<%= t('conceptio.editor.survey.retry') %>"
+       data-surveying-label-denied-value="<%= t('conceptio.editor.survey.denied') %>"
+       data-surveying-label-unavailable-value="<%= t('conceptio.editor.survey.unavailable') %>"
+       data-surveying-label-lost-value="<%= t('conceptio.editor.survey.lost') %>"
+       data-surveying-label-no-wake-lock-value="<%= t('conceptio.editor.survey.no_wake_lock') %>"
+     <% end %>
+     data-concept-canvas-selected-value="<%= params[:selected] %>"
+     data-concept-canvas-zoom-value="<%= params[:zoom].present? %>"
+     data-concept-canvas-annotation-value="<%= params[:annotation] %>"
+     data-concept-canvas-feature-value="<%= params[:feature] %>"
+     data-concept-canvas-marker-value="<%= params[:marker] %>"
+     data-concept-canvas-reader-value="<%= reader_mode?(@design.id) %>"
+     data-concept-canvas-reader-toast-value="<%= t('conceptio.editor.roles.tool_blocked') %>"
+     data-concept-canvas-design-id-value="<%= @design.id %>"
+     data-concept-canvas-user-id-value="<%= Current.user.id %>"
+     data-concept-canvas-user-name-value="<%= Current.user.display_name %>"
+     data-concept-canvas-restored-toast-value="<%= t('conceptio.editor.presence.restored_live') %>"
+     data-concept-canvas-panel-base-value="<%= conception_patches_path %>"
+     data-concept-canvas-help-patch-value="<%= t('conceptio.editor.help.patch') %>"
+     data-concept-canvas-help-water-value="<%= t('conceptio.editor.help.water') %>"
+     data-concept-canvas-help-access-value="<%= t('conceptio.editor.help.access') %>"
+     data-concept-canvas-help-scale-value="<%= t('conceptio.editor.help.scale') %>"
+     data-concept-canvas-saving-value="<%= t('conceptio.editor.saving') %>"
+     data-concept-canvas-saved-value="<%= t('conceptio.editor.saved') %>"
+     data-concept-canvas-concept-id-value="<%= @concept.id %>"
+     data-concept-canvas-sketch-create-url-value="<%= conception_sketch_layers_path %>"
+     <%# #1192 — l'endroit où se range ce que CETTE personne veut voir (calques
+         WASPA, croquis) et l'état qu'elle a déjà posé, servi rendu. %>
+     data-concept-canvas-layer-prefs-url-value="<%= conception_layer_preferences_path %>"
+     data-concept-canvas-layer-prefs-value="<%= layer_prefs.to_json_state.to_json %>"
+     <%# #751 — les libellés du mode offline, en un seul objet : ils vont
+         toujours ensemble et dix attributs de plus ne se reliraient pas. %>
+     data-concept-canvas-offline-texts-value="<%= t('conceptio.editor.offline').transform_values { |v| v.is_a?(String) ? v : v.to_s }.to_json %>">
+
+  <%= render "chrome", active_tab: "concept" %>
+  <% if reader_mode?(@design.id) %>
+    <div class="z-10 flex flex-none items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-5 py-1.5 text-xs font-bold text-amber-800" data-testid="reader-banner">
+      <%= t("conceptio.editor.roles.banner") %>
+    </div>
+  <% end %>
+
+  <%# ── Corps : rail calques+palette │ canvas │ panneau ────────────────── %>
+  <div class="flex min-h-0 flex-1">
+
+    <%# #1322 — LA POIGNÉE, quand le rail est replié. Elle vit dans le FLUX,
+        juste avant l'aside : 28 px qui ne recouvrent rien et que rien ne
+        recouvre. Les deux chaînes de classes viennent de l'helper et sont
+        posées telles quelles par le JS — aucune composition côté client. %>
+    <button type="button" class="<%= rail_handle_class %>"
+            data-testid="rail-expand"
+            data-concept-canvas-target="railHandle"
+            data-class-open="<%= ConceptioHelper::RAIL_HANDLE_OPEN %>"
+            data-class-collapsed="<%= ConceptioHelper::RAIL_HANDLE_COLLAPSED %>"
+            data-action="concept-canvas#toggleRail"
+            aria-controls="cn-rail" aria-expanded="<%= !rail_collapsed? %>"
+            aria-label="<%= t("conceptio.editor.rail.expand") %>"
+            title="<%= t("conceptio.editor.rail.expand") %>">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+
+    <%# Rail gauche : calques WASPA puis palette (PRD §6.4) %>
+    <aside id="cn-rail" class="<%= rail_aside_class %>" data-testid="waspa-layers"
+           data-concept-canvas-target="rail"
+           data-class-open="<%= ConceptioHelper::RAIL_ASIDE_OPEN %>"
+           data-class-collapsed="<%= ConceptioHelper::RAIL_ASIDE_COLLAPSED %>">
+      <%# Le geste du repli : un bouton en tête du rail, et le raccourci `[`. %>
+      <div class="flex flex-none items-center justify-end border-b border-loam-200/60 px-2 py-1">
+        <button type="button" data-testid="rail-collapse"
+                data-action="concept-canvas#toggleRail"
+                aria-controls="cn-rail" aria-expanded="<%= !rail_collapsed? %>"
+                aria-label="<%= t("conceptio.editor.rail.collapse") %>"
+                title="<%= t("conceptio.editor.rail.collapse") %>"
+                class="flex h-6 w-6 items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-50 hover:text-loam-700">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+      </div>
+      <%# #1384 (ISC-1488) — les fonds de plan ne vivent plus ici : ils relèvent du
+          MONTAGE de la vue, et ont rejoint le panneau « Paramètres de la vue »
+          (bande basse). Le rail rend leur hauteur à la palette. %>
+      <%# #1384 (ISC-1483) — LA LISTE DES CALQUES SE REPLIE SEULE. Elle occupait
+          tout le haut du rail pendant qu'on place des plants, et le seul repli
+          existant (#1322) emportait le rail entier, palette comprise. Replié,
+          il ne reste que l'en-tête ; la palette prend la hauteur libérée.
+          L'état arrive rendu (préférence `ui.layers`), sans clignotement. %>
+      <div class="flex flex-none flex-col gap-1 p-3" data-testid="waspa-layers-section">
+        <div class="flex items-center gap-1.5 px-1 pb-1">
+          <button type="button" data-testid="waspa-layers-toggle"
+                  data-action="concept-canvas#toggleWaspaLayers"
+                  data-label-open="<%= t("conceptio.editor.layers_collapse") %>"
+                  data-label-collapsed="<%= t("conceptio.editor.layers_expand") %>"
+                  aria-controls="cn-waspa-layer-list" aria-expanded="<%= !waspa_layers_collapsed? %>"
+                  aria-label="<%= waspa_layers_collapsed? ? t("conceptio.editor.layers_expand") : t("conceptio.editor.layers_collapse") %>"
+                  title="<%= waspa_layers_collapsed? ? t("conceptio.editor.layers_expand") : t("conceptio.editor.layers_collapse") %>"
+                  class="group -ml-1 flex min-w-0 items-center gap-1 rounded-md py-0.5 pl-1 pr-1.5 text-loam-400 transition hover:bg-loam-50 hover:text-loam-700">
+            <svg class="h-3.5 w-3.5 flex-none transition-transform duration-200 ease-out group-aria-[expanded=false]:-rotate-90 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="truncate text-xs font-bold uppercase tracking-wider"><%= t("conceptio.editor.layers_title") %></span>
+          </button>
+          <span class="cursor-help text-loam-300" title="<%= t('conceptio.editor.layers_hint') %>">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </span>
+        </div>
+        <div id="cn-waspa-layer-list" class="<%= waspa_layer_list_class %>" data-testid="waspa-layer-list"
+             data-concept-canvas-target="waspaLayerList"
+             data-class-open="<%= ConceptioHelper::WASPA_LAYER_LIST_OPEN %>"
+             data-class-collapsed="<%= ConceptioHelper::WASPA_LAYER_LIST_COLLAPSED %>">
+        <% waspa_layers.each do |key, order, badge| %>
+          <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 <%= "bg-loam-50" if key == "plants" %>" data-layer-row="<%= key %>">
+            <span class="flex h-5 w-5 flex-none items-center justify-center rounded text-glyph font-bold text-white <%= badge %>"><%= order %></span>
+            <span class="flex-1 truncate text-xs font-semibold text-loam-700"><%= t("conceptio.editor.layers.#{key}") %></span>
+            <button type="button" class="<%= waspa_eye_class(key) %> transition hover:text-brand-800" title="<%= t('conceptio.editor.toggle_layer') %>"
+                    data-action="concept-canvas#toggleLayer" data-layer="<%= key %>" data-testid="layer-eye-<%= key %>">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button type="button" class="<%= waspa_lock_class(key) %> transition hover:text-amber-600" title="<%= t('conceptio.editor.toggle_lock') %>"
+                    data-action="concept-canvas#toggleLock" data-layer="<%= key %>" data-testid="layer-lock-<%= key %>">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+            </button>
+          </div>
+        <% end %>
+        </div>
+      </div>
+
+      <%# Rail palette — « glisse → composition » (ISC-497). Boutons + actifs
+          dès qu'un patch est sélectionné ; drag desktop en enrichissement.
+          #1384 (ISC-1484) — l'invite « glisse sur le plan » est partie : le
+          geste est connu, et la ligne se lit mieux sans elle. %>
+      <div class="flex min-h-0 flex-1 flex-col gap-1 border-t border-loam-200/80 p-3" data-testid="palette-rail">
+        <div class="flex items-baseline gap-1.5 px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette_rail.title") %></span>
+        </div>
+        <% if @rail_items.any? %>
+          <%# #1320 (ISC-1369) — le total du rail, sous son titre : c'est l'écran
+              que le designer regarde en travaillant, pas un autre onglet. %>
+          <%= render "rail_total", placed: @quantities.placed_total, planned: @rail_planned_total,
+                                   unlinked: @quantities.unlinked_marker_count %>
+          <div class="mb-1 flex items-center gap-1">
+            <input type="search" placeholder="<%= t('conceptio.editor.palette_rail.search') %>"
+                   class="min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1 text-xs focus:border-brand-500 focus:outline-none"
+                   data-action="input->concept-canvas#filterRail" data-testid="palette-rail-search">
+            <%# ISC-1370 — « ne me montre que ce qu'il reste à placer ». Les lignes
+                en DÉPASSEMENT restent visibles, filtre actif ou non : un
+                dépassement se regarde, il ne se range pas. Geste de session, pas
+                une préférence — comme la recherche, il repart à chaque visite. %>
+            <button type="button" data-action="concept-canvas#toggleRailPending" aria-pressed="false"
+                    data-testid="rail-filter-pending"
+                    class="flex-none rounded-lg border border-loam-200 px-1.5 py-1 text-xs font-bold text-loam-500 transition hover:bg-loam-50 aria-pressed:border-brand-500 aria-pressed:bg-brand-50 aria-pressed:text-brand-700">
+              <%= t("conceptio.editor.palette_rail.filter_pending") %>
+            </button>
+          </div>
+          <div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto" data-testid="palette-rail-list">
+            <% @rail_items.each do |item_recording| %>
+              <%= render "rail_item", item: item_recording.recordable, quantities: @quantities %>
+            <% end %>
+          </div>
+        <% else %>
+          <%# L'ÉTAT VIDE MÈNE OÙ LE GESTE SE TROUVE. Il disait « ajoute-les depuis
+              la fiche design » — or la fiche n'offre AUCUN ajout de specimen (son
+              seul geste est « Ajouter un porteur ») : le designer d'un projet neuf
+              était renvoyé à un écran où la chose n'existe pas. Le geste vit dans
+              l'onglet Palette (« Ajouter depuis la pépinière ») ; l'état vide y
+              conduit d'un clic. %>
+          <p class="px-1 text-xs text-loam-400" data-testid="palette-rail-empty">
+            <%= t("conceptio.editor.palette_rail.empty") %>
+            <%= link_to t("conceptio.editor.palette_rail.empty_cta"),
+                        project_conception_editor_path(@design, tab: "palette"),
+                        class: "font-semibold text-brand-600 underline transition hover:text-brand-800",
+                        data: { testid: "palette-rail-empty-cta" } %>
+          </p>
+        <% end %>
+      </div>
+    </aside>
+
+    <%# Canvas %>
+    <div class="relative min-w-0 flex-1 bg-editor-bed" data-concept-canvas-target="stage">
+
+      <%# Barre d'outils flottante %>
+      <%# ISC-511 — au tactile : cibles ≥ 44 px (h-11 w-11) sous md, rail défilable
+          si l'écran est plus étroit que la somme des outils. Desktop garde son
+          gabarit compact approuvé (md:h-8 md:w-8).
+
+          LA BANDE HAUTE EST UN SEUL RAIL FLEX, pas deux flottants. Auparavant le
+          rail d'outils était centré à `max-w-[calc(100vw-1rem)]` et le bouton
+          Commentaires épinglé à droite : en 390 les deux se marchaient dessus sur
+          149 × 32 px (sonde `conceptio_sweep`), c'est-à-dire trois outils cachés
+          sous le bouton. En flex, le recouvrement est impossible par
+          construction — les outils prennent la place qui reste et défilent.
+          Au-dessus de `md`, on retrouve EXACTEMENT le dessin approuvé : rail
+          centré, bouton dans le coin. %>
+      <div class="absolute inset-x-2 top-3 z-10 flex items-start gap-2 md:inset-x-0 md:justify-center">
+        <div class="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto rounded-xl bg-white p-1 shadow-md md:flex-none" data-testid="canvas-tools">
+          <% [ [ "select", t("conceptio.editor.tools.select") ], [ "pan", t("conceptio.editor.tools.pan") ],
+               [ "draw", t("conceptio.editor.tools.draw") ],
+               [ "comment", t("conceptio.editor.tools.comment") ],
+               [ "patch", t("conceptio.editor.tools.patch") ], [ "water", t("conceptio.editor.tools.water") ],
+               [ "access", t("conceptio.editor.tools.access") ], [ "structure", t("conceptio.editor.tools.structure") ],
+               [ "animal", t("conceptio.editor.tools.animal") ], [ "scale", t("conceptio.editor.tools.scale") ] ].each do |tool, tip| %>
+            <button type="button" title="<%= tip %>" data-action="concept-canvas#setTool" data-tool="<%= tool %>"
+                    data-concept-canvas-target="toolButton" data-testid="tool-<%= tool %>"
+                    class="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-50 md:h-8 md:w-8">
+              <%= render "projects/conception_editors/tool_icon", tool: tool %>
+            </button>
+          <% end %>
+        </div>
+
+        <%# T7a — le panneau Commentaires (liste filtrée dans le frame).
+            #1384 (ISC-1486) — UNE ICÔNE, PLUS UN EMOJI NI UN LIBELLÉ. Le 💬
+            contredisait le design system (`docs/design-parity.md` : SVG inline,
+            pas d'emoji) et le libellé prenait de la place sur le plan. Le nom
+            vit dans `aria-label` et `title` ; le nombre de fils ouverts reste
+            lisible, en pastille sur l'icône, dès qu'il y en a un.
+            `data-canvas-live` : le rafraîchissement de la scène (ISC-1482) remet
+            ce bouton à jour quand un commentaire vient d'être posé. %>
+        <% annotations_label = t("conceptio.editor.annotations.button", count: @open_annotations.size) %>
+        <button type="button" data-action="concept-canvas#openAnnotationsPanel" data-testid="annotations-button"
+                data-canvas-live="annotations-button"
+                data-concept-canvas-annotations-url-param="<%= conception_annotations_path(design_id: @design.id) %>"
+                aria-label="<%= annotations_label %>" title="<%= annotations_label %>"
+                class="relative flex h-11 w-11 flex-none items-center justify-center rounded-xl border border-loam-200/80 bg-white text-loam-600 shadow-md transition hover:text-brand-700 md:absolute md:right-4 md:top-3 md:h-9 md:w-9">
+          <%= render "projects/conception_editors/tool_icon", tool: "comments" %>
+          <% if @open_annotations.any? %>
+            <span class="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-600 px-1 text-glyph font-bold tabular-nums leading-none text-white ring-2 ring-white"
+                  data-testid="annotations-count" aria-hidden="true"><%= @open_annotations.size %></span>
+          <% end %>
+        </button>
+      </div>
+
+      <%# ISC-603 — la barre du Crayon : mode (encre / surligneur / gomme),
+          couleurs, tailles, annuler. N'existe que l'outil en main. Les cibles
+          restent ≥ 44 px sous md, comme le rail d'outils (ISC-511). %>
+      <div class="absolute left-1/2 top-16 z-10 hidden max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-md"
+           data-concept-canvas-target="sketchBar" data-testid="sketch-bar"
+           data-canvas-panel="sketch-bar" data-panel-dismiss="cancelDraw">
+        <% [ [ "pen", t("conceptio.editor.sketch.modes.pen") ], [ "marker", t("conceptio.editor.sketch.modes.marker") ],
+             [ "eraser", t("conceptio.editor.sketch.modes.eraser") ] ].each do |mode, tip| %>
+          <button type="button" title="<%= tip %>" data-action="concept-canvas#sketchPickMode" data-mode="<%= mode %>"
+                  data-testid="sketch-mode-<%= mode %>"
+                  class="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-50 md:h-8 md:w-8">
+            <% case mode %>
+            <% when "pen" %>
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+            <% when "marker" %>
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+            <% when "eraser" %>
+              <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg>
+            <% end %>
+          </button>
+        <% end %>
+        <span class="mx-0.5 h-6 w-px flex-none bg-loam-200"></span>
+        <% SketchLayer::INKS.each do |color| %>
+          <button type="button" data-action="concept-canvas#sketchPickColor" data-color="<%= color %>"
+                  data-testid="sketch-color-<%= color.delete('#') %>" title="<%= color %>"
+                  class="h-6 w-6 flex-none rounded-full border border-loam-200 ring-brand-600 ring-offset-1 transition hover:scale-110"
+                  style="background: <%= color %>"></button>
+        <% end %>
+        <span class="mx-0.5 h-6 w-px flex-none bg-loam-200"></span>
+        <% [ [ 2.5, "h-1 w-1" ], [ 5, "h-2 w-2" ], [ 10, "h-3.5 w-3.5" ] ].each do |size, dot| %>
+          <button type="button" data-action="concept-canvas#sketchPickSize" data-size="<%= size %>"
+                  data-testid="sketch-size-<%= size %>" title="<%= t("conceptio.editor.sketch.size", size: size) %>"
+                  class="flex h-11 w-11 flex-none items-center justify-center rounded-lg transition hover:bg-loam-50 md:h-8 md:w-8">
+            <span class="<%= dot %> rounded-full bg-loam-700"></span>
+          </button>
+        <% end %>
+        <span class="mx-0.5 h-6 w-px flex-none bg-loam-200"></span>
+        <button type="button" data-action="concept-canvas#sketchUndoLast" data-testid="sketch-undo"
+                title="<%= t("conceptio.editor.sketch.undo") %>"
+                class="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-50 md:h-8 md:w-8">
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <span class="mx-0.5 h-6 w-px flex-none bg-loam-200"></span>
+        <%= render "projects/conception_editors/panel_close", panel: "sketch-bar", placement: "inline", extra_class: "text-loam-500 hover:bg-loam-50" %>
+      </div>
+
+      <%# LA SCÈNE VRAIMENT VIDE. Ni fond téléversé, ni ancrage Lambert : le
+          designer ouvre son projet et voit une étendue beige. L'invite tenait
+          dans la bande basse, coincée entre les calques et l'échelle, ouverte de
+          force et recouverte par le premier toast qui passait. Elle est ici, au
+          centre, là où l'œil tombe — et elle nomme les DEUX voies (son image, ou
+          l'ortho de la Wallonie), parce que le designer ne sait pas encore
+          qu'ancrer la scène lui donne un fond gratuitement.
+
+          `pointer-events-none` sur le bloc, `auto` sur la carte : le reste du
+          canvas doit rester cliquable (on peut vouloir tracer sans fond). %>
+      <%# … et elle s'efface DÈS QU'ON A TRACÉ. Sinon la carte, posée au centre,
+          recouvre le premier patch dessiné : le designer trace sa zone et la voit
+          disparaître sous l'invitation qui l'y avait amené. Une scène qui porte un
+          tracé n'est plus vide ; l'invite compacte du rail bas suffit alors. %>
+      <% if background.nil? && !concept.geo_anchored? && @patches.empty? && @features.empty? %>
+        <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6" data-testid="canvas-empty">
+          <div class="pointer-events-auto flex w-[min(26rem,100%)] flex-col gap-3 rounded-2xl border border-dashed border-loam-300 bg-white px-5 py-5 text-center">
+            <svg class="mx-auto h-7 w-7 text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 9 4.5l6 3 6-3v12l-6 3-6-3-6 3v-12Z"/><path d="M9 4.5v12M15 7.5v12"/></svg>
+            <p class="text-lg text-loam-700"><%= t("conceptio.editor.no_background_title") %></p>
+            <p class="text-xs leading-relaxed text-loam-500"><%= t("conceptio.editor.no_background_body") %></p>
+            <%= render "projects/conception_editors/background_form" %>
+          </div>
+        </div>
+      <% end %>
+
+      <%# #1325 (ISC-1375) — le panneau de pose, réservé à l'éditeur : poser un
+          fond est une décision de conception. Il ne s'affiche qu'une fois ouvert
+          depuis le menu ••• d'un fond. %>
+      <% if @backgrounds.any? && !reader_mode?(@design.id) %>
+        <%= render "projects/conception_editors/background_pose_panel", concept: concept %>
+      <% end %>
+
+      <%# Aide au tracé %>
+      <div class="absolute left-1/2 top-14 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-brand-700 px-4 py-1.5 text-xs font-medium text-white shadow-lg"
+           data-concept-canvas-target="help" data-canvas-panel="draw-help" data-panel-dismiss="cancelDraw">
+        <span data-concept-canvas-target="helpText"></span>
+        <button type="button" class="rounded-full bg-white/20 px-2 py-0.5 font-semibold transition hover:bg-white/30"
+                data-action="concept-canvas#finishDraft"><%= t("conceptio.editor.help.finish") %></button>
+        <%= render "projects/conception_editors/panel_close", panel: "draw-help", placement: "inline" %>
+      </div>
+
+      <%# La scène %>
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"
+           class="absolute inset-0 h-full w-full touch-none"
+           data-concept-canvas-target="svg"
+           data-action="pointerdown->concept-canvas#onPointerDown wheel->concept-canvas#onWheel:!passive mousemove->concept-canvas#cursorMove
+                        dragover->concept-canvas#stageDragOver drop->concept-canvas#stageDrop">
+        <g data-concept-canvas-target="world">
+          <rect x="0" y="0" width="1600" height="900" class="fill-editor-scene"></rect>
+          <% if background&.image&.attached? %>
+            <%# #1325 (ISC-1375) — LA POSE. Le groupe porte le `transform` du
+                fond : décalage, rotation, échelle, dans le repère de la scène.
+                À pose neutre la chaîne se réduit exactement à la
+                `rotate(θ 800 450)` d'avant #1325 — aucune scène existante ne
+                bouge d'un pixel. C'est le FOND qui vient aux plants : ni les
+                patches, ni les croquis, ni les épingles ne sont dans ce groupe. %>
+            <%# La rotation tourne le fond autour du centre de la scène pour
+                l'amener nord-haut, comme les calques WalOnMap. Les coins se
+                vident au passage : c'est voulu, on y voit l'ortho dessous. %>
+            <%# On sert la variante allégée, jamais l'original : une ortho de
+                drone fait des centaines de mégapixels, et le navigateur les
+                décode tous pour remplir 1600×900. La version fine se
+                substitue au zoom (concept_canvas#swapBackgroundDetail). %>
+            <%# CADRAGE — `meet`, jamais `slice` (bug remonté par Michael le
+                2026-09-02 sur le design 12 : un plan importé au format 4:3
+                apparaissait rogné en haut et en bas, légende et échelle
+                perdues). `slice` remplit le cadre 16:9 de la scène en jetant ce
+                qui dépasse : toute image dont le rapport diffère de 1600×900 y
+                laissait des morceaux, sans que rien ne le dise. Un fond de plan
+                est un DOCUMENT — on l'a choisi pour ce qu'il montre, et le
+                rogner en silence lui retire ce pour quoi on l'a mis là.
+                `meet` le contient en entier ; le vide autour est le prix, et
+                c'est le bon. Le SVG parent est déjà en `meet` : l'image suit
+                enfin la règle de son canevas. %>
+            <image href="<%= rails_representation_path(background.source(:display)) %>"
+                   x="0" y="0" width="1600" height="900"
+                   preserveAspectRatio="xMidYMid meet" data-concept-canvas-target="backgroundImage"
+                   data-testid="background-image"
+                   data-background-id="<%= background.id %>"
+                   data-pose-scale="<%= background.pose_scale %>"
+                   data-pose-dx="<%= background.pose_dx %>" data-pose-dy="<%= background.pose_dy %>"
+                   data-rotation-degrees="<%= background.rotation.to_f %>"
+                   <% if background.detail_useful? && !background.tiled? %>data-detail-src="<%= rails_representation_path(background.source(:detail)) %>"<% end %>
+                   transform="<%= background.svg_transform %>"></image>
+            <%# #709 — la couche de tuiles, quand l'ortho est trop grande pour
+                tenir dans une variante. Elle se pose SUR le fond allégé, qui
+                reste toujours rendu dessous : jamais d'écran vide, et la
+                dégradation est gratuite si une tuile manque.
+                Les tuiles suivent le cadrage de l'`<image>` ci-dessus — elles
+                le LISENT sur son attribut (`concept-canvas#backgroundSliceFit`)
+                plutôt que de le recopier, parce qu'un cadrage recopié est un
+                cadrage qui diverge (bug du 2026-09-10 : le fond sautait d'un
+                cran de zoom, les tuiles étant restées en `slice` après le
+                passage en `meet` du 2026-09-02).
+                Le clip 1600×900 est exprimé dans le repère local du groupe,
+                donc AVANT sa propre rotation : inopérant en `meet`, où tout
+                tient déjà dans la scène, il reste le filet du cas `slice`. %>
+            <%# #1325 — le clip est rendu dès qu'il y a UN fond, même sans
+                pyramide : basculer vers un fond tuilé crée son groupe côté
+                client, et ce groupe doit trouver son clip déjà là. %>
+            <clipPath id="cn-tiles-clip-<%= @concept.id %>">
+              <rect x="0" y="0" width="1600" height="900"></rect>
+            </clipPath>
+            <% if background.tiled? %>
+              <g data-concept-canvas-target="tileLayer" data-testid="tile-layer"
+                 transform="<%= background.svg_transform %>"
+                 clip-path="url(#cn-tiles-clip-<%= @concept.id %>)"
+                 data-rotation-degrees="<%= background.rotation.to_f %>"
+                 data-pose-scale="<%= background.pose_scale %>"
+                 data-pose-dx="<%= background.pose_dx %>" data-pose-dy="<%= background.pose_dy %>"
+                 data-levels="<%= background.tiles["levels"] %>"
+                 data-image-width="<%= background.tiles["width"] %>"
+                 data-image-height="<%= background.tiles["height"] %>"
+                 data-tile-size="<%= background.tiles["tile_size"] %>"
+                 data-tile-url="<%= concept_path(@concept) %>/backgrounds/<%= background.id %>/tiles/{level}/{tx}/{ty}?v=<%= background.tiles["pyramid_blob_id"] %>"></g>
+            <% end %>
+            <rect x="0" y="0" width="1600" height="900" fill="rgba(20,28,16,0.10)"></rect>
+          <% end %>
+
+          <%# T8b (ISC-500) — les calques de données WalOnMap, SOUS le dessin.
+              F5 — trois calques y étaient écrits en dur ; ils viennent du
+              catalogue réglé par le hub (`WalOnMapLayers`), dans l'ordre
+              d'empilement cartographique du catalogue. %>
+          <% if concept.geo_anchored? && (bbox = concept.geo_bbox) %>
+            <g data-layer="geo" data-controller="data-layers" data-data-layers-design-value="<%= @design.id %>"
+               data-data-layers-concept-value="<%= @concept.id %>"
+               data-data-layers-url-value="<%= conception_layer_preferences_path %>"
+               data-data-layers-state-value="<%= layer_prefs.to_json_state["geo"].to_json %>">
+              <% geo_layers.each do |layer, opacity| %>
+                <% next if layer.computed %>
+                <%# #751 — `href` reste l'URL DIRECTE du Géoportail : en ligne,
+                    le chemin réseau ne change pas d'un octet. `data-offline-src`
+                    porte le relais same-origin, et seul le mode offline bascule
+                    dessus (motif : `ConceptGeoLayersController`). %>
+                <image data-geo-image="<%= layer.key %>" href="<%= WalOnMapClient.image_url(layer.key, **bbox) %>"
+                       data-offline-src="<%= concept_geo_layer_path(@concept, layer.key) %>"
+                       x="0" y="0" width="1600" height="900" preserveAspectRatio="none"
+                       style="opacity: <%= opacity / 100.0 %>" <% if opacity.zero? %>display="none"<% end %>></image>
+              <% end %>
+              <g data-geo-image="topo" data-testid="contours"
+                 style="opacity: <%= (geo_layers.find { |l, _| l.key == "topo" }&.last || 0) / 100.0 %>"
+                 <% unless geo_layers.any? { |l, o| l.key == "topo" && o.positive? } %>display="none"<% end %>>
+                <% geo_contours.each_with_index do |contour, i| %>
+                  <polyline points="<%= contour.points.map { |x, y| "#{(x * 1600).round(1)},#{(y * 900).round(1)}" }.join(" ") %>"
+                            fill="none" class="cn-contour <%= contour.major ? "stroke-humus-700" : "stroke-humus-600" %>"
+                            stroke-width="<%= contour.major ? 2.2 : 0.9 %>" opacity="<%= contour.major ? 0.85 : 0.55 %>"
+                            data-contour-level="<%= contour.level %>" data-testid="contour-<%= i %>">
+                    <title><%= t("conceptio.editor.data_layers.contour_title", level: contour.level, kind: contour.major ? t("conceptio.editor.data_layers.major") : t("conceptio.editor.data_layers.minor")) %></title>
+                  </polyline>
+                  <% if contour.major && (anchor = contour.points[contour.points.size / 2]) %>
+                    <text x="<%= (anchor[0] * 1600).round(1) %>" y="<%= (anchor[1] * 900).round(1) %>"
+                          class="fill-humus-700 stroke-white" font-size="11" font-weight="700" paint-order="stroke" stroke-width="3"
+                          data-contour-label pointer-events="none"><%= contour.level %></text>
+                  <% end %>
+                <% end %>
+              </g>
+            </g>
+          <% end %>
+          <%# F2 — chaque élément de calque est un GROUPE cliquable qui porte son
+              libellé. Avant, une épingle de faune était un `<circle>` inerte :
+              rien ne s'ouvrait au clic, et le plan ne disait pas ce qu'on avait
+              vu. Le libellé se rend sur la scène (à l'échelle du monde SVG,
+              donc il suit le zoom) et le clic ouvre le panneau. %>
+          <g data-layer="water" style="<%= waspa_layer_style("water") %>">
+            <% @features.select { |f| f.recordable.kind == "water" }.each do |f| %>
+              <g class="cn-feature" data-feature-id="<%= f.id %>" data-url="<%= conception_canvas_feature_path(f) %>" style="cursor:pointer"
+                 data-action="click->concept-canvas#selectFeature">
+                <polygon points="<%= world_points(f.recordable.points) %>" class="fill-waspa-water stroke-waspa-water" fill-opacity="0.32" stroke-width="2.5"></polygon>
+                <%= render "projects/conception_editors/feature_label", feature: f.recordable %>
+              </g>
+            <% end %>
+          </g>
+          <g data-layer="access" style="<%= waspa_layer_style("access") %>">
+            <% @features.select { |f| f.recordable.kind == "access" }.each do |f| %>
+              <g class="cn-feature" data-feature-id="<%= f.id %>" data-url="<%= conception_canvas_feature_path(f) %>" style="cursor:pointer"
+                 data-action="click->concept-canvas#selectFeature">
+                <polyline points="<%= world_points(f.recordable.points) %>" fill="none" class="stroke-waspa-access" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"></polyline>
+                <polyline points="<%= world_points(f.recordable.points) %>" fill="none" class="stroke-white" stroke-width="2" stroke-dasharray="2 12" stroke-linecap="round"></polyline>
+                <%= render "projects/conception_editors/feature_label", feature: f.recordable %>
+              </g>
+            <% end %>
+          </g>
+          <g data-layer="structures" style="<%= waspa_layer_style("structures") %>">
+            <% @features.select { |f| f.recordable.kind == "structure" }.each do |f| %>
+              <% x, y = f.recordable.points.first %>
+              <g class="cn-feature" data-feature-id="<%= f.id %>" data-url="<%= conception_canvas_feature_path(f) %>" style="cursor:pointer"
+                 data-action="click->concept-canvas#selectFeature">
+                <rect x="<%= (x * 1600) - 13 %>" y="<%= (y * 900) - 13 %>" width="26" height="26" rx="5" class="fill-waspa-structure stroke-white" stroke-width="2"></rect>
+                <text x="<%= x * 1600 %>" y="<%= (y * 900) + 5 %>" text-anchor="middle" class="fill-white" font-size="14" pointer-events="none">⌂</text>
+                <%= render "projects/conception_editors/feature_label", feature: f.recordable, offset: 20 %>
+              </g>
+            <% end %>
+          </g>
+
+          <g data-layer="plants" style="<%= waspa_layer_style("plants") %>">
+            <% @patches.each do |rec| %>
+              <% patch = rec.recordable %>
+              <% pts = patch.vertices.map { |x, y| [ x * 1600, y * 900 ] } %>
+              <g class="cn-patch" data-patch-id="<%= rec.id %>" data-url="<%= conception_patch_path(rec) %>" data-name="<%= patch.name %>">
+                <polygon points="<%= pts.map { |p| p.join(',') }.join(' ') %>"
+                         fill="<%= patch.color %>26" stroke="<%= patch.color %>" stroke-width="2.5" stroke-linejoin="round"
+                         class="cursor-pointer" data-action="click->concept-canvas#selectPatch"></polygon>
+                <% label = patch_canvas_label(patch, quantity: patch_quantity(rec)) %>
+                <% lx = pts.sum { |p| p[0] } / [ pts.size, 1 ].max %>
+                <% ly = pts.map { |p| p[1] }.min - 14 %>
+                <% worst = @alerts.worst_for(rec.id) %>
+                <g pointer-events="none" data-patch-label>
+                  <rect data-label-bg x="<%= lx - (label.length * 3.6) - 8 %>" y="<%= ly - 15 %>" width="<%= (label.length * 7.2) + 16 %>" height="22" rx="6" fill="rgba(26,26,26,0.68)"></rect>
+                  <text data-label-text x="<%= lx %>" y="<%= ly %>" text-anchor="middle" class="fill-white" font-size="12.5" font-weight="600" font-family="Lato, sans-serif"><%= label %></text>
+                  <circle data-label-badge cx="<%= lx - (label.length * 3.6) - 16 %>" cy="<%= ly - 4 %>" r="5"
+                          class="<%= alert_badge_fill(worst) %> stroke-white" stroke-width="1.5" <% unless worst %>style="display:none"<% end %>></circle>
+                </g>
+              </g>
+            <% end %>
+            <%# F1 — LES SUJETS ISOLÉS : les plants enfants de la scène, hors de
+                tout patch. Ils étaient dessinés `pointer-events="none"` — donc
+                ni déplaçables, ni ouvrables, ni retirables : du décor. Ils
+                deviennent des plants à part entière (drag et panneau comme les
+                autres) et se distinguent à l'œil par leur anneau : sur le plan,
+                un arbre seul ne se lit pas comme un plant de patch. %>
+            <% @markers.each do |m| %>
+              <% pm = m.recordable %>
+              <g class="cn-placed-marker" data-marker-id="<%= m.id %>" data-url="<%= conception_plant_marker_path(m) %>" style="cursor:move"
+                 data-isolated="true" data-action="dblclick->concept-canvas#openMarker"
+                 transform="translate(<%= (pm.x.to_f * 1600).round(1) %> <%= (pm.y.to_f * 900).round(1) %>)">
+                <% strata = marker_strata(pm) %>
+                <title><%= pm.display_species.presence || t("conceptio.editor.marker_panel.unknown_species") %></title>
+                <%# #1324 — LE HOUPPIER ATTENDU, À L'ÉCHELLE. Le cercle d'un plant
+                    mesure enfin quelque chose : rayon = diamètre/2 × px_per_m,
+                    dans le `<g>` du monde — il suit donc la caméra et le drag
+                    sans une ligne de JS. Dessiné SOUS le disque numéroté et
+                    `pointer-events="none"` : on attrape le plant, pas sa
+                    couronne. L'anneau r=13.5 reste : il dit « isolé », pas
+                    « houppier ». %>
+                <% if (crown = crown_radius_px(pm, @concept.recordable)) %>
+                  <circle r="<%= crown %>" class="<%= strata_fill_class(strata) %> <%= strata_stroke_class(strata) %>"
+                          fill-opacity="0.15" stroke-width="1.2" pointer-events="none" data-testid="marker-crown"></circle>
+                <% end %>
+                <circle r="13.5" fill="none" class="<%= strata_stroke_class(strata) %>" stroke-width="1.6" opacity="0.85"></circle>
+                <circle r="9" class="<%= strata_fill_class(strata) %> stroke-white" stroke-width="2"></circle>
+                <text y="3.5" text-anchor="middle" class="fill-white" font-size="10" font-weight="700" pointer-events="none"><%= pm.number %></text>
+              </g>
+            <% end %>
+            <%# T6 (ISC-499) — marqueurs PLACÉS (enfants d'un patch) : dragables
+                à l'outil Sélection, autosave JSON comme les sommets. %>
+            <% @patches.each do |rec| %>
+              <% (@markers_by_patch[rec.id] || []).each do |m| %>
+                <% pm = m.recordable %>
+                <g class="cn-placed-marker" data-marker-id="<%= m.id %>" data-url="<%= conception_plant_marker_path(m) %>" style="cursor:move"
+                   data-action="dblclick->concept-canvas#openMarker"
+                   transform="translate(<%= (pm.x.to_f * 1600).round(1) %> <%= (pm.y.to_f * 900).round(1) %>)">
+                  <title><%= pm.display_species.presence || t("conceptio.editor.marker_panel.unknown_species") %></title>
+                  <%# #1324 — le houppier de l'AUTRE famille de plants, même règle. %>
+                  <% if (crown = crown_radius_px(pm, @concept.recordable)) %>
+                    <circle r="<%= crown %>" class="<%= strata_fill_class(marker_strata(pm)) %> <%= strata_stroke_class(marker_strata(pm)) %>"
+                            fill-opacity="0.15" stroke-width="1.2" pointer-events="none" data-testid="marker-crown"></circle>
+                  <% end %>
+                  <circle r="9" class="<%= strata_fill_class(marker_strata(pm)) %> stroke-white" stroke-width="2" fill-opacity="0.92"></circle>
+                  <text y="3.5" text-anchor="middle" class="fill-white" font-size="10" font-weight="700" pointer-events="none"><%= pm.number %></text>
+                </g>
+              <% end %>
+            <% end %>
+          </g>
+
+          <g data-layer="animals" style="<%= waspa_layer_style("animals") %>">
+            <% @features.select { |f| f.recordable.kind == "animal" }.each do |f| %>
+              <% x, y = f.recordable.points.first %>
+              <g class="cn-feature" data-feature-id="<%= f.id %>" data-url="<%= conception_canvas_feature_path(f) %>" style="cursor:pointer"
+                 data-action="click->concept-canvas#selectFeature">
+                <circle cx="<%= x * 1600 %>" cy="<%= y * 900 %>" r="14" class="fill-waspa-animals stroke-white" stroke-width="2"></circle>
+                <%= render "projects/conception_editors/feature_label", feature: f.recordable, offset: 21 %>
+              </g>
+            <% end %>
+          </g>
+
+          <%# T7a (ISC-501) — épingles des commentaires ouverts : goutte à
+              l'initiale de l'auteur ; résolu = retiré du plan. %>
+          <g data-layer="annotations">
+            <% @open_annotations.each do |a| %>
+              <g class="cn-annotation" data-annotation-id="<%= a.id %>" data-url="<%= conception_annotation_path(a) %>" style="cursor:pointer"
+                 transform="translate(<%= (a.recordable.x.to_f * 1600).round(1) %> <%= (a.recordable.y.to_f * 900).round(1) %>)"
+                 data-action="click->concept-canvas#openAnnotation">
+                <path d="M0,0 C-9,-14 -14,-18 -14,-26 A14,14 0 1,1 14,-26 C14,-18 9,-14 0,0 Z" class="fill-brand-700 stroke-white" stroke-width="2"></path>
+                <text y="-21" text-anchor="middle" class="fill-white" font-size="12" font-weight="700" pointer-events="none"><%= a.creator.display_name.to_s[0]&.upcase %></text>
+              </g>
+            <% end %>
+          </g>
+          <%# ISC-602/604 — les CROQUIS, au sommet du monde : les notes de
+              terrain se dessinent PAR-DESSUS le fond, les calques WalOnMap,
+              les patches et les plants — comme on annote un tirage papier.
+              `pointer-events: none` : un croquis affiché ne vole jamais un
+              clic au plan (l'outil Crayon capte ses gestes sur le SVG, pas
+              sur les traits). Le rendu des traits est 100 % client
+              (concept_canvas#renderSketchLayers) — le serveur n'émet que la
+              donnée, une seule implémentation du lissage. %>
+          <g data-layer="sketch" pointer-events="none">
+            <% @sketch_layers.each do |rec| %>
+              <%# `data-kind` : un calque d'arpentage (#752) se rend en polyligne
+                  exacte, jamais lissé — un coin adouci déplacerait le chemin. %>
+              <g data-sketch-layer="<%= rec.id %>" data-url="<%= conception_sketch_layer_path(rec) %>"
+                 data-strokes="<%= rec.recordable.strokes.to_json %>"
+                 data-kind="<%= rec.recordable.kind %>"
+                 <%# #1192 (ISC-1213/1214) — l'œil du croquis arrive rendu, comme celui des calques WASPA. %>
+                 <% unless layer_prefs.sketch_eye_open?(rec.id) %>style="display:none"<% end %>
+                 data-testid="sketch-layer-<%= rec.id %>"></g>
+            <% end %>
+          </g>
+          <%# #752 — le tracé LIVE de l'arpentage en cours. Il vit hors des
+              calques : rien n'est encore enregistré, et il disparaît à
+              l'arrêt — c'est le calque `track` composé au serveur qui prend
+              le relais, avec l'œil et la gomme des autres calques. %>
+          <g data-surveying-target="live" data-testid="survey-live" pointer-events="none"></g>
+          <g data-concept-canvas-target="handles"></g>
+          <g data-concept-canvas-target="draft"></g>
+        </g>
+      </svg>
+
+      <%# T7c — composeur de version (nom pré-rempli, note optionnelle). %>
+      <div class="absolute left-1/2 top-16 z-20 hidden w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 rounded-xl border border-loam-200/80 bg-white px-4 py-3 shadow-lg"
+           data-concept-canvas-target="versionPanel" data-testid="version-composer"
+           data-canvas-panel="version-composer" data-panel-dismiss="closeVersionComposer">
+        <%= render "projects/conception_editors/panel_close", panel: "version-composer" %>
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.versions.composer_title") %></span>
+        <%= form_with url: conception_versions_path, method: :post, class: "flex flex-col gap-2" do %>
+          <%= hidden_field_tag :design_id, @design.id, id: nil %>
+          <%= text_field_tag "design_version[name]", t("conceptio.editor.versions.default_name", date: l(Date.current, format: :long)), id: nil,
+                class: "w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-bold", data: { testid: "version-name" } %>
+          <%= text_field_tag "design_version[note]", "", id: nil, placeholder: t("conceptio.editor.versions.note_placeholder"),
+                class: "w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "version-note" } %>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="concept-canvas#closeVersionComposer"><%= t("conceptio.editor.help.cancel") %></button>
+            <button type="submit" class="btn btn-primary btn-sm" data-testid="version-submit"><%= t("conceptio.editor.versions.save") %></button>
+          </div>
+        <% end %>
+      </div>
+
+      <%# T7a — composeur d'un commentaire ancré (après le clic de pose). %>
+      <div class="absolute bottom-28 left-1/2 z-20 hidden w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 rounded-xl border border-loam-200/80 bg-white px-4 py-3 shadow-lg"
+           data-concept-canvas-target="annotationPanel" data-testid="annotation-composer"
+           data-canvas-panel="annotation-composer" data-panel-dismiss="cancelAnnotation">
+        <%= render "projects/conception_editors/panel_close", panel: "annotation-composer" %>
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.annotations.composer_title") %></span>
+        <textarea rows="3" data-concept-canvas-target="annotationBody" data-testid="annotation-body-input"
+                  placeholder="<%= t('conceptio.editor.annotations.placeholder') %>"
+                  class="w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="concept-canvas#cancelAnnotation"><%= t("conceptio.editor.help.cancel") %></button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="concept-canvas#submitAnnotation" data-testid="annotation-submit"><%= t("conceptio.editor.annotations.submit") %></button>
+        </div>
+      </div>
+
+      <%# T6 (ISC-496) — panneau de calage : 2 points cliqués, la distance réelle. %>
+      <div class="absolute bottom-28 left-1/2 z-20 hidden -translate-x-1/2 items-end gap-2 rounded-xl border border-loam-200/80 bg-white py-3 pl-4 pr-11 shadow-lg"
+           data-concept-canvas-target="scalePanel" data-testid="scale-panel"
+           data-canvas-panel="scale-panel" data-panel-dismiss="cancelScale">
+        <%= render "projects/conception_editors/panel_close", panel: "scale-panel" %>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-loam-500">
+          <%= t("conceptio.editor.scale.distance_label") %>
+          <input type="number" step="0.1" min="0.1" data-concept-canvas-target="scaleDistance"
+                 class="w-28 rounded-lg border border-loam-200 px-2 py-1 text-sm font-bold text-loam-800" data-testid="scale-distance">
+        </label>
+        <button type="button" class="btn btn-primary btn-sm" data-action="concept-canvas#submitScale" data-testid="scale-submit"><%= t("conceptio.editor.scale.submit") %></button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="concept-canvas#cancelScale"><%= t("conceptio.editor.help.cancel") %></button>
+      </div>
+
+      <%# ── LA BANDE BASSE ────────────────────────────────────────────────
+          Un seul rail flex, pour la même raison que la bande haute. Zoom,
+          calques, invite de fond de plan et indicateur d'échelle étaient
+          quatre flottants indépendants tous posés à `bottom-4` : la sonde
+          `conceptio_sweep` mesurait 39 × 36 px de recouvrement entre les
+          calques et l'invite de fond, et rien n'empêchait le prochain panneau
+          de s'y ajouter. Le rail ne laisse pas ce choix : gauche (zoom +
+          calques), milieu élastique (l'invite), droite (l'échelle).
+
+          `pointer-events-none` sur le rail, `auto` sur ses enfants — sinon la
+          bande volerait les clics du canvas sur toute la largeur. %>
+      <%# `flex-wrap` : en 390 la somme zoom + calques + invite + échelle dépasse la
+          largeur, et le dernier élément se dessinait hors de l'écran (62 px mesurés
+          à la sonde). Le rail est ancré par le BAS : une seconde ligne pousse vers le
+          haut, jamais hors cadre. %>
+      <div class="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex flex-wrap items-end gap-2">
+        <%# #1190 — CE GROUPE ENROULE AUSSI, et ce n'est pas un détail de style.
+            Il était `flex-none` : une rangée qui ne rétrécit pas et ne passe
+            jamais à la ligne. Le rail qui l'enveloppe, lui, enroule — si bien
+            que l'enroulement annoncé trois lignes plus haut ne protégeait que
+            les enfants DIRECTS du rail, jamais les panneaux posés ici. #751
+            l'avait payé et documenté (son bouton offline vit en enfant direct
+            du rail pour cette raison) ; #752 a posé « Arpentage » dans ce
+            groupe-ci, et la rangée est sortie de l'écran de 115 px à 500 px de
+            large — trois bancs `conceptio_mobile` et l'oracle de défilement de
+            `conceptio_background_orientation` d'un coup (sonde : le groupe
+            mesurait 599 px de large pour un rail de 468).
+
+            `flex-wrap` + `min-w-0` à la place de `flex-none` : le groupe peut
+            rétrécir sous sa largeur de contenu et ses chips passent à la ligne.
+            Ancré par le bas, une seconde ligne pousse vers le HAUT. Au large,
+            tout tient sur une ligne et le rendu est identique à avant. La règle
+            devient structurelle : le prochain panneau posé ici ne peut plus
+            faire déborder le document. %>
+        <div class="pointer-events-auto flex min-w-0 flex-wrap items-end gap-2">
+          <%# Zoom %>
+          <div class="flex flex-col overflow-hidden rounded-lg bg-white shadow-md" data-testid="canvas-zoom">
+            <button type="button" class="flex h-9 w-9 items-center justify-center border-b border-loam-100 text-brand-700 hover:bg-loam-50" data-action="concept-canvas#zoomIn" aria-label="+">+</button>
+            <button type="button" class="flex h-9 w-9 items-center justify-center border-b border-loam-100 text-brand-700 hover:bg-loam-50" data-action="concept-canvas#zoomOut" aria-label="−">−</button>
+            <button type="button" class="flex h-9 w-9 items-center justify-center border-b border-loam-100 text-brand-700 hover:bg-loam-50" data-action="concept-canvas#fitView" title="<%= t('conceptio.editor.recenter') %>">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+            <%# ISC-607 — le mode notes : la vue prend TOUT l'écran (chrome,
+                onglets et rail gauche s'effacent ; les outils et la bande
+                basse — calques WalOnMap compris — restent). Raccourci F. %>
+            <button type="button" class="flex h-9 w-9 items-center justify-center text-brand-700 hover:bg-loam-50" data-action="concept-canvas#toggleImmersive"
+                    data-testid="immersive-toggle" title="<%= t('conceptio.editor.immersive.toggle') %>">
+              <span data-immersive-off>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+              </span>
+              <span data-immersive-on class="hidden">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>
+              </span>
+            </button>
+          </div>
+
+          <%# T8b — panneau « Calques de données » (badge WalOnMap).
+              #1384 (ISC-1487) — LA BANDE BASSE EN ICÔNES. Cinq pastilles à
+              libellé masquaient le bas du plan ; au repos, chacune n'est plus
+              qu'une icône dans sa pastille carrée, et le libellé se déplie au
+              survol et au focus clavier (largeur + opacité, 200 ms, `ease-out`,
+              coupé sous `prefers-reduced-motion`). Le survol de Tailwind v4 ne
+              s'applique qu'aux écrans qui survolent : au doigt, la pastille
+              reste une icône et le toucher ouvre le panneau. Les classes sont
+              ÉCRITES ICI, une fois par pastille : le scanner les lit telles
+              quelles (`bande_pastille_class` / `bande_libelle_class`). %>
+          <details class="relative" data-testid="data-layers-panel">
+        <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.data_layers.title") %>" data-testid="band-pill-data-layers">
+          <%= render "projects/conception_editors/tool_icon", tool: "layers" %>
+          <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.data_layers.title") %> <span class="ml-1 rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-500" data-testid="walonmap-badge">WalOnMap</span></span>
+        </summary>
+        <%# Même règle que le tiroir des paramètres de la vue : à l'écran sous
+            `sm`, ancré au bouton au-dessus. Ce panneau-ci porte quatorze
+            calques réglables — il a besoin de sa hauteur bornée et de son
+            défilement propre, pas de la page. %>
+        <div class="fixed inset-x-4 bottom-20 z-20 flex max-h-[70dvh] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 shadow-xl
+                    sm:absolute sm:inset-x-auto sm:bottom-12 sm:left-0 sm:max-h-[70dvh] sm:w-80" data-controller="data-layers"
+             data-data-layers-design-value="<%= @design.id %>"
+             data-data-layers-concept-value="<%= @concept.id %>"
+             data-data-layers-url-value="<%= conception_layer_preferences_path %>"
+             data-data-layers-state-value="<%= layer_prefs.to_json_state["geo"].to_json %>"
+             data-canvas-panel="data-layers">
+          <%= render "projects/conception_editors/panel_close", panel: "data-layers" %>
+          <p class="pr-8 text-xs text-loam-400"><%= t("conceptio.editor.data_layers.subtitle") %></p>
+          <% if concept.geo_anchored? %>
+            <%# F5 — la liste suit le réglage du hub : ce qu'on a choisi d'avoir
+                sous la main, à l'opacité de départ choisie. %>
+            <% geo_layers.each do |layer, opacity| %>
+              <div class="flex items-center gap-2" data-testid="geo-layer-<%= layer.key.dasherize %>">
+                <button type="button" class="<%= opacity.positive? ? "text-brand-600" : "text-loam-300" %> transition hover:text-brand-800" data-action="data-layers#toggle" data-kind="<%= layer.key %>" data-testid="geo-eye-<%= layer.key.dasherize %>" title="<%= t('conceptio.editor.toggle_layer') %>">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <span class="min-w-0 flex-1 truncate text-xs font-semibold text-loam-700" title="<%= layer.hint %>"><%= layer.label %><%= " · #{t('conceptio.editor.data_layers.focus')}" if layer.key == "topo" %></span>
+                <input type="range" min="0" max="100" value="<%= opacity %>"
+                       class="w-20" data-action="input->data-layers#opacity" data-kind="<%= layer.key %>" data-testid="geo-opacity-<%= layer.key.dasherize %>">
+              </div>
+            <% end %>
+            <div class="flex items-center gap-1.5 border-t border-loam-100 pt-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.data_layers.equidistance") %></span>
+              <% [ 1, 2.5, 5 ].each do |eq| %>
+                <%= link_to "#{number_with_precision(eq, precision: 1, strip_insignificant_zeros: true)} m",
+                      project_conception_editor_path(@design, eq: eq),
+                      class: "rounded-full border px-2 py-0.5 text-xs font-bold transition #{geo_eq == eq ? 'border-brand-600 bg-brand-600 text-white' : 'border-loam-200 text-loam-600 hover:border-brand-400'}",
+                      data: { testid: "eq-#{eq}" } %>
+              <% end %>
+              <span class="ml-auto text-xs text-loam-400" data-testid="contour-count"><%= t("conceptio.editor.data_layers.count", count: geo_contours.size) %></span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-loam-500">
+              <span><span class="mr-1 inline-block h-0.5 w-5 bg-humus-700 align-middle"></span><%= t("conceptio.editor.data_layers.major_legend") %></span>
+              <span><span class="mr-1 inline-block h-px w-5 bg-humus-600 align-middle"></span><%= t("conceptio.editor.data_layers.minor_legend") %></span>
+            </div>
+            <% if (range = concept.altitude_range) %>
+              <p class="text-xs text-loam-500" data-testid="altitude-range"><%= t("conceptio.editor.data_layers.range", min: range[0].round(1), max: range[1].round(1)) %></p>
+            <% end %>
+
+            <%# Le réglage fin. Le GPS d'un drone sans RTK dérive de 2 à 5 m :
+                on ne le calcule pas, on le corrige à l'œil contre les calques.
+                Même geste que « Décaler le calque » des photos de chantier. %>
+            <%= form_with url: conception_data_layers_path, method: :patch,
+                          class: "flex flex-col gap-1.5 border-t border-loam-100 pt-2" do %>
+              <%= hidden_field_tag :concept_id, @concept.id, id: nil %>
+              <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.data_layers.nudge_title") %></span>
+              <div class="flex items-end gap-2">
+                <label class="min-w-0 flex-1 text-xs text-loam-500">
+                  <%= t("conceptio.editor.data_layers.nudge_x") %>
+                  <%= number_field_tag "data_layers[dx_m]", 0, step: 0.5, id: nil,
+                        class: "mt-0.5 w-full rounded-lg border border-loam-200 px-2 py-1 text-sm", data: { testid: "nudge-x" } %>
+                </label>
+                <label class="min-w-0 flex-1 text-xs text-loam-500">
+                  <%= t("conceptio.editor.data_layers.nudge_y") %>
+                  <%= number_field_tag "data_layers[dy_m]", 0, step: 0.5, id: nil,
+                        class: "mt-0.5 w-full rounded-lg border border-loam-200 px-2 py-1 text-sm", data: { testid: "nudge-y" } %>
+                </label>
+                <button type="submit" class="btn btn-secondary btn-sm flex-none" data-testid="nudge-apply"><%= t("conceptio.editor.data_layers.nudge_apply") %></button>
+              </div>
+              <span class="text-xs text-loam-400"><%= t("conceptio.editor.data_layers.nudge_hint") %></span>
+            <% end %>
+
+            <%# Le pendant pour l'échelle. L'ortho dessous dit tout de suite si
+                le fond est trop grand ou trop petit ; sans ceci il fallait
+                refaire un calage deux points pour corriger de 3 %. %>
+            <% if concept.calibrated? %>
+              <div class="flex flex-col gap-1.5 border-t border-loam-100 pt-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.data_layers.rescale_title") %></span>
+                <%= form_with url: concept_path(@concept), method: :patch, class: "flex items-end gap-2" do %>
+                  <label class="min-w-0 flex-1 text-xs text-loam-500">
+                    <%= t("conceptio.editor.data_layers.rescale_width") %>
+                    <%= number_field_tag "concept[scene_width_m]", concept.width_m.to_f.round(1), step: 0.1, min: 0.1, id: nil,
+                          class: "mt-0.5 w-full rounded-lg border border-loam-200 px-2 py-1 text-sm", data: { testid: "scene-width" } %>
+                  </label>
+                  <button type="submit" class="btn btn-secondary btn-sm flex-none" data-testid="rescale-apply"><%= t("conceptio.editor.data_layers.rescale_apply") %></button>
+                <% end %>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <% [ -5, -1, 1, 5 ].each do |step| %>
+                    <%= form_with url: concept_path(@concept), method: :patch, class: "contents" do %>
+                      <%= hidden_field_tag "concept[rescale_percent]", step, id: nil %>
+                      <button type="submit" data-testid="rescale-<%= step %>"
+                              class="rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+                        <%= step.positive? ? "+#{step} %" : "#{step} %" %>
+                      </button>
+                    <% end %>
+                  <% end %>
+                </div>
+                <span class="text-xs text-loam-400"><%= t("conceptio.editor.data_layers.rescale_hint") %></span>
+              </div>
+            <% end %>
+          <% else %>
+            <%= form_with url: conception_data_layers_path, method: :patch, class: "flex flex-col gap-2" do %>
+              <%= hidden_field_tag :concept_id, @concept.id, id: nil %>
+              <%# Quand le cliché porte son GPS, on remplit les deux champs : le
+                  détour par WalOnMap pour relever des coordonnées à la main
+                  n'a plus lieu d'être. Les champs restent éditables — c'est
+                  une proposition, et le centre de la PHOTO n'est pas toujours
+                  le centre du terrain. %>
+              <% hinted = concept.drone_lambert %>
+              <p class="text-xs text-loam-500">
+                <%= hinted ? t("conceptio.editor.data_layers.anchor_from_photo") : t("conceptio.editor.data_layers.anchor_hint") %>
+              </p>
+              <div class="flex gap-2">
+                <%= number_field_tag "data_layers[lambert_x]", hinted&.dig("x"), step: 0.1, placeholder: "X Lambert 72", id: nil,
+                      class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "lambert-x" } %>
+                <%= number_field_tag "data_layers[lambert_y]", hinted&.dig("y"), step: 0.1, placeholder: "Y Lambert 72", id: nil,
+                      class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1.5 text-sm", data: { testid: "lambert-y" } %>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm" data-testid="prepare-layers"><%= t("conceptio.editor.data_layers.prepare") %></button>
+            <% end %>
+          <% end %>
+              <p class="flex flex-wrap items-baseline gap-x-2 border-t border-loam-100 pt-2 text-xs text-loam-400" data-testid="geo-source">
+                <span class="min-w-0 flex-1"><%= t("conceptio.editor.data_layers.source") %></span>
+                <%# F5 — d'ici on va CHOISIR ses calques : c'est le moment où l'on
+                    s'aperçoit qu'il manque la carte des sols. %>
+                <%= link_to t("conceptio.editor.data_layers.configure"), conceptio_settings_path,
+                      class: "flex-none font-bold text-brand-600 underline transition hover:text-brand-800",
+                      data: { testid: "configure-layers", turbo_frame: "_top" } %>
+              </p>
+            </div>
+          </details>
+
+          <%# ── ISC-605 — le panneau CROQUIS : les calques de dessin à main
+              levée. Le crayon écrit dans le calque ACTIF (pastille) ; l'œil est
+              un état personnel navigateur (patron ISC-554) ; renommage et
+              retrait passent par le serveur (le retrait CONFIRME — règle
+              « toute suppression confirme »). La liste porte `data-sketch-panel`
+              pour suivre le rafraîchissement live des calques. %>
+          <details class="relative" data-testid="sketch-panel">
+            <%# #1384 (ISC-1487) — le compteur de croquis reste visible au repos,
+                en pastille sur l'icône : c'est une information d'état, pas un
+                libellé. `data-canvas-live` le tient à jour au rafraîchissement. %>
+            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.sketch.panel_title") %>"
+                     data-testid="band-pill-sketch" data-canvas-live="band-pill-sketch">
+              <%= render "projects/conception_editors/tool_icon", tool: "draw" %>
+              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.sketch.panel_title") %></span>
+              <% if @sketch_layers.any? %>
+                <span class="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-loam-600 px-1 text-glyph font-bold tabular-nums leading-none text-white ring-2 ring-white"
+                      data-testid="sketch-count"><%= @sketch_layers.size %></span>
+              <% end %>
+            </summary>
+            <div class="fixed inset-x-4 bottom-20 z-20 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-4 shadow-xl
+                        sm:absolute sm:inset-x-auto sm:bottom-12 sm:left-0 sm:max-h-[70dvh] sm:w-80"
+                 data-canvas-panel="sketch">
+              <%= render "projects/conception_editors/panel_close", panel: "sketch" %>
+              <p class="pr-8 text-xs text-loam-400"><%= t("conceptio.editor.sketch.subtitle") %></p>
+              <div class="flex flex-col gap-0.5" data-sketch-panel>
+                <% if @sketch_layers.any? %>
+                  <%# Le plus récent d'abord — c'est lui qui se dessine au-dessus. %>
+                  <% @sketch_layers.reverse.each do |rec| %>
+                    <div class="flex items-center gap-2 rounded-lg px-2 py-1.5" data-sketch-row data-layer-id="<%= rec.id %>" data-testid="sketch-row-<%= rec.id %>">
+                      <button type="button" data-action="concept-canvas#setActiveSketchLayer" data-layer-id="<%= rec.id %>"
+                              data-testid="sketch-activate-<%= rec.id %>" title="<%= t('conceptio.editor.sketch.set_active') %>"
+                              class="flex h-5 w-5 flex-none items-center justify-center">
+                        <span data-sketch-active-dot class="h-3 w-3 rounded-full border-2 border-loam-300 transition"></span>
+                      </button>
+                      <span class="min-w-0 flex-1 truncate text-xs font-semibold text-loam-700"><%= rec.recordable.name %></span>
+                      <button type="button" data-action="concept-canvas#toggleSketchEye" data-layer-id="<%= rec.id %>"
+                              data-sketch-eye data-testid="sketch-eye-<%= rec.id %>" title="<%= t('conceptio.editor.toggle_layer') %>"
+                              class="<%= sketch_eye_class(rec.id) %> transition hover:text-brand-800">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+                      <details class="relative" data-controller="popover">
+                        <summary class="flex cursor-pointer list-none items-center text-loam-300 transition hover:text-brand-600" title="<%= t('conceptio.editor.sketch.rename') %>" data-testid="sketch-rename-<%= rec.id %>">
+                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>
+                        </summary>
+                        <div class="absolute bottom-6 right-0 z-30 w-64 rounded-xl border border-loam-200/80 bg-white p-2 shadow-lg">
+                          <%= form_with url: conception_sketch_layer_path(rec), method: :patch, class: "flex items-center gap-1.5" do %>
+                            <%= text_field_tag "sketch_layer[name]", rec.recordable.name, id: nil,
+                                  class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1 text-xs font-semibold",
+                                  data: { testid: "sketch-name-#{rec.id}" } %>
+                            <button type="submit" class="btn btn-secondary btn-sm flex-none" data-testid="sketch-rename-submit-<%= rec.id %>"><%= t("conceptio.editor.sketch.rename_submit") %></button>
+                          <% end %>
+                        </div>
+                      </details>
+                      <%= button_to conception_sketch_layer_path(rec), method: :delete,
+                            class: "flex text-loam-300 transition hover:text-red-600",
+                            title: t("conceptio.editor.sketch.remove"),
+                            form: { data: { turbo_confirm: t("conceptio.editor.sketch.remove_confirm", name: rec.recordable.name) } },
+                            data: { testid: "sketch-remove-#{rec.id}" } do %>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      <% end %>
+                    </div>
+                  <% end %>
+                <% else %>
+                  <p class="px-1 text-xs text-loam-400" data-testid="sketch-empty"><%= t("conceptio.editor.sketch.empty") %></p>
+                <% end %>
+              </div>
+              <button type="button" data-action="concept-canvas#createSketchLayer" data-testid="sketch-new-layer"
+                      class="btn btn-secondary btn-sm w-fit"><%= t("conceptio.editor.sketch.new_layer") %></button>
+            </div>
+          </details>
+
+          <%# ── #752 — L'ARPENTAGE. Le panneau vit dans la bande basse, à côté
+              des croquis : un arpentage EST un croquis, tracé avec les pieds.
+              Il n'est proposé que sur un plan géo-ancré — sans ancrage, un
+              point GPS n'a nulle part où se poser, et le tiroir le dit plutôt
+              que de rendre un bouton muet. %>
+          <details class="relative" data-testid="survey-panel">
+            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.survey.title") %>" data-testid="band-pill-survey">
+              <svg class="h-[18px] w-[18px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.survey.title") %></span>
+            </summary>
+            <div class="fixed inset-x-4 bottom-20 z-20 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-4 shadow-xl
+                        sm:absolute sm:inset-x-auto sm:bottom-12 sm:left-0 sm:max-h-[70dvh] sm:w-80"
+                 data-canvas-panel="survey">
+              <%= render "projects/conception_editors/panel_close", panel: "survey" %>
+              <p class="pr-8 text-xs text-loam-400"><%= t("conceptio.editor.survey.subtitle") %></p>
+              <% if survey_affine %>
+                <button type="button" data-action="surveying#start" data-surveying-target="start"
+                        data-testid="survey-start" class="btn btn-primary btn-sm w-fit"><%= t("conceptio.editor.survey.start") %></button>
+
+                <%# L'indicateur : état, points, durée, et les gestes. Caché tant
+                    qu'aucun arpentage ne tourne — le contrôleur le découvre. %>
+                <div class="hidden flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3"
+                     data-surveying-target="panel" data-testid="survey-indicator">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 flex-none animate-pulse rounded-full bg-brand-600"></span>
+                    <span class="text-xs font-bold text-brand-800" data-surveying-target="status" data-testid="survey-status"></span>
+                  </div>
+                  <p class="text-xs font-semibold text-loam-500" data-surveying-target="count" data-testid="survey-count"></p>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-action="surveying#stop" data-surveying-target="stop"
+                            data-testid="survey-stop" class="btn btn-primary btn-sm"><%= t("conceptio.editor.survey.stop") %></button>
+                    <button type="button" data-action="surveying#togglePause" data-surveying-target="pause"
+                            data-testid="survey-pause" class="btn btn-secondary btn-sm"><%= t("conceptio.editor.survey.pause") %></button>
+                    <button type="button" data-action="surveying#cancel" data-testid="survey-cancel"
+                            class="btn btn-secondary btn-sm"><%= t("conceptio.editor.survey.cancel") %></button>
+                  </div>
+                </div>
+                <p class="hidden text-xs font-semibold text-amber-700" data-surveying-target="notice" data-testid="survey-notice"></p>
+                <%# La contrainte matérielle se dit ICI, une fois, plutôt que de
+                    se découvrir sur le terrain avec un iPad qui ne bouge pas. %>
+                <p class="text-xs text-loam-400"><%= t("conceptio.editor.survey.hardware_hint") %></p>
+              <% else %>
+                <p class="text-xs text-loam-500" data-testid="survey-not-anchored"><%= t("conceptio.editor.survey.not_anchored") %></p>
+              <% end %>
+            </div>
+          </details>
+
+          <%# ── PARAMÈTRES DE LA VUE (retour F7 de Michael, 2026-08-12) ──────
+              « Orientation », « Remplacer le fond » et l'indicateur d'échelle ne
+              servent QU'AU MONTAGE de la scène : une fois le fond posé, tourné
+              et calé, ils ne font plus qu'occuper la bande basse sous les yeux
+              de quelqu'un qui dessine. Ils vivent désormais dans un seul tiroir,
+              fermé par défaut. Le badge d'échelle y va aussi : quand la scène
+              n'est PAS calée, ce n'est pas ce badge qui alerte mais la règle
+              `Échelle` du moteur d'alertes, qui parle plus fort et au bon
+              endroit (onglet Patches). %>
+          <details class="relative" data-testid="view-settings">
+            <summary class="<%= bande_pastille_class %>" aria-label="<%= t("conceptio.editor.view_settings.title") %>" data-testid="band-pill-view-settings">
+              <svg class="h-[18px] w-[18px] flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+              <span class="<%= bande_libelle_class %>" data-band-label><%= t("conceptio.editor.view_settings.title") %></span>
+            </summary>
+
+            <%# LE TIROIR DÉBORDAIT EN ÉTROIT. Ancré `left-0` sur son propre
+                `<details>`, qui est le troisième élément du rail bas : à 500 px
+                de fenêtre, son bord gauche tombe à 230 px et ses 352 px de
+                large sortaient à 556 — la page se mettait à défiler
+                latéralement (mesuré par le banc système, 3 échecs).
+
+                Sous `sm`, le panneau ne s'ancre donc plus au bouton mais à
+                L'ÉCRAN (`fixed inset-x-4`), avec sa propre hauteur maximale : un
+                panneau de réglages n'a aucune raison de suivre son déclencheur
+                quand l'écran fait la largeur du panneau. Au-dessus de `sm`, on
+                retrouve exactement l'ancrage approuvé. %>
+            <div class="fixed inset-x-4 bottom-20 z-20 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-3 shadow-xl
+                        sm:absolute sm:inset-x-auto sm:bottom-12 sm:left-0 sm:max-h-none sm:w-[min(22rem,calc(100vw-2rem))] sm:overflow-visible"
+                 data-canvas-panel="view-settings">
+              <%= render "projects/conception_editors/panel_close", panel: "view-settings" %>
+              <p class="px-0.5 pr-8 text-xs text-loam-400"><%= t("conceptio.editor.view_settings.subtitle") %></p>
+
+                <%# #1384 (ISC-1488) — LES FONDS DE PLAN, EN PREMIÈRE SECTION. Ils
+                    tenaient le haut du rail gauche alors qu'ils relèvent du montage
+                    de la vue, et ce tiroir proposait un second « Ajouter un fond »
+                    en doublon. Un seul endroit désormais : la liste, le choix, le
+                    menu •••, et l'unique geste d'ajout. %>
+                <%= render "projects/conception_editors/backgrounds_section" %>
+
+                <%# Orientation du fond — n'existe QUE s'il y a un fond à tourner.
+                    #1325 : c'est le fond REGARDÉ qu'on oriente, et l'angle vit sur
+                    lui — deux clichés pris à deux caps n'ont pas la même correction.
+                    #1384 — `data-offline-hide` : une écriture, masquée hors ligne. %>
+                <% if background&.image&.attached? %>
+                  <details class="rounded-xl border border-loam-200/80" data-testid="orientation-panel" data-offline-hide>
+                    <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-loam-600 transition hover:text-brand-700">
+                      <%# La flèche du nord tourne avec le fond : elle montre où est le
+                          nord DU CLICHÉ, donc ce qu'il reste à corriger. À 0° elle
+                          pointe en haut, et tout est d'aplomb. %>
+                      <svg class="h-4 w-4 flex-none text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
+                           style="transform: rotate(<%= background.rotation.to_f %>deg)"
+                           data-concept-canvas-target="northNeedle" data-testid="north-needle">
+                        <path d="M12 21V3m0 0 5 6m-5-6L7 9"/>
+                      </svg>
+                      <span class="truncate"><%= t("conceptio.editor.orientation.title") %></span>
+                    </summary>
+                    <div class="flex flex-col gap-3 border-t border-loam-100 p-2.5">
+                      <p class="text-xs text-loam-400"><%= t("conceptio.editor.orientation.subtitle") %></p>
+
+                      <%= form_with url: conception_background_path(background), method: :patch,
+                                    class: "flex flex-col gap-3",
+                                    data: { controller: "background-rotation",
+                                            background_rotation_current_value: background.rotation.to_f } do %>
+                        <div class="flex items-center gap-2">
+                          <input type="range" min="0" max="359.9" step="0.1" name="background[rotation]"
+                                 value="<%= background.rotation.to_f %>"
+                                 class="min-w-0 flex-1" data-testid="rotation-slider"
+                                 data-background-rotation-target="slider"
+                                 data-action="input->background-rotation#preview">
+                          <%# Le champ chiffré n'est pas un doublon du curseur : on
+                              recale souvent à un angle CONNU (le cap d'un vol, un
+                              quart de tour), que la souris n'attrape pas au dixième. %>
+                          <div class="flex flex-none items-center gap-1">
+                            <%# `w-20` : « 242.4 » se faisait tronquer en « 242, » à
+                                w-16 — un angle à trois chiffres plus la décimale est
+                                le cas NORMAL ici, pas le cas limite. %>
+                            <input type="number" min="0" max="359.9" step="0.1"
+                                   value="<%= background.rotation.to_f %>"
+                                   class="w-20 rounded-lg border border-loam-200 px-2 py-1 text-sm font-bold text-loam-800"
+                                   data-testid="rotation-degrees"
+                                   data-background-rotation-target="degrees"
+                                   data-action="input->background-rotation#preview">
+                            <span class="text-xs font-bold text-loam-400">°</span>
+                          </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <% [ -90, -1, 1, 90 ].each do |step| %>
+                            <button type="button" data-action="background-rotation#nudge" data-step="<%= step %>"
+                                    data-testid="rotate-<%= step %>"
+                                    class="rounded-full border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+                              <%= step.positive? ? "+#{step}°" : "#{step}°" %>
+                            </button>
+                          <% end %>
+
+                          <%# La suggestion du drone : proposée, jamais appliquée seule. %>
+                          <% if (suggested = background.drone_north_rotation) %>
+                            <button type="button" data-action="background-rotation#useSuggestion"
+                                    data-degrees="<%= suggested %>" data-testid="rotation-from-drone"
+                                    class="rounded-full border border-brand-500 bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 transition hover:bg-brand-100">
+                              <%= t("conceptio.editor.orientation.from_drone", degrees: number_with_precision(suggested, precision: 1, strip_insignificant_zeros: true)) %>
+                            </button>
+                          <% end %>
+                        </div>
+
+                        <% if background.drone_oblique? %>
+                          <%# Un cliché oblique ne se cale pas par rotation : le dire
+                              vaut mieux que laisser croire à un calage propre. %>
+                          <p class="rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700" data-testid="oblique-warning">
+                            <%= t("conceptio.editor.orientation.oblique_warning") %>
+                          </p>
+                        <% end %>
+
+                        <% if concept.calibrated? %>
+                          <p class="text-xs text-loam-400" data-testid="rotation-scale-note">
+                            <%= t("conceptio.editor.orientation.keeps_scale") %>
+                          </p>
+                        <% end %>
+
+                        <button type="submit" class="btn btn-primary btn-sm" data-testid="rotation-submit">
+                          <%= t("conceptio.editor.orientation.submit") %>
+                        </button>
+                      <% end %>
+                    </div>
+                  </details>
+                <% end %>
+
+              <%# #1384 (ISC-1488) — le « Remplacer / Ajouter un fond » qui vivait ici
+                  (`background-upload`) FAISAIT DOUBLON avec l'ajout de la section
+                  « Fonds de plan », désormais en tête de ce tiroir. Il y est
+                  fusionné : son texte d'aide et son avertissement d'échelle y sont
+                  repris, le formulaire est le même. %>
+              <%# #709 — l'état de la pyramide de tuiles. Tant qu'elle se
+                  prépare, on le DIT plutôt que de laisser croire que le zoom
+                  est à son maximum possible. Et quand rien ne consomme la file
+                  de jobs (D8 : `SOLID_QUEUE_IN_PUMA` n'est posé nulle part),
+                  on ne fait pas patienter dans le vide — on propose le geste. %>
+              <% if background&.tiles_stalled? %>
+                <div class="flex flex-col gap-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700" data-testid="tiles-stalled" data-offline-hide>
+                  <span><%= t("conceptio.editor.tiles_stalled") %></span>
+                  <%= button_to t("conceptio.editor.tiles_generate"), concept_background_tiles_path(@concept, background),
+                                class: "btn btn-secondary btn-sm w-fit", data: { testid: "tiles-generate" } %>
+                </div>
+              <% elsif background&.tiles_pending? %>
+                <span class="rounded-lg bg-brand-50 px-2 py-1.5 text-xs text-brand-700" data-testid="tiles-pending">
+                  <%= t("conceptio.editor.tiles_pending") %>
+                </span>
+              <% end %>
+
+              <%# L'échelle : son état ET le geste de calage, au même endroit.
+                  #1384 — une écriture : masquée hors ligne (ISC-1488). %>
+              <div class="flex flex-col gap-2 rounded-xl border border-loam-200/80 p-2.5" data-testid="scale-section" data-offline-hide>
+                <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.view_settings.scale_section") %></span>
+                <%# Caler depuis le vol — posé CONTRE l'indicateur d'échelle : c'est là
+                    qu'on regarde quand la superposition ne tombe pas juste. L'emprise
+                    annoncée rend la proposition vérifiable d'un coup d'œil (« mon
+                    terrain fait bien ~100 m de large »), au lieu d'un bouton magique. %>
+                <% if (flight_width = concept.drone_scene_width_m) %>
+                  <%= form_with url: concept_path(@concept), method: :patch do %>
+                    <%= hidden_field_tag "concept[calibrate_from_drone]", "1", id: nil %>
+                    <%# Pas d'ombre : filet + fond suffisent (règle du trait unique,
+                        VISUAL-PARITY.md). Même habillage que la puce « Nord depuis la
+                        photo », dont ce bouton est le pendant pour l'échelle. %>
+                    <button type="submit" data-testid="calibrate-from-drone"
+                            class="rounded-full border border-brand-500 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 transition hover:bg-brand-100">
+                      <%= t("conceptio.editor.scale.from_flight",
+                            width: number_with_precision(flight_width, precision: 0),
+                            altitude: number_with_precision(concept.drone_altitude_m, precision: 0)) %>
+                    </button>
+                  <% end %>
+                <% end %>
+
+                <%# Indicateur d'échelle — cliquable pour caler. %>
+                <button type="button" data-action="concept-canvas#startScale" data-testid="scale-indicator"
+                        class="w-full rounded-full border px-3 py-1.5 text-xs font-bold transition <%= concept.calibrated? ? "border-loam-200/80 bg-white text-loam-600" : "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100" %>">
+                  <%= concept.calibrated? ? t("conceptio.editor.scale.calibrated", px: number_with_precision(concept.px_per_m, precision: 1, strip_insignificant_zeros: true)) : t("conceptio.editor.scale.uncalibrated") %>
+                </button>
+              </div>
+            </div>
+          </details>
+
+        </div>
+
+        <%# #751 — LE MODE OFFLINE (iPad). Réservé à qui peut écrire : un lecteur
+            (rôle de session) comme un coordinateur non membre n'a rien à
+            emporter sur le terrain, et le mode ne sert qu'à dessiner.
+
+            SA PLACE EST ICI, ENFANT DIRECT DU RAIL QUI ENROULE — pas dans le
+            groupe de gauche, qui est `flex-none` et n'enroule pas. Posé dans ce
+            groupe, il ajoutait 42 px à une rangée déjà pleine et faisait
+            déborder TOUT le document à 390 px (mesuré par les trois bancs
+            `conceptio_mobile`, qui existent exactement pour ça). Enfant du rail,
+            il passe à la ligne du dessus quand la place manque, ce que le
+            commentaire de la bande basse annonçait déjà : « une seconde ligne
+            pousse vers le haut, jamais hors cadre ».
+
+            La jauge de pré-chargement vit juste au-dessus du bouton. %>
+        <% unless reader_mode?(@design.id) %>
+          <div class="pointer-events-auto relative flex-none">
+            <div class="absolute bottom-12 left-0 z-30 hidden w-[min(18rem,calc(100vw-2rem))] flex-col gap-1.5 rounded-xl border border-loam-200/80 bg-white p-3 shadow-xl"
+                 data-concept-canvas-target="offlineGauge" data-testid="offline-gauge" data-canvas-panel="offline-gauge">
+              <%= render "projects/conception_editors/panel_close", panel: "offline-gauge" %>
+              <span class="pr-8 text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.offline.gauge_title") %></span>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-loam-100">
+                <div class="h-full rounded-full bg-brand-600 transition-all" style="width: 0%"
+                     data-concept-canvas-target="offlineGaugeBar" data-testid="offline-gauge-bar"></div>
+              </div>
+              <span class="text-xs text-loam-500" data-concept-canvas-target="offlineGaugeLabel" data-testid="offline-gauge-label"></span>
+            </div>
+            <%# #1384 (ISC-1487) — même pastille que les tiroirs de la bande :
+                l'icône au repos, le libellé au survol et au focus. L'état actif
+                se lit sans libellé, à l'icône : barrée tant que le mode est
+                éteint (`data-offline-icon="off"`), pleine et en couleur de
+                marque quand il est actif (`paintOfflineButton`). La file en
+                attente reste en pastille sur l'icône. %>
+            <button type="button" data-action="concept-canvas#toggleOfflineMode"
+                    data-concept-canvas-target="offlineButton" data-testid="offline-toggle"
+                    title="<%= t("conceptio.editor.offline.button_off") %>"
+                    aria-label="<%= t("conceptio.editor.offline.button_off") %>"
+                    class="<%= bande_pastille_base_class %> text-loam-500">
+              <svg class="h-[18px] w-[18px] flex-none" data-offline-icon="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>
+              <svg class="hidden h-[18px] w-[18px] flex-none" data-offline-icon="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M2 9.289a15 15 0 0 1 20 0"/></svg>
+              <span class="<%= bande_libelle_class %>" data-band-label data-offline-label><%= t("conceptio.editor.offline.button_off") %></span>
+              <span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-glyph font-bold leading-[18px] tabular-nums text-white ring-2 ring-white"
+                    data-offline-pending data-testid="offline-pending"></span>
+            </button>
+          </div>
+        <% end %>
+
+      </div>
+
+      <%# ── PANNEAU DE SÉLECTION (retour F6 de Michael, 2026-08-12) ──────────
+          Il occupait une colonne de 320 px en permanence, dont l'immense
+          majorité du temps pour dire « Sélectionne un patch » — 320 px pris au
+          PLAN, sur l'écran où l'on dessine. Il vit maintenant DANS le canvas,
+          flottant à droite, et n'apparaît que lorsqu'il a quelque chose à
+          montrer : le cadre Turbo est vide tant que rien n'est sélectionné, et
+          `:has()` fait disparaître la carte avec lui. Plus d'état vide au-dessus
+          de md : l'absence de panneau EST l'état vide, et elle rend le plan.
+
+          Sous md, rien ne change — la bottom sheet de l'ISC-511 reste la bonne
+          réponse au doigt. `fixed` y est sûr : le zoom du canvas s'applique au
+          `<g>` du monde SVG, jamais en transform sur cette pile. %>
+      <aside class="fixed inset-x-0 bottom-0 z-30 flex max-h-[55vh] flex-col overflow-y-auto border-t border-loam-200/80 bg-canvas
+                    md:pointer-events-none md:absolute md:inset-y-4 md:left-auto md:right-4 md:z-20 md:max-h-none md:w-80 md:overflow-visible md:border-0 md:bg-transparent
+                    [&:not(:has(turbo-frame>*))]:hidden" data-testid="selection-panel"
+             data-canvas-panel="selection" data-panel-dismiss="deselect">
+        <%= render "projects/conception_editors/panel_close", panel: "selection", extra_class: "md:pointer-events-auto" %>
+        <%= turbo_frame_tag "cn-selection", data: { concept_canvas_target: "frame" },
+              class: "md:pointer-events-auto md:block md:max-h-full md:overflow-y-auto md:rounded-2xl md:border md:border-loam-200/80 md:bg-canvas md:shadow-xl" %>
+      </aside>
+    </div>
+  </div>
+
+  <%# Formulaires cachés du canvas (requestSubmit depuis Stimulus).
+      `turbo: false` — Turbo avalait la réponse de redirection SANS la rendre
+      (submit-start → submit-end → before-visit → visit, puis silence, zéro
+      erreur console) ; en natif, la création navigue et le toast s'affiche.
+      Mystère consigné (les formulaires du panneau, eux, restent Turbo).
+
+      #1384 (ISC-1481/1482) — ET CETTE NAVIGATION RAMENAIT LA CAMÉRA À ZÉRO.
+      La soumission est désormais interceptée (`submitCanvasForm`) et part en
+      `fetch` JSON : pas de rechargement, la scène se rafraîchit sous la
+      caméra, et le panneau de l'objet créé s'ouvre comme au retour de la
+      redirection. `turbo: false` reste : sans JavaScript, le formulaire
+      navigue comme avant et le serveur répond par la même redirection.
+      `data-canvas-create` dit au contrôleur quel panneau ouvrir. %>
+  <%= form_with url: conception_patches_path, method: :post, class: "hidden", data: { concept_canvas_target: "patchForm", turbo: false, canvas_create: "patch", action: "submit->concept-canvas#submitCanvasForm" } do %>
+    <%= hidden_field_tag :concept_id, @concept.id %>
+    <%= hidden_field_tag "patch[vertices]", "", data: { concept_canvas_target: "patchVertices" } %>
+  <% end %>
+  <%# F1 — la pose d'un sujet isolé : même chemin que les autres tracés du
+      canvas (formulaire caché + requestSubmit), parent = la scène. %>
+  <%= form_with url: conception_plant_markers_path, method: :post, class: "hidden", data: { concept_canvas_target: "isolatedForm", turbo: false, canvas_create: "marker", action: "submit->concept-canvas#submitCanvasForm" } do %>
+    <%= hidden_field_tag :concept_id, @concept.id %>
+    <%= hidden_field_tag :palette_item_id, "", data: { concept_canvas_target: "isolatedItemId" } %>
+    <%= hidden_field_tag :x, "", data: { concept_canvas_target: "isolatedX" } %>
+    <%= hidden_field_tag :y, "", data: { concept_canvas_target: "isolatedY" } %>
+  <% end %>
+  <%= form_with url: conception_canvas_features_path, method: :post, class: "hidden", data: { concept_canvas_target: "featureForm", turbo: false, canvas_create: "feature", action: "submit->concept-canvas#submitCanvasForm" } do %>
+    <%= hidden_field_tag :concept_id, @concept.id %>
+    <%= hidden_field_tag "canvas_feature[kind]", "", data: { concept_canvas_target: "featureKind" } %>
+    <%= hidden_field_tag "canvas_feature[points]", "", data: { concept_canvas_target: "featurePoints" } %>
+  <% end %>
+  <%= form_with url: concept_path(@concept), method: :patch, class: "hidden", data: { concept_canvas_target: "scaleForm", turbo: false } do %>
+    <%= hidden_field_tag "concept[calibrate][ax]", "", data: { concept_canvas_target: "scaleAx" } %>
+    <%= hidden_field_tag "concept[calibrate][ay]", "", data: { concept_canvas_target: "scaleAy" } %>
+    <%= hidden_field_tag "concept[calibrate][bx]", "", data: { concept_canvas_target: "scaleBx" } %>
+    <%= hidden_field_tag "concept[calibrate][by]", "", data: { concept_canvas_target: "scaleBy" } %>
+    <%= hidden_field_tag "concept[calibrate][distance_m]", "", data: { concept_canvas_target: "scaleDistanceField" } %>
+  <% end %>
+  <%= form_with url: conception_annotations_path, method: :post, class: "hidden", data: { concept_canvas_target: "annotationForm", turbo: false, canvas_create: "annotation", action: "submit->concept-canvas#submitCanvasForm" } do %>
+    <%= hidden_field_tag :concept_id, @concept.id %>
+    <%= hidden_field_tag "annotation[x]", "", data: { concept_canvas_target: "annotationX" } %>
+    <%= hidden_field_tag "annotation[y]", "", data: { concept_canvas_target: "annotationY" } %>
+    <%= hidden_field_tag "annotation[body]", "", data: { concept_canvas_target: "annotationBodyField" } %>
+  <% end %>
+</div>
+<% end %>
+
+<%# Toast flash.
+
+    Deux corrections tirées de la passe du designer :
+
+    1. LA PLACE. À `bottom-6` le toast se posait EN PLEIN SUR la bande basse —
+       il masquait l'invite de fond de plan et l'indicateur d'échelle, c'est-à-
+       dire précisément les commandes que ses messages désignent (« scène non
+       calée » recouvrait le bouton qui sert à caler). Il monte au-dessus du
+       rail.
+
+    2. LA DURÉE. 2,6 s pour tout, refus compris. Un refus se lit, se comprend
+       et parfois se recopie : il tient 8 s et porte une croix. Une
+       confirmation, elle, n'a rien à faire attendre — 4 s suffisent. %>
+<% flash.each do |type, message| %>
+  <% alerte = type.to_s == "alert" %>
+  <div class="fixed bottom-24 left-1/2 z-50 flex max-w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-xl <%= alerte ? "bg-red-700" : "bg-loam-900" %>"
+       data-controller="auto-dismiss" data-auto-dismiss-delay-value="<%= alerte ? 8000 : 4000 %>" data-testid="editor-toast">
+    <span><%= message %></span>
+    <button type="button" data-action="auto-dismiss#close" data-testid="editor-toast-close"
+            aria-label="<%= t("conceptio.editor.toasts.dismiss") %>"
+            class="-mr-1 flex-none rounded p-0.5 text-white/70 transition hover:bg-white/15 hover:text-white">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+<% end %>

@@ -1,0 +1,4 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("missions.mailer.assigned.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.assigned.intro", title: @mission.title) %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.assigned.next") %></p>
+<p style="margin:20px 0;"><%= link_to t("missions.mailer.assigned.button"), @url, style: tn_mail(:bouton) %></p>

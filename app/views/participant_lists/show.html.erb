@@ -1,0 +1,261 @@
+<%# L'OUTIL « FORMATION » — la page racine de l'outil `participant_list`, dans le
+    shell Projecto (epic #1013, phases 1 et 2 ; ISC-837, 841, 842).
+
+    Avant, une formation vivait à cheval sur deux shells : la fiche (type, statut,
+    inscriptions, séances, packs, détails) rendait dans Academio, layout
+    « interface » ; les participants et leurs paiements ici, layout
+    « application ». Mohammad traversait la frontière deux fois par geste courant.
+    La fiche est donc rentrée dans le projet, où tout ce qui concerne un projet
+    doit vivre.
+
+    L'ORDRE EST UN CHOIX : le vivant d'abord — la note du coordinateur, le lien
+    d'inscription, qui vient et qui a payé, quand on se voit, les portes vers les
+    présences et les retours, puis les packs. L'ADMINISTRATIF (type & lieu,
+    détails, gabarit) a quitté la page : il vit dans « Réglages de la formation »,
+    au ••• de l'outil — sinon on retombe dans les « 1 400 px de formulaires avant
+    le contenu réel » de la fiche Academio (passe CDO 2026-07-06).
+
+    ISC-841 — LA MATRICE DE PRÉSENCES N'EST PLUS SUR CETTE PAGE. Elle y doublait
+    celle d'Academio en moins bien : un rechargement complet par case cochée, et
+    le même point gris pour « absent » et « pas encore saisi ». Il n'en reste
+    qu'une, sous la porte « Présences ».
+
+    Un outil `participant_list` posé sur un projet NON-academy garde exactement
+    l'écran qu'il avait : les sections de formation sont conditionnées à
+    `@activity.academy?`.
+    locals : cf. ParticipantListsController#show. %>
+<% formation = @activity.academy? %>
+<%# « Réglages de la formation » : l'onglet « Réglages » de l'en-tête de
+    session. Le ••• de la barre le portait aussi, jusqu'à ce que la barre quitte
+    les pages de session (2026-10-28, `session_perma_toolbar`). %>
+<%# #1204 — LA PORTE DE LA VUE de l'outil Formation. %>
+<% lecture = lecture_seule?(@list) %>
+<%# Fil d'Ariane : « Projet › Formation » (décision Michael 2026-09-02, prise sur
+    Conception puis étendue ici pour que les deux outils métier se ressemblent).
+    Le patron des autres écrans d'outil s'arrête au projet et laisse le h1 nommer
+    l'outil ; ces deux-là ajoutent leur maillon parce qu'ils ont des SOUS-PAGES
+    (présences, retours, documents… côté Formation) : sans ce cran, elles
+    n'auraient aucun endroit où remonter entre le projet et elles-mêmes. %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ] ]),
+     recording: @list, link_url: participant_list_url(@list) %>
+<% capacity = academy_capacity(@activity, @categories.sum { |c| c.recordable.quota.to_i }) %>
+<% total_registrations = @active_recs.size + @waitlist_recs.size + @cancelled_recs.size %>
+
+<%# Refonte, étape 6 — une FORMATION ouvre sur l'en-tête partagé de la session
+    (état du parcours, nom, quand / où / avec qui, jauges) et ses onglets ; le
+    nom de la session est le h1 de la page. Un outil Participants posé sur un
+    autre projet garde son en-tête d'outil. %>
+<% if formation %>
+  <%= render "participant_lists/session_header", header: @header, current: :inscrits, heading: true %>
+<% end %>
+
+<div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+  <div class="min-w-0">
+    <% unless formation %>
+      <h1 class="<%= screen_title_class %>"><%= @list.title %></h1>
+    <% end %>
+    <p class="mt-1 text-sm text-loam-500" data-testid="activity-subtitle">
+      <%= t("academio.plist.registrations_count", count: total_registrations) %>
+      <%# #1077 — « 3 places prises sur 8 », pas « 5 inscrits » : une inscription
+          abandonnée sur la page Stripe n'a jamais pris de place. Celles qui
+          attendent leur acompte se disent JUSTE À CÔTÉ, avec leur compte — sinon
+          elles disparaîtraient de l'écran, et c'est l'inverse qu'on veut. %>
+      <% if capacity %>
+        · <span data-testid="seats-taken"><%= t("academio.plist.seats_taken", count: @seats.taken, capacity: capacity) %></span>
+        <%# Ce que le formulaire public proposera encore : la capacité moins les places
+            prises et les réservations de moins de 24 h — le même calcul que lui. %>
+        · <span data-testid="seats-free"><%= t("academio.plist.seats_free", count: [ capacity - @seats.occupied, 0 ].max) %></span>
+      <% else %>
+        · <%= t("academio.plist.seats_taken_uncapped") %>
+      <% end %>
+      <% if @seats.awaiting.positive? %>
+        · <span class="text-humus-600" data-testid="seats-awaiting"><%= t("academio.plist.seats_awaiting", count: @seats.awaiting) %></span>
+      <% end %>
+      <% if formation && @activity.starts_on %>
+        · <%= academio_date_range(@activity.starts_on, @activity.ends_on) %>
+      <% end %>
+    </p>
+    <%# LE PRIX se LIT ici et se RÈGLE dans les Réglages (section Prix) : un prix de
+        base, ses packs à côté. La section « Tarifs » qui tenait ici doublait le
+        prix des Réglages — deux saisies pour une seule facture (2026-10-07). %>
+    <% if formation %>
+      <% base = @categories.first&.recordable %>
+      <p class="mt-1 text-sm text-loam-500" data-testid="training-price">
+        <% if base %>
+          <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(base.price_cents) %></span><%
+          %><% if base.deposit_cents.to_i.positive? %> · <%= t("ui.acompte_de") %> <span class="tabular-nums"><%= eur_cents(base.deposit_cents) %></span><% end %><%
+          %><% if @activity.vat_rate.to_d.positive? %> · <%= t("training.price.vat_line", rate: number_with_precision(@activity.vat_rate, precision: 2, strip_insignificant_zeros: true)) %><% end %><%
+          %><% if @categories.size > 1 %> · <%= t("training.price.others_count", count: @categories.size - 1) %><% end %><%
+          %><% if @packs.any? %> · <span data-testid="training-packs-count"><%= t("training.price.packs_count", count: @packs.size) %></span><% end %>
+        <% else %>
+          <%= t("training.price.none") %>
+        <% end %>
+        <% unless lecture %>
+          · <%= link_to (base ? t("training.price.edit") : t("training.price.set")), edit_project_training_path(@activity, anchor: "activity-price"),
+                class: "font-medium text-brand-700 hover:underline", data: { testid: "edit-training-price" } %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Le bandeau — les chiffres qui déclenchent une action. ────────────────── %>
+<% if total_registrations.positive? %>
+  <% fill = @expected_cents.positive? ? [ @paid_cents.to_f / @expected_cents, 1.0 ].min : nil %>
+  <section class="mt-8 grid gap-px overflow-hidden rounded-2xl border border-loam-200/70 bg-loam-200/50 sm:grid-cols-3" data-testid="plist-summary">
+    <div class="bg-white px-5 py-4">
+      <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("academio.plist.summary_confirmed") %></div>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span class="text-2xl font-bold tabular-nums text-loam-900" data-testid="summary-confirmed"><%= @confirmed_count %></span>
+        <% if @registered_count.positive? %>
+          <span class="text-sm text-loam-400">+ <%= @registered_count %> <%= t("academio.plist.summary_registered").downcase %></span>
+        <% end %>
+      </div>
+      <% if @waitlist_recs.any? %>
+        <div class="mt-1 text-xs text-humus-600"><%= @waitlist_recs.size %> <%= t("academio.plist.summary_waitlist").downcase %></div>
+      <% end %>
+    </div>
+    <div class="bg-white px-5 py-4">
+      <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("academio.plist.summary_collected") %></div>
+      <div class="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <span class="text-2xl font-bold tabular-nums text-loam-900" data-testid="summary-collected"><%= eur_cents(@paid_cents) %></span>
+        <% if @expected_cents.positive? %>
+          <span class="text-sm text-loam-400"><%= t("academio.plist.summary_expected", expected: eur_cents(@expected_cents)) %></span>
+        <% end %>
+      </div>
+      <% if fill %>
+        <div class="mt-2 h-1 w-full overflow-hidden rounded-full bg-loam-100">
+          <span class="block h-full rounded-full bg-success-500 transition-[width] duration-500" style="width: <%= (fill * 100).round %>%"></span>
+        </div>
+      <% end %>
+    </div>
+    <div class="bg-white px-5 py-4">
+      <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("academio.plist.summary_outstanding_label") %></div>
+      <% if @activity.academy_cancelled? %>
+        <div class="mt-1 text-2xl font-bold text-loam-400" data-testid="summary-outstanding">—</div>
+        <div class="mt-1 text-xs text-loam-500"><%= t("academio.plist.outstanding_cancelled") %></div>
+      <% elsif @outstanding_count.positive? %>
+        <div class="mt-1 text-2xl font-bold tabular-nums text-danger-700" data-testid="summary-outstanding"><%= eur_cents(@expected_cents - @paid_cents) %></div>
+        <div class="mt-1 text-xs text-loam-500" data-testid="activity-outstanding"><%= academio_outstanding_label(partial: @partial_count, unpaid: @unpaid_count) %></div>
+      <% else %>
+        <div class="mt-1 text-2xl font-bold text-success-700" data-testid="summary-outstanding">✓</div>
+        <div class="mt-1 text-xs text-loam-500"><%= t("academio.plist.outstanding", count: 0) %></div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<%# ── Les inscriptions — le vivant d'abord, une ligne par personne. ────────── %>
+<div data-controller="disclosure">
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("academio.plist.sections.active") %> <span class="font-normal text-loam-300"><%= (@active_recs - @stale_recs).size %></span></h2>
+    <% unless lecture %>
+    <button type="button" data-action="disclosure#toggle" class="btn btn-primary btn-sm" data-testid="enroll-toggle">
+      <%= t("academio.plist.enroll") %>
+    </button>
+    <% end %>
+  </div>
+
+  <% unless lecture %>
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <%= form_with url: participant_list_participants_path(@list), class: "mt-3 rounded-xl border border-loam-200/70 bg-white p-4" do %>
+        <div class="text-sm font-semibold text-loam-800"><%= t("academio.plist.enroll_title") %></div>
+        <p class="mt-0.5 text-xs text-loam-400"><%= t("academio.plist.enroll_hint") %></p>
+        <div class="mt-3 flex flex-wrap items-end gap-2">
+          <%= text_field_tag "participant[first_name]", nil, placeholder: t("ui.prenom"), class: "input-sm" %>
+          <%= text_field_tag "participant[last_name]", nil, placeholder: t("ui.nom"), class: "input-sm" %>
+          <%= email_field_tag "participant[email]", nil, placeholder: t("ui.email"), required: true, class: "input-sm" %>
+          <%# Un seul prix : l'inscrit·e le prend, sans liste à choix d'une option. %>
+          <% if @categories.size == 1 %>
+            <%= hidden_field_tag "participant[participant_category_id]", @categories.first.id %>
+          <% else %>
+            <%= select_tag "participant[participant_category_id]", options_for_select(@categories.map { |c| [ c.recordable.label, c.id ] }, @categories.first&.id), include_blank: t("ui.tarif"), class: "select-sm" %>
+          <% end %>
+          <%= select_tag "participant[status]", options_for_select(Participant::STATUSES.map { |s| [ t("academio.participant_status.#{s}"), s ] }, "registered"), class: "select-sm" %>
+          <%= submit_tag t("ui.inscrire"), class: "btn btn-primary btn-sm" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  <% end %>
+</div>
+
+<div class="mt-3 overflow-hidden rounded-xl border border-loam-200/70 bg-white">
+  <% (@active_recs - @stale_recs).each do |pr| %>
+    <%= render "participant_lists/participant_row", pr: pr, categories: @categories, show_category: @show_category %>
+  <% end %>
+  <% if @active_recs.empty? %><%= render "shared/empty", heading: t("ui.aucun_participant") %><% end %>
+  <%# ── Le lien public, au pied du tableau : on le copie là où l'on regarde qui
+      est inscrit, pas dans un bloc à part en haut de l'écran. ─────────────── %>
+  <% if formation %>
+    <div class="border-t border-loam-100 bg-loam-50/50 px-4 py-3" data-testid="activity-registration">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm font-medium text-loam-700"><%= t("academio.registration.link_label") %></span>
+        <span class="rounded-full px-2 py-0.5 text-xs font-semibold <%= @activity.registration_mode == "open" ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-500" %>"><%= t("academio.registration_mode.#{@activity.registration_mode}") %></span>
+      </div>
+      <% if @activity.registration_mode == "open" && @registration_list&.registration_token.present? %>
+        <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="clipboard">
+          <input type="text" readonly value="<%= public_inscription_url(@registration_list.registration_token) %>" data-clipboard-target="source" data-testid="registration-link"
+                 title="<%= t("academio.registration.open_hint") %>" class="input-sm min-w-0 grow font-mono text-xs sm:min-w-72" onclick="this.select()">
+          <button type="button" data-action="clipboard#copy" class="btn btn-secondary btn-sm"><span data-clipboard-target="label"><%= t("academio.registration.copy") %></span></button>
+          <%= link_to t("academio.registration.preview"), public_inscription_path(@registration_list.registration_token), target: "_blank", rel: "noopener", class: "btn btn-ghost btn-sm" %>
+        </div>
+      <% else %>
+        <p class="mt-1 text-xs text-loam-500"><%= t("academio.registration.closed_hint") %></p>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<%# ── À traiter — 2026-10-21 : rien reçu depuis un mois. Ces inscriptions
+    attendent une DÉCISION (dernière relance ou annulation), pas un encaissement :
+    à part, elles ne se noient plus parmi celles qui avancent. ─────────────── %>
+<% if @stale_recs.any? %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-danger-700"><%= t("academio.plist.sections.to_handle") %> <span class="font-normal text-danger-500"><%= @stale_recs.size %></span></h2>
+  <p class="mt-0.5 text-xs text-loam-500"><%= t("academio.plist.sections.to_handle_hint", days: Participant::STALE_DEPOSIT_DAYS) %></p>
+  <div class="mt-2 overflow-hidden rounded-xl border border-danger-100 bg-white" data-testid="to-handle-section">
+    <% @stale_recs.each do |pr| %>
+      <%= render "participant_lists/participant_row", pr: pr, categories: @categories, show_category: @show_category %>
+    <% end %>
+  </div>
+<% end %>
+
+<%# ── La file d'attente — à part : ces personnes attendent UNE décision. ──── %>
+<% if @waitlist_recs.any? %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-humus-600"><%= t("academio.plist.sections.waitlist") %> <span class="font-normal text-humus-400"><%= @waitlist_recs.size %></span></h2>
+  <div class="mt-2 overflow-hidden rounded-xl border border-humus-200/70 bg-white" data-testid="waitlist-section">
+    <% @waitlist_recs.each do |pr| %>
+      <%= render "participant_lists/participant_row", pr: pr, categories: @categories, show_category: @show_category %>
+    <% end %>
+  </div>
+<% end %>
+
+<%# ── Les annulées — repliées ; « À rembourser » doit se voir sans ouvrir. ── %>
+<% if @cancelled_recs.any? %>
+  <% refunds_due = @cancelled_recs.count { |pr| pr.recordable.paid_cents.positive? } %>
+  <details class="group mt-8" data-testid="cancelled-section">
+    <summary class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-loam-500 transition hover:text-brand-700 [&::-webkit-details-marker]:hidden">
+      <span class="transition group-open:rotate-90"><%= dash_icon("chevron-right", size: 14) %></span>
+      <%= t("academio.plist.sections.cancelled", count: @cancelled_recs.size) %>
+      <% if refunds_due.positive? %>
+        <span class="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700 ring-1 ring-inset ring-danger-100"><%= refunds_due %> <%= t("academio.plist.payment_state.refund_due").downcase %></span>
+      <% end %>
+    </summary>
+    <div class="mt-2 overflow-hidden rounded-xl border border-loam-200/70 bg-white">
+      <% @cancelled_recs.each do |pr| %>
+        <%= render "participant_lists/participant_row", pr: pr, categories: @categories, show_category: @show_category %>
+      <% end %>
+    </div>
+  </details>
+<% end %>
+
+<%# Les séances et la note du coordinateur sont passées dans l'onglet
+    « Aperçu » (refonte, étape 6) ; les portes de l'outil sont les onglets de
+    l'en-tête. Ici reste ce qui partira tout seul, sous les inscriptions. %>
+<% if formation %>
+  <%= render "participant_lists/upcoming_emails", header: @header, list: @list %>
+<% end %>
+
+<%# ISC-841 — la matrice compacte tenait ici. Elle est partie : cf. l'en-tête. %>
+

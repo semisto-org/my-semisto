@@ -1,0 +1,33 @@
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — le produit ouvert et modifié DANS le panneau latéral
+      du tableau (Administratio::DrawerEditing). Enregistré, il y reste, à jour. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "product-edit-title", testid: "product-drawer", piece_id: @product.id, url: edit_administratio_product_path(@product) } do %>
+    <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div class="flex items-center gap-2 text-xs text-loam-600">
+        <% if @product.sku.present? %><span class="font-mono text-loam-500"><%= @product.sku %></span><% end %>
+        <span class="ml-auto flex flex-none items-center gap-1">
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 id="product-edit-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= @product.name_was.presence || @product.name %></h2>
+    </header>
+    <div class="px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5" data-controller="drawer-form">
+      <% if @drawer_saved %>
+        <p class="mb-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="product-drawer-saved">
+          <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+        </p>
+      <% end %>
+      <%= render "form", product: @product, url: administratio_product_path(@product), method: :patch, submit_label: t("administratio.products.save"), drawer: true %>
+    </div>
+  <% end %>
+<% else %>
+<% content_for :title, t("administratio.products.edit_title") %>
+<%= render "administratio/header", current: :products, title: t("administratio.products.edit_title") %>
+<div class="mt-7 max-w-2xl rounded-2xl border border-loam-200/70 bg-white p-6 shadow-xs">
+  <%= render "form", product: @product, url: administratio_product_path(@product), method: :patch, submit_label: t("administratio.products.save") %>
+</div>
+<% end %>

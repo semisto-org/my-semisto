@@ -1,0 +1,369 @@
+require "test_helper"
+
+# T8 Réunions (ISC-815/831/832) — le job qui fait rédiger le compte rendu.
+#
+# AUCUN APPEL RÉSEAU : `NovaBrain.respond` est remplacé le temps du bloc (même
+# parade que `nova_comment_reply_job_test`). Ce qu'on prouve ici est tout ce qui
+# n'est pas le modèle d'IA : la matière donnée, le gabarit choisi, l'écriture
+# signée Nova, la protection d'un CR humain, la rejouabilité, les suggestions.
+class MeetingMinutesJobTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
+  include ActiveJob::TestHelper
+
+  REPONSE = <<~REPONSE.freeze
+    === COMPTE RENDU ===
+    ## L'essentiel
+    - Le cursus tient sa promesse.
+    - Le déménagement est calé sur octobre.
+
+    ## Décisions
+    - Un second devis sera demandé avant signature.
+
+    === RÉSUMÉ ===
+    Le Semisto Day d'automne a fait le point sur le cursus, qui tient sa promesse avec quatorze
+    inscrits, et sur le déménagement de la pépinière, désormais calé sur octobre.
+
+    Reste ouvert le choix de l'installateur : un second devis sera demandé avant toute signature.
+
+    === ACTIONS OUBLIÉES ===
+    - Relancer la coopérative de Ciney | « on rappelle Ciney lundi »
+    - Prévenir les stagiaires du chantier | « il faudra les prévenir »
+  REPONSE
+
+  setup do
+    @orga = users(:one)
+    @membre = users(:two)
+    @hub = hubs(:wallonie)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
+    [ @orga, @membre ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+      recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
+      title: "Semisto Day — automne")
+    @entry = @recording.recordable
+    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_participants!([ @orga.id, @membre.id ])
+    @entry.start_meeting!(@orga)
+    @entry.end_meeting!(@orga)
+  end
+
+  # Remplace `NovaBrain.respond` pour la durée du bloc — jamais d'appel réel.
+  # `capture` recueille les kwargs reçus : c'est ainsi qu'on prouve le prompt.
+  def with_nova(reponse = REPONSE, capture: nil)
+    original = NovaBrain.method(:respond)
+    NovaBrain.define_singleton_method(:respond) do |**kwargs|
+      capture&.replace(kwargs)
+      reponse
+    end
+    yield
+  ensure
+    NovaBrain.define_singleton_method(:respond, original)
+  end
+
+  def rediger! = MeetingMinutesJob.perform_now(@entry.id, @orga.id)
+
+  # ── L'écriture, signée Nova ────────────────────────────────────────────────
+
+  test "le compte rendu atterrit dans minutes, badgé Nova et horodaté" do
+    with_nova { rediger! }
+    @entry.reload
+
+    assert @entry.minutes?, "l'icône calendrier ISC-445 s'allume"
+    assert @entry.nova_minutes?, "le badge « Rédigé par Nova » s'allume"
+    assert_not_nil @entry.nova_minutes_at
+    assert_includes @entry.minutes.body.to_html, "Le cursus tient sa promesse"
+    assert_includes @entry.minutes.body.to_html, "<h2>L'essentiel</h2>"
+    refute_includes @entry.minutes.body.to_plain_text, "ACTIONS OUBLIÉES",
+                    "la section des oublis ne fuit pas dans le compte rendu"
+  end
+
+  # ── SUR QUOI Nova a rédigé (Michael, 2026-10-26) ────────────────────────────
+
+  test "les sources du compte rendu sont figées à la rédaction : notes par point, pas d'audio" do
+    noté = @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
+    @entry.agenda_items.create!(kind: "point", title: "Budget", position: 1)
+    @entry.agenda_items.create!(kind: "pause", position: 2)
+    Current.user = @membre
+    noté.create_note!(body: "<p>Second devis à demander.</p>")
+    @entry.meeting_notes.create!(user: @membre, body: "<p>Mes notes.</p>")
+    Current.user = nil
+
+    with_nova { rediger! }
+    sources = @entry.reload.nova_minutes_sources
+
+    assert_equal false, sources["audio"]
+    assert_nil sources["transcript"], "aucune retranscription : c'est l'information"
+    assert_equal [ [ "Parcelle sud", true ], [ "Budget", false ] ],
+                 sources["points"].map { |p| [ p["title"], p["note"] ] }, "les pauses ne sont pas des points"
+    assert_equal [ @membre.display_name ], sources["notes_by"]
+  end
+
+  test "une retranscription de l'audio est notée comme telle" do
+    MeetingTranscript.create!(schedule_entry: @entry, created_by: @orga, source: "server", status: "ready",
+                              lines: [ { "speaker" => "A", "text" => "Bonjour." }, { "speaker" => "B", "text" => "On commence." } ])
+
+    with_nova { rediger! }
+    sources = @entry.reload.nova_minutes_sources
+
+    assert_equal true, sources["audio"]
+    assert_equal({ "source" => "server", "lines" => 2 }, sources["transcript"])
+  end
+
+  test "une retouche à la main est signée, et le compte rendu reste attribué à Nova" do
+    with_nova { rediger! }
+    @entry.reload
+    @entry.write_minutes_by_hand!(@membre, @entry.minutes.body.to_html)
+    assert_nil @entry.reload.minutes_edited_at, "enregistrer sans rien changer ne signe rien"
+
+    @entry.write_minutes_by_hand!(@membre, "<p>Le cursus tient sa promesse, avec 19 inscrits.</p>")
+    @entry.reload
+    assert_equal @membre, @entry.minutes_edited_by
+    assert @entry.nova_minutes_retouched?
+    refute @entry.nova_minutes?, "la retouche reste protégée contre un nouveau passage de Nova"
+  end
+
+  # ── LE RÉSUMÉ NARRATIF (ISC-1091, #1173) ───────────────────────────────────
+
+  test "ISC-1091 — le MÊME appel produit le résumé narratif, stocké sur l'événement" do
+    recu = {}
+    with_nova(capture: recu) { rediger! }
+    @entry.reload
+
+    assert_includes recu[:prompt], "=== RÉSUMÉ ===", "la demande porte bien les trois sections"
+    assert_not_nil @entry.recap_summary_at
+    assert_includes @entry.recap_summary, "a fait le point sur le cursus"
+    assert_includes @entry.recap_summary, "un second devis sera demandé"
+    refute_includes @entry.recap_summary, "ACTIONS OUBLIÉES"
+    refute_includes @entry.minutes.body.to_plain_text, "a fait le point sur le cursus",
+                    "le résumé ne fuit pas dans le compte rendu"
+  end
+
+  test "ISC-1091 — re-rédiger le compte rendu REGÉNÈRE le résumé" do
+    with_nova { rediger! }
+    premier = @entry.reload.recap_summary
+
+    autre = REPONSE.sub("a fait le point sur le cursus", "a d'abord réglé la question de l'eau")
+    with_nova(autre) { rediger! }
+
+    assert_not_equal premier, @entry.reload.recap_summary
+    assert_includes @entry.recap_summary, "la question de l'eau"
+  end
+
+  test "ISC-1091 — une réponse SANS section résumé n'efface pas celui d'avant" do
+    with_nova { rediger! }
+    garde = @entry.reload.recap_summary
+    assert_predicate garde, :present?
+
+    sans_resume = REPONSE.sub(/=== RÉSUMÉ ===.*?(?==== ACTIONS)/m, "")
+    with_nova(sans_resume) { rediger! }
+
+    assert_equal garde, @entry.reload.recap_summary,
+                 "Nova qui oublie son marqueur ne doit pas effacer le travail de la rédaction d'avant"
+  end
+
+  test "l'écriture est attribuée à Nova dans l'activité, jamais au demandeur" do
+    with_nova { rediger! }
+    event = Event.where(target: @recording, action: "minutes_written").last
+
+    assert_not_nil event
+    assert_equal User.nova, event.actor
+  end
+
+  # ── Le gabarit (ISC-835) ───────────────────────────────────────────────────
+
+  test "le gabarit du type prime sur celui du hub, et son titre est recopié" do
+    type = @hub.meeting_types.create!(name: "Semisto Day")
+    @entry.update!(meeting_type: type)
+    NovaSkill.create!(hub: @hub, title: "Compte rendu Semisto", kind: NovaSkill::MINUTES_TEMPLATE,
+                      body: "## Plan du hub")
+    NovaSkill.create!(hub: @hub, title: "Compte rendu Semisto Day", kind: NovaSkill::MINUTES_TEMPLATE,
+                      meeting_type: type, body: "## Plan du Semisto Day")
+
+    recu = {}
+    with_nova(capture: recu) { rediger! }
+
+    assert_includes recu[:prompt], "## Plan du Semisto Day"
+    refute_includes recu[:prompt], "## Plan du hub"
+    assert_equal "Compte rendu Semisto Day", @entry.reload.nova_minutes_template
+  end
+
+  test "sans gabarit écrit, le plan par défaut part quand même — et rien n'est annoncé" do
+    recu = {}
+    with_nova(capture: recu) { rediger! }
+
+    assert_includes recu[:prompt], "L'essentiel"
+    assert_nil @entry.reload.nova_minutes_template
+  end
+
+  test "la matière de la réunion voyage dans le prompt" do
+    @entry.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 0)
+    @entry.meeting_actions.create!(body: "Recompter la caisse", created_by: @membre)
+
+    recu = {}
+    with_nova(capture: recu) { rediger! }
+
+    assert_includes recu[:prompt], "Point : Parcelle sud"
+    assert_includes recu[:prompt], "Recompter la caisse"
+    assert_equal User.nova, recu[:actor], "l'écriture est celle de Nova"
+    assert_equal @orga, recu[:triggered_by], "la dépense est imputée au demandeur"
+  end
+
+  # ── Rejouable, et protecteur ───────────────────────────────────────────────
+
+  test "re-rédiger remplace le compte rendu précédent de Nova" do
+    with_nova { rediger! }
+    premier = @entry.reload.minutes.body.to_plain_text
+
+    seconde = REPONSE.sub("Le cursus tient sa promesse.", "Le cursus dépasse la promesse.")
+    with_nova(seconde) { rediger! }
+
+    refute_equal premier, @entry.reload.minutes.body.to_plain_text
+    assert_includes @entry.minutes.body.to_plain_text, "dépasse la promesse"
+    assert @entry.nova_minutes?
+  end
+
+  test "un compte rendu écrit à la main ne se remplace pas sans confirmation" do
+    @entry.update!(minutes: "<p>Compte rendu tapé par Michael.</p>")
+
+    assert @entry.minutes_written_by_hand?
+    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@orga) }
+    assert_includes @entry.reload.minutes.body.to_plain_text, "tapé par Michael"
+
+    # Avec l'acquittement de la modale, le geste passe.
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@orga, force: true) }
+  end
+
+  test "une retouche humaine d'un compte rendu de Nova le rend protégé à son tour" do
+    with_nova { rediger! }
+    assert @entry.reload.nova_minutes?
+
+    @entry.update!(minutes: "#{@entry.minutes.body.to_html}<p>Deux chiffres corrigés à la main.</p>")
+
+    refute @entry.reload.nova_minutes?, "le badge s'éteint : ce n'est plus le texte de Nova"
+    assert @entry.minutes_written_by_hand?
+    assert_raises(ScheduleEntry::MinutesOverwriteError) { @entry.request_minutes!(@orga) }
+  end
+
+  # ── Les gardes de la demande (règle spine) ─────────────────────────────────
+
+  # Michael, 2026-11-10 : il avait déposé le transcript et attribué les voix
+  # d'une réunion organisée par un autre, et ne pouvait pas demander à Nova.
+  test "un participant désigné demande la rédaction, même sans organiser" do
+    refute @entry.organized_by?(@membre)
+    assert @entry.minutes_requestable_by?(@membre)
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@membre) }
+  end
+
+  test "un admin du hub demande la rédaction quand un autre organise" do
+    @entry.designate_organizers!([ @membre.id ])
+    @entry.designate_participants!([ @membre.id ])
+    refute @entry.organized_by?(@orga)
+    assert_enqueued_with(job: MeetingMinutesJob) { @entry.request_minutes!(@orga) }
+  end
+
+  test "un membre qui n'organise ni ne participe ne demande pas la rédaction" do
+    @entry.designate_participants!([ @orga.id ])
+    refute @entry.minutes_requestable_by?(@membre)
+    assert_raises(ScheduleEntry::NotOrganizerError) { @entry.request_minutes!(@membre) }
+  end
+
+  test "personne ne demande la rédaction d'un événement annulé" do
+    @entry.update_columns(cancelled_at: Time.current)
+    refute @entry.minutes_requestable_by?(@orga)
+    refute @entry.minutes_requestable_by?(@membre)
+  end
+
+  test "rien à rédiger tant que la réunion n'est pas terminée" do
+    @entry.update_columns(meeting_started_at: nil, meeting_ended_at: nil)
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.request_minutes!(@orga) }
+  end
+
+  test "le job ne fait rien sur une réunion pas terminée" do
+    @entry.update_columns(meeting_ended_at: nil)
+    with_nova { rediger! }
+    refute @entry.reload.minutes?
+  end
+
+  # ── Les actions oubliées (ISC-831) ─────────────────────────────────────────
+
+  test "les engagements non notés deviennent des SUGGESTIONS, jamais des actions" do
+    with_nova { rediger! }
+
+    suggestions = @entry.meeting_action_suggestions.pending.to_a
+    assert_equal 2, suggestions.size
+    assert_equal "Relancer la coopérative de Ciney", suggestions.first.body
+    assert_equal "« on rappelle Ciney lundi »", suggestions.first.quote
+    assert_equal 0, @entry.meeting_actions.count, "rien ne rejoint le relevé tout seul"
+  end
+
+  test "une suggestion déjà présente au relevé n'est pas reproposée" do
+    @entry.meeting_actions.create!(body: "Relancer la coopérative de Ciney", created_by: @membre)
+    with_nova { rediger! }
+
+    corps = @entry.meeting_action_suggestions.pending.pluck(:body)
+    refute_includes corps, "Relancer la coopérative de Ciney"
+    assert_includes corps, "Prévenir les stagiaires du chantier"
+  end
+
+  test "re-rédiger renouvelle les suggestions en attente et respecte celles déjà tranchées" do
+    with_nova { rediger! }
+    acceptee = @entry.meeting_action_suggestions.pending.first
+    acceptee.accept!(by: @orga)
+
+    with_nova { rediger! }
+
+    assert acceptee.reload.accepted?, "une décision humaine ne se réécrit pas"
+    assert_equal 1, @entry.meeting_action_suggestions.pending.count,
+                 "l'autre suggestion est renouvelée, pas dupliquée"
+  end
+
+  test "« aucune » n'invente pas de suggestion" do
+    with_nova("#{MeetingMinutes::MARQUEUR_CR}\n## L'essentiel\n- Rien.\n\n#{MeetingMinutes::MARQUEUR_OUBLIS}\naucune\n") { rediger! }
+    assert_equal 0, @entry.meeting_action_suggestions.count
+  end
+
+  # ── L'acceptation (ISC-831) ────────────────────────────────────────────────
+
+  test "accepter une suggestion crée une vraie action du relevé, signée Nova" do
+    with_nova { rediger! }
+    suggestion = @entry.meeting_action_suggestions.pending.first
+
+    action = suggestion.accept!(by: @membre)
+
+    assert_equal "Relancer la coopérative de Ciney", action.body
+    assert_equal User.nova, action.created_by, "le texte est de Nova, l'app le signe Nova"
+    assert action.open?
+    assert suggestion.reload.accepted?
+    assert_equal @membre, suggestion.resolved_by, "qui a engagé reste lisible"
+    assert_equal action, suggestion.meeting_action
+    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.accept!(by: @membre) }
+  end
+
+  test "écarter une suggestion la retire sans rien créer" do
+    with_nova { rediger! }
+    suggestion = @entry.meeting_action_suggestions.pending.first
+
+    suggestion.dismiss!(by: @membre)
+
+    assert suggestion.reload.dismissed?
+    assert_equal 0, @entry.meeting_actions.count
+    assert_raises(MeetingActionSuggestion::AlreadyResolved) { suggestion.dismiss!(by: @membre) }
+  end
+
+  # ── La diffusion (ISC-832) ─────────────────────────────────────────────────
+
+  test "le compte rendu prêt prévient les participants, absents compris" do
+    with_nova { rediger! }
+
+    notif = Notification.where(recording: @recording, kind: "meeting_minutes").to_a
+    assert_equal [ @membre, @orga ].map(&:id).sort, notif.map(&:recipient_id).sort
+    assert_equal [ User.nova.id ], notif.map(&:actor_id).uniq
+  end
+
+  test "la carte du compte rendu se propage en direct sur la page" do
+    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
+    with_nova do
+      assert_broadcasts(flux, 2) { rediger! } # la carte, puis les suggestions
+    end
+  end
+end

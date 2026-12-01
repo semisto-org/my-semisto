@@ -1,0 +1,67 @@
+<%# ── LE TABLEAU DE BORD DU HILL CHART (ISC-891/892) ───────────────────────────
+    Extrait de `todosets/show` parce qu'il se rend désormais DEUX fois : dans la
+    page, et hors requête quand le modèle DIFFUSE (`HillChartBroadcasting`). Un
+    partiel diffusé ne connaît pas son lecteur : tout ce qu'il rend ici est
+    identique pour tout le monde — auteur du dernier instantané, points, statut,
+    pager. Rien de personnel n'y entre, et c'est la contrainte qui le tient.
+
+    C'est aussi pourquoi il RECALCULE listes suivies et instantanés au lieu de
+    lire `@tracked_lists` / `@snapshots` : une variable d'instance n'existe pas
+    dans un rendu de diffusion, et deux sources pour la même chose divergeraient
+    au premier changement.
+
+    Le conteneur extérieur est rendu MÊME VIDE : c'est la cible de la diffusion.
+    Sans lui, suivre une première liste n'aurait rien à remplacer, et le hill
+    chart n'apparaîtrait qu'au rechargement suivant — le défaut même qu'on répare.
+
+    locals : todoset (le Recording de l'outil) %>
+<% tracked = todoset.children.where(recordable_type: "Todolist").without_loose_todolist.active
+                    .includes(:recordable).order(:position, :created_at)
+                    .select { |l| l.recordable.tracked_on_hill? } %>
+<% snapshots = todoset.children.where(recordable_type: "HillChartSnapshot")
+                      .active.includes(:creator, :recordable).order(created_at: :desc).to_a %>
+<div id="<%= dom_id(todoset, :hill) %>">
+<% if tracked.any? %>
+  <%# Instantanés (du plus récent au plus ancien) embarqués pour que le pager les
+      parcoure sans quitter la page (ISC-141). %>
+  <% snapshots_json = snapshots.map { |s| { id: s.id, label: "#{t("ui.hill_updated")} #{l(s.created_at, format: :short)}", positions: s.recordable.positions } } %>
+  <div class="mt-6 rounded-lg bg-loam-50 p-5" data-testid="hill-chart"
+       data-controller="hill-pager" data-hill-pager-snapshots-value="<%= snapshots_json.to_json %>">
+    <% if (latest = snapshots.first) %>
+      <div class="text-sm font-semibold text-loam-700" data-testid="hill-author"><%= latest.creator.display_name %></div>
+      <%# Finitions 2026-08-05 — leur toast « It's been a while since the last
+          update » sur les snapshots vieux. Seuil CONSIGNÉ : 7 jours (le leur
+          n'est pas relevable en lecture seule) — un hill qui ment par
+          ancienneté doit le dire. %>
+      <% if latest.created_at < 7.days.ago %>
+        <div class="mt-2 rounded-lg border border-humus-200 bg-humus-50 px-3 py-2 text-sm text-humus-800" data-testid="hill-stale-toast"><%= t("ui.hill_toast_stale") %></div>
+      <% end %>
+    <% end %>
+    <%= render "hill_charts/hill", pager: true,
+          points: tracked.map { |l| { id: l.id, position: l.recordable.hill_position.to_i,
+                                      label: l.title, color: l.recordable.hill_color_or_default } } %>
+    <%# print-hide (#31) — contrôles du Hill Chart (Mettre à jour + pager) retirés à l'impression. %>
+    <div class="mt-3 flex flex-wrap items-center gap-3 print:hidden print-hide">
+      <%# ISC-139 — manual update, bottom-left of the chart. Bouton BORDÉ (§19). %>
+      <%= link_to t("ui.hill_update"), hill_chart_composer_path(todoset),
+            class: "btn btn-secondary", data: { turbo_frame: "hill_composer" } %>
+      <%# ISC-141 — statut CENTRÉ : « Mis à jour … · Voir l'historique ». %>
+      <div class="flex-1 text-center text-xs text-loam-400">
+        <% if latest %>
+          <span data-hill-pager-target="label"><%= t("ui.hill_updated") %> <%= time_ago_in_words(latest.created_at) %></span>
+          <span class="mx-1">·</span>
+        <% end %>
+        <%= link_to t("ui.hill_see_history"), hill_chart_history_path(todoset), class: "hover:underline" %>
+      </div>
+      <%# Le pager vit en bas-DROIT, même à 1/1 (mesuré « ‹ 1/1 › »). %>
+      <% if snapshots.any? %>
+        <div class="text-xs text-loam-400" data-testid="hill-pager-nav">
+          <button type="button" data-action="hill-pager#prev" class="px-1" aria-label="précédent">‹</button>
+          <span data-hill-pager-target="counter">1/<%= snapshots.size %></span>
+          <button type="button" data-action="hill-pager#next" class="px-1" aria-label="suivant">›</button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+</div>

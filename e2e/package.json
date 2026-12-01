@@ -1,0 +1,9 @@
+{
+  "name": "terranova-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright PWA/UI checks (project mandates Playwright for UI verification).",
+  "dependencies": {
+    "playwright": "^1.61.0"
+  }
+}

@@ -1,0 +1,83 @@
+<%# LA FICHE D'UN SONDAGE (2026-10-22) : son lien à partager, ses réponses
+    (tableau Doodle pour des dates, réponses question par question sinon) et
+    ses invités, avec qui a répondu. Gestes : modifier, clôturer ou rouvrir,
+    supprimer. locals : @poll, @responses, @tally, @invited, @answered_member_ids. %>
+<% content_for :title, @poll.title %>
+<% public_url = public_poll_url(@poll.token) %>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <%= link_to polls_path, class: "inline-flex items-center gap-1 text-sm text-loam-500 hover:text-loam-800" do %>
+      ← <%= t("polls.back") %>
+    <% end %>
+    <div class="mt-1 flex flex-wrap items-center gap-2">
+      <h1 class="tn-titre-page text-balance" data-testid="poll-heading"><%= @poll.title %></h1>
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= @poll.open? ? "bg-success-50 text-success-700 ring-success-100" : "bg-loam-100 text-loam-500 ring-loam-200" %>" data-testid="poll-state">
+        <%= t("polls.states.#{@poll.open? ? "open" : "closed"}") %>
+      </span>
+    </div>
+    <p class="mt-1 text-sm text-loam-500">
+      <%= t("polls.kinds.#{@poll.kind}") %>
+      · <%= t("polls.answers_count", count: @responses.size) %>
+      <% if @poll.closes_on %> · <%= t(@poll.open? ? "polls.until" : "polls.closed_on", date: l(@poll.closes_on, format: :long)) %><% end %>
+    </p>
+    <% if @poll.description.present? %>
+      <p class="mt-3 max-w-2xl whitespace-pre-line text-loam-700"><%= @poll.description %></p>
+    <% end %>
+  </div>
+  <% if poll_manager? %>
+  <div class="flex flex-wrap items-center gap-2">
+    <%= link_to t("polls.edit"), edit_poll_path(@poll), class: "btn btn-secondary btn-sm", data: { testid: "poll-edit" } %>
+    <% if @poll.open? %>
+      <%= button_to t("polls.close"), close_poll_path(@poll), class: "btn btn-secondary btn-sm", form: { class: "inline" }, data: { testid: "poll-close" } %>
+    <% else %>
+      <%= button_to t("polls.reopen"), reopen_poll_path(@poll), class: "btn btn-secondary btn-sm", form: { class: "inline" }, data: { testid: "poll-reopen" } %>
+    <% end %>
+    <%= render "shared/confirm_delete", heading: t("polls.delete_heading", title: @poll.title),
+          impact: t("polls.delete_impact", count: @responses.size), confirm_label: t("polls.delete"),
+          url: poll_path(@poll), trigger_label: t("polls.delete"), testid: "poll-delete" %>
+  </div>
+  <% end %>
+</div>
+
+<%# Le lien ouvert : à coller dans un email, un message, une page web. %>
+<div class="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4" data-testid="poll-share">
+  <span class="text-brand-700"><%= dash_icon("link", size: 18) %></span>
+  <div class="min-w-0 flex-1">
+    <p class="text-sm font-semibold text-loam-900"><%= t("polls.share_title") %></p>
+    <p class="text-xs text-loam-500"><%= t("polls.share_hint") %></p>
+  </div>
+  <code class="max-w-full truncate rounded-lg bg-white px-2.5 py-1 text-sm text-loam-700 ring-1 ring-inset ring-loam-200" data-testid="poll-public-url"><%= public_url %></code>
+  <%= render "shared/copy_icon_button", url: public_url, testid: "poll-copy-link" %>
+  <%= link_to t("polls.open_public"), public_url, target: "_blank", rel: "noopener", class: "text-sm font-semibold text-brand-700 hover:text-brand-600" %>
+</div>
+
+<section class="mt-8">
+  <h3 class="text-lg font-semibold text-loam-900"><%= t("polls.answers_title") %></h3>
+  <div class="mt-3">
+    <% if @poll.dates? %>
+      <%= render "polls/dates_table", poll: @poll, responses: @responses, tally: @tally %>
+    <% else %>
+      <%= render "polls/questions_answers", poll: @poll, responses: @responses %>
+    <% end %>
+  </div>
+</section>
+
+<section class="mt-8" data-testid="poll-invited">
+  <h3 class="text-lg font-semibold text-loam-900"><%= t("polls.invited_title") %></h3>
+  <p class="mt-1 text-sm text-loam-500"><%= t("polls.invited_hint") %></p>
+  <% if @invited.any? %>
+    <ul class="mt-3 flex flex-wrap gap-2">
+      <% @invited.each do |member| %>
+        <% done = @answered_member_ids.include?(member.id) %>
+        <li class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ring-inset <%= done ? "bg-success-50 text-success-700 ring-success-100" : "bg-white text-loam-600 ring-loam-200" %>" data-testid="poll-invitee" data-answered="<%= done %>">
+          <%= dash_icon(done ? "check" : "clock", size: 14) %>
+          <%= member.display_name %>
+          <span class="text-xs <%= done ? "text-success-700" : "text-loam-400" %>"><%= t(done ? "polls.invitee_answered" : "polls.invitee_waiting") %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-3 text-sm text-loam-400"><%= t("polls.no_invited") %></p>
+  <% end %>
+</section>

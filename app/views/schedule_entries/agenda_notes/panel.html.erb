@@ -1,0 +1,4 @@
+<%# ISC-1445 — le PANNEAU de la colonne de notes, dans sa frame par utilisateur. %>
+<%= turbo_frame_tag dom_id(@entry, :agenda_note_panel) do %>
+  <%= render "schedule_entries/agenda_notes/panel", entry: @entry, recording: @recording, item: @item, note: @note, points: @points %>
+<% end %>

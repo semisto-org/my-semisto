@@ -1,0 +1,7 @@
+<% content_for :message_in_view, "1" %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("adresses_secondaires.confirmation.dead_title"),
+                     subtitle: t("adresses_secondaires.confirmation.dead_subtitle"),
+                     back: true } do %>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("adresses_secondaires.confirmation.dead_body") %></p>
+<% end %>

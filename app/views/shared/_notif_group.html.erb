@@ -1,0 +1,30 @@
+<%# Un GROUPE de « Nouveautés pour toi » : les notifications non lues d'UN
+    projet (Michael, 2026-11-16). Le nom du projet en est l'en-tête, bien
+    visible, et « Tout marquer lu » ne vide que ce projet-là.
+    L'`id` sert la diffusion (elle ne vise que des ids) ; la classe
+    `notif-group-<clé>` sert les réponses, qui doivent toucher les deux copies
+    quand on est sur « Hey ! » (la page ET le panneau).
+    locals : key, project (ou nil), notifications, hub. %>
+<% dom = Notification.group_dom_id(key) %>
+<li id="<%= dom %>" class="notif-group <%= dom.tr('_', '-') %> border-t border-humus-200 first:border-0"
+    data-testid="notif-group" data-group-key="<%= key %>">
+  <div class="flex items-center gap-2 px-4 pb-1 pt-3">
+    <h4 class="min-w-0 flex-1 truncate text-sm font-semibold text-loam-900" data-testid="notif-group-project">
+      <% if project %>
+        <%= link_to project.name, project_path(project), class: "hover:underline", title: project.name,
+              data: { turbo_frame: "_top" } %>
+      <% else %>
+        <%= t("ui.notif_group_sans_projet") %>
+      <% end %>
+    </h4>
+    <span class="shrink-0 rounded-full bg-humus-100 px-1.5 text-xs font-semibold text-humus-700" data-testid="notif-group-count"><%= notifications.size %></span>
+    <%= button_to t("ui.tout_marquer_lu"), read_all_notifications_path(group: key),
+          class: "text-xs font-medium text-brand-700 hover:underline", form: { class: "inline shrink-0" },
+          data: { testid: "notif-group-mark-read" } %>
+  </div>
+  <ul class="notif-group-list">
+    <% notifications.each do |n| %>
+      <%= render "shared/notification_item", n: n, unread: true, hub: hub, in_group: true %>
+    <% end %>
+  </ul>
+</li>

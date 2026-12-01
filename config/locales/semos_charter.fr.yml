@@ -1,0 +1,48 @@
+# LA CHARTE SEMOS (epic #826, P54, D32) — version 1, relue et approuvée par
+# Michael le 2026-10-10 (« une bonne v1 »).
+#
+# ⚠ MODIFIER CE TEXTE, C'EST CHANGER LA CHARTE. Chacun a accepté une version
+# précise : une retouche de fond demande un nouvel accord (article 12). Le test
+# `semos_charter_test` rougit dès que ce texte bouge, tant que
+# `SemosCharter::VERSION` et `SemosCharter::SOURCE_DIGESTS` n'ont pas suivi —
+# voir le commentaire de `app/models/semos_charter.rb`.
+#
+# Les valeurs de la règle en vigueur (crédit d'activation, fonte, plancher,
+# étalement) viennent des données, jamais du texte : quand la règle change, la
+# charte se met à jour d'elle-même et personne n'a à la ré-accepter (D32).
+fr:
+  semos:
+    charter:
+      title: "La charte des Semos"
+      articles:
+        - title: "Ce que sont les Semos"
+          body: "Une monnaie interne à la communauté Semisto, pour reconnaître le temps donné et faire circuler l'entraide autour des plantes. 1 heure donnée = 1 Semos. Ce n'est ni un salaire, ni un bon d'achat, ni une dette."
+        - title: "Ce qu'ils ne sont jamais"
+          body: "Les Semos ne se convertissent pas en euros, ne s'achètent pas, ne se vendent pas, et ne s'échangent jamais contre des euros entre membres, même « pour rendre service ». Ils ne remplacent jamais une rémunération prévue en euros : une prestation convenue en euros reste en euros."
+        - title: "Où ils s'appliquent"
+          body: "Aux activités organisées de Semisto : chantiers, formations, coups de main déclarés, services entre membres liés aux plantes et à ce qui s'y rattache (jardin, plantation, greffe, bouture, semence, récolte, transformation). L'entraide du quotidien entre voisins, amis, familles n'en fait pas partie : ce qui se donne continue de se donner."
+        - title: "Comment on en gagne"
+          body: "En déclarant ses heures bénévoles dans Terranova, en choisissant « Semos » : elles sont créditées la nuit suivante, sans validation préalable. Un contrôle discret repère les incohérences et les signale au groupe de pilotage ; la personne concernée est prévenue et entendue avant toute correction. Chaque membre reçoit %{initial_credit} Semos à l'activation ; l'historique des heures données avant le lancement est reconnu par un crédit mensuel étalé sur %{history_spread} ; un·e client·e de projet reçoit une part de son projet en Semos à son premier paiement."
+        - title: "Comment on les dépense"
+          body: "Auprès des pôles (plants de la pépinière, places de formation, visites) aux prix et plafonds publiés dans le guide, et entre membres pour des services liés aux plantes, à 1 Semos l'heure. Un transfert est immédiat et définitif : on confirme avant d'envoyer."
+        - title: "La fonte"
+          body: "Chaque mois, un solde positif perd %{demurrage}. C'est voulu : les Semos sont faits pour circuler. Ce qui fond est détruit, personne ne le récupère. Chaque fonte apparaît dans l'historique."
+        - title: "Le découvert"
+          body: "On peut descendre jusqu'à %{floor} Semos pour dépenser avant d'avoir donné. En dessous, on ne dépense plus tant qu'on n'a pas redonné."
+        - title: "Ce que chacun voit"
+          body: "Chacun voit son compte et son historique complet. Le collectif voit les totaux (échanges, création, fonte, absorption). Un membre peut rendre son solde visible s'il le souhaite ; par défaut il ne l'est pas."
+        - title: "Le registre"
+          body: "Chaque mouvement est inscrit une fois pour toutes, chaîné au précédent : rien ne se modifie ni ne s'efface a posteriori, y compris par Semisto. Une erreur se corrige par un mouvement inverse, visible."
+        - title: "Le pilotage"
+          body: "Un groupe de pilotage suit chaque mois un seul indicateur : les Semos absorbés par les débouchés rapportés aux Semos créés. Il peut changer les paramètres et les prix ; tout changement est daté, expliqué dans le journal du guide et notifié. Un changement de cette charte demande un nouvel accord de chacun."
+        - title: "Quitter Semisto"
+          body: "Le portefeuille est gelé au départ ; un solde positif encore là après 6 mois retourne au pot commun ; un solde négatif est absorbé par le système."
+        - title: "Accepter les Semos, c'est accepter cette charte"
+          body: "L'accord se donne à l'activation du portefeuille, dans My Semisto, et se renouvelle à chaque nouvelle version de la charte."
+      history_spread:
+        years:
+          one: "%{count} an"
+          other: "%{count} ans"
+        months:
+          one: "%{count} mois"
+          other: "%{count} mois"

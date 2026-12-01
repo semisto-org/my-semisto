@@ -1,0 +1,235 @@
+require "test_helper"
+
+# T5 Réunions (ISC-813/814/822) — le relevé d'actions PAR L'API : CRUD, « réglé
+# en séance » et PROMOTION via le recording de l'événement (patron AgendaItem).
+#
+# Le contraste avec l'ODJ est LE point du test : ici la garde organisateurs
+# n'existe pas (D2) — un simple membre du projet écrit —, mais la PROMOTION,
+# elle, reste bornée AU MODÈLE aux projets accessibles au porteur du jeton :
+# un `todolist_recording_id` forgé vers un projet fermé repart en 403
+# `project_off_limits`, une action déjà promue en 409, un projet sans liste en
+# 422. L'API traduit les refus du modèle, elle ne les contourne pas.
+class ApiMeetingActionsTest < ActionDispatch::IntegrationTest
+  include ActionCable::TestHelper
+
+  setup do
+    @orga = users(:one)
+    @lecteur = users(:two)   # membre simple — c'est LUI qui borne les tests
+    @hub = hubs(:wallonie)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
+    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+      recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
+                                    ends_at: 7.days.from_now.change(hour: 16, min: 30)),
+      title: "Semisto Day — automne")
+    @entry = @recording.recordable
+    @entry.designate_organizers!([ @orga.id ])
+    @auth_orga = { "Authorization" => "Bearer #{ApiToken.create!(user: @orga, hub: @hub, name: "cli-orga").raw_token}" }
+    @auth_lecteur = { "Authorization" => "Bearer #{ApiToken.create!(user: @lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
+  end
+
+  def base = "/api/v1/recordings/#{@recording.id}/meeting_actions"
+
+  def projet_cible(name: "Pépinière-école", access: "all_access", membres: [])
+    projet = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
+    membres.each { |u| projet.project_memberships.create!(user: u) }
+    todoset = projet.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+    liste = Recording.compose!(bucket: projet, creator: @orga, parent: todoset,
+                               recordable: Todolist.new, title: "Aménagements")
+    [ projet, liste ]
+  end
+
+  def creer!(attrs = {})
+    Current.user = @orga
+    action = @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @orga }.merge(attrs))
+    Current.user = nil
+    action
+  end
+
+  # ── CRUD ouvert (D2) ────────────────────────────────────────────────────────
+
+  test "un simple membre relève, lit, édite et supprime ses actions par l'API (D2)" do
+    post base, headers: @auth_lecteur, params: { body: "Demander un second devis", owner_id: @orga.id }
+    assert_response :created
+    action = JSON.parse(response.body)["meeting_action"]
+    assert_equal "Demander un second devis", action["body"]
+    assert_equal @orga.id, action["owner_id"]
+    assert_equal @lecteur.id, action["created_by_id"], "l'auteur est le PORTEUR DU JETON"
+    assert_nil action["done_inline_at"]
+    assert_nil action["todo_recording_id"]
+
+    post base, headers: @auth_lecteur, params: { body: "Recompter la caisse du bar" }
+    assert_response :created
+    seconde = JSON.parse(response.body)["meeting_action"]
+    assert_equal 1, seconde["position"], "l'ajout se fait EN QUEUE, jamais en tête"
+
+    get base, headers: @auth_orga
+    assert_response :success
+    assert_equal [ "Demander un second devis", "Recompter la caisse du bar" ],
+                 JSON.parse(response.body)["meeting_actions"].map { |a| a["body"] }
+
+    patch "#{base}/#{action["id"]}", headers: @auth_lecteur, params: { body: "Demander DEUX devis", owner_id: "" }
+    assert_response :success
+    assert_equal "Demander DEUX devis", JSON.parse(response.body)["meeting_action"]["body"]
+    assert_nil MeetingAction.find(action["id"]).owner_id
+
+    delete "#{base}/#{seconde["id"]}", headers: @auth_lecteur
+    assert_response :no_content
+    assert_not MeetingAction.exists?(seconde["id"])
+  end
+
+  test "les invariants du modèle passent par l'API : texte requis, porteur du hub" do
+    post base, headers: @auth_lecteur, params: { body: "" }
+    assert_response :unprocessable_content
+
+    etranger = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
+    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    post base, headers: @auth_lecteur, params: { body: "Action forgée", owner_id: etranger.id }
+    assert_response :unprocessable_content
+    assert_equal 0, @entry.meeting_actions.count
+  end
+
+  test "2026-11-11 — project_id : la tâche naît dans les « Tâches libres » du projet ; hors accès, 422" do
+    projet, _liste = projet_cible(membres: [ @lecteur ])
+    post base, params: { body: "Commander les tuteurs", project_id: projet.id }, headers: @auth_lecteur, as: :json
+    assert_response :created
+    todo = Recording.find(response.parsed_body["todo_recording_id"])
+    assert_equal projet, todo.bucket
+    assert todo.parent.recordable.loose
+
+    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
+    ferme.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
+    post base, params: { body: "Forgé", project_id: ferme.id }, headers: @auth_lecteur, as: :json
+    assert_response :unprocessable_content
+  end
+
+  test "réglé en séance : POST coche, DELETE décoche, et c'est idempotent" do
+    action = creer!
+
+    post "#{base}/#{action.id}/done_inline", headers: @auth_lecteur
+    assert_response :success
+    pose = JSON.parse(response.body)["meeting_action"]["done_inline_at"]
+    assert_not_nil pose
+
+    post "#{base}/#{action.id}/done_inline", headers: @auth_lecteur
+    assert_response :success
+    assert_equal pose, JSON.parse(response.body)["meeting_action"]["done_inline_at"],
+                 "re-cocher ne rajeunit pas l'horodatage"
+
+    delete "#{base}/#{action.id}/done_inline", headers: @auth_lecteur
+    assert_response :success
+    assert_nil JSON.parse(response.body)["meeting_action"]["done_inline_at"]
+  end
+
+  # ── La promotion (ISC-814) ──────────────────────────────────────────────────
+
+  test "promote crée un VRAI to-do de la spine, lié dans les deux sens" do
+    cible, liste = projet_cible
+    action = creer!(owner: @lecteur)
+
+    assert_difference -> { Todo.count } => 1 do
+      post "#{base}/#{action.id}/promote", headers: @auth_lecteur,
+           params: { todolist_recording_id: liste.id, assignee_id: @lecteur.id, due_on: "2026-10-15" }
+    end
+    assert_response :created
+    corps = JSON.parse(response.body)
+    todo_recording = Recording.find(corps["todo_recording_id"])
+    assert_equal corps["todo_recording_id"], corps["meeting_action"]["todo_recording_id"], "le lien aller"
+    assert_equal cible, todo_recording.bucket
+    assert_equal liste, todo_recording.parent
+    assert_equal "Demander un second devis", todo_recording.title
+    assert_equal Date.new(2026, 10, 15), todo_recording.recordable.due_on
+    assert_equal [ @lecteur.id ], todo_recording.recordable.assignee_ids
+    assert_includes todo_recording.recordable.notes.body.to_html, schedule_entry_path(@recording),
+                    "le to-do garde la trace de sa réunion d'origine (lien retour)"
+  end
+
+  test "sans date, l'échéance du to-do né reste VIDE — jamais inventée" do
+    _cible, liste = projet_cible
+    action = creer!
+
+    post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    assert_response :created
+    assert_nil Recording.find(JSON.parse(response.body)["todo_recording_id"]).recordable.due_on
+  end
+
+  test "un project_id seul suffit : la première liste du projet accueille le to-do" do
+    cible, liste = projet_cible
+    action = creer!
+
+    post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { project_id: cible.id }
+    assert_response :created
+    assert_equal liste, Recording.find(JSON.parse(response.body)["todo_recording_id"]).parent
+  end
+
+  # ── Les trois refus nommés ──────────────────────────────────────────────────
+
+  test "un projet hors des accès du porteur du jeton est un 403 project_off_limits" do
+    ferme, liste_fermee = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga ])
+    action = creer!
+
+    assert_no_difference -> { Todo.count } do
+      post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { todolist_recording_id: liste_fermee.id }
+    end
+    assert_response :forbidden
+    assert_equal "project_off_limits", JSON.parse(response.body).dig("error", "code")
+
+    assert_no_difference -> { Todo.count } do
+      post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { project_id: ferme.id }
+    end
+    assert_response :forbidden
+    assert_not action.reload.promoted?
+
+    # L'organisateur, lui, y a accès : la borne suit LE PORTEUR, pas le rôle.
+    post "#{base}/#{action.id}/promote", headers: @auth_orga, params: { todolist_recording_id: liste_fermee.id }
+    assert_response :created
+  end
+
+  test "une action déjà promue est un 409 already_promoted" do
+    _cible, liste = projet_cible
+    action = creer!
+    post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    assert_response :created
+
+    assert_no_difference -> { Todo.count } do
+      post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { todolist_recording_id: liste.id }
+    end
+    assert_response :conflict
+    assert_equal "already_promoted", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "un projet sans outil to-dos est un 422 no_todolist" do
+    sans = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @orga, access: "all_access")
+    action = creer!
+
+    post "#{base}/#{action.id}/promote", headers: @auth_lecteur, params: { project_id: sans.id }
+    assert_response :unprocessable_content
+    assert_equal "no_todolist", JSON.parse(response.body).dig("error", "code")
+  end
+
+  # ── Isolation et live ───────────────────────────────────────────────────────
+
+  test "isolation : un recording d'un autre type, ou hors portée, est un 404" do
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @orga).root_recording
+    get "/api/v1/recordings/#{board.id}/meeting_actions", headers: @auth_orga
+    assert_response :not_found
+
+    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
+    ferme.project_memberships.create!(user: @orga)
+    schedule = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    cachee = Recording.compose!(bucket: ferme, creator: @orga, parent: schedule,
+      recordable: ScheduleEntry.new(starts_at: 3.days.from_now), title: "Réunion fermée")
+
+    post "/api/v1/recordings/#{cachee.id}/meeting_actions", headers: @auth_lecteur, params: { body: "Forgée" }
+    assert_response :not_found
+  end
+
+  test "les mutations par l'API diffusent aussi le panneau (D6)" do
+    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :actions ])
+    diffusions = capture_broadcasts(flux) do
+      post base, headers: @auth_lecteur, params: { body: "Depuis le CLI" }
+    end
+    assert_equal 1, diffusions.size
+  end
+end

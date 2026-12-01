@@ -1,0 +1,31 @@
+<%# Les mouvements d'un extrait et ce que l'import en fait. local : steps (CodaImport::Step). %>
+<div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+  <table class="min-w-full text-sm" data-testid="coda-steps">
+    <thead>
+      <tr class="border-b border-loam-100 text-left text-xs font-medium text-loam-500">
+        <th class="px-4 py-2"><%= t("administratio.transactions.date") %></th>
+        <th class="px-4 py-2"><%= t("administratio.transactions.counterpart") %></th>
+        <th class="px-4 py-2 text-right"><%= t("administratio.transactions.amount") %></th>
+        <th class="px-4 py-2"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-loam-100">
+      <% steps.each do |step| %>
+        <% m = step.movement %>
+        <% action = step.ignored ? :ignored : step.action %>
+        <tr data-testid="coda-step" data-action="<%= action %>" class="<%= "text-loam-400" if step.action == :skip %>">
+          <td class="whitespace-nowrap px-4 py-2"><%= l(m.entry_date, format: "%d/%m/%Y") %></td>
+          <td class="px-4 py-2">
+            <div class="font-medium"><%= m.counterparty_name.presence || "—" %></div>
+            <% if m.memo.present? %><div class="text-xs text-loam-400"><%= truncate(m.memo, length: 90) %></div><% end %>
+          </td>
+          <td class="whitespace-nowrap px-4 py-2 text-right"><%= montant_signe(m.amount_cents) %></td>
+          <td class="whitespace-nowrap px-4 py-2">
+            <% tone = { create: "bg-brand-50 text-brand-700", adopt: "bg-feuille-50 text-feuille-700", skip: "bg-loam-100 text-loam-500", ignored: "bg-loam-100 text-loam-600" }[action] %>
+            <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= tone %>"><%= t("administratio.coda_imports.actions.#{action}") %></span>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,7 @@
+<%= t("nurserio.mailer.ready.heading", number: @order.order_number) %>
+
+<%= t("nurserio.mailer.ready.intro") %>
+
+<%= t("nurserio.mailer.common.pickup_site") %> : <%= @order.pickup_site&.display_name %>
+
+<%= t("nurserio.mailer.common.on_site_payment") %>

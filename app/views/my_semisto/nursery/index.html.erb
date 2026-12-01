@@ -1,0 +1,117 @@
+<% content_for :title, t("my_semisto.nursery.title") %>
+
+<%# ── En-tête ───────────────────────────────────────────────────────────────── %>
+<section class="my-fade-up">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex items-start gap-3">
+      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style="background:#EF9B0D15;color:#EF9B0D">
+        <%= my_semisto_icon(:sprout, size: 24) %>
+      </span>
+      <div>
+        <h1 class="my-serif text-3xl text-[#1B4332]"><%= t("my_semisto.nursery.title") %></h1>
+        <p class="mt-1 max-w-xl text-sm text-loam-500"><%= t("my_semisto.nursery.subtitle") %></p>
+      </div>
+    </div>
+    <div class="flex flex-none items-center gap-4">
+      <%= link_to t("my_semisto.nursery.orders.title"), my_semisto_nursery_orders_path,
+            class: "text-sm font-medium text-loam-500 hover:text-[#1B4332]" %>
+      <%= link_to my_semisto_nursery_cart_path,
+            class: "flex flex-none items-center gap-2 rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm font-semibold text-[#1B4332] hover:border-[#EF9B0D]" do %>
+        <%= my_semisto_icon(:backpack, size: 18) %><%= t("my_semisto.nursery.cart.title") %>
+        <%= render "my_semisto/nursery/cart_badge", count: nursery_cart_count(current_member) %>
+      <% end %>
+    </div>
+  </div>
+  <hr class="my-section-divider mt-6">
+</section>
+
+<%# ── Bandeau commande active (§3) ─────────────────────────────────────────── %>
+<% if @active_order %>
+  <%= link_to my_semisto_nursery_order_path(@active_order),
+        class: "my-fade-up mt-6 flex items-center gap-3 rounded-xl border border-[#EF9B0D]/30 bg-[#EF9B0D]/8 px-4 py-3 text-sm",
+        data: { testid: "nursery-active-banner" } do %>
+    <span class="flex-none text-[#EF9B0D]"><%= my_semisto_icon(:sprout, size: 18) %></span>
+    <span class="min-w-0 text-loam-700"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@active_order)) %></span>
+    <span class="ml-auto flex-none font-semibold text-[#7a5200]"><%= t("my_semisto.nursery.orders.banner_cta") %></span>
+  <% end %>
+<% end %>
+
+<% if @catalog.any? %>
+  <div data-controller="nursery" class="mt-6">
+    <%# État vide saisonnier : rien en stock mais de la production à venir (§3). %>
+    <% if @catalog.only_upcoming? && @catalog.upcoming_period.present? %>
+      <div class="my-fade-up mb-6 rounded-2xl border border-[#EF9B0D]/25 bg-[#EF9B0D]/8 px-6 py-5" data-testid="nursery-seasonal">
+        <p class="my-serif text-lg text-[#1B4332]"><%= t("my_semisto.nursery.catalog.seasonal_title", period: @catalog.upcoming_period) %></p>
+        <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.catalog.seasonal_body") %></p>
+      </div>
+    <% end %>
+
+    <%# Recherche (accélérateur client) + chips dispo (secondaire). %>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <label class="relative flex-1">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-loam-400"><%= my_semisto_icon(:search, size: 18) %></span>
+        <input type="search" class="my-input my-input-leading" autocomplete="off"
+               placeholder="<%= t('my_semisto.nursery.catalog.search_placeholder') %>"
+               aria-label="<%= t('my_semisto.nursery.catalog.search_label') %>"
+               data-nursery-target="query" data-action="input->nursery#filter">
+      </label>
+      <div class="my-toggle" role="group">
+        <% [ %w[all all], %w[available in_stock], %w[in_production in_production] ].each_with_index do |(val, key), i| %>
+          <button type="button" class="my-toggle-btn <%= 'is-active' if i.zero? %>"
+                  data-nursery-target="chip" data-status="<%= val %>"
+                  data-action="nursery#setFilter"><%= t("my_semisto.nursery.catalog.chips.#{key}") %></button>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Sections par usage (structure primaire) — un TABLEAU dense par usage : le
+        membre commande une strate d'un coup (canopée → arbustes → couvre-sol, CDO). %>
+    <% @catalog.sections.each do |cat, groups| %>
+      <section class="my-fade-up mt-8" data-testid="nursery-section" data-nursery-target="section" data-category="<%= cat %>">
+        <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+          <span class="h-2 w-2 flex-none rounded-full bg-[#EF9B0D]" aria-hidden="true"></span>
+          <%= nursery_category_label(cat) %>
+          <span class="font-normal text-loam-400"><%= t("my_semisto.nursery.catalog.count", count: groups.size) %></span>
+        </h2>
+        <div class="mt-3 overflow-hidden rounded-2xl border border-loam-200 bg-white">
+          <table class="w-full text-left" data-testid="nursery-table">
+            <%# En-têtes de colonnes : desktop seulement. Sur mobile la ligne se lit
+                comme une liste dense auto-descriptive (nom + prix replié + stepper). %>
+            <thead class="hidden md:table-header-group">
+              <tr class="text-xs font-medium uppercase tracking-wide text-loam-400">
+                <th class="px-4 py-2.5 text-left font-medium"><%= t("my_semisto.nursery.catalog.table.plant") %></th>
+                <th class="hidden px-3 py-2.5 text-left font-medium md:table-cell"><%= t("my_semisto.nursery.catalog.table.price") %></th>
+                <th class="px-4 py-2.5 text-right font-medium"><span class="sr-only"><%= t("my_semisto.nursery.catalog.table.add") %></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% groups.each do |group| %>
+                <%= render "my_semisto/nursery/plant_row", group: group, quantities: @cart_quantities %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <% end %>
+
+    <%# Filet recherche : aucun résultat (client). %>
+    <p class="mt-8 hidden text-center text-sm text-loam-500" data-nursery-target="noResults">
+      <%= t("my_semisto.nursery.catalog.no_search_results") %>
+    </p>
+  </div>
+
+  <%# Cible Turbo Frame de la MODALE de détail (remplie au clic sur une ligne). %>
+  <%= turbo_frame_tag "ms-nursery-modal" %>
+<% else %>
+  <div class="my-fade-up mt-8 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center" data-testid="nursery-empty">
+    <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style="background:#EF9B0D15;color:#EF9B0D">
+      <%= my_semisto_icon(:sprout, size: 28) %>
+    </span>
+    <p class="mt-4 my-serif text-lg text-[#1B4332]"><%= t("my_semisto.nursery.catalog.empty_title") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.nursery.catalog.empty_body") %></p>
+  </div>
+<% end %>
+
+<%# Dégage la hauteur de la barre sticky mobile (fixe) — jamais de carte masquée. %>
+<div class="h-20 lg:hidden" aria-hidden="true"></div>
+<%= render "my_semisto/nursery/cart_bar", cart: @cart %>

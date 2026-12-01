@@ -1,0 +1,19 @@
+<% place = event_registration_place(@entry) %>
+<p style="<%= tn_mail(:section) %>"><%= t("event_registration_mailer.event") %></p>
+<p style="<%= tn_mail(:ligne) %>"><strong><%= @recording.title %></strong><br><%= strip_tags(inscription_seance_when(@entry).to_s) %></p>
+<% if place %>
+  <p style="<%= tn_mail(:ligne) %>"><%= place %><br>
+    <a href="<%= event_registration_maps_url(place) %>" style="<%= tn_mail(:lien) %>"><%= t("event_registrations.maps") %></a> ·
+    <a href="<%= event_registration_waze_url(place) %>" style="<%= tn_mail(:lien) %>"><%= t("event_registrations.waze") %></a></p>
+<% end %>
+<% if @entry.meeting_point.present? %>
+  <p style="<%= tn_mail(:ligne) %>"><%= t("event_registration_mailer.meeting_point") %> : <%= @entry.meeting_point %></p>
+<% end %>
+<% if @form.practical_info.present? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("event_registration_mailer.practical_info") %></p>
+  <div style="<%= tn_mail(:intro) %>"><%= @form.practical_info %></div>
+<% end %>
+<% if @entry.packing_list.any? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("event_registration_mailer.packing_list") %></p>
+  <ul style="<%= tn_mail(:intro) %>padding-left:20px;"><% @entry.packing_list.each do |item| %><li><%= item %></li><% end %></ul>
+<% end %>

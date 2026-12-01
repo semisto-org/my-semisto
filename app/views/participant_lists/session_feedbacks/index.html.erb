@@ -1,0 +1,98 @@
+<%# LES RETOURS DE SÉANCE — sous-page de l'outil « Formation » (epic #1013,
+    phase 2 ; ISC-842). Elle est la SŒUR des Présences, du Bilan, des Documents et
+    des Emails : même shell Projecto, même barre permanente, même échelle de titre,
+    même bouton de retour.
+
+    Passe CDO 2026-07-06 : formulaire au système Terranova ; les séances SANS retour
+    ne pèsent plus (une ligne discrète au lieu d'un grand encadré pointillé × 15) ;
+    étoiles en or humus (text-prune-500 n'existait pas — couleur perdue en silence).
+
+    locals : cf. ParticipantLists::SessionFeedbacksController#index. %>
+<% content_for :title, "#{t('training.feedbacks.title')} · #{@activity.name}" %>
+<% session_perma_toolbar @list.bucket, crumbs: recording_crumbs(@list, extra: [ [ @list.title, participant_list_path(@list) ] ]) %>
+<%# Refonte, étape 6 — l'en-tête partagé de la session et ses onglets. %>
+<% if @list.bucket.academy? %>
+  <%= render "participant_lists/session_header", header: Academio::SessionHeader.new(@list), current: :feedbacks %>
+<% end %>
+
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div class="min-w-0">
+    <h1 class="mt-2 text-xl font-semibold tracking-tight text-loam-900" data-testid="feedbacks-heading"><%= t("training.feedbacks.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("training.feedbacks.subtitle") %></p>
+  </div>
+</div>
+
+<% if @session_recs.empty? %>
+  <p class="mt-6 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-400" data-testid="feedbacks-empty">
+    <%= t("training.feedbacks.empty") %>
+  </p>
+<% else %>
+  <%# ── Saisie d'un retour (staff) ───────────────────────────────────────── %>
+  <section class="mt-7 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="feedback-form">
+    <h2 class="text-xl text-loam-800"><%= t("training.feedbacks.new") %></h2>
+    <%= tn_form_with url: participant_list_session_feedbacks_path(@list), scope: :session_feedback, method: :post,
+          class: "mt-4 grid gap-4 md:grid-cols-4 md:items-start" do |f| %>
+      <div class="field md:col-span-2">
+        <label class="field-label" for="schedule_entry_recording_id"><%= t("training.feedbacks.session") %></label>
+        <%= select_tag "schedule_entry_recording_id",
+              options_for_select(@session_recs.map { |sr| [ session_label(sr), sr.id ] }),
+              class: "select-sm w-full", data: { testid: "feedback-session-select" } %>
+      </div>
+      <%= f.select_row :rating, (SessionFeedback::RATING_RANGE).map { |n| [ t("training.feedbacks.rating_option", count: n), n ] },
+            label: t("training.feedbacks.rating"), size: :sm, data: { testid: "feedback-rating-select" } %>
+      <label class="field-check md:pt-[30px]">
+        <%= f.check_box :would_recommend, { class: "checkbox", data: { testid: "feedback-recommend" } }, "1", "" %>
+        <span><%= t("training.feedbacks.would_recommend") %></span>
+      </label>
+      <div class="md:col-span-4">
+        <%= f.textarea_row :comment, label: t("training.feedbacks.comment"), rows: 2,
+              placeholder: t("training.feedbacks.comment_placeholder"), data: { testid: "feedback-comment" } %>
+      </div>
+      <div class="form-actions md:col-span-4 mt-0">
+        <%= f.submit t("training.feedbacks.create"), data: { testid: "create-feedback" } %>
+      </div>
+    <% end %>
+  </section>
+
+  <%# ── Retours groupés par séance ───────────────────────────────────────── %>
+  <div class="mt-9 space-y-7">
+    <% @session_recs.each do |sr| %>
+      <% feedbacks = @feedbacks_by_session[sr.recordable_id] || [] %>
+      <section data-testid="feedback-session-group">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="text-xl text-loam-800" data-testid="feedback-session-title"><%= session_label(sr) %></h3>
+          <span class="text-xs text-loam-400"><%= t("training.feedbacks.count", count: feedbacks.size) %></span>
+        </div>
+
+        <% if feedbacks.any? %>
+          <ul class="mt-3 space-y-3">
+            <% feedbacks.each do |rec| %>
+              <% fb = rec.recordable %>
+              <li class="rounded-xl border border-loam-200/70 bg-white p-4 shadow-xs" data-testid="feedback-row">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-lg leading-none text-humus-400" data-testid="feedback-stars" aria-label="<%= t('training.feedbacks.rating_option', count: fb.rating) %>">
+                    <%= "★" * fb.rating %><span class="text-loam-200"><%= "★" * (SessionFeedback::RATING_RANGE.max - fb.rating) %></span>
+                  </span>
+                  <% unless fb.would_recommend.nil? %>
+                    <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium <%= fb.would_recommend ? 'bg-feuille-100 text-feuille-700' : 'bg-loam-100 text-loam-500' %>" data-testid="feedback-recommend-badge">
+                      <%= fb.would_recommend ? t("training.feedbacks.recommends") : t("training.feedbacks.recommends_not") %>
+                    </span>
+                  <% end %>
+                </div>
+                <% if fb.comment.present? %>
+                  <p class="mt-2 text-sm text-loam-700" data-testid="feedback-comment-text"><%= fb.comment %></p>
+                <% end %>
+                <p class="mt-2 text-xs text-loam-400"><%= l(rec.created_at.to_date, format: "%-d %b %Y").capitalize %></p>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <%# Une séance sans retour ne crie pas : une ligne, pas un encadré. %>
+          <p class="mt-1.5 text-sm text-loam-300" data-testid="feedback-session-empty">
+            <%= t("training.feedbacks.none_for_session") %>
+          </p>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,32 @@
+<%# ISC-123/124 — le formulaire de carte est le MÊME partial dans les deux rendus :
+    en modale (Turbo Frame, patron `shared/_modal_frame` déjà employé par le composer
+    du calendrier) quand on vient d'un des trois chemins d'ajout, en page pleine sur
+    accès direct. Son titre nomme toujours la colonne de destination. %>
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal_frame",
+        locals: { frame_id: "card_modal", labelledby: "card-new-title", testid: "card-composer-modal" } do %>
+    <div class="mb-4 flex items-start justify-between gap-4">
+      <h2 id="card-new-title" class="font-sans text-xl font-semibold tracking-tight text-brand-600"><%= t("ui.nouvelle_carte_dans", column: @column.recordable.display_name) %></h2>
+      <button type="button" class="-mr-1 -mt-1 flex h-8 w-8 flex-none items-center justify-center rounded-lg text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+              data-action="modal#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <%= render "cards/form",
+          card: @card, title: nil,
+          url: card_column_cards_path(@column), method: :post,
+          members: @members, allow_add_another: true,
+          cancel_url: card_table_path(@column.parent), modal: true %>
+  <% end %>
+<% else %>
+  <%= link_to "← #{@column.parent.title}", card_table_path(@column.parent), class: "text-sm text-loam-400 hover:underline" %>
+  <h1 class="mt-2 text-3xl font-medium tracking-tight text-brand-800"><%= t("ui.nouvelle_carte_dans", column: @column.recordable.display_name) %></h1>
+
+  <div class="mt-6 max-w-lg">
+    <%= render "cards/form",
+          card: @card, title: nil,
+          url: card_column_cards_path(@column), method: :post,
+          members: @members, allow_add_another: true,
+          cancel_url: card_table_path(@column.parent) %>
+  </div>
+<% end %>

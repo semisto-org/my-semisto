@@ -1,0 +1,31 @@
+<%# Édition d'un code promo. La suppression n'est offerte qu'à un code jamais
+    utilisé : les inscriptions citent le code qu'elles ont reçu. Sinon on le
+    désactive (case « Actif »). %>
+<% content_for :title, @promo_code.code %>
+
+<% academio_perma_toolbar :promo_codes, [ t("academio.tabs.promo_codes"), academio_promo_codes_path ] %>
+
+<div>
+  <div class="mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("academio.promo_codes.edit_eyebrow") %></div>
+  <h1 class="font-mono text-3xl font-semibold tracking-wide text-brand-600"><%= @promo_code.code %></h1>
+  <p class="mt-1.5 text-sm text-loam-500" data-testid="promo-code-uses">
+    <%= @promo_code.max_uses ? t("academio.promo_codes.uses_of", count: @uses_count, max: @promo_code.max_uses) : t("academio.promo_codes.uses", count: @uses_count) %>
+  </p>
+</div>
+
+<div class="mt-6 max-w-2xl rounded-2xl border border-loam-200/70 bg-white p-5">
+  <%= render "academio/promo_codes/form", promo_code: @promo_code, activities: @activities,
+        url: academio_promo_code_path(@promo_code), method: :patch, submit_label: t("academio.promo_codes.save") %>
+</div>
+
+<div class="mt-8 max-w-2xl">
+  <% if @uses_count.zero? && @promo_code.participants.none? %>
+    <%= render "shared/confirm_delete",
+          heading: t("academio.promo_codes.delete_heading", code: @promo_code.code),
+          impact: t("academio.promo_codes.delete_impact"),
+          confirm_label: t("academio.promo_codes.delete"),
+          url: academio_promo_code_path(@promo_code), testid: "delete-promo-code" %>
+  <% else %>
+    <p class="text-sm text-loam-400"><%= t("academio.promo_codes.used_cannot_delete") %></p>
+  <% end %>
+</div>

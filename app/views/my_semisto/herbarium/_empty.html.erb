@@ -1,0 +1,14 @@
+<%# L'herbier encore vide : ce qui y posera le premier tampon. %>
+<div class="hb-empty" data-testid="herbier-vide">
+  <span class="hb-empty__discs" aria-hidden="true"><span></span><span></span><span></span></span>
+  <div class="hb-empty__text">
+    <b><%= t("my_semisto.herbarium.empty_title") %></b>
+    <%= t("my_semisto.herbarium.empty_text") %>
+    <div class="hb-empty__actions">
+      <% if my_semisto_trainings_entry? %>
+        <%= link_to t("my_semisto.herbarium.cta_academy"), my_semisto_path("/academy"), class: "mh-btn-ghost link-plain" %>
+      <% end %>
+      <%= link_to t("my_semisto.herbarium.cta_missions"), my_semisto_path("/missions"), class: "mh-btn-ghost link-plain" %>
+    </div>
+  </div>
+</div>

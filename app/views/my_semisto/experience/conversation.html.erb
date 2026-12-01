@@ -1,0 +1,52 @@
+<%# Semisto Experience — le fil relais avec UN inscrit : les messages dans les
+    deux sens (texte gardé, pièces jointes transmises par email seulement) et
+    le formulaire pour lui écrire. Aucune adresse n'apparaît. %>
+<% name = @relay.participant_name %>
+<% content_for :title, t("my_semisto.experience.messages.title", name: name) %>
+<%= link_to my_semisto_path("/experience/#{@activity.id}"), class: "my-fade-up inline-flex items-center gap-1 text-sm text-loam-500 hover:text-pole-academy" do %>
+  <%= my_semisto_icon(:arrow_left, size: 15) %><%= t("my_semisto.experience.messages.back") %>
+<% end %>
+<div class="mt-3">
+  <%= render "my_semisto/experience/header", title: t("my_semisto.experience.messages.title", name: name),
+        subtitle: "#{@activity.name} · #{l(@slot.date, format: "%A %-d %B %Y").capitalize}" %>
+</div>
+
+<section class="my-card mt-6 p-6" data-testid="experience-conversation">
+  <% if @messages.any? %>
+    <ol class="space-y-4">
+      <% @messages.each do |m| %>
+        <li class="<%= m.to_trainer? ? "mr-8" : "ml-8" %> rounded-2xl border border-loam-100 p-4 <%= m.to_trainer? ? "bg-loam-50/60" : "bg-white" %>" data-testid="experience-message" data-direction="<%= m.direction %>">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs text-loam-400">
+            <span class="font-semibold <%= m.to_trainer? ? "text-pole-academy" : "text-feuille-700" %>">
+              <%= m.to_trainer? ? t("my_semisto.experience.messages.from_participant", name: name) : (m.by_coordination? ? t("my_semisto.experience.messages.from_coordination") : t("my_semisto.experience.messages.from_you")) %>
+            </span>
+            <span><%= l(m.created_at, format: :short) %></span>
+          </div>
+          <% if m.subject.present? %><p class="mt-1 text-sm font-medium text-loam-800"><%= m.subject %></p><% end %>
+          <p class="mt-1 whitespace-pre-line text-sm text-loam-700"><%= m.body %></p>
+          <% if m.attachments_count.positive? %>
+            <p class="mt-2 text-xs text-loam-400"><%= t("my_semisto.experience.messages.attachments", count: m.attachments_count) %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="text-sm text-loam-500"><%= t("my_semisto.experience.messages.empty") %></p>
+  <% end %>
+</section>
+
+<section class="my-card mt-5 p-6" data-testid="experience-write">
+  <h2 class="my-serif text-xl text-feuille-700"><%= t("my_semisto.experience.messages.new") %></h2>
+  <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.experience.messages.hint", name: name) %></p>
+  <%= form_with model: @message, url: my_semisto_path("/experience/#{@activity.id}/messages/#{@relay.id}"), scope: :experience_message, method: :post, class: "mt-4 space-y-3", data: { turbo: false } do |f| %>
+    <label class="block">
+      <span class="text-sm font-medium text-loam-700"><%= t("my_semisto.experience.messages.subject") %></span>
+      <%= f.text_field :subject, maxlength: 160, class: "my-input mt-1 w-full", data: { testid: "message-subject" } %>
+    </label>
+    <label class="block">
+      <span class="text-sm font-medium text-loam-700"><%= t("my_semisto.experience.messages.body") %></span>
+      <%= f.text_area :body, required: true, rows: 6, class: "my-input mt-1 w-full", data: { testid: "message-body" } %>
+    </label>
+    <%= f.submit t("my_semisto.experience.messages.send"), class: "my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold", data: { testid: "message-send" } %>
+  <% end %>
+</section>

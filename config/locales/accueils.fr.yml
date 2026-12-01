@@ -1,0 +1,29 @@
+fr:
+  # Refonte, étape 4 — l'accueil membre (l'accueil travail est parti le 2026-10-27).
+  accueils:
+    # Redesign 2026-10-24 (PR 10) — la saison, à côté de la date de l'accueil.
+    saisons:
+      ligne: "%{nom} · %{geste}"
+      printemps:
+        nom: Printemps
+        geste: on suit la reprise et on greffe
+      ete:
+        nom: Été
+        geste: on paille, on arrose, on observe
+      automne:
+        nom: Automne
+        geste: la saison des plantations commence
+      hiver:
+        nom: Hiver
+        geste: on taille, on conçoit, on prépare les commandes
+    membre:
+      formations: Mes prochaines activités
+      toutes_formations: Toutes mes activités Semisto
+      en_cours: En cours
+      nouvelles:
+        # Le nom de la catégorie du fil du QG qui porte les nouvelles du mois.
+        categorie: Nouvelles du mois
+        titre: Les nouvelles du mois
+        par: "%{date} · par %{auteur}"
+        lire_la_suite: Lire la suite
+        retour: Retour à l'accueil

@@ -1,0 +1,54 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# ISC-1554/1560 — LA VOIE DE LA PWA. Sur iPhone/iPad, un lien d'email s'ouvre
+    dans Safari et la session y atterrirait, loin de l'app installée : le code
+    se recopie, lui, là où l'on veut être connecté.
+
+    `autocomplete="one-time-code"` : iOS propose le code reçu par Mail au-dessus
+    du clavier. `inputmode="numeric"` : le pavé chiffré, pas le clavier complet.
+    L'adresse voyage en champ caché si on la connaît (même onglet), en champ
+    visible sinon (l'app relancée entre-temps a pu perdre sa session). %>
+<%= render layout: "passwords/screen",
+           locals: { title: t("ui.login_code.code_title"),
+                     subtitle: t("ui.login_code.code_subtitle"),
+                     back: true } do %>
+  <p class="mb-5 text-sm leading-relaxed text-loam-600" data-testid="login-code-sent">
+    <% if @email_address.present? %>
+      <%= t("ui.login_code.code_sent_to_html", email: @email_address) %>
+    <% else %>
+      <%= t("ui.login_code.code_sent_generic") %>
+    <% end %>
+  </p>
+
+  <%= form_with url: code_login_code_path, class: "space-y-4" do |form| %>
+    <% if @email_address.present? %>
+      <%= form.hidden_field :email_address, value: @email_address %>
+    <% else %>
+      <div>
+        <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
+        <%= form.email_field :email_address, required: true, autocomplete: "username",
+              placeholder: t("ui.enter_your_email_address"), class: "input" %>
+      </div>
+    <% end %>
+
+    <div>
+      <%= form.label :code, t("ui.login_code.code_label"), class: "form-label" %>
+      <%= form.text_field :code, required: true, autofocus: true,
+            inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9 ]*",
+            maxlength: 7, placeholder: "000000", spellcheck: false,
+            class: "input text-center text-2xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-loam-300",
+            data: { testid: "login-code-input" } %>
+      <p class="mt-2 text-xs leading-relaxed text-loam-500"><%= t("ui.login_code.code_hint") %></p>
+    </div>
+
+    <%= form.submit t("ui.login_code.verify"), class: "btn btn-primary w-full" %>
+  <% end %>
+
+  <div class="mt-5 flex flex-col items-center gap-2 border-t border-loam-100 pt-4 text-center text-sm">
+    <%= link_to t("ui.login_code.resend"), new_login_code_path(email_address: @email_address),
+          class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
+    <% if @email_address.present? %>
+      <%= link_to t("ui.login_code.other_address"), new_login_code_path(email_address: ""),
+            class: "text-loam-500 underline-offset-2 hover:underline" %>
+    <% end %>
+  </div>
+<% end %>

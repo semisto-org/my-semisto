@@ -1,0 +1,20 @@
+<%# ISC-1162 (#1184) — UN REFUS SE LIT, ET NE DISPARAÎT PAS.
+    Une demande refusée reste en place, avec sa raison EN TOUTES LETTRES et le
+    nom de qui l'a refusée. C'est la différence entre « non » et « on t'explique
+    pourquoi » : la première fait partir les gens, la seconde ouvre une
+    discussion — et la demande reste commentable, justement pour ça.
+
+    Sous l'en-tête et avant le corps : on doit savoir que c'est refusé AVANT de
+    lire ce qui était demandé.
+
+    locals : demande %>
+<% refus = demande.last_transition_to("declined") %>
+<div class="mt-4 rounded-xl border border-danger-100 bg-danger-50 px-4 py-3" data-testid="builder-declined-reason">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-danger-700"><%= t("builder.declined.title") %></h2>
+  <p class="mt-1 whitespace-pre-line text-sm text-danger-700"><%= demande.declined_reason %></p>
+  <% if refus %>
+    <p class="mt-1.5 text-xs text-danger-600" data-testid="builder-declined-by">
+      <%= t("builder.declined.by", name: refus.actor&.display_name, date: l(refus.created_at, format: :short)) %>
+    </p>
+  <% end %>
+</div>

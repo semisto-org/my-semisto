@@ -1,0 +1,55 @@
+fr:
+  financio:
+    design_lab:
+      # 2026-10-24 (Michael) — le bénéfice net des projets terminés, comparés.
+      net_chart:
+        title: "Le bénéfice net des projets terminés"
+        hint:
+          zero: "Aucun projet terminé n'a encore de recette rattachée."
+          one: "Le seul projet terminé qui a des recettes rattachées."
+          other: "Les %{count} projets terminés qui ont des recettes rattachées, du plus au moins rentable."
+        legend:
+          profit: "Bénéfice"
+          loss: "Perte"
+        tooltip:
+          invoiced: "Facturé HT"
+          expenses: "Dépenses"
+          net: "Bénéfice net"
+          hours: "%{hours} passées, non déduites."
+        method: "Bénéfice net = facturé HT (part ventilée sur le projet) − dépenses ventilées sur le projet (plants, prestations des freelances, matériel…). Le temps passé par l'équipe n'est pas déduit."
+        missing:
+          one: "%{count} projet terminé n'a aucune recette rattachée : il n'apparaît pas ici, ce ne serait pas une vraie perte."
+          other: "%{count} projets terminés n'ont aucune recette rattachée : ils n'apparaissent pas ici, ce ne seraient pas de vraies pertes."
+        empty: "Aucun projet terminé n'a encore de recette rattachée. Dès qu'un projet passe en phase « Terminé » avec une recette ventilée, il apparaît ici."
+      # 2026-10-24 (Michael) — une seule colonne pour voir où en est le bénéfice.
+      balance:
+        column: "Bénéfice"
+        legend:
+          received: "Encaissé"
+          invoiced: "Facturé, à encaisser"
+          expenses: "Dépenses"
+        profit: "+%{amount} de bénéfice"
+        loss: "−%{amount} de perte"
+        detail: "%{invoiced} facturés · %{expenses} de dépenses"
+        to_collect: "%{amount} à encaisser"
+      # 2026-10-24 (Michael) — un projet « Terminé » ne figure jamais parmi les projets en cours.
+      groups:
+        in_progress:
+          one: "En cours · %{count} projet"
+          other: "En cours · %{count} projets"
+        completed:
+          one: "Terminé · %{count} projet"
+          other: "Terminés · %{count} projets"
+    # 2026-10-24 (Michael) — un projet de design en cours qui glisse vers une perte.
+    design_loss_alert:
+      badge:
+        watch: "À surveiller"
+        loss: "En perte"
+        title: "Dépenses : %{expenses} pour une offre de %{quote} (%{percent} %)"
+      banner:
+        watch: "Les dépenses ventilées atteignent déjà %{percent} % de l'offre : %{expenses} sur %{quote}. Il reste %{left} avant la perte."
+        loss: "Les dépenses ventilées dépassent l'offre : %{expenses} pour %{quote}, soit %{left} de perte à ce stade."
+      ping:
+        watch: "⚠️ « %{project} » est à surveiller : les dépenses ventilées atteignent %{percent} % de l'offre (%{expenses} sur %{quote})."
+        loss: "🔴 « %{project} » passe en perte : les dépenses ventilées dépassent l'offre (%{expenses} pour %{quote})."
+        link: "Ouvrir le Reporting"

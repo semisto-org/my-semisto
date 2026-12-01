@@ -1,0 +1,79 @@
+<%# T10 (ISC-834) — la page d'un TYPE de réunion : ses éditions et le registre
+    des décisions. Deux listes, une seule idée — la mémoire longue d'une réunion
+    récurrente. Le trait unique tient (#584) : une ligne d'édition porte un filet
+    et rien d'autre, le registre un fond léger et rien d'autre. %>
+<% content_for :title, @type.name %>
+<div class="max-w-3xl">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="font-sans text-2xl font-semibold tracking-tight text-brand-600" data-testid="meeting-type-title"><%= @type.name %></h1>
+      <% if @type.description.present? %>
+        <p class="mt-1.5 text-sm text-loam-500" data-testid="meeting-type-description"><%= @type.description %></p>
+      <% end %>
+      <p class="mt-2 text-sm text-loam-500" data-testid="meeting-type-tally">
+        <%= t("meeting_types.editions_count", count: @ledger.editions.size) %>
+        <% if @ledger.total_actions.positive? %>
+          · <%= t("meeting_types.actions_tally", count: @ledger.settled_actions, total: @ledger.total_actions) %>
+        <% end %>
+      </p>
+    </div>
+  </div>
+
+  <%# ISC-1566 — les liens utiles du type, avant ses éditions : ce qu'on ouvre
+      à chaque fois vient avant l'archéologie. Rien sans lien. %>
+  <%= render "meeting_type_links/section", type: @type, top: "mt-8" %>
+
+  <%# ── Les éditions ──────────────────────────────────────────────────────── %>
+  <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_types.editions_titre") %></h2>
+  <ul class="mt-2 flex list-none flex-col" data-testid="meeting-type-editions">
+    <% @ledger.editions.each do |edition| %>
+      <li class="border-t border-loam-100 py-3 first:border-0" data-testid="meeting-type-edition">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <%= link_to edition.recording.title, schedule_entry_path(edition.recording),
+                class: "font-medium text-brand-600 hover:underline", data: { testid: "meeting-type-edition-link" } %>
+          <span class="text-sm text-loam-500" data-testid="meeting-type-edition-date">
+            <%= long_date(edition.entry.starts_at) %>
+          </span>
+          <% if edition.actions? %>
+            <span class="ml-auto flex items-center gap-2.5">
+              <span class="h-1.5 w-24 flex-none overflow-hidden rounded-full bg-loam-200" aria-hidden="true">
+                <span class="block h-full rounded-full bg-feuille-500" style="width: <%= edition.percent %>%"></span>
+              </span>
+              <span class="text-sm text-loam-600" data-testid="meeting-type-edition-tally">
+                <%= t("meeting_recap.faites", count: edition.settled, total: edition.total) %>
+              </span>
+            </span>
+          <% else %>
+            <span class="ml-auto text-sm italic text-loam-400" data-testid="meeting-type-edition-no-action"><%= t("meeting_types.sans_action") %></span>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+    <% if @ledger.editions.empty? %>
+      <li class="py-3 text-sm italic text-loam-400" data-testid="meeting-type-editions-empty"><%= t("meeting_types.editions_vides") %></li>
+    <% end %>
+  </ul>
+
+  <%# ── Le registre des décisions ─────────────────────────────────────────── %>
+  <h2 class="mt-10 text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_types.decisions_titre") %></h2>
+  <p class="mt-1.5 text-xs text-loam-400"><%= t("meeting_types.decisions_hint") %></p>
+  <% if @ledger.decisions? %>
+    <ol class="mt-3 flex list-none flex-col gap-4" data-testid="meeting-type-decisions">
+      <% @ledger.decisions_register.each do |edition| %>
+        <li class="rounded-xl bg-loam-50 px-4 py-3" data-testid="meeting-type-decision-block">
+          <p class="text-xs font-semibold text-loam-500">
+            <%= link_to edition.recording.title, schedule_entry_path(edition.recording), class: "text-brand-600 hover:underline" %>
+            <span class="font-normal text-loam-400">· <%= long_date(edition.entry.starts_at) %></span>
+          </p>
+          <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-loam-700">
+            <% edition.decisions.each do |ligne| %>
+              <li data-testid="meeting-type-decision"><%= ligne %></li>
+            <% end %>
+          </ul>
+        </li>
+      <% end %>
+    </ol>
+  <% else %>
+    <p class="mt-3 text-sm italic text-loam-400" data-testid="meeting-type-decisions-empty"><%= t("meeting_types.decisions_vides") %></p>
+  <% end %>
+</div>

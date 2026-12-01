@@ -1,0 +1,308 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   L'ACCUEIL VIVANT de l'Espace Membre · classes `mh-*` (2026-11-04)
+
+   Refonte « forêt comestible » v2, validée par Michael : la scène suit l'heure
+   (matin, journée, soir, nuit), les strates de la personne sont épinglées sur
+   l'illustration aquarelle du Design System Semisto, ses racines sont écrites
+   dans le sol. Les couleurs viennent du Design System (prune, pôles, palette
+   fruits et légumes) et vivent ICI, jamais dans les vues (cliquet de l'échelle).
+   UNLAYERED comme my_semisto.css : une règle dans @layer perdrait face aux
+   utilitaires Tailwind v4.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --mh-prune: #5b5781;
+  --mh-prune-ink: #3c3956;
+  --mh-prune-soft: #8d89ad;
+  --mh-prune-mist: #efeef5;
+  --mh-beige: #f7f3ea;
+  --mh-beige-deep: #efe8d8;
+  --mh-vert-pale: #eef0dc;
+  --mh-ink: #1f1c1a;
+  --mh-ink-70: #4d4744;
+  --mh-ink-50: #6b645f;
+  --mh-line: rgba(26, 26, 26, 0.10);
+  --mh-line-strong: rgba(26, 26, 26, 0.18);
+  --mh-academy: #b01a19;
+  --mh-academy-tint: #f6dede;
+  --mh-heroes: #234766;
+  --mh-heroes-tint: #e6ebf1;
+  --mh-nursery-ink: #8a5a00;
+  --mh-nursery-tint: #fdf0d9;
+  --mh-design: #afbd00;
+  --mh-design-ink: #59610a;
+  --mh-design-tint: #eef3d6;
+  --mh-luciole: #f5e27a;
+  --mh-lime: #c9d84a;
+  --mh-shadow: 0 8px 24px rgba(60, 57, 86, 0.10);
+}
+
+/* ── La scène ────────────────────────────────────────────────────────────── */
+.mh-scene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  --mh-sky: radial-gradient(110% 90% at 80% 0%, #fff6dc 0%, #f7efd9 30%, #eef0dc 70%, #e6ead0 100%);
+  background: var(--mh-sky);
+}
+.mh-scene[data-moment="matin"] {
+  --mh-sky: radial-gradient(120% 100% at 85% 75%, #fde7c4 0%, #f9efd9 30%, #eef0dc 70%, #e3e8cf 100%);
+  color: var(--mh-prune-ink);
+}
+.mh-scene[data-moment="journee"] { color: var(--mh-prune-ink); }
+.mh-scene[data-moment="soir"] {
+  --mh-sky: linear-gradient(180deg, #3c3956 0%, #6b5a86 38%, #c8607a 72%, #f08a3e 100%);
+}
+.mh-scene[data-moment="nuit"] {
+  --mh-sky: radial-gradient(120% 90% at 78% 8%, #6b6596 0%, #3c3956 38%, #23213a 72%, #1b1a2c 100%);
+}
+
+.mh-scene__inner { position: relative; min-height: 560px; padding: 3.5rem 1.25rem 7.5rem; }
+@media (min-width: 1024px) { .mh-scene__inner { padding: 4rem 3rem 7.5rem; min-height: 600px; } }
+
+/* L'astre : soleil le jour, soleil couchant le soir, lune la nuit. */
+.mh-astre { position: absolute; border-radius: 50%; z-index: 0; pointer-events: none; }
+.mh-scene[data-moment="matin"] .mh-astre { right: 9%; top: 42%; width: 96px; height: 96px; background: radial-gradient(circle, #fff3b0, #f5c400 72%); box-shadow: 0 0 110px 50px rgba(245, 196, 0, .22); }
+.mh-scene[data-moment="journee"] .mh-astre { right: 12%; top: 44px; width: 90px; height: 90px; background: radial-gradient(circle, #fff3b0, #f5d400 70%); box-shadow: 0 0 90px 40px rgba(245, 212, 0, .25); }
+.mh-scene[data-moment="soir"] .mh-astre { right: 14%; top: 52%; width: 110px; height: 110px; background: radial-gradient(circle, #ffe2a8, #f08a3e 70%); box-shadow: 0 0 120px 60px rgba(240, 138, 62, .35); }
+.mh-scene[data-moment="nuit"] .mh-astre { right: 13%; top: 54px; width: 74px; height: 74px; background: radial-gradient(circle at 35% 35%, #fffbe8, #f1e8c4 60%, #d9cf9f); box-shadow: 0 0 60px 18px rgba(255, 248, 214, .18); }
+/* Sur le téléphone, la scène s'empile : l'astre se range dans le coin, petit,
+   pour ne jamais passer derrière le salut. */
+@media (max-width: 1023px) { .mh-scene .mh-astre.mh-astre { top: 18px; right: 16px; width: 44px; height: 44px; box-shadow: 0 0 40px 14px rgba(245, 212, 0, .18); } }
+
+/* Étoiles et lucioles : la nuit seulement. Elles scintillent et flottent,
+   doucement (« comme le vent, pas comme un feu d'artifice »). */
+.mh-star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .7; z-index: 0; animation: mh-twinkle 4s ease-in-out infinite; }
+.mh-fly { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--mh-luciole); box-shadow: 0 0 10px 4px rgba(245, 226, 122, .55); z-index: 3; animation: mh-fly 9s ease-in-out infinite; pointer-events: none; }
+@keyframes mh-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
+@keyframes mh-fly {
+  0%   { transform: translate(0, 0); opacity: .2; }
+  25%  { transform: translate(14px, -18px); opacity: 1; }
+  50%  { transform: translate(-6px, -30px); opacity: .5; }
+  75%  { transform: translate(-16px, -10px); opacity: .95; }
+  100% { transform: translate(0, 0); opacity: .2; }
+}
+
+/* L'illustration et ses épingles (alignées sur l'image, pas sur l'écran). */
+.mh-forest { position: absolute; right: -1%; bottom: 76px; width: min(700px, 58%); z-index: 2; }
+/* Entre la tablette et le grand écran, le salut et la forêt comestible se
+   partagent la largeur sans se chevaucher. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .mh-forest { width: 50%; }
+  .mh-scene .mh-hello { max-width: 420px; }
+  .mh-scene .mh-title.mh-title { font-size: 3.5rem; }
+}
+.mh-forest img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; animation: mh-sway 14s ease-in-out infinite; }
+@keyframes mh-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(.35deg); } }
+.mh-scene[data-moment="nuit"] .mh-forest img { filter: brightness(.62) saturate(.85) contrast(1.05); }
+.mh-scene[data-moment="soir"] .mh-forest img { filter: brightness(.85) saturate(.95) sepia(.12); }
+@media (max-width: 1023px) {
+  .mh-forest { position: relative; right: auto; bottom: auto; width: 100%; max-width: 520px; margin: 1.5rem auto -1rem; }
+}
+
+.mh-pin { position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px; transform: translate(-100%, -50%); }
+.mh-pin--right { flex-direction: row-reverse; transform: translate(0, -50%); }
+.mh-pin__dot { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .25); animation: mh-pulse 3.2s ease-in-out infinite; }
+.mh-scene[data-moment="matin"] .mh-pin__dot,
+.mh-scene[data-moment="journee"] .mh-pin__dot { background: var(--mh-prune); box-shadow: 0 0 0 5px rgba(91, 87, 129, .18); }
+@keyframes mh-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(255, 255, 255, .25); } 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .08); } }
+.mh-pin__line { width: 30px; height: 1px; flex: none; background: rgba(255, 255, 255, .8); }
+.mh-scene[data-moment="matin"] .mh-pin__line,
+.mh-scene[data-moment="journee"] .mh-pin__line { background: var(--mh-prune-soft); }
+.mh-pin__label { display: block; white-space: nowrap; background: rgba(255, 255, 255, .96); color: var(--mh-ink-70); border-radius: 12px; padding: 7px 12px; font-size: 0.8125rem; line-height: 1.25; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.mh-pin__label:hover { color: var(--mh-ink); }
+.mh-pin__name { display: block; font-family: var(--font-display); font-weight: 500; font-size: 1.0625rem; color: var(--mh-prune-ink); }
+@media (max-width: 1023px) { .mh-pin { display: none; } }
+
+/* Strates en liste : le téléphone, où les épingles n'ont pas la place. */
+.mh-strates-list { display: grid; gap: 8px; margin-top: 1.5rem; }
+.mh-strates-list a { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: var(--mh-ink-70); font-size: 0.875rem; }
+.mh-strates-list b { font-family: var(--font-display); font-weight: 500; font-size: 1.0625rem; color: var(--mh-prune-ink); }
+@media (min-width: 1024px) { .mh-strates-list { display: none; } }
+
+/* Le texte. */
+.mh-hello { position: relative; z-index: 5; max-width: 490px; }
+.mh-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.mh-eyebrow::before { content: ""; width: 18px; height: 1px; background: currentColor; }
+.mh-title.mh-title { font-family: var(--font-display); font-weight: 500; font-size: 3.25rem; line-height: 1; letter-spacing: -.02em; margin: 1rem 0 .875rem; color: inherit; }
+@media (min-width: 1024px) { .mh-title.mh-title { font-size: 4.25rem; text-wrap: balance; } }
+.mh-lead { font-family: var(--font-display); font-weight: 500; font-size: 1.375rem; line-height: 1.3; margin: 0; opacity: .92; }
+.mh-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.75rem; }
+.mh-cta { display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; padding: 11px 18px; font-weight: 700; font-size: 0.9375rem; transition: transform .18s ease-out, filter .18s ease-out; }
+.mh-cta:hover { filter: brightness(.95); }
+.mh-cta:active { transform: scale(.98); }
+.mh-cta--main { background: var(--mh-prune); color: #fff; }
+.mh-scene[data-moment="soir"] .mh-cta--main,
+.mh-scene[data-moment="nuit"] .mh-cta--main { background: var(--mh-luciole); color: #2b2840; }
+.mh-cta--ghost { border: 1px solid var(--mh-line-strong); color: var(--mh-prune-ink); background: rgba(255, 255, 255, .6); }
+.mh-scene[data-moment="soir"] .mh-cta--ghost,
+.mh-scene[data-moment="nuit"] .mh-cta--ghost { border-color: rgba(255, 255, 255, .4); color: #fff; background: transparent; }
+.mh-scene .mh-cta, .mh-scene .mh-pin__label, .mh-scene .mh-strates-list a { text-decoration: none; }
+
+/* La frise des mois : la durée du jour, le mois courant allumé. */
+.mh-months { position: relative; z-index: 5; display: flex; align-items: flex-end; gap: 4px; margin-top: 2.25rem; }
+.mh-months li { width: 26px; text-align: center; font-size: 0.6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .5; list-style: none; }
+.mh-months li i { display: block; width: 6px; margin: 0 auto 5px; border-radius: 3px; background: currentColor; opacity: .45; }
+.mh-months li[aria-current] { opacity: 1; }
+.mh-months li[aria-current] i { opacity: 1; background: var(--mh-prune); }
+.mh-scene[data-moment="soir"] .mh-months li[aria-current] i,
+.mh-scene[data-moment="nuit"] .mh-months li[aria-current] i { background: var(--mh-luciole); }
+.mh-scene[data-moment="soir"] .mh-months li[aria-current],
+.mh-scene[data-moment="nuit"] .mh-months li[aria-current] { color: var(--mh-luciole); }
+.mh-months__caption { position: relative; z-index: 5; margin-top: 6px; font-size: 0.75rem; opacity: .7; }
+
+/* Le sol et ses racines. */
+.mh-sol { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; z-index: 3; background: linear-gradient(180deg, #7a5a3d 0%, #644831 60%, #523a28 100%); border-top: 3px solid #8d7046; color: #f1e6d2; }
+.mh-scene[data-moment="soir"] .mh-sol,
+.mh-scene[data-moment="nuit"] .mh-sol { background: linear-gradient(180deg, #4a3527 0%, #3a291f 55%, #2d2019 100%); border-top-color: #5d4a2f; }
+/* Sur le téléphone, le sol suit le texte : il passe sous la forêt comestible,
+   dans le flux, et grandit avec ce qu'il dit (jamais de texte coupé). */
+@media (max-width: 1023px) {
+  .mh-scene .mh-scene__inner { padding-bottom: 1.5rem; min-height: 0; }
+  .mh-scene .mh-sol { position: relative; height: auto; padding-bottom: 18px; }
+  .mh-scene .mh-sol svg { right: 0; left: 0; margin: 0 auto; width: 100%; opacity: .14; }
+}
+.mh-sol svg { position: absolute; right: 16%; top: 0; width: 520px; height: 84px; opacity: .4; pointer-events: none; }
+.mh-sol__text { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 1.25rem 0; font-size: 0.875rem; }
+@media (min-width: 1024px) { .mh-sol__text { padding: 24px 3rem 0; } }
+.mh-sol__label { font-size: 0.75rem; letter-spacing: .14em; text-transform: uppercase; color: #e2c999; font-weight: 700; }
+.mh-sol__card { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 600; color: #e2c999; text-decoration: none; }
+.mh-sol__card:hover { color: #fff; }
+.mh-sol__main { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-star, .mh-fly, .mh-forest img, .mh-pin__dot { animation: none; }
+}
+
+/* ── Sections sous la scène ──────────────────────────────────────────────── */
+.mh-section { margin-top: 2.5rem; }
+.mh-section:first-child { margin-top: 0; }
+.mh-section__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 1rem; }
+.mh-h2.mh-h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.875rem; line-height: 1.1; color: var(--mh-prune-ink); margin: 0; letter-spacing: -.01em; }
+.mh-sub { margin: 4px 0 0; color: var(--mh-ink-50); font-size: 0.875rem; }
+.mh-more { font-size: 0.875rem; font-weight: 600; color: var(--mh-prune); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.mh-more:hover { color: var(--mh-prune-ink); }
+
+/* Billets perforés. */
+.mh-tickets { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .mh-tickets { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .mh-tickets[data-count="3"] { grid-template-columns: 1.3fr 1fr 1fr; } }
+.mh-ticket { --tint: var(--mh-academy-tint); --tone: var(--mh-academy); position: relative; display: grid; grid-template-columns: 92px 1fr; min-height: 168px; background: #fff; border-radius: 16px; box-shadow: var(--mh-shadow); color: var(--mh-ink); text-decoration: none; transition: transform .18s ease-out, box-shadow .18s ease-out; }
+.mh-ticket:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(60, 57, 86, .14); }
+.mh-ticket::before, .mh-ticket::after { content: ""; position: absolute; left: 83px; width: 18px; height: 18px; border-radius: 50%; background: var(--my-cream); }
+.mh-ticket::before { top: -9px; }
+.mh-ticket::after { bottom: -9px; }
+.mh-ticket__stub { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 16px 0 0 16px; background: var(--tint); color: var(--tone); border-right: 2px dashed rgba(255, 255, 255, .95); }
+.mh-ticket__day { font-family: var(--font-display); font-weight: 500; font-size: 2.75rem; line-height: .9; }
+.mh-ticket__month { margin-top: 4px; font-size: 0.75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.mh-ticket__weekday { margin-top: 6px; font-size: 0.75rem; opacity: .85; }
+.mh-ticket__body { display: flex; flex-direction: column; padding: 16px 18px; min-width: 0; }
+.mh-ticket__pole { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: .03em; color: var(--tone); }
+.mh-ticket__pole::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* Une seule voix pour tous les billets : le titre en serif ; le premier, plus grand. */
+.mh-ticket__title { margin: 4px 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 1.3125rem; line-height: 1.1; color: var(--mh-prune-ink); }
+.mh-ticket--lead .mh-ticket__title { font-size: 1.625rem; line-height: 1.05; }
+.mh-ticket__meta { font-size: 0.8125rem; color: var(--mh-ink-50); }
+.mh-ticket__foot { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mh-countdown { white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--tone); background: var(--tint); border-radius: 999px; padding: 3px 10px; }
+
+.mh-faces { display: flex; align-items: center; }
+.mh-face { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; border: 2px solid #fff; margin-left: -8px; font-size: 0.6875rem; font-weight: 700; color: #fff; background: var(--mh-prune); }
+.mh-face:first-child { margin-left: 0; }
+.mh-face img { width: 100%; height: 100%; object-fit: cover; }
+.mh-face--more { background: var(--mh-prune-ink); }
+
+.mh-empty { display: flex; gap: 16px; align-items: center; padding: 20px 22px; border: 1.5px dashed var(--mh-line-strong); border-radius: 16px; color: var(--mh-ink-70); }
+.mh-empty img { width: 64px; flex: none; }
+.mh-empty b { display: block; color: var(--mh-ink); }
+
+/* Le bocal de Semos. */
+.mh-duo { display: grid; gap: 18px; }
+@media (min-width: 1024px) { .mh-duo { grid-template-columns: 1.05fr 1fr; } }
+.mh-jar { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: center; padding: 22px 26px; border-radius: 16px; background: var(--mh-prune-ink); color: #fff; text-decoration: none; }
+@media (min-width: 640px) { .mh-jar { grid-template-columns: 150px 1fr; } }
+.mh-jar svg { width: 140px; height: auto; margin: 0 auto; }
+.mh-jar .mh-eyebrow { color: #cfcbe6; opacity: 1; }
+.mh-jar__amount { margin-top: 10px; font-family: var(--font-display); font-weight: 500; font-size: 3.75rem; line-height: 1; }
+.mh-jar__amount small { margin-left: 0; font-size: 1.375rem; color: #cfcbe6; }
+.mh-jar__tagline { margin: 6px 0 0; color: #d9d6ea; font-size: 0.875rem; }
+.mh-jar__lines { margin-top: 14px; display: flex; flex-direction: column; font-size: 0.8125rem; color: #e6e3f2; }
+.mh-jar__lines div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+.mh-jar__lines span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-jar__lines b { color: var(--mh-lime); white-space: nowrap; }
+.mh-jar__lines b.is-out { color: #f3b58a; }
+.mh-jar__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mh-jar__actions a, .mh-jar__actions span { white-space: nowrap; border-radius: 10px; padding: 7px 12px; font-weight: 600; font-size: 0.8125rem; color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); text-decoration: none; }
+.mh-jar__actions a:hover { background: rgba(255, 255, 255, .2); }
+.mh-jar--soon { cursor: pointer; text-align: left; width: 100%; border: 0; font: inherit; }
+.mh-jar--soon .mh-jar__amount { font-size: 2.5rem; }
+a.mh-jar__amount { display: inline-block; color: #fff; text-decoration: none; }
+a.mh-jar__amount:hover { color: var(--mh-lime); }
+.mh-jar__lid { fill: var(--mh-prune-soft); }
+.mh-jar__glass { fill: rgba(255, 255, 255, .08); stroke: rgba(255, 255, 255, .45); stroke-width: 2; }
+.mh-jar__shine { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 4; stroke-linecap: round; }
+.mh-seed--1 { fill: var(--mh-lime); }
+.mh-seed--2 { fill: #f2a900; }
+.mh-seed--3 { fill: #e3824f; }
+.mh-seed--4 { fill: #d8cfa8; }
+.mh-seed { animation: mh-seed .5s ease-out both; }
+@keyframes mh-seed { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+/* Les mercis de la semaine. */
+.mh-thanks { display: grid; gap: 12px; }
+.mh-thank { position: relative; padding: 16px 18px; background: #fffdf6; border: 1px solid #efe5c9; border-radius: 4px 16px 16px 16px; box-shadow: 0 2px 6px rgba(26, 26, 26, .05); }
+.mh-thank__who { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--mh-ink-50); padding-right: 6rem; }
+.mh-thank__who .mh-face { width: 26px; height: 26px; margin: 0; }
+.mh-thank__note { margin: 8px 0 0; font-family: var(--font-display); font-weight: 500; font-size: 1.125rem; line-height: 1.3; color: var(--mh-prune-ink); }
+.mh-thank__mission { position: absolute; right: 14px; top: 14px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--mh-design-ink); background: var(--mh-design-tint); border-radius: 999px; padding: 2px 9px; text-decoration: none; }
+
+/* Nouveaux visages. */
+.mh-commu { display: grid; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid var(--mh-line); }
+@media (min-width: 1024px) { .mh-commu { grid-template-columns: 1fr 1.15fr; } }
+.mh-commu__text { padding: 24px 26px; }
+.mh-commu__text .mh-eyebrow { color: var(--mh-prune); }
+.mh-commu__title.mh-commu__title { margin: 8px 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 1.625rem; line-height: 1.1; color: var(--mh-prune-ink); }
+.mh-commu__text p { margin: 0 0 16px; color: var(--mh-ink-70); font-size: 0.9375rem; }
+.mh-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-content: center; padding: 22px; background: var(--mh-beige); }
+@media (min-width: 640px) { .mh-mosaic { grid-template-columns: repeat(6, 1fr); } }
+.mh-mosaic a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--mh-ink-70); text-align: center; text-decoration: none; }
+.mh-mosaic a:hover { color: var(--mh-ink); }
+.mh-mosaic .mh-face { position: relative; width: 52px; height: 52px; font-size: 1rem; margin: 0; border-width: 3px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
+.mh-mosaic small { margin-top: -3px; font-size: 0.75rem; color: var(--mh-ink-50); }
+.mh-btn-ghost { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--mh-line-strong); border-radius: 10px; padding: 9px 15px; font-weight: 600; font-size: 0.875rem; color: var(--mh-prune-ink); background: #fff; text-decoration: none; }
+.mh-btn-ghost:hover { border-color: var(--mh-prune-soft); }
+
+/* Les nouvelles du mois, en éditorial. */
+.mh-edito { display: grid; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid var(--mh-line); box-shadow: 0 2px 6px rgba(26, 26, 26, .05); }
+@media (min-width: 1024px) { .mh-edito { grid-template-columns: 1fr 280px; } }
+.mh-edito__text { padding: 28px 30px; min-width: 0; }
+.mh-edito__text .mh-eyebrow { color: var(--mh-prune); }
+.mh-edito__title.mh-edito__title { margin: 10px 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 2rem; line-height: 1.08; color: var(--mh-prune-ink); }
+.mh-edito__by { margin: 0 0 14px; font-size: 0.8125rem; color: var(--mh-ink-50); }
+.mh-edito__body > div > div:first-child::first-letter,
+.mh-edito__body .trix-content > div:first-child::first-letter { font-family: var(--font-display); font-size: 3.25rem; float: left; line-height: .9; padding: 4px 8px 0 0; color: var(--mh-prune); }
+.mh-edito__pic { display: none; position: relative; align-items: flex-end; justify-content: center; background: var(--mh-vert-pale); border-left: 1px solid var(--mh-line); }
+@media (min-width: 1024px) { .mh-edito__pic { display: flex; } }
+.mh-edito__pic img { width: 200px; margin-bottom: 10px; }
+
+.mh-foot { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--mh-line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--mh-ink-50); font-size: 0.8125rem; }
+.mh-foot__motto { font-family: var(--font-display); font-weight: 500; font-size: 1.25rem; color: var(--mh-prune-soft); }
+
+.mh-fade { animation: mh-fade .42s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes mh-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mh-fade, .mh-seed { animation: none; } .mh-ticket:hover { transform: none; } }
+
+.mh-chip-nursery { background: var(--mh-nursery-tint); color: #ef9b0d; }
+.mh-text-nursery { color: var(--mh-nursery-ink); }
+
+/* La modal des Semos pas encore ouverts. */
+.mh-chip-prune { background: var(--mh-prune-mist); color: var(--mh-prune); }
+.mh-modal-title { font-family: var(--font-display); font-weight: 500; font-size: 1.5rem; color: var(--mh-prune-ink); }
+.mh-notice { display: flex; align-items: flex-start; gap: 8px; border-radius: 12px; padding: 12px 16px; font-size: 0.875rem; background: var(--mh-nursery-tint); color: var(--mh-nursery-ink); border: 1px solid rgba(239, 155, 13, .3); }
+.mh-btn-main { border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 0.875rem; color: #fff; background: var(--mh-prune); border: 0; cursor: pointer; }
+.mh-btn-main:hover { background: var(--mh-prune-ink); }
+
+/* Les nouveaux visages, à côté du bocal : une colonne. */
+@media (min-width: 1024px) { .mh-commu--compact { grid-template-columns: 1fr; } }
+.mh-commu--compact .mh-mosaic { grid-template-columns: repeat(3, 1fr); }

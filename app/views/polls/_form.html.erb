@@ -1,0 +1,53 @@
+<%# Le formulaire d'un sondage — création et modification. La sorte (dates ou
+    questions) est choisie avant, et ne change plus une fois des réponses reçues.
+    locals : poll, rows (PollItem), candidates (Member), url, method, submit_label. %>
+<%= tn_form_with model: poll, url: url, method: method, class: "mt-6 space-y-6", data: { testid: "poll-form" } do |f| %>
+  <% if poll.errors.any? %>
+    <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="poll-errors">
+      <%= poll.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+  <% if poll.new_record? %><%= f.hidden_field :kind %><% end %>
+
+  <div class="grid gap-4">
+    <%= f.text_row :title, label: t("polls.form.title"), required: true, maxlength: 200,
+          placeholder: t("polls.form.title_placeholder_#{poll.kind}"), data: { testid: "poll-title-input" } %>
+    <%= f.textarea_row :description, label: t("polls.form.description"), rows: 3,
+          hint: t("polls.form.description_hint"), data: { testid: "poll-description-input" } %>
+  </div>
+
+  <fieldset class="field" data-controller="poll-items">
+    <legend class="field-label"><%= t("polls.form.items_#{poll.kind}") %></legend>
+    <p class="field-hint mb-3"><%= t("polls.form.items_hint_#{poll.kind}") %></p>
+    <div class="space-y-2.5" data-poll-items-target="list" data-testid="poll-items">
+      <% list = rows.presence || Array.new(poll.dates? ? 2 : 1) { nil } %>
+      <% list.each_with_index do |item, index| %>
+        <%= render "polls/item_row", poll: poll, item: item, index: index %>
+      <% end %>
+    </div>
+    <template data-poll-items-target="template">
+      <%= render "polls/item_row", poll: poll, item: nil, index: "__INDEX__" %>
+    </template>
+    <button type="button" data-action="poll-items#add" class="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-50" data-testid="poll-item-add">
+      <%= dash_icon("plus", size: 16) %><%= t("polls.form.add_#{poll.kind}") %>
+    </button>
+  </fieldset>
+
+  <div class="w-48">
+    <%= f.date_row :closes_on, label: t("polls.form.closes_on"), size: :sm, hint: t("polls.form.closes_on_hint") %>
+  </div>
+
+  <fieldset class="field">
+    <legend class="field-label"><%= t("polls.form.invited") %></legend>
+    <p class="field-hint mb-2"><%= t("polls.form.invited_hint") %></p>
+    <%= hidden_field_tag "poll[member_ids][]", "", id: nil %>
+    <%= render "shared/people_field", candidates: candidates, selected: poll.persisted? ? poll.invited_members.to_a : candidates.where(id: Array(params.dig(:poll, :member_ids)).compact_blank).to_a,
+          name: "poll[member_ids][]", testid: "poll-invited", placeholder: t("polls.form.invited_placeholder") %>
+  </fieldset>
+
+  <%= f.actions do %>
+    <%= f.submit submit_label, data: { testid: "save-poll" } %>
+    <%= link_to t("shared.confirm_delete.cancel"), poll.persisted? ? poll_path(poll) : polls_path,
+          class: "rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100" %>
+  <% end %>
+<% end %>

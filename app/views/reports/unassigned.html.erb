@@ -1,0 +1,9 @@
+<%# ISC-39 (art. 1161 #6) — Unassigned work. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_unassigned_title"), subtitle: t("ui.report_unassigned_subtitle") %>
+
+<%= render "reports/nav", current: :unassigned %>
+
+<div class="mt-6">
+  <%= render "reports/work_items", items: @items, empty: t("ui.report_unassigned_empty") %>
+</div>

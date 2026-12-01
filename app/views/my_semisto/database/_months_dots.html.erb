@@ -1,0 +1,10 @@
+<%# Douze cases : les mois marqués sont pleins. Assez petit pour tenir dans une
+    cellule, assez lisible pour comparer deux lignes d'un coup d'œil. %>
+<% marked = plant_array(months).filter_map { |m| Plant::Vocabulary.canonical_month(m) }.uniq %>
+<% if marked.any? %>
+  <span class="inline-flex gap-px" title="<%= marked.map { |m| Plant::Vocabulary.month_label(m) }.join(', ') %>" data-testid="db-months-dots">
+    <% Plant::Vocabulary::MONTH_KEYS.each do |key| %>
+      <span class="block h-3 w-1.5 rounded-[1px] <%= marked.include?(key) ? 'bg-[#6d7a00]' : 'bg-loam-150' %>"></span>
+    <% end %>
+  </span>
+<% end %>

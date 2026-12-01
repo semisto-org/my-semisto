@@ -1,0 +1,17 @@
+<%= t("mailers.academy.reminder.title") %>
+
+<%= t("mailers.academy.reminder.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.reminder.body_text", activity: @activity.name) %>
+
+<%= l(@session.starts_at, format: "%A %-d %B, %H:%M").capitalize if @session.starts_at %>
+<% if @session.location.present? %><%= t("mailers.academy.reminder.location") %> <%= @session.location %>
+<% end %><% if @session.meeting_point.present? %><%= t("mailers.academy.reminder.meeting") %> : <%= @session.meeting_point %>
+<% end %><% if @session.accommodation_info.present? %><%= t("mailers.academy.reminder.accommodation") %> : <%= @session.accommodation_info.to_plain_text %>
+<% end %><% if @session.meals_info.present? %><%= t("mailers.academy.reminder.meals") %> : <%= @session.meals_info.to_plain_text %>
+<% end %><% if @session.packing_list.present? %>
+<%= t("mailers.academy.reminder.packing") %> :
+<% @session.packing_list.each do |item| %>- <%= item %>
+<% end %><% end %>
+<%= render "my_semisto_button" %>
+<%= t("mailers.academy.reminder.footer") %>

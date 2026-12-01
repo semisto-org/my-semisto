@@ -1,0 +1,11 @@
+<p><%= t("adresses_secondaires.mailer.hello", name: @member.name.presence || @member.email) %></p>
+
+<p><%= t("adresses_secondaires.mailer.confirmation.intro", email: @member_email.email, primary: @member.email) %></p>
+
+<p style="margin:20px 0;">
+  <%= link_to t("adresses_secondaires.mailer.confirmation.button"), member_email_confirmation_url(token: @token), style: tn_mail(:bouton) %>
+</p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("adresses_secondaires.mailer.confirmation.expiry", duration: distance_of_time_in_words(0, @expires_in)) %></p>
+
+<p style="<%= tn_mail(:meta) %>"><%= t("adresses_secondaires.mailer.confirmation.not_you") %></p>

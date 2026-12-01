@@ -1,0 +1,12 @@
+<%# Administratif façon Stripe, PR 4 — la coquille du PANNEAU LATÉRAL d'une pièce,
+    chargée dans le turbo-frame `document_modal` des listes (piece_drawer_controller).
+    S'emploie EN LAYOUT (`render layout: "administratio/tiroir_piece"`) : le bloc =
+    la fiche. Locals : labelledby, testid, piece_id, url (l'adresse de la fiche,
+    pour marquer la rangée de la liste). %>
+<%= turbo_frame_tag "document_modal" do %>
+  <div data-controller="piece-drawer" data-piece-drawer-piece-id-value="<%= piece_id %>" data-piece-drawer-url-value="<%= url %>">
+    <dialog class="tn-drawer" data-piece-drawer-target="dialog" aria-labelledby="<%= labelledby %>" data-testid="<%= testid %>">
+      <%= yield %>
+    </dialog>
+  </div>
+<% end %>

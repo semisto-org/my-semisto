@@ -1,0 +1,321 @@
+# 2026-10-23 — LES CARNETS : PDF écrits par des membres, mis en ligne par les
+# admins (Réglages du hub › Carnets), lus dans My Semisto (« Carnets »).
+fr:
+  carnets:
+    by: "Par %{names}"
+    portal:
+      eyebrow: "Les savoirs des membres"
+      title: "Carnets"
+      subtitle: "Des carnets écrits par des membres de Semisto, à lire en ligne."
+      empty: "Aucun carnet n'est encore en ligne. Les premiers arrivent bientôt."
+      count:
+        one: "1 carnet"
+        other: "%{count} carnets"
+      published_on: "En ligne depuis le %{date}"
+      read: "Lire"
+      manage: "Gérer les carnets"
+      propose: "Proposer un carnet"
+      requests: "Sujets demandés"
+      back: "Tous les carnets"
+      reader_loading: "Ouverture du carnet…"
+      reader_error: "Le carnet n'a pas pu s'ouvrir. Recharge la page ; si ça persiste, préviens l'équipe."
+      page_label: "Page %{n} sur %{total}"
+      zoom_in: "Agrandir"
+      zoom_out: "Réduire"
+    impersonation_refused: "Tu regardes My Semisto à la place d'un membre : propose, demande ou vote en ton nom propre."
+    proposals:
+      title: "Proposer un carnet"
+      intro: "Tu as envie d'écrire un carnet ? Propose d'abord ton sujet, sans rien rédiger. Le comité de relecture le lit et te répond par email. Une fois le sujet validé, tu écris ton carnet et tu envoies ton document ici. Après relecture, il est mis en forme puis publié pour tous les membres. Tu en es l'auteur."
+      hub: "Pour"
+      topic: "Le sujet"
+      title_placeholder: "Ex. Les champignons comestibles du jardin-forêt"
+      description_hint: "Ce que ton carnet raconterait : l'idée, le public, ce que le lecteur saura faire après."
+      submit: "Proposer ce sujet"
+      mine: "Mes propositions"
+      withdraw: "Retirer"
+      withdraw_confirm: "Retirer cette proposition ? Elle sera supprimée, avec ton document s'il y en a un."
+      note_label: "Le mot du comité :"
+      send_manuscript: "Envoyer mon document"
+      send_new_version: "Envoyer une nouvelle version"
+      manuscript_hint: "PDF, Word (.doc, .docx), OpenOffice (.odt), RTF ou texte, 100 Mo maximum. Une nouvelle version remplace la précédente."
+      steps:
+        topic: "Sujet"
+        manuscript: "Document"
+        design: "Mise en forme"
+        online: "En ligne"
+      state:
+        topic_proposed: "Sujet envoyé le %{date} · le comité de relecture le lit."
+        topic_approved: "Sujet validé le %{date} ! Écris ton carnet, puis envoie ton document ici."
+        manuscript_submitted: "Version %{version} envoyée le %{date} · en relecture."
+        changes_requested: "À retravailler (le %{date}) : lis le mot du comité, puis envoie une nouvelle version."
+        in_design: "Validé le %{date} · ton carnet est en cours de mise en forme."
+        published: "En ligne depuis le %{date}."
+        declined: "Non retenue le %{date}."
+      flash:
+        sent: "Merci ! Ton sujet est envoyé au comité de relecture, qui te répond par email."
+        withdrawn: "Proposition retirée."
+        manuscript_sent: "Document envoyé : le comité de relecture est prévenu."
+        manuscript_missing: "Choisis d'abord le fichier de ton document."
+    # « Remercier Patrick » au bas de la liseuse : 0,1 Semos vers les auteurs.
+    thanks:
+      prompt: "Ce carnet t'a été utile ?"
+      button: "Remercier %{names}"
+      hint: "%{amount} Semos de ton portefeuille, partagés entre les auteurs. Une fois par carnet."
+      confirm: "Envoyer %{amount} Semos à %{names} pour ce carnet ?"
+      done: "Tu as remercié %{names} (%{amount} Semos). Merci !"
+      no_wallet: "Pour remercier %{names} en Semos, active d'abord ton portefeuille."
+      open_wallet: "Mon portefeuille Semos"
+      unavailable: "Les auteurs n'ont pas encore de portefeuille Semos actif : ils ne peuvent pas encore être remerciés."
+      memo: "Merci pour le carnet « %{title} »"
+      count:
+        one: "1 merci reçu"
+        other: "%{count} mercis reçus"
+      flash:
+        sent: "Merci envoyé : les auteurs reçoivent tes Semos."
+      errors:
+        already: "Tu as déjà remercié les auteurs de ce carnet."
+        no_recipient: "Aucun auteur de ce carnet ne peut recevoir de Semos pour l'instant."
+    workshop:
+      title: "Atelier des carnets"
+      intro: "Les carnets proposés par les membres, de l'idée à la publication. Les relecteurs valident le sujet, puis le document de l'auteur, ou lui demandent une nouvelle version. Le graphiste met en forme et publie. Chaque geste prévient la personne suivante par email."
+      proposed_by: "Proposé par %{name} le %{date}"
+      version: "version %{n}"
+      last_note: "Dernier mot du comité :"
+      note_placeholder: "Un mot pour l'auteur, envoyé par email"
+      approve_topic: "Valider le sujet"
+      approve_manuscript: "Valider le document"
+      request_changes: "À retravailler"
+      decline: "Décliner"
+      decline_confirm: "Décliner cette proposition ? L'auteur reçoit ton mot par email."
+      publish: "Publier le carnet"
+      publish_confirm: "Publier ce carnet ? Tous les membres pourront le lire, et l'auteur est prévenu."
+      publish_hint: "Le carnet mis en forme, en PDF : c'est lui que les membres liront."
+      groups:
+        review: "À relire"
+        design: "À mettre en forme"
+        author: "Chez l'auteur"
+        done: "Dernières issues"
+        empty: "Rien pour l'instant."
+      stage:
+        topic_proposed: "Sujet à valider"
+        topic_approved: "Sujet validé, en écriture"
+        manuscript_submitted: "Document à relire"
+        changes_requested: "À retravailler"
+        in_design: "En mise en forme"
+        published: "En ligne"
+        declined: "Non retenu"
+      waiting_author:
+        topic_approved: "L'auteur écrit son carnet : son document arrivera ici."
+        changes_requested: "L'auteur retravaille son document : la nouvelle version arrivera ici."
+      flash:
+        approve_topic: "Sujet validé : l'auteur est prévenu."
+        request_changes: "Demande envoyée à l'auteur."
+        approve_manuscript: "Document validé : le graphiste et l'auteur sont prévenus."
+        decline: "Proposition déclinée : l'auteur est prévenu."
+        published: "Carnet publié : les membres peuvent le lire, l'auteur est prévenu."
+        pdf_required: "Dépose le carnet mis en forme (PDF) pour le publier."
+        not_your_role: "Ce geste revient à un autre rôle de l'équipe éditoriale."
+        stale: "La proposition a changé d'étape entre-temps : recharge l'atelier."
+    requests:
+      title: "Sujets demandés"
+      intro: "Les sujets sur lesquels des membres aimeraient lire un carnet. Vote pour ceux qui t'intéressent : les plus demandés montent, et l'équipe sait quoi chercher. Tu connais le sujet ? Propose ton carnet."
+      new: "Demander un sujet"
+      empty: "Aucun sujet demandé pour l'instant. Lance le premier avec « Demander un sujet »."
+      asked_by: "Demandé par %{name} le %{date}"
+      former_member: "un ancien membre"
+      vote: "Je veux le lire aussi"
+      unvote: "Retirer mon vote"
+      withdraw: "Retirer ma demande"
+      withdraw_confirm: "Retirer ta demande ?"
+      fulfilled: "Déjà réalisés"
+      form:
+        title: "Le sujet"
+        title_placeholder: "Ex. Tailler un jeune fruitier les trois premières années"
+        description: "Descriptif"
+        description_hint: "Ce que tu aimerais y trouver : tes questions, ton contexte."
+        submit: "Demander ce sujet"
+      flash:
+        created: "Ta demande est posée. Les autres membres peuvent maintenant voter pour elle."
+        withdrawn: "Demande retirée."
+        cannot_withdraw: "D'autres membres ont voté pour cette demande : elle reste."
+    mailer:
+      footer: "Email automatique · My Semisto."
+      team:
+        button: "Ouvrir l'atelier"
+        why: "Tu reçois cet email parce que tu fais partie de l'équipe éditoriale des carnets."
+        topic_proposed:
+          subject: "Sujet de carnet à valider : « %{title} »"
+          heading: "Un membre propose un sujet de carnet"
+          intro: "%{name} aimerait écrire un carnet. Lis son sujet, puis valide-le ou décline-le dans l'atelier."
+        manuscript_submitted:
+          subject: "Document à relire : « %{title} »"
+          heading: "Un document de carnet est à relire"
+          intro: "%{name} a envoyé son document. Relis-le, puis valide-le ou demande une nouvelle version dans l'atelier."
+        in_design:
+          subject: "Carnet à mettre en forme : « %{title} »"
+          heading: "Un carnet est prêt pour la mise en forme"
+          intro: "Le document de %{name} est validé par le comité de relecture. Mets-le en forme, puis publie-le depuis l'atelier."
+      author:
+        button: "Voir ma proposition"
+        note_label: "Le mot du comité"
+        topic_approved:
+          subject: "Ton sujet « %{title} » est validé"
+          heading: "Ton sujet est validé !"
+          intro: "Le comité de relecture valide « %{title} ». Tu peux écrire ton carnet, puis envoyer ton document dans My Semisto, rubrique Carnets, « Mes propositions »."
+        changes_requested:
+          subject: "« %{title} » : une nouvelle version, s'il te plaît"
+          heading: "Ton document est à retravailler"
+          intro: "Le comité de relecture a lu « %{title} » et te propose quelques changements. Envoie une nouvelle version quand elle est prête : elle remplacera la précédente."
+        manuscript_approved:
+          subject: "« %{title} » est validé"
+          heading: "Ton document est validé"
+          intro: "Merci ! « %{title} » part en mise en forme. Tu recevras un email quand il sera en ligne."
+        declined:
+          subject: "Ta proposition « %{title} »"
+          heading: "Ta proposition n'est pas retenue"
+          intro: "Merci d'avoir proposé « %{title} ». Le comité de relecture ne la retient pas pour l'instant."
+      published:
+        subject: "Ton carnet « %{title} » est en ligne"
+        heading: "Ton carnet est en ligne"
+        intro: "Merci ! « %{title} » est maintenant dans My Semisto, rubrique Carnets : tous les membres peuvent le lire."
+        button: "Voir mon carnet"
+    admin:
+      title: "Carnets"
+      tile: "Carnets"
+      tile_proposals:
+        one: "1 proposition"
+        other: "%{count} propositions"
+      tile_drafts:
+        one: "1 brouillon"
+        other: "%{count} brouillons"
+      intro: "Les carnets écrits par des membres : dépose le PDF, nomme ses auteurs et mets-le en ligne. Tous les membres de l'association le lisent alors dans la liseuse de My Semisto, rubrique « Carnets », sans pouvoir le télécharger."
+      new: "Nouveau carnet"
+      new_title: "Nouveau carnet"
+      back: "Carnets"
+      empty: "Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet »."
+      state_draft: "Brouillon"
+      state_published: "En ligne depuis le %{date}"
+      no_author: "Aucun auteur"
+      publish: "Mettre en ligne"
+      stats:
+        none: "Pas encore lu."
+        readers:
+          one: "1 lecteur"
+          other: "%{count} lecteurs"
+        opens:
+          one: "1 ouverture"
+          other: "%{count} ouvertures"
+        last: "dernière le %{date}"
+        reader: "Membre"
+        opens_col: "Ouvertures"
+        last_col: "Dernière lecture"
+      unpublish: "Retirer"
+      delete_confirm: "Supprimer le carnet « %{title} », son PDF et ses statistiques de lecture ? Les membres ne pourront plus le lire."
+      form:
+        title: "Titre"
+        title_placeholder: "Ex. La greffe des fruitiers, pas à pas"
+        description: "Descriptif"
+        description_hint: "Ce que le carnet raconte, en quelques lignes. Les membres le lisent avant d'ouvrir le carnet."
+        authors: "Auteurs"
+        authors_hint: "Des membres de Semisto, dans l'ordre où ils signent."
+        authors_placeholder: "Chercher un membre…"
+        pdf: "Fichier PDF"
+        pdf_hint: "100 Mo maximum."
+        pdf_replace_hint: "Choisis un fichier seulement pour remplacer le PDF actuel (100 Mo maximum)."
+        publish_now: "Mettre en ligne"
+        save_draft: "Enregistrer le brouillon"
+        save: "Enregistrer"
+      team:
+        link: "Équipe éditoriale"
+        title: "Équipe éditoriale"
+        intro: "Les membres qui accompagnent les carnets proposés, de l'idée à la publication. Les relecteurs valident les sujets puis les documents ; le graphiste met en forme et publie. Ils reçoivent les emails du circuit et travaillent dans l'atelier de My Semisto, sans droits d'admin. Sans équipe désignée, ce sont les admins du hub."
+        reviewers: "Relecteurs"
+        reviewers_hint: "Un binôme : chacun peut valider ou demander une nouvelle version."
+        designers: "Graphiste"
+        designers_hint: "Met en forme les carnets validés et les publie."
+        flash:
+          saved: "Équipe éditoriale enregistrée."
+      proposals:
+        title:
+          one: "1 proposition de membre en cours"
+          other: "%{count} propositions de membres en cours"
+        open_workshop: "Ouvrir l'atelier"
+        by: "Proposé par %{name} le %{date}"
+        decline: "Décliner…"
+        decline_placeholder: "Un mot pour le membre (facultatif) : il le reçoit par email."
+        decline_submit: "Décliner la proposition"
+        declined:
+          one: "1 proposition non retenue"
+          other: "%{count} propositions non retenues"
+      requests:
+        link: "Sujets demandés"
+        title: "Sujets demandés"
+        intro: "Les sujets sur lesquels les membres aimeraient un carnet, les plus votés d'abord. Quand un carnet y répond, marque la demande réalisée : les membres le voient."
+        empty: "Aucune demande ouverte."
+        votes:
+          one: "vote"
+          other: "votes"
+        choose_carnet: "Réalisée par…"
+        fulfill: "Marquer réalisée"
+        close: "Clore"
+        reopen: "Rouvrir"
+        resolved: "Résolues"
+        state_fulfilled: "réalisée par « %{title} »"
+        state_closed: "close"
+        delete_confirm: "Supprimer la demande « %{title} » et ses votes ?"
+        flash:
+          choose_carnet: "Choisis le carnet qui répond à la demande."
+          fulfilled: "Demande marquée réalisée."
+          closed: "Demande close."
+          reopened: "Demande rouverte."
+          deleted: "Demande supprimée."
+      flash:
+        declined: "Proposition déclinée : le membre est prévenu par email."
+        created: "Carnet enregistré en brouillon. Les membres ne le voient pas encore."
+        published: "Carnet en ligne : les membres le trouvent dans My Semisto."
+        updated: "Carnet enregistré."
+        unpublished: "Carnet retiré : les membres ne le voient plus."
+        deleted: "Carnet supprimé."
+  my_semisto:
+    nav:
+      carnets: "Carnets"
+  activerecord:
+    models:
+      carnet:
+        one: "Carnet"
+        other: "Carnets"
+      carnet_request:
+        one: "Demande de carnet"
+        other: "Demandes de carnets"
+      carnet_request_vote:
+        one: "Vote"
+        other: "Votes"
+    attributes:
+      carnet:
+        title: "Titre"
+        description: "Descriptif"
+        pdf: "Fichier PDF"
+        manuscript: "Document"
+        hub: "Hub"
+      carnet_request:
+        title: "Le sujet"
+        description: "Descriptif"
+        hub: "Hub"
+        carnet: "Carnet"
+    errors:
+      models:
+        carnet:
+          attributes:
+            pdf:
+              blank: "manque : dépose le PDF du carnet"
+              not_a_pdf: "doit être un PDF"
+              too_big: "dépasse %{size}"
+            base:
+              hub_not_enrolled: "Tu ne peux proposer un carnet que dans un hub où tu adhères."
+            manuscript:
+              wrong_type: "doit être un PDF, un document Word, OpenOffice, RTF ou texte"
+              too_big: "dépasse %{size}"
+        carnet_request:
+          attributes:
+            carnet:
+              not_online: "doit être un carnet en ligne de ce hub"

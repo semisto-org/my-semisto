@@ -1,0 +1,12 @@
+<%# Une notification ARRIVE (diffusion, 2026-11-16) : son groupe est re-rendu
+    en entier et posé en tête de « Nouveautés pour toi ». `prepend` retire
+    d'abord l'ancien exemplaire du même `id` : le groupe REMONTE, il ne se
+    double pas. L'en-tête suit, pour que « Tout marquer lu » apparaisse.
+    locals : recipient, hub, key. %>
+<% liste = Notification.new_for_you_group(recipient, hub, key) %>
+<% if liste.any? %>
+  <%= turbo_stream.prepend "notif_new_for_you_list", partial: "shared/notif_group",
+        locals: { key: key, project: liste.first.recording&.bucket, notifications: liste, hub: hub } %>
+  <%= turbo_stream.replace "notif_new_for_you_header", partial: "shared/notif_new_for_you_header",
+        locals: { notifications: liste } %>
+<% end %>

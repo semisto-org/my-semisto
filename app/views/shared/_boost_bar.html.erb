@@ -1,0 +1,31 @@
+<%# Barre de boost partagée (Basecamp art. 1099) — chips (avatar du booster + emoji)
+    + ✕ retrait de SES propres boosts + bouton « Booster ». Réutilisable sur toute
+    chose boostable exposant `boosts` et `id` (recordable de la spine).
+    locals : recording · compact (bool, réduit le bouton à une pastille). %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<%# ISC-1071 (#1170) — « aucune action qui crée des données sur le projet, pas
+    de boost », Michael le 2026-09-09. Sur un projet qu'on ne fait que lire,
+    les boosts DÉJÀ POSÉS restent lisibles (c'est de la lecture) ; le composeur
+    et le ✕ de retrait, eux, ne se rendent pas. La frontière, elle, est au
+    modèle (`Boost` inclut `ProjectWriteGuarded`). %>
+<% lecture = lecture_seule?(recording) %>
+<div class="flex flex-wrap items-center gap-1.5" data-testid="boost-bar" data-preserve-scroll>
+  <% recording.boosts.includes(:booster).each do |b| %>
+    <%# ISC-887 (#1034) — L'INFOBULLE DIT « Boost de X », pas « X ». Les deux
+        écrans qui écrivaient leurs propres pastilles (page tâche, page de
+        liste) portaient déjà cette phrase ; la barre partagée n'avait que le
+        nom. Unifier vers la barre aurait donc APPAUVRI deux écrans pour en
+        simplifier huit — l'unification se fait vers le haut. %>
+    <span class="group inline-flex items-center gap-1 rounded-full bg-humus-50 px-2 py-0.5 text-sm ring-1 ring-inset ring-humus-200" title="<%= t("ui.boost_de", name: b.booster.display_name) %>" data-testid="boost-chip">
+      <%= render "shared/avatar", user: b.booster, size: "h-4 w-4 text-glyph" %>
+      <%= b.content %>
+      <% if b.removable_by?(Current.user) && !lecture %>
+        <%= button_to "✕", boost_path(b), method: :delete, class: "leading-none text-loam-400 transition hover:text-red-500", form: { class: "inline" }, title: t("ui.boost_remove"), aria: { label: t("ui.boost_remove") }, data: { testid: "boost-remove" } %>
+      <% end %>
+    </span>
+  <% end %>
+  <%# ISC-184 — le déclencheur n'envoie plus un 🙌 figé : il ouvre le composeur
+      partagé (quick-emoji + champ court). Rendu ici, donc acquis partout où la
+      barre est rendue — aucun code de boost par outil. %>
+  <%= render "shared/boost_composer", recording: recording, compact: compact unless lecture %>
+</div>

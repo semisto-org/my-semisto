@@ -1,0 +1,179 @@
+require "test_helper"
+
+# Academio — page de paiement en ligne (non authentifiée), tokenisée par le Payment.
+# Même flux que le formulaire d'inscription : choix du mode (Bancontact, carte,
+# virement) → Stripe Checkout. Stripe est MOQUÉ (aucun appel réseau réel).
+class PublicPaymentTest < ActionDispatch::IntegrationTest
+  # Simule des clés Stripe présentes le temps du bloc (→ Stripe.configured? == true).
+  def with_stripe_configured
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_x"
+    ENV["STRIPE_PUBLISHABLE_KEY"] = "pk_test_x"
+    yield
+  ensure
+    ENV.delete("STRIPE_SECRET_KEY")
+    ENV.delete("STRIPE_PUBLISHABLE_KEY")
+  end
+
+  setup do
+    @user = users(:one)
+    @hub = hubs(:wallonie)
+    @activity = Project.create!(hub: @hub, name: "Initiation forêt-jardin", kind: "academy",
+      registration_mode: "open", academy_status: "planned", creator: @user)
+    @activity.project_memberships.create!(user: @user)
+    list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Alice", email: "alice@example.com")
+    @participant = Recording.compose!(bucket: @activity, creator: @user, parent: list,
+      recordable: Participant.new(contact: contact, status: "registered", source: "manual"), title: "Alice").recordable
+    @payment = @participant.payments.create!(amount_cents: 12000, status: "pending", kind: "full")
+  end
+
+  test "un jeton inconnu → 404" do
+    get public_payment_path("nexistepas")
+    assert_response :not_found
+  end
+
+  test "la page affiche l'activité et le montant à régler" do
+    get public_payment_path(@payment.pay_token)
+    assert_response :success
+    assert_select "[data-testid=payment-page]"
+    assert_match "Initiation forêt-jardin", response.body
+    assert_match "120,00 €", response.body
+  end
+
+  test "Stripe non configuré → message « bientôt disponible », pas de formulaire" do
+    get public_payment_path(@payment.pay_token) # ENV vide → non configuré
+    assert_response :success
+    assert_select "[data-testid=payment-soon]"
+    assert_select "[data-testid=payment-form]", false
+  end
+
+  test "Stripe configuré → les 3 modes de paiement sont proposés (Checkout)" do
+    with_stripe_configured do
+      get public_payment_path(@payment.pay_token)
+    end
+    assert_response :success
+    assert_select "[data-testid=payment-form]"
+    assert_select "[data-testid=method-bancontact]"
+    assert_select "[data-testid=method-card]"
+    assert_select "[data-testid=method-transfer]"
+    assert_no_match "js.stripe.com", response.body # plus de Payment Element
+  end
+
+  test "un paiement déjà réglé affiche l'état payé" do
+    @payment.update!(status: "paid", paid_at: Time.current)
+    get public_payment_path(@payment.pay_token)
+    assert_response :success
+    assert_select "[data-testid=payment-paid]"
+  end
+
+  # ── Cotisation réglée : la page ferme la boucle (échéance + My Semisto) ──────
+  # Le membre vient de payer : il doit lire sur la page MÊME jusqu'à quand il est en
+  # ordre et par quelle adresse ouvrir le portail — sans attendre l'email.
+  def paid_membership_fee(ends_on: Date.new(2026, 12, 31))
+    enrollment = member_enrollments(:one_wallonie)
+    fee = MembershipFee.create!(hub: @hub, member_enrollment: enrollment, structure: structures(:semisto_asbl),
+      starts_on: Date.new(2026, 1, 1), ends_on: ends_on, amount_cents: 4200, source: "paid_online", status: "paid")
+    Payment.create!(payable: fee, amount_cents: 4200, status: "paid", kind: "full", paid_at: Time.current)
+  end
+
+  test "cotisation payée : la page annonce jusqu'à quand l'adhésion est en ordre" do
+    payment = paid_membership_fee
+    get public_payment_path(payment.pay_token)
+    assert_response :success
+    assert_select "[data-testid=payment-membership-through]" do
+      assert_select "*", text: /Semisto ASBL/         # la structure à laquelle on cotise
+      assert_select "*", text: /est en ordre jusqu'au/
+      assert_select "strong", text: "31 décembre 2026"
+    end
+  end
+
+  test "cotisation payée : la date affichée est celle de l'adhésion (paid_through), pas seulement cette cotisation" do
+    # Une cotisation ANTÉRIEURE déjà payée couvre plus loin → c'est elle qui fait foi,
+    # exactement comme dans l'email de confirmation.
+    enrollment = member_enrollments(:one_wallonie)
+    MembershipFee.create!(hub: @hub, member_enrollment: enrollment, structure: structures(:semisto_asbl),
+      starts_on: Date.new(2027, 1, 1), ends_on: Date.new(2027, 12, 31), amount_cents: 4200,
+      source: "paid_manual", status: "paid")
+    payment = paid_membership_fee
+    get public_payment_path(payment.pay_token)
+    assert_select "[data-testid=payment-membership-through] strong", text: "31 décembre 2027"
+  end
+
+  test "cotisation payée : lien My Semisto + adresse de connexion en clair (hors obfuscation Cloudflare)" do
+    payment = paid_membership_fee
+    get public_payment_path(payment.pay_token)
+    assert_select "[data-testid=payment-my-semisto-link]"
+    assert_select "[data-testid=payment-my-semisto] strong", text: members(:one_member).email
+    assert_match "<!--email_off-->", response.body
+    assert_match "<!--/email_off-->", response.body
+  end
+
+  test "cotisation payée : les confettis sont montés sur la carte de confirmation" do
+    payment = paid_membership_fee
+    get public_payment_path(payment.pay_token)
+    assert_select "[data-testid=payment-paid][data-controller~=confetti]"
+  end
+
+  test "inscription Academy payée : confettis oui, bloc cotisation non" do
+    @payment.update!(status: "paid", paid_at: Time.current)
+    get public_payment_path(@payment.pay_token)
+    assert_select "[data-testid=payment-paid][data-controller~=confetti]"
+    assert_select "[data-testid=payment-membership-through]", false
+    assert_select "[data-testid=payment-my-semisto]", false
+  end
+
+  test "retour de Stripe (from=stripe), paiement encore pending → « en traitement » + refresh" do
+    with_stripe_configured do
+      get public_payment_path(@payment.pay_token, from: "stripe")
+    end
+    assert_response :success
+    assert_select "[data-testid=payment-processing]"
+    assert_select "[data-testid=payment-form]", false
+    assert_select "meta[http-equiv=refresh]"
+    get public_payment_path(@payment.pay_token, from: "stripe", r: 12)
+    assert_select "meta[http-equiv=refresh]", false
+  end
+
+  test "POST checkout : crée une session (moquée) et redirige vers Stripe" do
+    fake = Struct.new(:id, :url).new("cs_pay_1", "https://checkout.stripe.com/c/pay/cs_pay_1")
+    fake_customer = Struct.new(:id).new("cus_pay_1")
+    captured = nil
+    with_stripe_configured do
+      stub_singleton(Stripe::Customer, :create, ->(_params) { fake_customer }) do
+        stub_singleton(Stripe::Checkout::Session, :create, ->(params) { captured = params; fake }) do
+          post public_payment_checkout_path(@payment.pay_token), params: { payment_method: "transfer" }
+        end
+      end
+    end
+    assert_redirected_to "https://checkout.stripe.com/c/pay/cs_pay_1"
+    assert_equal [ "customer_balance" ], captured[:payment_method_types] # virement → SEPA
+    assert_equal "cs_pay_1", @payment.reload.stripe_checkout_session_id
+  end
+
+  test "POST checkout : Stripe non configuré → retour sur la page avec alerte" do
+    post public_payment_checkout_path(@payment.pay_token), params: { payment_method: "card" }
+    assert_redirected_to public_payment_path(@payment.pay_token)
+    assert_equal I18n.t("public.payment.error"), flash[:alert]
+  end
+
+  test "POST checkout : erreur Stripe → retour sur la page avec alerte" do
+    boom = ->(_params) { raise Stripe::StripeError, "bank transfers not enabled" }
+    with_stripe_configured do
+      stub_singleton(Stripe::Customer, :create, boom) do
+        stub_singleton(Stripe::Checkout::Session, :create, boom) do
+          post public_payment_checkout_path(@payment.pay_token), params: { payment_method: "transfer" }
+        end
+      end
+    end
+    assert_redirected_to public_payment_path(@payment.pay_token)
+    assert_equal I18n.t("public.payment.error"), flash[:alert]
+  end
+
+  test "POST checkout : paiement déjà payé → 404 (rien à créer)" do
+    @payment.update!(status: "paid")
+    with_stripe_configured do
+      post public_payment_checkout_path(@payment.pay_token), params: { payment_method: "card" }
+    end
+    assert_response :not_found
+  end
+end

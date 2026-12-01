@@ -1,0 +1,35 @@
+<%# ISC-1057 (#1167) — LA CONFIRMATION DE SUPPRESSION, et ce qu'elle nomme.
+
+    Règle du projet (Michael, 2026-08-05) : toute destruction se confirme. Ce
+    qui change ici, c'est que la confirmation DIT ce qui part — pas seulement
+    la ligne du relevé, mais la tâche née avec elle, avec son « Projet · Liste ».
+    Une confirmation qui ne nomme rien apprend à cliquer « oui » sans lire.
+
+    Le to-do suit son action à la corbeille (`MeetingAction#after_destroy`) :
+    il se restaure depuis la corbeille du projet comme n'importe quel
+    recording — rien n'est perdu, et c'est ce que la phrase promet.
+
+    Rendue par utilisateur dans la frame des modales : le `button_to` du DELETE
+    porte donc un VRAI jeton CSRF, contrairement au HTML diffusé de la ligne. %>
+<%= turbo_frame_tag dom_id(@entry, :meeting_actions_promote) do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="meeting-action-delete-title" data-testid="meeting-action-delete-modal">
+      <div class="tn-modal-box">
+        <h3 id="meeting-action-delete-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("meeting_actions.supprimer_confirmation") %></h3>
+        <p class="mb-3 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-700" data-testid="meeting-action-delete-body"><%= @action.body %></p>
+        <% if @action.todo_location %>
+          <p class="mb-5 text-sm text-loam-600" data-testid="meeting-action-delete-todo">
+            <%= t("meeting_actions.supprimer_tache", location: @action.todo_location) %>
+          </p>
+        <% end %>
+        <div class="flex items-center justify-end gap-3">
+          <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("meeting_actions.supprimer_non") %></button>
+          <%= button_to t("meeting_actions.supprimer_oui"), schedule_entry_meeting_action_path(@recording, @action),
+                method: :delete, class: "btn btn-danger",
+                data: { testid: "meeting-action-delete-confirm" } %>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

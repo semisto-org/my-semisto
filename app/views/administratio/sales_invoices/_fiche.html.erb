@@ -1,0 +1,78 @@
+<%# La fiche d'une facture : ce qui bloque l'émission, le détail, l'envoi.
+    Partagée par la page et le panneau latéral (2026-11-01). %>
+<% buyer = @invoice.buyer %>
+<% blockers = @invoice.draft? ? @invoice.issue_blockers : [] %>
+<% if blockers.any? %>
+  <div class="rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800" data-testid="sales-invoice-blockers">
+    <p class="font-semibold"><%= t("administratio.sales_invoices.blockers_heading") %></p>
+    <ul class="mt-1 list-disc space-y-0.5 pl-5"><% blockers.each do |reason| %><li><%= reason %></li><% end %></ul>
+    <% if @invoice.contact && buyer[:street].blank? %>
+      <%= link_to t("administratio.sales_invoices.buyer.edit_contact"), edit_contacto_contact_path(@invoice.contact), class: "mt-2 inline-block font-medium underline" %>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="sales-invoice-detail">
+  <div class="flex items-center justify-between">
+    <%= render "status", invoice: @invoice %>
+    <span class="text-xl font-semibold tabular-nums text-loam-900"><%= eur_cents(@invoice.total_incl_vat_cents) %></span>
+  </div>
+  <dl class="mt-4 space-y-3 text-sm">
+    <div>
+      <dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.buyer.heading") %></dt>
+      <dd class="text-loam-900">
+        <% if buyer[:name].present? %>
+          <strong><%= buyer[:name] %></strong><br>
+          <%= buyer[:street] %><br><%= [ buyer[:postal_code], buyer[:city] ].compact_blank.join(" ") %>
+          <% if buyer[:vat_number].present? %><br><span class="text-loam-500"><%= buyer[:vat_number] %></span><% end %>
+        <% else %>
+          <span class="text-loam-400"><%= t("administratio.sales_invoices.buyer.missing") %></span>
+        <% end %>
+      </dd>
+      <% if @invoice.issued? %><p class="mt-1 text-xs text-loam-400"><%= t("administratio.sales_invoices.buyer.frozen") %></p><% end %>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.issue_date") %></dt><dd><%= @invoice.issue_date ? l(@invoice.issue_date) : "—" %></dd></div>
+      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.due_date") %></dt><dd><%= @invoice.due_date ? l(@invoice.due_date) : "—" %></dd></div>
+    </div>
+    <div class="border-t border-loam-100 pt-3">
+      <div class="flex justify-between"><dt class="text-loam-500"><%= t("administratio.sales_invoices.totals.excl_vat") %></dt><dd class="tabular-nums"><%= eur_cents(@invoice.amount_excl_vat_cents) %></dd></div>
+      <% @invoice.vat_breakdown.each do |g| %>
+        <div class="flex justify-between"><dt class="text-loam-500"><%= t("administratio.sales_invoices.totals.vat") %> <%= vat_rate_label(g[:rate]) %></dt><dd class="tabular-nums"><%= eur_cents(g[:vat_cents]) %></dd></div>
+      <% end %>
+      <div class="flex justify-between font-semibold"><dt><%= t("administratio.sales_invoices.totals.incl_vat") %></dt><dd class="tabular-nums"><%= eur_cents(@invoice.total_incl_vat_cents) %></dd></div>
+    </div>
+    <% if @invoice.credit_note? && @invoice.credited_invoice %>
+      <div class="border-t border-loam-100 pt-3">
+        <dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.credited_invoice") %></dt>
+        <dd><%= link_to @invoice.credited_invoice.label, administratio_sales_invoice_path(@invoice.credited_invoice),
+                  class: "font-medium text-adm-ink hover:underline", data: { testid: "sales-invoice-credited-link" } %></dd>
+      </div>
+    <% end %>
+    <% if (notes = @invoice.credit_notes.to_a).any? %>
+      <div class="border-t border-loam-100 pt-3" data-testid="sales-invoice-credit-notes">
+        <dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.credit_notes") %></dt>
+        <% notes.each do |note| %>
+          <dd class="flex justify-between gap-2">
+            <%= link_to note.label, administratio_sales_invoice_path(note), class: "font-medium text-adm-ink hover:underline" %>
+            <span class="tabular-nums text-loam-500"><%= note.draft? ? t("administratio.sales_invoices.status.draft") : eur_cents(-note.total_incl_vat_cents) %></span>
+          </dd>
+        <% end %>
+      </div>
+    <% end %>
+    <% if @invoice.revenue %>
+      <div class="border-t border-loam-100 pt-3">
+        <dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.linked_revenue") %></dt>
+        <dd><%= link_to @invoice.revenue.name, administratio_revenue_path(@invoice.revenue), class: "font-medium text-adm-ink hover:underline", data: { testid: "sales-invoice-revenue" } %></dd>
+      </div>
+    <% end %>
+  </dl>
+  <% if @invoice.draft? %>
+    <%= button_to t("administratio.sales_invoices.destroy"), administratio_sales_invoice_path(@invoice), method: :delete,
+          form: { data: { turbo_confirm: t("administratio.sales_invoices.destroy_confirm") } },
+          class: "mt-4 cursor-pointer text-xs font-medium text-danger-600 hover:underline" %>
+  <% end %>
+</div>
+<% if @invoice.issued? %>
+  <%= render "delivery", invoice: @invoice %>
+<% end %>

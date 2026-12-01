@@ -1,0 +1,51 @@
+<%# 2026-11-01 (Michael) — la fiche de facturation d'un fournisseur, modifiée DANS
+    le panneau latéral du répertoire (Administratio::DrawerEditing) : les mêmes
+    champs que le client d'une facture (`invoice_buyers`). %>
+<% c = @contact %>
+<% periode = { structure_id: @filter_structure&.id, annee: params[:annee].to_s }.compact %>
+<% fiche = administratio_fournisseur_path(c, periode) %>
+<% scope = "administratio.invoice_buyers" %>
+<%= render layout: "administratio/tiroir_piece",
+      locals: { labelledby: "fournisseur-edit-title", testid: "fournisseur-edit-drawer", piece_id: c.id, url: fiche } do %>
+  <%= render layout: "administratio/drawer_form",
+        locals: { title: t("administratio.fournisseurs.tiroir.modifier_titre"), title_id: "fournisseur-edit-title", testid: "fournisseur-edit",
+                  back_path: fiche, meta: c.nom_civil } do %>
+    <%= tn_form_with model: c, url: administratio_fournisseur_path(c, periode), method: :patch, class: "space-y-3",
+          data: vat_lookup_data.merge(testid: "fournisseur-edit-form") do |f| %>
+      <% if c.errors.any? %>
+        <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="fournisseur-edit-errors"><%= c.errors.full_messages.to_sentence %></div>
+      <% end %>
+      <% if c.kind == "organisation" %>
+        <%= f.text_row :organisation_name, label: t("ui.organisation"), data: { vat_lookup_target: "name" } %>
+      <% else %>
+        <div class="grid grid-cols-2 gap-3">
+          <%= f.text_row :first_name, label: t("ui.prenom") %>
+          <%= f.text_row :last_name, label: t("ui.nom") %>
+        </div>
+      <% end %>
+      <div data-controller="numero-tva"
+           data-numero-tva-invalid-be-value="<%= t("ui.vat_number_invalid_be") %>"
+           data-numero-tva-invalid-check-value="<%= t("ui.vat_number_invalid_check") %>"
+           data-numero-tva-invalid-form-value="<%= t("ui.vat_number_invalid_form") %>"
+           data-numero-tva-ok-value="<%= t("ui.vat_number_ok") %>">
+        <%= f.text_row :vat_number, label: t("ui.vat_number"), hint: t("#{scope}.vat_hint"), placeholder: "BE0790.631.657",
+              autocomplete: "off", spellcheck: false,
+              data: { numero_tva_target: "field", vat_lookup_target: "vat", testid: "fournisseur-edit-vat",
+                      action: "input->numero-tva#check blur->numero-tva#tidy input->vat-lookup#queue" } %>
+        <p class="-mt-1 text-xs" data-numero-tva-target="output" aria-live="polite"></p>
+        <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-vat-lookup-target="status" aria-live="polite"></p>
+      </div>
+      <%= f.email_row :email, label: t("ui.email"), data: { testid: "fournisseur-edit-email" } %>
+      <%= f.text_row :street, label: t("contacts.street"), autocomplete: "street-address", data: { vat_lookup_target: "street" } %>
+      <div class="grid grid-cols-[7rem_minmax(0,1fr)_5rem] gap-3">
+        <%= f.text_row :postal_code, label: t("contacts.postal_code"), autocomplete: "postal-code", data: { vat_lookup_target: "postalCode" } %>
+        <%= f.text_row :city, label: t("contacts.city"), autocomplete: "address-level2", data: { vat_lookup_target: "city", testid: "fournisseur-edit-city" } %>
+        <%= f.text_row :country, label: t("contacts.country"), placeholder: "BE", maxlength: 2, data: { vat_lookup_target: "country" } %>
+      </div>
+      <div class="sticky bottom-0 -mx-6 flex items-center gap-3 border-t border-loam-100 bg-white px-6 py-3">
+        <%= f.submit t("administratio.fournisseurs.tiroir.enregistrer"), class: "inline-flex h-9 cursor-pointer items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "fournisseur-edit-save" } %>
+        <%= link_to t("#{scope}.cancel"), fiche, class: "link-plain text-sm font-medium text-loam-500 hover:text-loam-800" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

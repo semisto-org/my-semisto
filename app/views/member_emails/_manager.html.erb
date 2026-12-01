@@ -1,0 +1,48 @@
+<%# 2026-10-21 — LES ADRESSES D'UNE PERSONNE : la principale (notifications), puis
+    les secondaires (connexion + rapprochement), chacune avec son état. Partagé par
+    « Mon compte » et Administratif › Membres ; seules les URL changent.
+
+    locals: member, add_url, url_for_email (->(member_email, geste) { url }),
+            new_email (MemberEmail pour réafficher une saisie refusée, ou nil) %>
+<% new_email ||= nil %>
+<div class="space-y-3" data-testid="member-emails">
+  <div class="flex flex-wrap items-center gap-2 rounded-xl border border-loam-200/70 bg-white px-4 py-3" data-testid="member-email-primary">
+    <span class="min-w-0 flex-1 truncate text-sm font-medium text-loam-800"><%= member.email %></span>
+    <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200"><%= t("adresses_secondaires.ui.primary_badge") %></span>
+  </div>
+
+  <% member.secondary_emails.select(&:persisted?).each do |member_email| %>
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border border-loam-200/70 bg-white px-4 py-3" data-testid="member-email-secondary">
+      <span class="min-w-0 flex-1 truncate text-sm text-loam-800"><%= member_email.email %></span>
+      <% if member_email.confirmed? %>
+        <span class="rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700 ring-1 ring-inset ring-success-200" data-testid="member-email-confirmed-badge"><%= t("adresses_secondaires.ui.confirmed_badge") %></span>
+        <%= button_to t("adresses_secondaires.ui.make_primary"), url_for_email.call(member_email, :primary), method: :patch,
+              class: "whitespace-nowrap text-xs font-medium text-loam-500 transition hover:text-brand-700",
+              form: { class: "inline", data: { turbo_confirm: t("adresses_secondaires.ui.make_primary_confirm", email: member_email.email) } },
+              data: { testid: "member-email-make-primary" } %>
+      <% else %>
+        <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200" data-testid="member-email-pending-badge"><%= t("adresses_secondaires.ui.pending_badge") %></span>
+        <%= button_to t("adresses_secondaires.ui.resend"), url_for_email.call(member_email, :resend), method: :post,
+              class: "whitespace-nowrap text-xs font-medium text-loam-500 transition hover:text-brand-700",
+              form: { class: "inline" }, data: { testid: "member-email-resend" } %>
+      <% end %>
+      <%= button_to t("adresses_secondaires.ui.remove"), url_for_email.call(member_email, :remove), method: :delete,
+            class: "whitespace-nowrap text-xs font-medium text-red-600 transition hover:text-red-800",
+            form: { class: "inline", data: { turbo_confirm: t("adresses_secondaires.ui.remove_confirm", email: member_email.email) } },
+            data: { testid: "member-email-remove" } %>
+    </div>
+  <% end %>
+
+  <%= form_with url: add_url, method: :post, scope: :member_email, class: "flex flex-wrap items-start gap-2", data: { testid: "member-email-add-form" } do |f| %>
+    <div class="min-w-0 flex-1">
+      <%= f.email_field :email, value: new_email&.email, required: true, autocomplete: "off",
+            placeholder: t("adresses_secondaires.ui.add_placeholder"),
+            class: "input w-full", data: { testid: "member-email-input" } %>
+      <% if new_email&.errors&.any? %>
+        <p class="mt-1 text-sm text-red-600" data-testid="member-email-error"><%= new_email.errors.full_messages.to_sentence %></p>
+      <% end %>
+    </div>
+    <%= f.submit t("adresses_secondaires.ui.add"), class: "btn btn-secondary", data: { testid: "member-email-add" } %>
+  <% end %>
+  <p class="text-sm text-loam-500"><%= t("adresses_secondaires.ui.hint") %></p>
+</div>

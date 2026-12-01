@@ -1,0 +1,60 @@
+<%# ISC-918 (#1045) — L'INTERRUPTEUR. C'est LUI la fonctionnalité demandée.
+    Michael a assumé l'exposition d'un écran public à la condition expresse de
+    pouvoir l'éteindre et le rallumer à volonté ; cet écran est cette condition.
+
+    Il dit trois choses, dans cet ordre : dans quel état on est (et ce que cet
+    état SIGNIFIE — allumé, l'adresse répond sans mot de passe ; éteint, elle
+    rend un 404), l'adresse à projeter quand c'est allumé, et COMBIEN DE
+    PERSONNES ATTENDENT ENCORE. Ce dernier chiffre est le signal de sortie :
+    il tombe à zéro tout seul, et c'est là qu'on éteint. %>
+<%= link_to t("ui.hub_settings_retour"), hub_settings_root_path, class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("welcome.settings.title") %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= t("welcome.settings.subtitle") %></p>
+
+<div class="mt-5 max-w-lg rounded-xl border border-loam-200 bg-white p-5">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <%= @enabled ? "bg-feuille-50 text-feuille-700 ring-1 ring-inset ring-feuille-200" : "bg-loam-100 text-loam-600 ring-1 ring-inset ring-loam-200" %>"
+            data-testid="welcome-screen-state">
+        <span class="h-1.5 w-1.5 rounded-full <%= @enabled ? "bg-feuille-600" : "bg-loam-400" %>"></span>
+        <%= @enabled ? t("welcome.settings.state_on") : t("welcome.settings.state_off") %>
+      </span>
+      <p class="mt-2 text-sm text-loam-500"><%= @enabled ? t("welcome.settings.state_on_body") : t("welcome.settings.state_off_body") %></p>
+    </div>
+
+    <%= button_to(@enabled ? t("welcome.settings.turn_off") : t("welcome.settings.turn_on"),
+          hub_settings_welcome_screen_path, method: :patch,
+          params: { enabled: !@enabled },
+          class: @enabled ? "btn btn-secondary flex-none" : "btn btn-primary flex-none",
+          data: { testid: "welcome-screen-toggle" }) %>
+  </div>
+
+  <% if @enabled %>
+    <div class="mt-5 border-t border-loam-200/60 pt-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("welcome.settings.address") %></p>
+      <p class="mt-1 font-mono text-sm text-brand-700" data-testid="welcome-screen-address"><%= welcome_url %></p>
+    </div>
+  <% end %>
+</div>
+
+<div class="mt-5 max-w-lg rounded-xl border border-loam-200 bg-white p-5">
+  <p class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("welcome.settings.waiting_title") %></p>
+  <p class="mt-1.5 text-sm font-semibold text-loam-900" data-testid="welcome-screen-waiting">
+    <%= t("welcome.settings.waiting", count: @people.size) %>
+  </p>
+
+  <% if @people.any? %>
+    <ul class="mt-3 space-y-1.5">
+      <% @people.each do |person| %>
+        <li class="flex items-center gap-2.5 text-sm text-loam-600">
+          <%= render "shared/avatar", user: person, size: "h-7 w-7 text-xs" %>
+          <span class="min-w-0 truncate"><%= person.display_name %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <p class="mt-3 text-xs text-loam-400"><%= t("welcome.settings.waiting_hint") %></p>
+</div>
+
+<p class="mt-4 max-w-lg text-xs text-loam-400"><%= t("welcome.settings.caution") %></p>

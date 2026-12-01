@@ -1,0 +1,189 @@
+/* Mouvement des RETOURS À L'UTILISATEUR — flash, secousse d'erreur, coche.
+   Doctrine : docs/design-motion.md (Partie II) + skill `transitions-dev`.
+
+   Tokens et classes `.t-*` COPIÉS VERBATIM des fiches du skill (01-32 dans
+   ~/.claude/skills/transitions-dev/), jamais réécrits — seul le SOUS-ENSEMBLE
+   dont ces trois transitions ont besoin est repris ici (le skill en a 32).
+   Rien n'est en @layer : piège Tailwind v4 du projet, une règle `@layer` se
+   fait battre par les utilitaires (cf. mémoire projet). */
+
+:root {
+  /* ── Toast (flash qui monte, #22) ── */
+  --toast-open: 350ms;
+  --toast-close: 250ms;
+  --toast-distance: 16px;
+  --toast-blur: 2px;
+  --toast-scale: 0.97;
+  --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Error state shake (#12) ── */
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Checkbox check (#25) ── */
+  --check-draw: 350ms;
+  --check-delay: 0ms;
+  --check-uncheck: 150ms;
+  --check-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   22 — Toast : le flash qui monte
+   ────────────────────────────────────────────────────────────────────────
+   Les messages notice/alert de l'app (application, interface, My Semisto)
+   sont rendus une fois par le serveur, en flux normal (pas de position fixe
+   — ce ne sont pas des toasts flottants ici, juste un bloc qui MONTE en
+   entrant). `flash_controller.js` ajoute `.is-open` une frame après le
+   montage : c'est ce déphasage, pas un changement de propriété CSS seul,
+   qui fait jouer la transition (un état déjà posé au premier paint ne
+   « transitionne » jamais). */
+.t-toast {
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  filter: blur(var(--toast-blur));
+  will-change: transform, opacity, filter;
+  transition:
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
+}
+.t-toast.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    transform var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
+
+/* 2026-11-27 : une action gardée en place (`preserve_scroll.js`) revient
+   avec un message resté en haut, hors de vue : il flotte en haut de l'écran
+   le temps d'être lu. Les teintes du flash sont translucides : un fond blanc
+   posé dessous les garde lisibles au-dessus du contenu. */
+.t-toast.is-floating {
+  position: fixed;
+  top: 4rem; /* sous la barre du haut (sticky sur ordinateur, fixe sur téléphone) */
+  inset-inline: 0;
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin-inline: auto;
+  isolation: isolate;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.t-toast.is-floating::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* État final IMMÉDIAT : le message est là, lisible, sans le mouvement —
+     jamais opacity:0 figé (ce serait un message invisible, pas un message
+     sans animation). */
+  .t-toast { transition: none !important; opacity: 1; transform: none; filter: none; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   12 — Error state shake : le formulaire de connexion refusé
+   ────────────────────────────────────────────────────────────────────────
+   Seule la secousse est reprise ici (pas le couple .is-error / .t-error-msg
+   du skill) : le message d'échec existe déjà (bloc rouge servi par le
+   layout), la secousse est le SEUL geste qui manquait. `.is-shaking` reste
+   volontairement une classe à part — c'est elle qu'on retire, reflow, puis
+   remet pour rejouer, sans toucher à rien d'autre. */
+.t-input.is-shaking {
+  animation: t-input-shake calc(
+      var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2
+    ) linear;
+}
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-input { animation: none !important; transform: none !important; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   25 — Checkbox check : la case RONDE d'une sous-tâche
+   ────────────────────────────────────────────────────────────────────────
+   Les deux gabarits (fiche projet `_subtask_list`, tiroir `_todo_subtasks_
+   drawer`) rendent maintenant le <path> TOUJOURS, coché ou pas — plus de
+   `<% if st.completed? %>` autour du SVG. Sans ça il n'y a aucun état de
+   départ à interpoler : un élément qui apparaît déjà dans son état final ne
+   transitionne jamais, coche comprise.
+   `--check-len` est pos​é en inline par `check_controller.js` via
+   `path.getTotalLength()` — jamais codé en dur (le tracé réel fait ~21,9
+   unités de viewBox, un chiffre approximatif pré-révèle ou tronque le trait). */
+.t-check svg path {
+  stroke-dasharray: var(--check-len, 22);
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--check-draw) var(--check-ease) var(--check-delay);
+}
+.t-check[aria-checked="false"] svg path {
+  stroke-dashoffset: var(--check-len, 22);
+  transition: stroke-dashoffset var(--check-uncheck) var(--check-ease);
+}
+/* État de pré-tracé forcé par le contrôleur avant le premier dessin : le
+   serveur rend déjà `aria-checked="true"` au montage (source de vérité),
+   ce hook fait juste croire au CSS que le trait n'est pas encore là, le
+   temps d'un reflow, pour que la règle du dessus le dessine pour de vrai. */
+.t-check.t-check--pre-draw svg path {
+  stroke-dashoffset: var(--check-len, 22) !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* La coche est DESSINÉE d'emblée, jamais un carré vide : la garde ne
+     désactive QUE la transition — l'état final (dashoffset 0 si coché) reste
+     celui posé par la règle de base, et le contrôleur JS n'ajoute jamais
+     `.t-check--pre-draw` sous ce média (cf. check_controller.js). */
+  .t-check svg path { transition: none !important; }
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+   #1323 (ISC-1361) — La ligne NEUVE du tableur de palette
+   ────────────────────────────────────────────────────────────────────────
+   « Créé et ajouté à la palette » ne se prouve que si on voit la ligne. Le
+   tableur trie par strate : une espèce créée depuis la modale tombe au
+   milieu de 189 lignes, et le flash seul oblige à la chercher. L'anneau la
+   désigne, puis s'efface tout seul — il marque, il ne décore pas.
+
+   Une ANIMATION et non une transition : la ligne arrive déjà dans son état
+   final (page rendue par le serveur), et rien ne transitionne depuis un
+   état jamais peint. `forwards` fige l'état de fin, sinon l'anneau
+   réapparaîtrait d'un coup à la dernière frame. */
+.t-row-new {
+  animation: t-row-new 3s var(--toast-ease) forwards;
+}
+@keyframes t-row-new {
+  0%, 40% {
+    background-color: var(--color-brand-50);
+    box-shadow: inset 0 0 0 2px var(--color-brand-300);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* L'anneau RESTE, immobile : le repère vaut mieux que l'effet, et une
+     ligne sans repère serait un « ajouté » invérifiable à l'œil. */
+  .t-row-new {
+    animation: none !important;
+    box-shadow: inset 0 0 0 2px var(--color-brand-300);
+  }
+}

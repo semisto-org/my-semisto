@@ -1,0 +1,7 @@
+<span class="flex h-9 w-9 flex-none items-center justify-center overflow-hidden rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+  <% if member.avatar_image.attached? %>
+    <img src="<%= url_for(member.avatar_image) %>" alt="" class="h-full w-full object-cover">
+  <% else %>
+    <%= my_semisto_initials(member) %>
+  <% end %>
+</span>

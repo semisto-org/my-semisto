@@ -1,0 +1,90 @@
+<%# Le bocal de Semos (refonte « forêt comestible », 2026-11-04). Une graine par
+    Semos. Semos ouverts : le solde, les deux derniers mouvements et les gestes
+    (envoyer, dépenser, le guide). Pas de portefeuille : l'invitation à
+    l'activer. Semos pas encore ouverts : le bocal vide et sa modal. %>
+<% open = my_semisto_semos_open? %>
+<% wallet = open ? SemosAccount.wallet_of(current_member) : nil %>
+<% seeds = wallet ? my_semisto_home_seeds(wallet.balance_cents) : [] %>
+<% jar = capture do %>
+  <svg viewBox="0 0 200 220" aria-hidden="true">
+    <rect class="mh-jar__lid" x="62" y="10" width="76" height="22" rx="6"/>
+    <path class="mh-jar__glass" d="M56 36h88c10 0 16 8 16 18v128c0 18-14 30-32 30H72c-18 0-32-12-32-30V54c0-10 6-18 16-18z"/>
+    <% seeds.each do |(x, y, r, tint)| %>
+      <ellipse class="mh-seed mh-seed--<%= tint %>" cx="<%= x %>" cy="<%= y %>" rx="8.5" ry="5.5" transform="rotate(<%= r %> <%= x %> <%= y %>)"/>
+    <% end %>
+    <path class="mh-jar__shine" d="M60 60c-4 30-4 80 0 120"/>
+  </svg>
+<% end %>
+
+<% if open %>
+  <div class="mh-jar" data-testid="semos-wallet-card">
+    <%= jar %>
+    <div class="min-w-0">
+      <p class="mh-eyebrow"><%= t("my_semisto.home.jar.eyebrow") %></p>
+      <% if wallet %>
+        <% lines = Semos::Wallet.statement(wallet).first(2) %>
+        <%= link_to my_semisto_path("/semos"), class: "mh-jar__amount link-plain", aria: { label: t("my_semisto.dashboard_wallet.open_aria") } do %>
+          <%= Semos.amount(wallet.balance_cents) %> <small><%= t("my_semisto.home.jar.unit") %></small>
+        <% end %>
+        <p class="mh-jar__tagline"><%= t("my_semisto.home.jar.tagline") %></p>
+        <% if lines.any? %>
+          <div class="mh-jar__lines">
+            <% lines.each do |line| %>
+              <div>
+                <span><%= [ line.label, line.detail.presence ].compact.join(" · ") %></span>
+                <b class="<%= "is-out" if line.amount_cents.negative? %>"><%= Semos.amount(line.amount_cents, signed: true) %></b>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+        <div class="mh-jar__actions">
+          <%= link_to t("my_semisto.home.jar.send"), my_semisto_path("/semos/send"), class: "link-plain" %>
+          <%= link_to t("my_semisto.home.jar.spend"), my_semisto_path("/marketplace?filter=semisto"), class: "link-plain" %>
+          <%= link_to t("my_semisto.home.jar.guide"), my_semisto_path("/semos/guide"), class: "link-plain" %>
+        </div>
+      <% else %>
+        <p class="mh-jar__tagline"><%= t("my_semisto.home.jar.activate_text") %></p>
+        <div class="mh-jar__actions">
+          <%= link_to t("my_semisto.dashboard_wallet.activate"), my_semisto_path("/semos"), class: "link-plain", aria: { label: t("my_semisto.dashboard_wallet.open_aria") } %>
+          <%= link_to t("my_semisto.home.jar.guide"), my_semisto_path("/semos/guide"), class: "link-plain" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% else %>
+  <div data-controller="my-semisto-modal">
+    <button type="button" data-action="my-semisto-modal#open" class="mh-jar mh-jar--soon"
+            aria-haspopup="dialog" aria-label="<%= t("my_semisto.wallet.open_aria") %>">
+      <%= jar %>
+      <span class="block min-w-0">
+        <span class="mh-eyebrow block"><%= t("my_semisto.home.jar.eyebrow") %></span>
+        <span class="mh-jar__amount block"><%= t("my_semisto.wallet.balance") %></span>
+        <span class="mh-jar__tagline block"><%= t("my_semisto.home.jar.soon") %></span>
+        <span class="mh-jar__actions"><span><%= t("my_semisto.home.jar.learn") %></span></span>
+      </span>
+    </button>
+
+    <dialog data-my-semisto-modal-target="dialog" data-action="click->my-semisto-modal#backdrop" class="my-modal">
+      <div class="my-pole-bar h-1.5 w-full"></div>
+      <div class="p-6">
+        <div class="flex items-center gap-3">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl mh-chip-prune">
+            <%= my_semisto_icon(:wallet, size: 20) %>
+          </span>
+          <h2 class="mh-modal-title"><%= t("my_semisto.wallet.modal_title") %></h2>
+        </div>
+        <div class="mt-4 space-y-3 text-sm leading-relaxed text-loam-600">
+          <p><%= t("my_semisto.wallet.p1") %></p>
+          <p><%= t("my_semisto.wallet.p2") %></p>
+        </div>
+        <div class="mh-notice mt-4">
+          <%= my_semisto_icon(:sparkles, size: 16, css: "mt-0.5 flex-none") %>
+          <span><%= t("my_semisto.wallet.notice") %></span>
+        </div>
+        <button type="button" data-action="my-semisto-modal#close" class="mh-btn-main mt-5 w-full">
+          <%= t("my_semisto.wallet.close") %>
+        </button>
+      </div>
+    </dialog>
+  </div>
+<% end %>

@@ -1,0 +1,94 @@
+<%# Une dépense du trimestre, sur la page TVA (2026-10-21) : un repère de ce qui
+    lui manque, puis chaque champ qui pèse sur la déclaration, éditable en ligne
+    (contrôleur `cellule`, PATCH `tva_pieces#champ`) — d'abord ce qui fait les
+    grilles, puis la comptabilité. La cellule qui porte un manque est cerclée.
+    Locals : ex, vat, poles, contexte, courante, enregistre / erreur. %>
+<% td = "px-2 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
+<% url = administratio_tva_piece_champ_path(contexte.merge(kind: "expense", id: ex.id)) %>
+<% issues = vat.piece_issues(ex) %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% cellule = ->(field, kind, classes, **opts) {
+     render "administratio/cellule_editable", piece: ex, field: field, kind: kind, url: url,
+            td_class: "#{td} #{classes}#{tva_cellule_alerte(issues, field)}", testid: "tva-depense-#{field.dasherize}",
+            enregistre: enregistre, erreur: erreur, **opts } %>
+<% etranger = ex.billing_zone != "belgium" %>
+<% badge_cls, status_label = expense_status_badge(ex.status) %>
+<tr id="<%= dom_id(ex, :tva) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="tva-piece-depense"
+    data-manques="<%= issues.map { |i| i[:key] }.join(" ") %>"
+    data-controller="row-link" data-row-link-url-value="<%= administratio_expense_path(ex) %>" data-row-link-frame-value="document_modal"
+    data-action="click->row-link#visit">
+  <td class="<%= td %> w-8 text-center" <%= tag.attributes(style: liste_pole_style(ex.poles)) %>><%= tva_repere(issues) %></td>
+  <%= cellule.("invoice_date", :date, "whitespace-nowrap tabular-nums text-loam-600", valeur: ex.invoice_date&.iso8601,
+        affichage: (ex.invoice_date ? l(ex.invoice_date, format: "%d/%m/%Y") : tva_vide(issues, "invoice_date", vide))) %>
+  <td class="<%= td %> max-w-44">
+    <span class="block truncate">
+      <%= link_to ex.name.presence || "—", administratio_expense_path(ex), title: ex.name,
+            class: "link-plain font-medium text-loam-900 hover:text-adm-ink", data: { turbo_frame: "document_modal", testid: "tva-piece-ouvrir" } %>
+    </span>
+  </td>
+  <% nom = ex.supplier.presence || ex.supplier_contact&.display_name %>
+  <%= cellule.("contrepartie", :texte, "min-w-24 max-w-36 text-loam-700", valeur: nom, liste: "tva-contacts",
+        affichage: (nom ? tag.span(nom, class: "block truncate", title: nom) : vide)) %>
+  <% numero = ex.supplier_contact&.vat_number %>
+  <%= cellule.("vat_number", :texte, "whitespace-nowrap font-mono text-xs text-loam-600", valeur: numero,
+        affichage: (numero.presence || tva_vide(issues, "vat_number", vide))) %>
+  <% if ex.multi_rate? %>
+    <%# Multi-taux : les lignes se corrigent dans la fiche. %>
+    <td class="<%= td %> whitespace-nowrap text-xs tabular-nums text-loam-600" data-testid="tva-depense-vat-rate">
+      <%= link_to edit_administratio_expense_path(ex, return_to: administratio_tva_path(contexte)), class: "link-plain inline-flex items-center gap-1 hover:text-adm-ink", data: { turbo_frame: "_top" }, title: t("administratio.tva.pieces.lignes_titre") do %>
+        <%= vat_rate_cell(ex) %><span class="rounded-md bg-brand-50 px-1.5 text-xs font-semibold leading-4 text-brand-700"><%= t("administratio.filters.vat_multi") %></span>
+      <% end %>
+    </td>
+  <% else %>
+    <%= cellule.("vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: ex.vat_rate,
+          options: vat_rate_options_for(ex), affichage: vat_rate_label(ex.vat_rate)) %>
+  <% end %>
+  <%= cellule.("billing_zone", :select, "whitespace-nowrap text-xs text-loam-600", valeur: ex.billing_zone,
+        options: Expense::BILLING_ZONES.map { |z| [ t("administratio.expenses.zone_label.#{z}"), z ] },
+        affichage: t("administratio.expenses.zone_label.#{ex.billing_zone}")) %>
+  <% if etranger %>
+    <%= cellule.("supply_nature", :select, "whitespace-nowrap text-xs text-loam-600", valeur: ex.supply_nature,
+          options: Expense::SUPPLY_NATURES.map { |n| [ t("administratio.expenses.supply_nature_label.#{n}"), n ] },
+          affichage: t("administratio.expenses.supply_nature_label.#{ex.supply_nature}")) %>
+    <%= cellule.("eu_vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: ex.eu_vat_rate,
+          options: tva_options_autoliquidation(ex.hub),
+          affichage: (ex.eu_vat_rate.present? ? "#{ex.eu_vat_rate} %" : tag.span(t("administratio.tva.pieces.autoliquidation_vide"), class: "text-xs font-medium text-danger-700"))) %>
+  <% else %>
+    <%# Belgique : pas de nature ; l'autoliquidation reste ouverte pour le
+        cocontractant (travaux immobiliers facturés sans TVA), vide par défaut. %>
+    <td class="<%= td %> text-xs" title="<%= t("administratio.tva.pieces.belgique_titre") %>"><%= vide %></td>
+    <%= cellule.("eu_vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: ex.eu_vat_rate,
+          options: [ [ t("administratio.expenses.none"), "" ] ] + ex.hub.vat_rates.map { |r| [ "#{r} %", r ] },
+          affichage: (ex.eu_vat_rate.present? ? "#{ex.eu_vat_rate} %" : vide)) %>
+  <% end %>
+  <%= cellule.("expense_type", :select, "whitespace-nowrap text-xs text-loam-600", valeur: ex.expense_type,
+        options: Expense::EXPENSE_TYPES.map { |k| [ t("administratio.expenses.type_label.#{k}"), k ] },
+        affichage: t("administratio.expenses.type_label.#{ex.expense_type}")) %>
+  <%= cellule.("category", :texte, "min-w-20 max-w-32 text-xs text-loam-600", valeur: ex.category, liste: "expense-category-options",
+        affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate", title: ex.category) : vide)) %>
+  <% pastilles = ex.poles.any? ? tag.span(class: "flex flex-wrap gap-1") { safe_join(ex.poles.map { |p| tag.span(p.label, class: "rounded-md bg-lichen-100 px-1.5 text-xs font-medium leading-5 text-lichen-700") }) } : vide %>
+  <%= cellule.("pole_ids", :multi, "relative", valeur: ex.poles.map(&:id),
+        options: poles.map { |p| [ p.label, p.id, pole_color_of(p) ] }, affichage: pastilles) %>
+  <%= cellule.("status", :select, "whitespace-nowrap", valeur: ex.status,
+        options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
+  <td class="<%= td %> text-center<%= " bg-danger-50 ring-1 ring-inset ring-danger-500/30" if issues.any? { |i| i[:key] == :missing_document } %>" data-testid="tva-depense-piece">
+    <% if issues.any? { |i| i[:key] == :missing_document } && !ex.justificatif_requis? %>
+      <%= link_to administratio_expense_path(ex), class: "link-plain inline-flex items-center gap-1 text-xs font-medium text-danger-700 hover:underline",
+            title: t("administratio.liste.justificatif.manquant_titre"), data: { turbo_frame: "document_modal" } do %>
+        <%= dash_icon("paperclip", size: 12) %><%= t("administratio.liste.justificatif.manquant") %>
+      <% end %>
+    <% else %>
+      <%= render "administratio/cellule_justificatif", piece: ex, prefix: "expense", path: administratio_expense_path(ex) %>
+    <% end %>
+  </td>
+  <td class="<%= td %> whitespace-nowrap text-right tabular-nums text-loam-700"><%= eur_cents(ex.amount_excl_vat_cents) %></td>
+  <td class="<%= td %> whitespace-nowrap text-right tabular-nums text-loam-500">
+    <%= eur_cents(ex.vat_cents) %>
+    <% if ex.eu_vat_cents.to_i.nonzero? %>
+      <span class="block text-xs text-loam-400" title="<%= t("administratio.tva.pieces.autoliquidee_titre") %>"><%= t("administratio.tva.pieces.autoliquidee", amount: eur_cents(ex.eu_vat_cents)) %></span>
+    <% end %>
+  </td>
+  <td class="<%= td %> whitespace-nowrap text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(ex.total_incl_vat_cents) %></td>
+  <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500"><%= ex.numbered? ? ex.piece_reference : vide %></td>
+</tr>

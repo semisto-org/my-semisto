@@ -1,0 +1,10 @@
+<%# #1140 — la CONFIRMATION du pointage collectif, sur la page. Pas un flash :
+    rien ne se recharge après l'envoi (la modale se ferme et c'est tout), il n'y
+    a donc pas de prochaine page où le lire. `role="status"` et non `alert` :
+    une réussite s'annonce sans interrompre.
+
+    locals : message %>
+<p class="inline-flex items-center gap-1.5 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700"
+   role="status" data-testid="group-timesheets-confirmation">
+  <%= dash_icon("check-square", size: 15) %><%= message %>
+</p>

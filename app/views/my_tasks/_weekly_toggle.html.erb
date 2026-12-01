@@ -1,0 +1,23 @@
+<%# « ✓ Emailing tasks every Monday » — le geste et sa lecture au même endroit :
+    on règle ce qu'on reçoit là où l'on regarde ce qu'on a à faire.
+
+    Depuis la POPUP, la bascule revient sur le contenu de la popup (que Turbo
+    remet dans la frame) plutôt que sur la page de fond : `redirect_back`
+    renverrait sur un écran qui ne porte pas cette frame, et la popup se viderait.
+
+    locals : popup (bool) · q · tab · completed %>
+<% actif = Current.user.weekly_tasks_email_enabled? %>
+<%= form_with url: weekly_tasks_email_account_path, method: :patch, class: "inline" do %>
+  <%= hidden_field_tag :enabled, actif ? "0" : "1" %>
+  <% if popup %>
+    <%= hidden_field_tag :popup, "1" %>
+    <%= hidden_field_tag :tab, tab %>
+    <%= hidden_field_tag :q, q %>
+    <%= hidden_field_tag :completed, completed %>
+  <% end %>
+  <button type="submit" class="inline-flex items-center gap-1.5 text-sm <%= actif ? "text-brand-700" : "text-loam-400 hover:text-brand-700" %>"
+          data-testid="weekly-tasks-toggle">
+    <% if actif %><span class="text-feuille-600" aria-hidden="true">✓</span><% end %>
+    <%= actif ? t("ui.weekly_tasks_on") : t("ui.weekly_tasks_off") %>
+  </button>
+<% end %>

@@ -1,0 +1,46 @@
+# 2026-10-29 — le message des factures envoyées par e-mail, par structure et par pôle.
+fr:
+  administratio:
+    invoice_emails:
+      title: "E-mails des factures"
+      subtitle: "Le message qui accompagne une facture envoyée par e-mail (client hors Peppol). Un pôle peut avoir le sien ; sinon, celui de la structure ; sinon, le texte par défaut."
+      structure_default: "Toutes les factures de %{structure}"
+      pole_row: "Factures du pôle %{pole}"
+      uses_default: "Texte par défaut"
+      uses_structure: "Message de la structure"
+      custom: "Message propre"
+      edit: "Modifier"
+      edit_title: "Message : %{scope}"
+      subject: "Objet"
+      body: "Message"
+      save: "Enregistrer le message"
+      reset: "Revenir au message par défaut"
+      reset_confirm: "Supprimer ce message propre ? Les factures reprendront le message plus général."
+      back: "Tous les messages"
+      preview: "Aperçu"
+      preview_hint: "Avec la dernière facture émise de ce périmètre, ou une facture fictive."
+      variables_heading: "Variables"
+      variables_hint: "Écris-les entre accolades : elles sont remplacées à l'envoi."
+      variables:
+        document: "« Facture 39 » ou « Note de crédit 40 »"
+        client: "le nom du client"
+        type: "« facture » ou « note de crédit »"
+        numero: "le numéro"
+        objet: "l'objet de la facture"
+        montant: "le total TVAC"
+        echeance: "la date d'échéance"
+        paiement: "la phrase de paiement (échéance, IBAN, communication), vide pour une note de crédit"
+        iban: "l'IBAN de la structure"
+        communication: "la communication structurée"
+        structure: "le nom de la structure"
+        pole: "le pôle de la facture"
+      link: "E-mails des factures"
+      flash:
+        saved: "Message enregistré."
+        reset: "Message supprimé : le message plus général s'applique."
+      default:
+        subject: "{document} · {structure}"
+        body: "<p>Bonjour,</p><p>Vous trouverez en pièce jointe notre {type} {numero} d'un montant de {montant}.</p><p>{paiement}</p><p>Belle journée,<br>{structure}</p>"
+      sample:
+        title: "Conception de votre jardin-forêt"
+        client: "Client exemple"

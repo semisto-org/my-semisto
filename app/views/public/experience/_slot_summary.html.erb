@@ -1,0 +1,4 @@
+<div class="mb-6 mt-4 rounded-2xl border border-loam-200/70 bg-loam-50/40 p-4 text-sm" data-testid="slot-summary">
+  <p class="font-medium text-loam-800"><%= l(slot.date, format: "%A %-d %B %Y").capitalize %>, <%= t("academio.experience.hours", start: slot.start_time, end: slot.end_time) %></p>
+  <p class="text-loam-500"><%= slot.training_location&.name || t("academio.experience.no_location") %> · <%= slot.theme.presence || t("academio.experience.no_theme") %></p>
+</div>

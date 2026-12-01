@@ -1,0 +1,87 @@
+<%# #808 — les réglages d'une INSTANCE d'outil. Basecamp renomme un outil dans CE
+    projet (un override local, jamais le nom par défaut du hub) et retire une
+    instance surnuméraire une fois vidée. Chez nous le nom ne se posait qu'à
+    l'installation, et le retrait était réservé aux liens externes.
+    Un ÉCRAN et non une ligne du ··· : le panneau se referme au clic extérieur,
+    ce qui condamne la saisie d'une URL. Même raisonnement que « Réglages du
+    projet ». %>
+<%= render "shared/interface_header", eyebrow: @project.name, accent: projecto_accent,
+      title: t("ui.reglages_de_l_outil") %>
+
+<%= form_with model: @tool, url: project_tool_path(@project, @tool), method: :patch,
+      class: "mt-6 max-w-lg space-y-4", data: { testid: "tool-settings-form" } do |f| %>
+  <div>
+    <%= f.label :name, t("ui.nom"), class: "block text-sm font-medium text-loam-700" %>
+    <%= f.text_field :name, value: @tool.name, placeholder: @tool.display_name,
+          class: "input w-full mt-1", autofocus: true, data: { testid: "tool-name-field" } %>
+    <%# Comment on ANNULE un renommage : en vidant le champ. Le dire évite un
+        bouton « réinitialiser » de plus, et évite surtout qu'on n'y pense pas. %>
+    <%# L'indication doit dire la VÉRITÉ pour ce type-là : un lien externe sans
+        titre se nomme par son adresse, pas par « Lien externe ». %>
+    <p class="mt-1 text-xs text-loam-400">
+      <%= @tool.kind == "external_link" ? t("ui.tool_name_hint_link") : t("ui.tool_name_hint", defaut: current_hub.tool_name_for(@tool.kind)) %>
+    </p>
+  </div>
+
+  <% if @tool.url_kind? %>
+    <div>
+      <%= f.label :url, @tool.kind == "designer_map" ? t("ui.url_carte_designer") : t("ui.tool_url"), class: "block text-sm font-medium text-loam-700" %>
+      <%= f.url_field :url, class: "input w-full mt-1", data: { testid: "tool-url-field" } %>
+    </div>
+  <% end %>
+  <% if @tool.kind == "external_link" %>
+    <div>
+      <%= f.label :description, t("ui.description"), class: "block text-sm font-medium text-loam-700" %>
+      <%= f.text_area :description, rows: 2, class: "input w-full mt-1", data: { testid: "tool-description-field" } %>
+      <p class="mt-1 text-xs text-loam-400"><%= t("ui.tool_description_hint") %></p>
+    </div>
+  <% end %>
+
+  <%# #825 — les réglages PAR INSTANCE, pilotés par `Tool::SETTING_DEFAULTS` :
+      l'écran n'a pas de liste à tenir à jour, il rend ce que le modèle déclare
+      pour ce type-là. Un type sans réglage n'affiche pas de section vide. %>
+  <% if @tool.settings_editable? %>
+    <fieldset class="fieldset" data-testid="tool-settings-fieldset">
+      <legend class="fieldset-legend"><%= t("tool_settings.title") %></legend>
+      <p class="text-xs text-loam-400"><%= t("tool_settings.intro") %></p>
+      <% @tool.setting_keys.each do |cle| %>
+        <div class="mt-3">
+          <label class="flex items-start gap-2.5">
+            <%# Le champ caché porte le « décoché » : sans lui, décocher une case
+                ne poste rien et le réglage ne se couperait jamais. %>
+            <%= hidden_field_tag "tool[settings][#{cle}]", "0", id: nil %>
+            <%= check_box_tag "tool[settings][#{cle}]", "1", @tool.setting(cle) != false,
+                  id: "tool_settings_#{cle}", class: "mt-0.5",
+                  data: { testid: "tool-setting-#{cle.tr("_", "-")}" } %>
+            <span>
+              <span class="block text-sm font-medium text-loam-700"><%= t("tool_settings.#{cle}.label") %></span>
+              <span class="mt-0.5 block text-xs text-loam-400"><%= t("tool_settings.#{cle}.hint") %></span>
+            </span>
+          </label>
+        </div>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit t("ui.enregistrer"), class: "btn btn-primary", data: { testid: "tool-settings-submit" } %>
+    <%= link_to t("ui.annuler"), edit_project_path(@project, anchor: "project-tabs-settings"), class: "text-sm text-loam-500 hover:text-loam-700" %>
+  </div>
+<% end %>
+
+<%# Le RETRAIT, séparé du formulaire : ce n'est pas un réglage de plus, c'est la
+    fin de l'outil dans ce projet. Il n'est offert que s'il est possible — et
+    quand il ne l'est pas, l'écran DIT pourquoi au lieu de laisser cliquer sur
+    un bouton qui refusera. %>
+<div class="mt-10 max-w-lg border-t border-loam-200 pt-6">
+  <h2 class="text-sm font-semibold text-loam-700"><%= t("ui.tool_remove_title") %></h2>
+  <% if @tool.removable? %>
+    <p class="mt-1 text-sm text-loam-500"><%= t("ui.tool_remove_intro") %></p>
+    <%= button_to t("ui.tool_remove"), project_tool_path(@project, @tool), method: :delete,
+          class: "mt-3 inline-flex items-center rounded-lg border border-danger-200 bg-white px-3 py-1.5 text-sm font-semibold text-danger-600 transition hover:bg-danger-50",
+          form: { data: { turbo_confirm: t("ui.tool_remove_confirm", tool: @tool.display_name) } },
+          data: { testid: "tool-remove" } %>
+  <% else %>
+    <p class="mt-1 text-sm text-loam-500" data-testid="tool-remove-blocked"><%= t("ui.tool_remove_blocked", tool: @tool.display_name) %></p>
+  <% end %>
+</div>

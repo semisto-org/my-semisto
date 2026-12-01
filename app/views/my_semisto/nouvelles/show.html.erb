@@ -1,0 +1,16 @@
+<%# Refonte, étape 4b — une nouvelle du mois en entier (le message du fil du QG). %>
+<% content_for :title, @nouvelle.title %>
+
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_dashboard_path, class: "inline-flex items-center gap-1.5 text-sm font-semibold text-feuille-700 hover:text-feuille-600", data: { testid: "nouvelle-retour" } do %>
+    <span class="rotate-180"><%= my_semisto_icon(:arrow_right, size: 16) %></span><%= t("accueils.membre.nouvelles.retour") %>
+  <% end %>
+  <article class="my-card my-fade-up mt-4 p-6 sm:p-8" data-testid="nouvelle">
+    <p class="text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700"><%= t("accueils.membre.nouvelles.titre") %></p>
+    <h1 class="my-serif mt-1 text-3xl text-loam-900"><%= @nouvelle.title %></h1>
+    <p class="mt-1 text-sm text-loam-500">
+      <%= t("accueils.membre.nouvelles.par", date: l(@nouvelle.created_at.to_date, format: "%-d %B %Y"), auteur: @nouvelle.creator&.display_name) %>
+    </p>
+    <div class="prose mt-6 max-w-none text-loam-700"><%= @nouvelle.recordable.body %></div>
+  </article>
+</div>

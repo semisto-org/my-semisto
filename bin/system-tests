@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Le banc système — LA porte UI du projet. Passer par ce script, jamais par
+# `bin/rails test:system` en direct : il fait trois choses que la commande nue
+# ne fait pas.
+#
+# 1. TROIS WORKERS, pas le parallélisme par défaut (#696). ~10 Chrome headless
+#    simultanés perdent des clics/submits synthétiques (les 9 « rouges de
+#    batterie » verts-seuls en étaient tous). Mesuré le 2026-08-08 : même seed,
+#    9 rouges à pleine charge → 0 à 3 workers.
+#
+# 2. LE VERROU PARTAGÉ (#1042, ISC-916). Plusieurs sessions d'agent travaillent
+#    sur cette machine ; trois suites lancées ensemble font neuf Chrome et une
+#    charge à 15, et la porte se met à mentir dans les deux sens. Le script
+#    attend son tour et dit qui le tient. `bin/suite-lock --statut` pour voir,
+#    `TN_SANS_VERROU=1` pour s'en passer (débogage d'un seul fichier, session
+#    interactive courte — mais jamais pour un verdict qu'on va publier).
+#
+# 3. UN SEUL FICHIER QUAND ON EN DEMANDE UN (#1042, ISC-915). `bin/rails
+#    test:system test/system/x_test.rb` joue LA SUITE ENTIÈRE en plus du
+#    fichier : Rails préfixe toujours `test/system` aux arguments
+#    (railties `commands/test/test_command.rb`, `def system(*args)` →
+#    `perform("test/system", *args)`), si bien que le fichier demandé s'AJOUTE
+#    au répertoire complet. Le piège a déjà coûté des dizaines de minutes à deux
+#    agents, qui ont cru rejouer un banc et ont attendu la suite. On route donc
+#    les arguments de chemin vers `bin/rails test`, qui ne préfixe rien.
+#
+#   bin/system-tests                            # tout le banc
+#   bin/system-tests test/system/lightbox_test.rb          # CE fichier
+#   bin/system-tests test/system/lightbox_test.rb:42       # CETTE ligne
+#   bin/system-tests -- --seed 1234             # ordre reproductible
+#   SYSTEM_TEST_WORKERS=1 bin/system-tests …    # sortie lisible, un seul Chrome
+set -uo pipefail
+
+racine="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$racine" || exit 1
+
+# Un argument de CHEMIN (test/system/…, avec ou sans :ligne) veut dire « joue ce
+# banc-là ». Tout le reste (options minitest, `--`) reste attaché au mode choisi.
+cible_fichier=0
+for arg in "$@"; do
+  case "$arg" in
+    -*) ;;
+    */*) cible_fichier=1 ;;
+  esac
+done
+
+if [ "$cible_fichier" = 1 ]; then
+  commande=(bin/rails test "$@")
+else
+  commande=(bin/rails test:system "$@")
+fi
+
+export PARALLEL_WORKERS="${PARALLEL_WORKERS:-${SYSTEM_TEST_WORKERS:-3}}"
+
+if [ -n "${TN_SANS_VERROU:-}" ]; then
+  exec "${commande[@]}"
+fi
+exec bin/suite-lock "${commande[@]}"

@@ -1,0 +1,35 @@
+<%# « Feedback » — le chemin le plus court entre un agacement et nous.
+    Michael, 2026-08-27 : « il faut que les utilisateurs de Terranova puissent
+    facilement donner un feedback sur un bug ou une fonctionnalité souhaitée ».
+
+    Il vit dans l'EN-TÊTE, à côté des notifications : c'est de là qu'on part
+    quelle que soit la page, et un retour se donne au moment où l'on bute, pas
+    après avoir cherché où le déposer. Discret par construction — même gabarit
+    que le lanceur de notifications au repos (texte loam, filet, pas de fond).
+
+    Refonte, étape 6 (décision Michael, 2026-10-17) — le Builder est gelé : un
+    retour part désormais en MESSAGE DIRECT à Michael, dans la Messagerie
+    (`User.feedback_recipient`). Le bouton ouvre la conversation (pings#create,
+    qui la retrouve si elle existe). Il ne se montre pas à Michael lui-même, ni
+    à qui ne peut pas lui écrire depuis ce hub.
+
+    `cadre: true` : l'exemplaire du bas de la barre latérale, sur les écrans
+    entrés dans le cadre ; même gabarit que « Se déconnecter » à côté duquel il
+    vit. L'exemplaire de l'en-tête reste dans la page pour le téléphone. %>
+<% cadre = local_assigns.fetch(:cadre, false) %>
+<% destinataire = User.feedback_recipient %>
+<% if destinataire && Current.user && destinataire != Current.user && User.pingable_by(Current.user, current_hub).exists?(destinataire.id) %>
+  <%= button_to pings_path(user_id: destinataire.id, from: "messagerie"),
+        form: { data: { turbo_frame: "_top" }, class: cadre ? "w-full" : nil },
+        data: { testid: cadre ? "cadre-feedback" : "feedback-launcher" },
+        title: t("ui.feedback_hint", name: destinataire.full_name.to_s.split.first),
+        class: cadre ? "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700" : "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium text-loam-400 ring-1 ring-inset ring-loam-200 transition hover:text-brand-700 hover:ring-brand-200" do %>
+    <%= dash_icon("message-circle", size: 16) %>
+    <% if cadre %>
+      <span><%= t("ui.feedback_launcher") %></span>
+    <% else %>
+      <span class="hidden sm:inline"><%= t("ui.feedback_launcher") %></span>
+      <span class="sr-only sm:hidden"><%= t("ui.feedback_launcher") %></span>
+    <% end %>
+  <% end %>
+<% end %>

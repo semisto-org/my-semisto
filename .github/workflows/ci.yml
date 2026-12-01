@@ -1,0 +1,153 @@
+name: CI
+
+# Les minutes GitHub Actions de semisto-org sont comptées (3 000/mois, plan
+# nonprofit, épuisées en octobre 2026). D'où trois règles :
+# - pas de CI sur une PR brouillon : elle part quand la PR passe « prête »
+#   (`ready_for_review`), puis à chaque push tant qu'elle n'est pas repassée
+#   en brouillon ;
+# - un nouveau push sur la même PR annule le run en cours (`concurrency`) ;
+# - les vérifications légères tournent dans UN job (`checks`) : chaque job
+#   paie son démarrage (runner, Ruby, gems) et est arrondi à la minute.
+# Pas de `paths-ignore` sur la documentation : des tests lisent `docs/` — un changement « de doc » peut les casser.
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Sur `main`, chaque merge garde son verdict ; sur une PR, seul le dernier
+  # push compte.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    # `github.event.pull_request` est vide sur un push : la condition ne
+    # filtre que les PR brouillons.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUBOCOP_CACHE_ROOT: tmp/rubocop
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # L'image officielle plutôt que l'action : l'action demande une licence
+      # payante pour un dépôt d'organisation.
+      - name: Scan secrets (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --exit-code 1
+
+      # Sans Ruby ni base : le script lit des noms de fichiers. Il répond en quelques secondes
+      # et DIT ce qui entre en collision, là où Rails se contente d'une trace au milieu du boot.
+      # Voir #1333. En premier : rien ne sert d'installer quoi que ce soit s'il échoue.
+      - name: Verify no two migrations share a version
+        run: ./bin/verifier-migrations
+
+      # Dépôt public : aucune donnée réelle ni secret n'entre (bin/garde-donnees),
+      # et gitleaks relit l'historique de la PR.
+      - name: Garde des données
+        run: ./bin/garde-donnees
+
+      - name: Install packages
+        # `bin/importmap` charge `config/application.rb`, donc TOUT le Gemfile,
+        # donc `ruby-vips` — qui ouvre `libvips.so.42` au chargement. Sans le
+        # paquet, l'audit meurt avant d'auditer quoi que ce soit :
+        # « Could not open library 'vips.so.42' ».
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Scan for common Rails security vulnerabilities using static analysis
+        run: bin/brakeman --no-pager
+
+      - name: Scan for known security vulnerabilities in gems used
+        run: bin/bundler-audit
+
+      - name: Scan for security vulnerabilities in JavaScript dependencies
+        run: bin/importmap audit
+
+      - name: Prepare RuboCop cache
+        uses: actions/cache@v6
+        env:
+          DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
+        with:
+          path: ${{ env.RUBOCOP_CACHE_ROOT }}
+          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
+          restore-keys: |
+            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+
+      - name: Lint code for consistent style
+        run: bin/rubocop -f github
+
+  test:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # Le défaut de GitHub est 360 min : un run bloqué brûlerait six heures.
+    timeout-minutes: 40
+
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+      # redis:
+      #   image: valkey/valkey:8
+      #   ports:
+      #     - 6379:6379
+      #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Install packages
+        # `poppler-utils` fournit `pdftoppm`, dont dépend
+        # `ActiveStorage::Previewer::PopplerPDFPreviewer`. Sans lui,
+        # `blob.representable?` rend `false` pour un PDF et l'aperçu n'est pas
+        # rendu — d'où un `test` rouge sur `main` alors que la suite est verte
+        # en local, où Homebrew a installé poppler de longue date.
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips poppler-utils
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Build Tailwind CSS
+        run: bin/rails tailwindcss:build
+
+      - name: Run tests
+        env:
+          RAILS_ENV: test
+          # PAS de `DATABASE_URL` : la section `test` de `database.yml` construit
+          # son propre nom de base à partir du chemin du dépôt (#968, pour que
+          # deux clones ne s'écrasent pas) et n'hérite donc jamais de l'URL. Le
+          # job partait alors sur la socket locale — « connection to server on
+          # socket /var/run/postgresql/.s.PGSQL.5432 failed » — alors que le
+          # service tourne sur TCP. Les variables `PG*` sont lues par libpq
+          # elle-même, sous la config Rails : le nom reste dérivé du chemin, seul
+          # le point de connexion change. Aucune incidence en local, où elles ne
+          # sont pas posées.
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+          # REDIS_URL: redis://localhost:6379/0
+        run: bin/rails db:test:prepare test
+
+  # No Rails system-test job: UI is verified with Playwright (per the ISA),
+  # not Capybara/Selenium system tests.

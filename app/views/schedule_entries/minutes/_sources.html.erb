@@ -1,0 +1,63 @@
+<%# SUR QUOI Nova a rédigé le compte rendu (Michael, 2026-10-26) — l'inventaire
+    figé à la rédaction (`ScheduleEntry#nova_minutes_sources`, calculé par
+    `MeetingMaterial#sources`). Les trois sources qui changent la nature d'un
+    compte rendu d'abord, chacune dite présente OU absente — l'absence est
+    l'information : « pas de retranscription » veut dire que Nova a travaillé
+    sur des notes. Puis le détail point par point de l'ordre du jour.
+
+    User-agnostique (rejoué par la diffusion) : aucun `Current.user` ici.
+
+    locals : entry (ScheduleEntry). %>
+<% s = entry.nova_minutes_sources || {} %>
+<% points = Array(s["points"]) %>
+<% notes_points = points.count { |p| p["note"] } %>
+<% transcript = s["transcript"] %>
+<% puce = lambda do |present, texte, testid| %>
+  <li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs <%= present ? 'bg-brand-50 text-brand-800' : 'border border-loam-200 text-loam-500' %>"
+      data-testid="<%= testid %>" data-present="<%= present %>">
+    <% if present %>
+      <svg class="h-3.5 w-3.5 flex-none" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+    <% else %>
+      <svg class="h-3.5 w-3.5 flex-none" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 10h10"/></svg>
+    <% end %>
+    <%= texte %>
+  </li>
+<% end %>
+<div class="border-b border-loam-100 px-5 py-3" data-testid="meeting-minutes-sources">
+  <p class="text-xs font-medium text-loam-600"><%= t("meeting_minutes.sources.titre") %></p>
+  <ul class="mt-2 flex flex-wrap gap-1.5">
+    <% puce.call(s["audio"], t("meeting_minutes.sources.audio.#{s['audio'] ? 'oui' : 'non'}"), "meeting-minutes-source-audio") %>
+    <% if transcript %>
+      <% puce.call(true, t("meeting_minutes.sources.transcript.#{transcript['source'] == 'uploaded' ? 'deposee' : 'oui'}", count: transcript["lines"].to_i), "meeting-minutes-source-transcript") %>
+    <% else %>
+      <% puce.call(false, t("meeting_minutes.sources.transcript.non"), "meeting-minutes-source-transcript") %>
+    <% end %>
+    <% if points.any? %>
+      <% puce.call(notes_points.positive?, notes_points.positive? ? t("meeting_minutes.sources.points.oui", n: notes_points, total: points.size) : t("meeting_minutes.sources.points.non"), "meeting-minutes-source-points") %>
+    <% end %>
+    <% if Array(s["notes_by"]).any? %>
+      <% puce.call(true, t("meeting_minutes.sources.notes_de", noms: s["notes_by"].to_sentence), "meeting-minutes-source-notes") %>
+    <% end %>
+    <% if s["actions"].to_i.positive? %>
+      <% puce.call(true, t("meeting_minutes.sources.actions", count: s["actions"].to_i), "meeting-minutes-source-actions") %>
+    <% end %>
+    <% if s["comments"].to_i.positive? %>
+      <% puce.call(true, t("meeting_minutes.sources.commentaires", count: s["comments"].to_i), "meeting-minutes-source-comments") %>
+    <% end %>
+  </ul>
+
+  <% if points.any? %>
+    <ol class="mt-3 space-y-1" data-testid="meeting-minutes-source-agenda">
+      <% points.each_with_index do |point, i| %>
+        <li class="flex flex-wrap items-baseline gap-x-2 text-xs" data-testid="meeting-minutes-source-point">
+          <span class="w-5 flex-none text-right tabular-nums text-loam-400"><%= i + 1 %>.</span>
+          <span class="text-loam-800"><%= point["title"] %></span>
+          <span class="<%= point['note'] ? 'text-brand-700' : 'text-loam-500' %>">
+            — <%= t("meeting_minutes.sources.point_note.#{point['note'] ? 'oui' : 'non'}") %>
+          </span>
+          <span class="text-loam-400">· <%= t("meeting_minutes.sources.etat.#{point['state'].presence || 'skipped'}") %></span>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</div>

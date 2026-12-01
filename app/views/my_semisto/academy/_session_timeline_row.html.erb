@@ -1,0 +1,51 @@
+<%# Ligne de timeline repliable (details/summary natif). Locals : `recording`
+    (Recording ScheduleEntry), `index` (1-based), `featured` (le Recording vedette),
+    `activity`, `documents` (docs de la session), `can_upload`. Corps déplié =
+    description + infos pratiques + album + documents. %>
+<% documents ||= [] %>
+<% can_upload = false unless defined?(can_upload) %>
+<%
+  session = recording.recordable
+  state   = my_semisto_session_state(session)
+  topic   = recording.title.presence || t("my_semisto.academy.featured.session_fallback", n: index)
+  # ISC-1038 (#1161) — la pastille « Annulée » passe AVANT toutes les autres :
+  # une séance annulée ne se lit ni « prochaine », ni « à venir », ni « passée ».
+  if state == :cancelled
+    pill_label = t("my_semisto.academy.timeline.state_cancelled")
+    pill_class = "bg-loam-200 text-loam-500"
+  elsif state == :past
+    pill_label = t("my_semisto.academy.timeline.state_past")
+    pill_class = "bg-loam-100 text-loam-500"
+  elsif recording == featured
+    pill_label = t("my_semisto.academy.timeline.state_next")
+    pill_class = "bg-[#2D6A4F]/10 text-[#2D6A4F] ring-1 ring-inset ring-[#2D6A4F]/30"
+  else
+    pill_label = t("my_semisto.academy.timeline.state_upcoming")
+    pill_class = "bg-[#2D6A4F]/10 text-[#2D6A4F]"
+  end
+  has_desc = session.notes&.body.present?
+%>
+<details class="my-timeline-row my-card overflow-hidden" data-testid="timeline-row">
+  <summary class="flex items-center gap-3 p-4">
+    <span class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-sm font-semibold"
+          style="background:#5B578115;color:#5B5781"><%= index %></span>
+    <div class="min-w-0 flex-1">
+      <div class="truncate font-medium <%= state == :cancelled ? "text-loam-400 line-through" : "text-loam-800" %>"><%= topic %></div>
+      <div class="text-xs text-loam-400"><%= my_semisto_date_range(session.starts_at&.to_date, session.ends_at&.to_date) %></div>
+    </div>
+    <span class="flex-none rounded-full px-2.5 py-1 text-xs font-medium <%= pill_class %>"><%= pill_label %></span>
+    <span class="my-chevron flex-none text-loam-400"><%= my_semisto_icon(:chevron_down, size: 18) %></span>
+  </summary>
+  <div class="space-y-4 border-t border-loam-100 px-4 py-4">
+    <% if has_desc %>
+      <div class="prose prose-sm max-w-none text-sm text-loam-700"><%= session.notes %></div>
+    <% end %>
+    <%= render "my_semisto/academy/practical_infos", session: session, activity: activity %>
+    <%= render "my_semisto/academy/session_album", session: session, activity: activity, can_upload: can_upload %>
+    <%= render "my_semisto/academy/session_documents", documents: documents, activity: activity, can_upload: can_upload %>
+    <%= render "my_semisto/academy/session_feedback",
+          session: session, activity: activity,
+          registered: (defined?(registered) ? registered : false),
+          my_feedback: (defined?(my_feedback) ? my_feedback : nil) %>
+  </div>
+</details>

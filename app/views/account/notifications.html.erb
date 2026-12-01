@@ -1,0 +1,193 @@
+<% content_for :title, t("account.title") %>
+
+<div class="mx-auto w-full max-w-2xl pb-12" data-testid="account-notifications">
+  <h1 class="text-2xl text-loam-900"><%= t("account.title") %></h1>
+  <p class="mt-1 text-sm text-loam-500"><%= t("account.subtitle") %></p>
+
+  <%= render "nav", section: :notifications %>
+
+  <h2 class="mb-1 text-lg font-semibold text-loam-900"><%= t("account.sections.notifications") %></h2>
+  <p class="mb-6 text-sm text-loam-500"><%= t("account.notifications.intro") %></p>
+
+  <%# ── Bannière de statut (#137) — Shhh global remonté en haut, jamais dupliqué ── %>
+  <div class="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-inset
+              <%= @user.notifications_silenced? ? "bg-humus-50 ring-humus-200" : "bg-success-50 ring-success-100" %>"
+       data-testid="notif-block-shhh">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-block h-2 w-2 rounded-full <%= @user.notifications_silenced? ? "bg-humus-500" : "bg-success-500" %>"></span>
+      <span class="text-sm font-medium text-loam-800">
+        <%= @user.notifications_silenced? ? t("account.notifications.status.disabled") : t("account.notifications.status.enabled") %>
+      </span>
+    </div>
+    <% if @user.notifications_silenced? %>
+      <%= button_to t("ui.un_silence"), notifications_silence_path, method: :delete,
+            class: "btn btn-secondary btn-sm", data: { testid: "notif-unsilence" } %>
+    <% else %>
+      <%= button_to t("account.notifications.shhh.silence"), notifications_silence_path, method: :post,
+            class: "btn btn-secondary btn-sm", data: { testid: "notif-silence" } %>
+    <% end %>
+  </div>
+
+  <%# ── Sur cet appareil — l'app installée et ses notifications ────────────────
+      Le push est un abonnement PAR NAVIGATEUR : la case « Notifications push »
+      plus bas dit si on en veut, cette section dit si CET appareil en recevra.
+      Elle vit hors du formulaire : rien ici ne s'enregistre avec « Enregistrer ».
+      L'aide à l'installation se masque d'elle-même quand la page tourne déjà
+      dans l'app installée. %>
+  <section class="mb-8 rounded-lg px-4 py-4 ring-1 ring-inset ring-loam-200" data-testid="notif-block-device"
+           data-controller="push"
+           data-push-vapid-public-key-value="<%= ENV["VAPID_PUBLIC_KEY"] %>"
+           data-push-messages-value="<%= t("account.notifications.device.states").to_json %>">
+    <h3 class="form-label"><%= t("account.notifications.device.title") %></h3>
+    <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.device.hint") %></p>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm font-medium text-loam-800" data-push-target="state" data-testid="notif-device-state">
+        <%= t("account.notifications.device.states.checking") %>
+      </span>
+      <button type="button" class="btn btn-secondary btn-sm" hidden
+              data-push-target="button" data-action="push#subscribe" data-testid="notif-device-enable">
+        <%= t("account.notifications.device.enable") %>
+      </button>
+    </div>
+
+    <div class="mt-4 border-t border-loam-100 pt-4" data-push-target="install" data-testid="notif-device-install">
+      <p class="text-sm font-medium text-loam-800"><%= t("account.notifications.device.install.title") %></p>
+      <ul class="mt-2 space-y-1.5 text-sm text-loam-600">
+        <li><%= t("account.notifications.device.install.chrome") %></li>
+        <li><%= t("account.notifications.device.install.safari") %></li>
+        <li><%= t("account.notifications.device.install.iphone") %></li>
+      </ul>
+      <p class="mt-2 text-xs text-loam-500"><%= t("account.notifications.device.install.after") %></p>
+    </div>
+  </section>
+
+  <%= form_with model: @user, url: notifications_account_path, method: :patch, class: "space-y-8" do |form| %>
+    <% if @user.errors.any? %>
+      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 ring-1 ring-inset ring-red-100" id="error_explanation">
+        <%= t("account.errors.heading", count: @user.errors.count) %>
+      </div>
+    <% end %>
+
+    <%# ── Portée (Scope) — radio global (#132, Basecamp art. 1177) ──────────── %>
+    <section data-testid="notif-block-scope">
+      <h3 class="form-label"><%= t("account.notifications.scope.title") %></h3>
+      <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.scope.hint") %></p>
+      <div class="space-y-2.5">
+        <% User::NOTIFICATION_SCOPES.each do |scope| %>
+          <label class="flex items-center gap-3 text-sm text-loam-700">
+            <%= form.radio_button :notification_scope, scope, class: "radio", data: { testid: "notif-scope-#{scope}" } %>
+            <%= t("account.notifications.scope.#{scope}") %>
+          </label>
+        <% end %>
+      </div>
+    </section>
+
+    <%# ── Quoi (What) — kinds that notify me ───────────────────────────────── %>
+    <section data-testid="notif-block-what">
+      <h3 class="form-label"><%= t("account.notifications.what.title") %></h3>
+      <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.what.hint") %></p>
+      <div class="space-y-2.5">
+        <% User::MUTABLE_NOTIFICATION_KINDS.each do |kind| %>
+          <label class="flex items-center gap-3 text-sm text-loam-700">
+            <%= check_box_tag "user[notify_kinds][]", kind, @user.notifies_kind?(kind),
+                  class: "checkbox", id: "notify_kind_#{kind}", data: { testid: "notify-kind-#{kind}" } %>
+            <%= t("account.notifications.kinds.#{kind}") %>
+          </label>
+        <% end %>
+        <label class="flex items-center gap-3 text-sm text-loam-700">
+          <%= form.check_box :boost_notifications, class: "checkbox", data: { testid: "notify-kind-boost" } %>
+          <%= t("account.notifications.kinds.boost") %>
+        </label>
+      </div>
+    </section>
+
+    <%# ── Rappels (Reminders) — #137 : remontés juste sous « Quoi ? » (ordre golden) ── %>
+    <section data-testid="notif-block-reminders">
+      <h3 class="form-label"><%= t("account.notifications.reminders.title") %></h3>
+      <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.reminders.hint") %></p>
+      <div class="space-y-2.5">
+        <label class="flex items-center gap-3 text-sm text-loam-700">
+          <%= form.check_box :event_reminders, class: "checkbox", data: { testid: "notif-reminder-events" } %>
+          <%= t("account.notifications.reminders.events") %>
+        </label>
+        <label class="flex items-center gap-3 text-sm text-loam-700">
+          <%= form.check_box :deadline_reminders, class: "checkbox", data: { testid: "notif-reminder-deadlines" } %>
+          <%= t("account.notifications.reminders.deadlines") %>
+        </label>
+      </div>
+    </section>
+
+    <%# ── Comment (How) — channels ──────────────────────────────────────────── %>
+    <section data-testid="notif-block-how">
+      <h3 class="form-label"><%= t("account.notifications.how.title") %></h3>
+      <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.how.hint") %></p>
+      <label class="flex items-center gap-3 text-sm text-loam-700">
+        <%= form.check_box :web_push_enabled, class: "checkbox", data: { testid: "notif-web-push" } %>
+        <%= t("account.notifications.how.web_push") %>
+      </label>
+      <%# « Emailing a daily summary » — leur bascule, sur le fil d'activité. Le
+          résumé quotidien EXISTAIT chez nous (DigestJob, opt-in par
+          `daily_digest_enabled`) mais aucun écran ne l'allumait : il fallait
+          écrire le flag en console. Un réglage sans interrupteur n'est pas un
+          réglage. %>
+      <label class="mt-2 flex items-center gap-3 text-sm text-loam-700">
+        <%= form.check_box :daily_digest_enabled, class: "checkbox", data: { testid: "notif-daily-digest" } %>
+        <%= t("account.notifications.how.daily_digest") %>
+      </label>
+    </section>
+
+    <%# ── Quand (When) — #137 : radio 24/7 vs heures de travail ; détails conditionnels ── %>
+    <section data-testid="notif-block-when" data-controller="quiet-hours">
+      <h3 class="form-label"><%= t("account.notifications.when.title") %></h3>
+      <p class="mb-3 text-sm text-loam-500"><%= t("account.notifications.when.hint") %></p>
+
+      <div class="space-y-2.5">
+        <label class="flex items-center gap-3 text-sm text-loam-700">
+          <%= form.radio_button :quiet_hours_enabled, false, class: "radio",
+                data: { testid: "notif-quiet-mode-always", "quiet-hours-target": "radio", action: "quiet-hours#refresh" } %>
+          <%= t("account.notifications.when.always") %>
+        </label>
+        <label class="flex items-center gap-3 text-sm text-loam-700">
+          <%= form.radio_button :quiet_hours_enabled, true, class: "radio",
+                data: { testid: "notif-quiet-mode-work_hours", "quiet-hours-target": "radio", action: "quiet-hours#refresh" } %>
+          <%= t("account.notifications.when.work_hours") %>
+        </label>
+      </div>
+
+      <%# Détails (plages + jours) — masqués tant que « heures de travail » n'est pas choisi. %>
+      <div data-quiet-hours-target="details" data-testid="notif-quiet-details" class="mt-4">
+        <div class="flex flex-wrap items-end gap-4">
+          <div>
+            <%= form.label :quiet_hours_start, t("account.notifications.when.from"), class: "form-label" %>
+            <%= form.time_field :quiet_hours_start, value: @user.quiet_hours_start&.strftime("%H:%M"),
+                  class: "input-sm", data: { testid: "notif-quiet-start" } %>
+          </div>
+          <div>
+            <%= form.label :quiet_hours_end, t("account.notifications.when.to"), class: "form-label" %>
+            <%= form.time_field :quiet_hours_end, value: @user.quiet_hours_end&.strftime("%H:%M"),
+                  class: "input-sm", data: { testid: "notif-quiet-end" } %>
+          </div>
+        </div>
+        <%# #132 — jours travaillés : hors de ces jours, le push est différé toute la journée. %>
+        <fieldset class="mt-4" data-testid="notif-quiet-days">
+          <legend class="form-label"><%= t("account.notifications.when.days_title") %></legend>
+          <p class="mb-2 text-sm text-loam-500"><%= t("account.notifications.when.days_hint") %></p>
+          <div class="flex flex-wrap gap-3">
+            <% [ 1, 2, 3, 4, 5, 6, 0 ].each do |wday| %>
+              <label class="flex items-center gap-1.5 text-sm text-loam-700">
+                <%= check_box_tag "user[quiet_hours_days][]", wday, @user.works_on?(wday),
+                      class: "checkbox", id: "quiet_day_#{wday}", data: { testid: "notif-quiet-day-#{wday}" } %>
+                <%= t("account.notifications.days.#{wday}") %>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <div class="pt-2">
+      <%= form.submit t("account.actions.save"), class: "btn btn-primary", data: { testid: "account-notifications-submit" } %>
+    </div>
+  <% end %>
+</div>

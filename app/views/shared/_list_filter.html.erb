@@ -1,0 +1,70 @@
+<%# Le champ « Filter… » de Basecamp — présent sur CHACUN de leurs écrans de liste
+    (To-dos, Docs & Files, Card Table, Message Board, Calendar). C'est un filtre de
+    VUE : il réduit ce que l'écran montre, il ne cherche pas dans le hub — ça, c'est
+    la recherche globale, et confondre les deux fait perdre sa place.
+
+    Chez nous il avait été écrit deux fois (calendrier, message board) avec deux
+    balisages. Écrit ici une fois, pour que le troisième écran ne soit pas une
+    troisième variante.
+
+    locals : url (requis, la page elle-même) · q (requis, le terme courant) ·
+             keep (optionnel, params à conserver en champs cachés — sinon filtrer
+             effacerait le tri ou la catégorie sous les doigts) ·
+             clear_url (optionnel, où mène « effacer » ; défaut = url) ·
+             testid (optionnel) ·
+             frame (optionnel, id du turbo-frame qui porte les résultats de
+             l'écran — sa présence rend le filtre VIVANT : la frappe, temporisée
+             300 ms par `live-search`, re-rend le frame seul, donc le champ garde
+             le focus et le caret. L'URL suit en `replace` : l'état reste
+             partageable et rechargeable sans empiler une entrée d'historique
+             par lettre. Le frame visé doit porter `target="_top"`, sinon il
+             avalerait la navigation de tout ce qu'il contient.) %>
+<%# #1030 — `placeholder` et `hint`. Le champ disait « Filtrer… » et rien de
+    plus : sur un écran d'activité, on l'essaie comme une recherche, on ne trouve
+    pas le mot qu'on a écrit dans un message, et on en conclut que la recherche
+    est cassée. Il dit maintenant ce qu'il fait — il réduit ce que l'écran
+    montre — dans son texte d'attente et dans son infobulle. Les cinq autres
+    écrans gardent le libellé par défaut : la nuance ne les concerne pas de la
+    même façon. %>
+<% keep = local_assigns.fetch(:keep, {}) %>
+<% clear_url = local_assigns.fetch(:clear_url, url) %>
+<% testid = local_assigns.fetch(:testid, "list-filter") %>
+<% frame = local_assigns[:frame] %>
+<% placeholder = local_assigns.fetch(:placeholder, t("ui.cal_filter_ph")) %>
+<% hint = local_assigns[:hint] %>
+<%# #742 — `push_url: false` : le filtre reste VIVANT mais ne réécrit PAS la
+    barre d'adresse. C'est ce qu'il faut dans un PANNEAU de la My Bar, dont le
+    frame est un fragment sans mise en page : `turbo_action: "replace"` y
+    poserait `/my/activity/tray?q=…` dans l'URL, une adresse qui, rechargée,
+    rendrait le fragment nu. Sur une PAGE, l'état doit rester partageable — le
+    défaut ne change pas. %>
+<% push_url = local_assigns.fetch(:push_url, true) %>
+<%= form_with url: url, method: :get, class: "inline-flex items-center",
+      data: (frame ? { turbo_frame: frame, turbo_action: (push_url ? "replace" : nil), controller: "live-search" }.compact : {}) do %>
+  <% keep.each do |name, value| %>
+    <%# Un état MULTIPLE se conserve champ par champ (`nom[]`) : un seul
+        `hidden_field_tag` recevant un tableau enverrait son inspection Ruby
+        (`["3", "7"]`) comme valeur unique. C'est le cas du dépli des accomplies
+        des To-dos, qui est une liste d'identifiants de listes. `id: nil` évite
+        n identifiants DOM identiques. %>
+    <% if value.is_a?(Array) %>
+      <% value.each do |v| %><%= hidden_field_tag "#{name}[]", v, id: nil %><% end %>
+    <% else %>
+      <%= hidden_field_tag name, value if value.present? %>
+    <% end %>
+  <% end %>
+  <%= search_field_tag :q, q, placeholder: placeholder, class: "input-sm w-44",
+        title: hint, "aria-label": (hint.presence || placeholder),
+        data: { testid: testid, shortcut: "filter" }.merge(frame ? { action: "input->live-search#search" } : {}) %>
+  <%# « Effacer » reste une navigation PLEINE PAGE, même en mode vivant : le lien
+      vit hors du frame, donc seul un re-rendu complet peut à la fois vider le
+      champ et remettre d'aplomb les contrôles voisins qui reconduisent `q`. %>
+  <%# …SAUF dans un panneau (`push_url: false`), où il n'y a pas de contrôle
+      voisin à remettre d'aplomb et où une navigation pleine page mènerait au
+      FRAGMENT nu du tray. Là, « Effacer » recharge le frame, comme la frappe. %>
+  <% if q.present? %>
+    <%= link_to t("ui.effacer"), clear_url,
+          class: "ml-2 text-xs text-loam-400 hover:underline",
+          data: { testid: "#{testid}-clear", turbo_frame: (frame if frame && !push_url) }.compact %>
+  <% end %>
+<% end %>

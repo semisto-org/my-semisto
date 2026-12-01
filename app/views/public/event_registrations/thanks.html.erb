@@ -1,0 +1,41 @@
+<%# 2026-11-27 (Michael) — « une belle page de remerciement ». Le titre et le
+    message se règlent dans l'éditeur ; sans réglage, un texte chaleureux par
+    défaut. Puis le rappel de l'événement, « Ajouter à mon agenda » et
+    l'itinéraire. %>
+<% content_for :title, @form.thank_you_title.presence || t("public.event_registration.thanks.title") %>
+<% first_name = @registration&.first_name %>
+<div class="relative mx-auto max-w-xl overflow-hidden py-6 text-center" data-testid="event-registration-thanks">
+  <%# Un semis de feuilles, discret, autour de la coche. %>
+  <svg class="pointer-events-none absolute inset-x-0 top-0 mx-auto h-40 w-full max-w-md text-feuille-200" viewBox="0 0 400 160" fill="currentColor" aria-hidden="true">
+    <path d="M60 40c18-14 40-12 52 2-16 12-38 14-52-2z" opacity=".7"/>
+    <path d="M330 30c-16-10-36-6-44 8 16 8 34 6 44-8z" opacity=".6"/>
+    <path d="M100 120c10-18 30-24 44-16-8 16-28 22-44 16z" opacity=".5"/>
+    <path d="M300 118c-8-16-26-22-40-14 8 14 26 20 40 14z" opacity=".55"/>
+    <circle cx="200" cy="18" r="4" opacity=".6"/><circle cx="160" cy="70" r="3" opacity=".5"/><circle cx="250" cy="74" r="3" opacity=".5"/>
+  </svg>
+  <span class="relative inline-flex h-20 w-20 items-center justify-center rounded-full bg-feuille-50 text-feuille-600 ring-8 ring-feuille-50/60">
+    <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  </span>
+  <h1 class="relative mt-6 font-sans text-4xl font-semibold leading-tight tracking-tight text-brand-600" data-testid="event-registration-thanks-title">
+    <%= @form.thank_you_title.presence || (first_name ? t("public.event_registration.thanks.title_named", name: first_name) : t("public.event_registration.thanks.title")) %>
+  </h1>
+  <div class="mx-auto mt-4 max-w-md text-lg text-loam-600" data-testid="event-registration-thanks-message">
+    <% if @form.thank_you_message.present? %>
+      <div class="trix-content"><%= @form.thank_you_message %></div>
+    <% else %>
+      <p><%= t("public.event_registration.thanks.body", event: @recording.title) %></p>
+    <% end %>
+  </div>
+
+  <div class="text-left"><%= render "public/event_registrations/event_facts", entry: @entry %></div>
+
+  <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+    <%= link_to public_event_registration_calendar_path(@form.token), class: "btn btn-secondary", data: { testid: "event-registration-ics", turbo: false } do %>
+      <%= t("public.event_registration.thanks.add_to_calendar") %>
+    <% end %>
+  </div>
+
+  <% if @registration %>
+    <p class="mt-8 text-sm text-loam-400"><%= t("public.event_registration.thanks.email_sent", email: @registration.email) %></p>
+  <% end %>
+</div>

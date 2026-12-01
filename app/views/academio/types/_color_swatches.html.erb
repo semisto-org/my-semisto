@@ -1,0 +1,15 @@
+<%# Nuancier du type d'activité — des pastilles cliquables (radios accessibles),
+    pas des hex bruts dans un select. Palette figée TrainingType::COLORS ; noms FR
+    via academio_color_name (aria-label + title). locals : f, selected. %>
+<div class="flex flex-wrap items-center gap-2">
+  <% TrainingType::COLORS.each do |color| %>
+    <label class="relative inline-flex cursor-pointer" title="<%= academio_color_name(color) %>">
+      <%= f.radio_button :color, color, checked: selected == color, class: "peer sr-only",
+            "aria-label": academio_color_name(color) %>
+      <span class="block h-7 w-7 rounded-full ring-1 ring-inset ring-black/10 transition
+                   peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-loam-700
+                   peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-brand-600"
+            style="background: <%= color %>"></span>
+    </label>
+  <% end %>
+</div>

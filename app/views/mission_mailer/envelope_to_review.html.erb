@@ -1,0 +1,9 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("missions.mailer.envelope.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.envelope.intro", title: @mission.title) %></p>
+<ul>
+  <% @flags.each do |flag| %>
+    <li style="<%= tn_mail(:intro) %>"><%= flag.timesheet&.user&.member&.display_name %> · <%= flag.line_label %></li>
+  <% end %>
+</ul>
+<p style="<%= tn_mail(:intro) %>"><%= t("missions.mailer.envelope.next") %></p>
+<p style="margin:20px 0;"><%= link_to t("missions.mailer.envelope.button"), @url, style: tn_mail(:bouton) %></p>

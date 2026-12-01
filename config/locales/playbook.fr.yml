@@ -1,0 +1,103 @@
+fr:
+  # Le Playbook de Semisto (2026-10-24) — le manuel de celles et ceux qui
+  # travaillent chez Semisto.
+  playbook:
+    titre: Playbook
+    video: Vidéo
+    surtitre: Le manuel de Semisto
+    intro: "Notre vision, notre façon de travailler, notre stratégie et notre gouvernance : tout ce qu'il faut savoir pour agir chez Semisto. Une page t'interpelle ? Commente-la pour proposer une modification."
+    sommaire: Sommaire du Playbook
+    fil: Fil d'Ariane
+    vide: Le Playbook n'a pas encore de chapitre.
+    chapitre_vide: Aucune page pour l'instant.
+    toutes_les_pages:
+      one: Voir la page
+      other: "Voir les %{count} pages"
+    a_lire:
+      titre:
+        one: Une page clé à lire
+        other: "%{count} pages clés à lire"
+    nouveau_chapitre: Nouveau chapitre
+    creer_chapitre: Créer le chapitre
+    modifier_chapitre: Modifier le chapitre
+    supprimer_chapitre: Supprimer le chapitre
+    confirmer_suppression_chapitre: "Supprimer ce chapitre et ses pages ? Un admin pourra le récupérer depuis la corbeille du Playbook."
+    nouvelle_page: Nouvelle page
+    modifier_page: Modifier la page
+    supprimer_page: Supprimer la page
+    confirmer_suppression_page: "Supprimer cette page ? Un admin pourra la récupérer depuis la corbeille du Playbook."
+    suppression_aide: Une page supprimée part à la corbeille du Playbook, où les admins peuvent toujours la récupérer.
+    modifier: Modifier
+    enregistrer: Enregistrer
+    annuler: Annuler
+    retirer: Retirer
+    ajouter: Ajouter
+    monter: Monter
+    descendre: Descendre
+    corbeille: Corbeille du Playbook
+    corbeille_intro: Les chapitres et les pages supprimés restent ici, sans limite de temps. Restaure-les d'un clic.
+    corbeille_vide: La corbeille est vide.
+    genre_chapitre: Chapitre
+    genre_page: Page
+    supprime_le: "supprimé le %{date}"
+    restaurer: Restaurer
+    reglages: Réglages de la page
+    auteurs: Auteurs
+    coauteurs_lbl: "Co-auteurs du chapitre :"
+    coauteurs_titre: Co-auteurs
+    coauteurs_intro: Un co-auteur peut ajouter, modifier et supprimer les pages de ce chapitre.
+    ajouter_coauteur: Ajouter un co-auteur
+    confirmer_retrait_coauteur: "Retirer %{nom} des co-auteurs de ce chapitre ?"
+    page_cle: Page clé
+    page_cle_invite: "C'est une page clé : confirme que tu l'as lue."
+    j_ai_lu: J'ai lu
+    lu_le: "Tu as lu cette page le %{date}."
+    lecteurs:
+      zero: Personne ne l'a encore lue
+      one: Lue par une personne
+      other: "Lue par %{count} personnes"
+    mis_a_jour: "Mis à jour le %{date}"
+    revision_le: "Révision prévue le %{date}"
+    historique: Historique des versions
+    historique_intro: Chaque modification, qui l'a faite et ce qui a changé. En rouge ce qui a été retiré, en vert ce qui a été ajouté.
+    historique_vide: Cette page n'a pas encore été modifiée.
+    historique_lien:
+      one: une version précédente
+      other: "%{count} versions précédentes"
+    modifie_par: "%{nom} a modifié la page le %{date}"
+    titre_change: "Titre :"
+    precedente: Page précédente
+    suivante: Page suivante
+    pagination: Pages du chapitre
+    discussion: Discussion
+    invite_commentaire: "Tu vois quelque chose à améliorer ? Propose ta modification en commentaire : les auteurs de la page sont prévenus."
+    statuts:
+      draft: Brouillon
+      review: À valider
+      published: Publié
+    champs:
+      titre: Titre
+      description: Présentation du chapitre
+      contenu: Contenu
+      contenu_aide: "Texte, images, vidéos et documents : glisse un fichier dans l'éditeur. Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo."
+      statut: Statut
+      statut_aide: Seule une page publiée est visible par toute l'équipe.
+      revision: Date de révision
+      revision_aide: À cette date, les auteurs reçoivent un rappel pour relire la page.
+      page_cle: Page clé
+      page_cle_aide: Chacun est invité à confirmer « J'ai lu ».
+    rappel_revision: "Il est temps de relire « %{titre} »"
+    flash:
+      admins_only: Seuls les admins du hub gèrent les chapitres du Playbook.
+      titre_requis: Donne un titre.
+      chapitre_cree: Chapitre créé.
+      chapitre_modifie: Chapitre enregistré.
+      coauteur_ajoute: "%{nom} est co-auteur du chapitre."
+      coauteur_retire: Co-auteur retiré.
+      page_creee: Page créée.
+      page_modifiee: Page enregistrée.
+      lu: Merci, c'est noté.
+  search:
+    types:
+      playbook_chapter: Chapitre du Playbook
+      playbook_page: Page du Playbook

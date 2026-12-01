@@ -1,0 +1,8 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("carnets.mailer.author.#{@event}.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("carnets.mailer.author.#{@event}.intro", title: @carnet.title) %></p>
+<% if @note.present? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("carnets.mailer.author.note_label") %></p>
+  <p style="<%= tn_mail(:intro) %>"><%= simple_format(@note, {}, wrapper_tag: "span") %></p>
+<% end %>
+<p style="margin:20px 0;"><%= link_to t("carnets.mailer.author.button"), @url, style: tn_mail(:bouton) %></p>
+<p style="<%= tn_mail(:meta) %>"><%= t("carnets.mailer.footer") %></p>

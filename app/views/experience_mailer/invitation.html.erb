@@ -1,0 +1,4 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.invitation.title"),
+      paragraphs: [ t("mailers.experience.invitation.hello", name: @trainer.first_name),
+                    t("mailers.experience.invitation.body"), t("mailers.experience.invitation.keep") ],
+      url: @url, cta: t("mailers.experience.invitation.cta") %>

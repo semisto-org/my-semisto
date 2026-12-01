@@ -1,0 +1,36 @@
+<%# #651 — LES RÉFÉRENCES CROISÉES (backlinks) d'un recording : « chaque endroit
+    qui LIE cette chose apparaît sur sa page » (leur `thread--backlinks`,
+    VISUAL-SPEC §18).
+
+    Leur phrase est reprise telle quelle parce qu'elle porte une PROMESSE
+    d'isolation : « You only see references from projects and chats you have
+    access to ». On l'écrit donc même quand la liste est courte — sans elle, une
+    liste incomplète passerait pour la liste entière, et quelqu'un conclurait
+    que personne ne parle de sa tâche.
+
+    Le filtrage est fait en SQL par `visible_references_for` (`visible_to`),
+    jamais ici : une vue qui filtre est une vue qu'on oublie de filtrer.
+
+    Un COMMENTAIRE n'a ni titre ni page : on renvoie vers la chose commentée,
+    qui est l'endroit où la mention se lit vraiment.
+
+    locals : recording (requis) %>
+<% references = recording.visible_references_for(Current.user, Current.hub) %>
+<% if references.any? %>
+  <section class="mt-6" data-testid="recording-references">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.references") %></h2>
+    <ul class="mt-2 space-y-1 text-sm">
+      <% references.each do |ref| %>
+        <% cible = ref.recordable_type == "Comment" ? (ref.parent || ref) : ref %>
+        <li data-testid="recording-reference">
+          <%= t("ui.mentionne_dans_lbl") %>
+          <%= link_to everything_item_path(cible), class: "text-brand-700 hover:underline" do %>
+            « <%= cible.title.presence || recordable_label(cible.recordable_type) %> »
+          <% end %>
+          <span class="text-loam-400">· <%= recordable_label(ref.recordable_type) %> · <%= ref.bucket.name %></span>
+        </li>
+      <% end %>
+    </ul>
+    <p class="mt-2 text-xs text-loam-400" data-testid="recording-references-scope"><%= t("ui.references_scope") %></p>
+  </section>
+<% end %>

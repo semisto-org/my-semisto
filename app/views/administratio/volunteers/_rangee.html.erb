@@ -1,0 +1,29 @@
+<%# 2026-11-01 (Michael) — une personne du tableau « façon Airtable » des
+    volontaires : cellules dans l'ordre choisi (`table_columns`), la ligne ouvre
+    le détail de ses défraiements dans le panneau. Rien ne s'y corrige en ligne :
+    la liste est CALCULÉE (notes de frais km et forfaits). Locals : row. %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% url = administratio_volunteer_person_path(key: row.key, structure_id: @filter_structure&.id) %>
+<% vide = tag.span("—", class: "text-loam-300") %>
+<% cells = {} %>
+<% nom = capture do %>
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="block truncate font-medium text-loam-900"><%= row.name %></span>
+    <%= link_to url, class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink",
+          title: t("administratio.volunteers.tableau.ouvrir"), aria: { label: t("administratio.volunteers.tableau.ouvrir") },
+          data: { turbo_frame: "document_modal", testid: "volunteer-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+  </span>
+<% end %>
+<% cells["person"] = tag.td(nom, class: "#{td} max-w-64", data: { col: "person" }) %>
+<% cells["email"] = tag.td(row.email.present? ? tag.span(row.email, class: "block truncate") : vide, class: "#{td} max-w-60 text-loam-600", data: { col: "email" }) %>
+<% cells["payments"] = tag.td(t("administratio.volunteers.payments", count: row.payments.size), class: "#{td} whitespace-nowrap text-loam-600", data: { col: "payments" }) %>
+<% cells["forfait"] = tag.td(row.forfait? ? eur_cents(row.forfait_cents) : vide, class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "forfait" }) %>
+<% cells["km"] = tag.td(number_with_delimiter(row.kilometers.to_s.sub(/\.0\z/, "").tr(".", ","), delimiter: " "), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "km" }) %>
+<% cells["amount"] = tag.td(eur_cents(row.amount_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: "amount" }) %>
+<% cells["control"] = tag.td(render("administratio/volunteers/controle", row: row), class: "#{td} text-xs", data: { col: "control" }) %>
+<tr class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="volunteer-row"
+    data-controller="row-link" data-row-link-url-value="<%= url %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(url, td) %>
+  <%= table_columns_cells(:volunteers, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

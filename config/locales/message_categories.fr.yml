@@ -1,0 +1,29 @@
+fr:
+  message_categories:
+    # Les cinq catégories de Basecamp, relevées le 2026-08-01 sur leur message
+    # board : 📢 Announcement · ✨ FYI · ❤️ Heartbeat · 💡 Pitch · 👋 Question.
+    # Rendues en FRANÇAIS d'après le design — la parité porte sur la fonction et
+    # la structure, jamais sur la langue.
+    defaults:
+      annonce: Annonce
+      pour_info: Pour info
+      des_nouvelles: Des nouvelles
+      proposition: Proposition
+      question: Question
+    title: Catégories
+    all: Tous les messages
+    none: Sans catégorie
+    edit: Modifier les catégories…
+    manage_title: Catégories du message board
+    name: Nom
+    emoji: Emoji
+    add: Ajouter la catégorie
+    rename: Renommer
+    delete: Supprimer
+    delete_confirm: Supprimer cette catégorie ? Les messages qui la portent la perdront, mais restent intacts.
+    empty: Aucune catégorie pour l'instant.
+    back: Retour au message board
+    # Le callout affiché quand on choisit « Nouvelles du mois » au QG.
+    nouvelles_callout:
+      titre: Une nouvelle pour tous les membres
+      texte: "Ce message sera affiché sur l'accueil de tous les membres de l'association dans My Semisto, et leur sera envoyé une seule fois par e-mail dès sa publication. Une correction après publication ne renvoie pas d'e-mail."

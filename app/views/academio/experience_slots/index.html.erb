@@ -1,0 +1,99 @@
+<%# Semisto Experience (2026-10-07) — le calendrier des dates ouvertes aux
+    formateurs. Une ligne par date, regroupées par mois ; l'ouverture d'une date
+    est repliée derrière le bouton d'en-tête, l'édition a sa page.
+    locals : @types, @year, @years, @slots, @slot, @locations. %>
+<% content_for :title, t("academio.experience.title") %>
+
+<div id="academio-experience-new" data-controller="disclosure">
+<%= render "academio/header", current: :experience,
+      actions: (@types.any? ? capture {
+        button_tag(t("academio.experience.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-experience-new",
+                           action: "disclosure-trigger#toggle", testid: "new-experience-slot" },
+                   class: "btn btn-primary btn-sm")
+      } : nil) %>
+<%= render "academio/experience_slots/subnav", current: :dates %>
+
+<% if @types.none? %>
+  <%# Aucun type d'activité n'est marqué Experience : on dit où le cocher. %>
+  <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white" data-testid="experience-no-type">
+    <%= render "shared/empty", heading: t("academio.experience.no_type_heading"),
+          body: t("academio.experience.no_type_body"),
+          action_label: t("academio.experience.no_type_action"), action_path: academio_types_path %>
+  </div>
+<% else %>
+  <section data-disclosure-target="panel" class="tn-acc-panel">
+   <div class="tn-acc-panel-inner">
+   <div class="tn-acc-panel-content mt-7 rounded-2xl border border-loam-200/70 bg-white p-5">
+    <h2 class="text-xl text-loam-800"><%= t("academio.experience.new") %></h2>
+    <%= render "academio/experience_slots/form", slot: @slot, types: @types, locations: @locations,
+          url: academio_experience_slots_path, method: :post, submit_label: t("academio.experience.create"),
+          secondary: tag.button(t("shared.confirm_delete.cancel"), type: "button", data: { action: "disclosure#close" },
+                                class: "rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100") %>
+   </div>
+   </div>
+  </section>
+
+  <%# Les années : celles qui portent des dates, plus l'année en cours et la suivante. %>
+  <nav class="mt-6 flex flex-wrap gap-1.5" aria-label="<%= t("academio.experience.years_label") %>" data-testid="experience-years">
+    <% @years.each do |year| %>
+      <% active = year == @year %>
+      <%= link_to year, academio_experience_slots_path(year: year),
+            class: "rounded-full px-3 py-1 text-sm font-semibold tabular-nums transition #{active ? "bg-loam-800 text-white" : "border border-loam-200/70 bg-white text-loam-600 hover:text-brand-700"}",
+            "aria-current": (active ? "page" : nil) %>
+    <% end %>
+  </nav>
+
+  <%# Le rendez-vous fixe : un geste ouvre tous les deuxièmes samedis à venir de l'année (test du 2026-10-12). %>
+  <% if @year >= Date.current.year %>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <%= button_to t("academio.experience.second_saturdays", year: @year), second_saturdays_academio_experience_slots_path(year: @year),
+            class: "btn btn-secondary btn-sm", form: { data: { turbo_confirm: t("academio.experience.second_saturdays_confirm", year: @year) } },
+            data: { testid: "open-second-saturdays" } %>
+      <span class="text-sm text-loam-500"><%= t("academio.experience.second_saturdays_hint") %></span>
+    </div>
+  <% end %>
+
+  <% if @slots.any? %>
+    <p class="mt-4 text-sm text-loam-400"><%= t("academio.experience.count", count: @slots.size) %></p>
+    <% @slots.group_by { |s| s.date.beginning_of_month }.each do |month, slots| %>
+      <h3 class="mt-5 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= l(month, format: "%B %Y") %></h3>
+      <div class="mt-2 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+        <% slots.each do |slot| %>
+          <% state = slot.state %>
+          <%= link_to edit_academio_experience_slot_path(slot),
+                class: "flex items-center gap-x-4 border-b border-loam-100 px-5 py-3.5 transition last:border-0 #{state == :assigned ? "bg-success-50/70 hover:bg-success-50" : "hover:bg-loam-50/60"} #{"opacity-60" if state.in?(%i[closed past])}",
+                data: { testid: "experience-slot-row", state: state } do %>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-loam-900" data-testid="experience-slot-date"><%= l(slot.date, format: "%A %-d %B") %></span>
+                <span class="text-sm tabular-nums text-loam-500"><%= t("academio.experience.hours", start: slot.start_time, end: slot.end_time) %></span>
+                <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= state == :assigned ? "bg-success-100 text-success-700 ring-success-500/20" : "bg-loam-100 text-loam-500 ring-loam-200" %>" data-testid="experience-slot-state"><%= t("academio.experience.states.#{state}") %></span>
+                <% if (count = @proposal_counts[slot.id].to_i).positive? && !slot.assigned? %>
+                  <span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-100" data-testid="experience-slot-proposals"><%= t("academio.experience.proposals.count", count: count) %></span>
+                <% end %>
+              </div>
+              <p class="mt-0.5 truncate text-sm text-loam-500">
+                <% if slot.theme.present? %><span class="text-loam-700" data-testid="experience-slot-theme"><%= slot.theme %></span><% else %><span class="text-loam-400"><%= t("academio.experience.no_theme") %></span><% end %>
+                <% if slot.training_location %><span class="text-loam-400"> · <%= slot.training_location.name %></span><% end %>
+              </p>
+              <% if slot.assigned? && slot.project %>
+                <p class="mt-0.5 truncate text-xs text-loam-500" data-testid="experience-slot-project"><%= slot.project.name %></p>
+              <% elsif state.in?(%i[open deadline_passed]) %>
+                <p class="mt-0.5 text-xs tabular-nums text-loam-500" data-testid="experience-slot-deadline"><%= t("academio.experience.deadline_on", date: l(slot.proposals_deadline, format: "%-d %b %Y")) %></p>
+              <% end %>
+            </div>
+            <span class="flex-none text-loam-300" aria-hidden="true"><%= dash_icon("chevron-right", size: 16) %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="mt-6 rounded-2xl border border-loam-200/70 bg-white">
+      <%= render "shared/empty", heading: t("academio.experience.empty_heading", year: @year),
+            body: t("academio.experience.empty_body"),
+            action_label: t("academio.experience.new"),
+            action_data: { action: "disclosure#open" } %>
+    </div>
+  <% end %>
+<% end %>
+</div>

@@ -1,0 +1,12 @@
+<% content_for :title, t("public.experience.agreement_title") %>
+<%= render "eyebrow" %>
+<h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.experience.agreement_title") %></h1>
+<% if @agreement %>
+  <p class="mt-1 text-sm text-loam-400"><%= t("public.experience.agreement_version", version: @agreement.version, date: l(@agreement.created_at.to_date, format: :long)) %></p>
+  <div class="mt-6 space-y-4 text-loam-700" data-testid="agreement-body">
+    <%= render "agreement_text", agreement: @agreement %>
+  </div>
+<% else %>
+  <p class="mt-6 text-loam-500"><%= t("public.experience.no_agreement") %></p>
+<% end %>
+<p class="mt-8"><%= link_to t("public.experience.back"), public_experience_path(@trainer.token), class: "text-sm font-medium text-brand-600 hover:underline" %></p>

@@ -1,0 +1,170 @@
+<%# ISC-1387 (#1326) — LA CARTE PUBLIQUE. Tout ce qui est dessiné ici vient du
+    SNAPSHOT de la version publiée (`@scene`) : ni membre, ni prix, ni
+    commentaire, ni note interne n'existent dans cette vue. Le seul emprunt au
+    vivant est le FOND (une image, que le snapshot ne fige pas — D9) et, au
+    clic, la fiche botanique. %>
+<% page_title = @publication.display_title.presence || t("public.plan.fallback_title") %>
+<% content_for :title, page_title %>
+<% description = @publication.intro.presence || t("public.plan.default_description", plants: @scene.plants_count) %>
+<% content_for :meta_description, description %>
+<% canonical = @publication.public_url %>
+<% content_for :head do %>
+  <link rel="canonical" href="<%= canonical %>">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<%= page_title %>">
+  <meta property="og:description" content="<%= description %>">
+  <meta property="og:url" content="<%= canonical %>">
+  <% if @concept&.background? %>
+    <meta property="og:image" content="<%= request.base_url %><%= rails_representation_path(@concept.background_source(:display)) %>">
+  <% end %>
+<% end %>
+
+<div class="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6"
+     data-controller="public-plan"
+     data-public-plan-camera-value="<%= @publication.camera.to_json %>">
+
+  <header class="flex flex-col gap-2">
+    <p class="text-xs font-bold uppercase tracking-wider text-brand-600" data-testid="plan-badge">
+      <%= link_to t("public.plan.badge"), "https://semisto.org", class: "transition hover:text-brand-800", rel: "noopener" %>
+    </p>
+    <h1 class="text-2xl font-bold text-loam-800 sm:text-3xl" data-testid="plan-title"><%= page_title %></h1>
+    <% if @publication.intro.present? %>
+      <p class="max-w-2xl text-sm leading-relaxed text-loam-600" data-testid="plan-intro"><%= @publication.intro %></p>
+    <% end %>
+    <p class="text-xs font-semibold text-loam-500" data-testid="plan-counter">
+      <%= t("public.plan.counter",
+            plants: t("public.plan.counter_plants", count: @scene.plants_count),
+            species: t("public.plan.counter_species", count: @scene.species_count)) %>
+    </p>
+  </header>
+
+  <%# ── LA CARTE ───────────────────────────────────────────────────────── %>
+  <figure class="relative m-0 overflow-hidden rounded-2xl border border-loam-200 bg-white">
+    <div class="relative aspect-[16/9] w-full touch-none">
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"
+           class="absolute inset-0 h-full w-full touch-none"
+           role="img" aria-label="<%= t('public.plan.map_label', title: page_title) %>"
+           data-public-plan-target="svg"
+           data-action="pointerdown->public-plan#pointerDown pointermove->public-plan#pointerMove pointerup->public-plan#pointerUp pointercancel->public-plan#pointerUp wheel->public-plan#wheel:!passive">
+        <g data-public-plan-target="world">
+          <rect x="0" y="0" width="1600" height="900" class="fill-editor-scene"></rect>
+
+          <%# #1325 — la scène porte désormais PLUSIEURS fonds, chacun avec sa pose.
+              La carte publique montre le fond PAR DÉFAUT : le choix personnel
+              (`background_for`) est une préférence de lecture dans l'éditeur, et
+              une page publique n'a personne dont lire la préférence. La pose vit
+              sur le fond et se rend par `svg_transform` — à pose neutre elle se
+              réduit au `rotate(θ 800 450)` d'avant #1325, donc aucune carte déjà
+              publiée ne bouge d'un pixel. %>
+          <% fond = @concept&.default_background if @publication.show_background? %>
+          <% if fond&.image&.attached? %>
+            <image href="<%= rails_representation_path(fond.source(:display)) %>"
+                   x="0" y="0" width="1600" height="900" preserveAspectRatio="xMidYMid meet"
+                   data-testid="plan-background"
+                   transform="<%= fond.svg_transform %>"></image>
+            <rect x="0" y="0" width="1600" height="900" fill="rgba(20,28,16,0.10)"></rect>
+          <% end %>
+
+          <% if @publication.show_patches? %>
+            <g data-testid="plan-patches">
+              <% @scene.patches.each_with_index do |patch, i| %>
+                <% pts = world_points(patch.vertices) %>
+                <% next if pts.blank? %>
+                <polygon points="<%= pts %>" fill="<%= patch.color %>26"
+                         stroke="<%= patch.color %>" stroke-width="2.5" stroke-linejoin="round"></polygon>
+                <% if patch.name.present? && (first = patch.vertices.first) %>
+                  <text x="<%= (first[0].to_f * 1600).round(1) %>" y="<%= (first[1].to_f * 900).round(1) - 10 %>"
+                        class="fill-loam-800 stroke-white" paint-order="stroke" stroke-width="3"
+                        font-size="15" font-weight="700" font-family="Lato, sans-serif"
+                        data-testid="plan-patch-label-<%= i %>"><%= patch.name %></text>
+                <% end %>
+              <% end %>
+            </g>
+          <% end %>
+
+          <%# Les plants. Couleur de la STRATE (#1275, même helper que l'éditeur) ;
+              chaque marqueur est un lien focusable qui porte son nom en
+              `aria-label` — la carte se parcourt au clavier. %>
+          <g data-testid="plan-markers">
+            <% @scene.markers.each do |marker| %>
+              <g transform="translate(<%= (marker.x * 1600).round(1) %> <%= (marker.y * 900).round(1) %>)">
+                <%# `<a href>` réel — donc focusable au clavier et suivable sans
+                    JavaScript (la fiche a sa page pleine). Le clic, lui, est
+                    intercepté par Stimulus : Turbo n'intercepte pas les ancres
+                    SVG (leur `href` est un SVGAnimatedString), et c'est la
+                    différence entre une carte qui s'ouvre en place et une carte
+                    qui recharge tout. %>
+                <a href="<%= public_plant_path_for(marker.number) %>"
+                   class="cursor-pointer" data-testid="plan-marker-<%= marker.number %>"
+                   data-action="click->public-plan#openSheet"
+                   data-url="<%= public_plant_path_for(marker.number) %>"
+                   aria-label="<%= t('public.plan.marker_label', number: marker.number, name: marker.display_name.presence || t('public.plan.unknown_species')) %>">
+                  <circle r="19" fill="none" class="<%= strata_stroke_class(marker.strata) %>" stroke-width="2" opacity="0.85"></circle>
+                  <circle r="13.5" class="<%= strata_fill_class(marker.strata) %> stroke-white" stroke-width="2.4"></circle>
+                  <text y="5" text-anchor="middle" class="fill-white" font-size="14.5" font-weight="700" pointer-events="none"><%= marker.number %></text>
+                </a>
+              </g>
+            <% end %>
+          </g>
+        </g>
+      </svg>
+
+      <%# Zoom : molette, pincement, et ces deux boutons — ils sont ce qui rend
+          la carte utilisable au doigt comme à la souris. %>
+      <div class="absolute bottom-3 right-3 flex flex-col gap-1.5">
+        <button type="button" data-action="public-plan#zoomIn" data-testid="plan-zoom-in"
+                aria-label="<%= t('public.plan.zoom_in') %>"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-loam-200 bg-white/95 text-lg font-bold text-loam-600 transition hover:text-brand-700">+</button>
+        <button type="button" data-action="public-plan#zoomOut" data-testid="plan-zoom-out"
+                aria-label="<%= t('public.plan.zoom_out') %>"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-loam-200 bg-white/95 text-lg font-bold text-loam-600 transition hover:text-brand-700">−</button>
+        <button type="button" data-action="public-plan#resetCamera" data-testid="plan-zoom-reset"
+                aria-label="<%= t('public.plan.zoom_reset') %>"
+                class="flex h-9 w-9 items-center justify-center rounded-full border border-loam-200 bg-white/95 text-xs font-bold text-loam-600 transition hover:text-brand-700">⤢</button>
+      </div>
+    </div>
+
+    <%# ── LA FICHE, chargée paresseusement au clic ─────────────────────── %>
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden sm:absolute sm:inset-auto sm:right-3 sm:top-3 sm:bottom-3 sm:w-80"
+         data-public-plan-target="sheet" data-testid="plan-sheet">
+      <div class="pointer-events-auto absolute inset-x-0 bottom-0 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-loam-200 bg-white shadow-xl sm:static sm:max-h-full sm:rounded-2xl">
+        <%= turbo_frame_tag "plan-plant", data: { public_plan_target: "frame" } %>
+      </div>
+    </div>
+  </figure>
+
+  <%# ── LA LÉGENDE ─────────────────────────────────────────────────────── %>
+  <% if @scene.strata_present.any? %>
+    <section class="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="plan-legend">
+      <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("public.plan.legend") %></span>
+      <% @scene.strata_present.each do |strata| %>
+        <span class="flex items-center gap-1.5 text-xs font-semibold text-loam-600" data-testid="plan-legend-<%= strata.dasherize %>">
+          <span class="h-3 w-3 flex-none rounded-full <%= strata_chip_class(strata) %>"></span>
+          <%= PaletteItem.strata_label(strata) %>
+        </span>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# ── LA MÊME CARTE, EN TEXTE ────────────────────────────────────────────
+      Pour un lecteur d'écran et pour un moteur : une carte SVG ne se lit pas,
+      et un plan qu'on publie doit être trouvable par le nom de ses plantes. %>
+  <section class="flex flex-col gap-2">
+    <h2 class="text-sm font-bold text-loam-800"><%= t("public.plan.list_title") %></h2>
+    <ol class="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3" data-testid="plan-list">
+      <% @scene.markers.each do |marker| %>
+        <li class="flex items-baseline gap-2 text-xs text-loam-600">
+          <span class="font-bold text-loam-400"><%= marker.number %></span>
+          <%= link_to marker.display_name.presence || t("public.plan.unknown_species"),
+                      public_plant_path_for(marker.number),
+                      data: { action: "click->public-plan#openSheet", url: public_plant_path_for(marker.number) },
+                      class: "truncate transition hover:text-brand-700" %>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+
+  <footer class="mt-auto border-t border-loam-200 pt-4 text-center text-xs text-loam-400">
+    <%= t("public.plan.footer") %>
+  </footer>
+</div>

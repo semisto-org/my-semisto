@@ -1,0 +1,71 @@
+<%# ISC-1158 (#1184) — LA MODALE D'UNE TRANSITION.
+    Deux habits pour un seul formulaire, parce que les deux gestes ne demandent
+    pas la même chose : un REFUS exige une raison (≥ 20 caractères, compteur
+    visible), toute autre transition propose un mot facultatif. Séparer en deux
+    modales aurait dupliqué le bouton, la fermeture et la soumission pour une
+    différence d'un champ.
+
+    Chargée dans le Turbo Frame `builder_status` de la fiche : elle n'existe pas
+    tant qu'on ne la demande pas. %>
+<% refus = @to == "declined" %>
+<%= turbo_frame_tag "builder_status" do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true" class="contents">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="builder-status-heading" data-testid="builder-status-modal" data-to="<%= @to %>">
+      <div class="tn-modal-box">
+        <h2 id="builder-status-heading" class="text-xl text-loam-900">
+          <%= t("builder.status.modal_title", status: t("builder.statuses.#{@to}")) %>
+        </h2>
+        <p class="mt-1 text-sm text-loam-500"><%= t("builder.status.modal_subtitle", title: @request.title) %></p>
+
+        <%# `data-turbo-frame="_top"` : le formulaire vit DANS le frame de la
+            modale ; sans lui, Turbo tenterait de rendre la redirection vers la
+            fiche À L'INTÉRIEUR de la boîte. Même piège que la modale de fusion
+            (B3), mesuré au banc. %>
+        <%= form_with url: builder_request_status_path(@request), method: :post, class: "mt-4 space-y-4",
+              data: { turbo_frame: "_top" } do |f| %>
+          <%= hidden_field_tag :to, @to %>
+
+          <% if refus %>
+            <div data-controller="char-counter" data-char-counter-min-value="<%= BuilderRequest::DECLINED_REASON_MIN %>">
+              <label class="block text-sm font-medium text-loam-700" for="builder-status-reason">
+                <%= t("builder.status.reason_label") %>
+              </label>
+              <textarea id="builder-status-reason" name="reason" rows="4" required
+                        minlength="<%= BuilderRequest::DECLINED_REASON_MIN %>"
+                        data-char-counter-target="field" data-action="input->char-counter#count"
+                        data-testid="builder-status-reason"
+                        placeholder="<%= t("builder.status.reason_placeholder") %>"
+                        class="mt-1 w-full rounded-lg border border-loam-200 px-3 py-2 text-sm"></textarea>
+              <p class="mt-1 flex items-center justify-between gap-3 text-xs text-loam-500">
+                <span><%= t("builder.status.reason_help") %></span>
+                <span class="flex-none tabular-nums" data-char-counter-target="output" data-testid="builder-status-counter">
+                  <%= t("builder.status.reason_counter", count: 0, min: BuilderRequest::DECLINED_REASON_MIN) %>
+                </span>
+              </p>
+            </div>
+          <% else %>
+            <div>
+              <label class="block text-sm font-medium text-loam-700" for="builder-status-note">
+                <%= t("builder.status.note_label") %>
+              </label>
+              <textarea id="builder-status-note" name="note" rows="3"
+                        data-testid="builder-status-note"
+                        placeholder="<%= t("builder.status.note_placeholder") %>"
+                        class="mt-1 w-full rounded-lg border border-loam-200 px-3 py-2 text-sm"></textarea>
+            </div>
+          <% end %>
+
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" data-action="modal#close"
+                    class="rounded-full px-4 py-2 text-sm font-semibold text-loam-500 transition hover:bg-loam-100">
+              <%= t("builder.status.cancel") %>
+            </button>
+            <%= f.submit t("builder.status.confirm"), class: "btn btn-primary btn-sm",
+                  data: { testid: "builder-status-submit" } %>
+          </div>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

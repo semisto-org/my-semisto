@@ -1,0 +1,179 @@
+<%# Le WORKFLOW d'un type d'activité (2026-10-28, Michael), sous la forme de la
+    maquette : la palette à gauche, la toile au centre (six phases dans l'ordre
+    de vie d'une session, les étapes reliées, « + » pour en glisser une entre
+    deux), l'étape ouverte dans le panneau de droite. Pas de glisser-déposer
+    (passe UX) : on monte ou descend une étape depuis le panneau.
+    locals : @type, @steps, @steps_by_phase, @selected, @copy_sources, @people. %>
+<% content_for :title, t("academio.workflow.title", name: @type.name) %>
+<% academio_perma_toolbar :types, [ @type.name, academio_activity_path(@type) ] %>
+
+<div>
+  <div class="mb-2 flex items-center gap-2">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: <%= @type.color %>" aria-hidden="true"></span>
+    <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= @type.name %></span>
+  </div>
+  <h1 class="tn-titre-page"><%= t("academio.workflow.heading") %></h1>
+  <p class="mt-2 max-w-2xl text-loam-600"><%= t("academio.workflow.intro") %></p>
+</div>
+
+<% if @steps.empty? && !@selected&.new_record? %>
+  <%# Premier passage : un workflow vide n'apprend rien. On part du déroulé
+      conseillé, ou de celui d'une autre activité. %>
+  <div class="mt-8 max-w-2xl rounded-xl border border-loam-200 bg-white p-6" data-testid="workflow-empty">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t("academio.workflow.empty.title") %></h2>
+    <p class="mt-1 text-loam-600"><%= t("academio.workflow.empty.body") %></p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <%= button_to t("academio.workflow.empty.seed"), seed_academio_type_workflow_path(@type),
+            class: "btn btn-primary btn-sm", form_class: "contents", data: { testid: "workflow-seed" } %>
+      <% if @copy_sources.any? %>
+        <%= form_with url: copy_academio_type_workflow_path(@type), class: "flex flex-wrap items-center gap-2", data: { testid: "workflow-copy" } do %>
+          <label for="workflow_copy_from" class="text-sm text-loam-600"><%= t("academio.workflow.empty.copy_label") %></label>
+          <%= select_tag :from, options_from_collection_for_select(@copy_sources, :id, :name), id: "workflow_copy_from", class: "select-sm" %>
+          <button type="submit" class="btn btn-secondary btn-sm"><%= t("academio.workflow.empty.copy") %></button>
+        <% end %>
+      <% end %>
+      <%= link_to t("academio.workflow.empty.blank"), academio_type_workflow_path(@type, new: "prepare"),
+            class: "text-sm font-semibold text-loam-500 hover:text-brand-700" %>
+    </div>
+  </div>
+<% end %>
+
+<% if @steps.any? || @selected&.new_record? %>
+<% new_step = @selected if @selected&.new_record? %>
+<% ghost = capture do %>
+  <div class="rounded-xl border-2 border-dashed border-brand-600 bg-white p-3.5" data-workflow-canvas-target="selected" data-testid="workflow-step-new">
+    <span class="font-semibold text-loam-900"><%= new_step.title.presence || t("academio.workflow.step.new_title") %></span>
+  </div>
+<% end if new_step %>
+<div class="mt-6 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="workflow-canvas">
+  <div class="flex flex-wrap items-center gap-3 border-b border-loam-200 px-4 py-3">
+    <span class="h-2.5 w-2.5 rounded-full bg-success-500" aria-hidden="true"></span>
+    <span class="font-semibold text-loam-900"><%= t("academio.workflow.canvas.heading") %></span>
+    <span class="flex-1"></span>
+    <span class="text-sm text-loam-500" data-testid="workflow-counts"><%= workflow_counts(@steps) %></span>
+  </div>
+
+  <div class="grid lg:grid-cols-[11rem_minmax(0,1fr)_26rem]">
+    <%# La palette : elle ajoute à l'étape ouverte dans le panneau. %>
+    <aside class="hidden border-r border-loam-200 p-4 lg:block" aria-labelledby="workflow-palette-heading">
+      <h2 id="workflow-palette-heading" class="text-xs font-semibold uppercase tracking-[0.1em] text-loam-500"><%= t("academio.workflow.canvas.add") %></h2>
+      <div class="mt-3 space-y-2">
+        <% WorkflowAction::KINDS.each do |kind| %>
+          <button type="submit" form="workflow-step-form" name="add" value="<%= kind %>" formnovalidate
+                  class="flex w-full items-start gap-2.5 rounded-lg border border-loam-200 bg-white p-2.5 text-left hover:border-brand-400"
+                  data-testid="workflow-palette-<%= kind %>">
+            <span class="mt-0.5 grid h-7 w-7 flex-none place-items-center rounded-md <%= workflow_chip_class(kind) %>"><%= workflow_kind_icon(kind, size: 14) %></span>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold text-loam-900"><%= t("academio.workflow.kinds.#{kind}") %></span>
+              <span class="block text-xs text-loam-500"><%= t("academio.workflow.canvas.palette.#{kind}") %></span>
+            </span>
+          </button>
+        <% end %>
+      </div>
+      <h2 class="mt-6 text-xs font-semibold uppercase tracking-[0.1em] text-loam-500"><%= t("academio.workflow.canvas.anchors") %></h2>
+      <ul class="mt-2 space-y-1 text-sm text-loam-600">
+        <% WorkflowStep::ANCHORS.each do |anchor| %>
+          <li><%= WorkflowStep.anchor_label(anchor) %></li>
+        <% end %>
+      </ul>
+    </aside>
+
+    <%# La toile : la frise des phases, les étapes reliées. %>
+    <div class="relative bg-loam-50 bg-[radial-gradient(var(--color-loam-200)_1px,transparent_1px)] [background-size:18px_18px] px-4 py-6 sm:px-8 lg:h-[calc(100vh-14rem)] lg:min-h-[32rem] lg:overflow-y-auto"
+         data-controller="workflow-canvas">
+      <ol class="mx-auto max-w-xl" data-testid="workflow-phases">
+        <% WorkflowStep::PHASES.each do |phase| %>
+          <% steps = @steps_by_phase[phase] || [] %>
+          <li class="pb-2" data-testid="workflow-phase-<%= phase %>">
+            <div class="flex items-center gap-3 pb-3 pt-2">
+              <h2 class="text-sm font-bold uppercase tracking-[0.1em] text-pole-academy"><%= WorkflowStep.phase_label(phase) %></h2>
+              <span class="text-sm text-loam-500"><%= t("academio.workflow.phase_hints.#{phase}") %></span>
+              <span class="h-px flex-1 bg-loam-200" aria-hidden="true"></span>
+            </div>
+
+            <% if phase == "publish" %>
+              <%# Les PRÉREQUIS de publication ne se règlent pas : ce sont les quatre
+                  choses sans lesquelles une session n'a pas lieu (passe UX 2026-10-28). %>
+              <div class="rounded-xl border border-success-200 bg-success-50 px-3.5 py-3 text-sm text-success-800" data-testid="workflow-prerequisites">
+                <p class="font-semibold"><%= t("academio.workflow.canvas.gate") %></p>
+                <p class="mt-0.5"><%= t("academio.workflow.prerequisites") %></p>
+              </div>
+              <%= render "academio/workflows/connector", type: @type, phase: phase, after: nil, hide_link: true %>
+            <% end %>
+
+            <% steps.each do |step| %>
+              <%= render "academio/workflows/step", step: step, type: @type, selected: @selected&.persisted? && @selected.id == step.id %>
+              <% if new_step && new_step.phase == phase && new_step.insert_after_id.to_i == step.id %>
+                <%= render "academio/workflows/connector", type: @type, phase: phase, after: step.id, hide_link: true %>
+                <%= ghost %>
+              <% end %>
+              <%= render "academio/workflows/connector", type: @type, phase: phase, after: step.id %>
+            <% end %>
+            <%= render "academio/workflows/built_in", type: @type, phase: phase, replaces_reminder: @replaces_reminder,
+                  selected_id: (@selected.id if @selected&.persisted?) %>
+            <% if new_step && new_step.phase == phase && steps.none? { |s| s.id == new_step.insert_after_id.to_i } %>
+              <%= ghost %>
+            <% else %>
+              <%= link_to t("academio.workflow.add_step"), academio_type_workflow_path(@type, new: phase, after: steps.last&.id),
+                    class: "flex items-center justify-center rounded-xl border border-dashed border-loam-300 bg-white/60 px-3 py-2 text-sm font-semibold text-loam-500 hover:border-brand-400 hover:text-brand-700",
+                    data: { testid: "workflow-add-#{phase}" } %>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+
+    <%# Le panneau : l'étape ouverte. %>
+    <aside class="border-t border-loam-200 p-5 lg:h-[calc(100vh-14rem)] lg:min-h-[32rem] lg:overflow-y-auto lg:border-l lg:border-t-0" data-testid="workflow-panel" aria-label="<%= t("academio.workflow.canvas.panel") %>">
+      <% if @selected %>
+        <div class="mb-4 flex items-center gap-2">
+          <h2 class="flex-1 text-xs font-semibold uppercase tracking-[0.1em] text-loam-500">
+            <%= @selected.persisted? ? t("academio.workflow.canvas.panel") : t("academio.workflow.step.new_title") %>
+          </h2>
+          <% if @selected.persisted? %>
+            <% siblings = @steps_by_phase[@selected.phase] || [] %>
+            <% { "up" => siblings.first == @selected, "down" => siblings.last == @selected }.each do |direction, disabled| %>
+              <%= button_to move_academio_type_workflow_step_path(@type, @selected, direction: direction), method: :patch,
+                    disabled: disabled, form_class: "contents",
+                    class: "grid h-7 w-7 place-items-center rounded-md border border-loam-200 text-loam-500 hover:border-loam-400 disabled:opacity-30",
+                    aria: { label: t("academio.workflow.move_#{direction}", title: @selected.title_was.presence || @selected.title) } do %>
+                <span aria-hidden="true"><%= direction == "up" ? "↑" : "↓" %></span>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+        <%= render "academio/workflow_steps/form", step: @selected, type: @type %>
+        <% if @selected.persisted? %>
+          <div class="mt-6 flex justify-end border-t border-loam-100 pt-4">
+            <%= render "shared/confirm_delete",
+                  trigger_label: t("academio.workflow.step.delete"),
+                  heading: t("academio.workflow.step.confirm_heading", title: @selected.title_was.presence || @selected.title),
+                  impact: t("academio.workflow.step.confirm_impact", count: @selected.actions.count(&:persisted?)),
+                  confirm_label: t("academio.workflow.step.confirm_submit"),
+                  url: academio_type_workflow_step_path(@type, @selected),
+                  testid: "delete-workflow-step" %>
+          </div>
+        <% end %>
+      <% end %>
+    </aside>
+  </div>
+</div>
+<% end %>
+
+<div class="mt-8 max-w-3xl">
+<%# Qui tient chaque rôle par défaut dans les sessions de ce type. %>
+<div class="rounded-xl border border-loam-200 bg-white p-5" data-testid="workflow-roles">
+  <h2 class="text-base font-semibold text-loam-900"><%= t("academio.workflow.roles_heading") %></h2>
+  <p class="mt-1 text-sm text-loam-600"><%= t("academio.workflow.roles_body") %></p>
+  <%= form_with url: roles_academio_type_workflow_path(@type), method: :patch, class: "mt-3 grid gap-2 sm:grid-cols-2" do %>
+    <% WorkflowAction::ROLES.each do |role| %>
+      <label class="text-xs text-loam-500"><%= t("academio.workflow.roles.#{role}") %>
+        <%= select_tag "roles[#{role}]", options_for_select(@people.map { |u| [ u.full_name, u.id ] }, Academio::WorkflowRoles.chosen_id(@type, role)),
+              include_blank: t("academio.workflow.role_blank.#{role == 'coordination' ? 'coordination' : 'other'}"),
+              class: "select-sm mt-0.5 block w-full", id: "type_roles_#{role}" %></label>
+    <% end %>
+    <div class="sm:col-span-2"><%= submit_tag t("academio.workflow.session.roles_save"), class: "btn btn-secondary btn-sm" %></div>
+  <% end %>
+</div>
+
+</div>

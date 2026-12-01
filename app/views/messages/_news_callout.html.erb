@@ -1,0 +1,15 @@
+<%# « Nouvelles du mois » (2026-11-02) : choisir cette catégorie au QG publie
+    pour TOUS les membres, accueil et e-mail. Le callout le dit au moment du
+    choix. Sans JavaScript il reste visible quand la catégorie est déjà posée.
+    Locals : categories (celles du select), selected_id. %>
+<% news = categories.find { |c| MySemisto::NouvellesDuMois.categorie?(c) } %>
+<% if news %>
+  <div class="mt-2 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-loam-700<%= ' hidden' unless selected_id.to_s == news.id.to_s %>"
+       role="note" data-category-notice-target="notice" data-testid="news-callout">
+    <span aria-hidden="true" class="text-lg leading-none">📣</span>
+    <div>
+      <p class="font-medium text-loam-800"><%= t("message_categories.nouvelles_callout.titre") %></p>
+      <p class="mt-0.5 text-loam-600"><%= t("message_categories.nouvelles_callout.texte") %></p>
+    </div>
+  </div>
+<% end %>

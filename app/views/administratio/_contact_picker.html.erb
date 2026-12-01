@@ -1,0 +1,18 @@
+<%# #390 — sélecteur de contact des formulaires finances (fournisseur / client),
+    avec création à la volée. La mécanique vit dans `shared/contact_picker`
+    (#1174) : ici, seulement ce qui est propre aux finances — le champ du
+    formulaire, et le droit de créer une organisation depuis la saisie.
+
+    locals : f, field (ex. :supplier_contact_id), contacts, label ;
+             create_kind (facultatif, « person » : le contact créé est une personne). %>
+<% create_kind = local_assigns[:create_kind] %>
+<%= render "shared/contact_picker",
+      label: label,
+      search_url: administratio_contact_searches_path,
+      create_url: administratio_contact_searches_path(kind: create_kind),
+      create_label: t("administratio.contact_picker.create", query: "%{query}"),
+      hint: t("administratio.contact_picker.hint"),
+      select_html: f.select(field, contacts.map { |c| [ c.display_name, c.id ] },
+                            { include_blank: t("administratio.contact_picker.none") },
+                            class: "select w-full",
+                            data: { contact_picker_target: "select", testid: "contact-picker-select" }) %>

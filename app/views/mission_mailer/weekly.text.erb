@@ -1,0 +1,12 @@
+<%= t("missions.mailer.weekly.heading", first_name: @member.first_name.presence || @member.display_name) %>
+
+<%= t("missions.together.challenge_text", hours: number_with_precision(@week.hours_this_month, precision: 1, strip_insignificant_zeros: true), target: @week.target) %>
+
+<% @week.items.each do |item| %>
+<% name = ->(m) { m ? (m.first_name.presence || m.display_name) : t("missions.updates.someone") } %>
+- <%= strip_tags(t("missions.together.feed.#{item.kind}_html", name: name.call(item.member), other: name.call(item.other), mission: item.mission.title)) %><%= " : « #{item.text} »" if item.text.present? %>
+<% end %>
+
+<%= t("missions.mailer.weekly.button") %> : <%= @url %>
+
+<%= t("missions.mailer.weekly.opt_out") %>

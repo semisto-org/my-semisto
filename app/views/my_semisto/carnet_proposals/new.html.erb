@@ -1,0 +1,38 @@
+<% content_for :title, t("carnets.proposals.title") %>
+
+<%# 2026-10-23 — Carnets : un membre propose un SUJET, avant d'écrire. Le
+    comité de relecture le valide ; il enverra ensuite son document depuis
+    « Mes propositions ». %>
+<div class="mx-auto max-w-2xl">
+  <%= link_to my_semisto_path("/notebooks"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("carnets.portal.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("carnets.proposals.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("carnets.proposals.intro") %></p>
+  </section>
+
+  <%= tn_form_with model: @carnet, url: my_semisto_path("/notebooks/proposals"), scope: :carnet,
+        class: "my-card my-fade-up mt-6 space-y-5 p-6", data: { testid: "carnet-proposal-form" } do |f| %>
+    <% if @carnet.errors.any? %>
+      <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="carnet-proposal-errors">
+        <%= @carnet.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <% if @hubs.size > 1 %>
+      <%= f.select_row :hub_id, @hubs.map { [ _1.name, _1.id ] }, label: t("carnets.proposals.hub") %>
+    <% end %>
+    <%= f.text_row :title, label: t("carnets.proposals.topic"), required: true, maxlength: 200,
+          placeholder: t("carnets.proposals.title_placeholder"), data: { testid: "carnet-proposal-title" } %>
+    <%= f.rich_text_row :description, label: t("carnets.admin.form.description"), mentions: false,
+          hint: t("carnets.proposals.description_hint"), data: { testid: "carnet-proposal-description" } %>
+    <div class="flex flex-wrap items-center gap-3 pt-2">
+      <%= button_tag t("carnets.proposals.submit"), type: "submit",
+            class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+            data: { testid: "carnet-proposal-submit" } %>
+      <%= link_to t("ui.annuler"), my_semisto_path("/notebooks"), class: "text-sm font-medium text-loam-500 hover:text-loam-800" %>
+    </div>
+  <% end %>
+</div>

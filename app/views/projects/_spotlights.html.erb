@@ -1,0 +1,55 @@
+<%# #1062 (ISC-961) — LA SECTION « Mis en avant » de la page du projet.
+
+    Une poignée de raccourcis vers ce qui compte en ce moment, dans l'ordre où on
+    les a hissés (le plus ancien d'abord — même convention que les messages
+    épinglés). AUCUNE section quand rien n'est mis en avant : pas de bloc vide,
+    pas de phrase grise. Le `div` porteur reste, lui, pour servir de cible au
+    `turbo_stream.replace` du geste ; vide, il ne dessine rien.
+
+    Chaque ligne mène à L'ÉLÉMENT, jamais au projet — via `everything_item_path`,
+    la table de deep-link qui sert déjà l'activité, Everything et Hey!. Le défaut
+    « le raccourci ramène au projet » existe sur la page des marque-pages et fait
+    l'objet de #1040 pour les boosts ; on ne le rejoue pas une troisième fois. Un
+    type que la table ne connaît pas ne peut pas être mis en avant du tout (garde
+    au modèle), si bien qu'aucune ligne d'ici ne peut retomber sur le projet. %>
+<div id="project_spotlights">
+  <% spotlights = spotlighted_recordings(project) %>
+  <% if spotlights.any? %>
+    <section class="mt-6" data-testid="project-spotlights">
+      <%# Même registre typographique que le « Outils » qui suit : petites
+          capitales, interlettrage, loam-400. La section est un intertitre de la
+          page, pas une carte de plus. %>
+      <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.spotlights_heading") %></h2>
+      <ul class="mt-2 divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white">
+        <% spotlights.each do |spotlight| %>
+          <li id="<%= dom_id(spotlight, :spotlight_row) %>"
+              class="tn-row group flex items-center gap-2.5 px-4 py-2.5 text-sm"
+              data-testid="spotlight-row">
+            <span class="flex-none"><%= recordable_icon(spotlight.recordable_type) %></span>
+            <%= link_to everything_item_path(spotlight), class: "min-w-0 flex-1 tn-link",
+                  data: { testid: "spotlight-link" } do %>
+              <span class="font-medium text-loam-800"><%= spotlight.title.presence || recordable_label(spotlight.recordable_type) %></span>
+              <span class="text-loam-400">· <%= recordable_label(spotlight.recordable_type) %></span>
+            <% end %>
+            <%# Le retrait, sur la ligne. Un ✕ discret plutôt qu'un ··· : la ligne
+                ne porte qu'un seul geste, et un menu pour une entrée est un clic
+                de trop. Hors de l'ancre (le ✕ dans le lien serait du HTML
+                invalide — leçon du `dialog` dans un `p`).
+
+                TOUJOURS VISIBLE, et pas révélé au survol comme la ligne de
+                marque-page : au doigt il n'y a pas de survol, et un geste qui
+                n'existe qu'à la souris n'existe pas sur mobile. La discrétion
+                vient de la couleur (loam-300 → danger au survol), pas de
+                l'opacité. %>
+            <% if spotlight.spotlight_manageable_by?(Current.user) && !lecture_seule?(project) %>
+              <%= button_to "✕", unspotlight_recording_path(spotlight), method: :patch,
+                    class: "flex-none rounded px-1.5 text-loam-300 transition hover:text-danger-500 focus-visible:text-danger-500",
+                    title: t("ui.spotlight_row_remove"), aria: { label: t("ui.spotlight_row_remove") },
+                    form: { class: "inline" }, data: { testid: "spotlight-row-remove" } %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

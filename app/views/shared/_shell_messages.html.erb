@@ -1,0 +1,17 @@
+<%# Les messages notice/alert du shell, extraits du layout et pourvus d'un `id`.
+    Le message MONTE en entrant (skill transitions-dev #22, cf. docs/design-motion.md) :
+    `.t-toast` pose l'état de départ (invisible, translaté), `toast_controller`
+    ajoute `.is-open` une frame après le montage. Rien d'autre ne change —
+    libellés, couleurs, `data-testid` éventuels restent identiques.
+    `notice`/`alert` restent les SEULS vecteurs (#894, garde par test dédié —
+    `background_tint_test`, qui lit ce fichier autant que le layout).
+
+    #1274 (ISC-1353) — L'`id` est neuf, et c'est tout ce qui change. « Chut… »
+    répond désormais en `turbo_stream` : sans adresse, sa phrase de réassurance
+    (« Tes notifications continuent d'arriver — rien ne se perd », #794) n'aurait
+    plus eu où se poser, et c'est ELLE qui distingue « différer » de
+    « supprimer ». Le rechargement la portait ; le flux la porte maintenant. %>
+<div id="shell_messages">
+  <% if notice %><div class="t-toast mb-4 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-medium text-brand-800 ring-1 ring-inset ring-brand-100" data-controller="toast"><%= notice %></div><% end %>
+  <% if alert %><div class="t-toast mb-4 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-100" data-controller="toast"><%= alert %></div><% end %>
+</div>

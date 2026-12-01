@@ -1,0 +1,30 @@
+<%# Fiche en MODALE — chemin principal depuis l'inventaire : on consulte beaucoup
+    de plantes d'affilée, et revenir à la liste ne doit rien coûter (ni filtres
+    perdus, ni scroll reperdu). Large, parce qu'une fiche botanique se lit à plat.
+    « Ouvrir la page » sort du frame vers l'URL propre, qui se partage. %>
+<% content_for :title, @species_record.latin_name %>
+<%= turbo_frame_tag MySemisto::DatabaseController::MODAL_FRAME do %>
+  <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
+    <dialog class="my-fiche my-fiche-wide" data-testid="db-modal"
+            data-my-semisto-modal-target="dialog"
+            data-action="click->my-semisto-modal#backdrop"
+            aria-label="<%= @species_record.latin_name %>">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-loam-100 bg-white/95 px-6 py-3 backdrop-blur">
+        <%= link_to my_semisto_database_species_path(@species_record),
+              data: { turbo_frame: "_top", testid: "db-modal-full" },
+              class: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#6d7a00] hover:underline" do %>
+          <%= t("my_semisto.database.open_full_page") %><%= my_semisto_icon(:arrow_right, size: 14) %>
+        <% end %>
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                aria-label="<%= t("my_semisto.database.close") %>"
+                data-action="my-semisto-modal#close" data-testid="db-modal-close">
+          <%= my_semisto_icon(:x, size: 18) %>
+        </button>
+      </div>
+      <div class="px-6 pb-6">
+        <%= render "my_semisto/database/species_sheet", species: @species_record,
+              palettes: @palettes, comments: @comments %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

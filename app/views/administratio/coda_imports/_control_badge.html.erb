@@ -1,0 +1,9 @@
+<%# Pastille du contrôle de solde d'un import (grand livre vs banque). local : import. %>
+<% gap = import.balance_gap_cents %>
+<% if gap.nil? %>
+  <span class="text-loam-400">—</span>
+<% elsif gap.zero? %>
+  <span class="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-medium text-feuille-700" data-testid="coda-control-ok"><%= t("administratio.coda_imports.control.short_ok") %></span>
+<% else %>
+  <span class="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-medium text-danger-700" data-testid="coda-control-gap"><%= t("administratio.coda_imports.control.short_gap", gap: eur_cents(gap.abs)) %></span>
+<% end %>

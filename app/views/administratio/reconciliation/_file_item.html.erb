@@ -1,0 +1,19 @@
+<%# Un mouvement de la file : contrepartie, date · communication, montant signé et son
+    indice (sûr, N pistes, à vérifier, aucune). Le lien charge le détail à droite
+    (frame `reconcile_detail`) et emporte le mouvement suivant : une fois celui-ci
+    traité, l'écran passe tout seul au suivant. locals : tx, suivant, selected, pret, garder. %>
+<% libelle, ton = rapprochement_indice(@moteur, tx) %>
+<li>
+  <%= link_to administratio_reconciliation_path(garder.merge(tx: tx.id, suivant: suivant&.id, page: (@page if @page > 1)).compact),
+        class: "flex min-h-[60px] w-full items-center gap-3 border-b border-loam-100/80 px-4 py-2 text-loam-900 transition hover:bg-loam-50 aria-[current=true]:bg-adm/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-adm)]",
+        aria: { current: (selected ? "true" : nil) },
+        data: { turbo_frame: "reconcile_detail", turbo_action: "advance", rapprochement_target: "item",
+                action: "rapprochement#choisir", testid: "reconcile-item", pret: (pret ? "1" : nil) } do %>
+    <span class="flex min-w-0 flex-1 flex-col">
+      <span class="truncate text-sm font-bold"><%= tx.counterpart.presence || tx.memo.presence || t("administratio.reconciliation.no_label") %></span>
+      <span class="truncate text-xs text-loam-500"><span class="tabular-nums"><%= tx.date.strftime("%d/%m/%Y") %></span><% if tx.memo.present? && tx.memo != tx.counterpart %> · <%= tx.memo %><% end %></span>
+    </span>
+    <span class="whitespace-nowrap text-sm"><%= tx_amount(tx) %></span>
+    <span class="whitespace-nowrap rounded-full px-2 py-px text-xs font-bold <%= rapprochement_ton(ton) %>" data-testid="reconcile-indice"><%= libelle %></span>
+  <% end %>
+</li>

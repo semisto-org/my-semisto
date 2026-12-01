@@ -1,0 +1,78 @@
+<%# Administratio · Comptoir — SAISIE DE VENTE RAPIDE : coche les produits + quantités,
+    total live, valide → recette(s) + caisse. locals via @sale, @products. %>
+<% content_for :title, t("administratio.sales.new") %>
+<%= render "administratio/header", current: :sales, title: t("administratio.sales.new"), subtitle: t("administratio.sales.new_subtitle") %>
+
+<% if @products.empty? %>
+  <div class="mt-7 rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+    <%= render "shared/empty", heading: t("administratio.sales.no_product_heading"), body: t("administratio.sales.no_product_body") %>
+    <div class="px-6 pb-6">
+      <%= link_to t("administratio.products.new"), new_administratio_product_path, class: "btn btn-primary" %>
+    </div>
+  </div>
+<% else %>
+  <%= form_with model: @sale, url: administratio_sales_path, scope: :sale,
+        class: "mt-7 space-y-6", data: { testid: "sale-form", controller: "shop-sale" } do |f| %>
+    <% if @sale.errors.any? %>
+      <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= @sale.errors.full_messages.to_sentence %></div>
+    <% end %>
+
+    <div class="overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+      <table class="min-w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b border-loam-200 bg-loam-50/80 text-left text-xs font-semibold uppercase tracking-wide text-loam-500">
+            <th class="px-4 py-2.5"><%= t("administratio.sales.product") %></th>
+            <th class="px-4 py-2.5 text-right"><%= t("administratio.sales.unit_price") %></th>
+            <th class="w-32 px-4 py-2.5 text-right"><%= t("administratio.sales.quantity") %></th>
+            <th class="w-32 px-4 py-2.5 text-right"><%= t("administratio.sales.line_total") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @products.each_with_index do |product, i| %>
+            <tr class="border-b border-loam-100 last:border-0" data-testid="sale-product-row">
+              <td class="px-4 py-2.5">
+                <input type="hidden" name="sale[items_attributes][<%= i %>][shop_product_id]" value="<%= product.id %>">
+                <span class="font-medium text-loam-800"><%= product.name %></span>
+                <span class="ml-2 text-xs text-loam-400"><%= vat_rate_label(product.vat_rate) %></span>
+              </td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-500"><%= eur_cents(product.price_cents) %></td>
+              <td class="px-4 py-2.5 text-right">
+                <input type="number" min="0" step="1" value="0" inputmode="numeric"
+                       name="sale[items_attributes][<%= i %>][quantity]"
+                       class="input w-20 text-right tabular-nums"
+                       data-shop-sale-target="qty" data-price-cents="<%= product.price_cents %>"
+                       data-action="input->shop-sale#recompute" data-testid="qty-<%= product.id %>">
+              </td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-700" data-shop-sale-target="line">—</td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot>
+          <tr class="border-t border-loam-200 bg-loam-50/60">
+            <td class="px-4 py-3 text-sm font-semibold text-loam-600" colspan="3"><%= t("administratio.sales.total_ttc") %></td>
+            <td class="px-4 py-3 text-right text-lg font-semibold tabular-nums text-feuille-600" data-shop-sale-target="total" data-testid="sale-total">0,00 €</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.date") %></span>
+        <%= f.date_field :sold_at, class: "input w-full" %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.payment_method") %></span>
+        <%= f.select :payment_method, Shop::Sale::PAYMENT_METHODS.map { |pm| [ t("administratio.sales.payment_label.#{pm}"), pm ] }, {}, class: "select w-full", data: { testid: "sale-payment-method" } %>
+      </label>
+      <div class="sm:col-span-2"><%= render "administratio/sales/acheteur", f: f, sale: @sale %></div>
+    </div>
+
+    <p class="text-sm text-loam-500"><%= t("administratio.sales.cash_hint") %></p>
+
+    <div class="flex items-center gap-3">
+      <%= f.submit t("administratio.sales.create"), class: "btn btn-primary", data: { testid: "sale-submit" } %>
+      <%= link_to t("ui.annuler"), administratio_sales_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
+    </div>
+  <% end %>
+<% end %>

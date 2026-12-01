@@ -1,0 +1,22 @@
+# 2026-10-28 (Michael) — les outils d'un projet deviennent des ONGLETS ; leur
+# ordre, leur affichage et leur nom se règlent dans « Réglages du projet », où
+# vivent aussi désormais le pôle et l'image du projet.
+fr:
+  ui:
+    projet_onglet_activite: Activité
+    projet_onglets_aria: Outils du projet
+    reglages_pole: Pôle
+    reglages_image_aide: PNG, JPEG, WebP ou GIF. Sans image, le projet garde sa pastille de couleur.
+    reglages_image_choisir: Choisir une image
+    reglages_image_retirer: Retirer l'image
+    reglages_onglets_titre: Onglets
+    reglages_onglets_aide: Glisse les outils pour changer leur ordre, renomme-les ou masque ceux dont tu ne te sers pas. Un outil masqué garde tout son contenu.
+    reglages_onglet_afficher: Afficher
+    reglages_onglet_monter: Monter %{nom}
+    reglages_onglet_descendre: Descendre %{nom}
+    reglages_onglet_deplacer: Déplacer %{nom}
+    reglages_onglet_nom: Nom de l'onglet %{nom}
+    reglages_onglet_activite_fixe: Toujours en premier, c'est la page du projet.
+    reglages_onglets_vide: Aucun outil pour l'instant.
+    reglages_ajouter_titre: Ajouter un outil
+    reglages_ajouter_bouton: Ajouter l'outil

@@ -1,0 +1,18 @@
+<%# #1204 — la sélection multiple n'ouvre que des gestes groupés d'écriture. %>
+<% return if lecture_seule?(todo) %>
+<%# 2026-10-28 — la lentille Academy › Tâches empile plusieurs outils sur une page
+    et n'a pas la barre des gestes groupés (un formulaire `todos-bulk` par outil
+    se marcherait dessus) : la case laisse sa gouttière, pas un contrôle mort. %>
+<% if @taches_lentille %><span class="h-3.5 w-3.5 shrink-0" aria-hidden="true" data-testid="todo-select-gutter"></span><% return %><% end %>
+<%# #791 — case de sélection d'une tâche, reliée nativement au formulaire des
+    gestes groupés (`form="todos-bulk"`, association HTML — le contrôleur
+    Stimulus ne gère que l'UI). Même patron que `vaults/_select_box`.
+
+    Elle ne se montre qu'au SURVOL de la ligne (ou au focus clavier), et reste
+    visible dès qu'elle est cochée grâce à `checked:opacity-100` : la ligne fait
+    28 px mesurés, une case permanente en aurait mangé la densité pour un geste
+    qui ne sert pas à chaque visite. locals : todo. %>
+<input type="checkbox" name="ids[]" value="<%= todo.id %>" form="todos-bulk"
+       data-bulk-select-target="checkbox" data-action="change->bulk-select#toggle"
+       class="h-3.5 w-3.5 shrink-0 rounded border-loam-300 text-brand-600 opacity-0 transition checked:opacity-100 focus:opacity-100 focus:ring-brand-300 group-hover:opacity-100"
+       aria-label="<%= t("ui.bulk_todos_select") %>" data-testid="todo-select-box">

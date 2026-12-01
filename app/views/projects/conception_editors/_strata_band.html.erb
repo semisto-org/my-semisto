@@ -1,0 +1,19 @@
+<%# Une bande de la coupe de strates : libellé + chips des specimens présents
+    (tooltip quantité, surlignage croisé coupe⇄composition via data-specimen-ref). %>
+<% vertical = local_assigns.fetch(:vertical, false) %>
+<div class="<%= vertical ? "flex flex-col gap-1" : "flex items-center gap-2" %> rounded-lg px-2 py-1 <%= items.present? ? "bg-loam-50" : "opacity-45" %>" data-strata-band="<%= strata %>">
+  <span class="flex <%= "w-24" unless vertical %> flex-none items-center gap-1.5">
+    <span class="h-2 w-2 flex-none rounded-full <%= strata_chip_class(strata) %>"></span>
+    <span class="truncate text-xs font-semibold text-loam-600"><%= PaletteItem.strata_label(strata) %></span>
+  </span>
+  <span class="flex min-w-0 flex-1 flex-wrap gap-1">
+    <% Array(items).each do |item_recording| %>
+      <% item = item_recording.recordable %>
+      <button type="button" data-specimen-ref="<%= item.palette_item_id %>"
+              title="<%= t('conceptio.editor.label_plants', count: item.quantity) %>"
+              class="max-w-full truncate rounded-full border border-loam-200 bg-white px-2 py-0.5 text-xs font-semibold text-loam-700">
+        <%= item.palette_item.display_name %>
+      </button>
+    <% end %>
+  </span>
+</div>

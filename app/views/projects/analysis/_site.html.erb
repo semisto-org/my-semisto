@@ -1,0 +1,114 @@
+<%# ISC-512 — l'analyse de site : 12 sections en colonne de gauche, les champs de
+    la section ouverte à droite. Chaque champ s'enregistre seul (PATCH JSON) ;
+    l'écriture est partielle, saisir dans « Sol » n'efface jamais « Climat ». %>
+<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+  <p class="text-sm text-loam-500"><%= t("conceptio.analysis.site_analysis.intro") %></p>
+  <span class="flex-none rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700"
+        data-testid="analysis-completion"><%= t("conceptio.analysis.completion", percent: @analysis.completion_percent) %></span>
+</div>
+
+<div class="mt-4 grid gap-6 lg:grid-cols-3">
+  <nav class="flex flex-col gap-0.5 lg:col-span-1" data-testid="analysis-sections">
+    <% SiteAnalysisSections.keys.each do |key| %>
+      <% filled = SiteAnalysisSections.filled_count(key, @analysis.section(key)) %>
+      <% total = SiteAnalysisSections.fields_for(key).size %>
+      <%= link_to project_analysis_path(@design, section: key),
+                  class: class_names("flex items-center justify-between rounded-lg px-3 py-2 text-sm",
+                                     "bg-brand-50 font-semibold text-brand-800" => @section == key,
+                                     "text-loam-600 hover:bg-loam-50" => @section != key),
+                  data: { testid: "analysis-section-#{key}" } do %>
+        <span><%= t("conceptio.analysis.site_analysis.sections.#{key}") %></span>
+        <%# Le compteur de la section porte un testid : l'autosave le remet à jour
+            comme il remet à jour le pourcentage global. Sans lui, le designer
+            remplissait « Climat » et voyait le total passer à 4 % pendant que
+            « Climat 0/5 » — la seule ligne qui parle de SON travail — ne bougeait
+            pas jusqu'au rechargement. %>
+        <span class="<%= filled.zero? ? "text-loam-300" : "text-brand-600" %> text-xs font-mono"
+              data-testid="analysis-section-count-<%= key %>"><%= filled %>/<%= total %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <section class="lg:col-span-2">
+    <h2 class="text-lg text-loam-800"><%= t("conceptio.analysis.site_analysis.sections.#{@section}") %></h2>
+
+    <div class="mt-3 flex flex-col gap-4">
+      <% SiteAnalysisSections.fields_for(@section).each do |field| %>
+        <% options = SiteAnalysisSections.checkbox_options(@section, field) %>
+        <div data-testid="analysis-field-<%= @section %>-<%= field %>">
+          <label class="block text-sm font-semibold text-loam-700" for="field-<%= @section %>-<%= field %>">
+            <%= t("conceptio.analysis.site_analysis.fields.#{@section}.#{field}") %>
+          </label>
+          <% if SiteAnalysisSections.tooltip?(@section, field) %>
+            <p class="mt-0.5 text-xs italic text-loam-400"><%= t("conceptio.analysis.site_analysis.tooltips.#{@section}.#{field}") %></p>
+          <% end %>
+
+          <% if options %>
+            <%# Zonage : des cases, pas de la prose — on coche ce que le plan de secteur dit. %>
+            <%= form_with url: project_site_analysis_path(@design), method: :patch,
+                          data: { controller: "field-autosave", action: "change->field-autosave#save" },
+                          class: "mt-2 flex flex-wrap gap-x-4 gap-y-2" do |f| %>
+              <%= hidden_field_tag :section, @section %>
+              <%= hidden_field_tag :field, field %>
+              <%= hidden_field_tag "value[]", "" %>
+              <% options.each do |option| %>
+                <label class="flex items-center gap-2 text-sm text-loam-600">
+                  <%= check_box_tag "value[]", option, @analysis.zoning_categories.include?(option),
+                                    id: "zoning-#{option}", class: "rounded border-loam-300" %>
+                  <span><%= t("conceptio.analysis.site_analysis.zoning_categories.#{option}") %></span>
+                </label>
+              <% end %>
+            <% end %>
+          <% else %>
+            <%= form_with url: project_site_analysis_path(@design), method: :patch,
+                          data: { controller: "field-autosave", action: "change->field-autosave#save" }, class: "mt-1" do |f| %>
+              <%= hidden_field_tag :section, @section %>
+              <%= hidden_field_tag :field, field %>
+              <%= text_area_tag :value, @analysis.field(@section, field),
+                                id: "field-#{@section}-#{field}", rows: 2,
+                                placeholder: t("conceptio.analysis.site_analysis.placeholders.#{@section}.#{field}", default: ""),
+                                class: "w-full rounded-lg border border-loam-200 px-3 py-2 text-sm text-loam-800 focus:border-brand-400 focus:outline-none" %>
+            <% end %>
+            <%# La parole du porteur est signée. Le tampon existait en base sans
+                jamais atteindre l'écran du designer (voir le contrôleur). %>
+            <% if (stamp = @holder_answers&.meta(field)) && stamp["by"].present? %>
+              <p class="mt-1 text-xs italic text-loam-400" data-testid="holder-stamp-<%= field %>">
+                <%= t("conceptio.analysis.site_analysis.holder_answered",
+                      name: stamp["by"], date: l(Time.zone.parse(stamp["at"]).to_date, format: :long)) %>
+              </p>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @section == "client_observations" && @analysis.legacy_client_collections.any? %>
+        <%# T2 (ISC-517) — reprises du legacy telles quelles : ni sections ni
+            texte, mais la parole du porteur. Elles s'affichent plutôt que de
+            dormir dans le JSONB (M6 — jamais de perte silencieuse). %>
+        <div class="rounded-lg bg-loam-50 px-3 py-2" data-testid="legacy-client-collections">
+          <% @analysis.legacy_client_collections.each do |key, values| %>
+            <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.analysis.site_analysis.legacy.#{key}") %></p>
+            <ul class="mt-1 flex flex-col gap-0.5">
+              <% values.each do |value| %>
+                <li class="text-sm text-loam-700"><%= value.is_a?(Hash) ? value.to_json : value %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @section == "water" %>
+        <%# Le legacy porte `water_access` hors sections : un booléen qui décide
+            si le site peut être irrigué. Il reste à sa place, dans « Eau ». %>
+        <%= form_with url: project_site_analysis_path(@design), method: :patch,
+                      data: { controller: "field-autosave", action: "change->field-autosave#save" } do |f| %>
+          <%= hidden_field_tag :water_access, "0", id: nil %>
+          <label class="flex items-center gap-2 text-sm font-semibold text-loam-700">
+            <%= check_box_tag :water_access, "1", @analysis.water_access, class: "rounded border-loam-300", data: { testid: "water-access" } %>
+            <span><%= t("conceptio.analysis.site_analysis.water_access") %></span>
+          </label>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+</div>

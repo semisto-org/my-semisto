@@ -1,0 +1,111 @@
+require "application_system_test_case"
+
+# #1261 — ISC-1314/1316/1318. LA BOULE, VUE AU NAVIGATEUR.
+#
+# Ce que l'intégration ne peut pas prouver : qu'un ping écrit par quelqu'un
+# d'autre ALLUME la boule sans rechargement, qu'une lecture ailleurs l'ÉTEINT
+# dans cet onglet-ci, et — la contrainte la plus fragile de l'issue — qu'elle ne
+# coûte pas un pixel à une rangée qui déborde déjà à 390 px.
+#
+# L'ORACLE DE DÉBORDEMENT N'EST PAS `scrollX`. La rangée de la My Bar déborde de
+# 11 px à 390 px sur `main` (défaut préexistant, ouvert en #1269 : `scrollWidth`
+# 401 pour `clientWidth` 390, `tray-panel-timesheets` et `my-bar-pings`
+# nommés) ; un banc qui écrirait `assert_equal 0, scrollX` serait rouge AVANT
+# cette PR, et ne dirait donc rien d'elle. Ce qu'on mesure ici est la SEULE
+# question que l'issue pose : le débordement a-t-il bougé ? On compare donc la
+# même page à elle-même, boule éteinte puis boule allumée.
+class UnreadBallTest < ApplicationSystemTestCase
+  setup do
+    @un = users(:one)
+    @deux = users(:two)
+    @hub = @un.memberships.order(:created_at, :id).first.hub
+    # Même ménage que `ping_realtime_test` : la session s'ouvre sur le PREMIER
+    # hub du user ; sans ça la conversation serait hors champ.
+    [ @un, @deux ].each do |u|
+      Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
+      Membership.where(user: u).where.not(hub_id: @hub.id).delete_all
+    end
+    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @un, @deux ])
+    @conversation.ping_messages.destroy_all
+  end
+
+  def pinguer!(nombre = 3)
+    nombre.times { |i| @conversation.ping_messages.create!(creator: @deux, body: "Message #{i}") }
+  end
+
+  # `scrollWidth` de la barre ET du document : une boule qui dépasserait la
+  # boîte de son bouton allongerait l'un ou l'autre. Clés en CHAÎNES — c'est ce
+  # que rend `evaluate_script`, et un `nil` comparé à un `nil` passerait pour une
+  # mesure identique.
+  def debordements
+    mesures = page.evaluate_script(<<~JS)
+      (() => {
+        const barre = document.querySelector('footer.tn-my-bar')
+        return { barre: barre.scrollWidth, document: document.documentElement.scrollWidth }
+      })()
+    JS
+    assert_kind_of Integer, mesures["barre"], "la My Bar n'a pas été mesurée"
+    assert_kind_of Integer, mesures["document"]
+    mesures
+  end
+
+  test "un ping allume la boule sans rechargement, une lecture ailleurs l'éteint" do
+    sign_in_as @un
+    visit root_path
+    assert_selector "[data-testid=my-bar-pings]"
+    assert_no_selector "[data-testid=my-bar-pings-badge]"
+    assert_no_selector "[data-testid=cadre-notifications-dot]"
+
+    pinguer! 3
+
+    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+    # 2026-11-02 : un ping n'allume plus la cloche : la boule suffit.
+    assert_no_selector "[data-testid=cadre-notifications-dot]"
+    # La pastille de la barre latérale (ISC-1315) n'est PAS rediffusée : elle est
+    # rendue au chargement, et la diffusion ne vise que les deux cibles nommées
+    # par ISC-1316 — le lanceur et la boule. Son état est gardé au rendu, par
+    # `unread_tally_test` (« les quatre combinaisons »).
+
+    # Lue ailleurs (l'autre onglet, la page pleine) : la boule descend jusqu'à
+    # s'éteindre ICI aussi, sans qu'on ait rien rechargé.
+    @conversation.mark_read_for(@un)
+    assert_no_selector "[data-testid=my-bar-pings-badge]", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=cadre-notifications-dot]", wait: ATTENTE_SERVEUR
+  end
+
+  test "ISC-1318 — à 390 px la boule se voit, et la rangée n'a pas gagné un pixel" do
+    sign_in_as @un
+    visit root_path
+    assert_selector "[data-testid=my-bar-pings]"
+
+    en_mobile do |largeur|
+      assert_equal 390, largeur, "prémisse : la page est bien composée à 390 px"
+      assert_no_selector "[data-testid=my-bar-pings-badge]"
+      avant = debordements
+
+      pinguer! 3
+      assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+      # 2026-11-02 : un ping n'allume plus le lanceur d'en-tête : la boule
+      # « Messagerie » suffit (Michael). Le recouvrement du titre par le
+      # lanceur allumé reste gardé par `topbar_news_pill_mobile_test`.
+      assert_no_selector "[data-testid=notif-launcher-dot]"
+
+      apres = debordements
+      assert_equal avant["barre"], apres["barre"],
+        "la boule a élargi la My Bar — elle doit rester dans la boîte de son bouton"
+      assert_equal avant["document"], apres["document"],
+        "la boule a élargi le document"
+    end
+  end
+
+  # Les captures jointes à la PR — desktop et 390 px, boule allumée, lanceur
+  # d'en-tête allumé.
+  test "captures : la My Bar avec sa boule, aux deux largeurs" do
+    sign_in_as @un
+    visit root_path
+    pinguer! 3
+    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+
+    screenshot_responsive("1261-boule-non-lus")
+  end
+end

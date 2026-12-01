@@ -1,0 +1,182 @@
+require "test_helper"
+
+# #825 — les réglages PAR INSTANCE d'outil. Terranova permet depuis toujours
+# d'installer deux Calendriers ou deux Chats dans un projet, mais les deux se
+# comportaient exactement pareil. Basecamp en a deux qui comptent : un second
+# Chat n'inclut pas tout le monde d'office, et un second Calendrier se règle
+# « événements seuls ».
+class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @membre = users(:two)
+    @hub = hubs(:wallonie)
+    # Les fixtures d'utilisateurs n'ont pas de nom ; une @mention se cherche par
+    # le nom — sans lui, le test de la mention mesurerait le vide.
+    @user.update!(full_name: "Michael Brasseur") if @user.composed_name.blank?
+    @membre.update!(full_name: "Maïlys Vanloo") if @membre.composed_name.blank?
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @project = Project.create!(hub: @hub, name: "Verger de Purnode", kind: "circle", creator: @user)
+    [ @user, @membre ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+  end
+
+  # ── Le socle ───────────────────────────────────────────────────────────────
+
+  test "une instance neuve n'a aucun réglage écrit, et se comporte comme avant" do
+    outil = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+    assert_equal({}, outil.settings)
+    assert outil.show_dated_todos?, "le défaut est le comportement d'avant"
+  end
+
+  test "seules les clés déclarées pour ce type sont acceptées" do
+    calendrier = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+
+    # `auto_subscribe` n'existe pas pour un calendrier : un POST forgé ne l'écrit pas.
+    patch project_tool_path(@project, calendrier),
+          params: { tool: { settings: { auto_subscribe: "0", show_dated_todos: "0" } } }
+    calendrier.reload
+    assert_equal({ "show_dated_todos" => false }, calendrier.settings)
+  end
+
+  test "les réglages d'une instance sont réservés aux membres du projet" do
+    calendrier = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+    @project.update!(access: "invite_only")
+    dehors = User.create!(email_address: "dehors-825@terranova.test", full_name: "Dana Dehors",
+                          kind: "human", password: "password")
+    Membership.find_or_create_by!(user: dehors, hub: @hub) { |m| m.role = "member" }
+
+    sign_in_as dehors
+    post switch_hub_path(@hub)
+    patch project_tool_path(@project, calendrier), params: { tool: { settings: { show_dated_todos: "0" } } }
+    assert_response :forbidden
+    assert calendrier.reload.show_dated_todos?
+  end
+
+  # ── Calendrier : « Afficher les tâches datées » ────────────────────────────
+
+  test "le flux iCal d'un calendrier coupé n'emporte pas les tâches datées" do
+    ouvert = @project.install_tool!(kind: "schedule", name: "Agenda du chantier", creator: @user)
+    ferme  = @project.install_tool!(kind: "schedule", name: "Agenda des visites", creator: @user)
+    tache = compose_todo("Commander les greffons", Date.new(2026, 7, 15))
+    ferme.update!(settings: { "show_dated_todos" => false })
+
+    jeton = @user.signed_id(purpose: :calendar_feed)
+
+    get ical_schedule_path(ouvert.root_recording, show: "events_tasks", token: jeton)
+    assert_response :success
+    assert_match tache.title, response.body
+
+    # L'URL du flux est devinable : le réglage doit tenir CONTRE le paramètre,
+    # sinon il se contourne en éditant une adresse.
+    get ical_schedule_path(ferme.root_recording, show: "events_tasks", token: jeton)
+    assert_response :success
+    assert_no_match tache.title, response.body
+  end
+
+  # ── Chat : « Abonner les membres du projet » ───────────────────────────────
+
+  test "le premier Chat abonne tout le monde, le second personne" do
+    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
+
+    assert premier.auto_subscribe?
+    assert_not second.auto_subscribe?, "un second salon n'inclut pas tout le monde (parité Basecamp)"
+
+    assert premier.root_recording.subscribed?(@membre)
+    assert_not second.root_recording.subscribed?(@membre)
+  end
+
+  test "arriver dans le projet n'abonne qu'aux salons à abonnement automatique" do
+    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
+    nouveau = User.create!(email_address: "nouveau-825@terranova.test", full_name: "Nadia Nouvelle",
+                           kind: "human", password: "password")
+    Membership.find_or_create_by!(user: nouveau, hub: @hub) { |m| m.role = "member" }
+
+    @project.project_memberships.create!(user: nouveau)
+    assert premier.root_recording.reload.subscribed?(nouveau)
+    assert_not second.root_recording.reload.subscribed?(nouveau)
+  end
+
+  test "un salon sans abonnement automatique ne réveille pas le projet" do
+    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
+    [ premier, second ].each { |o| o.root_recording.recordable.update_column(:last_activity_at, 7.hours.ago) }
+
+    # Le premier salon réveille : le membre est prévenu bien qu'il n'ait rien fait.
+    assert_difference -> { chats(@membre).count }, 1 do
+      premier.root_recording.recordable.lines.create!(creator: @user, body: "On reprend lundi ?")
+    end
+
+    # Le second, non : personne n'y est abonné, et le réveil n'y supplée pas.
+    assert_no_difference -> { chats(@membre).count } do
+      second.root_recording.recordable.lines.create!(creator: @user, body: "Bétonnière livrée.")
+    end
+  end
+
+  test "dans un salon sans abonnement automatique, la cloche et la mention parlent encore" do
+    @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    second = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
+    assert_not second.auto_subscribe?
+    salon = second.root_recording
+
+    # La mention atteint qui n'est pas abonné.
+    assert_difference -> { Notification.where(recipient: @membre, kind: "mention").count }, 1 do
+      salon.recordable.lines.create!(creator: @user, body: "@#{@membre.composed_name} tu passes ?")
+    end
+
+    # La cloche aussi : abonné à la main, le membre reçoit l'ambiant.
+    salon.subscribe!(@membre)
+    salon.recordable.update_column(:last_activity_at, 1.minute.ago)
+    assert_difference -> { chats(@membre).count }, 1 do
+      salon.recordable.lines.create!(creator: @user, body: "Le sable est arrivé.")
+    end
+  end
+
+  test "le réglage d'un salon se coupe après coup, et l'écran le propose" do
+    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+
+    get edit_project_tool_path(@project, premier)
+    assert_response :success
+    assert_select "[data-testid=tool-settings-fieldset]", 1
+    assert_select "[data-testid=tool-setting-auto-subscribe]", 1
+
+    patch project_tool_path(@project, premier), params: { tool: { settings: { auto_subscribe: "0" } } }
+    assert_not premier.reload.auto_subscribe?
+  end
+
+  test "un outil sans réglage n'affiche pas de section vide" do
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
+    get edit_project_tool_path(@project, board)
+    assert_response :success
+    assert_select "[data-testid=tool-settings-fieldset]", 0
+  end
+
+  # ── L'API dit ce que l'écran dit ───────────────────────────────────────────
+
+  test "l'API expose les réglages d'une instance" do
+    @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    second = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
+    jeton = ApiToken.create!(user: @user, hub: @hub, name: "test-825", scopes: %w[projecto])
+
+    get "/api/v1/projects/#{@project.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    assert_response :success
+    outils = response.parsed_body.fetch("project").fetch("tools")
+    rendu = outils.find { |o| o["id"] == second.id }
+    assert_equal({ "auto_subscribe" => false }, rendu.fetch("settings"))
+  end
+
+  private
+
+  def chats(user) = Notification.where(recipient: user, kind: "chat")
+
+  # Le premier todoset du projet est créé à la demande — la tâche datée doit
+  # vivre dans le projet pour que les calendriers puissent la voir (ou non).
+  def compose_todo(title, due_on)
+    @todoset ||= @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @liste ||= Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+                                  recordable: Todolist.new, title: "Chantier")
+    Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+                       recordable: Todo.new(due_on: due_on), title: title)
+  end
+end

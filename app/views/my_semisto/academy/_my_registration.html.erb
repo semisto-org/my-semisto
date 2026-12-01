@@ -1,0 +1,27 @@
+<%# #1076 — MON INSCRIPTION, VUE DU CÔTÉ DE LA PERSONNE INSCRITE.
+    Le portail ne disait rien de l'argent : l'accompagnant·e d'un pack n'y voyait
+    donc pas que sa place était réglée — et le seul message qui lui parlait de son
+    inscription, l'e-mail de confirmation, lui réclamait le prix de son siège.
+    L'état est CELUI DE L'ÉCRAN DE COORDINATION (même helper, même vocabulaire) :
+    deux formulations concurrentes du même fait finissent par diverger.
+    Locals : `participant`. %>
+<% classes, label, state = participant_payment_state(participant) %>
+<%# 2026-11-04 — l'écran de coordination dit « — » pour une activité gratuite ;
+    ici, une pastille vide ne disait rien à la personne inscrite. %>
+<% label = t("my_semisto.academy.registration.free") if state == :free %>
+<section class="my-card my-fade-up mt-4 p-6" data-testid="my-registration">
+  <%# Aucun hexadécimal ici : le cliquet de l'échelle visuelle compte les vues qui
+      en portent, et il ne monte pas. `feuille-700` EST le vert profond du portail. %>
+  <h2 class="my-serif text-lg text-feuille-700"><%= t("my_semisto.academy.registration.title") %></h2>
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <span class="rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <%= classes %>" data-testid="my-payment-state"><%= label %></span>
+    <% if participant.expected_cents.positive? %>
+      <span class="text-sm tabular-nums text-loam-600" data-testid="my-payment-amounts">
+        <%= t("my_semisto.academy.registration.amounts", paid: eur_cents(participant.paid_cents), expected: eur_cents(participant.expected_cents)) %>
+      </span>
+    <% end %>
+  </div>
+  <%# Aucun bouton de paiement ici : le lien de règlement vit dans l'e-mail, à
+      travers un `Payment` et son `pay_token`. Le portail DIT l'état — c'est ce qui
+      manquait à l'accompagnant·e — il ne réclame rien. %>
+</section>

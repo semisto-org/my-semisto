@@ -1,0 +1,78 @@
+<%# Étape 2 — « Qui a semé » : le total collectif et les prénoms pour tous ;
+    les heures, Semos et dates de chacun pour la personne et les admins. Le
+    temps prévu et les heures qui attendent un ok. %>
+<% contributions = mission.contributions %>
+<section class="my-card p-5" id="heures" data-testid="mission-sown">
+  <h2 class="my-serif flex items-center gap-2 text-xl text-[var(--my-forest)]"><%= my_semisto_icon(:sprout, size: 20) %><%= t("missions.hours.title") %></h2>
+  <% if contributions.any? %>
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      <div class="rounded-xl bg-brand-50 p-3">
+        <p class="text-2xl font-semibold tabular-nums text-[var(--my-forest)]" data-testid="mission-total-hours"><%= mission_number(contributions.total_hours) %> h</p>
+        <p class="text-xs text-loam-500"><%= t("missions.hours.given") %></p>
+      </div>
+      <div class="rounded-xl bg-brand-50 p-3">
+        <p class="text-2xl font-semibold tabular-nums text-[var(--my-forest)]" data-testid="mission-total-semos"><%= Semos.amount(contributions.total_semos_cents) %></p>
+        <p class="text-xs text-loam-500"><%= t("missions.hours.semos") %></p>
+      </div>
+    </div>
+
+    <% names = contributions.public_rows.map(&:first_name).compact %>
+    <% if names.any? %>
+      <p class="mt-3 text-sm text-loam-700" data-testid="mission-sowers"><%= t("missions.hours.sowers", names: names.to_sentence) %></p>
+    <% end %>
+
+    <% detail = admin ? contributions.rows : [ contributions.row_for(current_member) ].compact %>
+    <% if detail.any? %>
+      <table class="mt-4 w-full text-sm" data-testid="mission-hours-detail">
+        <caption class="mb-1 text-left text-xs text-loam-400"><%= t(admin ? "missions.hours.detail_admin" : "missions.hours.detail_self") %></caption>
+        <thead class="text-left text-xs text-loam-500"><tr><th class="py-1 font-medium"><%= t("missions.hours.who") %></th><th class="px-2 text-right font-medium"><%= t("missions.hours.hours") %></th><th class="px-2 text-right font-medium"><%= t("missions.hours.semos_short") %></th><th class="pl-2 font-medium"><%= t("missions.hours.dates") %></th></tr></thead>
+        <tbody>
+          <% detail.each do |row| %>
+            <tr class="border-t border-loam-100" data-testid="mission-hours-row">
+              <td class="py-1.5 pr-2"><%= row.member&.display_name %></td>
+              <td class="whitespace-nowrap px-2 text-right tabular-nums"><%= mission_number(row.hours) %> h</td>
+              <td class="px-2 text-right tabular-nums"><%= Semos.amount(row.semos_cents) %></td>
+              <td class="pl-2 text-xs text-loam-500"><%= row.first_on == row.last_on ? l(row.first_on, format: :short) : "#{l(row.first_on, format: :short)} → #{l(row.last_on, format: :short)}" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-500"><%= t(mission.project ? "missions.hours.none_yet" : "missions.hours.no_project") %></p>
+  <% end %>
+
+  <% if mission.hours_envelope %>
+    <% used = contributions.hours_in_period %>
+    <% pct = [ (used / mission.hours_envelope * 100).round, 100 ].min %>
+    <div class="mt-4 border-t border-loam-100 pt-4" data-testid="mission-envelope-usage">
+      <p class="text-sm text-loam-700"><%= t(mission.role? ? "missions.hours.envelope_month" : "missions.hours.envelope_total", used: mission_number(used), envelope: mission_number(mission.hours_envelope)) %></p>
+      <div class="mt-2 h-2 overflow-hidden rounded-full bg-loam-100"><div class="h-full rounded-full <%= used > mission.hours_envelope ? "bg-amber-500" : "bg-brand-600" %>" style="width: <%= pct %>%"></div></div>
+    </div>
+  <% end %>
+
+  <% if can_review %>
+    <% flags = SemosFlag.pending.where(kind: "mission_envelope", hub_id: mission.hub_id, timesheet_id: contributions.sheets.map(&:id)).includes(timesheet: { user: :member }).order(:worked_on) %>
+    <% if flags.any? %>
+      <div class="mt-4 rounded-xl bg-amber-50 p-3" data-testid="mission-flags">
+        <p class="text-sm font-semibold text-amber-900"><%= t("missions.hours.to_review", count: flags.size) %></p>
+        <ul class="mt-2 space-y-2">
+          <% flags.each do |flag| %>
+            <li class="flex items-center gap-2 text-sm text-amber-900" data-testid="mission-flag">
+              <span class="min-w-0 flex-1"><%= flag.timesheet&.user&.member&.display_name %> · <%= flag.line_label %></span>
+              <%= button_to t("missions.hours.ok"), my_semisto_path("/missions/#{mission.id}/flags/#{flag.id}/clear"), method: :post,
+                    class: "rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700", data: { testid: "mission-flag-ok" } %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+    <%= form_with url: my_semisto_path("/missions/#{mission.id}/envelope"), method: :patch, class: "mt-4 flex flex-wrap items-end gap-2", data: { testid: "mission-envelope-form" } do %>
+      <label class="block">
+        <span class="block text-xs text-loam-500"><%= t(mission.role? ? "missions.hours.envelope_label_month" : "missions.hours.envelope_label_total") %></span>
+        <%= number_field_tag :hours_envelope, mission_input_number(mission.hours_envelope), min: 0.5, step: 0.5, class: "input w-28" %>
+      </label>
+      <button type="submit" class="rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-600"><%= t("missions.hours.envelope_save") %></button>
+    <% end %>
+  <% end %>
+</section>

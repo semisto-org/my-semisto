@@ -1,0 +1,79 @@
+module Api
+  module V1
+    module Academio
+      # 2026-10-28 — le WORKFLOW d'un type d'activité, jumeau de
+      # `::Academio::WorkflowsController` et `::Academio::WorkflowStepsController`.
+      # Même garde (grant `academio`), mêmes champs, même modèle de remplissage
+      # (`WorkflowTemplate`). Une étape porte ses actions (`actions`) : on les
+      # écrit avec l'étape, comme le formulaire (`id` pour garder une action,
+      # `_destroy: true` pour la retirer).
+      class WorkflowsController < BaseController
+        before_action :set_type
+
+        def show
+          render json: { workflow: serialize_workflow }
+        end
+
+        def seed
+          WorkflowTemplate.apply_default!(@type)
+          render json: { workflow: serialize_workflow }
+        end
+
+        def copy
+          source = Current.hub.training_types.find(params[:from])
+          WorkflowTemplate.copy!(from: source, to: @type)
+          render json: { workflow: serialize_workflow }
+        end
+
+        def create_step
+          step = @type.workflow_steps.new(step_params)
+          step.position = (@type.workflow_steps.where(phase: step.phase).maximum(:position) || -1) + 1
+          step.save!
+          render json: { step: serialize_step(step) }, status: :created
+        end
+
+        def update_step
+          step = find_step
+          step.update!(step_params)
+          render json: { step: serialize_step(step.reload) }
+        end
+
+        def destroy_step
+          find_step.destroy!
+          head :no_content
+        end
+
+        private
+
+        def set_type = @type = Current.hub.training_types.find(params[:type_id])
+        def find_step = @type.workflow_steps.find(params[:id])
+
+        def step_params
+          params.permit(:title, :phase, :anchor, :offset_days, :at_time,
+                        actions: [ :id, :_destroy, :kind, :position, :title, :assignee_role, :due_offset_days,
+                                   :auto_check, :subject, :body, :send_mode, :catch_up, :duration_minutes, { recipients: [] } ])
+                .tap { |p| p[:actions_attributes] = p.delete(:actions) if p.key?(:actions) }
+        end
+
+        def serialize_workflow
+          { type_id: @type.id, type_name: @type.name,
+            steps: @type.workflow_steps.includes(actions: :rich_text_body).map { |s| serialize_step(s) } }
+        end
+
+        def serialize_step(step)
+          {
+            id: step.id, phase: step.phase, position: step.position, title: step.title,
+            anchor: step.anchor, offset_days: step.offset_days, at_time: step.at_time,
+            moment: step.moment_sentence,
+            actions: step.actions.map do |a|
+              { id: a.id, kind: a.kind, position: a.position, title: a.title,
+                assignee_role: a.assignee_role, due_offset_days: a.due_offset_days, auto_check: a.auto_check,
+                recipients: a.recipients, subject: a.subject, body: a.body.to_s, send_mode: a.send_mode,
+                catch_up: a.catch_up, duration_minutes: a.duration_minutes, unknown_variables: a.unknown_variables }
+            end
+          }
+        end
+      end
+    end
+  end
+end

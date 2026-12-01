@@ -1,0 +1,137 @@
+<% content_for :title, t("missions.journey.title") %>
+<% level = @journey.level %>
+<% nxt = @journey.next_level %>
+<% missing = @journey.missing_for_next %>
+<div class="mx-auto max-w-4xl">
+  <%= link_to my_semisto_path("/missions"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("missions.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= t("missions.journey.title") %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.journey.intro") %></p>
+  </section>
+
+  <div class="mt-6 grid gap-4 md:grid-cols-3">
+    <section class="my-card my-fade-up p-5 md:col-span-2" data-testid="journey-level">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("missions.journey.level") %></p>
+      <% if level %>
+        <p class="my-serif mt-1 text-3xl text-[var(--my-forest)]" data-testid="journey-level-name"><%= t("missions.journey.levels.#{level.key}.name") %></p>
+        <p class="mt-1 text-sm text-loam-600"><%= t("missions.journey.levels.#{level.key}.text") %></p>
+      <% else %>
+        <p class="my-serif mt-1 text-2xl text-[var(--my-forest)]" data-testid="journey-level-name"><%= t("missions.journey.not_yet") %></p>
+        <p class="mt-1 text-sm text-loam-600"><%= t("missions.journey.not_yet_text") %></p>
+      <% end %>
+      <ol class="mt-5 flex items-start gap-1.5" aria-label="<%= t("missions.journey.levels_aria") %>">
+        <% HeroJourney::LEVELS.each do |l| %>
+          <% reached = level && HeroJourney::LEVELS.index(l) <= HeroJourney::LEVELS.index(level) %>
+          <li class="flex-1" title="<%= t("missions.journey.levels.#{l.key}.name") %>">
+            <div class="h-2 rounded-full <%= reached ? "bg-brand-600" : "bg-loam-100" %>"></div>
+            <p class="mt-1 text-xs leading-tight <%= reached ? "font-semibold text-brand-700" : "text-loam-400" %>"><%= t("missions.journey.levels.#{l.key}.name") %></p>
+          </li>
+        <% end %>
+      </ol>
+      <% if nxt && missing %>
+        <p class="mt-4 text-sm text-loam-600" data-testid="journey-next">
+          <%= t("missions.journey.next", level: t("missions.journey.levels.#{nxt.key}.name"),
+                what: [ (t("missions.journey.months", count: missing[:months]) if missing[:months].positive?),
+                        (t("missions.journey.missions", count: missing[:missions]) if missing[:missions].positive?) ].compact.to_sentence) %>
+        </p>
+      <% end %>
+    </section>
+
+    <section class="my-card my-fade-up flex flex-col justify-center p-5 text-center" data-testid="journey-counter">
+      <p class="my-serif text-5xl text-[var(--my-forest)]"><%= @journey.sown_months %></p>
+      <p class="mt-1 text-sm text-loam-600"><%= t("missions.journey.sown_months", count: @journey.sown_months) %></p>
+      <p class="mt-2 text-xs text-loam-400"><%= t("missions.journey.counter_hint") %></p>
+    </section>
+  </div>
+
+  <section class="my-card my-fade-up mt-4 p-5" id="semaine" data-testid="journey-week">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.together.week_title") %></h2>
+    <p class="mt-1 text-sm text-loam-500"><%= t("missions.together.week_hint") %></p>
+    <%= form_with url: my_semisto_path("/missions/week"), method: :patch, class: "mt-3 space-y-3" do %>
+      <% current = current_member.week_intention_on && current_member.week_intention_on >= Date.current.beginning_of_week ? current_member.week_intention : nil %>
+      <%= text_area_tag :week_intention, current, rows: 2, maxlength: 500, placeholder: t("missions.together.week_placeholder"), class: "my-input", data: { testid: "journey-week-intention" } %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= hidden_field_tag :heroes_weekly_email, "0", id: nil %>
+        <label class="inline-flex items-center gap-2 text-sm text-loam-600">
+          <%= check_box_tag :heroes_weekly_email, "1", current_member.heroes_weekly_email?, data: { testid: "journey-weekly-email" } %><%= t("missions.together.weekly_email") %>
+        </label>
+        <button type="submit" class="ml-auto rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700" data-testid="journey-week-submit"><%= t("missions.together.week_submit") %></button>
+      </div>
+    <% end %>
+  </section>
+
+  <% thanks = current_member.thanks_received.includes(:from_member, :mission).order(created_at: :desc).limit(20).to_a %>
+  <% if thanks.any? %>
+    <section class="my-fade-up mt-8" data-testid="journey-thanks">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.together.my_thanks") %> <span class="text-loam-400">· <%= current_member.thanks_received.count %></span></h2>
+      <ul class="mt-3 space-y-2">
+        <% thanks.each do |thx| %>
+          <li class="my-card px-4 py-3 text-sm text-loam-700">
+            <%= t("missions.together.my_thanks_line", from: thx.from_member.display_name, mission: thx.mission.title) %>
+            <% if thx.note %><span class="block text-sm italic text-loam-500">« <%= thx.note %> »</span><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="my-fade-up mt-8" data-testid="journey-badges">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.journey.badges") %> <span class="text-loam-400">· <%= @badges.size %> / <%= MemberBadge::KEYS.size %></span></h2>
+    <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <% MemberBadge::KEYS.each do |key| %>
+        <% badge = @badges[key] %>
+        <li class="my-card flex items-start gap-3 p-4 <%= "opacity-60" unless badge %>" data-testid="journey-badge" data-earned="<%= badge.present? %>">
+          <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full <%= badge ? "bg-brand-600 text-white" : "border border-dashed border-loam-300 text-loam-400" %>">
+            <%= my_semisto_icon(t("missions.journey.badge_icons.#{key}").to_sym, size: 20) %>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-loam-800"><%= t("missions.journey.badge_names.#{key}") %></p>
+            <p class="text-xs text-loam-500"><%= t("missions.journey.badge_how.#{key}") %></p>
+            <% if badge %><p class="mt-1 text-xs font-medium text-brand-700"><%= t("missions.journey.earned_on", date: l(badge.awarded_at.to_date, format: :long)) %></p><% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="my-fade-up mt-8" data-testid="journey-crests">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.crest.collection") %> <span class="text-loam-400">· <%= @crests.size %></span></h2>
+    <% if @crests.empty? %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("missions.crest.collection_empty") %></p>
+    <% else %>
+      <ul class="mt-3 flex flex-wrap gap-4">
+        <% @crests.each do |mission| %>
+          <li class="w-28 text-center" data-testid="journey-crest">
+            <%= link_to my_semisto_path("/missions/#{mission.id}") do %>
+              <%= image_tag mission.crest.variant(resize_to_limit: [ 224, 224 ]), alt: t("missions.crest.alt", title: mission.title), class: "mx-auto h-24 w-24 rounded-full object-cover shadow" %>
+              <span class="mt-1 block text-xs text-loam-600"><%= mission.title %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <section class="my-fade-up mt-8" data-testid="journey-missions">
+    <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("missions.journey.missions_title") %></h2>
+    <% if @assignments.empty? %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("missions.journey.missions_empty_html", link: link_to(t("missions.journey.missions_empty_link"), my_semisto_path("/missions"), class: "font-semibold text-[var(--my-brand)] underline")) %></p>
+    <% else %>
+      <ul class="mt-3 space-y-2">
+        <% @assignments.each do |a| %>
+          <li class="my-card flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3">
+            <%= link_to a.mission.title, my_semisto_path("/missions/#{a.mission_id}"), class: "min-w-[12rem] flex-1 font-semibold sm:truncate text-loam-800 hover:text-brand-700" %>
+            <span class="text-xs text-loam-500">
+              <%= a.ended? ? t("missions.journey.span", from: l(a.engagement_accepted_at.to_date, format: :long), to: l(a.ended_at.to_date, format: :long)) : t("missions.journey.since", from: l(a.engagement_accepted_at.to_date, format: :long)) %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <p class="mt-8 text-xs text-loam-400"><%= t("missions.journey.private") %></p>
+</div>

@@ -1,0 +1,6 @@
+# Fixture VIDE à dessein (#503) — elle enrôle `poles` dans le purge-and-load du
+# chargement des fixtures. Sans elle, une écriture commise HORS transaction de
+# test (bin/rails runner / console / seed en env test — vecteur constaté : les
+# pôles par défaut semés durablement, created_at 04:55) survivait à TOUTES les
+# passes suivantes : `resolve_pole` (find_by canonical_key) et les tests qui
+# supposent un hub sans pôles héritaient d'un état qu'aucun test n'avait créé.

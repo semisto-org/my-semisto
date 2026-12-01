@@ -1,0 +1,49 @@
+<%# « Observé chez nous » — le terrain qui répond au référentiel.
+    Une fiche compilée de sources dit ce que la plante fait en général ; ceci dit
+    ce qu'elle a fait ICI. C'est la seule chose qu'aucune autre base végétale
+    européenne ne peut écrire.
+    Local requis : `field` (Plant::FieldRecord). %>
+<% if field.any? %>
+  <section class="border-b border-loam-100 py-5" data-testid="db-field-record">
+    <h3 class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500">
+      <%= my_semisto_icon(:map, size: 13) %><%= t("my_semisto.database.field_record") %>
+    </h3>
+
+    <p class="text-sm text-loam-800">
+      <%= t("my_semisto.database.field_planted", count: field.plant_count) %>
+      <% if field.places.any? %>
+        · <%= t("my_semisto.database.field_places", count: field.places.size) %>
+      <% end %>
+      <% if field.first_planted_on %>
+        · <%= t("my_semisto.database.field_since", year: field.first_planted_on.year) %>
+      <% end %>
+    </p>
+
+    <% if field.top_places.any? %>
+      <ul class="mt-2 flex flex-wrap gap-1.5">
+        <% field.top_places.each do |place, count| %>
+          <li class="rounded-full bg-[#6d7a00]/10 px-2.5 py-0.5 text-xs text-[#4b5400]">
+            <%= place %> <span class="text-[#4b5400]/60"><%= count %></span>
+          </li>
+        <% end %>
+        <% if field.other_places_count.positive? %>
+          <li class="rounded-full border border-loam-200 px-2.5 py-0.5 text-xs text-loam-400">
+            <%= t("my_semisto.database.field_other_places", count: field.other_places_count) %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <%# L'état sanitaire n'est renseigné que sur une poignée de lignes : on ne le
+        transforme jamais en taux de survie. Ce qu'on sait, et rien de plus. %>
+    <% if field.health_known.any? || field.gone_count.positive? || field.planned_count.positive? %>
+      <p class="mt-2 text-xs text-loam-500" data-testid="db-field-health">
+        <% parts = [] %>
+        <% parts << t("my_semisto.database.field_healthy", count: field.healthy_count) if field.healthy_count.positive? %>
+        <% parts << t("my_semisto.database.field_gone", count: field.gone_count) if field.gone_count.positive? %>
+        <% parts << t("my_semisto.database.field_planned", count: field.planned_count) if field.planned_count.positive? %>
+        <%= parts.join(" · ") %>
+      </p>
+    <% end %>
+  </section>
+<% end %>

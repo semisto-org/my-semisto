@@ -1,0 +1,4 @@
+<%= t("mailers.password_reset.intro") %>
+<%= edit_password_url(@token) %>
+
+<%= t("mailers.password_reset.expiry", duration: distance_of_time_in_words(0, @expires_in)) %>

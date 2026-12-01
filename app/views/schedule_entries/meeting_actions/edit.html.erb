@@ -1,0 +1,35 @@
+<%# Édition INLINE d'une action — le cadre de la ligne se rejoue en formulaire,
+    la page ne bouge pas (D14). « Annuler » recharge le cadre (action show).
+
+    ISC-1057 (#1167) — LA SUPPRESSION A QUITTÉ CE FORMULAIRE. Elle y était
+    cachée derrière « Modifier », et personne ne l'y trouvait ; elle vit
+    maintenant sur la ligne, en icône de corbeille, avec sa modale de
+    confirmation qui nomme la tâche emportée. Rendu par utilisateur (réponse de
+    frame en session) : le jeton CSRF embarqué est VRAI, contrairement au HTML
+    diffusé. %>
+<%= turbo_frame_tag dom_id(@action) do %>
+  <div class="flex flex-wrap items-end gap-2 px-3 py-2" data-testid="meeting-action-edit-form">
+    <%= form_with model: @action, url: schedule_entry_meeting_action_path(@recording, @action), scope: :meeting_action,
+          class: "flex min-w-0 flex-1 flex-wrap items-end gap-2" do |f| %>
+      <% if @action.errors.any? %>
+        <p class="w-full text-xs font-medium text-humus-700" data-testid="meeting-actions-form-errors"><%= @action.errors.full_messages.to_sentence %></p>
+      <% end %>
+      <%= f.text_field :body, placeholder: t("meeting_actions.body_placeholder"), class: "input-sm min-w-40 flex-1",
+            data: { testid: "meeting-action-edit-body" } %>
+      <%# 2026-10-13 — UNE OU PLUSIEURS personnes, par LE champ multi-membres
+          (#876). Le champ caché vide garde la clé présente quand on retire
+          tout le monde : c'est elle qui efface. %>
+      <div class="w-full" data-testid="meeting-action-edit-assignees">
+        <%= hidden_field_tag "meeting_action[assignee_ids][]", "", id: nil %>
+        <% candidats = @entry.designatable_people %>
+        <%= render "shared/people_field", candidates: candidats, name: "meeting_action[assignee_ids][]",
+              selected: @action.assignees, testid: "meeting-action-edit-assignee",
+              dom_key: "meeting-action-edit-assignee-#{@action.id}",
+              placeholder: t("ui.assigner_ces_personnes") %>
+      </div>
+      <%= f.submit t("meeting_actions.enregistrer"), class: "btn btn-primary btn-sm", data: { testid: "meeting-action-edit-save" } %>
+      <%= link_to t("ui.annuler"), schedule_entry_meeting_action_path(@recording, @action),
+            class: "rounded-lg px-2 py-1.5 text-sm text-loam-500 transition hover:bg-loam-100", data: { testid: "meeting-action-edit-cancel" } %>
+    <% end %>
+  </div>
+<% end %>

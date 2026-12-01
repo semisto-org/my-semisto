@@ -1,0 +1,24 @@
+<%# Docs & Files (ISC-1293/1295/1299/1300, #1259) — LE GESTE, rendu PAR
+    UTILISATEUR (il embarque un jeton CSRF ; un jeton rendu au broadcast serait
+    faux — même frontière à deux étages que les réunions).
+
+    « Pas de double enfilage » ne repose PAS sur la disparition du bouton : le
+    refus est AU MODÈLE (`UploadTranscription.lancer!` lève `Processing`), si
+    bien qu'un second clic sur une page restée ouverte, ou une requête forgée,
+    se voit refuser nommément. Le bouton inactif le dit simplement plus tôt.
+
+    locals : upload (Upload) · recording (Recording du fichier). %>
+<% courante = upload.transcriptions.first %>
+<% if courante&.busy? %>
+  <span class="btn btn-secondary btn-sm cursor-not-allowed opacity-50"
+        aria-disabled="true" data-testid="upload-transcribe-disabled"><%= t("upload_transcription.lancer") %></span>
+<% elsif courante&.failed? || courante&.unavailable? %>
+  <%= button_to t("upload_transcription.relancer"), retry_upload_transcript_path(recording),
+        method: :post, class: "btn btn-secondary btn-sm", data: { testid: "upload-transcribe-retry" } %>
+<% elsif courante&.ready? %>
+  <%= button_to t("upload_transcription.retranscrire"), upload_transcript_path(recording),
+        method: :post, class: "btn btn-secondary btn-sm", data: { testid: "upload-retranscribe" } %>
+<% else %>
+  <%= button_to t("upload_transcription.lancer"), upload_transcript_path(recording),
+        method: :post, class: "btn btn-primary btn-sm", data: { testid: "upload-transcribe" } %>
+<% end %>

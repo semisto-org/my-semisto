@@ -1,0 +1,25 @@
+# La connexion d'un client MCP (Claude…) à Terranova — écran de consentement.
+fr:
+  account:
+    api_tokens:
+      mcp_title: Connecter Claude (ou un autre assistant MCP)
+      mcp_how: "Ajoute un connecteur personnalisé avec cette adresse. My Semisto te demandera ton accord, puis le jeton de l'assistant apparaîtra dans la liste ci-dessous, où tu pourras le révoquer."
+  oauth:
+    token_name: "%{client} (MCP)"
+    consent:
+      title: Connecter un assistant à My Semisto
+      heading: "%{client} demande l'accès à ton espace My Semisto"
+      signed_in_as: "Connecté·e en tant que %{name}"
+      can_read: Lire ce que tu peux voir dans My Semisto (projets, tâches, messages, agenda, Academy, finances…).
+      can_write: Créer, modifier et supprimer en ton nom, comme tu le ferais dans l'interface.
+      same_rights: Jamais plus que tes propres droits — ni hub, ni projet que tu ne vois pas.
+      revoke: L'accès se retire à tout moment dans Mon compte → Jetons API.
+      hub_label: Hub par défaut
+      hub_hint: L'assistant pourra viser tes autres hubs en le précisant.
+      allow: Autoriser
+      deny: Refuser
+      redirect_to: "Tu seras renvoyé·e vers %{uri}"
+    error:
+      heading: Connexion impossible
+      unknown_client: Ce client n'est pas enregistré auprès de My Semisto. Reconnecte-le depuis l'assistant.
+      bad_redirect_uri: L'adresse de retour demandée ne correspond pas à celle enregistrée par ce client.

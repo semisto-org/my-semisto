@@ -1,0 +1,29 @@
+<%# 7b.4-V1.x T1 (ISC-512→516) — « l'amont » : la page où l'on consigne ce qu'on a
+    observé avant de dessiner. Cinq onglets, cinq registres, tous recordables. %>
+<%# ISC-925 (#1050) — la barre permanente et le fil « Projet › Conception ». Le
+    petit lien « retour » a disparu avec elle : il disait moins bien la même
+    chose, et il ne survivait pas au défilement. Le nom du projet vit désormais
+    dans le fil, plus à côté du titre — il y était en double. %>
+<% perma_toolbar crumbs: conception_crumbs(@design, @concept),
+                 link_url: project_analysis_url(@design) %>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="<%= screen_title_class %>"><%= t("conceptio.analysis.title") %></h1>
+  <span class="text-xs text-loam-400" data-testid="analysis-save-state" data-saving-text="<%= t("conceptio.analysis.saving") %>"><%= t("conceptio.analysis.saved") %></span>
+</div>
+<p class="mt-1 text-sm text-loam-500"><%= t("conceptio.analysis.subtitle") %></p>
+
+<nav class="mt-5 flex flex-wrap gap-1 border-b border-loam-200" data-testid="analysis-tabs">
+  <% Projects::AnalysisController::TABS.each do |tab| %>
+    <%= link_to t("conceptio.analysis.tabs.#{tab}"),
+                project_analysis_path(@design, tab: tab),
+                class: class_names("-mb-px border-b-2 px-3 py-2 text-sm font-semibold",
+                                   "border-brand-600 text-brand-700" => @tab == tab,
+                                   "border-transparent text-loam-500 hover:text-loam-700" => @tab != tab),
+                data: { testid: "analysis-tab-#{tab}" } %>
+  <% end %>
+</nav>
+
+<div class="mt-6">
+  <%= render "projects/analysis/#{@tab}" %>
+</div>

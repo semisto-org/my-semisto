@@ -1,0 +1,3 @@
+<% plan.payment_installments.each do |inst| %>
+- <%= inst.label %> · <%= inst.due_on ? l(inst.due_on, format: "%-d %B %Y") : t("echeancier.mail.no_date") %> · <%= eur_cents(inst.amount_cents) %> · <%= t("echeancier.mail.state.#{inst.state}") %>
+<% end %>

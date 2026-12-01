@@ -1,0 +1,11 @@
+<%# ISC-1147 — LE BOUTON SE MET À JOUR PARTOUT OÙ IL EST RENDU.
+    `replace_all` et non `replace` : la fiche n'en porte qu'un, mais la liste en
+    porte deux cents. Viser une CLASSE dérivée de l'id de la demande met à jour
+    chacun d'eux sans qu'on ait eu à inventer un `dom_id` par endroit — et sans
+    jamais toucher au bouton d'une AUTRE demande.
+
+    `compact: false` : la réponse porte la phrase (« 3 personnes… »). Dans la
+    liste, le bloc remplacé la portera donc aussi — c'est le prix d'un seul
+    partial, et il se paie en une ligne de texte, pas en une seconde vue. %>
+<%= turbo_stream.replace_all ".builder-vote-#{@request.id}",
+      partial: "builder/requests/vote", locals: { recording: @request, compact: false } %>

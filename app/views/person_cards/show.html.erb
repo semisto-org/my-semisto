@@ -1,0 +1,6 @@
+<%# Le lien nu (sans JavaScript, ou ouvert dans un nouvel onglet) : la même
+    fiche, centrée dans la page. %>
+<% content_for :title, t("person_card.titre", nom: person.full_name) %>
+<div class="flex justify-center py-6">
+  <%= render "person_cards/card", person: person, membership: membership, groups: groups, moi: moi, pingable: pingable %>
+</div>

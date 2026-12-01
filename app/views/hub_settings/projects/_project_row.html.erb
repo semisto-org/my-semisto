@@ -1,0 +1,73 @@
+<%# Une ligne de « Projets du hub » : nom, pôle, accès, membres humains et
+    réglages en un geste. Rendue dans les sections « Ouverts à tout le hub » et
+    « Sur invitation ». %>
+<%# Les membres AFFICHÉS et COMPTÉS sont les humains : Nova est membre de
+    chaque projet, et un compte qui l'inclut fait mentir la page. %>
+<% humains = project.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase } %>
+<div class="scroll-mt-4 border-b border-loam-100 px-4 py-3 last:border-0" id="projet-<%= project.id %>"
+     data-testid="adminland-project-row" data-project-id="<%= project.id %>">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="flex min-w-0 items-center gap-2">
+      <%= link_to project.name, project_path(project),
+            class: "truncate font-medium text-loam-800 hover:underline" %>
+      <% if project.pole %>
+        <span class="text-xs text-loam-400"><%= project.pole.label %></span>
+      <% end %>
+    </span>
+    <span class="flex items-center gap-2">
+      <% ouvert = project.access == "all_access" %>
+      <span data-testid="adminland-project-access"
+            class="rounded-full px-2 py-0.5 text-xs font-medium <%= ouvert ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800" %>">
+        <%= t(ouvert ? "ui.adminland_projets_acces_ouvert" : "ui.adminland_projets_acces_invitation") %>
+      </span>
+      <span class="text-xs text-loam-400"><%= t("ui.adminland_projets_membres", count: humains.size) %></span>
+    </span>
+  </div>
+
+  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+    <% humains.each do |membre| %>
+      <span class="inline-flex items-center gap-1 rounded-full bg-loam-50 py-0.5 pl-0.5 pr-2 text-xs text-loam-700"
+            data-testid="adminland-project-member">
+        <%= render "shared/avatar", user: membre, size: "h-5 w-5 text-glyph" %>
+        <%= membre.display_name %>
+      </span>
+    <% end %>
+    <% if humains.empty? %>
+      <span class="text-xs text-loam-400"><%= t("ui.adminland_projets_personne") %></span>
+    <% end %>
+  </div>
+
+  <%# Les réglages en un geste. Chaque pastille dit l'état ET le bascule :
+      pleine = actif, contour = inactif. %>
+  <div class="mt-2 flex flex-wrap items-center gap-1.5" data-testid="adminland-project-settings">
+    <% reglages = [ [ "nova_watch", project.nova_watch, t("ui.nova_veille") ],
+                    [ "time_tracking_enabled", project.time_tracking_enabled, t("ui.adminland_projets_suivi_temps") ] ]
+       reglages << [ "featured", project.featured, t("ui.adminland_projets_mis_en_avant") ] unless project.hq? %>
+    <% reglages.each do |attribut, actif, libelle| %>
+      <%= button_to hub_settings_project_path(project), method: :patch,
+            params: { project: { attribut => !actif } },
+            class: "rounded-full border px-2 py-0.5 text-xs font-medium transition #{actif ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-700" : "border-loam-200 text-loam-500 hover:border-loam-400 hover:text-loam-700"}",
+            form: { class: "inline-block", data: { testid: "adminland-toggle-#{attribut}", actif: actif } },
+            title: actif ? t("ui.adminland_projets_desactiver") : t("ui.adminland_projets_activer") do %>
+        <%= "✓ " if actif %><%= libelle %>
+      <% end %>
+    <% end %>
+    <%= button_to hub_settings_project_path(project), method: :patch,
+          params: { project: { access: ouvert ? "invite_only" : "all_access" } },
+          class: "rounded-full border border-loam-200 px-2 py-0.5 text-xs font-medium text-loam-500 hover:border-loam-400 hover:text-loam-700",
+          form: { class: "inline-block", data: { testid: "adminland-toggle-access" } } do %>
+      <%= ouvert ? t("ui.adminland_projets_passer_invitation") : t("ui.adminland_projets_ouvrir") %>
+    <% end %>
+    <%= link_to t("ui.reglages_du_projet"), edit_project_path(project),
+          class: "ml-1 text-xs font-medium text-brand-600 hover:underline",
+          data: { testid: "adminland-project-edit" } %>
+    <%# 2026-10-28 — archiver d'ici, confirmé. Jamais le QG ni le Builder :
+        le modèle les refuse, la vue ne les propose pas. %>
+    <% unless project.hq? || project.builder? %>
+      <%= button_to t("ui.adminland_projets_archiver"), hub_settings_archive_project_path(project), method: :patch,
+            class: "rounded-full px-2 py-0.5 text-xs font-medium text-loam-400 hover:bg-red-50 hover:text-red-700",
+            form: { class: "ml-auto inline-block", data: { testid: "adminland-project-archive",
+                                                          turbo_confirm: t("ui.adminland_projets_archiver_confirm", name: project.name) } } %>
+    <% end %>
+  </div>
+</div>

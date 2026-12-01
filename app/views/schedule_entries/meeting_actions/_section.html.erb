@@ -1,0 +1,89 @@
+<%# T5 Réunions (ISC-813/814) — la section « Actions » de la page événement.
+
+    Deux étages, la même frontière que l'ODJ et les Participants :
+    • l'étage DIFFUSÉ (`_stream` : la liste) est user-agnostique — le modèle le
+      rejoue chez tous les abonnés à chaque mutation (flux [entry, :actions]) ;
+    • ce wrapper (rendu PAR UTILISATEUR) porte le composer d'ajout, le
+      contrôleur fetch+CSRF des gestes diffusés (« réglé en séance ») et la
+      frame de la MODALE de promotion — jamais diffusés : la modale liste les
+      projets DU promoteur, et un jeton CSRF embarqué au broadcast serait faux.
+
+    Contrairement à l'ODJ, AUCUNE affordance n'est voilée : D2 ouvre tout à
+    quiconque a accès à l'événement — la garde d'accès est la page elle-même.
+
+    Trois habits pour un même contenu, dérivés de l'ÉTAT (pas du viewer) :
+    • PENDANT — la carte de la sidebar (mockup Pendant) : lignes vivantes,
+      ajout inline, rappel « le tri se fait après » ;
+    • APRÈS — « Le tri des actions » (mockup Après) : chaque action ouverte
+      propose « En faire un to-do » et « Réglé » ;
+    • AVANT — discret (D1) : la même liste, sobre, rien quand il n'y a rien.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
+<% running = entry.meeting_running? %>
+<% ended = entry.meeting_ended? %>
+<%# ISC-1035 (#1113) — REPLIABLE hors réunion seulement : repliée AVANT (rien à
+    trier tant que rien n'a été dit), dépliée APRÈS (c'est là qu'on trie).
+    PENDANT, la section est la carte vivante de la sidebar — on ne replie pas ce
+    qu'on est en train d'écrire. %>
+<%# L'id : #1113 — « Reprendre » une action de la dernière fois REJOUE cette
+    section entière chez celui qui a cliqué, pas seulement sa liste. Avant la
+    réunion le relevé arrive replié quand il est vide, et c'est justement la
+    reprise qui le remplit : rejouer la seule liste laisserait le résultat du
+    geste sous le pli. %>
+<section id="<%= dom_id(entry, :meeting_actions_section) %>"
+         class="<%= running ? "mb-7" : "mt-9 max-w-3xl border-t border-loam-100 pt-6" %>"
+         data-testid="meeting-actions-section"
+         data-controller="meeting-actions"
+         data-meeting-actions-base-url-value="<%= schedule_entry_meeting_actions_path(recording) %>">
+  <%= turbo_stream_from entry, :actions %>
+  <% if running %>
+    <%# Règle du trait unique (VISUAL-PARITY.md, #584) : la carte porte le filet
+        et le fond, PAS l'ombre en plus — un bloc de contenu dans le flux ne
+        cumule pas les trois. %>
+    <%# 2026-11-11 — sans `overflow-hidden` : la liste du choix de projet déborde de la carte. %>
+    <div class="rounded-xl border border-loam-200/70 bg-white" data-testid="meeting-actions-panel">
+      <div class="flex items-center justify-between border-b border-loam-100 px-4 py-3">
+        <h2 class="font-sans text-base font-semibold text-loam-800"><%= t("meeting_actions.titre") %></h2>
+      </div>
+      <div id="<%= dom_id(entry, :meeting_actions_stream) %>">
+        <%= render "schedule_entries/meeting_actions/stream", entry: entry %>
+      </div>
+      <%# ISC-1041 (#1161) — pas de composer sur un événement annulé : les actions déjà relevées restent lisibles. %>
+        <%= render "schedule_entries/meeting_actions/composer", entry: entry, recording: recording unless entry.cancelled? %>
+      <%# Retouche Michael (2026-09-21) : plus de phrase de pied — la tâche naît
+          quand même dans la liste de la réunion (ISC-1053), l'écran ne le
+          répète pas à chaque relevé. %>
+    </div>
+  <% else %>
+    <%# Le disclosure porte le testid de l'habit (`…-triage` / `…-quiet`) : son
+        en-tête — donc le titre de la section — reste DEDANS, comme avant le
+        repli. La `<section>` garde son contrôleur `meeting-actions` ; empiler
+        les deux au même endroit n'apporterait rien. %>
+    <div data-controller="disclosure"
+         data-disclosure-open-value="<%= meeting_section_open?(entry, :actions) %>"
+         data-disclosure-focus-value="false"
+         data-testid="<%= ended ? "meeting-actions-triage" : "meeting-actions-quiet" %>">
+      <%= render "schedule_entries/fold_header",
+            title: ended ? t("meeting_actions.tri_titre") : t("meeting_actions.titre"),
+            testid: "meeting-actions", count: meeting_section_count(entry, :actions) %>
+      <div data-disclosure-target="panel" class="tn-acc-panel">
+        <div class="tn-acc-panel-inner tn-acc-panel-inner--overflow">
+          <div class="pt-2">
+            <% if ended %>
+              <p class="text-sm text-loam-500"><%= t("meeting_actions.tri_hint") %></p>
+            <% end %>
+            <div id="<%= dom_id(entry, :meeting_actions_stream) %>" class="mt-3">
+              <%= render "schedule_entries/meeting_actions/stream", entry: entry %>
+            </div>
+            <%# ISC-1041 (#1161) — pas de composer sur un événement annulé : les actions déjà relevées restent lisibles. %>
+        <%= render "schedule_entries/meeting_actions/composer", entry: entry, recording: recording unless entry.cancelled? %>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+  <%# La frame de la MODALE de promotion (ISC-814/D14) — vide au chargement,
+      remplie au clic sur « En faire un to-do » (GET par utilisateur), vidée à
+      la fermeture comme au succès. %>
+  <%= turbo_frame_tag dom_id(entry, :meeting_actions_promote) %>
+</section>

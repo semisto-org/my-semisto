@@ -1,0 +1,78 @@
+<%# Docs & Files (ISC-1295/1299/1300, #1259) — L'ÉTAGE DIFFUSÉ de la
+    transcription d'un fichier. Rejoué chez TOUS les lecteurs de la page à
+    chaque mutation (flux [upload, :transcription]), donc rendu HORS requête :
+    rigoureusement user-agnostique, aucun jeton, que des liens GET.
+
+    Les affordances qui ÉCRIVENT (lancer, relancer, retranscrire) portent un
+    jeton CSRF : elles ne peuvent pas voyager ici, où le jeton serait faux.
+    Elles vivent dans la frame ci-dessous, chargée par utilisateur — et comme
+    cette diffusion la réinsère dans le DOM, Turbo la recharge tout seul :
+    l'action suit l'état en direct, avec un jeton juste.
+
+    locals : upload (Upload) · avec_actions (bool, défaut false) — vrai
+    UNIQUEMENT quand le partial est rendu dans une vraie requête (la page du
+    fichier) : le premier rendu porte alors le bouton, jetons compris, et
+    l'écran ne dépend pas d'un aller-retour pour montrer son affordance.
+    Au broadcast il vaut false, et la frame arrive vide puis se remplit. %>
+<% avec_actions = local_assigns.fetch(:avec_actions, false) %>
+<% transcriptions = upload.transcriptions.to_a %>
+<% courante = transcriptions.first %>
+<% pretes = transcriptions.select { |t| t.ready? && t.document&.recording } %>
+
+<div class="flex flex-wrap items-center gap-2.5" data-testid="upload-transcription-chips"
+     data-status="<%= courante&.status %>">
+  <%# Prête : la pastille EST le lien vers le document produit. %>
+  <% if courante&.ready? && courante.document&.recording %>
+    <%= link_to document_path(courante.document.recording),
+          class: "inline-flex items-center gap-2 rounded-xl border border-loam-200 px-3.5 py-2 text-sm text-loam-800 hover:border-loam-300",
+          data: { testid: "upload-transcript-document" } do %>
+      <%= nav_icon("document", size: 15, css: "text-loam-500 shrink-0") %>
+      <%= t("upload_transcription.voir_document") %>
+      <span class="text-xs text-loam-500" data-testid="upload-transcript-status"><%= upload_transcription_status_label(courante) %></span>
+    <% end %>
+  <% elsif courante %>
+    <span class="inline-flex items-center gap-2 rounded-xl border border-loam-200 px-3.5 py-2 text-sm text-loam-600"
+          data-testid="upload-transcript-status"><%= upload_transcription_status_label(courante) %></span>
+  <% end %>
+
+  <%= turbo_frame_tag dom_id(upload, :upload_transcription_actions),
+        src: actions_upload_transcript_path(upload.recording), loading: "eager" do %>
+    <% if avec_actions %>
+      <%= render "uploads/transcripts/actions", upload: upload, recording: upload.recording %>
+    <% end %>
+  <% end %>
+</div>
+
+<%# Les états qui demandent une phrase, pas une pastille. %>
+<% if courante&.processing? %>
+  <p class="mt-2 text-sm text-loam-500" data-testid="upload-transcript-processing-since">
+    <%= t("upload_transcription.processing_depuis", duree: transcript_duration(courante.processing_elapsed_seconds)) %>
+  </p>
+<% elsif courante&.unavailable? %>
+  <p class="mt-2 text-sm text-loam-500" data-testid="upload-transcript-unavailable">
+    <%= t("upload_transcription.unavailable_hint") %>
+    <% if courante.error_detail.present? %>
+      <span class="text-loam-400"><%= t("upload_transcription.unavailable_manquants", manquants: courante.error_detail) %></span>
+    <% end %>
+  </p>
+<% elsif courante&.failed? %>
+  <%# #1075 — CE QUI a raté, en une phrase dérivée du seul code d'erreur (donc
+      user-agnostique), puis l'invitation à relancer. Le DÉTAIL technique n'est
+      pas ici : il demanderait de savoir qui regarde. %>
+  <p class="mt-2 text-sm text-loam-700" data-testid="upload-transcript-failed-reason"><%= t(courante.failure_key) %></p>
+<% end %>
+
+<%# D4 — quand un fichier porte PLUSIEURS transcriptions, il les liste, la plus
+    récente en premier. La première est déjà la pastille ci-dessus ; cette liste
+    est donc ce qu'on ne voit pas autrement. %>
+<% if pretes.size > 1 %>
+  <ul class="mt-2 space-y-1 text-sm" data-testid="upload-transcript-list">
+    <% pretes.each do |transcription| %>
+      <li>
+        <%= link_to upload_transcription_entry_label(transcription),
+              document_path(transcription.document.recording),
+              class: "text-brand-600 hover:underline", data: { testid: "upload-transcript-list-item" } %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -1,0 +1,53 @@
+<%= t("ui.bonjour") %> <%= @user.full_name %>,<%# #1063 (ISC-968 b) — nom complet %>
+<%# Boucle « emails utiles » (2026-09-27) — même ordre que le HTML : ce qui
+    attend une réponse d'abord, puis ce qui a bougé, puis les notifications. %>
+<% if @digest.waiting.any? %>
+
+<%= t("mailers.digest.waiting_heading").upcase %>
+<% @digest.waiting.each do |attente| %>
+<% file = attente[:queue] %>
+<% if @digest.waiting.size > 1 %><%= attente[:hub].name %>
+<% end %>
+<% file.pings.each do |ligne| %>  - <%= ligne.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
+    <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
+    <%= ping_url(ligne.conversation) %>
+<% end %>
+<% if file.pings_extra.positive? %>  <%= t("mailers.digest.waiting_more_pings", count: file.pings_extra) %>
+<% end %>
+<% file.chats.each do |ligne| %>  - <%= ligne.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
+    <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
+    <%= campfire_url(ligne.recording) %>
+<% end %>
+<% if file.chats_extra.positive? %>  <%= t("mailers.digest.waiting_more_chats", count: file.chats_extra) %>
+<% end %>
+<% end %>
+<% end %>
+<% if @digest.touched_count.positive? %>
+
+<%= t("mailers.digest.moved_heading").upcase %> · <%= l(@digest.blocks.first[:date], format: :long) %>
+<% plusieurs_hubs = @digest.blocks.size > 1 %>
+<% @digest.blocks.each do |bloc| %>
+<% if plusieurs_hubs && bloc[:projects].any? %><%= bloc[:hub].name %>
+<% end %>
+<% bloc[:projects].each do |projet| %>
+<%= projet[:starred] ? "#{t('mailers.digest.starred_mark')} " : "" %><%= projet[:project]&.name || t("mailers.digest.no_project") %>
+<% projet[:lines].each do |ligne| %>  - <%= digest_acteurs(ligne.actors) %> <%= digest_verbe(ligne) %> <%= digest_titre(ligne.recording) %>
+<% end %>
+<% if projet[:extra].positive? && projet[:project] %>  <%= t("mailers.digest.project_more", count: projet[:extra]) %> <%= project_activity_url(projet[:project]) %>
+<% end %>
+<% end %>
+<% if bloc[:others].any? %><%= t("mailers.digest.others_heading") %> : <%= bloc[:others].map { |a| "#{a[:project].name} (#{a[:total]})" }.join(", ") %>
+<% end %>
+<% end %>
+<% end %>
+<% if @notifications.any? %>
+
+<%= t("mailers.digest.notifications_heading").upcase %>
+<% @notifications.each do |n| %>  - <%= n.actor.full_name unless n.kind == "reminder" || n.actor.nil? %> <%= t("notifications.kinds.#{n.kind}", default: n.kind.humanize) %> <%= n.recording&.title %><%= " (#{n.recording.bucket.name})" if n.recording&.bucket %>
+<% end %>
+<% end %>
+<% if @notifications_extra.positive? %>  <%= t("mailers.digest.notifications_more", count: @notifications_extra) %> <%= notifications_url %>
+<% end %>
+
+<%= t("mailers.digest.signoff") %>
+<%= t("mailers.digest.signature") %>

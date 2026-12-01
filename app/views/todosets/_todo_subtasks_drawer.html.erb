@@ -1,0 +1,108 @@
+<%# LE TIROIR DES SOUS-TÂCHES (2026-08-28) — demandé par Michael : « dans une
+    liste de to-dos, un élément cliquable qui affiche directement les
+    sous-tâches et permet de les clore depuis cette vue ».
+
+    Il se déplie SOUS la ligne, dans le cadre `todo_line_<id>` — donc au même
+    endroit et par la même mécanique que les six gestes (édition, insertion,
+    déplacement, copie, corbeille) : un paramètre d'URL (`sous_taches[]`), un
+    lien qui vise le cadre, zéro JavaScript. Sans Turbo, la page se recharge et
+    le tiroir est là ; avec Turbo, seule la ligne bouge.
+
+    Trois décisions de dessin :
+
+    · L'ALIGNEMENT. Le tiroir démarre à `pl-13` (5 de la voie + gouttière de
+      sélection 3.5 + case 5 + le gap) : les cases rondes des sous-tâches
+      tombent sous le TITRE de la tâche, pas sous sa case. Le filet vertical
+      gauche dit l'appartenance sans encadrer — un bloc encadré aurait cassé la
+      grille de 28 px que toute la liste tient.
+
+    · LA CASE EST RONDE, comme sur la page tâche et sur la fiche carte (parité
+      Basecamp : une sous-tâche ne porte jamais la case carrée d'une tâche).
+      Les hidden fields rendent l'état de vue au POST — sinon la réponse
+      refermerait le tiroir qu'on est en train d'utiliser.
+
+    · L'AJOUT tient sur UNE ligne, à la suite : c'est là qu'on est quand on
+      pense à la sous-tâche manquante. Les détails (échéance, assigné·e·s)
+      vivent sur la page de la tâche — les offrir ici aurait fait un
+      formulaire là où on voulait une ligne.
+
+    locals : todo (le Recording de la tâche parente) %>
+<% subtasks = todo.children.where(recordable_type: "Todo").active.order(:position, :created_at).includes(recordable: :assignees) %>
+<%# #1204 — le tiroir se LIT toujours ; ses gestes (cocher, sortir, ajouter)
+    n'existent que pour qui peut écrire sur le projet. %>
+<% lecture = lecture_seule?(todo) %>
+<li id="todo_subtasks_<%= todo.id %>" data-testid="todo-subtasks-drawer" class="scroll-mt-24">
+  <div class="ml-13 border-l-2 border-loam-200 pb-2 pl-3">
+    <ul>
+      <% subtasks.each do |s| %>
+        <% st = s.recordable %>
+        <%# `tn-landed` : la sous-tâche qui VIENT d'arriver par un glisser pulse
+            une fois. C'est la seule confirmation du geste — pas de toast : la
+            ligne qui s'allume à sa nouvelle place le dit mieux qu'une phrase. %>
+        <li class="group/st flex items-center gap-2 rounded py-0.5 <%= "tn-landed" if @landed == s.id %>" data-testid="todo-subtask-row">
+          <%# L'état de vue passe par `params:` — un champ caché posé DANS le bloc
+              vivrait à l'intérieur du <button> et ne serait jamais envoyé.
+              La coche se TRACE (skill transitions-dev #25, cf. docs/design-
+              motion.md) — même mécanique que `shared/_subtask_list`. %>
+          <% if lecture %>
+            <span class="shrink-0" role="img" data-testid="todo-subtask-check-lecture"
+                  aria-label="<%= st.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>">
+              <span class="flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>" data-testid="todo-subtask-check">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg>
+              </span>
+            </span>
+          <% else %>
+          <%= button_to todo_path(s), method: :patch, class: "t-check shrink-0",
+                role: "checkbox", aria: { checked: st.completed?.to_s },
+                data: { controller: "check" },
+                form: { class: "inline print-keep" },
+                params: todo_view_state_params,
+                title: (st.completed? ? t("ui.marquer_non_accomplie") : t("ui.marquer_accomplie")) do %>
+            <span class="flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 transition <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300 group-hover/st:border-feuille-400" %>" data-testid="todo-subtask-check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg>
+            </span>
+          <% end %>
+          <% end %>
+          <%= link_to s.title, todo_path(s),
+                class: "min-w-0 truncate text-sm #{st.completed? ? "text-loam-400" : "text-loam-700 hover:text-brand-700"}",
+                data: { turbo_frame: "_top" } %>
+          <% st.assignees.first(2).each do |a| %>
+            <span class="flex-none" title="<%= a.display_name %>"><%= render "shared/avatar", user: a, size: "h-4 w-4 text-glyph" %></span>
+          <% end %>
+          <% if st.due_on %>
+            <span class="flex-none text-xs font-medium <%= st.due_on < Date.current && !st.completed? ? "text-danger-600" : "text-loam-400" %>"><%= l(st.due_on, format: :short) %></span>
+          <% end %>
+          <%# LE GESTE INVERSE (2026-08-28) — la sous-tâche ressort au rang de
+              tâche, dans la liste de son porteur. Un geste qui ne se défait pas
+              par son symétrique n'est pas fini : sans lui, imbriquer serait une
+              porte à sens unique, et personne n'ose une porte à sens unique.
+              Il s'affiche au survol de SA ligne, jamais en permanence — la
+              liste doit se lire, pas se défendre. %>
+          <% unless lecture %>
+          <%= button_to unnest_todo_path(s), method: :patch, params: todo_view_state_params,
+                form: { class: "ml-auto inline" },
+                class: "flex-none rounded-full px-2 py-0.5 text-xs text-loam-400 opacity-0 transition hover:bg-loam-100 hover:text-brand-700 focus:opacity-100 group-hover/st:opacity-100",
+                title: t("ui.sortir_de_la_tache"), data: { testid: "todo-subtask-unnest" } do %>↥<% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <%# L'AJOUT — une ligne, un champ, Entrée. Le bouton reste rendu pour qui
+        navigue au clavier ou sans JavaScript, mais il s'efface visuellement
+        tant que le champ est vide : c'est une ligne de liste, pas un panneau. %>
+    <% unless lecture %>
+    <%= form_with url: todo_subtasks_path(todo), method: :post, class: "group mt-0.5 flex items-center gap-2",
+          data: { testid: "todo-subtask-add-form", turbo_frame: "todo_line_#{todo.id}" } do %>
+      <%= render "todosets/view_state_fields" %>
+      <span class="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-loam-300" aria-hidden="true"></span>
+      <%= text_field_tag "todo[title]", nil, placeholder: t("ui.ajouter_sous_tache"), required: true, id: nil,
+            class: "min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-loam-800 placeholder:text-loam-400 focus:ring-0",
+            autofocus: @composer_focus == todo.id,
+            "aria-label": t("ui.ajouter_sous_tache"), data: { testid: "todo-subtask-add-title" } %>
+      <%= submit_tag t("ui.ajouter"), class: "btn btn-primary btn-sm opacity-0 transition focus:opacity-100 group-focus-within:opacity-100",
+            data: { testid: "todo-subtask-add-submit" } %>
+    <% end %>
+    <% end %>
+  </div>
+</li>

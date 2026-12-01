@@ -1,0 +1,85 @@
+<%# ISC-1387 (#1326) — LA FICHE D'UN PLANT, au clic sur son numéro.
+    Le NUMÉRO et la POSITION viennent du snapshot (le plan est figé) ; la fiche
+    BOTANIQUE vient du catalogue vivant — elle s'enrichit avec le temps, et
+    c'est voulu. Rien d'autre n'entre ici : pas de prix, pas de fournisseur,
+    pas de note interne, même si le snapshot les porte. %>
+<% photo = @species&.photos&.first %>
+<%= turbo_frame_tag "plan-plant" do %>
+  <article class="flex flex-col gap-3 p-4" data-testid="plant-sheet-<%= @marker.number %>">
+    <div class="flex items-start gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-loam-400">
+          <%= t("public.plan.plant_number", number: @marker.number) %>
+        </p>
+        <h2 class="mt-0.5 text-lg font-bold leading-tight text-loam-800" data-testid="plant-name">
+          <%= @marker.display_name.presence || @species&.primary_common_name.presence || t("public.plan.unknown_species") %>
+        </h2>
+        <% latin = @variety&.latin_name.presence || @species&.latin_name.presence || @marker.name %>
+        <% if latin.present? %>
+          <p class="text-xs italic text-loam-500" data-testid="plant-latin"><%= latin %></p>
+        <% end %>
+      </div>
+      <button type="button" data-action="public-plan#closeSheet" data-testid="plant-close"
+              aria-label="<%= t('public.plan.close') %>"
+              class="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-loam-200 text-loam-400 transition hover:text-brand-700">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <% if @marker.strata.present? %>
+        <span class="flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-600" data-testid="plant-strata">
+          <span class="h-2.5 w-2.5 rounded-full <%= strata_chip_class(@marker.strata) %>"></span>
+          <%= PaletteItem.strata_label(@marker.strata) %>
+        </span>
+      <% end %>
+      <% if @species&.edible_rating.present? %>
+        <span class="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-bold text-humus-700" data-testid="plant-edible"
+              title="<%= t('public.plan.edible_rating', rating: @species.edible_rating) %>"
+              aria-label="<%= t('public.plan.edible_rating', rating: @species.edible_rating) %>">
+          <%= "★" * @species.edible_rating.to_i %><%= "☆" * (5 - @species.edible_rating.to_i) %>
+        </span>
+      <% end %>
+    </div>
+
+    <%# Pas de placeholder trompeur : sans photo au catalogue, on ne montre rien. %>
+    <% if photo&.display_url.present? %>
+      <%= image_tag photo.display_url, alt: latin.to_s, loading: "lazy",
+                    class: "h-40 w-full rounded-xl object-cover", data: { testid: "plant-photo" } %>
+    <% end %>
+
+    <% if @species&.description.present? %>
+      <div class="text-xs leading-relaxed text-loam-600" data-testid="plant-description">
+        <% full = @species.description.to_s %>
+        <% short = full.truncate(220, separator: " ") %>
+        <% if full.length > short.length %>
+          <details>
+            <summary class="cursor-pointer list-none">
+              <span><%= short %></span>
+              <span class="ml-1 font-semibold text-brand-700"><%= t("public.plan.read_more") %></span>
+            </summary>
+            <p class="mt-2"><%= full %></p>
+          </details>
+        <% else %>
+          <p><%= full %></p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% harvest = public_plan_harvest_months(@marker, @species) %>
+    <% if harvest.any? %>
+      <div class="flex flex-col gap-1" data-testid="plant-harvest">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("public.plan.harvest") %></span>
+        <%= public_plan_month_strip(harvest) %>
+      </div>
+    <% end %>
+
+    <%# F4 autorise deux plants sous le même numéro : on ouvre le premier, et
+        on le DIT plutôt que de faire comme si l'autre n'existait pas. %>
+    <% if @markers.size > 1 %>
+      <p class="text-xs text-loam-400" data-testid="plant-duplicates">
+        <%= t("public.plan.duplicate_number", count: @markers.size) %>
+      </p>
+    <% end %>
+  </article>
+<% end %>

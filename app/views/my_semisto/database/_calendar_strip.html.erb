@@ -1,0 +1,34 @@
+<%# Frise des 12 mois : floraison, fructification, récolte, taille, plantation.
+    Le legacy listait des étiquettes (« Juin, Juillet ») — illisible dès qu'on
+    compare deux plantes. Une frise se lit d'un regard et répond à la vraie
+    question du concepteur : à quel moment de l'année cette plante travaille-t-elle,
+    et où sont mes creux de récolte ?
+    Le champ absent ne montre pas une ligne vide, il ne montre rien. %>
+<% rows = plant_calendar_rows(species) %>
+<div class="overflow-x-auto">
+  <table class="w-full min-w-[420px] border-separate border-spacing-y-1" data-testid="db-calendar">
+    <thead>
+      <tr>
+        <th class="w-24"></th>
+        <% Plant::Vocabulary::MONTH_KEYS.each do |key| %>
+          <th class="pb-1 text-center text-xs font-medium uppercase text-loam-400"><%= Plant::Vocabulary.month_label(key).first(1) %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr data-testid="db-calendar-row">
+          <td class="pr-2 text-xs text-loam-500 whitespace-nowrap"><%= row[:label] %></td>
+          <% Plant::Vocabulary::MONTH_KEYS.each do |key| %>
+            <% on = row[:months].include?(key) %>
+            <td class="px-px">
+              <span class="block h-4 rounded-sm <%= on ? '' : 'bg-loam-100' %>"
+                    style="<%= "background:#{row[:color]}" if on %>"
+                    title="<%= "#{row[:label]} · #{Plant::Vocabulary.month_label(key)}" if on %>"></span>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

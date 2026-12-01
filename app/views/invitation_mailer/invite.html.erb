@@ -1,0 +1,17 @@
+<p><%= t("mailers.invitation.greeting", name: @user.full_name) %><%# #1063 (ISC-968 b) — nom complet %></p>
+
+<p><%= t("mailers.invitation.intro", inviter: @inviter.full_name, hub: @hub.name) %></p>
+
+<%# La note de la personne qui invite, mise en avant : c'est elle qui fait la
+    différence entre un email système et un email de quelqu'un. %>
+<% if @note.present? %>
+  <blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid #d6d3d1; color: #44403c;">
+    <%= simple_format(@note) %>
+  </blockquote>
+<% end %>
+
+<p><%= t("mailers.invitation.what_it_is") %></p>
+
+<p><%= link_to t("mailers.invitation.link_label"), edit_password_url(@token) %></p>
+
+<p><%= t("mailers.invitation.expiry", duration: distance_of_time_in_words(0, User::INVITATION_TOKEN_EXPIRES_IN)) %></p>

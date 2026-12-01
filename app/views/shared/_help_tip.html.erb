@@ -1,0 +1,14 @@
+<%# Une aide discrète : un « ? » rond, et le texte en infobulle au survol ou au
+    focus clavier (Michael, 2026-10-28 : l'aide du mode réunion alourdissait le
+    composer). CSS seul — aucune dépendance, et le texte reste dans le DOM pour
+    les lecteurs d'écran via `aria-describedby`.
+    locals : text · testid %>
+<% testid = local_assigns.fetch(:testid, "help-tip") %>
+<span class="group relative inline-flex" data-testid="<%= testid %>">
+  <button type="button" class="inline-flex h-4 w-4 items-center justify-center rounded-full border border-loam-300 text-glyph font-semibold leading-none text-loam-500 transition hover:border-brand-400 hover:text-brand-700 focus-visible:border-brand-400"
+          aria-label="<%= t("ui.help_tip") %>" aria-describedby="<%= testid %>-text"
+          data-testid="<%= testid %>-button">?</button>
+  <span role="tooltip" id="<%= testid %>-text"
+        class="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-72 -translate-x-1/2 rounded-lg bg-loam-800 px-3 py-2 text-xs font-normal leading-relaxed text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        data-testid="<%= testid %>-text"><%= text %></span>
+</span>

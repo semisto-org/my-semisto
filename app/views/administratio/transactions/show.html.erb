@@ -1,0 +1,79 @@
+<%# 2026-11-01 (Michael) — un mouvement du grand livre dans le PANNEAU LATÉRAL
+    (turbo-frame `document_modal`) : on le lit et on le corrige au même endroit,
+    le tableau reste à gauche. « Enregistrer » redessine le panneau et la rangée
+    (`update` avec `tiroir`). Un mouvement venu de la banque ou d'une pièce
+    payée en espèces garde sa date, son compte et son montant.
+    Locals : enregistre (le panneau suit un enregistrement réussi). %>
+<% tx = @transaction %>
+<% fige = mouvement_fige(tx) %>
+<% verrou = tx.closed_fiscal_year %>
+<%= render layout: "administratio/tiroir_piece",
+      locals: { labelledby: "movement-detail-title", testid: "movement-detail-modal", piece_id: tx.id,
+                url: administratio_transaction_path(tx) } do %>
+  <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div class="flex items-center gap-2 text-xs text-loam-600">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-loam-600">
+        <%= dash_icon(tx.cash_account.caisse? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
+      </span>
+      <span><%= t("administratio.transactions.tableau.sources.#{tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual")}") %></span>
+      <span class="ml-auto flex flex-none items-center gap-1">
+        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </span>
+    </div>
+    <h2 id="movement-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title" data-testid="movement-detail-name">
+      <%= tx.counterpart.presence || tx.memo.presence || "—" %>
+    </h2>
+    <p class="mt-2 text-2xl font-bold" data-testid="movement-detail-amount"><%= tx_amount(tx) %></p>
+    <p class="mt-0.5 text-xs text-loam-500"><%= l(tx.date, format: "%-d %B %Y") %></p>
+  </header>
+
+  <div class="px-6 py-5">
+    <% if local_assigns[:enregistre] %>
+      <p class="mb-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="movement-detail-saved">
+        <%= dash_icon("check", size: 14) %><%= t("administratio.transactions.tableau.enregistre") %>
+      </p>
+    <% end %>
+    <% if verrou %>
+      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500"><%= dash_icon("lock", size: 12) %><%= t("administratio.liste.en_ligne.verrouillee", label: verrou.label) %></p>
+    <% elsif fige %>
+      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500" data-testid="movement-detail-fige"><%= dash_icon("lock", size: 12) %><%= fige %></p>
+    <% end %>
+
+    <%# Le rapprochement : la pièce liée, ou écarté. %>
+    <% if tx.reconciled? && (doc = tx.reconciled_document) %>
+      <p class="mb-4 text-sm text-loam-600">
+        <%= t("administratio.transactions.tableau.rapproche_avec") %>
+        <%= link_to (doc.name.presence || "—"), rapprochement_lien_piece(doc), class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
+      </p>
+    <% elsif tx.status == "ignored" %>
+      <p class="mb-4 text-sm text-loam-500"><%= t("administratio.transactions.rec_ignored") %></p>
+    <% end %>
+
+    <%= tn_form_with model: tx, url: administratio_transaction_path(tx), method: :patch, class: "space-y-3", data: { testid: "movement-drawer-form" } do |f| %>
+      <%= hidden_field_tag :tiroir, "1" %>
+      <% bloque = fige.present? || verrou.present? %>
+      <%= f.select_row :cash_account_id, @accounts.map { |a| [ a.name, a.id ] }, label: t("administratio.transactions.account"), disabled: bloque, data: { testid: "drawer-tx-account" } %>
+      <div class="grid grid-cols-2 gap-3">
+        <%= f.select_row :direction, Transaction::DIRECTIONS.map { |d| [ t("administratio.transactions.dir.#{d}"), d ] },
+              label: t("administratio.transactions.direction"), disabled: bloque, data: { testid: "drawer-tx-direction" } %>
+        <%= f.text_row :amount_euros, label: t("administratio.transactions.amount"), inputmode: "decimal", disabled: bloque,
+              value: liste_montant_saisie(tx.amount_cents&.abs), class: "tabular-nums", data: { testid: "drawer-tx-amount" } %>
+      </div>
+      <%= f.date_row :date, label: t("administratio.transactions.date"), disabled: bloque, data: { testid: "drawer-tx-date" } %>
+      <%= f.text_row :counterpart, label: t("administratio.transactions.counterpart"), disabled: verrou.present?, data: { testid: "drawer-tx-counterpart" } %>
+      <%= f.textarea_row :memo, label: t("administratio.transactions.memo"), rows: 3, data: { testid: "drawer-tx-memo" } %>
+      <%= f.text_row :category, label: t("administratio.transactions.category"), list: "tx-category-options", disabled: verrou.present?, data: { testid: "drawer-tx-category" } %>
+      <div class="pt-1">
+        <%= f.submit t("administratio.transactions.save"), class: "btn btn-primary", data: { testid: "drawer-tx-submit" } %>
+      </div>
+    <% end %>
+
+    <div id="suppression">
+      <%= render "administratio/piece_journal", piece: tx %>
+      <%= render "administratio/piece_deletion", piece: tx, path: administratio_transaction_path(tx), kind: :movement %>
+    </div>
+  </div>
+<% end %>

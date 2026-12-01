@@ -1,0 +1,277 @@
+# 2026-11-01 (Michael) — les tableaux « façon Airtable » au-delà des Recettes et
+# Dépenses : libellés propres à chaque table (`colonnes.tables.<table>`) et
+# textes de chaque écran.
+fr:
+  administratio:
+    liste:
+      en_ligne:
+        champs:
+          counterpart: "Tiers"
+          memo: "Libellé"
+          cash_account_id: "Compte"
+          credit: "Entrée"
+          debit: "Sortie"
+          title: "Objet"
+          due_date: "Échéance"
+          vat_number: "N° de TVA"
+          email: "E-mail"
+          period: "Période"
+          journey: "Trajet / motif"
+          kilometers: "Kilomètres"
+          sold_at: "Date"
+          note: "Note"
+          sku: "Référence"
+          price_euros: "Prix TTC"
+          stock_quantity: "Stock"
+          stock_kind: "Type de stock"
+          active: "État"
+          reference: "Référence"
+          granted: "Accordé"
+          decided_on: "Décidé le"
+          report_due_on: "Rapport dû le"
+          joined_on: "Membre depuis"
+          address: "Domicile"
+      colonnes:
+        tables:
+          volunteers:
+            person: "Personne"
+            email: "E-mail"
+            payments: "Défraiements"
+            forfait: "Forfaits"
+            km: "Kilomètres"
+            amount: "Montant"
+            control: "Contrôle"
+          members:
+            member: "Membre"
+            email: "E-mail"
+            type: "Type"
+            joined_on: "Membre depuis"
+            effectif_since: "Effectif depuis"
+            fee: "Cotisation"
+            fee_due: "À régler"
+            account: "Compte"
+            address: "Domicile"
+            left_on: "Sorti le"
+          subsidies:
+            title: "Subside"
+            funder: "Bailleur"
+            reference: "Référence"
+            project: "Projet"
+            pole: "Pôle"
+            status: "Statut"
+            granted: "Accordé"
+            received: "Reçu"
+            to_receive: "À recevoir"
+            justified: "Justifié"
+            to_justify: "À justifier"
+            decided_on: "Décidé le"
+            report: "Rapport"
+          products:
+            name: "Nom"
+            sku: "Référence"
+            vat_rate: "TVA"
+            price: "Prix TTC"
+            stock: "Stock"
+            value: "Valeur du stock"
+            stock_kind: "Type de stock"
+            active: "État"
+            description: "Description"
+          sales:
+            date: "Date"
+            articles: "Articles"
+            buyer: "Acheteur"
+            payment_method: "Paiement"
+            note: "Note"
+            total: "Total TTC"
+          mileage_claims:
+            reference: "Référence"
+            requester: "Demandeur"
+            period: "Période"
+            journey: "Trajet / motif"
+            kilometers: "Kilomètres"
+            rate: "Tarif par km"
+            amount: "Montant"
+            status: "Statut"
+            expense: "Pièce comptable"
+            created: "Créée le"
+          transactions:
+            date: "Date"
+            account: "Compte"
+            counterpart: "Tiers"
+            memo: "Libellé"
+            category: "Catégorie"
+            reconciliation: "Rapprochement"
+            source: "Origine"
+            credit: "Entrée"
+            debit: "Sortie"
+          sales_invoices:
+            number: "N°"
+            date: "Date"
+            client: "Client"
+            title: "Objet"
+            structure: "Structure"
+            pole: "Pôle"
+            status: "Statut"
+            delivery: "Envoi"
+            due_date: "Échéance"
+            amount_excl_vat: "Total HTVA"
+            total: "Total TVAC"
+          suppliers:
+            name: "Nom"
+            role: "Rôle"
+            pieces: "Pièces"
+            depenses: "Dépenses HTVA"
+            recettes: "Recettes HTVA"
+            a_payer: "À payer"
+            derniere: "Dernière pièce"
+            membre: "Membre cotisant"
+            semos: "Semos"
+            vat_number: "N° de TVA"
+            email: "E-mail"
+            city: "Ville"
+    volunteers:
+      tableau:
+        ouvrir: "Ouvrir le détail des défraiements"
+        annee: "Défraiements %{year}"
+        defraiements: "Défraiements de l'année"
+        personnes:
+          zero: "aucune personne"
+          one: "1 personne"
+          other: "%{count} personnes"
+    members:
+      tableau:
+        ouvrir: "Ouvrir la fiche du membre"
+        adresse_fiche: "ce domicile tient sur plusieurs lignes, corrige-le dans la fiche"
+        colonnes:
+          joined_on: "Membre depuis"
+          address: "Domicile"
+        membres:
+          zero: "aucun membre"
+          one: "1 membre"
+          other: "%{count} membres"
+        fiche:
+          since: "Membre depuis"
+          effectif_since: "Effectif depuis"
+          account: "Compte My Semisto"
+          structure: "Structure"
+          cotisations: "Cotisations"
+          aucune_cotisation: "Aucune cotisation enregistrée."
+          statut:
+            pending: "à régler"
+            paid: "payée"
+            offered: "offerte"
+    subsidies:
+      tableau:
+        ouvrir: "Ouvrir le subside"
+        page_complete: "Page complète"
+        en_cours: "Subsides accordés :"
+        colonnes:
+          title: "Subside"
+          reference: "Référence"
+          status: "Statut"
+          granted: "Accordé"
+          decided_on: "Décidé le"
+          report_due_on: "Rapport dû le"
+        subsides:
+          zero: "aucun subside"
+          one: "1 subside"
+          other: "%{count} subsides"
+    products:
+      tableau:
+        ouvrir: "Ouvrir le produit"
+        entier_invalide: "n'est pas un nombre entier"
+        colonnes:
+          name: "Nom"
+          sku: "Référence"
+          price_euros: "Prix TTC"
+          vat_rate: "TVA"
+          stock_quantity: "Stock"
+          stock_kind: "Type de stock"
+          active: "État"
+        produits:
+          zero: "aucun produit"
+          one: "1 produit"
+          other: "%{count} produits"
+    sales:
+      tableau:
+        note_fiche: "Note sur plusieurs lignes : elle se corrige depuis la fiche"
+        page_complete: "Page complète"
+        colonnes:
+          sold_at: "Date"
+          payment_method: "Paiement"
+          note: "Note"
+        ventes:
+          zero: "aucune vente"
+          one: "1 vente"
+          other: "%{count} ventes"
+    mileage_claims:
+      tableau:
+        figee: "Note déjà décidée : seul un admin la corrige"
+        trajet_fiche: "Trajet sur plusieurs lignes : il se corrige depuis la fiche"
+        ouvrir: "Ouvrir la note"
+        page_complete: "Page complète"
+        notes:
+          zero: "aucune note"
+          one: "1 note"
+          other: "%{count} notes"
+    sales_invoices:
+      tableau:
+        emis: "Émis sur le filtre :"
+        figee: "Facture émise : elle ne se modifie plus, une note de crédit la corrige"
+        ouvrir: "Ouvrir la facture"
+        page_complete: "Page complète"
+        voir_pdf: "Voir le PDF"
+        factures:
+          zero: "aucune facture"
+          one: "1 facture"
+          other: "%{count} factures"
+        colonnes:
+          title: "Objet"
+          due_date: "Échéance"
+        livraison:
+          aucune: "Pas envoyée"
+    fournisseurs:
+      colonnes:
+        vat_number: "N° de TVA"
+        email: "E-mail"
+      fournisseurs:
+        zero: "aucun fournisseur"
+        one: "1 fournisseur"
+        other: "%{count} fournisseurs"
+      tiroir:
+        ouvrir: "Ouvrir dans le panneau"
+        page_complete: "Page complète"
+        fiche: "Fiche de facturation"
+        modifier: "Modifier"
+        modifier_titre: "Modifier la fiche de facturation"
+        sans_fiche: "Ce fournisseur n'existe que comme nom tapé sur des dépenses : pas de fiche à modifier."
+        sans_tva: "Pas de n° de TVA"
+        sans_email: "Pas d'e-mail"
+        sans_adresse: "Pas d'adresse"
+        dernieres: "Dernières pièces"
+        aucune_piece: "Aucune pièce sur la période."
+        enregistrer: "Enregistrer"
+        enregistre: "Fiche enregistrée."
+        sans_contact_cellule: "Nom tapé sur des dépenses : pas de fiche à modifier"
+    transactions:
+      tableau:
+        nouveau: "Nouveau mouvement"
+        ouvrir: "Ouvrir le mouvement"
+        enregistre: "Mouvement enregistré."
+        rapproche_avec: "Rapproché avec"
+        vide_filtre: "Aucun mouvement dans ce filtre."
+        fige_banque: "Venu de l'extrait bancaire : la date, le compte et le montant suivent la banque."
+        fige_caisse: "Né d'une pièce payée en espèces : la date, le compte et le montant suivent la pièce."
+        mouvements:
+          zero: "aucun mouvement"
+          one: "1 mouvement"
+          other: "%{count} mouvements"
+        onglets:
+          to_reconcile: "À rapprocher"
+          reconciled: "Rapprochés"
+          ignored: "Écartés"
+          cash: "Caisse"
+        sources:
+          bank: "Extrait bancaire"
+          manual: "Saisie manuelle"
+          cash: "Pièce en espèces"

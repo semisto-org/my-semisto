@@ -1,0 +1,91 @@
+/* Mouvement des LIGNES DE NOTIFICATION — #1274 (ISC-1354).
+   Doctrine : docs/design-motion.md (Partie II) + skill `transitions-dev`.
+
+   Marquer une notification lue la fait CHANGER DE SECTION. Sans mouvement, elle
+   disparaît d'un endroit et surgit d'un autre dans la même frame : on voit deux
+   sauts sans relier les deux. Une sortie et une entrée courtes (≤ 250 ms)
+   suffisent à dire que c'est le MÊME objet qui a bougé.
+
+   Les classes sont posées par `notifications_sidebar_controller.js`, qui écoute
+   `turbo:before-stream-render` et retarde le retrait du DOM le temps de la
+   sortie. Jamais de `setTimeout` dans une vue : la durée vit ici, en token, et
+   le JS la LIT — un seul chiffre, pas deux.
+
+   Rien n'est en @layer : piège Tailwind v4 du projet — une règle `@layer` perd
+   contre les utilitaires, et une ligne porte justement des utilitaires de fond
+   et d'opacité. */
+
+:root {
+  --tn-notif-out-dur: 220ms;
+  --tn-notif-in-dur: 220ms;
+  --tn-notif-confirm-dur: 4s;
+  --tn-notif-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* SORTIE d'une ligne de notification : elle s'efface ET se replie, sinon les
+   lignes du dessous sautent d'un coup au moment du retrait.
+
+   `grid-template-rows: 1fr → 0fr` plutôt qu'une hauteur en dur : on n'a pas à
+   connaître la hauteur d'une ligne pour l'animer, et un enrichissement (brief
+   de réunion, indice de transcription, note du Builder) ne la casse pas. C'est
+   pour ça que le `<li>` n'a qu'UN enfant dans le flux — `.tn-notif-corps` —,
+   les deux autres (le filet de non-lu, les actions) étant en `absolute`. */
+.tn-notif-line {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    opacity var(--tn-notif-out-dur) var(--tn-notif-ease),
+    grid-template-rows var(--tn-notif-out-dur) var(--tn-notif-ease);
+}
+.tn-notif-line > .tn-notif-corps {
+  min-height: 0;
+}
+.tn-notif-line.tn-notif-out {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.tn-notif-line.tn-notif-out > .tn-notif-corps {
+  overflow: hidden;
+}
+
+/* SORTIE d'une ligne de REMONTÉE : elle, ne se replie pas — sa section est
+   courte et son `<li>` est une rangée `flex` qu'un `display: grid` déformerait.
+   L'effacement suffit à dire qu'elle part. */
+.tn-notif-fade {
+  transition: opacity var(--tn-notif-out-dur) var(--tn-notif-ease);
+}
+.tn-notif-fade.tn-notif-out {
+  opacity: 0;
+}
+
+/* ENTRÉE : la ligne arrive d'en haut, brièvement. Une ANIMATION et non une
+   transition : Turbo l'insère directement dans son état final, et rien ne
+   transitionne depuis un état jamais peint. */
+.tn-notif-line.tn-notif-in,
+.tn-notif-fade.tn-notif-in {
+  animation: tn-notif-in var(--tn-notif-in-dur) var(--tn-notif-ease);
+}
+@keyframes tn-notif-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* La CONFIRMATION inline d'un geste du ••• : elle marque, puis s'efface. */
+.tn-notif-confirm {
+  animation: tn-notif-confirm var(--tn-notif-confirm-dur) var(--tn-notif-ease) forwards;
+}
+@keyframes tn-notif-confirm {
+  0%, 70% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* État final IMMÉDIAT — et la garde vit AUSSI dans le contrôleur, qui saute
+     alors l'attente au lieu de retenir un retrait de 220 ms derrière une ligne
+     déjà invisible (même patron que `#closePanel`). */
+  .tn-notif-line,
+  .tn-notif-fade { transition: none !important; animation: none !important; }
+  /* La confirmation RESTE lisible : un message qu'on n'a pas le temps de lire
+     ne vaut pas mieux qu'une absence de message. */
+  .tn-notif-confirm { animation: none !important; opacity: 1; }
+}

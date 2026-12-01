@@ -1,0 +1,13 @@
+<%= t("mailers.academy.feedback.title") %>
+
+<%= t("mailers.academy.feedback.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.feedback.body_text", activity: @activity.name) %>
+
+<%= t("mailers.academy.feedback.ask") %>
+
+<%= t("mailers.academy.feedback.cta") %> : <%= @feedback_url %>
+
+<%= t("mailers.academy.feedback.or_reply") %>
+
+<%= t("mailers.academy.feedback.footer") %>

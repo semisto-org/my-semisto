@@ -1,0 +1,57 @@
+<%# ISC-1445 (2026-09-21) — LA COLONNE DE NOTES de la réunion en cours : le
+    tiers droit de la page. Elle montre la note du POINT EN COURS et suit
+    l'avancement (le contrôleur `notes-panel`, posé sur la grille, recharge la
+    frame quand le curseur diffusé change), sauf si la personne a ÉPINGLÉ un
+    autre point par la rangée de puces — « Suivre le point en cours » la
+    ramène. Rendu PAR UTILISATEUR dans la frame `agenda_note_panel`.
+
+    locals : entry (ScheduleEntry) · recording · item (AgendaItem ou nil) ·
+             note (AgendaNote ou nil) · points (AgendaItem[] ordonnés, sans pause). %>
+<% courant = entry.current_agenda_item %>
+<div class="tn-collab-panel" data-notes-panel-target="panel"
+     data-notes-panel-item="<%= item&.id %>" data-testid="agenda-note-panel">
+  <div class="flex items-baseline justify-between gap-3">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("agenda_notes.colonne_titre") %></h2>
+  </div>
+
+  <%# La rangée de puces : un point = une puce ; celle du point en cours porte
+      le rond vert, celle qu'on lit est pleine. Cliquer ÉPINGLE. %>
+  <% if points.any? %>
+    <div class="mt-2.5 flex flex-wrap gap-1.5" data-testid="agenda-note-panel-chips">
+      <% points.each_with_index do |point, i| %>
+        <% lu = item&.id == point.id %>
+        <% en_cours = courant&.id == point.id %>
+        <%= link_to schedule_entry_agenda_item_note_path(recording, point, panel: 1),
+              class: "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition #{lu ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:bg-loam-50"}",
+              title: point.display_title,
+              data: { turbo_frame: dom_id(entry, :agenda_note_panel), action: "notes-panel#pin",
+                      notes_panel_item_param: point.id, testid: "agenda-note-chip", current: en_cours, active: lu },
+              aria: { current: (lu ? "true" : nil) } do %>
+          <% if en_cours %><span class="inline-flex h-1.5 w-1.5 flex-none rounded-full <%= lu ? "bg-white" : "bg-feuille-500" %>" aria-hidden="true"></span><% end %>
+          <span class="truncate"><%= i + 1 %>. <%= point.display_title.truncate(28) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if item %>
+    <div class="mt-3 flex items-center gap-2">
+      <h3 class="min-w-0 flex-1 truncate font-sans text-base font-semibold text-loam-900" data-testid="agenda-note-panel-title"><%= item.display_title %></h3>
+      <% if item.owner %>
+        <span class="flex flex-none items-center gap-1.5 text-xs text-loam-500">
+          <%= render "shared/avatar", user: item.owner, size: "h-[20px] w-[20px] text-glyph" %>
+          <%= item.owner.display_name.split(" ").first %>
+        </span>
+      <% end %>
+    </div>
+    <%# Retouche Michael (2026-09-21) : pas de « Revenir au point en cours ».
+        Une puce montre un point ; dès que le point en cours CHANGE, la colonne
+        suit à nouveau (`notes_panel_controller`) — la puce du point en cours
+        porte le rond vert, c'est le seul rappel. %>
+    <div class="mt-3">
+      <%= render "schedule_entries/agenda_notes/collab_editor", item: item, recording: recording, note: note, testid: "agenda-note-panel" %>
+    </div>
+  <% else %>
+    <p class="mt-4 text-sm text-loam-400" data-testid="agenda-note-panel-empty"><%= points.any? ? t("agenda_notes.aucun_point_en_cours") : t("agenda_notes.aucun_point") %></p>
+  <% end %>
+</div>

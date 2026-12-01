@@ -1,0 +1,131 @@
+<%# Phase 6b (parité Academy, inc. 5) — édition d'une inscription : statut, tarif,
+    covoiturage + lieu de départ, consentement photo (RGPD), note interne. %>
+<%= link_to "← #{@list.title.presence || t('academio.participants_title')}", participant_list_path(@list), class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= @participant.contact.display_name %></h1>
+<p class="mt-1 text-sm text-loam-500"><%= @participant.contact.email %></p>
+
+<%# #1016 — les coordonnées du CRM, corrigeables ici même : le coordinateur n'a pas
+    à passer par Contacto (grant qu'il peut ne pas porter) pour réparer un e-mail. %>
+<%= render "participants/coordinates", recording: @recording, contact: @contact || @participant.contact %>
+
+<%= form_with model: @participant, url: participant_path(@recording), method: :patch, class: "mt-6 max-w-2xl space-y-4", data: { testid: "registration-form" } do |f| %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.statut", default: "Statut") %></span>
+      <%= f.select :status, Participant::STATUSES.map { |s| [ t("academio.participant_status.#{s}", default: s.humanize), s ] }, {}, class: "select w-full", data: { testid: "reg-status" } %>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.tarif", default: "Tarif") %></span>
+      <%= f.select :participant_category_id, @categories.map { |c| [ c.recordable.label, c.id ] }, { include_blank: t("ui.aucun", default: "Aucun") }, class: "select w-full" %>
+    </label>
+  </div>
+
+  <fieldset class="rounded-xl border border-loam-200/70 bg-loam-50/40 p-3">
+    <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.registration.carpooling", default: "Covoiturage et départ") %></legend>
+    <div class="grid gap-3 sm:grid-cols-4">
+      <label class="block sm:col-span-1">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("academio.registration.carpooling_mode", default: "Covoiturage") %></span>
+        <%= f.select :carpooling, Participant::CARPOOLINGS.map { |c| [ t("academio.carpooling.#{c}", default: c.humanize), c ] }, {}, class: "select-sm w-full", data: { testid: "reg-carpooling" } %>
+      </label>
+      <label class="block sm:col-span-1">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("academio.registration.departure_postal", default: "Code postal") %></span>
+        <%= f.text_field :departure_postal_code, class: "input-sm w-full" %>
+      </label>
+      <label class="block sm:col-span-1">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("academio.registration.departure_city", default: "Ville de départ") %></span>
+        <%= f.text_field :departure_city, class: "input-sm w-full", data: { testid: "reg-departure-city" } %>
+      </label>
+      <label class="block sm:col-span-1">
+        <span class="mb-1 block text-xs font-medium text-loam-500"><%= t("academio.registration.departure_country", default: "Pays") %></span>
+        <%= f.text_field :departure_country, class: "input-sm w-full" %>
+      </label>
+    </div>
+  </fieldset>
+
+  <label class="flex items-center gap-2 text-sm text-loam-600">
+    <%= f.check_box :photo_consent, data: { testid: "reg-photo-consent" } %>
+    <%= t("academio.registration.photo_consent", default: "Consent à l'usage de sa photo (RGPD)") %>
+  </label>
+
+  <label class="block">
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.registration.internal_note", default: "Note interne (coordinateur)") %></span>
+    <%= render "shared/rich_editor", form: f, method: :internal_note, testid: "reg-internal-note" %>
+  </label>
+
+  <div class="flex items-center gap-3">
+    <%= f.submit t("ui.enregistrer"), class: "btn btn-primary" %>
+    <%= link_to t("ui.annuler"), participant_list_path(@list), class: "text-sm text-loam-500 hover:underline" %>
+  </div>
+<% end %>
+
+<%# Paiements — ce qui a été encaissé, et le geste de rembourser (irréversible, confirmé). %>
+<section class="mt-8 max-w-2xl rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="payments">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.payments.title") %></h2>
+  <% if @payments.empty? %>
+    <p class="mt-1 text-sm text-loam-500"><%= t("academio.payments.none") %></p>
+  <% else %>
+    <ul class="mt-2 divide-y divide-loam-100">
+      <% @payments.each do |payment| %>
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-testid="payment-row" data-payment-status="<%= payment.status %>">
+          <span class="text-loam-700">
+            <span class="font-medium"><%= eur_cents(payment.amount_cents) %></span>
+            · <%= t("academio.payments.kind.#{payment.kind}", default: payment.kind.to_s) %>
+            · <%= t("academio.payments.status.#{payment.status}", default: payment.status) %>
+            <% if payment.refunded? && payment.refunded_at %><span class="text-loam-400"><%= l(payment.refunded_at.to_date, format: :short) %></span>
+            <% elsif payment.paid_at %><span class="text-loam-400"><%= l(payment.paid_at.to_date, format: :short) %></span><% end %>
+            <% if payment.stripe? %><span class="ml-1 rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500">Stripe</span><% end %>
+          </span>
+          <% if payment.paid? %>
+            <% if payment.stripe? %>
+              <%= button_to t("academio.payments.refund"), refund_payment_participant_path(@recording, payment_id: payment.id),
+                    method: :post, class: "btn btn-secondary btn-sm",
+                    form: { data: { turbo_confirm: t("academio.payments.refund_confirm", amount: eur_cents(payment.amount_cents), name: @participant.contact&.display_name) } },
+                    data: { testid: "payment-refund" } %>
+            <% else %>
+              <%= button_to t("academio.payments.refund_manual"), refund_payment_participant_path(@recording, payment_id: payment.id, manual: 1),
+                    method: :post, class: "btn btn-secondary btn-sm",
+                    form: { data: { turbo_confirm: t("academio.payments.refund_manual_confirm", amount: eur_cents(payment.amount_cents)) } },
+                    data: { testid: "payment-refund-manual" } %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+
+<%# Paylink — lien de paiement en ligne pour le solde en attente. %>
+<section class="mt-8 max-w-2xl rounded-xl border border-loam-200/70 bg-loam-50/40 p-4" data-testid="paylink">
+  <h2 class="text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("academio.paylink.title", default: "Lien de paiement") %></h2>
+  <% if @pending_payment %>
+    <p class="mt-1 text-sm text-loam-500">
+      <%= t("academio.paylink.pending", amount: eur_cents(@pending_payment.amount_cents)) %>
+    </p>
+    <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center" data-controller="clipboard">
+      <%= text_field_tag :paylink_url, public_payment_url(@pending_payment.pay_token),
+            readonly: true, data: { clipboard_target: "source", testid: "paylink-url" },
+            class: "input-sm w-full font-mono text-xs sm:flex-1" %>
+      <button type="button" data-action="clipboard#copy" class="btn btn-secondary btn-sm" data-testid="paylink-copy">
+        <span data-clipboard-target="label"><%= t("academio.paylink.copy", default: "Copier") %></span>
+      </button>
+    </div>
+    <%= button_to t("academio.paylink.send", default: "Envoyer le lien de paiement"),
+          send_payment_link_participant_path(@recording), method: :post,
+          class: "btn btn-primary btn-sm mt-3", data: { testid: "paylink-send" } %>
+  <% else %>
+    <p class="mt-1 text-sm text-loam-500"><%= t("academio.paylink.none", default: "Aucun paiement en attente.") %></p>
+    <%= button_to t("academio.paylink.create", default: "Créer un lien de paiement"),
+          create_payment_participant_path(@recording), method: :post,
+          class: "btn btn-secondary btn-sm mt-3", data: { testid: "paylink-create" } %>
+  <% end %>
+</section>
+
+<%# #1018 (ISC-857) — les emails reçus par CETTE personne, et le renvoi de la
+    confirmation. Le lien vers le journal complet n'existe que pour une
+    formation : un outil Participants posé sur un cercle n'envoie aucun email. %>
+<%= render "participants/emails", recording: @recording, participant: @participant,
+      deliveries: @deliveries, list: @list, journal: @recording.bucket.academy? %>
+
+<%# #1016 — ce que la personne a répondu au formulaire public : source, opt-ins,
+    conditions acceptées, réponses brutes. Lecture seule. %>
+<%= render "participants/form_answers", participant: @participant %>

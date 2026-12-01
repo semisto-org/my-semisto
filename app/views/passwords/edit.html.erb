@@ -1,0 +1,22 @@
+<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%= render layout: "screen",
+           locals: { title: t("ui.update_your_password"),
+                     subtitle: t("ui.update_your_password_subtitle") } do %>
+  <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |form| %>
+    <div>
+      <%= form.label :password, t("ui.enter_new_password"), class: "form-label" %>
+      <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password",
+            placeholder: t("ui.enter_new_password"), maxlength: 72,
+            class: "input" %>
+    </div>
+
+    <div>
+      <%= form.label :password_confirmation, t("ui.repeat_new_password"), class: "form-label" %>
+      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password",
+            placeholder: t("ui.repeat_new_password"), maxlength: 72,
+            class: "input" %>
+    </div>
+
+    <%= form.submit t("ui.save"), class: "btn btn-primary w-full" %>
+  <% end %>
+<% end %>

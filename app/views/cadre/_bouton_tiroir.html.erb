@@ -1,0 +1,8 @@
+<%# Refonte, étape 8 — le bouton qui ouvre le tiroir du cadre sur téléphone
+    (`cadre/_tiroir`). Caché sur grand écran, où la barre est toujours là. %>
+<button type="button"
+        class="flex h-9 w-9 flex-none items-center justify-center rounded-lg text-loam-600 transition hover:bg-loam-100 hover:text-brand-700 lg:hidden"
+        data-action="cadre-tiroir#ouvrir" data-cadre-tiroir-target="bouton"
+        aria-expanded="false" aria-label="<%= t("cadre.menu") %>" data-testid="cadre-tiroir-ouvrir">
+  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+</button>

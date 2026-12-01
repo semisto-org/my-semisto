@@ -1,0 +1,136 @@
+require "test_helper"
+
+# ISC-1437→1442 (2026-09-21) — LE CANAL DU DOCUMENT CO-ÉDITÉ. Le serveur relaie
+# et persiste des charges opaques ; ce banc tient les deux frontières (lire =
+# voir la page, écrire = pouvoir écrire le projet), le semis désigné UNE fois,
+# la numérotation par document et la compaction qui ne perd rien.
+class CollabDocChannelTest < ActionCable::Channel::TestCase
+  tests CollabDocChannel
+
+  setup do
+    @orga = users(:one)
+    @participant = users(:two)
+    @hub = hubs(:wallonie)
+    @etranger = User.create!(email_address: "dehors@example.com", password: "password123")
+    @hub.memberships.create!(user: @etranger)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
+    [ @orga, @participant ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+      recordable: ScheduleEntry.new(starts_at: 1.hour.ago, ends_at: 2.hours.from_now), title: "Point Academy")
+    @entry = @recording.recordable
+    @entry.designate_organizers!([ @orga.id ])
+    Current.user = @orga
+    @budget = @entry.agenda_items.create!(kind: "point", title: "Budget pépinière", position: 0)
+    @pause = @entry.agenda_items.create!(kind: "pause", position: 1, duration_minutes: 20)
+    Current.user = nil
+  end
+
+  teardown { Current.user = nil }
+
+  def b64(s) = Base64.strict_encode64(s)
+  def abonner(user, item = @budget)
+    stub_connection current_user: user
+    subscribe subject_type: "AgendaItem", subject_id: item.id
+  end
+  def flux = "collab_doc:#{CollabDoc.for!(@budget).id}"
+
+  # ── ISC-1442 — les frontières ──────────────────────────────────────────────
+
+  test "un membre du projet s'abonne et peut écrire ; l'accueil dit readonly: false" do
+    abonner @participant
+    assert subscription.confirmed?
+    init = transmissions.last
+    assert_equal "init", init[:type]
+    assert_equal false, init[:readonly]
+    assert_nil init[:state]
+    assert_equal [], init[:updates]
+  end
+
+  test "un membre du hub HORS projet lit en direct mais n'écrit pas : readonly, et ses mises à jour sont ignorées" do
+    abonner @etranger
+    assert subscription.confirmed?
+    assert_equal true, transmissions.last[:readonly]
+
+    assert_no_changes -> { CollabUpdate.count } do
+      perform :update, payload: b64("x"), client: "c1"
+    end
+    assert_no_changes -> { CollabDoc.for!(@budget).reload.state } do
+      perform :snapshot, state: b64("s"), seq: 0
+    end
+  end
+
+  test "un autre hub, une pause, un id forgé : rejet" do
+    autre = User.create!(email_address: "ailleurs@example.com", password: "password123")
+    abonner autre
+    assert subscription.rejected?
+
+    abonner @orga, @pause
+    assert subscription.rejected?
+
+    stub_connection current_user: @orga
+    subscribe subject_type: "User", subject_id: @orga.id
+    assert subscription.rejected?
+  end
+
+  # ── ISC-1439 — le semis, une seule fois ────────────────────────────────────
+
+  test "l'HTML existant est confié à UN semeur, le second ne sème pas" do
+    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants</div>")
+
+    abonner @orga
+    init = transmissions.last
+    assert_equal true, init[:seed]
+    assert_includes init[:html], "Trois cents plants"
+
+    abonner @participant
+    assert_equal false, transmissions.last[:seed]
+    assert_not_nil CollabDoc.for!(@budget).seeded_at
+  end
+
+  test "un lecteur ne sème jamais, et un document non vide n'est plus à semer" do
+    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>déjà là</div>")
+    abonner @etranger
+    assert_equal false, transmissions.last[:seed]
+
+    CollabDoc.for!(@budget).append!("u1")
+    abonner @orga
+    assert_equal false, transmissions.last[:seed]
+  end
+
+  # ── ISC-1440 — numérotation, rediffusion, compaction ───────────────────────
+
+  test "une mise à jour est journalisée avec son seq et rediffusée à tous, émetteur compris" do
+    abonner @orga
+    assert_broadcasts(flux, 1) do
+      perform :update, payload: b64("u1"), client: "c1"
+    end
+    doc = CollabDoc.for!(@budget)
+    assert_equal [ [ 1, "u1", "c1" ] ], doc.updates.order(:seq).pluck(:seq, :payload, :client_id)
+    assert_equal 1, doc.reload.last_seq
+  end
+
+  test "l'instantané compacte jusqu'au seq contigu et un nouvel abonné reçoit l'état + le reste" do
+    abonner @orga
+    5.times { |i| perform :update, payload: b64("u#{i + 1}"), client: "c1" }
+    perform :snapshot, state: b64("ETAT"), seq: 3
+
+    doc = CollabDoc.for!(@budget)
+    assert_equal "ETAT", doc.state
+    assert_equal 3, doc.state_seq
+    assert_equal [ 4, 5 ], doc.updates.order(:seq).pluck(:seq)
+
+    abonner @participant
+    init = transmissions.last
+    assert_equal b64("ETAT"), init[:state]
+    assert_equal [ [ 4, b64("u4"), "c1" ], [ 5, b64("u5"), "c1" ] ], init[:updates]
+    assert_equal 5, init[:seq]
+  end
+
+  test "une charge qui n'est pas du base64 est ignorée sans lever" do
+    abonner @orga
+    assert_no_changes -> { CollabUpdate.count } do
+      perform :update, payload: "pas du base64 !!", client: "c1"
+    end
+  end
+end

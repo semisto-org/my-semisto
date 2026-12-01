@@ -1,0 +1,68 @@
+<%# Infos pratiques d'une session (blocs conditionnels). Locals : `session`
+    (ScheduleEntry), `activity` (Project). « Où ça se passe » résout le lieu de
+    l'activité (nom + adresse) et/ou le lieu libre de la session. %>
+<%
+  locations = []
+  if activity.training_location
+    locations << { name: activity.training_location.name, address: activity.training_location.address.presence }
+  end
+  locations << { name: session.location, address: nil } if session.location.present?
+
+  has_meals  = session.meals_info&.body.present?
+  has_accom  = session.accommodation_info&.body.present?
+  packing    = session.packing_list
+  any_block  = locations.any? || has_meals || has_accom || packing.any?
+%>
+<% if any_block %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <% if locations.any? %>
+      <div>
+        <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <span style="color:#2D6A4F"><%= my_semisto_icon(:map_pin, size: 15) %></span>
+          <%= t("my_semisto.academy.practical.location") %>
+        </div>
+        <ul class="mt-1.5 space-y-1 text-sm text-loam-700">
+          <% locations.each do |loc| %>
+            <li><span class="font-semibold text-loam-800"><%= loc[:name] %></span><% if loc[:address].present? %> — <%= loc[:address] %><% end %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if has_meals %>
+      <div>
+        <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <span style="color:#EF9B0D"><%= my_semisto_icon(:utensils, size: 15) %></span>
+          <%= t("my_semisto.academy.practical.meals") %>
+        </div>
+        <%# Rendu ActionText : PAS de whitespace-pre-line (les sauts de ligne du
+            markup généré créeraient une ligne vide fantôme au-dessus du texte). %>
+        <div class="mt-1.5 text-sm text-loam-700"><%= session.meals_info %></div>
+      </div>
+    <% end %>
+
+    <% if has_accom %>
+      <div>
+        <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <span style="color:#5B5781"><%= my_semisto_icon(:bed_double, size: 15) %></span>
+          <%= t("my_semisto.academy.practical.accommodation") %>
+        </div>
+        <div class="mt-1.5 text-sm text-loam-700"><%= session.accommodation_info %></div>
+      </div>
+    <% end %>
+
+    <% if packing.any? %>
+      <div>
+        <div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <span style="color:#234766"><%= my_semisto_icon(:backpack, size: 15) %></span>
+          <%= t("my_semisto.academy.practical.packing") %>
+        </div>
+        <ul class="mt-1.5 space-y-1 text-sm text-loam-700">
+          <% packing.each do |item| %>
+            <li class="flex gap-2"><span class="text-loam-300">·</span><span><%= item %></span></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+<% end %>

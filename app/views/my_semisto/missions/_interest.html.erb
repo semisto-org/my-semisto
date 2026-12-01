@@ -1,0 +1,46 @@
+<%# « Ça m'intéresse » : lever la main avec un petit mot, publié sur la mission. %>
+<div class="my-card p-5" id="interet" data-testid="mission-interest">
+  <h2 class="my-serif flex items-center gap-2 text-xl text-[var(--my-forest)]"><%= my_semisto_icon(:hand, size: 20) %><%= t("missions.interest.title") %></h2>
+
+  <% if mission.open? %>
+    <% if interest %>
+      <p class="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="mission-interest-yours"><%= t("missions.interest.yours") %></p>
+    <% else %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("missions.interest.intro") %></p>
+    <% end %>
+    <%= form_with url: my_semisto_path("/missions/#{mission.id}/interest"), method: :post, class: "mt-3 space-y-3", data: { testid: "mission-interest-form" } do %>
+      <label class="block text-xs text-loam-500" for="mission_interest_note"><%= t("missions.interest.note_label") %></label>
+      <%= text_area_tag :note, interest&.note, id: "mission_interest_note", rows: 3, maxlength: 500,
+            placeholder: t("missions.interest.note_placeholder"), class: "my-input", data: { testid: "mission-interest-note" } %>
+      <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700" data-testid="mission-interest-submit">
+        <%= interest ? t("missions.interest.update") : t("missions.interest.submit") %>
+      </button>
+    <% end %>
+    <% if interest %>
+      <%= button_to t("missions.interest.withdraw"), my_semisto_path("/missions/#{mission.id}/interest"), method: :delete,
+            form: { data: { turbo_confirm: t("missions.interest.withdraw_confirm") } },
+            class: "mt-2 w-full text-center text-sm font-medium text-loam-500 hover:text-red-700", data: { testid: "mission-interest-withdraw" } %>
+    <% end %>
+  <% else %>
+    <p class="mt-2 text-sm text-loam-500"><%= t("missions.interest.closed_hint") %></p>
+  <% end %>
+
+  <div class="mt-5 border-t border-loam-100 pt-4">
+    <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("missions.interest.list_title") %> · <%= mission.interests.size %></p>
+    <% if mission.interests.empty? %>
+      <p class="mt-2 text-sm text-loam-500"><%= t("missions.interest.empty") %></p>
+    <% else %>
+      <ul class="mt-3 space-y-3" data-testid="mission-interests">
+        <% mission.interests.includes(member: { avatar_image_attachment: :blob }).each do |i| %>
+          <li class="flex items-start gap-3" data-testid="mission-interest-item">
+            <%= render "my_semisto/missions/avatar", member: i.member %>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-loam-800"><%= i.member.display_name %></p>
+              <% if i.note %><p class="mt-0.5 whitespace-pre-line text-sm text-loam-600" data-testid="mission-interest-text"><%= i.note %></p><% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

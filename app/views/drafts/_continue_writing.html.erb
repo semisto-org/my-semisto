@@ -1,0 +1,28 @@
+<%# #788 — « Continue writing… » : l'encart qui rappelle, en tête de l'outil, que
+    j'y ai laissé quelque chose en plan. Sans lui, un brouillon ne se retrouvait
+    QUE par « Mes brouillons », loin de l'endroit où on l'a commencé — et un
+    brouillon qu'on ne retrouve pas est un brouillon perdu.
+
+    locals : recording (le MessageBoard ou le Vault).
+
+    Portée personnelle : mes brouillons à moi. Un brouillon n'appartient qu'à son
+    auteur, il n'a rien à faire en tête de l'écran d'un collègue. %>
+<% drafts = Current.user ? Current.user.drafts.bound_for(recording).with_rich_text_body.order(updated_at: :desc).to_a : [] %>
+<% if drafts.any? %>
+  <section class="mt-5 rounded-xl border border-brand-200/70 bg-brand-50/50 p-4" data-testid="continue-writing">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-brand-700"><%= t("ui.draft_continue_writing") %></h2>
+    <ul class="mt-2 space-y-1.5">
+      <% drafts.each do |draft| %>
+        <li class="flex flex-wrap items-baseline gap-2" data-testid="continue-writing-row">
+          <%= link_to (draft.title.presence || t("ui.sans_titre")), edit_draft_path(draft),
+                class: "text-sm font-semibold text-loam-900 hover:text-brand-700",
+                data: { testid: "continue-writing-link" } %>
+          <% if draft.scheduled? %>
+            <span class="text-xs text-brand-700"><%= t("ui.draft_scheduled_for", at: l(draft.publish_at.in_time_zone(draft.hub.timezone), format: :short)) %></span>
+          <% end %>
+          <span class="text-xs text-loam-400 line-clamp-1"><%= truncate(draft.body.to_plain_text.to_s.strip, length: 90) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

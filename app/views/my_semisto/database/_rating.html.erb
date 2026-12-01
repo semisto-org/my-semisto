@@ -1,0 +1,6 @@
+<%# Note sur 5, en feuilles pleines/vides — plus parlant qu'un « 4/5 » sec. %>
+<span class="mt-0.5 inline-flex items-center gap-0.5" aria-label="<%= value %>/5">
+  <% (1..5).each do |n| %>
+    <span class="<%= n <= value.to_i ? 'text-[#6d7a00]' : 'text-loam-200' %>"><%= my_semisto_icon(:leaf, size: 13) %></span>
+  <% end %>
+</span>

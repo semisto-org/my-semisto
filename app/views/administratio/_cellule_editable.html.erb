@@ -1,0 +1,105 @@
+<%# Administratif (2026-10-21) — une cellule ÉDITABLE en ligne des listes Dépenses /
+    Recettes (contrôleur Stimulus `cellule`, action `champ`). Au repos : la valeur
+    en texte. Au clic (ou Entrée) dès md : le contrôle natif à sa place ; Entrée,
+    un choix ou la sortie enregistrent, Échap annule. Exercice clôturé et champ
+    figé : la cellule est verrouillée d'emblée (pas de geste voué à l'échec).
+
+    Locals : piece, field, kind (:texte, :select, :date, :multi, :contact), td_class,
+    affichage (HTML), valeur (valeur stockée ; tableau pour :multi), url, testid ;
+    options ([[libellé, valeur]], :select / :multi), liste (id de datalist,
+    :texte) ; enregistre (le champ qui vient d'être enregistré), erreur
+    ({ field:, message:, valeur: }) ; contact (le contact actuel, :contact).
+
+    :contact (2026-11-01, Michael) : le client / fournisseur se CHERCHE parmi les
+    contacts du hub (`shared/contact_picker`, recherche dynamique, création à la
+    volée) : un choix enregistre, vider le champ puis sortir détache.
+
+    2026-11-01 (Michael, tableau « façon Airtable ») :
+      col     — la clé de la colonne (`data-col`), pour l'ordre et le masquage ;
+      :montant — un montant en euros, saisi « 1 234,56 » ;
+      :project — le projet de la ventilation : la liste cherchable des projets
+                 est rendue UNE fois par page (`<template id="pieces-project-picker">`)
+                 et clonée à l'ouverture, pas copiée dans chaque rangée ;
+      figee   — un message : le champ ne se modifie pas d'ici (plusieurs taux,
+                plusieurs projets), la cellule le dit au survol. %>
+<% libre_attr = field == "pole_ids" ? "pole_id" : field %>
+<%# Un enregistrement sans exercice (un contact, 2026-11-01) n'est jamais verrouillé. %>
+<% verrouillee = piece.respond_to?(:fiscal_locked?) && piece.fiscal_locked? && !piece.class::FISCAL_FREE_ATTRIBUTES.include?(libre_attr) %>
+<% figee = local_assigns[:figee].presence %>
+<% col = local_assigns[:col] %>
+<% mon_erreur = (erreur if erreur && erreur[:field] == field) %>
+<% vient_detre_enregistre = enregistre == field %>
+<% if verrouillee || figee %>
+  <td class="<%= td_class %> group/cellule" title="<%= verrouillee ? t("administratio.liste.en_ligne.verrouillee", label: piece.closed_fiscal_year.label) : figee %>" data-testid="<%= testid %>" <%= tag.attributes(data: { col: col, verrouillee: (verrouillee ? "true" : nil), figee: (figee ? "true" : nil) }) %>>
+    <span class="flex items-center gap-1"><%= affichage %><span class="text-loam-300 transition group-hover/cellule:text-loam-500" aria-hidden="true"><%= dash_icon("lock", size: 11) %></span></span>
+  </td>
+<% else %>
+  <td class="<%= td_class %>" data-testid="<%= testid %>" <%= tag.attributes(data: { col: col }) %>
+      data-controller="cellule" data-cellule-field-value="<%= field %>"
+      data-action="click->cellule#ouvrir keydown->cellule#clavier"
+      <%= tag.attributes(data: { cellule_rejete: (mon_erreur && field != "pole_ids" && !%i[contact project].include?(kind) ? mon_erreur[:valeur].to_s : nil), cellule_erreur: (mon_erreur ? "1" : nil) }) %>>
+    <%# Le contrôle se pose PAR-DESSUS l'affichage (cadre relatif) : la grille ne bouge
+        pas, et le message d'erreur reste lisible dessous. %>
+    <div class="relative">
+    <div data-cellule-target="affichage" tabindex="0" role="button"
+         title="<%= t("administratio.liste.en_ligne.modifier") %>"
+         class="tn-cellule inline-flex max-w-full items-center gap-1 whitespace-nowrap <%= "tn-cellule-enregistree" if vient_detre_enregistre %> <%= %i[texte date montant].include?(kind) ? "md:cursor-text" : "md:cursor-pointer" %>">
+      <%= affichage %>
+      <% if vient_detre_enregistre %><span class="absolute left-full top-1/2 ml-0.5 -translate-y-1/2 text-lichen-700" data-testid="cellule-enregistree" aria-hidden="true"><%= dash_icon("check", size: 12) %></span><% end %>
+    </div>
+    <%= form_with url: url, method: :patch, html: { hidden: true },
+          class: "tn-cellule-formulaire absolute -inset-y-1 -left-1.5 z-10 #{{ contact: "w-64", project: "w-64", texte: (field == "name" ? "w-72" : "w-36") }.fetch(kind, "w-36")} min-w-full", data: { cellule_target: "formulaire", action: "focusout->cellule#quitter change->cellule#change turbo:submit-end->cellule#fin" } do %>
+      <%= hidden_field_tag :field, field, id: nil %>
+      <%= hidden_field_tag :courante, "", id: nil, data: { cellule_target: "courante" } %>
+      <%# La page d'un fournisseur rend la rangée sans sa colonne Fournisseur : la
+          rangée renvoyée après l'édition doit garder la même forme. %>
+      <% if local_assigns[:sans_fournisseur] %><%= hidden_field_tag :sans_fournisseur, "1", id: nil %><% end %>
+      <% controle = "tn-cellule-controle #{"tn-cellule-controle-erreur" if mon_erreur}" %>
+      <% case kind %>
+      <% when :texte %>
+        <%= text_field_tag :value, valeur, id: nil, list: local_assigns[:liste], autocomplete: "off", spellcheck: false, class: controle,
+              aria: { label: t("administratio.liste.en_ligne.champs.#{field}") }, data: { cellule_target: "controle" } %>
+      <% when :montant %>
+        <%= text_field_tag :value, valeur, id: nil, inputmode: "decimal", autocomplete: "off", spellcheck: false, class: "#{controle} text-right tabular-nums",
+              aria: { label: t("administratio.liste.en_ligne.champs.#{field}") }, data: { cellule_target: "controle" } %>
+      <% when :project %>
+        <%# Le gabarit de la page est cloné ici à l'ouverture, `valeur` choisi. %>
+        <div data-cellule-target="gabarit" data-gabarit="pieces-project-picker" data-valeur="<%= valeur %>"></div>
+      <% when :date %>
+        <%= date_field_tag :value, valeur, id: nil, class: controle,
+              aria: { label: t("administratio.liste.en_ligne.champs.#{field}") }, data: { cellule_target: "controle" } %>
+      <% when :select %>
+        <%= select_tag :value, options_for_select(options, valeur), id: nil, class: controle,
+              aria: { label: t("administratio.liste.en_ligne.champs.#{field}") }, data: { cellule_target: "controle", envoi_au_choix: true } %>
+      <% when :contact %>
+        <% actuel = local_assigns[:contact] %>
+        <%= render "shared/contact_picker", label: nil,
+              search_url: administratio_contact_searches_path,
+              create_url: administratio_contact_searches_path,
+              create_label: t("administratio.contact_picker.create", query: "%{query}"),
+              input_class: "#{controle} h-9", input_target: "controle",
+              input_label: t("administratio.liste.en_ligne.champs.#{field}"),
+              select_html: select_tag(:value, options_for_select([ [ t("administratio.contact_picker.none"), "" ] ] + (actuel ? [ [ actuel.display_name, actuel.id ] ] : []), valeur),
+                                      id: nil, class: "hidden", data: { contact_picker_target: "select", envoi_au_choix: true }) %>
+      <% when :multi %>
+        <%# Plusieurs pôles : des cases, enregistrées en quittant la liste. Le champ
+            vide garantit qu'on peut TOUT décocher (la liste fait foi, même vide). %>
+        <%= hidden_field_tag "value[]", "", id: nil %>
+        <fieldset class="tn-cellule-popover" data-cellule-target="controle" tabindex="-1">
+          <legend class="sr-only"><%= t("administratio.liste.en_ligne.champs.#{field}") %></legend>
+          <% options.each do |libelle, id, couleur| %>
+            <label class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-loam-800 hover:bg-loam-50">
+              <%= check_box_tag "value[]", id, Array(valeur).include?(id), id: nil, class: "checkbox accent-adm" %>
+              <span class="inline-block h-2 w-2 rounded-full" style="background:<%= couleur %>"></span><%= libelle %>
+            </label>
+          <% end %>
+        </fieldset>
+      <% end %>
+    <% end %>
+    </div>
+    <% if mon_erreur %>
+      <p class="mt-1 max-w-56 whitespace-normal text-xs text-danger-600" data-testid="cellule-erreur" role="alert"><%= mon_erreur[:message] %></p>
+    <% end %>
+    <p class="mt-1 hidden max-w-56 whitespace-normal text-xs text-danger-600" data-cellule-target="reseau" role="alert"><%= t("administratio.liste.en_ligne.reseau") %></p>
+  </td>
+<% end %>

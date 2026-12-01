@@ -1,0 +1,88 @@
+<%# ── LA COLLINE — un seul rendu, quatre surfaces (ISC-891) ────────────────────
+    Avant #1035, la colline était écrite TROIS fois : ici (historique + Hilltop),
+    dans `todosets/show` (le tableau de bord) et dans `hill_charts/composer`
+    (le glisser). Trois copies d'un même dessin divergent au premier changement —
+    c'est l'invariant « pas d'architecture parallèle » appliqué à une courbe.
+    Les trois appellent désormais ce partiel.
+
+    LE DÉFAUT QUE CE RENDU CORRIGE, mesuré avant d'être touché : le `<svg>` était
+    en `w-full` avec `max-height: 200px` et un `preserveAspectRatio` par défaut
+    (`xMidYMid meet`). Sur une voie de 928 px, l'échelle retenue est
+    `min(928/100, 200/54) = 3,70` : la courbe se dessinait sur **370 px** et
+    laissait **279 px de vide de chaque côté**. À 390 px de large, l'échelle
+    bascule sur la largeur et le défaut DISPARAÎT — d'où un défaut qui ne se voit
+    qu'au bureau, exactement ce que décrivait Michael.
+
+    Le remède est `preserveAspectRatio="none"` : la courbe s'étire sur toute la
+    largeur du bloc. Ce qui ne doit PAS s'étirer sort du `<svg>` :
+    — le trait garde son épaisseur par `vector-effect="non-scaling-stroke"` ;
+    — les points et leurs étiquettes sont des éléments HTML positionnés en
+      pourcentage (`left: p%`), donc des disques ronds et un texte non déformé —
+      un `<circle>` dans un SVG étiré serait devenu une ellipse.
+
+    locals :
+      points    — [{ id:, position: 0..100, label:, color: }]
+      compact   — mini-colline du Hilltop : ni étiquettes, ni libellés de versant
+      draggable — mode composer : les points portent les cibles `hill-chart`
+      pager     — mode tableau de bord : les points portent les cibles `hill-pager` %>
+<% compact   = local_assigns.fetch(:compact, false) %>
+<% draggable = local_assigns.fetch(:draggable, false) %>
+<% pager     = local_assigns.fetch(:pager, false) %>
+<% points    = Array(points) %>
+<%# La gouttière du haut accueille les étiquettes, qui montent AU-DESSUS de la
+    courbe : au sommet (p=50) le point est à 7 % de la hauteur du cadre, et sans
+    cette réserve son étiquette sortirait du bloc. %>
+<%= tag.div class: "relative w-full #{compact ? "pt-1" : "pt-8"}",
+      data: ({ hill_chart_target: "svg" } if draggable) do %>
+  <div class="relative w-full <%= compact ? "h-20" : "h-40 sm:h-44" %>" data-testid="hill-plot">
+    <svg viewBox="0 0 100 54" preserveAspectRatio="none" class="absolute inset-0 h-full w-full text-loam-300"
+         role="img" aria-label="<%= t("ui.hill_chart") %>">
+      <%# Le trait d'axe court sur TOUTE la largeur (ISC-891) : c'est le sol de
+          la colline, et un sol qui s'arrête avant le bord dit que le travail
+          s'arrête avant la fin. %>
+      <line x1="0" y1="48" x2="100" y2="48" stroke="currentColor" stroke-width="1"
+            vector-effect="non-scaling-stroke" class="text-loam-200" />
+      <line x1="50" y1="5" x2="50" y2="48" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4"
+            vector-effect="non-scaling-stroke" class="text-loam-200" />
+      <polyline points="<%= hill_curve_points %>" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                vector-effect="non-scaling-stroke" data-testid="hill-curve" />
+    </svg>
+    <% points.each do |pt| %>
+      <% p = pt[:position].to_i.clamp(0, 100) %>
+      <% top = (hill_curve_y(p) / 54.0 * 100).round(3) %>
+      <%# L'ÉTIQUETTE, reliée au point par un trait (ISC-891). Elle se cale au
+          centre du point, sauf près des bords où elle s'aligne du côté qui reste
+          dans le cadre : centrée à 5 % de la largeur, elle déborderait la page —
+          et un débordement horizontal à 390 px est un défaut, pas un détail. %>
+      <% unless compact %>
+        <% ancre = if p < 20 then "translate-x-0 items-start"
+                   elsif p > 80 then "-translate-x-full items-end"
+                   else "-translate-x-1/2 items-center" end %>
+        <%= tag.div class: "pointer-events-none absolute flex -translate-y-full flex-col #{ancre}",
+              style: "left: #{p}%; top: #{top}%",
+              data: { hill_pager_target: ("dotLabel" if pager), hill_chart_target: ("label" if draggable),
+                      list_id: pt[:id], testid: "hill-dot-label" }.compact do %>
+          <span class="max-w-36 truncate text-xs font-medium text-loam-700"><%= pt[:label] %></span>
+          <span class="h-2.5 w-px bg-loam-300" aria-hidden="true"></span>
+        <% end %>
+      <% end %>
+      <%# LE POINT. `ring-2 ring-white` le détache de la courbe qu'il chevauche —
+          un anneau, pas une bordure : le cliquet du trait unique compte les
+          bordures d'un bloc de contenu, et ceci est une pastille. %>
+      <%= tag.span class: "absolute block rounded-full ring-2 ring-white #{compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} " \
+                          "-translate-x-1/2 -translate-y-1/2 #{"cursor-grab touch-none" if draggable}",
+            style: "left: #{p}%; top: #{top}%; background-color: #{pt[:color]}",
+            title: pt[:label],
+            data: { testid: "hill-dot", position: p, list_id: pt[:id],
+                    hill_pager_target: ("dot" if pager), hill_chart_target: ("dot" if draggable) }.compact %>
+    <% end %>
+  </div>
+  <%# Mesuré : centrés sous CHAQUE versant (x≈385/835 sur une voie de 928), pas
+      collés aux coins — `justify-around` rend ces tiers-là. %>
+  <% unless compact %>
+    <div class="mt-1 flex justify-around text-xs text-loam-400" data-testid="hill-axis-labels">
+      <span><%= t("ui.hill_figuring") %></span><span><%= t("ui.hill_making") %></span>
+    </div>
+  <% end %>
+<% end %>

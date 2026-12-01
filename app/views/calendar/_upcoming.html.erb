@@ -1,0 +1,66 @@
+<%# #1379 (ISC-1466) — LA COLONNE « À VENIR ».
+
+    Michael, 2026-09-22 : « rien ne dit ce qui arrive ». Pour savoir quelle est
+    la prochaine chose, il fallait lire la grille, et le mois suivant n'était
+    pas visible. La colonne part d'AUJOURD'HUI (pas du mois affiché : le 22
+    septembre elle montre déjà octobre), obéit aux mêmes filtres que l'écran,
+    exclut les annulés, et range en trois groupes — « Cette semaine »,
+    « Semaine prochaine », « Plus tard » (quatre au plus).
+
+    Les entrées viennent de `CalendarController#build_upcoming` : deux
+    requêtes bornées, jamais tout le hub. Un clic ouvre la même bulle que la
+    grille ; sans JS, c'est un lien vers l'événement.
+
+    En dessous, « Dans ton agenda » : le lien d'abonnement iCal EXISTANT (le
+    même que dans le menu •••, filtres compris).
+
+    locals : upcoming (Hash des trois groupes, requis) · feed_url (requis) %>
+<div class="space-y-5" data-testid="calendar-upcoming">
+  <h2 class="text-xs font-bold uppercase tracking-wide text-loam-500"><%= t("ui.cal_hub_upcoming") %></h2>
+  <%# 2026-11-27 — « À venir » passe SOUS la grille (« Carnet de saison ») :
+      les trois groupes et l'abonnement se rangent côte à côte. %>
+  <div class="grid items-start gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+  <% { this_week: "ui.cal_hub_this_week", next_week: "ui.cal_hub_next_week", later: "ui.cal_hub_later" }.each do |cle, libelle| %>
+    <section data-testid="upcoming-group-<%= cle %>">
+      <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t(libelle) %></h3>
+      <% entrees = upcoming.fetch(cle, []) %>
+      <% if entrees.empty? %>
+        <p class="text-sm text-loam-400" data-testid="upcoming-nothing"><%= t("ui.cal_hub_nothing") %></p>
+      <% else %>
+        <ul class="space-y-1">
+          <% entrees.each do |c| %>
+            <li>
+              <%= link_to c[:href] || "#",
+                    class: "flex gap-3 rounded-lg px-1.5 py-1.5 transition hover:bg-loam-50",
+                    title: c[:recording].title,
+                    data: { testid: "upcoming-event", mine: c[:mine].to_s, calendar_item: "",
+                            action: "calendar-bubble#open", calendar_bubble_id_param: c[:recording].id } do %>
+                <span class="w-9 flex-none text-center leading-tight">
+                  <span class="block text-xs font-semibold uppercase text-loam-400"><%= l(c[:day], format: "%a").delete_suffix(".") %></span>
+                  <span class="block text-base font-bold text-loam-800"><%= c[:day].day %></span>
+                  <span class="block text-xs text-loam-400"><%= l(c[:day], format: "%b") %></span>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-semibold leading-snug text-loam-800 line-clamp-2" data-testid="upcoming-title"><%= c[:recording].title %></span>
+                  <span class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-loam-500">
+                    <span class="h-2 w-2 flex-none rounded-full" style="background-color: <%= c[:color] %>" data-testid="upcoming-pole" aria-hidden="true"></span>
+                    <span class="flex-none font-semibold"><%= c[:time_label] || t("ui.cal_hub_all_day") %></span>
+                    <span class="min-w-0 truncate"><%= c[:project].name %></span>
+                  </span>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class="rounded-xl border border-loam-200 bg-loam-50/60 p-4" data-testid="upcoming-subscribe-card">
+    <h3 class="text-sm font-semibold text-loam-800"><%= t("ui.cal_hub_in_your_agenda") %></h3>
+    <p class="mt-1 text-xs text-loam-500"><%= t("ui.cal_hub_in_your_agenda_hint") %></p>
+    <%= link_to t("ui.cal_hub_subscribe"), feed_url,
+          class: "mt-2 inline-flex text-sm font-semibold text-brand-700 hover:underline", data: { testid: "upcoming-subscribe" } %>
+  </section>
+  </div>
+</div>

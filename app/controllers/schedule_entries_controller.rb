@@ -1,0 +1,162 @@
+class ScheduleEntriesController < ApplicationController
+  include ScheduleEntryComposition
+
+  before_action :require_hub
+  before_action :set_entry, only: %i[show edit update destroy ical meeting_start meeting_end meeting_held meeting_mode]
+
+  # Phase 12 T1 — les refus du MODÈLE (garde organisateur, transition illégale)
+  # redeviennent des phrases sur la fiche. Le bouton n'est pas rendu aux
+  # non-organisateurs ; ces rescues attrapent le POST forgé et la course (deux
+  # organisateurs qui cliquent en même temps).
+  rescue_from ScheduleEntry::NotOrganizerError do
+    redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.meeting_organizers_only")
+  end
+  rescue_from ScheduleEntry::MeetingStateError do
+    redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.meeting_wrong_state")
+  end
+  # ISC-1256/1260 (#1255) — les deux refus du mode réunion, redevenus des
+  # phrases. Ils ne sont pas atteignables par les affordances (le menu ne rend
+  # l'entrée ni pendant la réunion ni hors des organisateurs) : ces rescues
+  # attrapent le POST forgé et la course — deux organisateurs, deux onglets.
+  rescue_from ScheduleEntry::MeetingRunning do
+    redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.meeting_mode_running")
+  end
+  rescue_from ScheduleEntry::NotAMeeting do
+    redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.not_a_meeting")
+  end
+
+  # Détail d'un événement (art. 1120) — modale au clic sur une entrée du
+  # calendrier, ou page permalien hors frame. Le rendu (modale vs page pleine)
+  # est choisi par la vue selon `turbo_frame_request?`.
+  def show
+    @members = @schedule_recording.bucket.people_candidates # #876
+    # ISC-449 — le fil hérité de la spine. Il manquait : l'événement était le
+    # dernier recordable de Projecto sans commentaires, alors que Basecamp propose
+    # « Add your comment… » sous chaque événement.
+    @comments = @recording.comments.includes(:recordable, :creator)
+    # Phase 12 T1 (ISC-810) — les éditions voisines du même type, bornées à ce
+    # que CE lecteur a le droit de voir (la garde vit au modèle).
+    @previous_meeting = @entry.previous_meeting(Current.user)
+    @next_meeting = @entry.next_meeting(Current.user)
+    # T6 (ISC-810/817) — « La dernière fois » : nil quand il n'y a rien à se
+    # rappeler (pas de type, ou aucune édition précédente VISIBLE), et l'encart
+    # ne se rend alors pas du tout.
+    @recap = MeetingRecap.for(entry: @entry, viewer: Current.user)
+    @recording.mark_read!(Current.user)
+  end
+
+  # Phase 12 T1 (ISC-818/D9) — démarrer/terminer la réunion, à la main, par un
+  # organisateur. La légalité (qui, quand) vit sur le MODÈLE ; ici on ne fait
+  # que traduire le geste en redirection Turbo vers la fiche, qui rend l'état.
+  def meeting_start
+    @entry.start_meeting!(Current.user)
+    redirect_to schedule_entry_path(@recording), notice: t("flash.schedule_entries.meeting_started")
+  end
+
+  def meeting_end
+    @entry.end_meeting!(Current.user)
+    redirect_to schedule_entry_path(@recording), notice: t("flash.schedule_entries.meeting_ended")
+  end
+
+  # T10 (retour de vérification prod, 2026-09-01) — « CETTE RÉUNION A EU LIEU ».
+  # Une réunion tenue sans que personne n'ait cliqué « Démarrer » restait
+  # bloquée avant l'après pour toujours (compte rendu, tri des actions, « La
+  # dernière fois » de l'édition suivante). Ce geste pose les deux horodatages
+  # d'un coup, aux horaires prévus par défaut, corrigeables. La légalité (qui,
+  # quand, cohérence des heures) vit au MODÈLE ; ici on ne fait que composer les
+  # champs date+heure du DS et traduire le geste en redirection.
+  def meeting_held
+    combine_date_time!(params[:schedule_entry], :meeting_started_at, :meeting_ended_at)
+    p = params.fetch(:schedule_entry, {}).permit(:meeting_started_at, :meeting_ended_at)
+    @entry.record_past_meeting!(Current.user,
+                                started_at: parse_time(p[:meeting_started_at]),
+                                ended_at: parse_time(p[:meeting_ended_at]))
+    redirect_to schedule_entry_path(@recording), notice: t("flash.schedule_entries.meeting_held")
+  end
+
+  # ISC-1255 (#1255) — ACTIVER / DÉSACTIVER le mode réunion, depuis le menu ···
+  # de la fiche. La valeur est EXPLICITE (`enabled`) et non une bascule : rejouer
+  # le même PATCH deux fois laisse le même état, ce qui rend le geste sûr sous un
+  # double clic et sous deux onglets. Les trois refus (annulé, non-organisateur,
+  # réunion en cours) vivent au MODÈLE ; ici on ne fait que les traduire.
+  def meeting_mode
+    voulu = ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false
+    @entry.set_meeting_mode!(voulu, Current.user)
+    notice = voulu ? t("flash.schedule_entries.meeting_mode_on") : t("flash.schedule_entries.meeting_mode_off")
+    redirect_to schedule_entry_path(@recording), notice: notice
+  end
+
+  # New-event composer (ISC-164). Rendered standalone or inside a Turbo frame.
+  # `date` (YYYY-MM-DD) — posé au clic sur une case du calendrier : le composer
+  # s'ouvre prérempli à ce jour (9 h par défaut), parité Basecamp art. 1120.
+  def new
+    @schedule = visible_recording!("Schedule", params[:schedule_id])
+    @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
+    @members = @schedule.bucket.people_candidates # #876
+  end
+
+  def create
+    schedule = visible_recording!("Schedule", params[:schedule_id])
+    recording = create_schedule_entry!(schedule)
+    redirect_to schedule_path(schedule, start: recording.recordable.starts_at&.strftime("%Y-%m-%d")),
+                notice: t("flash.schedule_entries.added")
+  end
+
+  def edit
+    @schedule = @recording.parent
+    @members  = @schedule.bucket.people_candidates # #876
+    @move_projects = move_target_projects
+  end
+
+  # Edit honouring the recurring scope (ISC-171): "this" event only, "this and
+  # following", or "the whole series". For a non-recurring entry, scope is moot.
+  def update
+    combine_date_time!(params[:schedule_entry], :starts_at, :ends_at) # #252 — composant date+heure du DS
+    # Résolu AVANT toute écriture : un projet cible refusé (404) ne doit pas
+    # laisser derrière lui des horaires enregistrés à moitié.
+    cible = requested_target_project(@recording)
+    # Le geste entier (portée récurrente, déménagement, trace, notifications)
+    # vit dans `ScheduleEntryComposition#update_schedule_entry!` depuis la parité
+    # interface ↔ API : l'API l'emprunte tel quel.
+    update_schedule_entry!(@recording, @entry, scope: recurring_scope, cible: cible)
+    @schedule_recording = @recording.parent if cible
+    redirect_to schedule_path(@schedule_recording, start: @entry.starts_at&.strftime("%Y-%m-%d")),
+                notice: cible ? t("flash.schedule_entries.moved", project: cible.name) : t("flash.schedule_entries.updated")
+  end
+
+  # Delete honouring the recurring scope (ISC-171). Deleting/archiving the
+  # series stops future occurrences; past instances are kept.
+  def destroy
+    destroy_schedule_entry!(@recording, @entry, scope: recurring_scope)
+    redirect_to schedule_path(@schedule_recording), notice: t("flash.schedule_entries.deleted")
+  end
+
+  # ISC-170 — « Ajouter à mon agenda… ». Un seul événement, en pièce jointe : on
+  # emporte une journée de chantier dans son téléphone sans s'abonner au calendrier
+  # entier du projet. Une série emporte sa RRULE, donc toutes ses occurrences.
+  def ical
+    send_data IcalFeed.new(name: @recording.title, recordings: [ @recording ]).to_s,
+              type: "text/calendar", disposition: "attachment",
+              filename: "#{@recording.title.parameterize.presence || 'evenement'}.ics"
+  end
+
+  private
+
+  # Les projets où l'événement peut aller : ceux où l'on ÉCRIT (la même porte
+  # que la création depuis le calendrier du hub — `CalendarController#
+  # active_member_projects`), et toujours son projet actuel, même rangé :
+  # sans lui, le champ présélectionnerait un autre projet et « Enregistrer »
+  # déménagerait l'événement sans que personne l'ait demandé.
+  def move_target_projects
+    possibles = Project.accessible_to(Current.user, current_hub)
+                       .active.where(is_template: false).where.not(kind: "builder")
+                       .with_calendar.includes(:pole).order(:name).to_a
+    ([ @recording.bucket ] | possibles).compact
+  end
+
+  def set_entry
+    @recording = visible_recording!("ScheduleEntry", params[:id])
+    @entry = @recording.recordable
+    @schedule_recording = @recording.parent
+  end
+end

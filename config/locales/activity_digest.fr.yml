@@ -1,0 +1,57 @@
+# 2026-10-28 (Michael) — L'ESSENTIEL D'UNE PÉRIODE, lecture par défaut de
+# « Activité » (page du hub et onglet de chaque projet).
+fr:
+  activity_digest:
+    view_essentials: "L'essentiel"
+    view_feed: "Tout le fil"
+    view_label: "Lecture de l'activité"
+    period_label: "Période"
+    period:
+      one: "Aujourd'hui"
+      other: "%{count} jours"
+    range: "Du %{from} au %{to}"
+    showing: "Voir"
+    by: "par"
+    all_projects: "Tous les projets"
+    everyone: "Tout le monde"
+    clear_filters: "Retirer les filtres"
+    stats_label: "La période en chiffres"
+    stats:
+      messages:
+        one: "message publié"
+        other: "messages publiés"
+      events:
+        one: "événement tenu"
+        other: "événements tenus"
+      todos:
+        one: "tâche terminée"
+        other: "tâches terminées"
+      hours: "prestées"
+    messages:
+      heading: "Messages publiés"
+      by: "Par %{name}"
+      comments:
+        one: "1 commentaire"
+        other: "%{count} commentaires"
+    events:
+      heading: "Événements qui ont eu lieu"
+      attended: "présents"
+      invited: "invités"
+      nobody: "Personne n'était inscrit"
+      all_day: "Toute la journée"
+    todos:
+      heading: "Tâches terminées"
+      completed_by: "Terminée par %{name}, %{date}"
+      more:
+        one: "Voir l'autre tâche"
+        other: "Voir les %{count} autres"
+    hours:
+      heading: "Heures prestées"
+      total: "au total"
+      people:
+        one: "1 personne"
+        other: "%{count} personnes"
+    empty_heading: "Rien de marquant sur cette période"
+    empty_body: "Aucun message, événement, tâche terminée ni heure prestée. Élargis la période, ou ouvre tout le fil pour voir le détail."
+    feed_link: "Voir tout le fil"
+    feed_hint: "Le fil complet garde tout le reste : créations, déplacements, réglages, commentaires."

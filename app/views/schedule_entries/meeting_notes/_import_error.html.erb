@@ -1,0 +1,6 @@
+<%# ISC-1049 — le refus d'un import, DANS la modale. Rendu vide au départ ;
+    `import_refuse.turbo_stream.erb` le repeint avec le message.
+    local : message (String ou nil). %>
+<% if message.present? %>
+  <p role="alert" data-testid="meeting-note-import-error" class="mt-3 text-sm text-red-700"><%= message %></p>
+<% end %>

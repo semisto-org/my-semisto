@@ -1,0 +1,17 @@
+<%# Widget WhatsApp (ISC-281 partiel) — bouton vert #25D366 vers wa.me. Local :
+    `message` (texte pré-rempli). Ouvre dans un nouvel onglet.
+    `ghost: true` (2026-11-04) : dans l'en-tête d'une page, un bouton discret à
+    côté des autres, l'icône seule en vert WhatsApp. %>
+<% if local_assigns[:ghost] %>
+  <a href="<%= my_semisto_whatsapp_url(message) %>" target="_blank" rel="noopener" class="mh-btn-ghost link-plain" data-testid="whatsapp-link">
+    <span style="color:#25D366"><%= my_semisto_icon(:message_circle, size: 16) %></span>
+    <span><%= t("my_semisto.whatsapp.cta_short") %></span>
+  </a>
+<% else %>
+<a href="<%= my_semisto_whatsapp_url(message) %>" target="_blank" rel="noopener"
+   class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+   style="background:#25D366">
+  <%= my_semisto_icon(:message_circle, size: 18) %>
+  <span><%= t("my_semisto.whatsapp.cta") %></span>
+</a>
+<% end %>

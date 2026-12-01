@@ -1,0 +1,10 @@
+<%= link_to "← #{@card.title}", card_path(@card), class: "text-sm text-loam-400 hover:underline" %>
+<h1 class="mt-2 text-3xl font-medium tracking-tight text-brand-800"><%= @card.title %></h1>
+
+<div class="mt-6 max-w-lg">
+  <%= render "cards/form",
+        card: @card.recordable, title: @card.title,
+        url: card_path(@card), method: :patch,
+        members: @members, allow_add_another: false,
+        cancel_url: card_path(@card) %>
+</div>

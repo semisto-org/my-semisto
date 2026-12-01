@@ -1,0 +1,46 @@
+<%# 2026-10-28 — la fiche du client d'une facture, modifiable sans quitter le
+    formulaire : seulement ce que la facture lit (nom, n° de TVA, adresse, email). %>
+<% scope = "administratio.invoice_buyers" %>
+<%= render layout: "shared/modal_frame", locals: { frame_id: "buyer_modal", labelledby: "buyer-modal-title", testid: "buyer-modal" } do %>
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="buyer-modal-title" class="text-lg font-semibold text-loam-900"><%= t("#{scope}.modal_title") %></h2>
+    <button type="button" data-action="modal#close" class="cursor-pointer text-loam-400 hover:text-loam-700" aria-label="<%= t("#{scope}.cancel") %>"><%= dash_icon("x", size: 18) %></button>
+  </div>
+  <%= tn_form_with model: @contact, url: administratio_invoice_buyer_path(@contact), method: :patch, class: "mt-4 space-y-3",
+        data: vat_lookup_data.merge(testid: "buyer-modal-form") do |f| %>
+    <% if @contact.errors.any? %>
+      <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700"><%= @contact.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <% if @contact.kind == "organisation" %>
+      <%= f.text_row :organisation_name, label: t("ui.organisation"), data: { vat_lookup_target: "name" } %>
+    <% else %>
+      <div class="grid grid-cols-2 gap-3">
+        <%= f.text_row :first_name, label: t("ui.prenom") %>
+        <%= f.text_row :last_name, label: t("ui.nom") %>
+      </div>
+    <% end %>
+    <div data-controller="numero-tva"
+         data-numero-tva-invalid-be-value="<%= t("ui.vat_number_invalid_be") %>"
+         data-numero-tva-invalid-check-value="<%= t("ui.vat_number_invalid_check") %>"
+         data-numero-tva-invalid-form-value="<%= t("ui.vat_number_invalid_form") %>"
+         data-numero-tva-ok-value="<%= t("ui.vat_number_ok") %>">
+      <%= f.text_row :vat_number, label: t("ui.vat_number"), hint: t("#{scope}.vat_hint"), placeholder: "BE0790.631.657",
+            autocomplete: "off", spellcheck: false,
+            data: { numero_tva_target: "field", vat_lookup_target: "vat", testid: "buyer-modal-vat",
+                    action: "input->numero-tva#check blur->numero-tva#tidy input->vat-lookup#queue" } %>
+      <p class="-mt-1 text-xs" data-numero-tva-target="output" aria-live="polite"></p>
+      <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-vat-lookup-target="status" data-testid="vat-lookup-status" aria-live="polite"></p>
+    </div>
+    <%= f.email_row :email, label: t("ui.email"), hint: t("#{scope}.email_hint") %>
+    <%= f.text_row :street, label: t("contacts.street"), autocomplete: "street-address", data: { vat_lookup_target: "street" } %>
+    <div class="grid grid-cols-[7rem_minmax(0,1fr)_5rem] gap-3">
+      <%= f.text_row :postal_code, label: t("contacts.postal_code"), autocomplete: "postal-code", data: { vat_lookup_target: "postalCode" } %>
+      <%= f.text_row :city, label: t("contacts.city"), autocomplete: "address-level2", data: { vat_lookup_target: "city" } %>
+      <%= f.text_row :country, label: t("contacts.country"), placeholder: "BE", maxlength: 2, data: { vat_lookup_target: "country" } %>
+    </div>
+    <div class="flex items-center gap-3 pt-2">
+      <%= f.submit t("#{scope}.save"), class: "inline-flex h-9 cursor-pointer items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "buyer-modal-save" } %>
+      <button type="button" data-action="modal#close" class="cursor-pointer text-sm font-medium text-loam-500 hover:text-loam-800"><%= t("#{scope}.cancel") %></button>
+    </div>
+  <% end %>
+<% end %>

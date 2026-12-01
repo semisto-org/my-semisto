@@ -1,0 +1,8 @@
+<%# Ce que la fiche sait d'elle-même, dans le registre : douze critères de
+    conception, combien sont renseignés. Trier une palette de mille espèces sans
+    savoir lesquelles ont été relues fait perdre plus de temps qu'un filtre. %>
+<% c = plant_completeness(species) %>
+<span class="inline-flex items-center gap-1.5 whitespace-nowrap" title="<%= t("my_semisto.database.completeness.#{c.level}") %>" data-testid="db-knowledge-cell">
+  <span class="my-knowledge-bar"><span class="my-knowledge-fill my-knowledge-<%= c.level %>" style="width: <%= c.percent %>%"></span></span>
+  <span class="text-xs text-loam-500"><%= c.known %>/<%= c.total %></span>
+</span>

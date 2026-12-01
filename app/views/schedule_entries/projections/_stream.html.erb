@@ -1,0 +1,121 @@
+<%# L'étage DIFFUSÉ du mode projection (T10, ISC-830) — rendu par la page ET
+    rejoué tel quel chez tous les écrans ouverts (`ScheduleEntry#broadcast_projection!`).
+    User-agnostique par construction : aucun `Current.user` ici, et aucun geste
+    — un écran projeté ne se clique pas.
+
+    Trois états, trois écrans. AVANT : ce qui est prévu. PENDANT : le point
+    courant en très grand, le temps, la suite, les actions. APRÈS : la réunion
+    est finie, et le mur le dit plutôt que de figer le dernier point.
+
+    Les tailles sont les CRANS de l'échelle (text-4xl…text-8xl) — aucun
+    `text-[Npx]` : le mur est un écran de l'application, pas une exception.
+
+    locals : entry (ScheduleEntry). %>
+<% items = AgendaItem.ordered.where(schedule_entry_id: entry.id).includes(:owner, :rich_text_description).to_a %>
+<% points = items.select(&:point?) %>
+<% courant = entry.meeting_running? ? entry.current_agenda_item : nil %>
+
+<header class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-loam-200 pb-5">
+  <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600 md:text-4xl" data-testid="projection-title"><%= entry.recording.title %></h1>
+  <% if entry.meeting_running? %>
+    <p class="text-2xl font-medium text-loam-500 md:text-3xl"
+       data-testid="projection-elapsed" data-controller="meeting-clock"
+       data-meeting-clock-since-value="<%= entry.meeting_started_at.iso8601 %>"
+       data-meeting-clock-label-value="<%= t('ui.meeting_running_since', duration: '{duration}') %>"><%= t("ui.meeting_running_since", duration: meeting_elapsed_label(entry)) %></p>
+  <% elsif entry.meeting_ended? %>
+    <p class="text-2xl font-medium text-loam-400 md:text-3xl" data-testid="projection-ended"><%= t("ui.meeting_ended_badge") %></p>
+  <% else %>
+    <p class="text-2xl font-medium text-loam-400 md:text-3xl" data-testid="projection-upcoming"><%= t("meeting_projection.pas_commencee") %></p>
+  <% end %>
+</header>
+
+<%# ── LE POINT COURANT, en très grand ─────────────────────────────────────── %>
+<section class="flex flex-1 flex-col justify-center py-10" data-testid="projection-current">
+  <% if courant %>
+    <p class="text-2xl font-semibold uppercase tracking-wide text-loam-400 md:text-3xl" data-testid="projection-position">
+      <%= courant.pause? ? t("meeting_projection.pause") : t("ui.meeting_point_position_court", n: points.index(courant).to_i + 1, total: points.size) %>
+    </p>
+    <p class="mt-4 font-sans text-6xl font-semibold leading-tight tracking-tight text-loam-900 md:text-8xl" data-testid="projection-current-title">
+      <%= courant.display_title %>
+    </p>
+    <p class="mt-6 flex flex-wrap items-baseline gap-x-8 gap-y-2 text-3xl text-loam-500 md:text-4xl">
+      <% if courant.owner %>
+        <span data-testid="projection-owner"><%= courant.owner.display_name %></span>
+      <% end %>
+      <% if entry.current_agenda_item_since.present? %>
+        <%# Le temps passé SUR CE POINT, face à sa durée prévue, ambre au
+            dépassement — exactement la mécanique de la ligne d'ODJ (ISC-828),
+            même helper, même horloge : informatif, il ne fait rien avancer. %>
+        <span data-testid="projection-point-elapsed"
+              class="<%= "text-humus-600" if agenda_point_overrun?(entry, courant) %>"
+              data-controller="meeting-clock"
+              data-meeting-clock-since-value="<%= entry.current_agenda_item_since.iso8601 %>"
+              data-meeting-clock-label-value="<%= courant.duration_minutes.present? ? t("agenda.point_temps", elapsed: "{duration}", planned: courant.duration_minutes) : "{duration}" %>"
+              data-meeting-clock-limit-minutes-value="<%= courant.duration_minutes.to_i %>"
+              data-meeting-clock-over-class-value="text-humus-600"><%= agenda_current_elapsed(entry, courant) %></span>
+      <% end %>
+    </p>
+    <%# #1254 — LE MUR DIT DE QUOI ON PARLE : le descriptif du point courant,
+        écrit à la préparation, s'affiche sous le titre — à une taille qui se lit
+        du fond de la salle. Il arrive par la diffusion existante
+        (`broadcast_projection!`), sans geste de plus. Absent s'il n'y a rien. %>
+    <% if courant.description? %>
+      <div class="mt-6 max-w-5xl text-3xl leading-snug text-loam-600 md:text-4xl trix-content"
+           data-testid="projection-current-description"><%= courant.description %></div>
+    <% end %>
+    <%# ISC-1066 (#1169) — LE MUR SUIT LA PLUME : ce que le scribe écrit sur le
+        point courant s'affiche dans la salle, en direct (la diffusion de la note
+        rejoue le mur par la même porte que l'ordre du jour). Texte brut et
+        coupé : c'est un mur qu'on lit de loin, pas un document. %>
+    <% if courant.point? && courant.note? %>
+      <p class="mt-8 max-w-5xl text-3xl leading-snug text-loam-600 md:text-4xl" data-testid="projection-current-note">
+        <%= courant.note.excerpt(220) %>
+      </p>
+    <% end %>
+  <% else %>
+    <p class="font-sans text-4xl font-semibold leading-tight tracking-tight text-loam-400 md:text-6xl" data-testid="projection-no-current">
+      <%= entry.meeting_ended? ? t("meeting_projection.terminee") : t("meeting_projection.aucun_point") %>
+    </p>
+  <% end %>
+</section>
+
+<%# ── LA SUITE + LES ACTIONS ──────────────────────────────────────────────── %>
+<div class="grid gap-10 border-t border-loam-200 pt-6 lg:grid-cols-2">
+  <section data-testid="projection-agenda">
+    <h2 class="text-xl font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_projection.ensuite") %></h2>
+    <ol class="mt-3 flex list-none flex-col gap-2 text-2xl md:text-3xl">
+      <% suite = courant ? items.drop(items.index(courant).to_i + 1) : items %>
+      <% suite.first(5).each do |item| %>
+        <%# ISC-1063 (#1168) — le mur suit : un point déjà traité y est BARRÉ.
+            Il reste affiché (il est toujours à l'ordre du jour, et la salle doit
+            voir qu'il est réglé plutôt que de le croire oublié). %>
+        <li class="flex items-baseline justify-between gap-6 <%= item.pause? ? "italic text-loam-400" : item.covered? ? "text-loam-400 line-through" : "text-loam-700" %>"
+            data-testid="projection-agenda-item" data-covered="<%= item.covered? %>">
+          <span><%= item.display_title %></span>
+          <% if item.duration_minutes.present? %>
+            <span class="flex-none text-loam-400"><%= agenda_minutes(item.duration_minutes) %></span>
+          <% end %>
+        </li>
+      <% end %>
+      <% if suite.empty? %>
+        <li class="text-loam-300" data-testid="projection-agenda-empty"><%= t("meeting_projection.plus_rien") %></li>
+      <% end %>
+    </ol>
+  </section>
+
+  <section data-testid="projection-actions">
+    <h2 class="text-xl font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_actions.titre") %></h2>
+    <% actions = MeetingAction.ordered.where(schedule_entry_id: entry.id).includes(:owner).to_a %>
+    <ol class="mt-3 flex list-none flex-col gap-2 text-2xl md:text-3xl">
+      <% actions.last(5).each do |action| %>
+        <li class="flex items-baseline gap-4 text-loam-700" data-testid="projection-action">
+          <span class="flex-none text-feuille-500" aria-hidden="true">•</span>
+          <span><%= action.body %><% if action.owner %><span class="text-loam-400"> — <%= action.owner.display_name %></span><% end %></span>
+        </li>
+      <% end %>
+      <% if actions.empty? %>
+        <li class="text-loam-300" data-testid="projection-actions-empty"><%= t("meeting_actions.vide") %></li>
+      <% end %>
+    </ol>
+  </section>
+</div>

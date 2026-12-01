@@ -1,0 +1,172 @@
+<% content_for :title, t("my_semisto.directory.title") %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "leaflet", "data-turbo-track": "reload" %>
+<% end %>
+
+<div class="dm-directory" data-controller="my-semisto-directory"
+     data-my-semisto-directory-tiles-value="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+     data-my-semisto-directory-attribution-value="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>"
+     data-my-semisto-directory-no-results-template-value="<%= t("my_semisto.directory.search.no_results") %>"
+     data-my-semisto-directory-no-results-skill-template-value="<%= t("my_semisto.directory.filter.no_results") %>"
+     data-my-semisto-directory-remove-filter-template-value="<%= t("my_semisto.directory.filter.remove") %>"
+     data-my-semisto-directory-map-badge-one-value="<%= t("my_semisto.directory.filter.map_count_one") %>"
+     data-my-semisto-directory-map-badge-other-value="<%= t("my_semisto.directory.filter.map_count_other") %>"
+     data-my-semisto-directory-me-value="<%= current_member.located? ? [ current_member.latitude.to_f, current_member.longitude.to_f ].to_json : "[]" %>"
+     data-my-semisto-directory-me-id-value="<%= current_member.id %>"
+     data-my-semisto-directory-me-place-value="<%= my_semisto_commune(current_member.city) %>"
+     data-my-semisto-directory-labels-value="<%= t("my_semisto.directory.places").to_json %>">
+
+  <%# ── En-tête (refonte « forêt comestible », 2026-11-04) ────────────────── %>
+  <section class="mp-hero my-fade-up" data-testid="dir-entete">
+    <div class="mp-hero__text">
+      <p class="mh-eyebrow">
+        <span data-testid="dir-stat-members"><%= t("my_semisto.directory.stats.members", count: @members.size) %></span>
+        <span aria-hidden="true">·</span>
+        <span data-testid="dir-stat-cities"><%= t("my_semisto.directory.stats.cities", count: @city_count) %></span>
+      </p>
+      <h1 class="mp-hero__title"><%= t("my_semisto.directory.hero_title") %></h1>
+      <p class="mp-hero__lead"><%= t("my_semisto.directory.hero_lead") %></p>
+    </div>
+    <%= image_tag "my_semisto/alisma.webp", alt: "", class: "mp-hero__pic", width: 210, height: 262 %>
+  </section>
+
+  <%= render "my_semisto/directory/invite" if @directory_invite %>
+
+  <%# ── Visages / Carte ───────────────────────────────────────────────────────── %>
+  <div class="my-fade-up mt-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="my-toggle" role="group" aria-label="<%= t("my_semisto.directory.views.aria") %>">
+      <button type="button" class="my-toggle-btn is-active" aria-pressed="true"
+              data-my-semisto-directory-target="listBtn"
+              data-action="my-semisto-directory#showList" data-testid="dir-view-list">
+        <%= my_semisto_icon(:list, size: 16) %><%= t("my_semisto.directory.views.list") %>
+      </button>
+      <button type="button" class="my-toggle-btn" aria-pressed="false"
+              data-my-semisto-directory-target="mapBtn"
+              data-action="my-semisto-directory#showMap" data-testid="dir-view-map">
+        <%= my_semisto_icon(:map, size: 16) %><%= t("my_semisto.directory.views.map") %>
+      </button>
+    </div>
+  </div>
+
+  <%# ── Recherche et compétences : elles filtrent les visages ET la carte ─────── %>
+  <% if @members.any? %>
+    <div class="my-fade-up relative mt-5">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-loam-400">
+        <%= my_semisto_icon(:search, size: 18) %>
+      </span>
+      <input type="search" class="my-input" style="padding-left: 2.75rem"
+             placeholder="<%= t("my_semisto.directory.search.placeholder") %>"
+             aria-label="<%= t("my_semisto.directory.search.aria") %>"
+             data-my-semisto-directory-target="search"
+             data-action="input->my-semisto-directory#filter"
+             data-testid="dir-search">
+    </div>
+
+    <%# ── Compétences populaires (filtre rapide, ~10 plus portées) ──────────── %>
+    <% popular = my_semisto_popular_skills(@members) %>
+    <% if popular.size > 1 %>
+      <div class="my-fade-up mt-5" data-testid="dir-popular-skills">
+        <p class="text-xs font-semibold uppercase tracking-wide text-loam-400">
+          <%= t("my_semisto.directory.filter.popular") %>
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <% popular.each do |label, count, key| %>
+            <button type="button" class="my-skill-chip"
+                    data-my-semisto-directory-target="skillButton"
+                    data-action="my-semisto-directory#toggleSkill"
+                    data-skill="<%= key %>"
+                    aria-pressed="false"
+                    title="<%= t("my_semisto.directory.filter.by_skill", skill: label) %>">
+              <%= my_semisto_icon(:sparkles, size: 13) %><span><%= label %></span>
+              <span class="my-skill-chip-count"><%= count %></span>
+            </button>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <%# ── Filtre actif (pastille retirable) — masqué tant qu'aucune compétence. ── %>
+    <div class="mt-4" hidden
+         data-my-semisto-directory-target="activeFilter" data-testid="dir-active-filter">
+      <span class="text-sm text-loam-500"><%= t("my_semisto.directory.filter.active_label") %></span>
+      <button type="button" class="my-filter-pill"
+              data-action="my-semisto-directory#clearSkill"
+              data-testid="dir-filter-clear">
+        <span data-my-semisto-directory-target="activeFilterName"></span>
+        <%= my_semisto_icon(:x, size: 14) %>
+      </button>
+    </div>
+  <% end %>
+
+  <%# ── Panneau LISTE ─────────────────────────────────────────────────────────── %>
+  <div data-my-semisto-directory-target="listPanel">
+    <% if @members.any? %>
+      <p class="mt-6 hidden text-center text-loam-500"
+         data-my-semisto-directory-target="noResults" data-testid="dir-no-results"></p>
+
+      <div class="mt-6 space-y-8">
+        <% my_semisto_group_members(@members).each do |letter, members| %>
+          <section data-my-semisto-directory-target="group" data-testid="dir-group">
+            <div class="flex items-center gap-3">
+              <span class="my-letter"><%= letter %></span>
+              <span class="h-px flex-1 bg-loam-200/70"></span>
+            </div>
+            <div class="mt-4 grid gap-3 md:grid-cols-2">
+              <% members.each do |member| %>
+                <%= render "my_semisto/directory/member_card", member: member %>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="my-fade-up mt-6 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-14 text-center"
+           data-testid="dir-empty">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style="background:#2D6A4F12;color:#2D6A4F">
+          <%= my_semisto_icon(:users, size: 24) %>
+        </span>
+        <p class="mt-4 font-semibold text-[#1B4332]"><%= t("my_semisto.directory.empty.title") %></p>
+        <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.directory.empty.body") %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Panneau CARTE (2026-11-04 : une pastille par commune, jamais l'adresse ;
+      à côté, qui vit près de chez toi ou dans la commune choisie). Leaflet se
+      construit à la première bascule. %>
+  <div class="mt-5 hidden" data-my-semisto-directory-target="mapPanel">
+    <div class="dm-layout">
+      <div class="my-map dm-map">
+        <div class="my-map-canvas" data-my-semisto-directory-target="mapCanvas" data-testid="dir-map"></div>
+        <div class="my-map-badge" data-testid="dir-map-badge">
+          <%= my_semisto_icon(:map_pin, size: 14) %>
+          <span data-my-semisto-directory-target="mapBadge"><%= t("my_semisto.directory.map.badge", count: @geolocated.size) %></span>
+        </div>
+        <p class="dm-privacy"><%= t("my_semisto.directory.map.privacy") %></p>
+        <% if @geolocated.empty? %>
+          <div class="my-map-empty" data-testid="dir-map-empty">
+            <span class="dm-empty-icon"><%= my_semisto_icon(:map_pin, size: 24) %></span>
+            <p class="dm-empty-title"><%= t("my_semisto.directory.map.empty_title") %></p>
+            <p class="max-w-xs text-sm text-loam-500"><%= t("my_semisto.directory.map.empty_body") %></p>
+          </div>
+        <% end %>
+      </div>
+      <aside class="dm-panel" aria-live="polite" data-testid="dir-map-panel">
+        <div data-my-semisto-directory-target="placePanel"></div>
+        <% unless current_member.located? %>
+          <p class="dm-panel__hint" data-testid="dir-map-hint">
+            <%= t("my_semisto.directory.map.add_city") %>
+            <%= link_to t("my_semisto.directory.map.add_city_link"), my_semisto_path("/profile"), class: "mh-more" %>
+          </p>
+        <% end %>
+      </aside>
+    </div>
+  </div>
+
+  <%# Données carte (membres géolocalisés uniquement — opt-in par construction). %>
+  <script type="application/json"
+          data-my-semisto-directory-target="mapData"><%= my_semisto_map_members_json(@geolocated) %></script>
+
+  <%# Cible Turbo Frame de la fiche modale (remplie au clic sur une carte / épingle). %>
+  <%= turbo_frame_tag "ms-directory-modal" %>
+</div>

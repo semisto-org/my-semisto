@@ -1,0 +1,135 @@
+<%# Listing annuel des clients assujettis (audit comptable, priorité 5) : les
+    clients belges assujettis à déclarer (≥ 250 € HTVA), le fichier XML pour
+    Intervat, et ce qu'il reste à compléter. Le calcul vit dans `ClientListing`. %>
+<% content_for :title, t("administratio.tva.listing.title", year: @listing.year) %>
+<% retour = { structure_id: @structure&.id, year: @listing.year } %>
+
+<% actions = capture do %>
+  <%= form_with url: listing_administratio_tva_path, method: :get, class: "flex items-center gap-2" do %>
+    <% if @structures.size > 1 %>
+      <%= select_tag :structure_id,
+            options_for_select(@structures.map { |st| [ st.name, st.id ] }, @structure&.id),
+            class: "max-w-[220px] truncate rounded-full border border-loam-200/70 bg-white px-3.5 py-2 text-sm font-semibold text-loam-800 focus:border-brand-400 focus:outline-none",
+            data: { testid: "listing-structure" }, onchange: "this.form.requestSubmit()" %>
+    <% end %>
+    <%= select_tag :year, options_for_select(@years, @listing.year),
+          class: "rounded-full border border-loam-200/70 bg-white px-3.5 py-2 text-sm font-semibold text-loam-800 focus:border-brand-400 focus:outline-none",
+          data: { testid: "listing-year" }, onchange: "this.form.requestSubmit()" %>
+  <% end %>
+<% end %>
+<%= render "administratio/header", current: :tva,
+      title: t("administratio.tva.listing.title", year: @listing.year),
+      subtitle: t("administratio.tva.listing.subtitle"), actions: actions %>
+
+<%= link_to administratio_tva_path(structure_id: @structure&.id), class: "mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline" do %>
+  <span aria-hidden="true">←</span><%= t("administratio.tva.listing.back") %>
+<% end %>
+
+<%# ── Le dépôt ─────────────────────────────────────────────────────────── %>
+<% late = @listing.due_on < Date.current %>
+<div class="mt-5 grid gap-4 sm:grid-cols-3" data-testid="listing-kpis">
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("administratio.tva.listing.due") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums text-loam-900"><%= l(@listing.due_on, format: :long) %></div>
+    <div class="text-xs <%= late ? "text-danger-600" : "text-loam-400" %>"><%= t(late ? "administratio.tva.listing.due_past" : "administratio.tva.listing.due_hint") %></div>
+  </div>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("administratio.tva.listing.clients_count") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums text-loam-900" data-testid="listing-count"><%= @listing.clients.size %></div>
+    <div class="text-xs text-loam-400"><%= t("administratio.tva.listing.threshold") %></div>
+  </div>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4">
+    <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("administratio.tva.listing.turnover_sum") %></div>
+    <div class="mt-1 text-2xl font-semibold tabular-nums text-loam-900"><%= eur_cents(@listing.turnover_sum) %></div>
+    <div class="text-xs text-loam-400"><%= t("administratio.tva.listing.vat_sum", amount: eur_cents(@listing.vat_sum)) %></div>
+  </div>
+</div>
+
+<%# ── Les clients à déclarer ──────────────────────────────────────────── %>
+<%= render "shared/section_header", label: t("administratio.tva.listing.clients_title"), icon: "users", accent: tva_accent %>
+<% if @listing.nihil? %>
+  <p class="rounded-2xl border border-lichen-200 bg-lichen-50/60 p-4 text-sm text-lichen-800" data-testid="listing-nihil">
+    <%= t("administratio.tva.listing.nihil", year: @listing.year) %>
+  </p>
+<% else %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+    <table class="min-w-full text-sm" data-testid="listing-clients">
+      <thead>
+        <tr class="border-b border-loam-100 text-left text-xs font-medium text-loam-500">
+          <th class="px-4 py-2"><%= t("ui.vat_number") %></th>
+          <th class="px-4 py-2"><%= t("administratio.liste.client") %></th>
+          <th class="px-4 py-2 text-right"><%= t("administratio.tva.listing.turnover") %></th>
+          <th class="px-4 py-2 text-right"><%= t("administratio.tva.listing.vat") %></th>
+          <th class="px-4 py-2 text-right"><%= t("administratio.tva.listing.revenues") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-loam-100">
+        <% @listing.clients.each do |client| %>
+          <tr data-testid="listing-client">
+            <td class="whitespace-nowrap px-4 py-2 font-mono text-xs text-loam-700"><%= client.vat_number %></td>
+            <td class="px-4 py-2 text-loam-800"><%= link_to client.name, contacto_contact_path(client.contact), class: "hover:underline" %></td>
+            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums"><%= eur_cents(client.turnover_cents) %></td>
+            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums"><%= eur_cents(client.vat_cents) %></td>
+            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-loam-500"><%= client.revenues.size %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<div class="mt-4" data-testid="listing-file">
+  <% if @listing.ready? %>
+    <%= link_to listing_administratio_tva_path(retour.merge(format: :xml)), data: { turbo: false, testid: "listing-download" },
+          class: "inline-flex items-center gap-2 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800" do %>
+      <%= nav_icon("download", size: 15) %><%= t("administratio.tva.listing.download") %>
+    <% end %>
+    <p class="mt-2 max-w-3xl text-sm text-loam-500"><%= t("administratio.tva.listing.download_hint") %></p>
+  <% else %>
+    <p class="text-sm <%= @listing.blockers == [ :nihil ] ? "text-loam-500" : "text-danger-700" %>" data-testid="listing-blockers">
+      <%= @listing.blockers.map { |key| t("administratio.tva.listing.blockers.#{key}", structure: @structure&.name) }.to_sentence %>
+      <% unless @listing.blockers == [ :nihil ] %>
+        <%= link_to t("administratio.tva.complete_structure"), administratio_structures_path, class: "ml-1 font-semibold text-brand-700 hover:underline" %>
+      <% end %>
+    </p>
+  <% end %>
+</div>
+
+<%# ── À compléter ─────────────────────────────────────────────────────── %>
+<%= render "shared/section_header", label: t("administratio.tva.listing.missing_title"), icon: "alert-triangle", accent: tva_accent %>
+<% if @listing.missing.empty? %>
+  <p class="text-sm text-loam-500" data-testid="listing-missing-none"><%= t("administratio.tva.listing.missing_none") %></p>
+<% else %>
+  <p class="mb-3 max-w-3xl text-sm text-loam-500"><%= t("administratio.tva.listing.missing_hint") %></p>
+  <ul class="divide-y divide-loam-100 rounded-2xl border border-humus-200/80 bg-white" data-testid="listing-missing">
+    <% @listing.missing.each do |row| %>
+      <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+        <span class="min-w-0 font-medium text-loam-800">
+          <%= row.label %>
+          <span class="ml-1 text-xs text-loam-400"><%= t("administratio.tva.listing.missing_revenues", count: row.revenues.size) %></span>
+        </span>
+        <span class="flex items-center gap-4">
+          <span class="tabular-nums text-loam-700"><%= eur_cents(row.turnover_cents) %></span>
+          <% if row.contact %>
+            <%= link_to t("administratio.tva.listing.add_vat"), edit_contacto_contact_path(row.contact), class: "font-semibold text-brand-700 hover:underline" %>
+          <% else %>
+            <span class="text-xs text-loam-400"><%= t("administratio.tva.listing.no_contact") %></span>
+          <% end %>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<%# ── Sous le seuil, pour mémoire ─────────────────────────────────────── %>
+<% below = @listing.below_threshold %>
+<% if below.any? %>
+  <details class="mt-6 text-sm text-loam-600" data-testid="listing-below">
+    <summary class="cursor-pointer font-semibold text-loam-700"><%= t("administratio.tva.listing.below_title", count: below.size) %></summary>
+    <ul class="mt-2 space-y-1">
+      <% below.each do |client| %>
+        <li class="tabular-nums"><span class="font-mono text-xs"><%= client.vat_number %></span> · <%= client.name %> · <%= eur_cents(client.turnover_cents) %></li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>

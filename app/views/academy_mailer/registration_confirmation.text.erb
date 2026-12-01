@@ -1,0 +1,23 @@
+<%= t("mailers.academy.confirmation.title") %>
+
+<%= t("mailers.academy.confirmation.hello", name: @contact.nom_civil) %>
+
+<%= t("mailers.academy.confirmation.body_text", activity: @activity.name) %>
+
+--- <%= t("mailers.academy.confirmation.recap") %> ---
+<%= @activity.name %>
+<% if @covered_by.present? %><%= t("mailers.academy.confirmation.covered", name: @covered_by) %>
+<% elsif @category %><%= @category.label %> — <%= eur_cents(@category.price_cents) %>
+<% end %><% @packs.each do |rp| %><%= rp.training_pack.name %> — <%= eur_cents(rp.subtotal_cents) %>
+<% end %>
+<% if @sessions.any? %>
+<%= t("mailers.academy.confirmation.sessions") %> :
+<% @sessions.each do |s| %>- <%= l(s.starts_at, format: "%A %-d %B, %H:%M").capitalize if s.starts_at %><%= " — #{s.location}" if s.location.present? %>
+<% end %><% end %>
+<% if @amount_due_cents.to_i.positive? %>
+<%= t("mailers.academy.confirmation.due", amount: eur_cents(@amount_due_cents)) %>
+<% end %>
+<%= render "my_semisto_button" %>
+<% if @experience_relay %><%= t("mailers.experience.confirmation_relay", address: @experience_relay.address) %>
+
+<% end %><%= t("mailers.academy.confirmation.footer") %>

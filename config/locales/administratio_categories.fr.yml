@@ -1,0 +1,64 @@
+# 2026-10-22 — Administratif › Catégories : le référentiel des catégories de
+# dépenses et recettes, géré par l'utilisateur d'Administratif.
+fr:
+  administratio:
+    finance_categories:
+      title: "Catégories"
+      subtitle: "Les catégories proposées à la saisie des dépenses et des recettes. Renommer ou supprimer une catégorie met à jour les pièces qui la portent."
+      new_label: "Nouvelle catégorie"
+      new_ph: "Ex. Matériel de pépinière"
+      kind: "S'applique aux"
+      kinds:
+        expense: "Dépenses"
+        revenue: "Recettes"
+        both: "Dépenses et recettes"
+      add: "Ajouter"
+      active: "Catégories actives"
+      active_hint: "Dans cet ordre dans les listes de saisie. Les flèches montent ou descendent une catégorie ; clique sur une catégorie pour la renommer, l'archiver ou la supprimer."
+      empty: "Aucune catégorie pour l'instant. Ajoute la première ci-dessus."
+      archived: "Archivées"
+      archived_hint: "Plus proposées à la saisie. Les pièces qui les portent restent telles quelles."
+      hors_liste: "Hors liste"
+      hors_liste_hint: "Libellés tapés sur des pièces mais absents de la liste. Ajoute-les à la liste, ou rattache leurs pièces à une catégorie existante."
+      adopt: "Ajouter à la liste"
+      merge: "Rattacher"
+      merge_into: "Rattacher à la catégorie"
+      unused: "Aucune pièce"
+      expenses_count:
+        one: "%{count} dépense"
+        other: "%{count} dépenses"
+      revenues_count:
+        one: "%{count} recette"
+        other: "%{count} recettes"
+      system: "Automatique"
+      system_hint: "My Semisto pose ce libellé tout seul (frais km, Billit, Stripe, comptoir, inscriptions, devis) : il ne se renomme pas et ne se supprime pas. Tu peux changer son côté, son ordre, ou l'archiver."
+      label: "Libellé"
+      save: "Enregistrer"
+      rename_hint:
+        one: "Renommer met aussi à jour la pièce qui porte cette catégorie (sauf dans un exercice clôturé)."
+        other: "Renommer met aussi à jour les %{count} pièces qui portent cette catégorie (sauf dans un exercice clôturé)."
+      rename_hint_unused: "Aucune pièce ne porte encore cette catégorie."
+      move_up: "Monter « %{label} »"
+      move_down: "Descendre « %{label} »"
+      archive: "Archiver"
+      restore: "Réactiver"
+      delete: "Supprimer"
+      delete_confirm: "Supprimer la catégorie « %{label} » ?"
+      delete_move_lead:
+        one: "Supprimer et déplacer sa pièce vers"
+        other: "Supprimer et déplacer ses %{count} pièces vers"
+      replace_with: "Catégorie qui reçoit les pièces"
+      delete_move: "Supprimer"
+      delete_move_confirm: "Supprimer « %{label} » et déplacer ses %{count} pièce(s) ?"
+      flash:
+        updated: "Catégorie mise à jour."
+        archived: "Catégorie archivée : elle n'est plus proposée à la saisie."
+        restored: "Catégorie réactivée."
+        deleted: "Catégorie supprimée."
+        merged: "Libellé rattaché à « %{label} »."
+        moved:
+          one: "%{count} pièce a suivi."
+          other: "%{count} pièces ont suivi."
+        kept:
+          one: "%{count} pièce garde l'ancien libellé (exercice clôturé ou pièce verrouillée)."
+          other: "%{count} pièces gardent l'ancien libellé (exercice clôturé ou pièces verrouillées)."

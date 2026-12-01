@@ -1,0 +1,83 @@
+<%# La barre de mise en forme du composer — #597.
+
+    REPLIÉE par défaut, comme chez eux : leur `lexxy-toolbar` est en
+    `display: none` et c'est le bouton « A » qui la révèle. Un composer de chat
+    s'ouvre sur un champ, pas sur une barre d'outils.
+
+    Le `hidden` ne suffit PAS à lui seul : la feuille de Lexxy pose
+    `:where(lexxy-toolbar) { display: flex }`, et une règle d'AUTEUR bat le
+    `[hidden] { display: none }` de la feuille du navigateur quelle que soit sa
+    spécificité. La règle qui replie vraiment vit donc dans
+    `app/assets/stylesheets/chat_editor.css`, hors de toute `@layer`.
+
+    L'`id` n'est pas décoratif : c'est par lui que l'éditeur retrouve sa barre
+    (`toolbar="chat_format_bar"`). Elle vit en FRÈRE, posé avant lui, pour être
+    promue la première — voir la raison, mesurée au navigateur, dans
+    `campfires/show.html.erb`.
+
+    Ordre relevé sur LEUR barre le 2026-08-03, moins ce que l'issue met hors
+    périmètre (images/fichiers depuis la barre, surligneur 7 couleurs, tableau,
+    filet, indentation, annuler/refaire) :
+
+      Gras · Italique · Barré · Souligné | Titres | Lien | Citation · Code ·
+      Liste à puces · Liste numérotée
+
+    Leur filet est `1px solid rgb(233,182,15)` sur fond `rgb(252,249,231)` —
+    c'est LEUR jaune. Chez nous le filet et le fond viennent de `loam-*`. On
+    reprend la géométrie (gap 2, padding 2, filet d'un pixel sous la barre), pas
+    la couleur. %>
+<lexxy-toolbar id="chat_format_bar" hidden class="tn-chat-format-bar" data-chat-format-target="bar" data-testid="chat-format-bar">
+  <%= chat_format_button "bold", command: "bold" %>
+  <%= chat_format_button "italic", command: "italic" %>
+  <%= chat_format_button "strike", command: "strikethrough", name: "strikethrough" %>
+  <%= chat_format_button "underline", command: "underline" %>
+
+  <%# Les titres : un déclencheur, un panneau. Chez eux le panneau porte
+      Paragraphe / Grand titre / Titre moyen / Petit titre / Effacer la mise en
+      forme. Les libellés sont les nôtres, en français ; les commandes sont les
+      leurs (`setFormatHeadingLarge`…). On n'utilise PAS leur
+      `<lexxy-heading-dropdown>`, qui compose ses items en anglais depuis le JS. %>
+  <lexxy-toolbar-dropdown class="lexxy-editor__toolbar-dropdown tn-chat-format-dropdown" data-testid="chat-format-heading-dropdown">
+    <%= chat_format_button "heading", command: nil, name: "format", extra_class: "tn-chat-format-button--chevron",
+          "data-dropdown-trigger": "", "aria-haspopup": "menu", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="menu" class="tn-chat-format-panel" hidden>
+      <%= chat_format_menu_item "paragraph", command: "setFormatParagraph" %>
+      <%= chat_format_menu_item "heading_large", command: "setFormatHeadingLarge", icon: "heading_flat" %>
+      <%= chat_format_menu_item "heading_medium", command: "setFormatHeadingMedium", icon: "heading_flat" %>
+      <%= chat_format_menu_item "heading_small", command: "setFormatHeadingSmall", icon: "heading_flat" %>
+      <%= chat_format_menu_item "clear", command: "clearFormatting" %>
+    </div>
+  </lexxy-toolbar-dropdown>
+
+  <%# Le lien : leur `<lexxy-link-dropdown>` attend un champ d'URL dans son
+      panneau, puis un bouton `value="link"` et un bouton `value="unlink"`. On
+      garde sa mécanique et on traduit ce qui s'affiche. %>
+  <lexxy-link-dropdown class="lexxy-editor__toolbar-dropdown tn-chat-format-dropdown" data-testid="chat-format-link-dropdown">
+    <%= chat_format_button "link", command: nil,
+          "data-dropdown-trigger": "", "data-hotkey": "cmd+k ctrl+k",
+          "aria-haspopup": "dialog", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="dialog" aria-label="<%= t("ui.chat_format_link") %>" class="tn-chat-format-panel tn-chat-format-panel--link" hidden>
+      <input type="url" class="input-sm w-full" placeholder="<%= t("ui.chat_format_link_url") %>" data-testid="chat-format-link-url">
+      <div class="tn-chat-format-panel-actions">
+        <button type="button" value="link" class="btn btn-secondary btn-sm"><%= t("ui.chat_format_link_apply") %></button>
+        <button type="button" value="unlink" class="btn btn-secondary btn-sm"><%= t("ui.chat_format_link_remove") %></button>
+      </div>
+    </div>
+  </lexxy-link-dropdown>
+
+  <%= chat_format_button "quote", command: "insertQuoteBlock" %>
+  <%= chat_format_button "code", command: "insertCodeBlock" %>
+  <%= chat_format_button "bullet_list", command: "insertUnorderedList", name: "unordered-list" %>
+  <%= chat_format_button "number_list", command: "insertOrderedList", name: "ordered-list" %>
+
+  <%# Le débordement. Ce n'est pas un ornement : `LexicalToolbarElement` appelle
+      `#showOverflowMenuButton()` à chaque rafraîchissement et lit
+      `.lexxy-editor__toolbar-overflow` SANS garde — sans cet élément, la barre
+      lève une TypeError à la connexion et aucun bouton ne répond. Il sert
+      vraiment en dessous de `sm`, où dix boutons ne tiennent pas dans 390 px. %>
+  <lexxy-toolbar-dropdown class="lexxy-editor__toolbar-dropdown lexxy-editor__toolbar-overflow tn-chat-format-dropdown">
+    <%= chat_format_button "more", command: nil, testid: "chat-format-more",
+          "data-dropdown-trigger": "", "aria-haspopup": "menu", "aria-expanded": "false" %>
+    <div data-dropdown-panel role="menu" class="tn-chat-format-panel" aria-label="<%= t("ui.chat_format_more") %>" hidden></div>
+  </lexxy-toolbar-dropdown>
+</lexxy-toolbar>

@@ -1,0 +1,42 @@
+<%# ISC-238/241 — fiche hub : identité + agrégats UNIQUEMENT. Aucun contenu (pas de
+    titres de recordings, pas de noms de membres/contacts). %>
+<% content_for :title, @hub.name %>
+
+<div class="mx-auto max-w-4xl" data-testid="network-hub" data-hub-id="<%= @hub.id %>">
+  <%= link_to t("network.hubs.back"), network_hubs_path, class: "text-sm text-loam-500 hover:text-brand-700", data: { testid: "back-to-hubs" } %>
+
+  <div class="mt-3 flex items-baseline gap-3">
+    <h1 class="text-3xl text-loam-900" data-testid="hub-name"><%= @hub.name %></h1>
+    <span class="rounded-full bg-loam-50 px-2.5 py-0.5 text-xs font-medium text-loam-500 ring-1 ring-inset ring-loam-200"><%= @hub.slug %></span>
+  </div>
+
+  <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-loam-500">
+    <div><dt class="inline font-medium text-loam-400"><%= t("network.hubs.field.locale") %>:</dt> <dd class="inline"><%= @hub.default_locale %></dd></div>
+    <div><dt class="inline font-medium text-loam-400"><%= t("network.hubs.field.country") %>:</dt> <dd class="inline"><%= @hub.country.presence || "—" %></dd></div>
+    <div><dt class="inline font-medium text-loam-400"><%= t("network.hubs.field.currency") %>:</dt> <dd class="inline"><%= @hub.currency %></dd></div>
+  </dl>
+
+  <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+    <% [
+         [ "active_members", number_with_delimiter(@stats.active_members), "stat-active-members" ],
+         [ "active_projects", number_with_delimiter(@stats.active_projects), "stat-active-projects" ],
+         [ "recordings_last_30d", number_with_delimiter(@stats.recordings_last_30d), "stat-recordings-30d" ],
+         [ "nova_tokens", number_with_delimiter(@stats.nova_tokens), "stat-nova-tokens" ],
+         [ "storage", number_to_human_size(@stats.storage_bytes), "stat-storage" ]
+       ].each do |key, value, testid| %>
+      <div class="rounded-xl bg-white p-4 shadow-panel ring-1 ring-loam-200" data-testid="<%= testid %>">
+        <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("network.hubs.stats.#{key}") %></p>
+        <p class="mt-1 text-2xl font-semibold tabular-nums text-loam-900"><%= value %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <%# #131 — point d'entrée impersonation. La liste des admins (avec noms) vit sur
+      la surface dédiée, PAS ici : la fiche reste agrégats-seulement (ISC-241). %>
+  <div class="mt-6">
+    <%= link_to "#{t("network.impersonation.title")} →", network_impersonations_path,
+          class: "text-sm font-medium text-brand-700 hover:underline", data: { testid: "hub-impersonate-link" } %>
+  </div>
+
+  <p class="mt-6 text-xs text-loam-400"><%= t("network.hubs.aggregates_only") %></p>
+</div>

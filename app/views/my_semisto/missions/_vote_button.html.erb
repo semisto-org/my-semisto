@@ -1,0 +1,17 @@
+<%# Le « +1 » d'une idée : le compteur, et le geste (sauf sur sa propre idée). %>
+<% voted = mission.voted_by?(current_member) %>
+<% own = mission.created_by_id == current_member.id %>
+<% count = mission.votes.size %>
+<% classes = "flex h-12 w-12 flex-none flex-col items-center justify-center rounded-xl border text-sm font-semibold leading-none transition" %>
+<% if own || !mission.proposed? %>
+  <span class="<%= classes %> border-loam-200 text-loam-500" title="<%= t("missions.proposals.votes", count: count) %>" data-testid="mission-votes">
+    <%= my_semisto_icon(:thumbs_up, size: 14) %><span class="mt-1"><%= count %></span>
+  </span>
+<% else %>
+  <%= button_to my_semisto_path("/missions/#{mission.id}/vote"), method: (voted ? :delete : :post), params: { from: from },
+        class: "#{classes} #{voted ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:border-brand-600 hover:text-brand-600"}",
+        title: (voted ? t("missions.proposals.unvote") : t("missions.proposals.vote")),
+        aria: { pressed: voted }, data: { testid: "mission-vote" } do %>
+    <%= my_semisto_icon(:thumbs_up, size: 14) %><span class="mt-1" data-testid="mission-votes"><%= count %></span>
+  <% end %>
+<% end %>

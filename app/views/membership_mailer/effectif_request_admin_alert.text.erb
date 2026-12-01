@@ -1,0 +1,12 @@
+<%= t("mailers.membership.effectif_request_admin.title") %>
+
+<%= t("mailers.membership.effectif_request_admin.body_text", name: @member.name.presence || @member.email, hub: @request.hub.name) %>
+<% if @request.motivation.present? %>
+--- <%= t("mailers.membership.effectif_request_admin.motivation_label") %> ---
+<%= @request.motivation %>
+<% end %>
+<% if @next_assembly %><%= t("mailers.membership.effectif_request_admin.next_ag", date: l(@next_assembly.held_on, format: "%-d %B %Y")) %><% else %><%= t("mailers.membership.effectif_request_admin.no_ag") %><% end %>
+
+<%= t("mailers.membership.effectif_request_admin.button") %> : <%= administratio_members_url %>
+
+<%= t("mailers.membership.effectif_request_admin.footer") %>

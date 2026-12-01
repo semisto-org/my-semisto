@@ -1,0 +1,29 @@
+<%# Onglets de section (redesign 2026-10-24) — remplacent les rangées de
+    pastilles : une seule ligne de liens, l'onglet courant souligné de 3 px
+    dans la couleur du pôle et marqué `aria-current="page"`. Sous 1024 px la
+    rangée défile (fondu à droite) et l'onglet courant est ramené dans la vue.
+    Locaux : `tabs` — [{ label:, path:, count: (opt.), current: (bool), testid: (opt.) }],
+             `pole` (:design, :academy, :nursery, :heroes, :espace ; défaut prune),
+             `label` (nom accessible de la navigation). %>
+<%# `color` (opt.) — une couleur déjà résolue (le pôle d'un projet). %>
+<% couleur = local_assigns[:color] || section_tabs_couleur(local_assigns[:pole]) %>
+<nav class="tn-onglets" aria-label="<%= local_assigns.fetch(:label, t("redesign.onglets")) %>"
+     style="--onglet: <%= couleur %>" data-controller="section-tabs" data-testid="section-tabs">
+  <ul class="tn-onglets-rangee" data-section-tabs-target="rangee">
+    <% Array(local_assigns[:tabs]).each do |tab| %>
+      <li>
+        <%# `external` (onglets de projet, 2026-10-28) : un lien externe ou une
+            carte du Designer s'ouvre dans un nouvel onglet du navigateur. %>
+        <%= link_to tab[:path], class: "tn-onglet link-plain", aria: { current: (tab[:current] ? "page" : nil) },
+              target: (tab[:external] ? "_blank" : nil), rel: (tab[:external] ? "noopener" : nil), title: tab[:title].presence,
+              data: { testid: tab[:testid], action: "click->section-tabs#remember", section_tabs_target: (tab[:current] ? "courant" : nil) }.merge(tab[:data] || {}).compact do %>
+          <span><%= tab[:label] %></span>
+          <% if tab[:external] %>
+            <svg class="h-3 w-3 flex-none text-loam-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <% end %>
+          <% if tab[:count].to_i.positive? %><span class="tn-onglet-compte tabular-nums"><%= tab[:count] %></span><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</nav>

@@ -1,0 +1,32 @@
+<%# 2026-11-27 — le formulaire d'un type de réunion : le même pour la création
+    (liste des types) et pour le renommage (page du type). Un nom déjà pris
+    revient ici avec son message et ce qu'on avait tapé.
+    locals : type, url, method, submit, cancel_path (nil = pas d'« Annuler »). %>
+<%= form_with model: type, scope: :meeting_type, url: url, method: method,
+      class: "flex flex-col gap-3", data: { testid: "meeting-type-form" } do |f| %>
+  <% if type.errors.any? %>
+    <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" role="alert" data-testid="meeting-type-errors">
+      <%= type.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+  <div class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <label class="flex min-w-0 flex-col gap-1 text-sm font-medium text-loam-700">
+      <%= t("meeting_types.admin.nom") %>
+      <%= f.text_field :name, required: true, maxlength: 120,
+            placeholder: t("meeting_types.admin.nom_ph"), class: "input-sm w-full",
+            "aria-invalid": type.errors[:name].any? || nil, data: { testid: "meeting-type-name-input" } %>
+    </label>
+    <label class="flex min-w-0 flex-col gap-1 text-sm font-medium text-loam-700">
+      <%= t("meeting_types.admin.description") %>
+      <%= f.text_field :description, maxlength: 500,
+            placeholder: t("meeting_types.admin.description_ph"), class: "input-sm w-full",
+            data: { testid: "meeting-type-description-input" } %>
+    </label>
+  </div>
+  <div class="flex items-center gap-2">
+    <%= f.submit submit, class: "btn btn-primary btn-sm", data: { testid: "meeting-type-submit" } %>
+    <% if cancel_path %>
+      <%= link_to t("meeting_type_links.admin.annuler"), cancel_path, class: "btn btn-ghost btn-sm" %>
+    <% end %>
+  </div>
+<% end %>

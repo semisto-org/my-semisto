@@ -1,0 +1,113 @@
+# Academy (2026-10-07) — les codes promo des inscriptions publiques : le réglage
+# (Academy › Réglages › Codes promo), le champ du formulaire d'inscription, la
+# trace sur l'inscription et la ligne du Bilan.
+fr:
+  activerecord:
+    models:
+      promo_code: "Code promo"
+    attributes:
+      promo_code:
+        code: "Code"
+        label: "Note"
+        discount_kind: "Type de réduction"
+        percent_off: "Pourcentage"
+        amount_cents: "Montant"
+        starts_on: "Valable à partir du"
+        ends_on: "Valable jusqu'au"
+        max_uses: "Nombre d'utilisations"
+        activity_ids: "Activités"
+  promo_codes:
+    summary:
+      percent: "−%{percent} %"
+      amount: "−%{amount}"
+      price: "prix réduit à %{amount}"
+    errors:
+      ends_before_start: "doit tomber après la date de début"
+      foreign_activity: "ne peuvent être que des activités Academy de ce hub"
+  public:
+    inscription:
+      promo:
+        title: "Code promo"
+        placeholder: "Ton code, s'il y en a un"
+        apply: "Appliquer"
+        applied: "Code appliqué : %{summary}."
+        total: "Tu paies %{amount} au lieu de %{before}."
+        error: "Le code n'a pas pu être vérifié. Réessaie."
+        too_many: "Trop d'essais. Réessaie dans quelques minutes."
+        refused:
+          unknown: "Ce code promo n'existe pas. Vérifie l'orthographe, ou laisse le champ vide."
+          inactive: "Ce code promo n'est plus actif."
+          not_for_activity: "Ce code promo ne s'applique pas à cette activité."
+          not_started: "Ce code promo n'est pas encore valable."
+          expired: "Ce code promo a expiré."
+          exhausted: "Ce code promo a déjà été utilisé autant de fois que prévu."
+  academio:
+    tabs:
+      promo_codes: "Codes promo"
+    plist:
+      promo_badge: "%{code} · −%{amount}"
+      promo_title: "Code promo — prix de départ %{before}"
+    finances:
+      discounts: "Les codes promo ont retiré %{amount} aux inscriptions (déjà déduits de l'attendu)."
+    promo_codes:
+      title: "Codes promo"
+      subtitle: "Des réductions que la personne tape en s'inscrivant, activées pour une ou plusieurs activités."
+      new: "Nouveau code"
+      create: "Créer le code"
+      save: "Enregistrer"
+      edit_eyebrow: "Code promo"
+      count:
+        one: "1 code"
+        other: "%{count} codes"
+      code: "Code"
+      code_hint: "Lettres et chiffres, sans espace. La casse ne compte pas."
+      label: "Note interne"
+      label_placeholder: "ex. Édition de printemps, partenaires…"
+      discount: "Réduction"
+      kinds:
+        price: "Prix final"
+        percent: "Pourcentage"
+        amount: "Montant retiré"
+      kinds_hint:
+        price: "Le prix tombe à ce montant (ex. 980 € → 790 €)."
+        percent: "Un pourcentage du prix."
+        amount: "Ce montant est retiré du prix."
+      activities: "Activités concernées"
+      activities_hint: "Le code ne fonctionne que pour les activités cochées."
+      no_activities: "Aucune activité Academy pour l'instant."
+      no_activity_chosen: "Aucune activité cochée : le code ne sert nulle part."
+      starts_on: "À partir du"
+      ends_on: "Jusqu'au"
+      max_uses: "Utilisations max."
+      max_uses_hint: "Vide = sans limite."
+      optional_hint: "Dates et nombre d'utilisations sont facultatifs. Une inscription annulée rend son utilisation."
+      active: "Actif"
+      uses:
+        zero: "Jamais utilisé"
+        one: "Utilisé 1 fois"
+        other: "Utilisé %{count} fois"
+      uses_of: "%{count} / %{max} utilisations"
+      validity:
+        between: "du %{from} au %{to}"
+        from: "à partir du %{from}"
+        until: "jusqu'au %{to}"
+      states:
+        valid: "Actif"
+        inactive: "Désactivé"
+        upcoming: "Pas encore ouvert"
+        expired: "Expiré"
+        exhausted: "Épuisé"
+      empty_heading: "Aucun code promo"
+      empty_body: "Crée un code, coche les activités où il s'applique, et donne-le aux personnes concernées."
+      delete: "Supprimer le code"
+      delete_heading: "Supprimer le code %{code} ?"
+      delete_impact: "Il n'a jamais servi : aucune inscription n'est touchée."
+      used_cannot_delete: "Ce code a déjà servi à des inscriptions : il ne se supprime pas. Décoche « Actif » pour l'arrêter."
+  training:
+    finances:
+      discounts: "Codes promo"
+  flash:
+    promo_codes:
+      created: "Code %{code} créé."
+      updated: "Code %{code} enregistré."
+      deleted: "Code %{code} supprimé."

@@ -1,0 +1,14 @@
+<%# Les mois de récolte, en toutes lettres abrégées. Trois carrés verts collés ne
+    disaient rien : on ne compte pas des cases sans repère, et la douzaine muette
+    n'indiquait ni quel mois commence ni où on en est dans l'année. Un intervalle
+    lisible (« Juil → Sep ») répond du premier coup ; une récolte en plusieurs
+    périodes les énumère. %>
+<% marked = plant_array(months).filter_map { |m| Plant::Vocabulary.canonical_month(m) }.uniq %>
+<% if marked.any? %>
+  <span class="whitespace-nowrap text-[#4b5400]" data-testid="db-months-cell"
+        title="<%= marked.sort_by { |m| Plant::Vocabulary::MONTH_KEYS.index(m) }.map { |m| Plant::Vocabulary.month_label(m) }.join(', ') %>">
+    <%= plant_month_span(marked) %>
+  </span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

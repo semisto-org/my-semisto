@@ -1,0 +1,10 @@
+<%# Une facette = un titre + ses cases + ce qu'elle ne peut pas atteindre. Les
+    valeurs proposées viennent du vocabulaire canonique, jamais des écritures
+    brutes de la base. %>
+<div>
+  <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-loam-500">
+    <%= my_semisto_icon(icon, size: 13) %><%= title %>
+  </p>
+  <%= render "my_semisto/database/facet_boxes", f: f, search: search, facet: facet %>
+  <%= render "my_semisto/database/unknown_note", field: facet %>
+</div>

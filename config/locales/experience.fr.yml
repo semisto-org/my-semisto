@@ -1,0 +1,93 @@
+# Semisto Experience (2026-10-07) — chaque mois, une activité au jardin-forêt
+# pédagogique de Naninne, proposée et animée par un formateur. Étape 1 : la
+# coordination ouvre les dates (Academy › Experience).
+fr:
+  activerecord:
+    models:
+      experience_slot: "Date Semisto Experience"
+    attributes:
+      experience_slot:
+        date: "Date"
+        start_time: "Heure de début"
+        end_time: "Heure de fin"
+        theme: "Thème"
+        notes: "Notes"
+        proposals_deadline: "Date limite des propositions"
+        status: "Statut"
+        training_type: "Type d'activité"
+        training_location: "Lieu"
+      training_type:
+        experience: "Semisto Experience"
+    errors:
+      models:
+        experience_slot:
+          attributes:
+            end_time:
+              after_start: "doit être après l'heure de début"
+            proposals_deadline:
+              after_date: "doit tomber avant la date de l'activité"
+            training_type:
+              not_experience: "doit être un type d'activité Semisto Experience de ce hub"
+            training_location:
+              foreign: "doit être un lieu de ce hub"
+  academio:
+    tabs:
+      experience: "Experience"
+    types:
+      experience: "Semisto Experience : ses dates sont ouvertes aux propositions de formateur·rices"
+      experience_hint: "Les dates se gèrent dans Academy › Experience."
+      has_experience_slots: "Ce type porte des dates Semisto Experience : supprimez-les d'abord."
+    experience:
+      title: "Semisto Experience"
+      subtitle: "Une activité par mois au jardin-forêt pédagogique. Ouvrez les dates : les formateur·rices y proposeront leur activité, et vous choisirez."
+      new: "Ouvrir une date"
+      create: "Ouvrir la date"
+      second_saturdays: "Ouvrir les deuxièmes samedis de %{year}"
+      second_saturdays_hint: "Une date par deuxième samedi encore ouvrable (au moins trois mois devant soi, le temps des propositions), aux Jardins d'ici, avec les heures du formulaire. Les mois qui ont déjà une date restent tels quels."
+      second_saturdays_confirm: "Ouvrir les deuxièmes samedis de %{year} ?"
+      save: "Enregistrer"
+      edit_eyebrow: "Date Semisto Experience"
+      years_label: "Années"
+      count:
+        one: "%{count} date"
+        other: "%{count} dates"
+      date: "Date"
+      start_time: "Début"
+      end_time: "Fin"
+      hours: "%{start} – %{end}"
+      location: "Lieu"
+      no_location: "Lieu à préciser"
+      type: "Type d'activité"
+      theme: "Thème de saison"
+      theme_hint: "Une piste pour les formateur·rices, pas une obligation."
+      theme_placeholder: "Greffe, taille d'hiver, semis…"
+      no_theme: "Thème libre"
+      proposals_deadline: "Propositions jusqu'au"
+      proposals_deadline_hint: "Vide : trois mois avant la date."
+      deadline_on: "propositions jusqu'au %{date}"
+      notes: "Notes"
+      notes_hint: "Pour l'équipe : contraintes du lieu, idées, contacts."
+      closed_label: "Fermer cette date"
+      closed_hint: "Elle n'est plus proposée aux formateur·rices, mais reste dans le calendrier."
+      states:
+        open: "Ouverte"
+        deadline_passed: "Propositions closes"
+        past: "Passée"
+        closed: "Fermée"
+      empty_heading: "Aucune date ouverte en %{year}"
+      empty_body: "Ouvrez une date par mois : jour, horaire, lieu et thème de saison."
+      no_type_heading: "Aucun type d'activité Semisto Experience"
+      no_type_body: "Cochez « Semisto Experience » dans le type d'activité concerné pour ouvrir ses dates aux formateur·rices."
+      no_type_action: "Voir les types d'activité"
+      delete_heading: "Supprimer cette date ?"
+      delete_impact: "La date disparaît du calendrier Semisto Experience. Pour la garder visible sans la proposer, fermez-la plutôt."
+      delete: "Supprimer la date"
+  flash:
+    experience_slots:
+      created: "Date du %{date} ouverte."
+      updated: "Date du %{date} enregistrée."
+      deleted: "Date du %{date} supprimée."
+      second_saturdays:
+        zero: "Aucun deuxième samedi de %{year} à ouvrir : ils ont déjà leur date, ou sont trop proches pour recevoir des propositions."
+        one: "Un deuxième samedi de %{year} est ouvert."
+        other: "%{count} deuxièmes samedis de %{year} sont ouverts."

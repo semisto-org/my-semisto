@@ -1,0 +1,127 @@
+<%# Nurserio — DÉTAIL d'une commande : en-tête, stepper d'affichage, UN bouton primaire
+    par état, bandeau de réservation partielle (jamais silencieux), infos client,
+    articles groupés par site, notes. %>
+<% content_for :title, @order.order_number %>
+<% badge_cls, status_label = order_status_badge(@order.status) %>
+
+<%= link_to nurserio_orders_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-700", data: { testid: "back-to-orders" } do %>
+  <%= dash_icon("arrow-right", size: 15, css: "rotate-180") %><%= t("nurserio.orders.back") %>
+<% end %>
+
+<div class="mt-3 flex flex-wrap items-center gap-3" data-testid="order-header">
+  <h1 class="font-mono text-3xl font-semibold tracking-tight text-brand-600 tabular-nums"><%= @order.order_number %></h1>
+  <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= badge_cls %>" data-testid="order-status"><%= status_label %></span>
+  <% if @order.is_member? %><span class="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700"><%= t("nurserio.orders.member") %></span><% end %>
+  <% if @order.multi_site? %><span class="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-humus-700"><%= t("nurserio.orders.multi") %></span><% end %>
+</div>
+
+<%# ── Stepper 4 étapes — AFFICHAGE seulement (le contrôle = le bouton primaire) ── %>
+<% current_step = nurserio_step_index(@order.status) %>
+<ol class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-2.5" data-testid="order-stepper" aria-label="<%= t("nurserio.orders.steps_label") %>">
+  <% NurserioHelper::NURSERIO_STEPS.each_with_index do |step, i| %>
+    <% done = current_step >= i && current_step != -1 %>
+    <li class="flex items-center gap-2">
+      <span class="flex h-6 w-6 items-center justify-center rounded-full text-glyph font-bold <%= done ? "bg-brand-600 text-white" : "bg-loam-100 text-loam-400" %>"><%= i + 1 %></span>
+      <span class="whitespace-nowrap text-xs font-semibold uppercase tracking-wide <%= done ? "text-brand-700" : "text-loam-400" %>"><%= t("nurserio.statuses.#{step}") %></span>
+      <% if i < NurserioHelper::NURSERIO_STEPS.size - 1 %><span class="h-px w-6 bg-loam-200"></span><% end %>
+    </li>
+  <% end %>
+</ol>
+
+<%# ── Réservation partielle : bandeau explicite (espèce, format, demandé vs dispo) ── %>
+<% if @unservable.any? %>
+  <div class="mt-6 rounded-2xl border border-danger-200 bg-danger-50 p-4" data-testid="unservable-banner">
+    <p class="flex items-center gap-2 font-semibold text-danger-700"><%= dash_icon("bell", size: 16) %><%= t("nurserio.orders.partial_heading") %></p>
+    <p class="mt-1 text-sm text-danger-600"><%= t("nurserio.orders.partial_body") %></p>
+    <ul class="mt-3 space-y-1.5 text-sm">
+      <% @unservable.each do |line| %>
+        <li class="flex flex-wrap items-baseline gap-x-2 text-danger-700" data-testid="unservable-line">
+          <span class="font-medium"><%= line.variety_name.presence || line.species_name %></span>
+          <% if line.container_name.present? %><span class="text-danger-500"><%= line.container_name %></span><% end %>
+          <span class="tabular-nums"><%= t("nurserio.orders.requested_vs_available", requested: line.quantity, reserved: line.reserved_quantity, available: line.stock_batch.available_quantity) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%# ── Bouton primaire unique + Annuler discret ─────────────────────────────── %>
+<% primary = nurserio_primary_action(@order) %>
+<div class="mt-6 flex flex-wrap items-center gap-3" data-testid="order-actions">
+  <% if primary %>
+    <%= button_to primary[:label], primary[:path], class: "btn btn-primary", data: { testid: "primary-action" } %>
+  <% end %>
+  <% if @order.new? || @order.processing? %>
+    <%= button_to t("nurserio.orders.action_cancel"), cancel_nurserio_order_path(@order),
+          form: { data: { turbo_confirm: t("nurserio.orders.confirm_cancel") } },
+          class: "btn btn-ghost text-loam-400 hover:text-danger-500", data: { testid: "cancel-action" } %>
+  <% end %>
+</div>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-3">
+  <%# Client ------------------------------------------------------------------ %>
+  <section class="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="order-customer">
+    <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("nurserio.orders.customer") %></h2>
+    <p class="mt-2 text-lg font-semibold text-loam-800"><%= @order.customer_name.presence || "—" %></p>
+    <% if @order.customer_email.present? %>
+      <%= mail_to @order.customer_email, @order.customer_email, class: "mt-1 block text-sm text-brand-600 hover:text-brand-700", data: { testid: "customer-email" } %>
+    <% end %>
+    <% if @order.customer_phone.present? %>
+      <%= link_to @order.customer_phone, "tel:#{@order.customer_phone}", class: "mt-0.5 block text-sm text-brand-600 hover:text-brand-700", data: { testid: "customer-phone" } %>
+    <% end %>
+  </section>
+
+  <%# Dates ------------------------------------------------------------------- %>
+  <section class="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="order-dates">
+    <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("nurserio.orders.dates") %></h2>
+    <dl class="mt-2 space-y-1.5 text-sm">
+      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup_date") %></dt><dd class="font-medium text-loam-800"><%= @order.desired_pickup_on ? l(@order.desired_pickup_on, format: "%-d %B %Y") : "—" %></dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup") %></dt><dd class="font-medium text-loam-800"><%= @order.pickup_site&.name || "—" %></dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.ordered_on") %></dt><dd class="text-loam-600"><%= l(@order.created_at.to_date, format: "%-d %B %Y") %></dd></div>
+      <% if @order.prepared_at %><div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.statuses.processing") %></dt><dd class="text-loam-600"><%= l(@order.prepared_at.to_date, format: "%-d %B %Y") %></dd></div><% end %>
+      <% if @order.ready_at %><div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.statuses.ready") %></dt><dd class="text-loam-600"><%= l(@order.ready_at.to_date, format: "%-d %B %Y") %></dd></div><% end %>
+      <% if @order.picked_up_at %><div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.statuses.picked_up") %></dt><dd class="text-loam-600"><%= l(@order.picked_up_at.to_date, format: "%-d %B %Y") %></dd></div><% end %>
+    </dl>
+  </section>
+
+  <%# Montant ----------------------------------------------------------------- %>
+  <section class="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="order-total">
+    <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("nurserio.orders.amount") %></h2>
+    <p class="mt-2 text-2xl font-semibold tabular-nums text-loam-900"><%= eur_cents(@order.total_cents) %></p>
+    <p class="mt-1 text-xs text-loam-400"><%= t("nurserio.orders.on_site_payment") %></p>
+  </section>
+</div>
+
+<%# ── Articles groupés par site avec sous-totaux ───────────────────────────── %>
+<%= render "shared/section_header", label: t("nurserio.orders.items"), icon: "sprout", accent: NurserioHelper::ACCENT %>
+<div class="space-y-4" data-testid="order-items">
+  <% @lines_by_site.each do |site_name, lines| %>
+    <div class="overflow-hidden rounded-2xl border border-loam-200/70 bg-white shadow-xs">
+      <div class="flex items-center justify-between border-b border-loam-100 bg-loam-50/70 px-4 py-2.5">
+        <span class="text-sm font-semibold text-loam-700"><%= site_name.presence || t("nurserio.orders.no_site") %></span>
+        <span class="text-sm font-semibold tabular-nums text-loam-600"><%= eur_cents(lines.sum(&:total_cents)) %></span>
+      </div>
+      <table class="min-w-full text-sm">
+        <tbody>
+          <% lines.each do |line| %>
+            <% under = @order.processing? && line.reserved_quantity < line.quantity %>
+            <tr class="border-b border-loam-100 last:border-0" data-testid="order-line">
+              <td class="px-4 py-2.5">
+                <span class="font-medium text-loam-800"><%= line.variety_name.presence || line.species_name %></span>
+                <% if line.container_name.present? %><span class="ml-1.5 text-xs text-loam-400"><%= line.container_name %></span><% end %>
+                <% if under %><span class="ml-1.5 rounded-full bg-danger-50 px-1.5 py-0.5 text-xs font-semibold text-danger-600"><%= t("nurserio.orders.partial_tag") %></span><% end %>
+              </td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right text-loam-500 tabular-nums"><%= t("nurserio.orders.qty_times", quantity: line.quantity, price: eur_cents(line.unit_price_cents)) %></td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(line.total_cents) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>
+
+<% if @order.notes.present? %>
+  <%= render "shared/section_header", label: t("nurserio.orders.notes"), icon: "file-text", accent: NurserioHelper::ACCENT %>
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-4 text-sm leading-relaxed text-loam-600 shadow-xs" data-testid="order-notes"><%= simple_format(@order.notes) %></div>
+<% end %>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("my_semisto.title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#1B4332">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="my-auth-bg text-white antialiased">
+    <%# Les blobs décoratifs sont posés à `right: -6rem` et l'animation les
+        pousse encore de 2rem : ils débordaient de 132 px et le portail se
+        DÉFILAIT LATÉRALEMENT dès l'écran de connexion. `overflow: hidden` sur
+        <body> ne les clippe pas (il se propage au viewport) — il faut un
+        conteneur à soi. Mesuré, pas supposé (2026-08-11). %>
+    <div class="my-auth-decor" aria-hidden="true">
+      <div class="my-noise"></div>
+      <div class="my-blob my-blob-1"></div>
+      <div class="my-blob my-blob-2"></div>
+      <div class="my-blob my-blob-3"></div>
+      <div class="my-blob my-blob-4"></div>
+      <div class="my-blob my-blob-5"></div>
+    </div>
+
+    <main class="relative z-10 flex min-h-screen flex-col items-center justify-center px-5 py-12">
+      <%= yield %>
+    </main>
+  </body>
+</html>

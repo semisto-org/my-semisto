@@ -1,0 +1,11 @@
+<%# #1062 (ISC-962) — LE CALQUE D'ANIMATION, injecté par la réponse Turbo du geste.
+
+    Il ne porte aucune information : c'est du décor (`aria-hidden`), et le geste
+    reste complet s'il ne joue pas. Son rôle est de faire COMPRENDRE ce qui vient
+    de se passer — l'élément qu'on lit va s'insérer sur la page du projet, dont le
+    nom est justement le premier crumb du fil d'Ariane, à gauche de la barre.
+
+    Le contrôleur se retire tout seul (le calque ne traîne pas dans le DOM), ne
+    joue rien sous `prefers-reduced-motion: reduce`, et ne fait rien du tout sur
+    un écran sans barre permanente. %>
+<div data-controller="spotlight-flight" aria-hidden="true"></div>

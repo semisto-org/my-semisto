@@ -1,0 +1,87 @@
+<%# L'écran des OUTILS du hub (#1025). Il était « Rename project tools » — leur
+    écran d'Adminland relevé le 2026-08-02, une ligne par outil avec son icône,
+    son nom courant, « Default: <origine> » et un crayon. Il porte désormais le
+    second geste que le hub a sur son outillage : ACTIVER ou DÉSACTIVER.
+
+    Deux règles, et elles ne disent pas la même chose :
+
+    — le NOM vaut pour les PROCHAINS projets (« Changes won't affect existing
+      projects and templates ») ;
+    — la BASCULE vaut TOUT DE SUITE et PARTOUT dans le hub, y compris dans les
+      projets qui ont déjà l'outil. Sinon désactiver ne désactiverait rien.
+
+    Et rien n'est supprimé : réactiver ramène l'outil et son contenu à
+    l'identique (doctrine `Tool::HIDDEN_KINDS`, 2026-08-03). %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
+<h1 class="font-sans text-2xl font-semibold tracking-tight text-loam-900"><%= t("ui.tools_title") %></h1>
+<p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("ui.tools_subtitle") %></p>
+<p class="mt-1 max-w-2xl text-sm text-loam-400" data-testid="tools-reversible"><%= t("ui.tools_reversible") %></p>
+
+<div class="mt-5 max-w-2xl overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="tool-names">
+  <% @kinds.each do |kind| %>
+    <% desactive = current_hub.tool_disabled?(kind) %>
+    <% basculable = Tool.togglable_kinds.include?(kind) %>
+    <div class="flex flex-wrap items-start gap-3 border-b border-loam-100 px-4 py-3 last:border-0"
+         data-testid="tool-name-row" data-hub-tool-kind="<%= kind %>">
+      <span class="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-400"><%= nav_icon(kind, size: 18) %></span>
+      <div class="min-w-0 flex-1 basis-48">
+        <%= form_with url: hub_settings_tools_path, method: :patch, class: "flex min-w-0 flex-wrap items-center gap-2" do %>
+          <%= hidden_field_tag :kind, kind %>
+          <div class="min-w-0 flex-1 basis-40">
+            <%= text_field_tag :name, current_hub.custom_tool_names[kind],
+                  placeholder: current_hub.default_tool_name_for(kind),
+                  class: "input-sm w-full", "aria-label": current_hub.default_tool_name_for(kind),
+                  data: { testid: "tool-name-#{kind}" } %>
+          </div>
+          <%= submit_tag t("ui.enregistrer"), class: "btn btn-secondary btn-sm flex-none" %>
+        <% end %>
+        <%# Le nom d'ORIGINE, toujours visible : c'est lui qu'on retrouve en
+            vidant la case, et sans lui on ne saurait pas à quoi on revient. %>
+        <div class="mt-0.5 text-xs text-loam-400" data-testid="tool-name-default-<%= kind %>">
+          <%= t("ui.tool_names_default", name: current_hub.default_tool_name_for(kind)) %>
+        </div>
+        <%# La PORTÉE du geste, annoncée avant le clic et pas après : combien de
+            projets vivants du hub portent cet outil aujourd'hui. %>
+        <% if basculable %>
+          <div class="mt-0.5 text-xs text-loam-500" data-testid="hub-tool-usage-<%= kind %>">
+            <%= t("ui.tools_usage", count: @usage.fetch(kind, 0)) %>
+          </div>
+          <%# Ce qui DÉBORDE du projet, quand c'est le cas. Relevé en lisant le
+              code, pas deviné : le calendrier du hub lit `Tool.visible`
+              (`Project.with_calendar`), l'abonnement d'office aux salons lit le
+              même réglage, et les écritures automatiques (réunions, Nova)
+              continuent d'atterrir dans un outil que plus personne n'ouvre. %>
+          <% consequence = t("ui.tools_consequence_#{kind}", default: "") %>
+          <% if consequence.present? %>
+            <div class="mt-1 rounded-lg bg-humus-50 px-2 py-1 text-xs text-humus-700" data-testid="hub-tool-consequence-<%= kind %>">
+              <%= consequence %>
+            </div>
+          <% end %>
+        <% else %>
+          <%# Pas de bascule ici, et ce n'est pas un oubli : ces outils sont posés
+              à la demande par un outil métier (une palette naît d'un design, une
+              liste de participants d'une formation). Leur offrir une commande
+              sans effet serait un bouton qui ment. %>
+          <div class="mt-0.5 text-xs text-loam-400" data-testid="hub-tool-locked-<%= kind %>">
+            <%= t("ui.tools_not_togglable") %>
+          </div>
+        <% end %>
+      </div>
+      <% if basculable %>
+        <div class="flex flex-none items-center gap-2">
+          <span class="text-xs font-semibold <%= desactive ? "text-humus-600" : "text-loam-400" %>"
+                data-testid="hub-tool-state-<%= kind %>">
+            <%= desactive ? t("ui.tools_state_disabled") : t("ui.tools_state_active") %>
+          </span>
+          <%= button_to hub_settings_toggle_tool_path(kind), method: :patch,
+                params: { enabled: desactive ? "1" : "0" },
+                class: "btn btn-sm #{desactive ? "btn-primary" : "btn-secondary"}",
+                form: { data: { turbo_confirm: desactive ? nil : t("ui.tools_disable_confirm", tool: current_hub.tool_name_for(kind)) } },
+                data: { testid: "hub-tool-toggle-#{kind}" } do %>
+            <%= desactive ? t("ui.tools_enable_action") : t("ui.tools_disable_action") %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

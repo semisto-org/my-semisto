@@ -1,0 +1,158 @@
+<%# T8 Réunions (ISC-815/831/832) — la section « Compte rendu » de la page
+    d'événement (mockup Après), rendue PAR UTILISATEUR.
+
+    Deux étages, la même frontière que l'ODJ, les notes et le relevé :
+    • l'étage DIFFUSÉ (`_stream` : la carte badgée ; `_suggestions` : les
+      actions oubliées) est user-agnostique — le modèle le rejoue chez tous les
+      abonnés du flux [entry, :minutes] dès que Nova a fini d'écrire ;
+    • ce wrapper porte les GESTES : écrire le compte rendu soi-même, le
+      demander à Nova (organisateurs seulement — la garde réelle vit au modèle,
+      ceci n'est que l'affordance), la modale de confirmation quand un CR humain
+      est là, « Partager », et le contrôleur fetch+CSRF des deux gestes de
+      suggestion.
+
+    ── ISC-1033/1034 (#1113) — ÉCRIRE SON COMPTE RENDU SOI-MÊME EST DE PREMIER
+    RANG. Michael, 2026-09-04 : « Pour certaines réunions, on n'enregistrera pas
+    et on doit pouvoir écrire le compte-rendu nous-mêmes. Ça ne doit pas être une
+    fonction uniquement automatique. » La fonction existait et marchait ; elle se
+    cachait derrière un lien gris « Modifier » qui ouvrait le formulaire de TOUT
+    l'événement, où le compte rendu est un champ parmi une douzaine. Le seul
+    geste qui sautait aux yeux appelait Nova.
+
+    Désormais DEUX gestes de même rang, même bouton, même couleur : « Écrire le
+    compte rendu » (l'éditeur, en place, sur le compte rendu SEUL) et « Demander
+    à Nova ». Aucun des deux n'est le défaut par la taille ou la teinte —
+    Michael dit « pas uniquement automatique », pas « plus d'automatique ». Le
+    lien « Modifier » disparaît d'ici : la barre permanente de la page en porte
+    déjà un pour l'événement entier, et il ne menait plus nulle part d'utile.
+
+    L'éditeur est un `disclosure` du design system (jamais un `<details>` de
+    secours) : aucun aller-retour serveur pour l'ouvrir, aucune modale à
+    empiler, et « Annuler » le referme sans rien perdre d'autre. Ce qu'il POSTe
+    passe par la porte du modèle (`write_minutes_by_hand!`), comme Nova passe
+    par `request_minutes!`.
+
+    La garde `MinutesOverwriteError` ne bouge pas d'un pouce : dès qu'un compte
+    rendu est écrit à la main, c'est Nova qui doit demander confirmation avant de
+    le remplacer.
+
+    locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
+<%# ISC-1041 (#1161) — `actionable_by?` et non `organized_by?` : sur un
+    événement annulé, le compte rendu se lit, il ne s'écrit plus. %>
+<% organizer = entry.actionable_by?(Current.user) %>
+<% a_ecraser = entry.minutes_written_by_hand? %>
+<%# Demander à Nova : organisateurs, participants désignés et admins du hub
+    (`minutes_requestable_by?`, 2026-11-10). « Partager » reste aux organisateurs. %>
+<% nova_ok = entry.minutes_requestable_by?(Current.user) %>
+<%# La collection des suggestions n'a pas de route à elle (rien à lister par
+    requête : elles arrivent par diffusion) — la base des deux gestes se
+    compose donc ici, une fois, à partir du permalien de l'événement. %>
+<% suggestions_base_url = "#{schedule_entry_path(recording)}/meeting_action_suggestions" %>
+<section class="mt-9 max-w-3xl border-t border-loam-100 pt-6" data-testid="meeting-minutes-section"
+         data-controller="meeting-suggestions modal disclosure"
+         data-disclosure-open-value="<%= meeting_section_open?(entry, :minutes) %>"
+         data-disclosure-focus-value="false"
+         data-meeting-suggestions-base-url-value="<%= suggestions_base_url %>">
+  <%= turbo_stream_from entry, :minutes %>
+  <%= render "schedule_entries/fold_header", title: t("meeting_minutes.titre"), testid: "meeting-minutes",
+        count: meeting_section_count(entry, :minutes),
+        gestes: capture {
+          if organizer && entry.nova_minutes?
+            # ISC-832 — re-prévenir tout le monde après une retouche : la
+            # notification part du mécanisme de la spine, jamais d'un canal à part.
+            concat button_to(t("meeting_minutes.partager"), share_schedule_entry_minutes_path(recording),
+              class: "rounded-lg px-2 py-1 text-sm font-medium text-brand-600 transition hover:bg-brand-50",
+              data: { testid: "meeting-minutes-share" })
+          end
+        } %>
+
+  <div data-disclosure-target="panel" class="tn-acc-panel">
+    <div class="tn-acc-panel-inner">
+      <div class="pt-2">
+        <div id="<%= dom_id(entry, :minutes_stream) %>" class="mt-3">
+          <%= render "schedule_entries/minutes/stream", entry: entry %>
+        </div>
+
+        <%# LES DEUX CHEMINS, côte à côte. « Écrire » est offert à quiconque voit
+            la page — exactement l'audience que le lien « Modifier » servait
+            jusqu'ici ; « Demander à Nova » reste aux organisateurs, comme avant
+            (la garde vit au modèle, `request_minutes!`). %>
+        <div class="mt-4" data-controller="disclosure" data-testid="meeting-minutes-writer">
+          <div class="flex flex-wrap items-center gap-3" data-testid="meeting-minutes-actions">
+            <button type="button" class="btn btn-secondary" data-action="disclosure#toggle"
+                    data-testid="meeting-minutes-write-manual"><%= entry.minutes? ? t("meeting_minutes.modifier") : t("meeting_minutes.ecrire") %></button>
+            <% if nova_ok %>
+              <% if a_ecraser %>
+                <%# Un compte rendu écrit (ou retouché) à la main ne se remplace pas
+                    d'un clic distrait : <dialog> natif, jamais confirm(), et frère du
+                    paragraphe — un <dialog> dans un <p> casse la structure. %>
+                <button type="button" class="btn btn-secondary" data-action="modal#open"
+                        data-testid="meeting-minutes-write"><%= t("meeting_minutes.demander_nova") %></button>
+              <% else %>
+                <%= button_to (entry.nova_minutes? ? t("meeting_minutes.redemander_nova") : t("meeting_minutes.demander_nova")),
+                      schedule_entry_minutes_path(recording),
+                      class: "btn btn-secondary", data: { testid: "meeting-minutes-write" } %>
+              <% end %>
+            <% end %>
+          </div>
+          <p class="mt-1.5 text-xs text-loam-500" data-testid="meeting-minutes-hint">
+            <%= entry.nova_minutes? ? t("meeting_minutes.modifier_hint_nova") : (entry.minutes? ? t("meeting_minutes.modifier_hint") : t("meeting_minutes.ecrire_hint")) %>
+            <% if nova_ok %>
+              <%= a_ecraser ? t("meeting_minutes.protege") : t("meeting_minutes.rediger_hint") %>
+            <% end %>
+          </p>
+
+          <%# L'ÉDITEUR SUR LE COMPTE RENDU SEUL (ISC-1034) — pas le formulaire de
+              l'événement. Le panneau est enfant DIRECT de son disclosure, et son
+              `.tn-acc-panel-inner` enfant direct du panneau : c'est la condition du
+              `>` de motion/panneaux.css (#1073). %>
+          <div data-disclosure-target="panel" class="tn-acc-panel">
+            <div class="tn-acc-panel-inner">
+              <div class="pt-3">
+                <%= form_with url: schedule_entry_minutes_path(recording), method: :patch,
+                      scope: :schedule_entry, data: { testid: "meeting-minutes-form" } do %>
+                  <%= render "shared/rich_editor", name: "schedule_entry[minutes]", value: entry.minutes,
+                        placeholder: t("meeting_minutes.ecrire_placeholder"), testid: "meeting-minutes-editor",
+                        mention_scope: recording.bucket_id %>
+                  <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <%= submit_tag t("meeting_minutes.enregistrer"), class: "btn btn-primary",
+                          data: { testid: "meeting-minutes-save" } %>
+                    <button type="button" class="btn btn-secondary" data-action="disclosure#close"
+                            data-testid="meeting-minutes-cancel"><%= t("ui.annuler") %></button>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <%# 2026-11-27 — passer le compte-rendu à quelqu'un d'EXTÉRIEUR, sans
+            compte : le lien public de la spine, qui ne publie que le
+            compte-rendu (Public::RecordingsController#minutes). Le contrôle se
+            tait de lui-même tant qu'il n'y a rien à partager. %>
+        <%= render "public_links/control", recording: recording %>
+
+        <div id="<%= dom_id(entry, :meeting_suggestions_stream) %>">
+          <%= render "schedule_entries/minutes/suggestions", entry: entry %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# La modale d'acquittement — HORS du panneau repliable (un `<dialog>` sous un
+      panneau replié hérite de son `visibility: hidden`). %>
+  <% if nova_ok && a_ecraser %>
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-labelledby="minutes-overwrite-title" data-testid="meeting-minutes-overwrite-modal">
+      <div class="tn-modal-box">
+        <h3 id="minutes-overwrite-title" class="mb-2 font-sans text-lg font-semibold text-loam-900"><%= t("meeting_minutes.confirm_titre") %></h3>
+        <p class="mb-5 text-sm leading-relaxed text-loam-600"><%= t("meeting_minutes.confirm_corps") %></p>
+        <div class="flex items-center justify-end gap-3">
+          <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.annuler") %></button>
+          <%= button_to t("meeting_minutes.confirm_bouton"), schedule_entry_minutes_path(recording, force: 1),
+                class: "btn btn-primary", data: { testid: "meeting-minutes-write-confirm" } %>
+        </div>
+      </div>
+    </dialog>
+  <% end %>
+</section>

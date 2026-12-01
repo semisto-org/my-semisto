@@ -1,0 +1,50 @@
+<%# Le formulaire d'une date Semisto Experience — partagé par l'ouverture (repliée
+    en tête de liste) et l'édition. La date limite des propositions est
+    facultative : vide, elle vaut trois mois avant la date.
+    locals : slot, types, locations, url, method, submit_label, (secondary — HTML). %>
+<%= tn_form_with model: slot, url: url, method: method, class: "mt-4 space-y-5", data: { testid: "experience-slot-form" } do |f| %>
+  <div class="flex flex-wrap items-start gap-4">
+    <div class="w-44"><%= f.date_row :date, label: t("academio.experience.date"), size: :sm, required: true, data: { testid: "slot-date" } %></div>
+    <div class="w-32"><%= f.time_row :start_time, label: t("academio.experience.start_time"), size: :sm, required: true, data: { testid: "slot-start" } %></div>
+    <div class="w-32"><%= f.time_row :end_time, label: t("academio.experience.end_time"), size: :sm, required: true, data: { testid: "slot-end" } %></div>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= f.select_row :training_location_id, locations.map { |l| [ l.name, l.id ] },
+          label: t("academio.experience.location"), size: :sm, include_blank: t("academio.experience.no_location"),
+          data: { testid: "slot-location" } %>
+    <% if types.size > 1 %>
+      <%= f.select_row :training_type_id, types.map { |ty| [ ty.name, ty.id ] },
+            label: t("academio.experience.type"), size: :sm, data: { testid: "slot-type" } %>
+    <% else %>
+      <%= f.hidden_field :training_type_id, value: slot.training_type_id || types.first&.id %>
+    <% end %>
+  </div>
+
+  <%= f.text_row :theme, label: t("academio.experience.theme"), size: :sm,
+        hint: t("academio.experience.theme_hint"), placeholder: t("academio.experience.theme_placeholder"),
+        data: { testid: "slot-theme" } %>
+
+  <div class="w-56">
+    <%= f.date_row :proposals_deadline, label: t("academio.experience.proposals_deadline"), size: :sm,
+          hint: t("academio.experience.proposals_deadline_hint"), data: { testid: "slot-deadline" } %>
+  </div>
+
+  <%= f.textarea_row :notes, label: t("academio.experience.notes"), rows: 2,
+        hint: t("academio.experience.notes_hint") %>
+
+  <% if slot.persisted? && slot.status.in?(ExperienceSlot::MANUAL_STATUSES) %>
+    <div class="field">
+      <label class="field-check">
+        <%= f.check_box :status, { class: "checkbox", checked: slot.status == "closed", data: { testid: "slot-closed" } }, "closed", "open" %>
+        <span><%= t("academio.experience.closed_label") %></span>
+      </label>
+      <p class="field-hint"><%= t("academio.experience.closed_hint") %></p>
+    </div>
+  <% end %>
+
+  <%= f.actions do %>
+    <%= f.submit submit_label, data: { testid: "save-experience-slot" } %>
+    <%= local_assigns[:secondary] %>
+  <% end %>
+<% end %>

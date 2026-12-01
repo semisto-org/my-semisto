@@ -1,0 +1,44 @@
+# Semisto Experience (2026-10-08) — étape 4 : la messagerie relais entre un
+# formateur et ses inscrits (adresses masquées des deux côtés).
+fr:
+  activerecord:
+    models:
+      experience_message: "Message Semisto Experience"
+      experience_relay: "Relais Semisto Experience"
+    attributes:
+      experience_message:
+        subject: "Objet"
+        body: "Message"
+  my_semisto:
+    experience:
+      registrants:
+        write: "Écrire"
+        messages:
+          one: "%{count} message"
+          other: "%{count} messages"
+        replied: "a écrit le %{date}"
+      messages:
+        title: "Messages avec %{name}"
+        hint: "Ton message part à %{name} par la messagerie Semisto : aucun de vous deux ne voit l'adresse de l'autre. La réponse arrive dans ta boîte mail et ici."
+        empty: "Aucun message échangé pour l'instant."
+        from_participant: "%{name}"
+        from_you: "Toi"
+        attachments:
+          one: "%{count} pièce jointe transmise par email"
+          other: "%{count} pièces jointes transmises par email"
+        new: "Nouveau message"
+        subject: "Objet (facultatif)"
+        body: "Message"
+        send: "Envoyer"
+        sent: "Message envoyé à %{name}."
+        no_email: "Cet inscrit n'a pas d'adresse email : la coordination peut le joindre autrement."
+        back: "Retour à la session"
+  mailers:
+    experience:
+      relay:
+        subject: "Semisto Experience · %{activity}"
+        via: "%{name} via Semisto"
+        title: "%{name} t'écrit au sujet de « %{activity} »"
+        footer_trainer: "Réponds simplement à cet email : ta réponse part à l'inscrit par la messagerie Semisto, sans montrer ton adresse. Tu retrouves aussi l'échange dans ton espace My Semisto."
+        footer_participant: "Une question pour le ou la formateur·rice ? Réponds simplement à cet email : ton message lui parvient par la messagerie Semisto, sans montrer ton adresse."
+      confirmation_relay: "Une question sur le contenu de l'activité ? Écris au ou à la formateur·rice à %{address} : la messagerie Semisto lui transmet ton message sans montrer ton adresse."

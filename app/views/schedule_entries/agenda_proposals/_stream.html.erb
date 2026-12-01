@@ -1,0 +1,23 @@
+<%# L'étage DIFFUSÉ des propositions : en-tête + liste. Rendu par la page ET
+    rejoué tel quel par le modèle (`AgendaProposal.diffuser`) chez tous les
+    abonnés — donc user-agnostique par construction : aucun `Current.user` ici.
+    Scope FRAIS, jamais le cache d'association (même leçon que l'ODJ : en pleine
+    diffusion, le cache peut traîner un `.new` de formulaire ou une ligne partie).
+
+    locals : entry (ScheduleEntry). %>
+<% proposals = AgendaProposal.ordered.where(schedule_entry_id: entry.id).includes(:author, postponed_from: :recording).to_a %>
+<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400" data-testid="proposals-title"><%= t("agenda_proposals.titre") %></h2>
+  <% if proposals.any? %>
+    <span class="text-xs text-loam-400" data-testid="proposals-count" data-count="<%= proposals.size %>"><%= t("agenda_proposals.compteur", count: proposals.size) %></span>
+  <% end %>
+</div>
+<% if proposals.any? %>
+  <ol id="<%= dom_id(entry, :proposals) %>" class="mt-2 flex list-none flex-col" data-testid="proposals">
+    <% proposals.each do |proposal| %>
+      <%= render "schedule_entries/agenda_proposals/proposal", proposal: proposal, entry: entry, recording: entry.recording %>
+    <% end %>
+  </ol>
+<% else %>
+  <p class="mt-2 text-sm text-loam-400" data-testid="proposals-empty"><%= t("agenda_proposals.vide") %></p>
+<% end %>

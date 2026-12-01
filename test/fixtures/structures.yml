@@ -1,0 +1,21 @@
+semisto_asbl:
+  hub: wallonie
+  name: Semisto ASBL
+  enterprise_number: "0790.631.657"
+  vat_regime: normal
+  default: true
+  position: 0
+
+yggdrasil:
+  hub: wallonie
+  name: Jardin-forêt et Pépinière-école Yggdrasil ASBL
+  vat_regime: franchise
+  default: false
+  position: 1
+
+catalunya_default:
+  hub: catalunya
+  name: Semisto Catalunya
+  vat_regime: normal
+  default: true
+  position: 0

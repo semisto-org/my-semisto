@@ -1,0 +1,78 @@
+<%# L'étage DIFFUSÉ de l'ordre du jour : en-tête + total recalculé d'office +
+    liste ordonnée. Rendu par la page ET rejoué tel quel par le modèle
+    (`AgendaItem.diffuser`) chez tous les abonnés — il est donc user-agnostique
+    par construction : aucun `Current.user` ici, les affordances d'organisateur
+    sont dans le HTML mais gérées par le wrapper (`_section`) et `.agenda-outil`.
+
+    locals : entry (ScheduleEntry). %>
+<%# Scope FRAIS, jamais le cache d'association : au moment d'une diffusion,
+    `entry.agenda_items` peut traîner un record non sauvé (un `.new` de
+    formulaire) ou une ligne déjà détruite — mesuré : un id nul faisait planter
+    le chemin d'édition en plein broadcast. %>
+<%# `note: :rich_text_body` (#1169) : la ligne lit l'extrait de la note de chaque
+    point — sans préchargement, un ordre du jour de quinze points ferait trente
+    requêtes de plus à CHAQUE diffusion, et elles sont fréquentes pendant une
+    réunion (une par sauvegarde automatique). %>
+<%# `rich_text_description` (#1254) pour la même raison, et elle vaut aussi à
+    l'écran : la section rend TOUTES ses lignes d'un coup, et le descriptif se
+    lit sur chacune. %>
+<% items = AgendaItem.ordered.where(schedule_entry_id: entry.id).includes(:owner, :rich_text_description, note: :rich_text_body).to_a %>
+<%# #1113 — le TITRE de la section a rejoint son en-tête repliable
+    (`_fold_header`, rendu par `_section`, hors du panneau) : il devait rester
+    lisible quand la section est repliée, et deux « Ordre du jour » l'un
+    au-dessus de l'autre auraient été une densité de plus. Le TOTAL, lui, reste
+    ici : il se recalcule à chaque diffusion, et l'en-tête ne se rejoue pas. %>
+<div class="order-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400" data-testid="agenda-title"><%= t("agenda.titre") %></h2>
+  <div class="flex flex-wrap items-baseline justify-end gap-3">
+  <%# ISC-1062 (#1168) — « n/N points traités », recalculé à CHAQUE rendu comme
+      le total prévu, jamais stocké. Les pauses ne comptent pas : elles ne se
+      traitent pas. Rendu dès qu'il y a un point, même à 0 — c'est la jauge de
+      l'ordre du jour, pas une récompense. %>
+  <% points_total = items.count(&:point?) %>
+  <%# Retouche Michael (2026-09-21) : « 0/3 points traités » est du bruit — la
+      jauge n'apparaît qu'à partir du premier point traité. %>
+  <% points_traites = items.count { |i| i.point? && i.covered? } %>
+  <% if points_total.positive? && points_traites.positive? %>
+    <span class="text-xs <%= points_traites == points_total ? "font-medium text-feuille-600" : "text-loam-400" %>"
+          data-testid="agenda-covered-count" data-covered="<%= points_traites %>" data-total="<%= points_total %>"><%= t("agenda.traites", count: points_total, n: points_traites, total: points_total) %></span>
+  <% end %>
+  <% if items.any? %>
+    <%# Le total se recalcule à CHAQUE rendu — jamais stocké — et vire au ton
+        humus (alerte discrète) dès qu'il dépasse la durée de l'événement. %>
+    <%# Michael, 2026-11-10 : « qu'automatiquement la somme des durées des
+        points soit affichée ». Elle l'était, en gris de 12 px, et passait
+        inaperçue : elle devient une pastille lisible, horloge en tête. Même
+        calcul, même texte, même alerte au dépassement. %>
+    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium <%= entry.agenda_overrun? ? "bg-humus-50 text-humus-700" : "bg-loam-50 text-loam-700" %>"
+          data-testid="agenda-total" data-overrun="<%= entry.agenda_overrun? %>" data-minutes="<%= entry.agenda_total_minutes %>">
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span class="sr-only"><%= t("agenda.total.label") %></span>
+      <%= agenda_total_label(entry) %>
+    </span>
+  <% end %>
+  </div>
+</div>
+<%# ISC-1445 (2026-09-21) — LE CURSEUR pour la colonne de notes : l'id du point
+    en cours et l'URL de son panneau, rejoués avec l'ODJ à chaque diffusion.
+    C'est ce span qui, en se reconnectant chez chaque lecteur, fait suivre la
+    colonne (`notes_panel_controller`). Rien à voir sans réunion : le
+    contrôleur n'existe alors pas, la cible tombe dans le vide. %>
+<% point_courant = entry.current_agenda_item %>
+<% if point_courant&.point? %>
+  <span hidden data-notes-panel-target="cursor" data-item-id="<%= point_courant.id %>"
+        data-url="<%= schedule_entry_agenda_item_note_path(entry.recording, point_courant, panel: 1) %>"
+        data-testid="agenda-cursor"></span>
+<% end %>
+<ol id="<%= dom_id(entry, :agenda_items) %>" class="order-3 mt-2 flex list-none flex-col"
+    data-controller="agenda-reorder"
+    data-agenda-reorder-url-value="<%= reorder_schedule_entry_agenda_items_path(entry.recording) %>"
+    data-testid="agenda-items">
+  <% debuts = entry.agenda_start_times(items) %>
+  <% items.each do |item| %>
+    <%= render "schedule_entries/agenda_items/item", item: item, recording: entry.recording, entry: entry, starts_at: debuts[item.id] %>
+  <% end %>
+  <% if items.empty? %>
+    <li class="py-3 text-sm text-loam-400" data-testid="agenda-empty"><%= t("agenda.vide") %></li>
+  <% end %>
+</ol>

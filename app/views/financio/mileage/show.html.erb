@@ -1,0 +1,171 @@
+<%# ISC-1537 → ISC-1541 — « Nos kilomètres ». %>
+<%= render "financio/header", current: :mileage, title: t(".title"), subtitle: t(".subtitle"), path: financio_mileage_path %>
+<%= render "financio/period_switcher", path: financio_mileage_path, current: @period %>
+
+<% if @mileage.trips.zero? %>
+  <p class="mt-8 rounded-2xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-500"><%= t(".empty") %></p>
+<% else %>
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%= render "financio/kpi", label: t(".kpi.km"), value: t(".km", km: number_with_delimiter(@mileage.total_km, delimiter: "\u202F")),
+          sub: t(".kpi.km_sub", trips: @mileage.trips, average: number_with_delimiter((@mileage.total_km.to_f / @mileage.trips).round, delimiter: "\u202F")), testid: "financio-km-total" %>
+    <%= render "financio/kpi", label: t(".kpi.cost"), value: financio_calcul(calcul_km_cout(@mileage), align: :left) { eur(@mileage.cost_cents) }, tone: "text-danger-700",
+          sub: t(".kpi.cost_sub", rate: number_to_currency(@mileage.rate_cents / 100.0, unit: "€", separator: ",", format: "%n %u")), testid: "financio-km-cost" %>
+    <%= render "financio/kpi", label: t(".kpi.co2"), value: t(".co2", kg: number_with_delimiter(@mileage.co2_kg, delimiter: "\u202F")),
+          sub: t(".kpi.co2_sub", grams: Financio::Mileage::CO2_GRAMS_PER_KM), testid: "financio-km-co2" %>
+    <%= render "financio/kpi", label: t(".kpi.shared"), value: t(".km", km: number_with_delimiter(@mileage.avoidable_km, delimiter: "\u202F")), tone: "text-feuille-700",
+          sub: t(".kpi.shared_sub", count: @mileage.shared_days.size), testid: "financio-km-shared" %>
+  </div>
+
+  <% months = @mileage.months %>
+  <% poles = @mileage.poles_in_use %>
+  <% max = [ months.map(&:km).max, 1 ].max %>
+  <% pole_color = ->(pole) { pole ? "" : "bg-brand-200" } %>
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-km-months">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t(".months.title") %></h2>
+      <div class="flex-1"></div>
+      <% poles.each do |pole| %>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500">
+          <span class="h-2.5 w-2.5 rounded-sm <%= pole_color.(pole) %>" style="<%= "background: #{financio_pole_hex(pole)}" if pole %>"></span><%= pole ? pole.label : t(".months.no_pole") %>
+        </span>
+      <% end %>
+    </div>
+    <div class="-mx-5 overflow-x-auto px-5">
+      <div class="mt-4 flex h-48 items-end gap-3 border-b border-loam-200" style="min-width: <%= months.size * 52 %>px">
+        <% months.each do |m| %>
+          <div class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span class="text-xs font-semibold tabular-nums text-loam-800"><%= m.km.positive? ? number_with_delimiter(m.km, delimiter: "\u202F") : "" %></span>
+            <div class="flex w-full max-w-14 flex-col overflow-hidden rounded-t">
+              <% poles.reverse.each do |pole| %>
+                <% km = m.km_by_pole[pole].to_i %>
+                <% next unless km.positive? %>
+                <div class="<%= pole_color.(pole) %>" style="height: <%= financio_bar_height(km, max, 150) %>px;<%= " background: #{financio_pole_hex(pole)}" if pole %>"></div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <div class="mt-1.5 flex gap-3" style="min-width: <%= months.size * 52 %>px">
+        <% months.each do |m| %>
+          <div class="flex flex-1 flex-col items-center">
+            <span class="text-xs font-semibold text-loam-700"><%= financio_month(m.month) %></span>
+            <span class="text-xs tabular-nums text-loam-500"><%= m.km_per_hour && m.km.positive? ? t(".months.per_hour", value: financio_decimal(m.km_per_hour)) : "" %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-loam-600"><%= t(".months.hint") %></p>
+  </section>
+
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-km-missions">
+    <h2 class="text-lg font-semibold text-loam-900"><%= t(".missions.title") %></h2>
+    <% missions = @mileage.missions.first(15) %>
+    <% cap = [ missions.filter_map(&:km_per_hour).max.to_f, 1 ].max %>
+    <div class="-mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <table class="w-full min-w-[760px] text-sm">
+        <thead>
+          <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-400">
+            <th class="py-2 pr-3"><%= t(".missions.mission") %></th>
+            <th class="py-2 px-3"><%= t(".missions.pole") %></th>
+            <th class="py-2 px-3 text-right"><%= t(".missions.km") %></th>
+            <th class="py-2 px-3 text-right"><%= t(".missions.trips") %></th>
+            <th class="py-2 px-3 text-right"><%= t(".missions.per_trip") %></th>
+            <th class="py-2 px-3 text-right"><%= t(".missions.hours") %></th>
+            <th class="py-2 pl-3"><%= t(".missions.per_hour") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100">
+          <% missions.each do |mission| %>
+            <tr data-testid="financio-km-mission">
+              <td class="py-2.5 pr-3 font-semibold text-loam-900"><%= mission.project&.name || "—" %></td>
+              <td class="py-2.5 px-3 text-loam-700"><%= mission.project&.pole&.label || t(".months.no_pole") %></td>
+              <td class="py-2.5 px-3 text-right font-semibold tabular-nums text-loam-900"><%= number_with_delimiter(mission.km, delimiter: "\u202F") %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= mission.trips %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= t(".km", km: mission.km_per_trip.round) %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= financio_hours(mission.hours) %></td>
+              <td class="py-2.5 pl-3">
+                <% if (kph = mission.km_per_hour) %>
+                  <div class="flex items-center gap-2">
+                    <div class="h-2 flex-1 overflow-hidden rounded-full bg-loam-100"><div class="h-2 bg-brand-300" style="width: <%= (kph / cap * 100).round(1) %>%"></div></div>
+                    <span class="w-14 text-right text-sm font-bold tabular-nums text-loam-900"><%= financio_decimal(kph) %></span>
+                  </div>
+                <% else %>
+                  <span class="text-xs text-loam-400"><%= t(".missions.no_hours") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section class="min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-km-drivers">
+      <div class="flex items-baseline gap-3">
+        <h2 class="text-lg font-semibold text-loam-900"><%= t(".drivers.title") %></h2>
+        <div class="flex-1"></div>
+        <span class="text-sm text-loam-500"><%= t(".drivers.rate", rate: number_to_currency(@mileage.rate_cents / 100.0, unit: "€", separator: ",", format: "%n %u")) %></span>
+      </div>
+      <% drivers = @mileage.drivers %>
+      <% top = [ drivers.map(&:km).max.to_i, 1 ].max %>
+      <ul class="mt-4 space-y-3">
+        <% drivers.each do |driver| %>
+          <li>
+            <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
+              <span class="font-semibold text-loam-900"><%= driver.user&.full_name || "—" %></span>
+              <span class="text-loam-500"><%= t(".drivers.trips", count: driver.trips) %></span>
+              <span class="flex-1"></span>
+              <span class="font-semibold tabular-nums text-loam-900"><%= t(".km", km: number_with_delimiter(driver.km, delimiter: "\u202F")) %></span>
+              <span class="w-20 text-right tabular-nums text-loam-500"><%= eur(driver.km * @mileage.rate_cents) %></span>
+            </div>
+            <div class="mt-1 h-1.5 rounded-full bg-brand-300" style="width: <%= [ driver.km * 100.0 / top, 0.5 ].max.round(1) %>%"></div>
+          </li>
+        <% end %>
+      </ul>
+      <p class="mt-4 text-sm leading-relaxed text-loam-600"><%= t(".drivers.hint") %></p>
+    </section>
+
+    <section class="min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-km-shared-days">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t(".shared.title") %></h2>
+      <% shared = @mileage.shared_days %>
+      <p class="mt-1 text-sm leading-relaxed text-loam-600">
+        <%= shared.any? ? t(".shared.hint", count: shared.size, km: number_with_delimiter(@mileage.avoidable_km, delimiter: "\u202F"), amount: eur(@mileage.avoidable_km * @mileage.rate_cents), kg: (@mileage.avoidable_km * Financio::Mileage::CO2_GRAMS_PER_KM / 1000.0).round) : t(".shared.none") %>
+      </p>
+      <% if shared.any? %>
+        <%# Trois colonnes et non quatre : à 390 px, quatre en-têtes en capitales
+            espacées ne tenaient pas dans la carte (vu en prod le 28/09 : 328 px
+            pour 278). Le nombre de voitures passe sous la mission ; le
+            conteneur qui défile reste en filet, comme les autres tableaux. %>
+        <div class="-mx-5 mt-3 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-400">
+                <th class="py-2 pr-2"><%= t(".shared.day") %></th>
+                <th class="py-2 px-2"><%= t(".shared.mission") %></th>
+                <th class="py-2 pl-2 text-right"><%= t(".shared.avoidable") %></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-loam-100">
+              <% shared.first(8).each do |day| %>
+                <tr data-testid="financio-km-shared-day">
+                  <td class="py-2 pr-2 align-top whitespace-nowrap text-loam-500"><%= l(day.day, format: :short) %></td>
+                  <td class="py-2 px-2 align-top">
+                    <span class="block text-loam-900"><%= day.project&.name || "—" %></span>
+                    <span class="block text-xs text-loam-500"><%= t(".shared.cars_count", count: day.cars) %></span>
+                  </td>
+                  <td class="py-2 pl-2 align-top whitespace-nowrap text-right font-bold tabular-nums text-feuille-700"><%= t(".km", km: number_with_delimiter(day.avoidable_km, delimiter: " ")) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <% without = @mileage.without_pole_km %>
+  <% if without.positive? %>
+    <%= render "financio/coverage_note", ratio: without.to_f / @mileage.total_km, key: "km_without_pole" %>
+  <% end %>
+<% end %>

@@ -1,0 +1,264 @@
+<%# ISC-1534 / ISC-1535 (Phase 16) — le Reporting d'un projet de design :
+    l'argent (devis → facturé → encaissé, dépenses ventilées, ce que le projet
+    laisse), puis le temps (facturable / hors forfait / Semos, par personne,
+    par phase, par mois). Visible par qui voit le Reporting du projet, sans
+    droit Finances. Montants HT. locals : report (Financio::ProjectReport). %>
+<% split = report.split %>
+<section class="mt-8" data-testid="reporting-design-money">
+  <div class="flex items-center gap-2">
+    <span class="h-2.5 w-2.5 rounded-full" style="background: <%= pole_hex("design") %>"></span>
+    <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("financio.reporting.money.title") %></h2>
+    <div class="flex-1"></div>
+    <%# 2026-10-28 (Michael) : un projet interne (sans client facturé) a sa
+        propre section dans le Reporting Design Labs. Membres du projet
+        seulement, comme le montant du devis (`ConceptionWriteAccess`). %>
+    <% if Project.accessible_to(Current.user, current_hub).exists?(id: report.project.id) %>
+      <%= form_with model: report.project, url: project_design_path(report.project, return_to: "reporting"), method: :patch, data: { testid: "reporting-design-internal-form" } do |f| %>
+        <%= f.hidden_field :design_kind, value: "client", id: nil %>
+        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-loam-700" title="<%= t("financio.reporting.money.internal_hint") %>">
+          <%= f.check_box :design_kind, { checked: report.project.design_internal?, include_hidden: false, onchange: "this.form.requestSubmit()",
+                class: "h-4 w-4 rounded border-loam-300 text-feuille-700 focus:ring-feuille-600", data: { testid: "reporting-design-internal-toggle" } }, "interne" %>
+          <%= t("financio.reporting.money.internal_label") %>
+        </label>
+      <% end %>
+    <% elsif report.project.design_internal? %>
+      <span class="rounded-full bg-loam-100 px-3 py-1 text-xs font-semibold text-loam-600" data-testid="reporting-design-internal-badge"><%= t("financio.reporting.money.internal_on") %></span>
+    <% end %>
+  </div>
+  <%# 2026-10-24 (Michael) — un projet en cours qui glisse vers une perte. %>
+  <% if (alert = report.loss_alert) %>
+    <div class="mt-3 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm <%= alert.loss? ? "border-danger-100 bg-danger-50 text-danger-700" : "border-humus-200 bg-humus-50 text-humus-700" %>"
+         data-testid="reporting-design-loss-alert" data-level="<%= alert.level %>">
+      <svg viewBox="0 0 16 16" class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" fill="currentColor"><path d="M8 1.5 15 14H1L8 1.5Zm-.75 4.5v4h1.5V6h-1.5Zm0 5.25v1.5h1.5v-1.5h-1.5Z"/></svg>
+      <p>
+        <strong class="font-semibold"><%= t("financio.design_loss_alert.badge.#{alert.level}", percent: alert.percent) %></strong> ·
+        <%= t("financio.design_loss_alert.banner.#{alert.level}", percent: alert.percent, expenses: eur(alert.expenses_cents), quote: eur(alert.quote_cents), left: eur((alert.quote_cents - alert.expenses_cents).abs)) %>
+      </p>
+    </div>
+  <% end %>
+
+  <div class="mt-3 grid grid-cols-1 overflow-hidden rounded-2xl border border-loam-200/70 bg-white md:grid-cols-3">
+    <% base = [ report.quote_cents || report.invoiced_cents, 1 ].max %>
+    <% [ [ :quote, report.quote_cents, report.quote_cents ? 100 : 0, "bg-feuille-700" ],
+         [ :invoiced, report.invoiced_cents, report.quote_cents ? (report.invoiced_cents * 100.0 / base) : (report.revenues_linked? ? 100 : 0), "bg-feuille-300" ],
+         [ :received, report.received_cents, report.received_cents * 100.0 / base, "bg-feuille-600" ] ].each_with_index do |(key, cents, pct, bar), i| %>
+      <div class="flex flex-col gap-2 p-5 <%= "border-t border-loam-100 md:border-l md:border-t-0" if i.positive? %>" data-testid="reporting-design-<%= key %>">
+        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.money.#{key}") %></span>
+        <span class="text-3xl font-semibold tracking-tight tabular-nums text-loam-900"><%= cents.nil? || (cents.zero? && key != :quote && !report.revenues_linked?) ? "—" : eur(cents) %></span>
+        <div class="h-2 rounded-full bg-loam-100"><div class="h-2 rounded-full <%= bar %>" style="width: <%= pct.to_f.clamp(0, 100).round(1) %>%"></div></div>
+        <span class="text-sm text-loam-500">
+          <% case key
+             when :quote %><% if (budget = report.budget) %><% date = budget.accepted_on ? l(budget.accepted_on, format: :long) : "—" %><% if budget.manual? %><%= t("financio.reporting.money.manual_sub") %><% elsif budget.designer? %><%= t("financio.reporting.money.designer_sub", version: budget.version, date: date) %> · <%= link_to t("financio.reporting.money.designer_link"), budget.url, target: "_blank", rel: "noopener", class: "font-semibold text-feuille-700 underline-offset-2 hover:underline", data: { testid: "reporting-design-offer-link" } %><% else %><%= t("financio.reporting.money.quote_sub", version: budget.version, date: date) %><% end %><% else %><%= t("financio.reporting.money.no_quote") %><% end %>
+          <% when :invoiced %><%= report.revenues_linked? ? t("financio.reporting.money.invoiced_sub", count: report.revenues.count) : t("financio.reporting.money.unlinked") %>
+          <% when :received %><%= report.revenues_linked? ? t("financio.reporting.money.received_sub", left: eur([ report.invoiced_cents - report.received_cents, 0 ].max)) : "" %>
+          <% end %>
+        </span>
+        <%# 2026-10-24 (Michael) — le montant du devis se saisit toujours ici,
+            même sans offre du Designer. Membres du projet seulement : la même
+            porte que les autres champs du design (`ConceptionWriteAccess`). %>
+        <% if key == :quote && Project.accessible_to(Current.user, current_hub).exists?(id: report.project.id) %>
+          <details class="text-sm" data-testid="reporting-design-quote-edit" <%= "open" if flash[:design_quote_error] %>>
+            <summary class="cursor-pointer font-semibold text-feuille-700 hover:underline"><%= t(report.project.design_quote_cents ? "financio.reporting.money.manual_edit" : "financio.reporting.money.manual_add") %></summary>
+            <%= form_with model: report.project, url: project_design_path(report.project, return_to: "reporting"), method: :patch, class: "mt-2 flex flex-col gap-2", data: { testid: "reporting-design-quote-form" } do |f| %>
+              <div class="flex items-center gap-2">
+                <%= f.text_field :design_quote_euros, value: report.project.design_quote_cents && number_with_precision(report.project.design_quote_euros, precision: 2, strip_insignificant_zeros: true, delimiter: " ", separator: ","),
+                      inputmode: "decimal", autocomplete: "off", placeholder: t("financio.reporting.money.manual_placeholder"),
+                      class: "w-32 rounded-lg border border-loam-200 px-3 py-1.5 text-right tabular-nums focus:border-feuille-600 focus:outline-none" %>
+                <span class="text-loam-500"><%= t("financio.reporting.money.manual_unit") %></span>
+                <%= f.submit t("financio.reporting.money.manual_save"), class: "rounded-lg bg-feuille-700 px-3 py-1.5 font-semibold text-white hover:bg-feuille-800" %>
+              </div>
+              <% if flash[:design_quote_error] %><span class="text-danger-700"><%= flash[:design_quote_error] %></span><% end %>
+              <span class="text-xs text-loam-400"><%= t("financio.reporting.money.manual_hint") %></span>
+            <% end %>
+          </details>
+        <% end %>
+        <%# La contribution ASBL (#388) VIENT EN PLUS des prestations : le
+            facturé se lit en deux parts (2026-10-24, Michael). %>
+        <% if key == :invoiced && report.revenues_linked? && report.contributed? %>
+          <span class="text-sm text-loam-500" data-testid="reporting-design-contribution"><%= t("financio.reporting.money.contribution", services: eur(report.services_cents), amount: eur(report.contribution_cents), rate: number_with_precision(report.contribution_rate, precision: 1, strip_insignificant_zeros: true)) %></span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5">
+    <div class="rounded-2xl border border-loam-200/70 bg-white p-5 lg:col-span-3" data-testid="reporting-design-expenses">
+      <div class="flex items-baseline gap-3">
+        <h3 class="text-base font-semibold text-loam-900"><%= t("financio.reporting.money.expenses") %></h3>
+        <div class="flex-1"></div>
+        <span class="text-base font-semibold tabular-nums text-danger-700"><%= eur(report.expenses_cents) %></span>
+      </div>
+      <% allocations = report.allocations.to_a %>
+      <% if allocations.any? %>
+        <ul class="mt-2 divide-y divide-loam-100">
+          <% allocations.each do |allocation| %>
+            <% expense = allocation.expense %>
+            <li class="flex items-center gap-3 py-2 text-sm">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-loam-900"><%= expense.name.presence || expense.supplier.presence || "—" %></span>
+                <span class="block text-xs text-loam-500"><%= [ expense.supplier_contact&.display_name || expense.supplier.presence, expense.invoice_date && l(expense.invoice_date, format: :short), allocation.note.presence ].compact.join(" · ") %></span>
+              </span>
+              <span class="flex-none font-semibold tabular-nums text-loam-900"><%= eur(allocation.amount_cents) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-2 text-sm text-loam-500"><%= t("financio.reporting.money.no_expenses") %></p>
+      <% end %>
+    </div>
+    <div class="flex flex-col gap-4 lg:col-span-2">
+      <%# Ce que le projet APPORTE à Semisto : l'info qui compte pour un projet
+          terminé, rentable ou non (2026-10-24, Michael). %>
+      <% if report.revenues_linked? %>
+        <div class="flex flex-col gap-2 rounded-2xl border p-5 <%= report.contributed? ? "border-feuille-300 bg-feuille-50" : "border-humus-200 bg-humus-50" %>" data-testid="reporting-design-brought">
+          <span class="text-xs font-bold uppercase tracking-[0.12em] <%= report.contributed? ? "text-feuille-700" : "text-humus-700" %>"><%= t("financio.reporting.money.brought") %></span>
+          <% if report.contributed? %>
+            <span class="text-4xl font-semibold tracking-tight tabular-nums text-feuille-700"><%= eur(report.contribution_cents) %></span>
+            <p class="text-sm leading-relaxed text-loam-700"><%= t("financio.reporting.money.brought_sub", rate: number_with_precision(report.contribution_rate, precision: 1, strip_insignificant_zeros: true)) %></p>
+          <% else %>
+            <p class="text-sm leading-relaxed text-humus-700"><%= t("financio.reporting.money.no_contribution") %></p>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="flex flex-1 flex-col gap-2 rounded-2xl border p-5 <%= report.margin_cents ? "border-loam-200/70 bg-white" : "border-humus-200 bg-humus-50" %>" data-testid="reporting-design-margin">
+        <span class="text-xs font-bold uppercase tracking-[0.12em] <%= report.margin_cents ? "text-loam-400" : "text-humus-700" %>"><%= t("financio.reporting.money.margin") %></span>
+        <% if report.margin_cents %>
+          <span class="text-3xl font-semibold tracking-tight tabular-nums <%= report.margin_cents.negative? ? "text-danger-700" : "text-loam-900" %>"><%= eur(report.margin_cents, signed: report.margin_cents.negative?) %></span>
+          <p class="text-sm leading-relaxed text-loam-700"><%= t(report.quote_cents ? "financio.reporting.money.margin_on_quote" : "financio.reporting.money.margin_on_invoiced", base: eur(report.margin_base_cents), expenses: eur(report.expenses_cents)) %></p>
+        <% else %>
+          <p class="text-sm leading-relaxed text-humus-700"><%= t("financio.reporting.money.margin_unknown") %></p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mt-8" data-testid="reporting-design-time">
+  <div class="flex items-center gap-2">
+    <span class="h-2.5 w-2.5 rounded-full" style="background: <%= pole_hex("design") %>"></span>
+    <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("financio.reporting.time.title") %></h2>
+  </div>
+  <%# Étape 7 de la refonte — les heures que l'offre acceptée du Designer
+      prévoyait, face à toutes celles passées sur le projet (Semos compris). %>
+  <% budget = report.budget %>
+  <% if budget&.planned_hours? %>
+    <% share = report.planned_share %>
+    <div class="mt-3 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="reporting-design-planned">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.time.planned_title", version: budget.version) %></span>
+        <span class="flex-1"></span>
+        <span class="text-2xl font-semibold tabular-nums text-loam-900"><%= budget.hours_min.to_f.round == budget.hours_max.to_f.round ? financio_hours(budget.hours_max) : t("financio.reporting.time.planned_range", min: financio_hours(budget.hours_min), max: financio_hours(budget.hours_max)) %></span>
+      </div>
+      <% max = [ budget.hours_max.to_f, split.total ].max %>
+      <div class="relative mt-3 h-2.5 rounded-full bg-loam-100" aria-hidden="true">
+        <div class="absolute inset-y-0 left-0 rounded-full <%= share.to_f > 100 ? "bg-danger-500" : "bg-feuille-600" %>" style="width: <%= (split.total * 100.0 / max).round(1) %>%"></div>
+        <div class="absolute -top-1 h-4.5 w-0.5 bg-loam-900" style="left: <%= (budget.hours_max.to_f * 100.0 / max).round(1) %>%"></div>
+      </div>
+      <p class="mt-2 text-sm text-loam-500">
+        <%= share ? t("financio.reporting.time.planned_sub", hours: financio_hours(split.total), pct: share.round) : t("financio.reporting.time.planned_none") %>
+      </p>
+    </div>
+  <% end %>
+  <div class="mt-3 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6">
+    <% if split.total.positive? %>
+      <div class="flex h-11 gap-0.5 overflow-hidden rounded-lg" role="img" aria-label="<%= t("financio.reporting.time.aria", billable: financio_hours(split.billable), beyond: financio_hours(split.beyond), semos: financio_hours(split.semos)) %>">
+        <% [ [ split.billable, "bg-feuille-600 text-white", :billable ], [ split.beyond, "bg-feuille-300 text-loam-900", :beyond ], [ split.semos, "bg-humus-400 text-loam-900", :semos ] ].each do |hours, tone, key| %>
+          <% next unless hours.positive? %>
+          <div class="flex min-w-0 items-center overflow-hidden whitespace-nowrap px-3 text-sm font-bold <%= tone %>" style="flex: <%= hours %> 1 0%">
+            <%= financio_hours(hours) %><span class="hidden sm:inline"> · <%= (hours / split.total * 100).round %> %</span>
+          </div>
+        <% end %>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-loam-700">
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-600"></span><%= t("financio.reporting.time.billable") %></span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-300"></span><%= t("financio.reporting.time.beyond") %></span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-humus-400"></span><%= t("financio.reporting.time.semos") %></span>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 gap-5 border-t border-loam-100 pt-5 md:grid-cols-3">
+        <div data-testid="reporting-design-per-hour">
+          <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.time.per_hour") %></span>
+          <% if report.per_hour_cents %>
+            <span class="mt-1 block text-2xl font-semibold tabular-nums text-loam-900"><%= t("financio.reporting.time.per_hour_value", amount: eur(report.per_hour_cents)) %></span>
+            <% if (ref = report.reference_rate_cents) %>
+              <% max = [ ref * 1.25, report.per_hour_cents ].max %>
+              <div class="relative mt-2 h-2.5 rounded-full bg-loam-100" aria-hidden="true">
+                <div class="absolute inset-y-0 left-0 rounded-full bg-brand-400" style="width: <%= (report.per_hour_cents.clamp(0, max) * 100.0 / max).round(1) %>%"></div>
+                <div class="absolute -top-1 h-4.5 w-0.5 bg-brand-900" style="left: <%= (ref * 100.0 / max).round(1) %>%"></div>
+              </div>
+              <span class="mt-1.5 block text-sm text-loam-500"><%= t("financio.reporting.time.reference", amount: eur(ref)) %></span>
+            <% else %>
+              <span class="mt-1 block text-sm text-loam-500"><%= t("financio.reporting.time.no_reference") %></span>
+            <% end %>
+          <% else %>
+            <span class="mt-1 block text-sm text-loam-500"><%= t("financio.reporting.time.per_hour_unknown") %></span>
+          <% end %>
+        </div>
+        <div data-testid="reporting-design-beyond">
+          <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.time.beyond_title") %></span>
+          <span class="mt-1 block text-2xl font-semibold tabular-nums text-loam-900"><%= financio_hours(split.beyond) %></span>
+          <span class="mt-1 block text-sm leading-snug text-loam-500">
+            <%= report.beyond_value_cents ? t("financio.reporting.time.beyond_value", amount: eur(report.beyond_value_cents)) : t("financio.reporting.time.beyond_unvalued") %>
+          </span>
+        </div>
+        <div data-testid="reporting-design-semos">
+          <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.time.semos_share") %></span>
+          <span class="mt-1 block text-2xl font-semibold tabular-nums text-loam-900"><%= (split.semos / split.total * 100).round %> %</span>
+          <span class="mt-1 block text-sm leading-snug text-loam-500"><%= t("financio.reporting.time.semos_hours", hours: financio_hours(split.semos)) %></span>
+        </div>
+      </div>
+    <% else %>
+      <p class="text-sm text-loam-500"><%= t("financio.reporting.time.empty") %></p>
+    <% end %>
+  </div>
+
+  <% if split.total.positive? %>
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <% [ [ :by_person, report.by_person ], [ :by_phase, report.by_phase ] ].each do |key, splits| %>
+        <% max = [ splits.map(&:total).max.to_f, 1 ].max %>
+        <div class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="reporting-design-<%= key %>">
+          <h3 class="text-base font-semibold text-loam-900"><%= t("financio.reporting.time.#{key}") %></h3>
+          <ul class="mt-3 space-y-3">
+            <% splits.each do |s| %>
+              <li>
+                <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <span class="font-semibold text-loam-900"><%= s.label.presence || t("financio.reporting.time.no_#{key == :by_person ? "person" : "phase"}") %></span>
+                  <span class="flex-1"></span>
+                  <span class="text-loam-500"><%= t("financio.reporting.time.split_value", total: financio_hours(s.total), billable: financio_hours(s.billable + s.beyond), semos: financio_hours(s.semos)) %></span>
+                </div>
+                <div class="mt-1 flex h-2 overflow-hidden rounded-full bg-loam-100" style="width: <%= (s.total / max * 100).round(1) %>%">
+                  <div class="bg-feuille-600" style="width: <%= (s.billable / s.total * 100).round(1) %>%"></div>
+                  <div class="bg-feuille-300" style="width: <%= (s.beyond / s.total * 100).round(1) %>%"></div>
+                  <div class="bg-humus-400" style="width: <%= (s.semos / s.total * 100).round(1) %>%"></div>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
+
+    <% months = report.by_month %>
+    <% max = [ months.map(&:total).max.to_f, 1 ].max %>
+    <div class="mt-4 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="reporting-design-by-month">
+      <h3 class="text-base font-semibold text-loam-900"><%= t("financio.reporting.time.by_month") %></h3>
+      <div class="-mx-5 overflow-x-auto px-5">
+        <div class="mt-4 flex h-40 items-end gap-3 border-b border-loam-200" style="min-width: <%= months.size * 44 %>px">
+          <% months.each do |m| %>
+            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" title="<%= financio_month(m.label, format: :long) %> — <%= financio_hours(m.total) %>">
+              <span class="text-xs font-semibold tabular-nums text-loam-700"><%= m.total.round %></span>
+              <div class="flex w-full max-w-12 flex-col overflow-hidden rounded-t">
+                <div class="bg-humus-400" style="height: <%= financio_bar_height(m.semos * 100, max * 100, 120) %>px"></div>
+                <div class="bg-feuille-300" style="height: <%= financio_bar_height(m.beyond * 100, max * 100, 120) %>px"></div>
+                <div class="bg-feuille-600" style="height: <%= financio_bar_height(m.billable * 100, max * 100, 120) %>px"></div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+        <div class="mt-1.5 flex gap-3" style="min-width: <%= months.size * 44 %>px">
+          <% months.each do |m| %><span class="flex-1 text-center text-xs text-loam-500"><%= financio_month(m.label) %></span><% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</section>

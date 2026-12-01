@@ -1,0 +1,112 @@
+module Api
+  module V1
+    module Contenu
+      # Les réglages PERSONNELS de contenu par jeton (`MutesController`,
+      # `BoostNotificationsController`, `NotesController`) : faire taire une
+      # personne (« Shhh », ISC-44), les boosts groupés toutes les 3 h
+      # (ISC-189), et « Mes notes », le pad personnel du hub.
+      #
+      # Rien ici n'écrit sur un projet : comme `Api::V1::MyController`, ces
+      # portes n'exigent pas le scope `projecto` — elles héritent de la base
+      # API (jeton + hub), pas du socle du domaine.
+      class PreferencesController < Api::V1::BaseController
+        # POST /mutes — `muted_id`, un membre du hub ; jamais soi-même.
+        def mute
+          muted = current_hub.users.find(params.require(:muted_id))
+          return render_error("cannot_mute_self", :unprocessable_content) if muted == Current.user
+
+          Current.user.mutes.find_or_create_by!(muted: muted)
+          render json: { muted: true, user_id: muted.id }, status: :created
+        end
+
+        # DELETE /mutes/{id} — `id` est celui de la personne rendue muette.
+        def unmute
+          Current.user.mutes.where(muted_id: params[:id]).destroy_all
+          render json: { muted: false, user_id: params[:id].to_i }
+        end
+
+        # #1447 — POST|DELETE /channel_mutes — `kind` (campfire|ping) et `id`
+        # (le recording du salon, ou la conversation). Même portée que l'écran :
+        # un salon visible, une conversation où l'on participe.
+        def mute_channel
+          ChannelMute.mute!(Current.user, canal_demande)
+          render json: { muted: true, kind: params[:kind], id: params[:id].to_i }, status: :created
+        end
+
+        def unmute_channel
+          ChannelMute.unmute!(Current.user, canal_demande)
+          render json: { muted: false, kind: params[:kind], id: params[:id].to_i }
+        end
+
+        # POST|DELETE /thread_unfollows — « Ne plus suivre ce fil » (2026-10-28) :
+        # `kind` et `id` désignent le canal comme pour /channel_mutes,
+        # `message_id` un message du fil (sa racine est retenue).
+        def unfollow_thread
+          racine = fil_demande
+          ThreadUnfollow.unfollow!(Current.user, racine)
+          render json: { following: false, kind: params[:kind], id: params[:id].to_i, thread_root_id: racine.id }, status: :created
+        end
+
+        def follow_thread
+          racine = fil_demande
+          ThreadUnfollow.follow!(Current.user, racine)
+          render json: { following: true, kind: params[:kind], id: params[:id].to_i, thread_root_id: racine.id }
+        end
+
+        # POST|DELETE /my/boost_notifications
+        def enable_boost_notifications
+          Current.user.enable_boost_notifications!
+          render json: { boost_notifications: true }, status: :created
+        end
+
+        def disable_boost_notifications
+          Current.user.disable_boost_notifications!
+          render json: { boost_notifications: false }
+        end
+
+        # GET|PUT /my/notes. Depuis le 2026-11-04, plusieurs notes en onglets :
+        # `note` reste le premier onglet (`Note.pad_for`), `tabs` les liste tous,
+        # et PUT vise un onglet par `id` (le premier sans lui).
+        def notes
+          tabs = Note.tabs_for(Current.user, current_hub)
+          render json: notes_json(tabs.first).merge(tabs: tabs.map { |tab| tab_json(tab) })
+        end
+
+        def update_notes
+          pad = if params[:id].present?
+            Note.where(user: Current.user, hub: current_hub).find(params[:id])
+          else
+            Note.pad_for(Current.user, current_hub)
+          end
+          pad.update!(body: params.require(:body))
+          render json: notes_json(pad)
+        end
+
+        private
+
+        def canal_demande
+          case params.require(:kind)
+          when "ping" then PingConversation.for_participant(Current.user, current_hub).find(params.require(:id))
+          when "campfire" then visible_recordings.where(recordable_type: "Campfire").find(params.require(:id)).recordable
+          else raise ActionController::BadRequest, "kind"
+          end
+        end
+
+        def fil_demande
+          canal = canal_demande
+          messages = canal.is_a?(PingConversation) ? canal.ping_messages : canal.lines
+          messages.find(params.require(:message_id)).racine_du_fil
+        end
+
+        def notes_json(pad)
+          { note: tab_json(pad) }
+        end
+
+        def tab_json(pad)
+          { id: pad.id, title: pad.display_title, position: pad.position,
+            body: pad.body&.to_trix_html.to_s, updated_at: pad.updated_at&.iso8601 }
+        end
+      end
+    end
+  end
+end

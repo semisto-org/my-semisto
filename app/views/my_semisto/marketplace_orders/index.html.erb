@@ -1,0 +1,22 @@
+<% content_for :title, t("marketplace.orders.title") %>
+
+<div class="mx-auto max-w-4xl">
+  <%= link_to my_semisto_path("/marketplace"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("marketplace.back") %>
+  <% end %>
+  <h1 class="my-serif mt-3 text-3xl text-[var(--my-forest)]"><%= t("marketplace.orders.title") %></h1>
+  <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("marketplace.orders.intro") %></p>
+
+  <% [ [ :incoming, @incoming ], [ :outgoing, @outgoing ] ].each do |key, orders| %>
+    <section class="my-card my-fade-up mt-6 p-5" data-testid="marketplace-orders-<%= key %>">
+      <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("marketplace.orders.#{key}") %></h2>
+      <% if orders.empty? %>
+        <p class="mt-2 text-sm text-loam-500"><%= t("marketplace.orders.#{key}_empty") %></p>
+      <% else %>
+        <ul class="mt-2 list-none divide-y divide-loam-200/70">
+          <%= render partial: "my_semisto/marketplace_orders/row", collection: orders, as: :order %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+</div>

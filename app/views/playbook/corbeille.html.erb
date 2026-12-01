@@ -1,0 +1,27 @@
+<% content_for :title, t("playbook.corbeille") %>
+<%= render layout: "playbook/mise_en_page" do %>
+  <header class="max-w-3xl">
+    <%= link_to t("playbook.titre"), playbook_path, class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
+    <h1 class="mt-1 text-3xl font-semibold text-loam-900"><%= t("playbook.corbeille") %></h1>
+    <p class="mt-2 text-loam-600"><%= t("playbook.corbeille_intro") %></p>
+  </header>
+  <% if @jetes.empty? %>
+    <p class="mt-6 text-loam-500"><%= t("playbook.corbeille_vide") %></p>
+  <% else %>
+    <ul class="mt-6 max-w-3xl divide-y divide-loam-200 rounded-xl border border-loam-200 bg-white" data-testid="playbook-corbeille">
+      <% @jetes.each do |r| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div class="min-w-0">
+            <p class="font-medium text-loam-800"><%= r.title %></p>
+            <p class="text-sm text-loam-500">
+              <%= t(r.recordable_type == "PlaybookChapter" ? "playbook.genre_chapitre" : "playbook.genre_page") %>
+              <% if r.parent %>· <%= r.parent.title %><% end %>
+              · <%= t("playbook.supprime_le", date: l(r.trashed_at || r.updated_at, format: :short)) %>
+            </p>
+          </div>
+          <%= button_to t("playbook.restaurer"), restore_recording_path(r), method: :patch, class: "btn btn-secondary btn-sm" %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

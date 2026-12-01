@@ -1,0 +1,28 @@
+<%# #404 — colonne « rapprochement » des listes finances. Même grammaire que la
+    colonne justificatif : icône lichen si la pièce est rapprochée d'au moins un
+    mouvement (compteur si plusieurs), grise sinon. Le lien ouvre la fiche de la
+    pièce dans la modale `document_modal` (page pleine si le JS est absent).
+    2026-11-01 (Michael) : quand on connaît les comptes des mouvements (`accounts`),
+    la pièce rapprochée montre leur logo (Stripe, banque, caisse) à la place de
+    l'icône, et l'infobulle nomme la source.
+    Locals : path (fiche de la pièce), count (mouvements rapprochés), kind
+    (« expense » / « revenue », pour les data-testid), accounts (facultatif,
+    comptes de trésorerie des mouvements rapprochés). %>
+<% color, title, n = reconcile_icon_state(count) %>
+<% accounts = n.positive? ? Array(local_assigns[:accounts]) : [] %>
+<% if accounts.any?
+     title = t("administratio.filters.reconciled_source", count: n, sources: accounts.map(&:name).to_sentence)
+   end %>
+<%= link_to path, class: "inline-flex items-center #{color} transition hover:text-lichen-700",
+      title: title, aria: { label: title }, data: { turbo_frame: "document_modal", testid: "#{kind}-reconciled-#{n.positive? ? "yes" : "no"}" } do %>
+  <% if accounts.any? %>
+    <span class="flex items-center -space-x-1" data-testid="<%= kind %>-reconciled-source">
+      <% accounts.each do |account| %><%= compte_logo(account, css: "h-4 w-4 rounded ring-2 ring-white") %><% end %>
+    </span>
+  <% else %>
+    <%= dash_icon("link", size: 16) %>
+  <% end %>
+  <% if n > 1 %>
+    <span class="ml-0.5 align-top text-xs font-semibold tabular-nums" data-testid="<%= kind %>-reconciled-count">×<%= n %></span>
+  <% end %>
+<% end %>

@@ -1,0 +1,56 @@
+<%# #390/#1174 — LE sélecteur de contact avec recherche. Une seule définition,
+    partagée par les formulaires finances (fournisseur / client, avec création à
+    la volée) et par le porteur d'un projet design (choix seul).
+
+    AMÉLIORATION PROGRESSIVE : le <select> passé en `select_html` est TOUJOURS
+    rendu et reste ce que le formulaire soumet. Sans JS, il s'affiche et
+    fonctionne comme avant ; le contrôleur Stimulus le masque et pilote sa valeur
+    depuis le champ de recherche.
+
+    locals : select_html (le <select> déjà rendu, portant la cible `select`),
+             search_url, label
+             create_url (facultatif — sans lui, aucune création proposée),
+             create_label (facultatif), placeholder, hint, empty_label ;
+             input_class, input_target (cible Stimulus de plus sur le champ),
+             input_label (aria-label) : pour la cellule en ligne des listes. %>
+<%
+  create_url   ||= nil
+  create_label ||= nil
+  placeholder  ||= t("administratio.contact_picker.placeholder")
+  hint         ||= nil
+  empty_label  ||= t("shared.contact_picker.empty")
+  input_class  ||= "input w-full"
+  input_target ||= nil
+  input_label  ||= nil
+%>
+<div class="block" data-testid="contact-picker"
+     data-controller="contact-picker"
+     data-contact-picker-search-url-value="<%= search_url %>"
+     data-contact-picker-create-url-value="<%= create_url %>"
+     data-contact-picker-min-length-value="2"
+     data-contact-picker-empty-label-value="<%= empty_label %>"
+     data-contact-picker-create-label-value="<%= create_label %>">
+  <% if label.present? %>
+    <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= label %></span>
+  <% end %>
+
+  <%= select_html %>
+
+  <%# Masqué tant que Stimulus n'a pas pris la main (évite le double champ sans JS). %>
+  <div class="hidden" data-contact-picker-target="panel">
+    <input type="text" autocomplete="off"
+           placeholder="<%= placeholder %>"
+           class="<%= input_class %>"
+           <%= tag.attributes(aria: { label: input_label }, data: { cellule_target: input_target }) %>
+           data-contact-picker-target="input"
+           data-action="input->contact-picker#search keydown->contact-picker#clavier"
+           data-testid="contact-picker-input">
+    <div class="relative">
+      <div class="absolute z-10 mt-1 hidden max-h-56 w-full overflow-y-auto rounded-xl border border-loam-200/70 bg-white py-1 shadow-lg"
+           data-contact-picker-target="results" data-testid="contact-picker-results"></div>
+    </div>
+    <% if hint.present? %>
+      <span class="mt-1 block text-xs text-loam-400"><%= hint %></span>
+    <% end %>
+  </div>
+</div>

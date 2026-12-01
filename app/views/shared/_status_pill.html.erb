@@ -1,0 +1,9 @@
+<%# Pastille de statut (redesign 2026-10-24) — icône + mot, jamais la couleur
+    seule (WCAG 1.4.1). Couples vérifiés AA (≥ 4,5:1).
+    Locaux : `kind` (:ok, :alerte, :erreur, :info, :neutre), `label`,
+    `icon` (optionnel : nom d'une icône de `status_pill_icone`). %>
+<% kind = local_assigns.fetch(:kind, :neutre).to_sym %>
+<span class="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-bold tabular-nums <%= status_pill_classes(kind) %>" data-testid="status-pill" data-kind="<%= kind %>">
+  <%= status_pill_icone(local_assigns[:icon] || kind) %>
+  <%= label %>
+</span>

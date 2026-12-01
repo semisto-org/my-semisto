@@ -1,0 +1,11 @@
+<%# Une ligne de l'éditeur d'échéancier. locals : index, row { label, amount, due_on }. %>
+<div class="flex flex-wrap items-center gap-1.5" data-echeancier-row data-testid="plan-row">
+  <%= number_field_tag "payment_plan[installments][#{index}][amount_euros]", row[:amount], step: "0.01", min: "0",
+        placeholder: t("echeancier.amount"), class: "input-sm w-28", id: nil,
+        data: { action: "input->echeancier#recompute", echeancier_amount: true, testid: "plan-amount" } %>
+  <%= date_field_tag "payment_plan[installments][#{index}][due_on]", row[:due_on], class: "input-sm w-40", id: nil,
+        title: t("echeancier.due_on"), data: { testid: "plan-due-on" } %>
+  <%= text_field_tag "payment_plan[installments][#{index}][label]", row[:label], class: "input-sm w-40", id: nil,
+        placeholder: t("echeancier.label_placeholder"), data: { testid: "plan-label" } %>
+  <button type="button" data-action="echeancier#remove" class="btn btn-ghost btn-sm text-loam-400" title="<%= t("echeancier.remove_row") %>" aria-label="<%= t("echeancier.remove_row") %>">×</button>
+</div>

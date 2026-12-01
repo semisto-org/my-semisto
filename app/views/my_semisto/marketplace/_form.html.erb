@@ -1,0 +1,109 @@
+<%# Publier ou corriger une annonce. Le prix : en Semos, en don à Semisto, ou
+    les deux. La case « jardin-forêt » se recoche à chaque changement de titre
+    ou de type. %>
+<div class="mx-auto max-w-2xl" data-controller="marketplace-form">
+  <%= link_to my_semisto_path("/marketplace"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600" do %>
+    <%= my_semisto_icon(:arrow_left, size: 16) %><%= t("marketplace.back") %>
+  <% end %>
+
+  <section class="my-fade-up mt-4">
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]"><%= title %></h1>
+    <p class="mt-1 text-sm text-loam-500"><%= t("marketplace.form.intro") %></p>
+  </section>
+
+  <%= tn_form_with model: @listing, url: url, method: method, scope: :marketplace_listing,
+        html: { multipart: true }, class: "my-card my-fade-up mt-6 space-y-5 p-6", data: { testid: "marketplace-form" } do |f| %>
+    <% if @listing.errors.any? %>
+      <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="marketplace-errors">
+        <%= @listing.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <% if @listing.new_record? && @hubs.size > 1 %>
+      <%= f.select_row :hub_id, @hubs.map { [ _1.name, _1.id ] }, label: t("marketplace.form.hub") %>
+    <% end %>
+
+    <%= f.fieldset legend: t("marketplace.form.kind") do %>
+      <div class="flex flex-wrap gap-2" data-testid="marketplace-kind">
+        <% MarketplaceListing::KINDS.each do |kind| %>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-loam-200 px-3 py-1.5 text-sm text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700">
+            <%= f.radio_button :kind, kind, class: "sr-only", data: { action: "marketplace-form#sync", marketplace_form_target: "kind" } %>
+            <%= t("marketplace.kinds.#{kind}") %>
+          </label>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= f.text_row :title, label: t("marketplace.form.title"), required: true, maxlength: 120,
+          placeholder: t("marketplace.form.title_placeholder"), data: { testid: "marketplace-title" } %>
+    <%= f.rich_text_row :description, label: t("marketplace.form.description"), mentions: false,
+          hint: t("marketplace.form.description_hint"), data: { testid: "marketplace-description" } %>
+
+    <div class="field">
+      <label class="field-label" for="marketplace_listing_photos"><%= t("marketplace.form.photos") %></label>
+      <% if @listing.persisted? && @listing.photos.any? %>
+        <ul class="mb-3 flex list-none flex-wrap gap-3" data-testid="marketplace-existing-photos">
+          <% @listing.photos.each do |photo| %>
+            <li class="w-24">
+              <%= image_tag photo.variant(resize_to_fill: [ 192, 192 ]), alt: "", class: "h-24 w-24 rounded-lg border border-loam-200 object-cover" %>
+              <label class="mt-1 flex items-center gap-1 text-xs text-loam-600">
+                <input type="checkbox" name="remove_photo_ids[]" value="<%= photo.id %>" class="checkbox"> <%= t("marketplace.form.remove_photo") %>
+              </label>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= f.file_field :photos, multiple: true, accept: MarketplaceListing::PHOTO_TYPES.join(","),
+            class: "block w-full text-sm text-loam-600 file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-700",
+            data: { testid: "marketplace-photos" } %>
+      <p class="field-hint"><%= t("marketplace.form.photos_hint") %></p>
+    </div>
+
+    <%= f.fieldset legend: t("marketplace.form.price_legend"), hint: t("marketplace.form.price_hint") do %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= f.text_row :price_semos, label: t("marketplace.form.price_semos"), inputmode: "decimal",
+              placeholder: t("marketplace.form.price_semos_placeholder"), data: { testid: "marketplace-price-semos" } %>
+        <%= f.text_row :donation_euros, label: t("marketplace.form.donation_euros"), inputmode: "decimal",
+              placeholder: t("marketplace.form.donation_placeholder"), data: { testid: "marketplace-donation" } %>
+      </div>
+      <div class="mt-4" data-marketplace-form-target="unit">
+        <%= f.text_row :unit, label: t("marketplace.form.unit"), maxlength: 40, hint: t("marketplace.form.unit_hint"),
+              placeholder: t("marketplace.form.unit_placeholder"), data: { testid: "marketplace-unit" } %>
+      </div>
+    <% end %>
+
+    <%= f.fieldset legend: t("marketplace.form.quantity_legend") do %>
+      <%= f.check_row :unlimited, label: t("marketplace.form.unlimited"),
+            data: { testid: "marketplace-unlimited", action: "marketplace-form#sync", marketplace_form_target: "unlimited" } %>
+      <div class="mt-3 max-w-[12rem]" data-marketplace-form-target="stock">
+        <%= f.number_row :stock, label: t("marketplace.form.stock"), min: 0, size: :sm, data: { testid: "marketplace-stock" } %>
+      </div>
+    <% end %>
+
+    <%= f.fieldset legend: t("marketplace.form.location_legend") do %>
+      <div class="flex flex-wrap gap-2" data-testid="marketplace-location-kind">
+        <% MarketplaceListing::LOCATION_KINDS.each do |lk| %>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-loam-200 px-3 py-1.5 text-sm text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700">
+            <%= f.radio_button :location_kind, lk, class: "sr-only", data: { action: "marketplace-form#sync", marketplace_form_target: "locationKind" } %>
+            <%= t("marketplace.form.location_kinds.#{lk}") %>
+          </label>
+        <% end %>
+      </div>
+      <div class="mt-3" data-marketplace-form-target="location">
+        <%= f.text_row :location, label: t("marketplace.form.location"), maxlength: 80,
+              placeholder: t("marketplace.form.location_placeholder"), data: { testid: "marketplace-location" } %>
+      </div>
+    <% end %>
+
+    <%= f.check_row :forest_garden_pledge, label: t("marketplace.form.pledge"), hint: t("marketplace.form.pledge_hint"),
+          data: { testid: "marketplace-pledge" } %>
+
+    <div class="flex flex-wrap items-center gap-3 pt-2">
+      <%= button_tag submit, type: "submit",
+            class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-700",
+            data: { testid: "marketplace-submit" } %>
+      <%= link_to t("ui.annuler"), my_semisto_path(@listing.persisted? ? "/marketplace/#{@listing.id}" : "/marketplace"),
+            class: "text-sm font-medium text-loam-500 hover:text-loam-800" %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,127 @@
+<%# F8 (retour de Michael, 2026-08-12) — PRÉCISER LA VARIÉTÉ d'un specimen déjà
+    en palette. Le geste manquait : on choisissait une espèce ou un cultivar à
+    l'ajout, et plus jamais après. C'est exactement ce que l'import 7b.3 avait
+    perdu (117 cultivars restitués en prod le 12/08) et ce que Michael a réclamé
+    le même soir.
+
+    Deux chemins, dans cet ordre — le lien vaut mieux que le texte :
+      1. un cultivar DU CATALOGUE (`Plant::Variety`) : la fiche botanique
+         s'ouvre, la dispo pépinière suit, le devis chiffre ;
+      2. un cultivar hors catalogue : le nom latin complet, la convention du
+         rake de restitution (`Rubus idaeus 'Fallgold'`).
+    Et la sortie de secours : revenir à l'espèce seule.
+
+    Modale chargée DANS le frame (patron maison `modal` + `openOnConnect`) : la
+    ligne du tableur n'a pas à porter un <dialog> par specimen. %>
+<%= turbo_frame_tag "palette-variety-picker" do %>
+  <% back = @back.compact %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true">
+    <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
+            aria-label="<%= t("conceptio.editor.palette.variety.title") %>" data-testid="variety-picker">
+      <div class="tn-modal-box flex flex-col gap-4">
+        <div class="flex items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <h3 class="text-lg text-brand-700"><%= t("conceptio.editor.palette.variety.title") %></h3>
+            <p class="mt-0.5 truncate text-sm font-bold text-loam-800"><%= @item.display_name %></p>
+            <p class="truncate text-xs italic text-loam-400"><%= @item.name %></p>
+          </div>
+          <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
+                  data-action="modal#close" aria-label="<%= t("conceptio.editor.palette.variety.close") %>" data-testid="variety-picker-close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <%# La recherche recharge LE FRAME — la modale reste ouverte, elle se
+            réaffiche avec ses résultats (openOnConnect). %>
+        <%= form_with url: variety_conception_palette_item_path(@recording), method: :get,
+                      data: { turbo_frame: "palette-variety-picker", controller: "live-search" } do %>
+          <%= render "projects/conception_editors/picker_back_state", back: back, q_as: :back_q %>
+          <%= search_field_tag :q, @query, placeholder: t("conceptio.editor.palette.variety.search"), id: nil,
+                class: "w-full rounded-lg border border-loam-200 px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none",
+                data: { testid: "variety-search", action: "input->live-search#search" } %>
+        <% end %>
+
+        <% if @item.species.nil? && @query.blank? %>
+          <p class="text-xs text-loam-500" data-testid="variety-no-species"><%= t("conceptio.editor.palette.variety.no_species") %></p>
+        <% end %>
+
+        <% if @varieties.any? %>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.variety.varieties_title") %></span>
+            <div class="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+              <% @varieties.each do |variety| %>
+                <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-loam-50" data-testid="variety-option-<%= variety.id %>">
+                  <div class="min-w-0 flex-1">
+                    <span class="block truncate text-xs font-semibold text-loam-700"><%= variety.primary_common_name.presence || variety.latin_name %></span>
+                    <span class="block truncate text-xs italic text-loam-400"><%= variety.full_latin_name %></span>
+                  </div>
+                  <% if @item.variety_id == variety.id %>
+                    <span class="flex-none rounded-full bg-lichen-100 px-2 py-0.5 text-xs font-bold text-lichen-700"><%= t("conceptio.editor.palette.variety.current") %></span>
+                  <% else %>
+                    <%= form_with url: conception_palette_item_path(@recording), method: :patch, class: "flex", data: { turbo_frame: "_top" } do %>
+                      <%= hidden_field_tag "palette_item[variety_id]", variety.id, id: nil %>
+                      <%= render "projects/conception_editors/picker_back_state", back: back %>
+                      <button type="submit" class="btn btn-secondary btn-sm" data-testid="variety-choose-<%= variety.id %>"><%= t("conceptio.editor.palette.variety.choose") %></button>
+                    <% end %>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% elsif @query.present? %>
+          <p class="text-xs text-loam-400" data-testid="variety-none"><%= t("conceptio.editor.palette.variety.none") %></p>
+        <% elsif @item.species %>
+          <p class="text-xs text-loam-400" data-testid="variety-none"><%= t("conceptio.editor.palette.variety.search_hint") %></p>
+        <% end %>
+
+        <%# Les espèces n'apparaissent qu'en recherche : c'est le chemin qui
+            rattache un specimen de saisie libre au catalogue. %>
+        <% if @species.any? %>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.variety.species_title") %></span>
+            <% @species.each do |species| %>
+              <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-loam-50" data-testid="species-option-<%= species.id %>">
+                <div class="min-w-0 flex-1">
+                  <span class="block truncate text-xs font-semibold text-loam-700"><%= species.common_names_fr.to_s.split(",").first&.strip.presence || species.latin_name %></span>
+                  <span class="block truncate text-xs italic text-loam-400"><%= species.latin_name %></span>
+                </div>
+                <%= form_with url: conception_palette_item_path(@recording), method: :patch, class: "flex", data: { turbo_frame: "_top" } do %>
+                  <%= hidden_field_tag "palette_item[species_id]", species.id, id: nil %>
+                  <%= render "projects/conception_editors/picker_back_state", back: back %>
+                  <button type="submit" class="btn btn-secondary btn-sm" data-testid="species-attach-<%= species.id %>"><%= t("conceptio.editor.palette.variety.attach") %></button>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%# Le cultivar qu'aucun catalogue ne connaît — et il y en a : sur les 117
+            restitués, 25 n'existaient nulle part. Il s'écrit en latin complet
+            plutôt que de se perdre. %>
+        <%= form_with url: conception_palette_item_path(@recording), method: :patch,
+                      class: "flex flex-col gap-1.5 rounded-xl border border-loam-200 p-3", data: { turbo_frame: "_top" } do %>
+          <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.palette.variety.free_title") %></span>
+          <%= render "projects/conception_editors/picker_back_state", back: back %>
+          <div class="flex items-center gap-2">
+            <%= text_field_tag "palette_item[cultivar]", "", id: nil, required: true,
+                  placeholder: t("conceptio.editor.palette.variety.free_placeholder"),
+                  class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-2 py-1.5 text-sm",
+                  data: { testid: "variety-cultivar" } %>
+            <button type="submit" class="btn btn-primary btn-sm flex-none" data-testid="variety-cultivar-submit"><%= t("conceptio.editor.palette.variety.free_submit") %></button>
+          </div>
+          <span class="text-xs text-loam-400"><%= t("conceptio.editor.palette.variety.free_hint", example: "#{@base} 'Fallgold'") %></span>
+        <% end %>
+
+        <% if @item.variety_id.present? || @item.name.to_s.include?("'") %>
+          <%= form_with url: conception_palette_item_path(@recording), method: :patch, class: "flex", data: { turbo_frame: "_top" } do %>
+            <%= hidden_field_tag "palette_item[variety_id]", "", id: nil %>
+            <%= render "projects/conception_editors/picker_back_state", back: back %>
+            <button type="submit" class="text-xs font-semibold text-loam-500 underline transition hover:text-red-600" data-testid="variety-reset">
+              <%= t("conceptio.editor.palette.variety.reset") %>
+            </button>
+          <% end %>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

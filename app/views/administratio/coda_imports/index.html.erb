@@ -1,0 +1,66 @@
+<%# Audit comptable (priorité 7) — l'IMPORT CODA : déposer l'extrait de la banque
+    (un aperçu suit, rien n'est écrit avant de confirmer), puis l'historique des
+    imports avec leur contrôle de solde. %>
+<% content_for :title, t("administratio.coda_imports.title") %>
+<%= render "administratio/header", current: :transactions, title: t("administratio.coda_imports.title"),
+      subtitle: t("administratio.coda_imports.subtitle") %>
+
+<div class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="coda-upload">
+  <h2 class="text-base font-semibold text-loam-900"><%= t("administratio.coda_imports.upload_title") %></h2>
+  <p class="mt-1 max-w-2xl text-sm text-loam-500"><%= t("administratio.coda_imports.upload_hint") %></p>
+  <% if @bank_accounts.empty? %>
+    <p class="mt-4 text-sm text-loam-600" data-testid="coda-no-account"><%= t("administratio.coda_imports.no_bank_account") %></p>
+  <% else %>
+    <%= form_with url: administratio_coda_imports_path, multipart: true, class: "mt-4 flex flex-wrap items-end gap-3", data: { turbo: false } do %>
+      <label class="flex flex-col gap-1 text-sm">
+        <span class="font-medium text-loam-700"><%= t("administratio.coda_imports.account") %></span>
+        <%= select_tag :cash_account_id, options_from_collection_for_select(@bank_accounts, :id, :name, @bank_accounts.first&.id),
+              class: "rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm", data: { testid: "coda-account" } %>
+      </label>
+      <label class="flex flex-col gap-1 text-sm">
+        <span class="font-medium text-loam-700"><%= t("administratio.coda_imports.file") %></span>
+        <%= file_field_tag :file, accept: ".cod,.coda,.txt,text/plain", required: true,
+              class: "text-sm text-loam-700 file:mr-3 file:rounded-lg file:border-0 file:bg-loam-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-loam-700",
+              data: { testid: "coda-file" } %>
+      </label>
+      <%= submit_tag t("administratio.coda_imports.preview_submit"), class: "btn btn-primary", data: { testid: "coda-preview-submit" } %>
+    <% end %>
+  <% end %>
+</div>
+
+<%= render "shared/section_header", label: t("administratio.coda_imports.history"), icon: "layers" %>
+<% if @imports.empty? %>
+  <div class="rounded-2xl border border-dashed border-loam-200 bg-white p-6 text-sm text-loam-500" data-testid="coda-empty">
+    <%= t("administratio.coda_imports.empty") %>
+  </div>
+<% else %>
+  <div class="overflow-x-auto rounded-2xl border border-loam-200/70 bg-white">
+    <table class="min-w-full text-sm" data-testid="coda-imports-table">
+      <thead>
+        <tr class="border-b border-loam-100 text-left text-xs font-medium text-loam-500">
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.date") %></th>
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.account") %></th>
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.period") %></th>
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.result") %></th>
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.control") %></th>
+          <th class="px-4 py-2"><%= t("administratio.coda_imports.col.by") %></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-loam-100">
+        <% @imports.each do |import| %>
+          <tr data-testid="coda-import-row">
+            <td class="whitespace-nowrap px-4 py-2">
+              <%= link_to l(import.created_at, format: "%-d %b %Y, %H:%M"), administratio_coda_import_path(import), class: "font-medium text-loam-900 hover:underline" %>
+              <% if import.undone? %><span class="ml-1 rounded-full bg-loam-100 px-1.5 py-0.5 text-xs text-loam-500"><%= t("administratio.coda_imports.undone_badge") %></span><% end %>
+            </td>
+            <td class="whitespace-nowrap px-4 py-2 text-loam-700"><%= import.cash_account.name %></td>
+            <td class="whitespace-nowrap px-4 py-2 text-loam-600"><%= render "administratio/coda_imports/period", from: import.old_balance_on, to: import.new_balance_on %></td>
+            <td class="px-4 py-2 text-loam-600"><%= coda_import_result(import) %></td>
+            <td class="whitespace-nowrap px-4 py-2"><%= render "administratio/coda_imports/control_badge", import: import unless import.undone? %></td>
+            <td class="px-4 py-2 text-loam-500"><%= import.imported_by&.display_name %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

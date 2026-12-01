@@ -1,0 +1,35 @@
+<%# Rechercher dans un canal (#1446) — le panneau principal de la Messagerie
+    prend la place du fil : le champ en haut, les résultats dessous. « Fermer »
+    rend le fil. Sur une requête du frame, seuls les résultats se rendent. %>
+<% if turbo_frame_request? %>
+  <%= render "messagerie/resultats" %>
+<% else %>
+  <% if @recording
+       canal = @messagerie.canaux.find { |c| c.recording.id == @recording.id }
+       nom = "# #{canal&.nom || @recording.bucket.name}"
+       retour = messagerie_salon_path(@recording)
+     else
+       nom = @conversation.title_for(Current.user)
+       retour = messagerie_ping_path(@conversation)
+     end %>
+  <%= render layout: "messagerie/cadre", locals: { actif: @recording || @conversation } do %>
+    <%= render "messagerie/entete", titre: nom, sous_titre: t("messagerie.recherche.sous_titre"),
+          lien: [ t("messagerie.recherche.fermer"), retour ] %>
+    <%= form_with url: request.path, method: :get, class: "flex flex-none flex-wrap gap-2 border-b border-loam-200 px-4 py-3",
+          data: { turbo_frame: "messagerie_resultats", turbo_action: "replace", controller: "live-search" } do %>
+      <%= search_field_tag :q, params[:q], autofocus: true, autocomplete: "off",
+            placeholder: t("messagerie.recherche.placeholder", canal: nom), aria: { label: t("messagerie.recherche.ouvrir") },
+            class: "min-w-0 flex-1 rounded-lg border border-loam-200 px-3 py-1.5 text-base focus:border-brand-400 focus:outline-none",
+            data: { action: "input->live-search#search", testid: "messagerie-recherche-champ" } %>
+      <% if @auteurs.size > 1 %>
+        <%= select_tag :de, options_for_select([ [ t("messagerie.recherche.de_tous"), "" ] ] + @auteurs.map { |u| [ t("messagerie.recherche.de", nom: u.display_name), u.id ] }, @auteur&.id),
+              class: "rounded-lg border border-loam-200 px-2 py-1.5 text-sm text-loam-700",
+              aria: { label: t("messagerie.recherche.de_tous") },
+              data: { action: "change->live-search#search", testid: "messagerie-recherche-de" } %>
+      <% end %>
+    <% end %>
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <%= render "messagerie/resultats" %>
+    </div>
+  <% end %>
+<% end %>

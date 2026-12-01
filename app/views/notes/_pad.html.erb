@@ -1,0 +1,30 @@
+<%# Le pad lui-même — une barre, une toile, rien d'autre (leur panneau n'a ni
+    titre ni bouton : on ouvre, on écrit, c'est enregistré). Servi par le
+    panneau ancré ET par la page pleine /my/notes : un seul objet, deux portes.
+
+    La barre est un FRÈRE posé avant l'éditeur — jamais un enfant : Turbo
+    connecte les custom elements dans l'ordre du document, et un éditeur promu
+    avant sa barre la cherche en vain (mesuré sur le chat). %>
+<%# `notes-checklist` vit sur le même conteneur : il a besoin de voir la barre
+    ET l'éditeur (la commande qu'il enregistre, le clic qu'il intercepte). %>
+<%# 2026-11-04 (Mohammad) : plusieurs notes, en onglets AU-DESSUS de la barre
+    d'outils. Onglets et éditeur vivent dans la frame `notes-pad` : changer
+    d'onglet, en créer, renommer ou supprimer redessine cette frame seule, dans
+    le panneau comme sur la page pleine. Quitter un onglet déconnecte l'éditeur,
+    et `notes-pad#disconnect` enregistre ce qui restait dû. %>
+<%= turbo_frame_tag "notes-pad", class: "flex min-h-0 flex-1 flex-col" do %>
+<%= render "notes/tabs" %>
+<div class="flex min-h-0 flex-1 flex-col" data-controller="notes-pad notes-checklist"
+     data-notes-pad-url-value="<%= my_note_tab_path(@pad) %>"
+     data-action="lexxy:change->notes-pad#changed notes:discard@document->notes-pad#discard"
+     data-testid="notes-pad">
+  <%= render "notes/pad_toolbar" %>
+  <%= lexxy_rich_text_area_tag "note[body]", @pad.body,
+        toolbar: "notes_pad_toolbar", placeholder: t("ui.pad_placeholder"),
+        class: "lexxy-content tn-pad-editor", data: { testid: "notes-pad-editor" } %>
+  <%# Le pad se tait tant que tout va bien — seul l'échec a droit à une ligne.
+      La valeur non envoyée reste due : la prochaine frappe ou fermeture retente. %>
+  <p data-notes-pad-target="error" hidden role="alert" data-testid="notes-pad-error"
+     class="border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700"><%= t("ui.pad_save_error") %></p>
+</div>
+<% end %>

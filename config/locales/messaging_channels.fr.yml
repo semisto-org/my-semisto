@@ -1,0 +1,14 @@
+fr:
+  # Créer un canal depuis la Messagerie (Michael, 2026-10-28).
+  messaging_channels:
+    new: Nouveau canal
+    title: Nouveau canal
+    project: Projet
+    choose_project: Choisir un projet…
+    project_hint: Seuls les projets dont tu es membre sont proposés.
+    name: Nom du canal
+    name_placeholder: ex. organisation, idées, logistique
+    create: Créer le canal
+    no_project: Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.
+    project_required: Choisis le projet du canal.
+    name_required: Donne un nom au canal.

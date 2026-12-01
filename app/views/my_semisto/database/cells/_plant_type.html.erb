@@ -1,0 +1,6 @@
+<% type = plant_knows?(species, "plant_type") ? Plant::Vocabulary.canonical(:plant_type, species.plant_type) : nil %>
+<% if type %>
+  <span class="my-sheet-chip"><%= Plant::Vocabulary.label(:plant_type, type) %></span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

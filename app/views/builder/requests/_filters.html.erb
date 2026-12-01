@@ -1,0 +1,85 @@
+<%# ISC-1149 (#1183) — LA BARRE DE FILTRES.
+    Des filtres qui SE COMPOSENT : chacun rétrécit la liste sans annuler les
+    autres, et le tri les traverse. Le tri voyage donc en champ caché — sans lui,
+    poser un filtre remettrait discrètement l'ordre à « Top » et l'on perdrait
+    ce qu'on regardait.
+
+    Les pastilles actives sont le CONTRAT DE LECTURE de la page : elles disent,
+    en toutes lettres, pourquoi la liste est courte. Sans elles, un filtre resté
+    posé dans l'URL se lit comme « il n'y a rien », ce qui est faux et décourage.
+
+    locals : query (BuilderRequestQuery) · count · tags (nom => nombre) · screens %>
+<section class="mt-4" data-testid="builder-filters">
+  <%= form_with url: builder_requests_path, method: :get, data: { controller: "builder-filters", action: "change->builder-filters#submit" },
+        class: "flex flex-wrap items-center gap-2 rounded-xl border border-loam-200 bg-loam-50/60 px-3 py-2.5" do |f| %>
+    <%= hidden_field_tag :sort, query.sort %>
+
+    <%= select_tag :kind,
+          options_for_select(BuilderRequest::KINDS.map { |k| [ builder_kind_label(k), k ] }, query.filters["kind"]),
+          include_blank: t("builder.filters.any_kind"),
+          class: "rounded-lg border border-loam-200 bg-white px-2 py-1 text-sm text-loam-700",
+          data: { testid: "builder-filter-kind" } %>
+
+    <%= select_tag :status,
+          options_for_select(BuilderRequest::STATUSES.map { |s| [ builder_status_label(s), s ] }, query.filters["status"]),
+          include_blank: t("builder.filters.any_status"),
+          class: "rounded-lg border border-loam-200 bg-white px-2 py-1 text-sm text-loam-700",
+          data: { testid: "builder-filter-status" } %>
+
+    <%= select_tag :tag,
+          options_for_select(tags.map { |nom, nombre| [ "#{nom} (#{nombre})", nom ] }, query.filters["tag"]),
+          include_blank: t("builder.filters.any_tag"),
+          class: "rounded-lg border border-loam-200 bg-white px-2 py-1 text-sm text-loam-700",
+          data: { testid: "builder-filter-tag" } %>
+
+    <%= select_tag :screen,
+          options_for_select(screens.map { |nom| [ nom, nom ] }, query.filters["screen"]),
+          include_blank: t("builder.filters.any_screen"),
+          class: "max-w-52 rounded-lg border border-loam-200 bg-white px-2 py-1 text-sm text-loam-700",
+          data: { testid: "builder-filter-screen" } %>
+
+    <label class="inline-flex items-center gap-1.5 text-sm text-loam-600">
+      <%= check_box_tag :mine, "1", query.filters["mine"].present?,
+            class: "rounded border-loam-300 text-brand-600", data: { testid: "builder-filter-mine" } %>
+      <%= t("builder.index.tabs.mine") %>
+    </label>
+
+    <label class="inline-flex items-center gap-1.5 text-sm text-loam-600">
+      <%= check_box_tag :following, "1", query.filters["following"].present?,
+            class: "rounded border-loam-300 text-brand-600", data: { testid: "builder-filter-following" } %>
+      <%= t("builder.filters.following") %>
+    </label>
+
+    <%# « Sans réponse » est un outil de TRIAGE : il ne s'affiche qu'à ceux qui
+        répondent. Pour les autres, le paramètre est simplement ignoré. %>
+    <% if can_build? %>
+      <label class="inline-flex items-center gap-1.5 text-sm text-loam-600">
+        <%= check_box_tag :unanswered, "1", query.filters["unanswered"].present?,
+              class: "rounded border-loam-300 text-brand-600", data: { testid: "builder-filter-unanswered" } %>
+        <%= t("builder.filters.unanswered") %>
+      </label>
+    <% end %>
+
+    <%# Le bouton reste rendu pour qui n'a pas de JavaScript : le contrôleur
+        Stimulus envoie au `change`, ce bouton envoie au clic, et les deux
+        chemins mènent à la même URL. %>
+    <%= f.submit t("builder.filters.apply"), class: "btn btn-secondary btn-sm",
+          data: { testid: "builder-filter-apply" } %>
+  <% end %>
+
+  <div class="mt-2 flex flex-wrap items-center gap-2">
+    <span class="text-sm font-medium text-loam-600" data-testid="builder-count">
+      <%= t("builder.filters.results", count: count) %>
+    </span>
+    <% query.active_filters.each do |cle, valeur| %>
+      <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-loam-700 ring-1 ring-inset ring-loam-200"
+            data-testid="builder-active-filter" data-filter="<%= cle %>">
+        <%= builder_filter_label(cle, valeur) %>
+        <%= link_to "×", builder_requests_path(query.params_without(cle)),
+              class: "leading-none text-loam-400 transition hover:text-danger-600",
+              data: { testid: "builder-active-filter-remove" },
+              aria: { label: t("builder.filters.remove") } %>
+      </span>
+    <% end %>
+  </div>
+</section>

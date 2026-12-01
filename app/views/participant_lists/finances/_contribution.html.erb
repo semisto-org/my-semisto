@@ -1,0 +1,77 @@
+<%# ── LA CONTRIBUTION AU POT COMMUN (2026-10-07) ─────────────────────────────
+    Après la formation, une fois les dépenses validées, on clôture : le bénéfice
+    net est figé et partagé entre le pot commun de Semisto et le pot du pôle.
+    Tant que le bilan est ouvert, les deux montants sont une ESTIMATION et le
+    disent ; clôturé, ils ne bougent plus, et si le bilan a bougé depuis, une
+    ligne le signale au lieu de recompter en douce.
+
+    Rien du tout pour une activité hors règle (commencée avant la date d'effet,
+    pôle sans règle) : un « 0,00 € au pot commun » laisserait croire à une
+    décision que personne n'a prise.
+
+    locals : contribution (PoleContribution), list (le recording ParticipantList). %>
+<% c = contribution %>
+<% if c.experience? %>
+  <%= render "participant_lists/finances/experience_contribution", contribution: c, list: list %>
+<% elsif c.applicable? %>
+  <% pole_label = c.pole&.label || t("training.finances.contribution.pole_fallback") %>
+  <section class="mt-4 rounded-2xl border px-5 py-4 <%= c.closed? ? "border-feuille-200/70 bg-feuille-50/40" : "border-loam-200/70 bg-white" %>"
+           data-testid="training-finances-contribution" data-status="<%= c.closed? ? "closed" : "open" %>">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 class="text-base font-semibold text-loam-900"><%= t("training.finances.contribution.title") %></h2>
+      <% if c.closed? %>
+        <span class="text-xs font-medium text-feuille-700" data-testid="contribution-closed-note">
+          <%= t("training.finances.contribution.closed_note",
+                date: l(c.closing.closed_at.in_time_zone.to_date, format: :long),
+                name: c.closing.closed_by.display_name) %>
+        </span>
+      <% else %>
+        <span class="text-xs font-medium text-humus-700" data-testid="contribution-open-note"><%= t("training.finances.contribution.open_note") %></span>
+      <% end %>
+    </div>
+    <p class="mt-1 text-sm text-loam-500" data-testid="contribution-rule">
+      <%= t("training.finances.contribution.rule", rate: c.rate_percent, pole_rate: c.pole_rate_percent, pole: pole_label) %>
+    </p>
+
+    <div class="mt-3 grid gap-px overflow-hidden rounded-xl border border-loam-200/70 bg-loam-200/50 sm:grid-cols-3">
+      <div class="bg-white px-4 py-3">
+        <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("training.finances.contribution.net") %></div>
+        <div class="mt-0.5 text-lg font-semibold tabular-nums <%= finance_net_class(c.basis_net_cents) %>" data-testid="contribution-net"><%= eur_cents(c.basis_net_cents) %></div>
+      </div>
+      <div class="bg-white px-4 py-3">
+        <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("training.finances.contribution.common_pot", rate: c.rate_percent) %></div>
+        <div class="mt-0.5 text-lg font-bold tabular-nums text-loam-900" data-testid="contribution-common-pot"><%= eur_cents(c.common_pot_cents) %></div>
+      </div>
+      <div class="bg-white px-4 py-3">
+        <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("training.finances.contribution.pole_pot", pole: pole_label, rate: c.pole_rate_percent) %></div>
+        <div class="mt-0.5 text-lg font-semibold tabular-nums <%= finance_net_class(c.pole_pot_cents) %>" data-testid="contribution-pole-pot"><%= eur_cents(c.pole_pot_cents) %></div>
+      </div>
+    </div>
+
+    <% if c.basis_net_cents.negative? %>
+      <p class="mt-2 text-sm text-loam-500" data-testid="contribution-loss"><%= t("training.finances.contribution.loss", pole: pole_label) %></p>
+    <% end %>
+    <% if c.closed? && !c.drift_cents.zero? %>
+      <p class="mt-2 text-sm text-humus-700" data-testid="contribution-drift">
+        <%= t("training.finances.contribution.drift", amount: eur_cents(c.drift_cents.abs), direction: t("training.finances.contribution.#{c.drift_cents.positive? ? 'up' : 'down'}")) %>
+      </p>
+    <% end %>
+
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <% if c.closable_by?(Current.user, current_hub) %>
+        <%= button_to t("training.finances.contribution.close"), participant_list_finance_closing_path(list), method: :post,
+              class: "btn btn-primary btn-sm",
+              form: { data: { turbo_confirm: t("training.finances.contribution.close_confirm",
+                                               common: eur_cents(c.common_pot_cents), pole: pole_label, own: eur_cents(c.pole_pot_cents)) } },
+              data: { testid: "contribution-close" } %>
+      <% elsif c.reopenable_by?(Current.user, current_hub) %>
+        <%= button_to t("training.finances.contribution.reopen"), participant_list_finance_closing_path(list), method: :delete,
+              class: "btn btn-secondary btn-sm",
+              form: { data: { turbo_confirm: t("training.finances.contribution.reopen_confirm") } },
+              data: { testid: "contribution-reopen" } %>
+      <% elsif !c.closed? %>
+        <p class="text-xs text-loam-400" data-testid="contribution-who"><%= t("training.finances.contribution.who_closes") %></p>
+      <% end %>
+    </div>
+  </section>
+<% end %>

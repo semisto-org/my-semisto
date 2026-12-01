@@ -1,0 +1,12 @@
+<%# « X au panier » — cue de progression par ligne du tableau (CDO : « sans hésiter »).
+    id DOM stable au niveau GROUPE → rafraîchi live via Turbo Stream après un pas de
+    stepper sur N'IMPORTE quel lot du groupe (ligne OU modale). Vide (mais présent)
+    quand 0 : la cible du stream existe toujours. species_id/variety_id/count. %>
+<span id="<%= nursery_line_cart_dom_id(species_id, variety_id) %>" class="mt-1 block">
+  <% if count.to_i.positive? %>
+    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+          style="background:#2D6A4F14;color:#2D6A4F" data-testid="plant-row-in-cart">
+      <%= my_semisto_icon(:backpack, size: 12) %><%= t("my_semisto.nursery.catalog.in_cart_badge", count: count) %>
+    </span>
+  <% end %>
+</span>

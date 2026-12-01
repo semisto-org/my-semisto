@@ -1,0 +1,30 @@
+<%# Étape 7 — l'écusson de la mission : l'image si elle existe ; pour un
+    admin, la générer (ou la refaire) avec Magnific. %>
+<% if mission.crest.attached? || admin %>
+  <div class="my-card p-5" id="ecusson" data-testid="mission-crest">
+    <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("missions.crest.title") %></p>
+    <% if mission.crest.attached? %>
+      <%= image_tag mission.crest.variant(resize_to_limit: [ 320, 320 ]), alt: t("missions.crest.alt", title: mission.title),
+            class: "mx-auto mt-3 h-40 w-40 rounded-full object-cover shadow", data: { testid: "mission-crest-image" } %>
+      <p class="mt-2 text-center text-xs text-loam-500"><%= t("missions.crest.hint") %></p>
+    <% end %>
+    <% if admin %>
+      <% if mission.crest_status == "pending" %>
+        <p class="mt-3 flex items-center gap-2 text-sm text-loam-600" data-testid="mission-crest-pending"><%= my_semisto_icon(:clock, size: 16) %><%= t("missions.crest.pending") %></p>
+      <% else %>
+        <% if mission.crest_status == "failed" %>
+          <p class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700" data-testid="mission-crest-error"><%= t("missions.crest.failed", error: mission.crest_error) %></p>
+        <% end %>
+        <% if Magnific::Client.configured? %>
+          <%= button_to my_semisto_path("/missions/#{mission.id}/crest"), method: :post,
+                class: "mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-loam-200 px-4 py-2 text-sm font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-600",
+                data: { testid: "mission-crest-generate" } do %>
+            <%= my_semisto_icon(:sparkles, size: 15) %><%= mission.crest.attached? ? t("missions.crest.regenerate") : t("missions.crest.generate") %>
+          <% end %>
+        <% else %>
+          <p class="mt-3 text-xs text-loam-500" data-testid="mission-crest-no-key"><%= t("missions.crest.no_key") %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,45 @@
+<% content_for :title, t("my_semisto.nav.academy") %>
+
+<%# ── En-tête ───────────────────────────────────────────────────────────────── %>
+<%= render "my_semisto/shared/page_hero", eyebrow: t("my_semisto.academy.eyebrow"), title: t("my_semisto.nav.academy"),
+      lead: t("my_semisto.academy.subtitle"), plant: "pommier", testid: "academy-entete" do %>
+  <%# 2026-11-04 — l'herbier : un tampon par activité vécue. %>
+  <%= link_to my_semisto_path("/herbarium"), class: "mh-btn-ghost link-plain", data: { testid: "academy-herbier" } do %>
+    <%= my_semisto_icon(:sprout, size: 16) %><%= t("my_semisto.herbarium.title") %>
+  <% end %>
+  <%= render "my_semisto/shared/whatsapp", message: t("my_semisto.whatsapp.message_generic"), ghost: true %>
+<% end %>
+
+<% groups = my_semisto_group_activities(@activities) %>
+<% any = @activities.any? %>
+
+<% if any %>
+  <% [ [ :ongoing, "#EF9B0D", true ], [ :upcoming, "#2D6A4F", false ], [ :past, "#5B5781", false ] ].each do |key, color, pulse| %>
+    <% list = groups[key] %>
+    <% next if list.empty? %>
+    <section class="my-fade-up mt-8">
+      <h2 class="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em] text-loam-500">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="<%= 'my-status-pulse ' if pulse %>absolute inline-flex h-2.5 w-2.5 rounded-full" style="background: <%= color %>"></span>
+        </span>
+        <span style="color: <%= color %>"><%= t("my_semisto.academy.sections.#{key}") %></span>
+        <span class="text-loam-400"><%= t("my_semisto.academy.count", count: list.size) %></span>
+      </h2>
+      <div class="mt-4 grid gap-4">
+        <% list.each do |activity| %>
+          <%= render "my_semisto/academy/activity_card", activity: activity,
+                session_count: @session_counts[activity.id].to_i, document_count: @document_counts[activity.id].to_i,
+                has_album: @album_flags[activity.id].present? %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+<% else %>
+  <div class="my-fade-up mt-8 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center">
+    <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style="background:#B01A1915;color:#B01A19">
+      <%= my_semisto_icon(:graduation_cap, size: 28) %>
+    </span>
+    <p class="mt-4 my-serif text-lg text-[#1B4332]"><%= t("my_semisto.academy.empty_title") %></p>
+    <p class="mt-1 text-sm text-loam-500"><%= t("my_semisto.academy.empty_body") %></p>
+  </div>
+<% end %>

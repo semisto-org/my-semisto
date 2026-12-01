@@ -1,0 +1,57 @@
+<%# Priorité 7 — un IMPORT CODA : sa période, son résultat, le contrôle du solde
+    (grand livre vs banque) et les mouvements qu'il a créés ; le défaire. %>
+<% content_for :title, t("administratio.coda_imports.title") %>
+<% actions = capture do %>
+  <%= link_to t("administratio.coda_imports.back"), administratio_coda_imports_path, class: "btn btn-secondary" %>
+<% end %>
+<%= render "administratio/header", current: :transactions, title: t("administratio.coda_imports.title"),
+      subtitle: [ @import.cash_account.name, @import.filename.presence ].compact.join(" · "), actions: actions %>
+
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <div class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="coda-import-summary">
+    <div class="text-sm text-loam-700">
+      <%= render "administratio/coda_imports/period", from: @import.old_balance_on, to: @import.new_balance_on %>
+      <% if @import.undone? %><span class="ml-1 rounded-full bg-loam-100 px-1.5 py-0.5 text-xs text-loam-500"><%= t("administratio.coda_imports.undone_badge") %></span><% end %>
+    </div>
+    <div class="mt-1 text-sm text-loam-500"><%= t("administratio.coda_imports.balances", old: eur_cents(@import.old_balance_cents), new: eur_cents(@import.new_balance_cents)) %></div>
+    <div class="mt-3 text-sm text-loam-700"><%= coda_import_result(@import) %></div>
+    <div class="mt-1 text-xs text-loam-400">
+      <%= [ l(@import.created_at, format: "%-d %b %Y, %H:%M"), @import.imported_by&.display_name ].compact.join(" · ") %>
+      <% if @import.file.attached? %> · <%= link_to t("administratio.coda_imports.file_link"), rails_blob_path(@import.file, disposition: "attachment"), class: "hover:underline" %><% end %>
+    </div>
+  </div>
+
+  <% unless @import.undone? %>
+    <% gap = @import.balance_gap_cents %>
+    <div class="rounded-2xl border <%= gap.to_i.zero? ? "border-feuille-200 bg-feuille-50/40" : "border-danger-200 bg-danger-50/40" %> p-5" data-testid="coda-control">
+      <h2 class="text-sm font-semibold text-loam-900"><%= t("administratio.coda_imports.control.title") %></h2>
+      <% if gap.nil? %>
+        <p class="mt-1 text-sm text-loam-500">—</p>
+      <% elsif gap.zero? %>
+        <p class="mt-1 text-sm text-feuille-800"><%= t("administratio.coda_imports.control.ok", amount: eur_cents(@import.new_balance_cents), date: l(@import.new_balance_on, format: "%d/%m/%Y")) %></p>
+      <% else %>
+        <p class="mt-1 text-sm text-danger-800"><%= t("administratio.coda_imports.control.gap", gap: eur_cents(gap.abs), date: l(@import.new_balance_on, format: "%d/%m/%Y"), bank: eur_cents(@import.new_balance_cents), ledger: eur_cents(@import.ledger_balance_cents)) %></p>
+        <p class="mt-2 text-xs text-loam-500"><%= t("administratio.coda_imports.control.gap_hint") %></p>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<% unless @import.undone? %>
+  <div class="mt-4">
+    <% blocking = @import.blocking_transactions.count %>
+    <% if blocking.positive? %>
+      <p class="text-sm text-loam-500" data-testid="coda-undo-blocked"><%= t("administratio.coda_imports.undo_blocked", count: blocking) %></p>
+    <% else %>
+      <%= button_to t("administratio.coda_imports.undo"), administratio_coda_import_path(@import), method: :delete,
+            class: "btn btn-sm btn-ghost text-danger-700",
+            form: { data: { turbo_confirm: t("administratio.coda_imports.undo_confirm", count: @import.created_count) } },
+            data: { testid: "coda-undo" } %>
+    <% end %>
+  </div>
+<% end %>
+
+<%= render "shared/section_header", label: t("administratio.coda_imports.movements"), count: @transactions.size, icon: "layers" %>
+<% if @transactions.any? %>
+  <%= render "administratio/transactions/movements", movements: @transactions, show_account: false %>
+<% end %>

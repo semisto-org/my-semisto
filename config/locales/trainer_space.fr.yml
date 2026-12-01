@@ -1,0 +1,47 @@
+# 2026-10-28 (Michael) — l'Espace formateur de My Semisto : les ressources
+# partagées par l'équipe, les activités animées, le dépôt de documents.
+fr:
+  my_semisto:
+    nav:
+      trainer: Espace formateur
+    trainer:
+      title: Espace formateur
+      back: Espace formateur
+      resources:
+        title: Ressources
+        folder_name: Espace formateur
+        empty: "L'équipe Academy n'a encore rien partagé ici."
+        download: Télécharger
+        open: Ouvrir
+        in_hub: "Hub %{hub}"
+      sections:
+        upcoming: À venir
+        past: Passées
+      empty: "Aucune activité pour l'instant."
+      dates_undefined: Dates à définir
+      seances:
+        one: "1 séance"
+        other: "%{count} séances"
+      confirmed:
+        zero: "Aucun·e participant·e confirmé·e"
+        one: "1 participant·e confirmé·e"
+        other: "%{count} participant·es confirmé·es"
+      confirmed_hint: "Confirmé·e : l'acompte est reçu."
+      awaiting:
+        one: "1 inscription en attente d'acompte"
+        other: "%{count} inscriptions en attente d'acompte"
+      capacity: "sur %{capacity} places"
+      show:
+        infos: Infos générales
+        dates: Dates
+        places: Lieux
+        participants: Participant·es
+        no_place: Lieu à définir
+        documents_title: Documents pour les participant·es
+        documents_hint: "Les participant·es les retrouvent sur la page de l'activité, dans « Mes activités »."
+        session_documents: "Documents de la séance"
+        experience: Suivre ma session Semisto Experience
+        cannot_upload: "Tu es aussi inscrit·e à cette activité : le dépôt de documents est réservé à l'équipe et aux formateur·rices non inscrit·es."
+  academio:
+    documents:
+      trainer_folder_notice: "Ce dossier est partagé avec les formateur·rices : il·elles en voient les fichiers et les liens dans My Semisto, Espace formateur."

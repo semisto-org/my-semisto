@@ -1,0 +1,24 @@
+version: 2
+# Une PR groupée par écosystème et par semaine plutôt qu'une par gem : chaque
+# PR lance la CI, et les minutes GitHub Actions sont comptées (voir ci.yml).
+updates:
+- package-ecosystem: bundler
+  directory: "/"
+  schedule:
+    interval: weekly
+  open-pull-requests-limit: 10
+  # Don't force-rebase open PR branches on every push to main — the ref churn
+  # breaks Hatchbox's git fetch ("incorrect old value provided").
+  rebase-strategy: disabled
+  groups:
+    gems:
+      patterns: ["*"]
+- package-ecosystem: github-actions
+  directory: "/"
+  schedule:
+    interval: weekly
+  open-pull-requests-limit: 10
+  rebase-strategy: disabled
+  groups:
+    actions:
+      patterns: ["*"]

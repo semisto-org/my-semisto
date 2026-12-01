@@ -1,0 +1,231 @@
+<% content_for :title, t("my_semisto.profile.title") %>
+
+<div class="mx-auto max-w-xl">
+  <%= render "my_semisto/profile/entete", courant: :profile %>
+
+  <%# ── Toggle « Visible dans l'annuaire » (ISC-279) — persistance optimiste ──── %>
+  <div class="my-card my-fade-up mt-6 flex items-center justify-between gap-4 p-5"
+       data-controller="my-semisto-visibility"
+       data-my-semisto-visibility-url-value="<%= my_semisto_profile_visibility_path %>"
+       data-my-semisto-visibility-on-value="<%= t("my_semisto.profile.visibility.visible") %>"
+       data-my-semisto-visibility-off-value="<%= t("my_semisto.profile.visibility.hidden") %>"
+       data-my-semisto-visibility-saving-value="<%= t("my_semisto.profile.visibility.saving") %>"
+       data-testid="visibility-toggle">
+    <div class="flex items-start gap-3">
+      <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style="background:#2D6A4F15;color:#2D6A4F">
+        <%= my_semisto_icon(:book_user, size: 20) %>
+      </span>
+      <div>
+        <p class="font-semibold text-[#1B4332]"><%= t("my_semisto.profile.visibility.title") %></p>
+        <p class="mt-0.5 text-sm text-loam-500"
+           data-my-semisto-visibility-target="status" data-testid="visibility-status">
+          <%= @member.visible_in_directory ? t("my_semisto.profile.visibility.visible") : t("my_semisto.profile.visibility.hidden") %>
+        </p>
+      </div>
+    </div>
+    <button type="button" class="my-switch" role="switch"
+            aria-checked="<%= @member.visible_in_directory %>"
+            aria-label="<%= t("my_semisto.profile.visibility.aria") %>"
+            data-on="<%= @member.visible_in_directory %>"
+            data-my-semisto-visibility-target="switch"
+            data-action="my-semisto-visibility#toggle"
+            data-testid="visibility-switch">
+      <span class="my-switch-knob"></span>
+    </button>
+  </div>
+
+  <%# ── 2026-10-27 — Stage au Design Labs, pour une personne invitée par un hub ── %>
+  <% if @member.internship_invited? %>
+    <% available = @member.internship_available? %>
+    <div class="my-card my-fade-up mt-6 p-5" data-testid="internship-card">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl" style="background:#6d7a0015;color:#5c6600">
+            <%= my_semisto_icon(:sparkles, size: 20) %>
+          </span>
+          <div>
+            <p class="font-semibold text-[#1B4332]"><%= t("internships.profile.title") %></p>
+            <p class="mt-0.5 text-sm text-loam-500" data-testid="internship-status">
+              <%= available ? t("internships.profile.status_on", date: l(@member.internship_available_since.to_date, format: "%-d %B %Y")) : t("internships.profile.status_off") %>
+            </p>
+          </div>
+        </div>
+        <%= button_to my_semisto_profile_internship_path, method: :patch, params: { available: !available },
+              form: { class: "flex-none" },
+              class: "my-switch", role: "switch",
+              aria: { checked: available, label: t("internships.profile.aria") },
+              data: { on: available, testid: "internship-switch" } do %>
+          <span class="my-switch-knob"></span>
+        <% end %>
+      </div>
+      <p class="mt-3 text-sm text-loam-600"><%= t("internships.profile.explain") %></p>
+      <% unless @member.located? %>
+        <p class="mt-2 text-sm font-medium text-[#B01A19]" data-testid="internship-location-missing"><%= t("internships.profile.location_missing") %></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# ── 2026-11-04 — Food Forest Heroes : son prénom dans « Qui a semé » ── %>
+  <% if @member.asbl_member? %>
+    <% shown = !@member.hide_from_heroes? %>
+    <div class="my-card my-fade-up mt-6 p-5" data-testid="heroes-card">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600"><%= my_semisto_icon(:tree, size: 20) %></span>
+          <div>
+            <p class="font-semibold text-[var(--my-forest)]"><%= t("missions.profile.title") %></p>
+            <p class="mt-0.5 text-sm text-loam-500" data-testid="heroes-status"><%= t(shown ? "missions.profile.status_on" : "missions.profile.status_off") %></p>
+          </div>
+        </div>
+        <%= button_to my_semisto_path("/profile/heroes"), method: :patch, params: { shown: !shown },
+              form: { class: "flex-none" }, class: "my-switch", role: "switch",
+              aria: { checked: shown, label: t("missions.profile.aria") },
+              data: { on: shown, testid: "heroes-switch" } do %>
+          <span class="my-switch-knob"></span>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <%# ── Formulaire profil (soumission classique multipart) ────────────────────── %>
+  <%= form_with url: my_semisto_profile_path, method: :patch,
+        html: {
+          multipart: true, class: "my-fade-up mt-6 space-y-6",
+          data: {
+            testid: "profile-form",
+            controller: "my-semisto-profile-form",
+            action: "submit->my-semisto-profile-form#submitting",
+            "my-semisto-profile-form-saving-value": t("my_semisto.profile.submit.saving"),
+            "my-semisto-profile-form-saved-value": t("my_semisto.profile.submit.saved"),
+            "my-semisto-profile-form-default-value": t("my_semisto.profile.submit.default"),
+            "my-semisto-profile-form-saved-flag-value": flash[:notice].present?
+          }
+        } do %>
+
+    <%# Avatar 80×80 + overlay caméra + changer/supprimer ─────────────────────── %>
+    <div class="flex items-center gap-4" data-controller="my-semisto-avatar">
+      <div class="my-avatar" style="background: <%= my_semisto_avatar_color(@member) %>" data-testid="avatar">
+        <% if @member.avatar_image.attached? %>
+          <img src="<%= url_for(@member.avatar_image) %>" alt=""
+               class="h-full w-full object-cover" data-my-semisto-avatar-target="image">
+        <% else %>
+          <img alt="" class="hidden h-full w-full object-cover" data-my-semisto-avatar-target="image">
+        <% end %>
+        <span class="flex h-full w-full items-center justify-center text-2xl font-semibold text-white <%= "hidden" if @member.avatar_image.attached? %>"
+              data-my-semisto-avatar-target="initials">
+          <%= my_semisto_initials(@member) %>
+        </span>
+        <button type="button" class="my-avatar-overlay"
+                aria-label="<%= t("my_semisto.profile.avatar.camera_aria") %>"
+                data-action="my-semisto-avatar#open">
+          <%= my_semisto_icon(:camera, size: 22) %>
+        </button>
+      </div>
+      <input type="file" name="member[avatar_image]" accept="image/*" class="hidden"
+             data-my-semisto-avatar-target="input"
+             data-action="my-semisto-avatar#preview">
+      <div class="flex items-center gap-1.5 text-sm">
+        <button type="button" class="font-semibold text-[#5B5781]" data-action="my-semisto-avatar#open">
+          <%= t("my_semisto.profile.avatar.change") %>
+        </button>
+        <% if @member.avatar_image.attached? %>
+          <span class="text-loam-300" aria-hidden="true">·</span>
+          <%= link_to my_semisto_profile_avatar_path,
+                data: { turbo_method: :delete, turbo_confirm: t("my_semisto.profile.avatar.confirm_remove") },
+                class: "inline-flex items-center gap-1 font-semibold text-[#B01A19]" do %>
+            <%= my_semisto_icon(:trash_2, size: 14) %><%= t("my_semisto.profile.avatar.remove") %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <%# 2026-10-28 — Prénom et nom (Michael) ─────────────────────────────────── %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= render "my_semisto/profile/field_label", icon: :user, text: t("my_semisto.profile.fields.first_name") %>
+        <input type="text" name="member[first_name]" value="<%= @member.first_name %>" class="my-input"
+               autocomplete="given-name" required data-testid="profile-first-name">
+      </div>
+      <div>
+        <%= render "my_semisto/profile/field_label", icon: :user, text: t("my_semisto.profile.fields.last_name") %>
+        <input type="text" name="member[last_name]" value="<%= @member.last_name %>" class="my-input"
+               autocomplete="family-name" data-testid="profile-last-name">
+      </div>
+    </div>
+
+    <%# Bio ─────────────────────────────────────────────────────────────────── %>
+    <div>
+      <%= render "my_semisto/profile/field_label", icon: :file_text, text: t("my_semisto.profile.fields.bio") %>
+      <%# 2026-10-28 — éditeur réduit à gras et italique (Michael). %>
+      <%= render "shared/rich_editor", name: "member[bio]", value: @member.bio_html,
+            placeholder: t("my_semisto.profile.fields.bio_placeholder"),
+            minimal: true, attachments: false, mentions: false, testid: "profile-bio" %>
+    </div>
+
+    <%# Adresse e-mail (identifiant de login unique) ──────────────────────────── %>
+    <div>
+      <%= render "my_semisto/profile/field_label", icon: :mail, text: t("my_semisto.profile.fields.email") %>
+      <%# <!--email_off--> : email en clair (pas d'obfuscation Cloudflare) — retour Michael 2026-07-11. %>
+      <!--email_off-->
+      <input type="email" name="member[email]" value="<%= @member.email %>" class="my-input" autocomplete="email">
+      <!--/email_off-->
+    </div>
+
+    <%# Téléphone ───────────────────────────────────────────────────────────── %>
+    <div>
+      <%= render "my_semisto/profile/field_label", icon: :phone, text: t("my_semisto.profile.fields.phone") %>
+      <input type="tel" name="member[phone]" value="<%= @member.phone %>" class="my-input"
+             placeholder="<%= t("my_semisto.profile.fields.phone_placeholder") %>">
+    </div>
+
+    <%# Localisation : la position se calcule à l'enregistrement (CityGeocoder) %>
+    <div data-controller="my-semisto-geocode">
+      <%= render "my_semisto/profile/field_label", icon: :map_pin, text: t("my_semisto.profile.fields.location") %>
+      <input type="text" name="member[city]" value="<%= @member.city %>" class="my-input"
+             placeholder="<%= t("my_semisto.profile.fields.location_placeholder") %>"
+             data-my-semisto-geocode-target="city"
+             data-action="input->my-semisto-geocode#cityChanged">
+      <input type="hidden" name="member[latitude]"  value="<%= @member.latitude %>"  data-my-semisto-geocode-target="lat">
+      <input type="hidden" name="member[longitude]" value="<%= @member.longitude %>" data-my-semisto-geocode-target="lng">
+
+      <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-[#2D6A4F]/10 px-3 py-1 text-sm font-medium text-[#2D6A4F] <%= "hidden" if @member.latitude.blank? %>"
+           data-my-semisto-geocode-target="saved" data-testid="geocode-saved">
+        <span class="h-2 w-2 rounded-full bg-[#2D6A4F]"></span>
+        <%= t("my_semisto.profile.geocode.saved") %>
+      </div>
+      <p class="mt-1.5 text-xs text-loam-400"><%= t("my_semisto.profile.geocode.hint") %></p>
+    </div>
+
+    <%# Compétences (tags) ─────────────────────────────────────────────────────── %>
+    <div data-controller="my-semisto-tags" data-my-semisto-tags-name-value="member[expertise][]">
+      <%= render "my_semisto/profile/field_label", icon: :sparkles, text: t("my_semisto.profile.fields.expertise") %>
+      <div class="flex flex-wrap gap-2 empty:hidden" data-my-semisto-tags-target="list" data-testid="expertise-tags">
+        <% Array(@member.expertise).each do |skill| %>
+          <span class="my-tag" data-tag>
+            <input type="hidden" name="member[expertise][]" value="<%= skill %>">
+            <span><%= skill %></span>
+            <button type="button" aria-label="×" data-action="my-semisto-tags#remove">
+              <%= my_semisto_icon(:x, size: 14) %>
+            </button>
+          </span>
+        <% end %>
+      </div>
+      <input type="text" class="my-input mt-2"
+             placeholder="<%= t("my_semisto.profile.fields.expertise_placeholder") %>"
+             data-my-semisto-tags-target="input"
+             data-action="keydown->my-semisto-tags#keydown">
+      <p class="mt-1.5 text-xs text-loam-400"><%= t("my_semisto.profile.fields.expertise_hint") %></p>
+    </div>
+
+    <%# Enregistrer (3 états) ──────────────────────────────────────────────────── %>
+    <div class="pt-2">
+      <button type="submit" data-saved="false"
+              class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold"
+              data-testid="profile-submit"
+              data-my-semisto-profile-form-target="submit">
+        <span class="hidden" data-my-semisto-profile-form-target="check"><%= my_semisto_icon(:check, size: 18) %></span>
+        <span data-my-semisto-profile-form-target="label"><%= t("my_semisto.profile.submit.default") %></span>
+      </button>
+    </div>
+  <% end %>
+</div>

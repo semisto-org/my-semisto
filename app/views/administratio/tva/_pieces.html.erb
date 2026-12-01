@@ -1,0 +1,59 @@
+<%# Les PIÈCES DU TRIMESTRE (2026-10-21, demande de Michael) : dépenses, recettes
+    et ventes shop datées dans le trimestre, avec ce qui manque à chacune et tous
+    les champs qui pèsent sur la déclaration éditables en ligne (comme les listes
+    Dépenses / Recettes). Les onglets naviguent dans le cadre `tva-pieces`.
+    Locals : vat, quarter, structure, onglet, a_corriger. %>
+<%= render "shared/section_header", label: t("administratio.tva.pieces.titre"), icon: "file-text", accent: tva_accent %>
+<%= turbo_frame_tag "tva-pieces", data: { turbo_action: "advance" } do %>
+  <%= render "administratio/tva/pieces_onglets", vat: vat, quarter: quarter, structure: structure, onglet: onglet, a_corriger: a_corriger %>
+  <% pieces = case onglet
+              when "recettes" then vat.pieces_revenues
+              when "shop" then vat.pieces_shop
+              else vat.pieces_expenses end %>
+  <% pieces = pieces.select { |p| vat.piece_issue?(p) } if a_corriger %>
+  <% contexte = { quarter: quarter.key, structure_id: structure&.id, onglet: onglet, a_corriger: (a_corriger ? "1" : nil) }.compact %>
+  <% poles = current_hub.poles.where(enabled: true).order(:position) %>
+  <% if pieces.any? %>
+    <%# Le tableau est large (tout ce qui fait la déclaration, puis la compta) : il
+        prend la largeur libre à droite de la page, puis défile horizontalement. %>
+    <div class="relative -mx-4 mt-3 overflow-x-auto sm:-mx-8 lg:[margin-right:min(-2rem,calc(1200px_+_16rem_-_100vw))]">
+      <table class="min-w-full border-y border-loam-100 text-sm" data-testid="tva-pieces-<%= onglet %>">
+        <thead>
+          <% th = "whitespace-nowrap bg-white px-2 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+          <% colonnes = if onglet == "depenses"
+               [ t("administratio.expenses.date"), t("administratio.liste.libelle"), t("administratio.expenses.supplier"),
+                 t("administratio.tva.pieces.colonnes.vat_number"), t("administratio.expenses.vat_rate_short"), t("administratio.expenses.billing_zone"),
+                 t("administratio.tva.pieces.colonnes.supply_nature"), t("administratio.tva.pieces.colonnes.eu_vat_rate"), t("administratio.expenses.type"),
+                 t("administratio.expenses.category"), t("administratio.expenses.poles"), t("administratio.expenses.status") ]
+             else
+               [ t("administratio.expenses.date"), t("administratio.liste.libelle"), t("administratio.liste.client"),
+                 t("administratio.tva.pieces.colonnes.vat_number"), t("administratio.expenses.vat_rate_short"), t("administratio.tva.pieces.colonnes.legal_rubric"),
+                 t("administratio.expenses.category"), t("administratio.expenses.pole"), t("administratio.expenses.status") ]
+             end %>
+          <tr>
+            <th class="<%= th %>"><span class="sr-only"><%= t("administratio.tva.pieces.colonnes.a_corriger") %></span></th>
+            <% colonnes.each do |c| %><th class="<%= th %>"><%= c %></th><% end %>
+            <th class="<%= th %> text-center"><%= t("administratio.liste.piece") %></th>
+            <th class="<%= th %> text-right"><%= t("administratio.liste.ht") %></th>
+            <th class="<%= th %> text-right"><%= t("administratio.tva.pieces.colonnes.tva") %></th>
+            <th class="<%= th %> text-right"><%= t("administratio.expenses.ttc") %></th>
+            <th class="<%= th %>"><%= t("administratio.liste.numero") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% pieces.each do |piece| %>
+            <% if onglet == "depenses" %>
+              <%= render "administratio/tva/rangee_depense", ex: piece, vat: vat, poles: poles, contexte: contexte, courante: false %>
+            <% else %>
+              <%= render "administratio/tva/rangee_recette", rev: piece, vat: vat, poles: poles, contexte: contexte, shop: onglet == "shop", courante: false %>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="mt-3 rounded-2xl border border-loam-200/70 bg-white p-6 text-center text-sm text-loam-500" data-testid="tva-pieces-vide">
+      <%= a_corriger ? t("administratio.tva.pieces.vide_a_corriger") : t("administratio.tva.pieces.vide.#{onglet}") %>
+    </div>
+  <% end %>
+<% end %>

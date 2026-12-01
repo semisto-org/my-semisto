@@ -1,0 +1,7 @@
+<%# Replace the project-header health frame with the freshly-saved pill (ISC-39). %>
+<%= turbo_stream.replace "project_needle" do %>
+  <%# `compact` : la jauge vit dans la barre permanente — la remplacer sans le
+      dire la ferait réapparaître avec le mot « Santé » et une marge du haut, au
+      milieu d'une barre de 48 px. %>
+  <%= render "projects/needle", project: @project, needle: @needle, compact: true %>
+<% end %>

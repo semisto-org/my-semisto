@@ -1,0 +1,340 @@
+# 2026-10-28 — LA MARKETPLACE DES MEMBRES : produits, services et locations
+# liés au jardin-forêt, en Semos ou contre un don à Semisto.
+fr:
+  marketplace:
+    eyebrow: "Entre membres"
+    title: "Marketplace"
+    subtitle: "Ce que les membres proposent aux membres : produits, savoir-faire et outils en lien avec le jardin-forêt, en Semos ou contre un don à Semisto."
+    publish: "Publier une annonce"
+    back: "Toute la marketplace"
+    impersonation_refused: "Tu regardes My Semisto à la place d'un membre : publie ou modifie une annonce en ton nom propre."
+    search:
+      label: "Chercher dans la marketplace"
+      placeholder: "Chercher : confiture, greffe, taille-haie, une commune…"
+      pay: "Mode de paiement"
+      pay_all: "Tous les paiements"
+      pay_semos: "En Semos"
+      pay_donation: "Don à Semisto"
+      validated: "Validées seulement"
+      submit: "Chercher"
+      clear: "Effacer"
+    filters:
+      aria: "Filtrer les annonces"
+      all: "Tout"
+      mine: "Mes annonces"
+    kinds:
+      product: "Produit"
+      service: "Service ou formation"
+      rental: "Location"
+    kinds_short:
+      product: "Produit"
+      service: "Service"
+      rental: "Location"
+    kinds_plural:
+      product: "Produits"
+      service: "Services"
+      rental: "Locations"
+    semisto:
+      title: "Proposé par Semisto"
+      hint: "Ce que les pôles de Semisto te proposent en Semos : plants, places aux activités, visites. Tes Semos partent à l'achat, et tu reçois un bon à présenter au pôle."
+      badge: "Semisto"
+      see: "Voir et acheter"
+      all: "Tout ce que propose Semisto"
+      back: "Proposé par Semisto"
+      unit_price: "%{amount} Semos l'unité"
+      left:
+        zero: "Plafond atteint"
+        one: "Il t'en reste 1 cette année"
+        other: "Il t'en reste %{count} cette année"
+      no_wallet: "Pour dépenser des Semos, active d'abord ton portefeuille."
+      activate: "Activer mon portefeuille"
+      not_on_sale: "Ce débouché n'est plus en vente pour le moment."
+      my_vouchers_here: "Mes bons pour ce débouché"
+    list:
+      count:
+        zero: "Aucune annonce"
+        one: "1 annonce"
+        other: "%{count} annonces"
+      empty: "Aucune annonce pour le moment. Tu fais de la confiture, des greffes ou tu prêtes un outil ? Lance-toi."
+      empty_mine: "Tu n'as encore publié aucune annonce."
+      empty_search: "Aucune annonce ne correspond à ta recherche. Essaie un autre mot, ou retire un filtre."
+      by: "par %{name}"
+    price:
+      semos: "%{amount} Semos"
+      per_unit: "%{price} %{unit}"
+      per_day: "%{price} par journée"
+      donation: "%{amount} € de don à Semisto"
+      or: "ou"
+    stock:
+      unlimited: "Quantité illimitée"
+      count:
+        zero: "Épuisé"
+        one: "1 disponible"
+        other: "%{count} disponibles"
+    location:
+      pickup: "Retrait à %{place}"
+      online: "En visio"
+    status:
+      not_validated: "Pas encore validée"
+      not_validated_hint: "Cette annonce est en ligne mais la modération ne l'a pas encore relue. Elle vérifie que l'annonce est bien en lien avec le jardin-forêt."
+      validated: "Validée"
+      archived: "Retirée"
+      archived_hint: "Cette annonce n'est plus sur la marketplace. Toi seul la vois encore."
+      withdrawn: "Retirée par la modération"
+      withdrawn_hint: "Elle n'est plus visible des membres. Le motif :"
+      withdrawn_hint_author: "Elle n'est plus visible des membres. Tu peux la corriger puis la remettre en ligne. Le motif de la modération :"
+    show:
+      author: "Proposé par"
+      description: "Description"
+      directory: "Voir sa fiche dans l'annuaire"
+      edit: "Modifier"
+      archive: "Retirer de la marketplace"
+      archive_confirm: "Retirer cette annonce de la marketplace ? Tu pourras la remettre en ligne."
+      republish: "Remettre en ligne"
+      photo_alt: "Photo %{n} de l'annonce"
+    orders:
+      title: "Mes échanges"
+      link: "Mes échanges"
+      intro: "Ce qu'on te demande et ce que tu as demandé. Le vendeur accepte d'abord ; à la remise, l'acheteur confirme « Reçu » : les Semos partent à ce moment-là, ou le don à Semisto se paie en ligne."
+      incoming: "On me demande"
+      incoming_empty: "Personne ne t'a encore rien demandé."
+      outgoing: "J'ai demandé"
+      outgoing_empty: "Tu n'as encore rien demandé."
+      statuses:
+        requested: "En attente du vendeur"
+        accepted: "Acceptée"
+        refused: "Refusée"
+        received: "Reçue"
+        cancelled: "Annulée"
+      transfer_memo: "Marketplace : %{title}"
+      period:
+        one: "le %{from}"
+        other: "du %{from} au %{to} (%{count} journées)"
+      payment_description: "Don à Semisto : %{title} (marketplace, %{name})"
+      request:
+        title: "Je prends"
+        quantity: "Quantité"
+        starts_on: "Du"
+        ends_on: "Au"
+        dates_hint: "Une seule journée ? Mets la même date deux fois."
+        booked: "Déjà réservé"
+        payment_kind: "Je paie"
+        message: "Un mot pour %{name}"
+        message_placeholder: "Ex. Je peux passer samedi matin."
+        message_placeholder_rental: "Ex. Je passe le prendre le matin et je le ramène le soir."
+        hint: "%{name} accepte d'abord. Rien n'est payé avant que tu confirmes « Reçu »."
+        submit: "Envoyer ma demande"
+        already: "Tu as déjà une demande pour cette annonce : %{status}."
+        see: "Voir ma demande"
+      show:
+        from: "Demande de %{name}"
+        to: "Ta demande à %{name}"
+        message: "Le mot de %{name}"
+        note: "Un mot pour %{name} (facultatif)"
+        note_placeholder: "Ex. Passe samedi entre 10 h et midi, au 12 rue du Bois."
+        accept: "Accepter"
+        refuse: "Refuser"
+        receive_semos: "Reçu : verser %{amount} Semos à %{name}"
+        receive_confirm: "Tu as bien reçu ? %{amount} Semos partent tout de suite de ton portefeuille vers celui de %{name}."
+        receive_donation_hint: "Tu as bien reçu ? Paie ton don de %{amount} à Semisto en ligne : l'échange se clôt dès que le paiement est confirmé."
+        pay_bancontact: "Reçu : payer mon don (Bancontact)"
+        pay_card: "Payer par carte"
+        payment_pending: "Merci ! Le paiement est en cours de confirmation : cette page se met à jour dès que Stripe le confirme."
+        cancel: "Annuler l'échange"
+        cancel_confirm: "Annuler cet échange ? L'autre personne est prévenue par email."
+      next:
+        requested:
+          seller: "%{name} attend ta réponse. Accepter réserve le stock ; rien n'est payé avant que %{name} confirme « Reçu »."
+          buyer: "%{name} doit d'abord accepter ta demande. Tu recevras un email."
+        accepted:
+          seller: "Tu as accepté. Convenez de la remise ; %{name} confirmera « Reçu » ensuite."
+          buyer_semos: "%{name} a accepté. Convenez de la remise, puis confirme « Reçu » : les Semos partent à ce moment-là."
+          buyer_donation: "%{name} a accepté. Convenez de la remise, puis confirme « Reçu » en payant ton don à Semisto."
+        refused:
+          seller: "Tu as refusé cette demande."
+          buyer: "%{name} n'a pas pu accepter ta demande."
+        received:
+          seller: "Échange terminé : %{name} a confirmé la réception."
+          buyer: "Échange terminé. Merci !"
+        cancelled:
+          seller: "Cet échange a été annulé."
+          buyer: "Cet échange a été annulé."
+      flash:
+        requested: "Ta demande est envoyée à %{name}."
+        accept: "Tu as accepté. L'acheteur est prévenu par email."
+        refuse: "Tu as refusé. L'acheteur est prévenu par email."
+        cancel: "Échange annulé. L'autre personne est prévenue par email."
+        receive: "C'est fait : les Semos sont versés. Merci !"
+        payment_unavailable: "Le paiement en ligne est indisponible pour le moment. Réessaie un peu plus tard."
+      errors:
+        not_available: "cette annonce n'est plus en ligne"
+        own_listing: "c'est ton annonce"
+        quantity: "la quantité doit être un nombre entier entre 1 et 99"
+        payment_kind: "cette annonce ne propose pas ce mode de paiement"
+        sold_out: "il n'en reste plus"
+        stock:
+          one: "il n'en reste qu'un"
+          other: "il n'en reste que %{count}"
+        not_requested: "cette demande a déjà reçu une réponse"
+        not_accepted: "cet échange n'attend pas de confirmation de réception"
+        closed: "cet échange est déjà clos"
+        payment_in_progress: "le don est déjà payé : l'échange ne s'annule plus"
+        dates_missing: "choisis les dates de la location"
+        dates_past: "la location ne peut pas commencer dans le passé"
+        dates_order: "la date de fin doit suivre la date de début"
+        dates_too_long: "une location ne dépasse pas %{count} journées"
+        dates_taken: "c'est déjà loué du %{from} au %{to}"
+    moderation:
+      title: "Modération"
+      link:
+        zero: "À relire"
+        one: "À relire (1)"
+        other: "À relire (%{count})"
+      review_title: "Annonces à relire"
+      review_hint: "Les annonces en ligne que la modération n'a pas encore relues. Valide celles qui sont bien en lien avec le jardin-forêt, retire les autres en expliquant pourquoi : l'auteur reçoit ton message par email."
+      review_empty: "Rien à relire pour le moment."
+      approve: "Valider l'annonce"
+      withdraw: "Retirer l'annonce"
+      reason: "Le motif, envoyé à l'auteur"
+      reason_placeholder: "Ex. Un cours de djembé n'a pas de lien avec le jardin-forêt."
+      withdraw_submit: "Retirer et prévenir l'auteur"
+      approved: "Annonce validée."
+      approved_rewarded: "Annonce validée. %{name} reçoit 0,1 Semos du pot commun."
+      withdrawn: "Annonce retirée. %{name} reçoit le motif par email."
+      reason_required: "Indique le motif du retrait : l'auteur le recevra."
+      own_listing: "Tu ne modères pas tes propres annonces : un autre modérateur s'en charge."
+      not_published: "Cette annonce n'est plus en ligne."
+    reward:
+      memo: "Marketplace : annonce validée (%{title})"
+      paid: "Annonce validée : tu as reçu %{amount} Semos du pot commun."
+      pending: "Annonce validée : %{amount} Semos à verser dès que le pot commun le permet."
+    settings:
+      tile: "Marketplace"
+      tile_review:
+        one: "1 annonce à relire"
+        other: "%{count} annonces à relire"
+      title: "Marketplace des membres"
+      intro: "Les modérateurs relisent les annonces dans My Semisto : ils les valident (badge « Validée », 0,1 Semos du pot commun pour l'auteur) ou les retirent avec un motif. Les admins du hub modèrent aussi."
+      moderators: "Modérateurs"
+      moderators_hint: "Des membres du hub. Personne ne modère ses propres annonces."
+      moderators_placeholder: "Ajouter un membre"
+      cap: "Récompenses par membre et par mois"
+      cap_hint: "Au-delà, l'annonce reçoit son badge sans récompense. 0 coupe les récompenses."
+      cap_invalid: "Le plafond doit être un nombre entier, 0 ou plus."
+      pending_rewards:
+        one: "1 récompense attend que le pot commun soit réalimenté."
+        other: "%{count} récompenses attendent que le pot commun soit réalimenté."
+      save: "Enregistrer"
+      saved: "Réglages de la marketplace enregistrés."
+    mailer:
+      order:
+        button: "Voir l'échange"
+        note_label: "Le mot de %{name}"
+        period: "Période de location : %{period}."
+        requested:
+          subject: "%{name} te demande « %{title} »"
+          heading: "Une demande sur la marketplace"
+          intro: "%{name} voudrait %{quantity} × « %{title} ». Accepte ou refuse la demande : rien n'est payé avant la confirmation « Reçu »."
+        accepted:
+          subject: "%{name} a accepté ta demande « %{title} »"
+          heading: "Ta demande est acceptée"
+          intro: "%{name} a accepté ta demande pour « %{title} ». Convenez de la remise, puis confirme « Reçu » sur la page de l'échange."
+        refused:
+          subject: "%{name} n'a pas pu accepter ta demande « %{title} »"
+          heading: "Ta demande n'est pas acceptée"
+          intro: "%{name} n'a pas pu accepter ta demande pour « %{title} »."
+        cancelled:
+          subject: "Échange annulé : « %{title} »"
+          heading: "Un échange est annulé"
+          intro: "%{name} a annulé l'échange pour « %{title} »."
+        received:
+          subject: "%{name} a reçu « %{title} »"
+          heading: "Échange terminé"
+          intro: "%{name} a confirmé avoir reçu « %{title} » et a payé son don à Semisto. Merci pour ta contribution !"
+      withdrawn:
+        subject: "Ton annonce « %{title} » a été retirée de la marketplace"
+        heading: "Ton annonce a été retirée"
+        intro: "La modération a retiré ton annonce « %{title} » de la marketplace des membres."
+        reason_label: "Le motif"
+        next: "Tu peux la corriger puis la remettre en ligne depuis la page de l'annonce."
+        button: "Voir mon annonce"
+    form:
+      new_title: "Publier une annonce"
+      edit_title: "Modifier l'annonce"
+      intro: "Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite."
+      hub: "Pour"
+      kind: "Type"
+      title: "Titre"
+      title_placeholder: "Ex. Confiture de cornouilles"
+      description: "Description"
+      description_hint: "Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre."
+      photos: "Photos"
+      photos_hint: "Jusqu'à 5 photos (JPEG, PNG, WebP ou HEIC, 10 Mo au plus chacune)."
+      remove_photo: "Retirer"
+      price_legend: "Le prix"
+      price_hint: "En Semos, en don à Semisto, ou les deux au choix de la personne. Au moins l'un des deux."
+      price_semos: "En Semos"
+      price_semos_placeholder: "Ex. 0,5"
+      donation_euros: "Ou en don à Semisto (€)"
+      donation_placeholder: "Ex. 20"
+      unit: "Par"
+      unit_placeholder: "Ex. le pot, le figuier, la séance"
+      unit_hint: "Facultatif. Une location se compte toujours par journée."
+      quantity_legend: "La quantité"
+      stock: "En stock"
+      unlimited: "Quantité illimitée (un service, une formation…)"
+      location_legend: "Où"
+      location_kinds:
+        pickup: "Sur place"
+        online: "En visio"
+      location: "Commune"
+      location_placeholder: "Ex. Yvoir"
+      pledge: "Mon annonce est en lien avec le jardin-forêt"
+      pledge_hint: "Oui : plants, graines, greffons, outils, récoltes et ce qu'on en fait, formations, design. Non : cours de djembé, psychanalyse, enceinte de douche. En cas de doute, la modération tranche."
+      submit_new: "Publier"
+      submit_edit: "Enregistrer"
+    flash:
+      published: "C'est en ligne. La modération relira ton annonce bientôt."
+      updated: "Ton annonce est à jour."
+      archived: "Ton annonce est retirée de la marketplace."
+      republished: "Ton annonce est de nouveau en ligne."
+  my_semisto:
+    nav:
+      marketplace: "Marketplace"
+  activerecord:
+    models:
+      marketplace_listing:
+        one: "Annonce"
+        other: "Annonces"
+    attributes:
+      marketplace_listing:
+        kind: "Type"
+        title: "Titre"
+        description: "Description"
+        photos: "Photos"
+        price_semos_cents: "Le prix en Semos"
+        donation_cents: "Le don en euros"
+        unit: "L'unité"
+        stock: "Le stock"
+        location_kind: "Le lieu"
+        location: "La commune"
+        forest_garden_pledge: "Le lien avec le jardin-forêt"
+        hub_id: "Le hub"
+    errors:
+      models:
+        marketplace_listing:
+          attributes:
+            base:
+              price_missing: "Indique un prix en Semos, un don en euros, ou les deux."
+            forest_garden_pledge:
+              accepted: "doit être coché : la marketplace est réservée au jardin-forêt."
+            price_semos_cents:
+              greater_than: "doit être un nombre positif, au centième près (ex. 0,5)."
+            donation_cents:
+              greater_than: "doit être un nombre positif, au centime près (ex. 20)."
+            location:
+              blank: "est à indiquer pour un retrait sur place."
+            photos:
+              too_many: "sont limitées à %{count}."
+              not_an_image: "doivent être des images (JPEG, PNG, WebP ou HEIC)."
+              too_big: "ne doivent pas dépasser 10 Mo chacune."

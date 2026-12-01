@@ -1,0 +1,11 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("marketplace.mailer.order.#{@event}.heading") %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("marketplace.mailer.order.#{@event}.intro", name: @other.display_name, title: @listing.title, quantity: @order.quantity) %></p>
+<% if @order.rental_period? %>
+  <p style="<%= tn_mail(:intro) %>"><%= t("marketplace.mailer.order.period", period: @order.period_label) %></p>
+<% end %>
+<% note = @event == "requested" ? @order.message : (@order.seller_note if %w[accepted refused].include?(@event)) %>
+<% if note.present? %>
+  <p style="<%= tn_mail(:section) %>"><%= t("marketplace.mailer.order.note_label", name: @other.display_name) %></p>
+  <p style="<%= tn_mail(:intro) %>"><%= simple_format(note, {}, wrapper_tag: "span") %></p>
+<% end %>
+<p style="margin:20px 0;"><%= link_to t("marketplace.mailer.order.button"), @url, style: tn_mail(:bouton) %></p>

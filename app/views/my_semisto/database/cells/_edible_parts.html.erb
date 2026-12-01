@@ -1,0 +1,6 @@
+<% labels = plant_facet_list(species.edible_parts, :edible_parts) %>
+<% if labels.any? %>
+  <span class="truncate"><%= labels.join(", ") %></span>
+<% else %>
+  <%= plant_unknown %>
+<% end %>

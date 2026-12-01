@@ -1,0 +1,147 @@
+<%# Une ligne du relevé d'actions — DEUX habits dérivés de l'ÉTAT de la
+    réunion, jamais du viewer (ce HTML est aussi rendu par diffusion) :
+
+    • COMPACT (avant/pendant, mockup Pendant) : rond à cocher (« réglé en
+      séance », dé-cochable), texte, porteur pressenti (avatar + prénom, ou
+      « porteur à définir »), créateur en retrait à droite (ISC-813 : créateur
+      et porteur distincts et lisibles) ;
+    • TRI (après, mockup Après) : l'état de la tâche née, la pilule
+      « Projet · Liste », « Ranger la tâche » et « Réglé ».
+
+    ISC-1053 (#1167) — RENVERSEMENT : une action NAÎT to-do. `promoted?` n'est
+    donc plus un état de tri qu'on atteint après coup, c'est la règle. Deux
+    conséquences pour cette ligne :
+      • le rond à cocher ne disparaît plus quand la tâche existe (sinon
+        « réglé en séance » deviendrait impossible dès la première seconde) ;
+      • la pilule « Projet · Liste » est rendue EN PERMANENCE — elle dit où
+        vit la tâche, et c'est elle qu'on clique pour aller la voir.
+
+    ISC-1057 — DEUX ICÔNES par ligne, crayon et corbeille, au survol sur
+    desktop et TOUJOURS visibles au tactile : Mohammad a cherché la suppression
+    derrière « Modifier » et ne l'a pas trouvée. La corbeille ouvre une modale
+    de confirmation qui NOMME ce qui part (règle Michael : toute destruction se
+    confirme).
+
+    ISC-1058 — l'avertissement « n'a pas accès » est rendu ICI parce qu'il ne
+    dépend que des faits (l'assigné, le projet), jamais du lecteur. Le lien
+    « Inviter au projet », lui, dépend du lecteur : il vit dans la modale de
+    détail, rendue par utilisateur — ce HTML-ci est DIFFUSÉ.
+
+    Le « réglé en séance » part en fetch avec le jeton CSRF de LA page (patron
+    agenda-current de T3 — jamais un button_to dans du HTML diffusé). Le
+    rangement, l'édition, le détail et la confirmation sont des LIENS (GET) :
+    un lien diffusé reste vrai. Le lien vers le to-do vise `_top` : il MÈNE à
+    la fiche, il ne la charge pas dans le cadre de la ligne.
+
+    locals : meeting_action · entry · recording. %>
+<% triage = entry.meeting_ended? %>
+<% todo_rec = meeting_action.todo_recording %>
+<% emplacement = meeting_action.todo_location %>
+<% sans_acces = todo_rec && !meeting_action.assignee_has_project_access? %>
+<li id="<%= dom_id(meeting_action, :row) %>" data-testid="meeting-action"
+    data-done="<%= meeting_action.done_inline? %>" data-promoted="<%= meeting_action.promoted? %>"
+    class="<%= triage ? "rounded-lg border border-loam-100 px-4 py-3 #{"bg-loam-50" if meeting_action.done_inline?}" : "group border-b border-loam-100" %>">
+  <%= turbo_frame_tag dom_id(meeting_action) do %>
+    <% if triage %>
+      <%# Retouche Michael (2026-10-13) — le TITRE d'abord. L'ancienne rangée unique
+          `flex-wrap` donnait au libellé `flex-1` (base 0) : à côté de la pilule
+          « Projet · Liste » et des boutons, il se réduisait à sa largeur
+          minimale — un mot par ligne. Désormais le rond et les gestes encadrent
+          un bloc souple où le libellé réclame au moins 16rem (`basis-64`) et
+          prend tout ce qui reste : pastilles et boutons passent DESSOUS dès
+          qu'ils ne tiennent plus à côté, alignés sur le texte. %>
+      <div class="flex items-start gap-3">
+        <% if meeting_action.settled? %>
+          <svg class="mt-px h-[18px] w-[18px] flex-none <%= meeting_action.todo_done? ? "text-feuille-600" : "text-loam-500" %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" <%= 'data-testid="meeting-action-promoted-icon"'.html_safe if meeting_action.todo_done? %>><circle cx="12" cy="12" r="9" stroke-width="1.6"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+        <% else %>
+          <svg class="mt-px h-[18px] w-[18px] flex-none text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+        <% end %>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+          <%= link_to meeting_action.body, detail_schedule_entry_meeting_action_path(recording, meeting_action),
+                class: "min-w-0 grow basis-64 text-left text-sm hover:underline #{meeting_action.done_inline? ? "text-loam-500" : "text-loam-800"}",
+                data: { turbo_frame: dom_id(entry, :meeting_actions_promote), testid: "meeting-action-body" } %>
+          <%= render "schedule_entries/meeting_actions/assignees", meeting_action: meeting_action, entry: entry,
+                recording: recording, avatar: "h-5 w-5 text-glyph" %>
+          <%# T6 (ISC-817) — la PROVENANCE d'une action reprise : sans elle, la
+              reprise ne serait qu'un copier-coller, et la mémoire de la réunion
+              récurrente s'arrêterait à l'encart. %>
+          <% if meeting_action.carried_from_id %>
+            <span class="flex-none rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500" data-testid="meeting-action-carried"><%= t("meeting_actions.reprise_de") %></span>
+          <% end %>
+          <% if todo_rec %>
+            <%= link_to todo_path(todo_rec),
+                  class: "inline-flex max-w-full flex-none items-center gap-1.5 rounded-full bg-feuille-50 px-3 py-1 text-xs font-semibold text-feuille-700 transition hover:bg-feuille-100",
+                  data: { turbo_frame: "_top", testid: "meeting-action-todo-link" } do %>
+              <svg class="h-3 w-3 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12.5l2.5 2.5 4.5-5"/><circle cx="12" cy="12" r="9" stroke-width="1.6"/></svg>
+              <%= emplacement %>
+            <% end %>
+          <% end %>
+          <% if meeting_action.done_inline? %>
+            <button type="button" class="inline-flex flex-none items-center rounded-full bg-loam-200/60 px-3 py-1 text-xs font-semibold text-loam-600 transition hover:bg-loam-200"
+                    data-action="meeting-actions#toggleDone"
+                    data-meeting-actions-id-param="<%= meeting_action.id %>" data-meeting-actions-done-param="true"
+                    title="<%= t("meeting_actions.regle_annuler") %>"
+                    data-testid="meeting-action-settled"><%= t("meeting_actions.regle_en_seance") %></button>
+          <% else %>
+            <span class="flex flex-none items-center gap-2">
+              <%= link_to t("meeting_actions.ranger"), promotion_schedule_entry_meeting_action_path(recording, meeting_action),
+                    class: "inline-flex items-center rounded-full border-2 border-brand-500 px-3.5 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-50",
+                    data: { turbo_frame: dom_id(entry, :meeting_actions_promote), testid: "meeting-action-promote" } %>
+              <button type="button" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-loam-500 transition hover:bg-loam-100"
+                      data-action="meeting-actions#toggleDone"
+                      data-meeting-actions-id-param="<%= meeting_action.id %>" data-meeting-actions-done-param="false"
+                      data-testid="meeting-action-settle"><%= t("meeting_actions.regle_bouton") %></button>
+            </span>
+          <% end %>
+        </div>
+        <%= render "schedule_entries/meeting_actions/gestes", meeting_action: meeting_action, entry: entry, recording: recording %>
+      </div>
+      <% if sans_acces %>
+        <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, classes: "mt-2" %>
+      <% end %>
+    <% else %>
+      <div class="flex gap-2.5 px-4 py-3">
+        <button type="button" class="mt-0.5 flex-none <%= meeting_action.done_inline? ? "text-feuille-600" : "text-loam-300 hover:text-feuille-600" %> transition"
+                data-action="meeting-actions#toggleDone"
+                data-meeting-actions-id-param="<%= meeting_action.id %>" data-meeting-actions-done-param="<%= meeting_action.done_inline? %>"
+                title="<%= meeting_action.done_inline? ? t("meeting_actions.regle_annuler") : t("meeting_actions.regle_en_seance") %>"
+                aria-label="<%= meeting_action.done_inline? ? t("meeting_actions.regle_annuler") : t("meeting_actions.regle_en_seance") %>"
+                data-testid="meeting-action-toggle">
+          <% if meeting_action.done_inline? %>
+            <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.6"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+          <% else %>
+            <svg class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+          <% end %>
+        </button>
+        <div class="min-w-0 flex-1">
+          <%# Le libellé OUVRE la modale de détail (ISC-1056) : description et
+              sous-tâches sans quitter la réunion. %>
+          <%= link_to meeting_action.body, detail_schedule_entry_meeting_action_path(recording, meeting_action),
+                class: "block text-left text-sm hover:underline #{meeting_action.done_inline? ? "text-loam-400 line-through decoration-loam-300" : "text-loam-800"}",
+                data: { turbo_frame: dom_id(entry, :meeting_actions_promote), testid: "meeting-action-body" } %>
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <%= render "schedule_entries/meeting_actions/assignees", meeting_action: meeting_action, entry: entry,
+                  recording: recording, avatar: "h-[18px] w-[18px] text-glyph" %>
+            <% if meeting_action.carried_from_id %>
+              <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-500" data-testid="meeting-action-carried"><%= t("meeting_actions.reprise_de") %></span>
+            <% end %>
+            <% if todo_rec %>
+              <%= link_to todo_path(todo_rec),
+                    class: "inline-flex items-center gap-1 rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700 transition hover:bg-feuille-100",
+                    data: { turbo_frame: "_top", testid: "meeting-action-todo-link" } do %>
+                <%= emplacement %>
+              <% end %>
+            <% end %>
+          </div>
+          <% if sans_acces %>
+            <%= render "schedule_entries/meeting_actions/no_access", meeting_action: meeting_action, classes: "mt-1.5" %>
+          <% end %>
+        </div>
+        <%= render "schedule_entries/meeting_actions/gestes", meeting_action: meeting_action, entry: entry, recording: recording, ranger: true %>
+        <span class="flex-none self-start opacity-55" title="<%= t("meeting_actions.ajoute_par", who: meeting_action.created_by.display_name) %>" data-testid="meeting-action-creator">
+          <%= render "shared/avatar", user: meeting_action.created_by, size: "h-5 w-5 text-glyph" %>
+        </span>
+      </div>
+    <% end %>
+  <% end %>
+</li>

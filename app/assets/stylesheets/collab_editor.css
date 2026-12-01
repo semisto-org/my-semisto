@@ -1,0 +1,105 @@
+/* ISC-1437→1442 (2026-09-21) — l'éditeur CO-ÉDITÉ des notes de point (ProseMirror
+   + Yjs). La typographie du contenu vient de `.trix-content` (actiontext.css),
+   comme pour Lexxy : ce fichier ne pose que le cadre, la barre, le curseur des
+   autres et l'état vide. */
+.tn-collab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1.5px solid rgb(26 26 26 / 0.22);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: #fff;
+}
+.tn-collab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--color-loam-500);
+  transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease;
+}
+.tn-collab-btn:hover { background: var(--color-loam-100); color: var(--color-loam-900); }
+.tn-collab-btn.is-active { background: var(--color-brand-50); color: var(--color-brand-600); }
+.tn-collab[data-readonly="true"] .tn-collab-toolbar { display: none; }
+
+.tn-collab-field {
+  position: relative;
+  min-height: 9rem;
+  padding: 10px 14px;
+  border: 1.5px solid rgb(26 26 26 / 0.22);
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+  transition: border-color var(--duration-quick) ease;
+}
+.tn-collab[data-readonly="true"] .tn-collab-field { border-radius: 10px; background: var(--color-loam-50); }
+.tn-collab-field:focus-within { border-color: var(--color-brand-600); }
+/* Le rendu statique disparaît dès que ProseMirror est monté : le même HTML
+   se lit dans l'éditeur, on ne le montre pas deux fois. */
+.tn-collab-field:has(.ProseMirror) .tn-collab-static { display: none; }
+
+.ProseMirror {
+  outline: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  min-height: 8rem;
+}
+.ProseMirror p { margin: 0 0 0.5em; }
+.ProseMirror p:last-child { margin-bottom: 0; }
+.ProseMirror ul, .ProseMirror ol { margin: 0 0 0.5em 1.25em; }
+.ProseMirror li > p { margin: 0; }
+/* L'état vide : le placeholder posé sur le cadre, lu par CSS seulement. */
+.tn-collab-field:has(.ProseMirror > p:only-child:empty)::before,
+.tn-collab-field:has(.ProseMirror > p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 14px; top: 10px;
+  color: var(--color-loam-400);
+  pointer-events: none;
+}
+
+/* Le curseur des autres (y-prosemirror) : un trait à leur couleur, leur prénom
+   au-dessus. */
+.ProseMirror-yjs-cursor {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 1px solid;
+  border-right: 1px solid;
+  border-color: currentColor;
+  word-break: normal;
+  pointer-events: none;
+}
+.ProseMirror-yjs-cursor > div {
+  position: absolute;
+  top: -1.25em;
+  left: -1px;
+  font-size: 11px;
+  line-height: 1.3;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 600;
+  color: #fff;
+  padding: 0 4px;
+  border-radius: 4px 4px 4px 0;
+  white-space: nowrap;
+  user-select: none;
+}
+.ProseMirror-yjs-selection { opacity: 0.35; }
+
+/* La colonne de notes : collée en haut de l'écran pendant qu'on défile l'ODJ. */
+@media (min-width: 64rem) {
+  [data-testid="meeting-notes-column"] { position: sticky; top: 1rem; }
+}
+
+/* La petite clé des affordances réservées aux organisateurs (shared/_organizer_mark). */
+.tn-orga-mark { display: inline-flex; align-items: center; margin-left: 0.35em; color: var(--color-humus-500); }
+.tn-orga-mark svg { width: 14px; height: 14px; }
+/* Retouche Michael (2026-09-21) : les affordances des organisateurs se lisent
+   dans une teinte humus (ambrée), la clé avec. */
+.tn-orga-link { color: var(--color-humus-600); }
+.tn-orga-link:hover { color: var(--color-humus-700); background-color: var(--color-humus-50); }
+.tn-orga-link.tn-orga-outline { border-color: var(--color-humus-500); }

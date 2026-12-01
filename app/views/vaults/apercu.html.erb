@@ -1,0 +1,21 @@
+<%# Le contenu d'un dossier, rendu DANS la liste du coffre parent. %>
+<turbo-frame id="vault_apercu_<%= @folder.id %>">
+  <% if @items.any? %>
+    <ul class="mt-2 space-y-1 border-t border-loam-100 pt-2 text-sm" data-testid="vault-apercu-list">
+      <% @items.each do |item| %>
+        <li class="flex min-w-0 items-center gap-2" data-testid="vault-apercu-item">
+          <%= nav_icon(vault_apercu_icon(item), size: 14) %>
+          <%= link_to item.title, everything_item_path(item), class: "min-w-0 truncate text-loam-700 hover:text-brand-700 hover:underline" %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%# Au REGISTRE (§14) — c'était une phrase grise nue. Un dossier qu'on
+        déplie pour découvrir qu'il est vide EST un état vide, même rendu au fil
+        d'une ligne de liste : le registre ne se négocie pas selon la
+        profondeur, c'est comme ça qu'on en avait trois.
+        Le `data-testid` d'origine est conservé — il est épinglé par
+        `vault_folder_expand_test.rb`. %>
+    <%= render "shared/empty", testid: "vault-apercu-empty", heading: t("ui.docs_folder_empty") %>
+  <% end %>
+</turbo-frame>

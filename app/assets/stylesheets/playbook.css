@@ -1,0 +1,30 @@
+/* Le Playbook (2026-10-24) — une lecture confortable : un corps un peu plus
+   grand, un interlignage généreux, des médias pleine largeur de colonne. La
+   typographie des titres, listes et citations vient de `.trix-content`. */
+.playbook-lecture {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--color-loam-800);
+}
+.playbook-lecture h1,
+.playbook-lecture h2 { margin-top: 2em; }
+.playbook-lecture h3 { margin-top: 1.5em; }
+.playbook-lecture img,
+.playbook-lecture video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+.playbook-lecture video { width: 100%; background: var(--color-loam-100); }
+.playbook-lecture iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.75rem;
+}
+.playbook-lecture blockquote {
+  border-left: 3px solid var(--color-brand-300, #c9c4dc);
+  padding-left: 1em;
+  color: var(--color-loam-600);
+}
+.playbook-lecture .playbook-video { margin: 1.5em 0; }

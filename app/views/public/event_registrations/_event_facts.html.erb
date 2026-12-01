@@ -1,0 +1,21 @@
+<%# Ce que la personne doit savoir de l'événement : quand, où. Partagé par le
+    formulaire et la page de remerciement. locals : entry. %>
+<% place = event_registration_place(entry) %>
+<dl class="mt-6 grid gap-3 rounded-2xl bg-loam-50/70 px-5 py-4 text-sm ring-1 ring-inset ring-loam-200/70 sm:grid-cols-[auto_1fr] sm:gap-x-5" data-testid="event-registration-facts">
+  <dt class="font-semibold text-loam-500"><%= t("public.event_registration.when") %></dt>
+  <dd class="text-loam-800" data-testid="event-registration-when"><%= inscription_seance_when(entry) %></dd>
+  <% if place %>
+    <dt class="font-semibold text-loam-500"><%= t("public.event_registration.where") %></dt>
+    <dd class="text-loam-800" data-testid="event-registration-where">
+      <%= place %>
+      <span class="ml-1 whitespace-nowrap text-loam-400">
+        · <%= link_to t("event_registrations.maps"), event_registration_maps_url(place), class: "text-brand-600 underline-offset-2 hover:underline", target: "_blank", rel: "noopener" %>
+        · <%= link_to t("event_registrations.waze"), event_registration_waze_url(place), class: "text-brand-600 underline-offset-2 hover:underline", target: "_blank", rel: "noopener" %>
+      </span>
+    </dd>
+  <% end %>
+  <% if entry.meeting_point.present? %>
+    <dt class="font-semibold text-loam-500"><%= t("public.event_registration.meeting_point") %></dt>
+    <dd class="text-loam-800"><%= entry.meeting_point %></dd>
+  <% end %>
+</dl>

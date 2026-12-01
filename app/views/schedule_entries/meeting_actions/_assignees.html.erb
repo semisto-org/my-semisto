@@ -1,0 +1,23 @@
+<%# Retour Michael (2026-10-13) — « on ne voit même pas si une action est
+    assignée ». Les assignés d'une action (un ou plusieurs, ceux de SA tâche),
+    en visages et prénoms, dans les deux habits de la ligne. Personne : la
+    mention « porteur à définir » est un LIEN vers l'édition — c'est là qu'on
+    assigne. Un lien (GET) et pas un bouton : ce HTML est diffusé.
+
+    locals : meeting_action · entry · recording · avatar (classes de taille). %>
+<% personnes = meeting_action.assignees %>
+<% if personnes.any? %>
+  <span class="inline-flex min-w-0 flex-none items-center gap-1.5 text-xs text-loam-600" data-testid="meeting-action-owner"
+        title="<%= personnes.map(&:display_name).to_sentence %>">
+    <span class="flex flex-none -space-x-1">
+      <% personnes.first(4).each do |personne| %>
+        <%= render "shared/avatar", user: personne, size: avatar %>
+      <% end %>
+    </span>
+    <span class="truncate"><%= personnes.map { |p| p.display_name.split(" ").first }.join(", ") %></span>
+  </span>
+<% else %>
+  <%= link_to t("meeting_actions.porteur_a_definir"), edit_schedule_entry_meeting_action_path(recording, meeting_action),
+        class: "flex-none text-xs italic text-loam-400 transition hover:text-loam-700 hover:underline",
+        data: { testid: "meeting-action-owner-empty" } %>
+<% end %>

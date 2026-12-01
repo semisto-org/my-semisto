@@ -1,0 +1,14 @@
+<%# Refonte, étape 2 — le passage vers Terranova, pour qui y a un compte. Le
+    retour se fait par la connexion unique : un clic, pas de seconde connexion
+    si Terranova est déjà ouvert dans ce navigateur. %>
+<%# Sur l'hôte dédié, « / » est la racine du portail : on vise l'hôte de l'app. %>
+<% if current_member&.user.present? %>
+  <% cible = on_dedicated_host? ? main_app.root_url(host: Rails.application.config.action_mailer.default_url_options&.dig(:host) || request.host) : main_app.root_path %>
+  <%= link_to cible,
+        class: "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-loam-600 transition hover:bg-loam-100 hover:text-loam-700",
+        title: t("my_semisto.bridge.to_terranova_hint"),
+        data: { testid: "my-to-terranova" } do %>
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+    <%= t("my_semisto.bridge.to_terranova") %>
+  <% end %>
+<% end %>

@@ -1,0 +1,34 @@
+<%# ── ISC-1350 (#1274) — LUE AILLEURS : LA LIGNE DÉMÉNAGE, ELLE NE S'ÉVAPORE PAS
+    La diffusion se contentait de RETIRER la ligne des autres onglets. Ils
+    voyaient donc une notification disparaître sans jamais la voir arriver dans
+    « Précédentes » — et le même geste, fait dans l'onglet courant, la déplaçait.
+    Deux comportements pour un seul fait.
+
+    UN SEUL message pour toutes les actions, et non plusieurs `broadcast_*` :
+    deux messages ActionCable peuvent arriver séparés (la ligne clignoterait,
+    absente entre les deux), et le NOMBRE de diffusions d'un geste est un oracle
+    des bancs de #804 (`notifications_realtime_test`).
+
+    2026-11-16 — « Nouveautés pour toi » est groupé par projet : c'est le
+    GROUPE qui est re-rendu (ou retiré s'il n'a plus rien), pas la ligne seule.
+    Le doublon est écarté par Turbo lui-même : `prepend` retire d'abord les
+    enfants de la cible qui portent le même `id` que ce qu'on insère.
+    locals : n, unread, hub. %>
+<% key = n.group_key %>
+<% groupe = Notification.new_for_you_group(n.recipient, hub, key) %>
+<%= turbo_stream.remove dom_id(n) %>
+<% if unread %>
+  <% if groupe.any? %>
+    <%= turbo_stream.prepend "notif_new_for_you_list", partial: "shared/notif_group",
+          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: hub } %>
+  <% end %>
+<% else %>
+  <% if groupe.any? %>
+    <%= turbo_stream.replace Notification.group_dom_id(key), partial: "shared/notif_group",
+          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: hub } %>
+  <% else %>
+    <%= turbo_stream.remove Notification.group_dom_id(key) %>
+  <% end %>
+  <%= turbo_stream.prepend "notif_previous_list", partial: "shared/notification_item",
+        locals: { n: n, unread: false, hub: hub } %>
+<% end %>

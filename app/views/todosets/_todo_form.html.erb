@@ -1,0 +1,304 @@
+<%# LE formulaire d'une tâche dans la liste — créer ET éditer, un seul balisage.
+
+    Relevé chez eux le 2026-08-05 (VISUAL-SPEC §17) : « Edit » remplace la ligne
+    par le MÊME formulaire que la création, pré-rempli, method PATCH, boutons
+    « Save » / « Never mind » — la paire exacte de la création aux libellés
+    près. La leçon de #598 vaut donc une seconde fois : si l'édition recopiait
+    les champs de la création, les deux dériveraient comme la page tâche et
+    l'ajout rapide avaient dérivé. Le formulaire devient CE partiel, et les deux
+    gestes le rendent.
+
+    locals :
+      url          — cible du POST
+      http_method  — :post (création) ou :patch (édition)
+      todo         — le Recording de la tâche (édition) ou nil (création)
+      prefix       — "todo-add" | "todo-edit" (testids, stables pour les tests)
+      submit_label — « Ajouter cette tâche » | « Enregistrer »
+      cancel_url   — l'écran sans le paramètre : referme sans JavaScript
+      contexte     — hash de champs cachés (contexte/q/display/completed[]) pour
+                     que l'enregistrement revienne sur l'état de vue courant %>
+<% tr = todo&.recordable %>
+<% form_target = local_assigns[:form_target] %>
+<%# #1035 — une CLÉ UNIQUE par rendu. Cet écran rend un formulaire d'ajout par
+    liste, tous sous le même `prefix` (« todo-add ») pour que les tests aient un
+    repère stable ; les ids HTML, eux, ne peuvent pas se répéter. Les champs de
+    personnes s'en servent pour leurs ids sans toucher à leur testid. %>
+<% uid = todo&.id || local_assigns[:uid] || SecureRandom.hex(4) %>
+<%= form_with url: url, method: http_method, class: "pb-2 pl-5 pt-1", data: { testid: "#{prefix}-form", controller: "repeat-row", turbo_frame: form_target }.compact do %>
+  <% contexte.each do |cle, valeur| %>
+    <% Array(valeur).each do |v| %>
+      <%= hidden_field_tag (valeur.is_a?(Array) ? "#{cle}[]" : cle.to_s), v, id: nil %>
+    <% end %>
+  <% end %>
+  <%# La case de la tâche, aux classes de celle d'une ligne (20 px, rayon 4
+      = 20 % de 20). À l'ÉDITION, c'est le VRAI contrôle (finitions
+      2026-08-05 — leur case d'édition est réelle, §17 ; un contrôle inerte
+      est un bouton qui ment, #598) : cocher + Enregistrer achève par
+      `complete!`, décocher rouvre — le champ caché porte le « décoché ».
+      À la CRÉATION, span inerte : cocher une tâche qui n'existe pas ne veut
+      rien dire. Une SÉRIE ne se coche pas (#601) : span aussi. %>
+  <div class="flex items-start gap-2">
+<%# #882 B — LA GOUTTIÈRE DE SÉLECTION, RÉSERVÉE.
+        Une ligne active porte `todo_select_box` (14 px) avant sa case, dans le
+        `gap-2` de la rangée. Une ligne accomplie, une série et le formulaire
+        d'ajout ne la portent pas : leur case remonte donc de 22 px vers la
+        gauche, et rien ne s'aligne. C'est ce que montrait la capture de Michael.
+        Ce vide occupe exactement la place de la case absente. %>
+    <span class="h-3.5 w-3.5 shrink-0" aria-hidden="true" data-testid="todo-select-gutter"></span>
+    <% if tr && !tr.series? %>
+      <%= hidden_field_tag "todo[completed]", "0", id: nil %>
+      <%= check_box_tag "todo[completed]", "1", tr.completed?, id: nil,
+            class: "mt-0.5 h-5 w-5 flex-none rounded border-2 border-loam-300 text-feuille-500 focus:ring-feuille-500",
+            "aria-label": t("ui.marquer_accomplie"), data: { testid: "#{prefix}-checkbox" } %>
+    <% else %>
+    <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 <%= tr&.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>" aria-hidden="true" data-testid="<%= prefix %>-checkbox"><% if tr&.completed? %><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 6"/></svg><% end %></span>
+    <% end %>
+    <%# Un `<textarea>`, comme eux : un titre de tâche est une PHRASE, et un
+        champ d'une ligne la tronque à l'œil dès la moitié. %>
+    <%= text_area_tag "todo[title]", todo&.title, rows: 2, required: true, placeholder: t("ui.decris_cette_tache"),
+          class: "w-full resize-y border-0 bg-transparent p-0 text-base text-loam-900 placeholder:text-loam-400 focus:ring-0",
+          "aria-label": t("ui.decris_cette_tache"), data: { testid: "#{prefix}-title" } %>
+  </div>
+  <dl class="mt-4 max-w-2xl space-y-4">
+    <%# ── ISC-894 — LES VISAGES, ET LE MÊME COMPOSANT QUE PARTOUT AILLEURS ──
+        C'était une liste de cases à cocher : sur un projet de quinze personnes,
+        quinze lignes à parcourir des yeux pour en trouver une, sans avatar pour
+        la reconnaître et sans filtre pour la chercher. `shared/_people_field`
+        porte déjà tout ce qui manquait — avatars, filtre sur le nom ET l'email
+        (insensible à la casse et aux accents), jetons retirables, clavier
+        complet, et un `<select multiple>` de secours qui fonctionne sans
+        JavaScript. C'est le composant de #876, appelé — pas recopié.
+
+        Le champ caché vide RESTE : sans lui, un formulaire d'où l'on a retiré
+        tous les jetons n'enverrait rien du tout, et l'effacement serait
+        impossible. C'est la clé PRÉSENTE et vide que lit `todos#update`. %>
+    <%= render layout: "todos/field_row", locals: { label: t("ui.assignee_a") } do %>
+      <div data-testid="<%= prefix %>-assignees">
+        <%= hidden_field_tag "todo[assignee_ids][]", "", id: nil %>
+        <%= render "shared/people_field", candidates: @members, name: "todo[assignee_ids][]",
+              selected: (tr ? @members.select { |m| tr.assignee_ids.include?(m.id) } : []),
+              testid: "#{prefix}-assignee", dom_key: "#{prefix}-assignee-#{uid}",
+              placeholder: t("ui.assigner_ces_personnes") %>
+      </div>
+    <% end %>
+    <%# #600 — « Quand c'est fait » : qui prévenir à l'ACHÈVEMENT de la tâche.
+        Deuxième rangée de la grille, APRÈS les assigné·e·s — l'ordre relevé
+        trois fois chez eux (formulaire §17 « Assigned to / When done / … »,
+        placeholders d'insertion §17, page tâche §21). Placeholder « Notify
+        these people… ». La sélection est la MÊME mécanique que les
+        assigné·e·s — cases bornées aux membres du projet — et le champ caché
+        vide permet de tout décocher à l'édition. Le bornage lui-même vit sur
+        `Todo#completion_watcher_ids=` : l'écran propose, le modèle décide
+        (un POST forgé tombe sur la même règle). %>
+    <%= render layout: "todos/field_row", locals: { label: t("ui.quand_c_est_fait") } do %>
+      <div data-testid="<%= prefix %>-watchers">
+        <%# ISC-894 — le MÊME sélecteur que les assigné·e·s, et leur placeholder
+            relevé chez eux (« Notify these people… ») porte enfin l'explication
+            qui vivait dans un paragraphe au-dessus du champ. %>
+        <%= hidden_field_tag "todo[completion_watcher_ids][]", "", id: nil %>
+        <%= render "shared/people_field", candidates: @members, name: "todo[completion_watcher_ids][]",
+              selected: (tr ? @members.select { |m| tr.completion_watcher_ids.include?(m.id) } : []),
+              testid: "#{prefix}-watcher", dom_key: "#{prefix}-watcher-#{uid}",
+              placeholder: t("ui.prevenir_ces_personnes") %>
+      </div>
+    <% end %>
+    <%# Échéance — au registre `input-sm`, dans la grille. Elle est aussi
+        l'ANCRE de la récurrence : la rangée « Répéter » ci-dessous s'y accroche. %>
+    <%# UNE date, et c'est tout (Michael, 2026-10-27 : « Une échéance c'est une
+        date fixe. »). ISC-895 avait rendu lisibles les deux champs « Du
+        (facultatif) → Au » de la plage start+due ; la plage elle-même est
+        retirée, au modèle comme ici. %>
+    <%= render layout: "todos/field_row", locals: { label: t("ui.echeance_le") } do %>
+      <%= date_field_tag "todo[due_on]", tr&.due_on, class: "input-sm !w-auto",
+            id: "#{prefix}-due-#{uid}", "aria-label": t("ui.echeance_le"),
+            data: { testid: "#{prefix}-due", repeat_row_target: "date", action: "input->repeat-row#sync change->repeat-row#sync" } %>
+    <% end %>
+    <%# #601 — « Répéter ». Placée juste SOUS l'échéance parce qu'elle en dépend :
+        chez eux la rangée est en `display: none` tant qu'aucune date n'est
+        choisie (relevé du 2026-08-03), et une récurrence sans ancre ne sait pas
+        de quoi elle repart. Le serveur rend donc la rangée `hidden` quand il n'y
+        a pas d'échéance ; le contrôleur `repeat-row` ne fait que la révéler à la
+        volée quand on remplit la date. Sans JavaScript, on ne voit jamais un
+        champ qui ne pourrait pas tenir sa promesse.
+
+        Une OCCURRENCE ne porte pas de règle : le planning appartient à la série
+        (art. 1077), et deux plannings pour une série serait le début des ennuis. %>
+    <% unless tr&.instance? %>
+      <div data-testid="<%= prefix %>-repeat-row" data-repeat-row-target="row" <%= "hidden" if tr&.due_on.blank? %>>
+        <%= render layout: "todos/field_row", locals: { label: t("ui.repeter") } do %>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= select_tag "todo[recurrence]", options_for_select(Todo.recurrence_options, tr&.recurrence || "none"),
+                  class: "input-sm !w-auto", id: nil, "aria-label": t("ui.repeter"),
+                  data: { testid: "#{prefix}-repeat", repeat_row_target: "select" } %>
+            <span class="text-sm text-loam-400"><%= t("ui.jusqu_au") %></span>
+            <%= date_field_tag "todo[recurrence_until]", tr&.recurrence_until, class: "input-sm !w-auto",
+                  id: nil, "aria-label": t("ui.jusqu_au"), data: { testid: "#{prefix}-repeat-until" } %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <%# Notes — le même éditeur partagé que la page tâche, contenu existant
+        chargé (le RichText : le HTML Trix se relit tel quel dans Lexxy).
+        Pas d'id de barre imposé : une page de liste rend PLUSIEURS de ces
+        formulaires (un ajout par liste, une édition par ligne ouverte) — le
+        partiel forge un id unique par rendu. %>
+    <%# ── ISC-896 — LES NOTES S'OUVRENT AU CLIC ──────────────────────────────
+        L'éditeur riche s'affichait d'emblée : une barre d'outils et une zone de
+        frappe de 120 px au milieu d'un formulaire dont la plupart des tâches
+        n'utiliseront jamais ce champ. Il se réduit à son invite grise, et se
+        déplie au clic — le geste de Basecamp.
+
+        `<details>` et non le contrôleur `disclosure`, pour la raison mesurée sur
+        les tâches libres : cet écran est tout entier dans un `disclosure`, et
+        `motion/panneaux.css` referme par un sélecteur DESCENDANT. Le repli natif
+        marche aussi sans JavaScript, ce qui compte pour un champ de saisie.
+
+        Une tâche qui PORTE déjà des notes s'ouvre dépliée : replier ce qui existe
+        reviendrait à le cacher. %>
+    <%= render layout: "todos/field_row", locals: { label: t("ui.notes") } do %>
+      <%# GROUPE NOMMÉ, et c'est une correction mesurée : ce formulaire est LUI-MÊME
+          rendu dans un `<details class="group">` (l'invitation d'ajout d'une
+          liste, `todosets/_todo_add`). Un `group-open:hidden` anonyme se serait
+          accroché au repli PARENT — donc ouvert — et l'invite grise n'aurait
+          jamais été visible. Le banc système l'a attrapé : « Unable to find
+          visible css [data-testid=todo-add-notes-trigger] ». %>
+      <details class="group/notes" data-testid="<%= prefix %>-notes-fold" <%= "open" if (tr&.notes).present? %>>
+        <summary class="inline-flex cursor-pointer list-none items-center rounded-lg px-2 py-1.5 text-sm text-loam-400 transition hover:bg-loam-50 hover:text-loam-600 group-open/notes:hidden [&::-webkit-details-marker]:hidden"
+                 data-testid="<%= prefix %>-notes-trigger"><%= t("ui.ajouter_details_fichier") %></summary>
+        <%# La pièce des mentions = le projet du formulaire : la tâche éditée le
+            porte ; à la création, l'écran (todoset ou page de liste) le sait. %>
+        <%= render "shared/rich_editor", name: "todo[notes]", value: tr&.notes,
+              placeholder: t("ui.ajouter_details_fichier"), testid: "#{prefix}-notes",
+              mention_scope: local_assigns[:todo]&.bucket_id || @todoset&.bucket_id || @list&.bucket_id %>
+      </details>
+    <% end %>
+    <%# ── ISC-896 — LES SOUS-TÂCHES S'OUVRENT AU CLIC, ET LEUR FORMULAIRE DIT TOUT
+        La section s'affichait toujours : une ligne de saisie et un « Ajouter une
+        ligne » sous chaque formulaire de tâche, pour un champ que la plupart des
+        tâches n'emploient pas. Elle se réduit à son invite grise et se déplie au
+        clic — sauf quand la tâche EN PORTE DÉJÀ, auquel cas elle s'ouvre dépliée :
+        replier ce qui existe reviendrait à le cacher.
+
+        Et le formulaire déplié prend celui de Basecamp : intitulé, « Assigner à »,
+        « Échéance », puis « Ajouter la sous-tâche » et « Annuler ». Les deux
+        derniers champs sont NEUFS — jusqu'ici une sous-tâche naissait avec un
+        titre et rien d'autre, et il fallait ouvrir sa page pour lui donner une
+        personne ou une date. Ils voyagent en tableaux parallèles
+        (`subtask_titles[]` / `subtask_assignee_ids[]` / `subtask_due_ons[]`),
+        alignés par index parce que chaque rangée rend les trois champs, vides
+        compris — un tableau creux vaut mieux qu'un décalage silencieux.
+
+        Le bouton « Ajouter la sous-tâche » ouvre la rangée suivante : la
+        sous-tâche est COMMISE avec la tâche, à l'enregistrement — un formulaire
+        imbriqué dans un formulaire n'existe pas en HTML.
+
+        2026-08-28 — À L'ÉDITION, LES SOUS-TÂCHES DÉJÀ LÀ SONT ICI. Elles
+        s'éditent sur place — libellé, état, retrait — par
+        `todo[subtasks][<id>][…]` (`apply_subtask_edits`, borné aux enfants de
+        CETTE tâche). %>
+    <% existantes = todo ? todo.children.where(recordable_type: "Todo").active.order(:position, :created_at) : [] %>
+    <%= render layout: "todos/field_row", locals: { label: t("ui.sous_taches") } do %>
+      <%# Groupe NOMMÉ, même raison que les notes juste au-dessus. %>
+      <details class="group/sous" data-testid="<%= prefix %>-subtasks-fold" <%= "open" if existantes.any? %>>
+        <summary class="inline-flex cursor-pointer list-none items-center rounded-lg px-2 py-1.5 text-sm text-loam-400 transition hover:bg-loam-50 hover:text-loam-600 group-open/sous:hidden [&::-webkit-details-marker]:hidden"
+                 data-testid="<%= prefix %>-subtasks-trigger"><%= t("ui.ajouter_sous_taches") %></summary>
+      <div data-controller="subtask-rows" data-testid="<%= prefix %>-subtasks">
+        <% if existantes.any? %>
+          <ul class="mb-2 space-y-1" data-testid="<%= prefix %>-subtasks-existing">
+            <% existantes.each do |s| %>
+              <% sub = s.recordable %>
+              <li class="flex items-center gap-2" data-testid="<%= prefix %>-subtask-existing">
+                <%# La case porte l'état RÉEL : cochée ici + Enregistrer achève
+                    la sous-tâche, comme la case de la tâche elle-même. Le champ
+                    caché porte le « décoché » — sans lui, décocher n'enverrait
+                    rien et ne rouvrirait jamais. %>
+                <%= hidden_field_tag "todo[subtasks][#{s.id}][completed]", "0", id: nil %>
+                <%# Case NATIVE et carrée, comme celle de la tâche juste au-dessus :
+                    dans un FORMULAIRE, les contrôles se ressemblent. La case RONDE
+                    est le registre des LISTES (page tâche, tiroir), pas des champs. %>
+                <%= check_box_tag "todo[subtasks][#{s.id}][completed]", "1", sub.completed?, id: nil,
+                      class: "h-5 w-5 flex-none rounded border-2 border-loam-300 text-feuille-500 focus:ring-feuille-500",
+                      "aria-label": t("ui.marquer_accomplie") %>
+                <%# Le retrait est une INTENTION, visible avant l'envoi : la ligne se
+                    RAYE et son ✕ s'allume en rouge, et c'est l'enregistrement qui
+                    commet le geste. Deux gestes délibérés — la confirmation que
+                    demande la règle du 2026-08-05, sans arracher un « oui » à
+                    l'aveugle sur une modale.
+
+                    La case vit AVANT le libellé et le ✕ (invisible, `sr-only`) :
+                    `peer-checked:` ne porte que sur les FRÈRES QUI SUIVENT. Le ✕
+                    est son `<label for>` — il la coche sans JavaScript. %>
+                <%= check_box_tag "todo[subtasks][#{s.id}][trash]", "1", false,
+                      id: "todo_subtask_trash_#{s.id}", class: "peer sr-only" %>
+                <%= text_field_tag "todo[subtasks][#{s.id}][title]", s.title, id: nil,
+                      class: "input-sm min-w-0 flex-1 peer-checked:text-loam-400 peer-checked:line-through",
+                      "aria-label": t("ui.titre") %>
+                <label for="todo_subtask_trash_<%= s.id %>" title="<%= t("ui.subtask_trash_hint") %>"
+                       class="flex-none cursor-pointer rounded-full px-2 py-1 text-xs text-loam-400 transition hover:bg-danger-50 hover:text-danger-600 peer-checked:bg-danger-100 peer-checked:font-semibold peer-checked:text-danger-700 peer-focus-visible:ring-2 peer-focus-visible:ring-danger-500">✕<span class="sr-only"><%= t("ui.retirer_cette_ligne") %></span></label>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+        <div data-subtask-rows-target="list" class="space-y-2">
+            <div data-subtask-rows-row class="flex flex-wrap items-end gap-2">
+              <span class="inline-flex min-w-0 flex-1 basis-full flex-col gap-1 sm:basis-48">
+                <%= text_field_tag "todo[subtask_titles][]", nil, placeholder: t("ui.ajouter_sous_tache"),
+                      class: "input-sm min-w-0 w-full", id: nil,
+                      "aria-label": t("ui.sous_tache_intitule"),
+                      data: { testid: "#{prefix}-subtask", action: "keydown.enter->subtask-rows#addOnEnter" } %>
+              </span>
+              <span class="inline-flex flex-col gap-1">
+                <span class="text-xs text-loam-500"><%= t("ui.assignee_a") %></span>
+                <%= select_tag "todo[subtask_assignee_ids][]",
+                      options_for_select([ [ t("ui.assignee_aucune"), "" ] ] + @members.map { |m| [ m.display_name, m.id ] }),
+                      class: "select-sm !w-auto", id: nil, "aria-label": t("ui.assignee_a") %>
+              </span>
+              <span class="inline-flex flex-col gap-1">
+                <span class="text-xs text-loam-500"><%= t("ui.echeance_le") %></span>
+                <%= date_field_tag "todo[subtask_due_ons][]", nil, class: "input-sm !w-auto", id: nil,
+                      "aria-label": t("ui.echeance_le") %>
+              </span>
+              <button type="button" data-action="subtask-rows#remove" class="mb-1 flex-none rounded-full px-2 py-1 text-xs text-loam-300 transition hover:bg-danger-50 hover:text-danger-600" aria-label="<%= t("ui.retirer_cette_ligne") %>">✕</button>
+            </div>
+        </div>
+        <template data-subtask-rows-target="template">
+            <div data-subtask-rows-row class="flex flex-wrap items-end gap-2">
+              <span class="inline-flex min-w-0 flex-1 basis-full flex-col gap-1 sm:basis-48">
+                <%= text_field_tag "todo[subtask_titles][]", nil, placeholder: t("ui.ajouter_sous_tache"),
+                      class: "input-sm min-w-0 w-full", id: nil,
+                      "aria-label": t("ui.sous_tache_intitule"),
+                      data: { action: "keydown.enter->subtask-rows#addOnEnter" } %>
+              </span>
+              <span class="inline-flex flex-col gap-1">
+                <span class="text-xs text-loam-500"><%= t("ui.assignee_a") %></span>
+                <%= select_tag "todo[subtask_assignee_ids][]",
+                      options_for_select([ [ t("ui.assignee_aucune"), "" ] ] + @members.map { |m| [ m.display_name, m.id ] }),
+                      class: "select-sm !w-auto", id: nil, "aria-label": t("ui.assignee_a") %>
+              </span>
+              <span class="inline-flex flex-col gap-1">
+                <span class="text-xs text-loam-500"><%= t("ui.echeance_le") %></span>
+                <%= date_field_tag "todo[subtask_due_ons][]", nil, class: "input-sm !w-auto", id: nil,
+                      "aria-label": t("ui.echeance_le") %>
+              </span>
+              <button type="button" data-action="subtask-rows#remove" class="mb-1 flex-none rounded-full px-2 py-1 text-xs text-loam-300 transition hover:bg-danger-50 hover:text-danger-600" aria-label="<%= t("ui.retirer_cette_ligne") %>">✕</button>
+            </div>
+        </template>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" data-action="subtask-rows#add" class="btn btn-secondary btn-sm"
+                  data-testid="<%= prefix %>-subtask-add"><%= t("ui.ajouter_la_sous_tache") %></button>
+          <button type="button" data-action="subtask-rows#cancel" class="btn btn-tertiary"
+                  data-testid="<%= prefix %>-subtask-cancel"><%= t("ui.annuler") %></button>
+        </div>
+      </div>
+      </details>
+    <% end %>
+  </dl>
+  <%# Deux boutons PAIRS — même hauteur, même rayon, même échelle par le
+      registre `.btn` ; seul le remplissage les distingue, comme chez eux.
+      « Annuler » est un LIEN : il ne soumet rien, et sans JavaScript il
+      referme le formulaire en revenant sur l'écran sans le paramètre. %>
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <%= submit_tag submit_label, class: "btn btn-primary btn-sm", data: { testid: "#{prefix}-submit" } %>
+    <%= link_to t("ui.annuler"), cancel_url, class: "btn btn-secondary btn-sm", data: { testid: "#{prefix}-cancel" } %>
+  </div>
+<% end %>

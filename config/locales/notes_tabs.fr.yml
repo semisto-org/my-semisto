@@ -1,0 +1,13 @@
+# « Mes notes » en onglets (2026-11-04, demande de Mohammad).
+fr:
+  my_bar:
+    notes_first_tab: Mes notes
+    notes_new_tab: Nouvelle note
+    notes_untitled: Sans titre
+    notes_tabs_label: Mes notes, par onglet
+    notes_new_tab_button: Nouvel onglet
+    notes_rename: Renommer l'onglet
+    notes_rename_hint: Double-clique pour renommer, glisse pour déplacer
+    notes_rename_label: Nom de l'onglet
+    notes_delete: Supprimer l'onglet
+    notes_delete_confirm: "Supprimer l'onglet « %{title} » et tout son contenu ? Cette action est définitive."

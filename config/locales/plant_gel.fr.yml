@@ -1,0 +1,8 @@
+fr:
+  # Refonte, étape 8 — la base de plantes est gelée (`Plant::Gel`).
+  planto:
+    gel:
+      titre: La base de plantes a déménagé
+      texte: Elle vit désormais dans Semisto Terranova, où chaque espèce est relue une à une. Ici, les fiches restent consultables, en lecture seule.
+      lien: Ouvrir la base de plantes
+      refus: "La base de plantes est gelée : on la modifie désormais dans Semisto Terranova."

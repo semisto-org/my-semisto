@@ -1,0 +1,115 @@
+<%# ISC-1516 → ISC-1520 — « En bref ». %>
+<%= render "financio/header", current: :home, title: t(".title"), subtitle: t(".subtitle"), path: financio_root_path %>
+
+<% unless @scope.empty? %>
+  <% verdict = @treasury.verdict %>
+  <% low = @treasury.lowest_projected %>
+  <section class="mt-6 flex items-start gap-4 rounded-2xl border px-5 py-5 sm:px-6 <%= FinancioHelper::VERDICT_TONES[verdict] %>" data-testid="financio-verdict" data-verdict="<%= verdict %>">
+    <span class="mt-1.5 h-3.5 w-3.5 flex-none rounded-full <%= FinancioHelper::VERDICT_DOTS[verdict] %>"></span>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 class="text-2xl font-semibold tracking-tight"><%= t(".verdict.#{verdict}.title") %></h2>
+        <span class="text-xs font-bold uppercase tracking-[0.12em]"><%= t(".verdict.#{verdict}.chip") %></span>
+      </div>
+      <p class="mt-1.5 max-w-3xl text-base leading-relaxed text-loam-800">
+        <% if verdict == :unknown %>
+          <%= t(".verdict.unknown.text") %>
+        <% else %>
+          <%= t(".verdict.available", available: eur(@treasury.available_cents), months: financio_decimal(@treasury.autonomy_months)) %>
+          <% if low && @treasury.safety_threshold_cents && low.end_cents < @treasury.safety_threshold_cents %>
+            <%= t(".verdict.projection_below", month: financio_month(low.month, format: :long), low: eur(low.end_cents), threshold: eur(@treasury.safety_threshold_cents)) %>
+          <% elsif verdict == :tight %>
+            <%= t(".verdict.below_now", safety: financio_decimal(@treasury.safety_months, digits: 0), threshold: eur(@treasury.safety_threshold_cents)) %>
+          <% else %>
+            <%= t(".verdict.above", safety: financio_decimal(@treasury.safety_months, digits: 0)) %>
+          <% end %>
+        <% end %>
+        <% if @structure.nil? && @structures.size > 1 %>
+          <span class="mt-2 block text-sm text-loam-600"><%= t(".consolidated") %></span>
+        <% end %>
+      </p>
+    </div>
+  </section>
+
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%= render "financio/kpi", label: t(".kpi.available"), value: financio_calcul(calcul_disponible(@treasury), align: :left) { eur(@treasury.available_cents) }, sub: t(".kpi.available_sub"), testid: "kpi-available" %>
+    <%= render "financio/kpi", label: t(".kpi.autonomy"),
+          value: @treasury.autonomy_months ? financio_calcul(calcul_autonomie(@treasury), align: :left) { t(".kpi.months", n: financio_decimal(@treasury.autonomy_months)) } : "—",
+          sub: @treasury.safety_threshold_cents && t(".kpi.autonomy_sub", safety: financio_decimal(@treasury.safety_months, digits: 0), threshold: eur(@treasury.safety_threshold_cents)),
+          gauge: (@treasury.autonomy_months && { value: @treasury.autonomy_months, mark: @treasury.safety_months, max: [ @treasury.safety_months * 2, 6 ].max, color: FinancioHelper::VERDICT_DOTS[verdict] }),
+          testid: "kpi-autonomy" %>
+    <% result = @overview.result_cents %>
+    <%= render "financio/kpi", label: t(".kpi.result", year: @scope.today.year), value: financio_calcul(calcul_resultat(@overview), align: :left) { eur(result, signed: true) },
+          tone: result.negative? ? "text-danger-700" : "text-feuille-700",
+          sub: t(".kpi.result_sub", previous: eur(@overview.last_year_result_cents, signed: true)), testid: "kpi-result" %>
+    <div class="flex min-w-0 flex-col gap-2 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="kpi-outstanding">
+      <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t(".kpi.outstanding") %></span>
+      <div class="flex items-baseline justify-between gap-2"><span class="text-sm text-loam-600"><%= t(".kpi.to_collect") %></span><span class="text-xl font-semibold tabular-nums text-feuille-700"><%= financio_calcul(calcul_encours(@treasury, :receivables)) { eur(@treasury.receivables_cents) } %></span></div>
+      <div class="flex items-baseline justify-between gap-2"><span class="text-sm text-loam-600"><%= t(".kpi.to_pay") %></span><span class="text-xl font-semibold tabular-nums text-danger-700"><%= financio_calcul(calcul_encours(@treasury, :payables)) { eur(@treasury.payables_cents) } %></span></div>
+      <% late = @treasury.late_receivables %>
+      <span class="text-sm leading-snug <%= late.any? ? "text-humus-700" : "text-loam-500" %>">
+        <%= late.any? ? t(".kpi.late", amount: eur(late.sum(&:amount_cents))) : t(".kpi.no_late") %>
+      </span>
+    </div>
+  </div>
+
+  <div class="mt-5"><%= render "financio/treasury_chart", treasury: @treasury %></div>
+
+  <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section class="min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-moves">
+      <h2 class="text-lg font-semibold text-loam-900">
+        <%= @overview.moves_month ? t(".moves.title", month: financio_month(@overview.moves_month, format: :long)) : t(".moves.title_empty") %>
+      </h2>
+      <% moves = @overview.moves %>
+      <% if moves.any? %>
+        <ul class="mt-3 divide-y divide-loam-100">
+          <% moves.each do |move| %>
+            <li class="flex items-baseline gap-4 py-2.5">
+              <span class="w-28 flex-none text-right font-semibold tabular-nums <%= move.amount_cents.positive? ? "text-feuille-700" : "text-danger-700" %>"><%= eur(move.amount_cents, signed: true) %></span>
+              <span class="min-w-0 text-sm leading-snug text-loam-800"><%= move.label %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-3 text-sm text-loam-500"><%= t(".moves.empty") %></p>
+      <% end %>
+      <%= link_to t(".moves.more"), financio_ledger_path(financio_link_params), class: "mt-3 inline-block text-sm font-semibold text-brand-700 hover:text-brand-900" %>
+    </section>
+
+    <% bars = @overview.bars %>
+    <% max = bars.map { [ _1.revenues_cents, _1.expenses_cents ].max }.max %>
+    <section class="min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-bars">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 class="text-lg font-semibold text-loam-900"><%= t(".bars.title") %></h2>
+        <div class="flex-1"></div>
+        <span class="inline-flex items-center gap-1.5 text-sm text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-500"></span><%= t(".bars.revenues") %></span>
+        <span class="inline-flex items-center gap-1.5 text-sm text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-danger-100"></span><%= t(".bars.expenses") %></span>
+      </div>
+      <div class="mt-4 flex h-44 items-end gap-1 border-b border-loam-200 sm:gap-2">
+        <% bars.each do |bar| %>
+          <div class="flex h-full flex-1 items-end justify-center gap-0.5" title="<%= t(".bars.tip", month: financio_month(bar.month, format: :long), revenues: eur(bar.revenues_cents), expenses: eur(bar.expenses_cents)) %>">
+            <div class="w-2 rounded-t bg-feuille-500 sm:w-3" style="height: <%= financio_bar_height(bar.revenues_cents, max, 160) %>px"></div>
+            <div class="w-2 rounded-t bg-danger-100 sm:w-3" style="height: <%= financio_bar_height(bar.expenses_cents, max, 160) %>px"></div>
+          </div>
+        <% end %>
+      </div>
+      <div class="mt-1.5 flex gap-1 sm:gap-2">
+        <% bars.each do |bar| %><span class="flex-1 text-center text-xs text-loam-500"><%= financio_month(bar.month) %></span><% end %>
+      </div>
+    </section>
+  </div>
+
+  <section class="mt-5 rounded-2xl border border-brand-100 bg-brand-50 p-5 sm:p-6" data-testid="financio-trust">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="text-base font-semibold text-brand-900"><%= t(".trust.title") %></h2>
+      <div class="flex-1"></div>
+      <%= link_to t(".trust.method"), financio_method_path(financio_link_params), class: "text-sm font-semibold text-brand-700 hover:text-brand-900" %>
+    </div>
+    <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= financio_percent(@overview.reconciled_ratio) %></dt><dd class="text-sm text-loam-600"><%= t(".trust.reconciled") %></dd></div>
+      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= @freshness.known? ? l(@freshness.last_bank_movement_on, format: :short) : "—" %></dt><dd class="text-sm text-loam-600"><%= t(".trust.last_statement") %></dd></div>
+      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= @overview.expenses_without_document_count %></dt><dd class="text-sm text-loam-600"><%= t(".trust.missing_documents") %></dd></div>
+      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= financio_percent(@overview.expenses_without_pole_ratio) %></dt><dd class="text-sm text-loam-600"><%= t(".trust.without_pole") %></dd></div>
+    </dl>
+  </section>
+<% end %>

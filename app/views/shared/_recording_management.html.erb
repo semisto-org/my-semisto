@@ -1,0 +1,145 @@
+<%# Le ··· de gestion de la spine — relevé sur le Basecamp de Michael le
+    2026-08-01, sur la fiche d'événement « Annie on vacation ». Leur menu, dans
+    l'ordre et par groupes :
+
+      Bubble up · Copy link · Send this to someone
+      ─
+      View change log · No one was notified
+      ─
+      Copy · Move · Close comments · Archive · Put in the trash
+
+    Chez nous ce bloc était recopié à la main : `documents/show` en portait la
+    version la plus complète, `messages/show` une autre, et l'événement n'en avait
+    aucune. Recopié, un manque est indiscernable d'un écran qui n'en aurait pas
+    besoin — c'est ce qui a laissé l'événement sans ces gestes.
+
+    « Clore les commentaires » n'existe nulle part dans Terranova : c'est une
+    fonctionnalité à écrire, pas un branchement oublié. Elle n'est donc pas ici.
+
+    locals : recording (requis) · url (requis, l'URL publique de la chose) ·
+             change_log_anchor (optionnel — la carte ancre son fil sur
+             `#card-thread`, pas sur `#comment-thread-anchor`) ·
+             trash_confirm (optionnel — texte SPÉCIFIQUE de la confirmation ;
+             sans lui, le texte par défaut s'applique. Règle Michael
+             2026-08-05 : toute suppression exige une confirmation — l'écart
+             hérité « document et téléversement sans confirmation » est
+             soldé) %>
+<%# #816 — `compact: true` : le même menu, rendu dans une LIGNE DE LISTE.
+    La ligne « qui a été prévenu », qui informe sur un élément ouvert, y est
+    omise (les présélections « Remonter… » ont disparu avec la fonction le
+    2026-11-16). Et
+    « Envoyer à quelqu'un » cesse d'être une ancre nue (`#public-link`) : depuis
+    une liste, elle ne pointe rien — elle mène à la page de l'élément, à son
+    contrôle de lien public. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% anchor = local_assigns.fetch(:change_log_anchor, "#comment-thread-anchor") %>
+<% trash_confirm = local_assigns[:trash_confirm].presence || t("ui.corbeille_confirm_defaut") %>
+<% movable = recording.movable? %>
+<% copyable = movable && RecordingsController::COPYABLE_TYPES.include?(recording.recordable_type) %>
+<% targets = movable ? Project.accessible_to(Current.user, Current.hub).where.not(id: recording.bucket_id).order(:name).to_a : [] %>
+<%# #731 — l'Agenda du hub (le QG) se propose EN TÊTE, au-dessus des projets :
+    c'est la cible qui manquait quand un événement s'était égaré hors du QG. %>
+<% hq_target = targets.find(&:hq?) %>
+<% move_options = if hq_target
+     grouped_options_for_select(
+       [ [ t("ui.cal_hub_calendar"), [ [ t("ui.cal_hub_calendar"), hq_target.id ] ] ],
+         [ t("ui.tous_les_projets"), (targets - [ hq_target ]).map { |p| [ p.name, p.id ] } ] ])
+   else
+     options_from_collection_for_select(targets, :id, :name)
+   end %>
+
+<div class="border-t border-loam-100 pt-1">
+  <%# #1062 (ISC-960) — « Mettre en avant » / « Ne plus mettre en avant ». UNE
+      SEULE entrée à écrire, ici : elle apparaît donc dans les deux rendus de ce
+      partial — le menu plein de la page d'un élément (via `shared/_perma_toolbar`)
+      et le mode `compact: true` d'une ligne de liste. Le partial décide lui-même
+      s'il rend quelque chose (type sans page à lui, personne hors du projet :
+      rien). Voisine de l'épingle et pourtant distincte d'elle : l'épingle range
+      un MESSAGE en tête de SON tableau, celle-ci hisse N'IMPORTE QUEL élément sur
+      la page DU PROJET. %>
+  <%= render "shared/spotlight_toggle", recording: recording %>
+  <%# ISC-14 — Épingler / Désépingler, réservé aux MESSAGES (relevé §Pinned :
+      le pin est un geste de Message Board, ≤10 par tableau — cap au modèle). %>
+  <% if recording.recordable_type == "Message" %>
+    <%= button_to (recording.recordable.pinned? ? t("ui.mb_desepingler") : t("ui.mb_epingler")),
+          pin_message_path(recording), method: :patch, role: "menuitem",
+          class: overflow_menu_item_class, form: { class: "block" },
+          data: { testid: "message-pin-toggle" } %>
+  <% end %>
+  <%= render "shared/copy_link_item", url: url %>
+  <%# ISC-156 — « Send this to someone » chez Basecamp, dans ce groupe et à cette
+      place. Le contrôle lui-même (case « inclure les commentaires », URL, révocation)
+      reste sur la page : le dupliquer dans le menu donnerait deux formulaires pour
+      un même lien. L'entrée y conduit — le geste est désormais trouvable là où
+      Michael le cherchait, sans rien retirer de là où il était.
+      Même gate que le contrôle, lu à la source : une entrée qui mènerait à un
+      partage impossible serait une promesse rompue de plus. %>
+  <% if Public::RecordingsController.shareable?(recording) && !lecture_seule?(recording) %>
+    <%# En compact, l'ancre nue ne pointe RIEN (on est dans une liste, pas sur la
+        page de l'élément) : elle mène à la page, à son contrôle de lien public. %>
+    <%= link_to t("public_links.send_to_someone"), (compact ? "#{url}#public-link" : "#public-link"),
+          class: overflow_menu_item_class, role: "menuitem", data: { testid: "send-to-someone" } %>
+  <% end %>
+  <%= link_to t("ui.change_log"), (compact ? "#{url}#{anchor}" : anchor), class: overflow_menu_item_class,
+        role: "menuitem", data: { testid: "change-log" } %>
+</div>
+
+<%# « Prévenus » — qui a reçu une notification pour cette chose. Basecamp l'écrit
+    même quand la réponse est « personne » : c'est une information, pas une
+    commande, et son absence laisserait croire que la question n'est pas posée. %>
+<% unless compact %>
+<div class="border-t border-loam-100 px-3 py-1.5 text-sm text-loam-500" data-testid="notified">
+  <% notified = recording.notified_users %>
+  <% if notified.any? %>
+    <%= t("ui.who_was_notified") %> : <span class="text-loam-700"><%= notified.map(&:display_name).join(", ") %></span>
+  <% else %>
+    <%= t("ui.nobody_notified") %>
+  <% end %>
+</div>
+<% end %>
+
+<% if targets.any? %>
+  <div class="border-t border-loam-100 pt-1">
+    <%# Déplacer range dans le MÊME outil du projet cible (un document au coffre,
+        un événement au calendrier) — pas sous son message board, ce que faisait
+        `recordings#move` pour tout le monde. %>
+    <div class="px-3 py-1.5">
+      <%= form_with url: move_recording_path(recording), method: :patch do %>
+        <%= select_tag :target_project_id, move_options,
+              include_blank: t("ui.deplacer_vers"), onchange: "this.form.requestSubmit()",
+              class: "w-full rounded-lg border-loam-200 text-sm", "aria-label": t("ui.deplacer_vers"),
+              data: { testid: "spine-move" } %>
+      <% end %>
+    </div>
+    <% if copyable %>
+      <div class="px-3 py-1.5">
+        <%= form_with url: copy_recording_path(recording), method: :patch do %>
+          <%= select_tag :target_project_id, move_options,
+                include_blank: t("ui.copier_vers"), onchange: "this.form.requestSubmit()",
+                class: "w-full rounded-lg border-loam-200 text-sm", "aria-label": t("ui.copier_vers"),
+                data: { testid: "spine-copy" } %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="border-t border-loam-100 pt-1">
+  <%# ISC-160 (it. 6) — une discussion aboutie se FERME, et ça se rouvre. Un
+      rangement d'attention, pas une suppression : pas de confirmation. %>
+  <% if recording.comments_closed? %>
+    <%= button_to t("ui.rouvrir_commentaires"), reopen_comments_recording_path(recording), method: :patch,
+          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-reopen-comments" } %>
+  <% else %>
+    <%= button_to t("ui.clore_commentaires"), close_comments_recording_path(recording), method: :patch,
+          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-close-comments" } %>
+  <% end %>
+  <%= button_to t("ui.archiver"), archive_recording_path(recording), method: :patch, role: "menuitem",
+        class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-archive" } %>
+  <%= button_to trash_recording_path(recording), method: :patch, role: "menuitem",
+        class: overflow_menu_item_class(danger: true),
+        form: { class: "block", data: { turbo_confirm: trash_confirm } },
+        data: { testid: "spine-trash" } do %>
+    <%= nav_icon("trash", size: 14) %> <%= t("ui.corbeille") %>
+  <% end %>
+</div>

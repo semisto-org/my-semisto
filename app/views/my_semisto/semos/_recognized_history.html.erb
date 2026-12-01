@@ -1,0 +1,34 @@
+<%# Semos phase 8 (ISC-1608) — l'historique reconnu : les heures données avant
+    l'ouverture, créditées un peu chaque mois (Semos::History). %>
+<% pct = plan.total_cents.positive? ? (plan.granted_cents * 100 / plan.total_cents).clamp(0, 100) : 0 %>
+<section class="my-card my-fade-up mt-4 p-5" data-testid="semos-recognized-history">
+  <h2 class="my-serif text-xl text-[var(--my-forest)]"><%= t("my_semisto.semos.recognized.title") %></h2>
+  <p class="mt-1 text-sm text-loam-600">
+    <%= t("my_semisto.semos.recognized.intro", hours: Semos.amount(plan.hours_cents), date: Semos.date(plan.cutoff_on),
+          total: Semos.amount(plan.total_cents), spread: SemosCharter.spread_text(plan.spread_months)) %>
+  </p>
+  <div class="mt-4">
+    <div class="flex items-baseline justify-between gap-3 text-xs text-loam-500">
+      <span class="font-semibold tabular-nums text-loam-700" data-testid="semos-recognized-progress"><%= t("my_semisto.semos.recognized.progress", granted: Semos.amount(plan.granted_cents), total: Semos.amount(plan.total_cents)) %></span>
+      <span class="tabular-nums">
+        <% if plan.months_elapsed.positive? %>
+          <%= t("my_semisto.semos.recognized.month", month: plan.months_elapsed, spread: plan.spread_months) %>
+        <% elsif plan.next_on %>
+          <%= t("my_semisto.semos.recognized.not_started", date: Semos.date(plan.next_on, year: false)) %>
+        <% end %>
+      </span>
+    </div>
+    <div class="my-progress-track mt-1.5 h-2 w-full">
+      <div class="my-progress-fill" style="width: <%= pct %>%"></div>
+    </div>
+  </div>
+  <p class="mt-3 text-sm text-loam-600" data-testid="semos-recognized-next">
+    <% if plan.next_on.nil? %>
+      <%= t("my_semisto.semos.recognized.done") if plan.left_cents.zero? %>
+    <% elsif plan.next_on == Date.current + 1 %>
+      <%= t("my_semisto.semos.recognized.next_tonight", amount: Semos.amount(plan.next_cents)) %>
+    <% else %>
+      <%= t("my_semisto.semos.recognized.next_on", date: Semos.date(plan.next_on, year: false), amount: Semos.amount(plan.next_cents)) %>
+    <% end %>
+  </p>
+</section>

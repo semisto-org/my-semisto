@@ -1,0 +1,8 @@
+<%# 2026-10-28 (Michael) — « N en ligne » : rien à 0 ou quand on ne sait pas. %>
+<% if count.to_i.positive? %>
+  <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-feuille-50 px-2.5 py-0.5 text-xs font-semibold text-feuille-700 ring-1 ring-inset ring-feuille-200"
+        title="<%= t("meeting_link.en_ligne_aide") %>" data-testid="meet-presence-count">
+    <span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-feuille-500/60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-feuille-500"></span></span>
+    <%= t("meeting_link.en_ligne", count: count) %>
+  </span>
+<% end %>

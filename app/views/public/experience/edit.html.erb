@@ -1,0 +1,12 @@
+<% content_for :title, t("public.experience.edit_title") %>
+<%= render "eyebrow" %>
+<h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.experience.edit_title") %></h1>
+<%= render "slot_summary", slot: @slot %>
+<%= render "flash" %>
+<%= render "form", proposal: @proposal, url: public_experience_proposal_path(@trainer.token, @proposal), method: :patch, agreement: @agreement, accept: false %>
+
+<div class="mt-10 border-t border-loam-100 pt-6">
+  <p class="mb-3 text-sm text-loam-500"><%= t("public.experience.withdraw_hint") %></p>
+  <%= button_to t("public.experience.withdraw"), public_experience_withdraw_proposal_path(@trainer.token, @proposal),
+        method: :post, class: "btn btn-secondary text-danger-700", form: { data: { turbo_confirm: t("public.experience.withdraw_confirm") } }, data: { testid: "withdraw" } %>
+</div>

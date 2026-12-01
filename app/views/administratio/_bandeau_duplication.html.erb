@@ -1,0 +1,13 @@
+<%# Administratio — « Dupliquer » (2026-10-22) : rappelle de quelle pièce part le
+    formulaire et ce qui n'a PAS été repris. %>
+<div class="mt-6 flex max-w-3xl items-start gap-3 rounded-xl border border-adm/20 bg-adm/5 px-4 py-3 text-sm text-loam-700" data-testid="bandeau-duplication">
+  <svg class="mt-0.5 h-4 w-4 flex-none text-adm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+  <div>
+    <p class="font-semibold text-loam-900">
+      <%= t("administratio.duplication.copie_de") %>
+      <%= link_to (source.name.presence || "—"), polymorphic_path([ :administratio, source ]), class: "text-adm underline-offset-2 hover:underline" %>
+      <% if source.piece_reference %><span class="font-normal tabular-nums text-loam-500">· <%= source.piece_reference %></span><% end %>
+    </p>
+    <p class="mt-0.5 text-loam-600"><%= t("administratio.duplication.bandeau") %></p>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+fr:
+  # 2026-10-28 (Michael) — l'anniversaire des membres : jour et mois dans « Mon
+  # compte », fêté sur le calendrier du hub.
+  birthdays:
+    account:
+      label: "Date d'anniversaire"
+      day: "Jour"
+      month: "Mois"
+      day_blank: "Jour"
+      month_blank: "Mois"
+      hint: "Facultatif. Le jour et le mois seulement, sans l'année : ton anniversaire s'affiche sur le calendrier du hub."
+      invalid: "Choisis un jour et un mois qui existent ensemble (par ex. 29 février, mais pas 31 avril), ou laisse les deux vides."
+    calendar:
+      label: "Anniversaire de %{name}"
+      short: "%{name}"

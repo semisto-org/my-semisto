@@ -1,0 +1,9 @@
+<%= render "experience_mailer/frame", title: t("mailers.experience.#{@key}.title"),
+      paragraphs: [ t("mailers.experience.invitation.hello", name: @trainer.first_name),
+                    t("mailers.experience.#{@key}.body", title: @proposal.title, date: l(@slot.date, format: :long)) ],
+      url: @url, cta: t("mailers.experience.decided_cta") %>
+<% if @fee_payment %>
+  <%# La demande de cotisation du formateur retenu (convention v2, art. 2). %>
+  <p style="<%= tn_mail(:intro) %>"><%= t("mailers.experience.membership_request.body", amount: eur_cents(@fee_payment.amount_cents)) %></p>
+  <p style="margin:24px 0;"><a href="<%= public_payment_url(@fee_payment.pay_token) %>" style="<%= tn_mail(:bouton) %>" data-testid="membership-pay"><%= t("mailers.experience.membership_request.cta") %></a></p>
+<% end %>

@@ -1,0 +1,29 @@
+<%# Vitesse (2026-10-19) — le corps du panneau des notifications, servi à part
+    (voir `shared/_notifications_sidebar`). Même contenu qu'avant, à l'octet près :
+    seules les sections ont déménagé, pas leur rendu. %>
+<%= turbo_frame_tag "notifications_sidebar_corps" do %>
+  <%# Les PINGS ont quitté ce panneau le 2026-10-05 (demande de Michael) : ils
+      vivent dans la Messagerie, la vue « façon Slack » où mène le bouton
+      Pings de la My Bar. Le panneau ne garde que les notifications. %>
+
+  <%# La section « Remonté » (Bubble up) a été SUPPRIMÉE avec la fonction
+      (Michael, 2026-11-16) : personne ne s'en servait.
+
+      1 — Nouveautés pour toi, groupées par projet (non lues). %>
+  <%# ISC-902 — les lignes non lues sont rendues en `bg-white`
+      (`shared/_notification_item`) pour ressortir de leur section. Sur un
+      panneau blanc avec une section à 40 % d'opacité, non lu et lu portaient
+      le même fond. La section reprend sa teinte pleine, le blanc des non-lues
+      ressort de nouveau (1,06:1) — sans toucher à la ligne, qui est partagée
+      avec l'écran « Hey ! ». %>
+  <section data-testid="notif-section-new-for-you" class="border-b border-loam-200 bg-humus-50">
+    <%= render "shared/notif_new_for_you_header", notifications: sidebar_new_for_you %>
+    <%= render "shared/notif_new_for_you_list", notifications: sidebar_new_for_you, hub: current_hub %>
+  </section>
+
+  <%# 2 — Précédentes (déjà lues) %>
+  <section data-testid="notif-section-previous">
+    <h3 class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.previous") %></h3>
+    <%= render "shared/notif_previous_list", notifications: sidebar_previous, hub: current_hub %>
+  </section>
+<% end %>

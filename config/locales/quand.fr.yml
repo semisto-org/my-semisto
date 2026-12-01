@@ -1,0 +1,7 @@
+fr:
+  quand:
+    instant: "à l'instant"
+    minutes: "il y a %{n} min"
+    heures: "il y a %{n} h"
+    hier: "hier à %{heure}"
+    a: "à"

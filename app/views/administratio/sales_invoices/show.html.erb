@@ -1,0 +1,98 @@
+<%# 2026-10-27 — la fiche d'une facture : le PDF à gauche (aperçu du brouillon,
+    ou le fichier figé de l'émission), les gestes et le détail à droite. %>
+<% if drawer_request? %>
+  <%# 2026-11-01 (Michael) — la facture dans le PANNEAU LATÉRAL du tableau : ses
+      gestes et sa fiche ; un brouillon s'y modifie (Administratio::DrawerEditing).
+      Émettre, envoyer ou créer une note de crédit ouvrent la page complète. %>
+  <%= render layout: "administratio/tiroir_piece",
+        locals: { labelledby: "sales-invoice-drawer-title", testid: "sales-invoice-drawer", piece_id: @invoice.id,
+                  url: administratio_sales_invoice_path(@invoice) } do %>
+    <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div class="flex items-center gap-2 text-xs text-loam-600">
+        <% if @invoice.reference %><span class="font-mono text-loam-700"><%= @invoice.reference %></span><% end %>
+        <span class="ml-auto flex flex-none items-center gap-1">
+          <%= link_to administratio_sales_invoice_path(@invoice), title: t("administratio.sales_invoices.tableau.page_complete"),
+                class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
+                aria: { label: t("administratio.sales_invoices.tableau.page_complete") }, data: { turbo_frame: "_top", testid: "sales-invoice-drawer-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </span>
+      </div>
+      <h2 id="sales-invoice-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= @invoice.label %></h2>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <%= link_to pdf_administratio_sales_invoice_path(@invoice), target: "_blank",
+              class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40", data: { turbo_frame: "_top", testid: "sales-invoice-drawer-pdf" } do %>
+          <%= dash_icon("file-text", size: 15) %><%= t("administratio.sales_invoices.tableau.voir_pdf") %>
+        <% end %>
+        <% unless @invoice.credit_note? %>
+          <%= link_to new_administratio_sales_invoice_path(duplicate: @invoice.id), title: t("administratio.sales_invoices.duplicate.button_title"),
+                class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40", data: { turbo_frame: "_top", testid: "sales-invoice-drawer-duplicate" } do %>
+            <%= dash_icon("copy", size: 15) %><%= t("administratio.sales_invoices.duplicate.button") %>
+          <% end %>
+        <% end %>
+        <% if @invoice.draft? %>
+          <%= link_to t("administratio.sales_invoices.edit"), edit_administratio_sales_invoice_path(@invoice),
+                class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "sales-invoice-drawer-edit" } %>
+        <% else %>
+          <%= link_to t("administratio.sales_invoices.tableau.page_complete"), administratio_sales_invoice_path(@invoice),
+                class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { turbo_frame: "_top" } %>
+        <% end %>
+      </div>
+    </header>
+    <div class="space-y-4 px-6 py-5">
+      <% if @drawer_saved %>
+        <p class="flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="sales-invoice-drawer-saved">
+          <%= dash_icon("check", size: 14) %><%= t("administratio.drawer.saved") %>
+        </p>
+      <% end %>
+      <%# Les gestes de la fiche (envoyer, supprimer, liens) quittent le panneau. %>
+      <div class="space-y-4" data-turbo-frame="_top"><%= render "fiche" %></div>
+    </div>
+  <% end %>
+<% else %>
+<% content_for :title, @invoice.label %>
+<% buyer = @invoice.buyer %>
+<% blockers = @invoice.draft? ? @invoice.issue_blockers : [] %>
+<% actions = capture do %>
+  <% if @invoice.draft? %>
+    <%= link_to t("administratio.sales_invoices.edit"), edit_administratio_sales_invoice_path(@invoice),
+          class: "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40", data: { testid: "sales-invoice-edit" } %>
+    <% issue_key = @invoice.credit_note? ? "issue_credit_note" : "issue" %>
+    <%= button_to t("administratio.sales_invoices.#{issue_key}"), issue_administratio_sales_invoice_path(@invoice), method: :post,
+          disabled: blockers.any?, form: { data: { turbo_confirm: t("administratio.sales_invoices.#{issue_key}_confirm") } },
+          class: "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink disabled:cursor-not-allowed disabled:opacity-40",
+          data: { testid: "sales-invoice-issue" } %>
+  <% else %>
+    <%= link_to pdf_administratio_sales_invoice_path(@invoice), target: "_blank",
+          class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "sales-invoice-download" } do %>
+      <%= dash_icon("file-text", size: 15) %><%= t("administratio.sales_invoices.download") %>
+    <% end %>
+    <% unless @invoice.credit_note? %>
+      <%= button_to t("administratio.sales_invoices.create_credit_note"), credit_note_administratio_sales_invoice_path(@invoice), method: :post,
+            form: { data: { turbo_confirm: t("administratio.sales_invoices.create_credit_note_confirm") } },
+            class: "inline-flex h-9 cursor-pointer items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40",
+            data: { testid: "sales-invoice-credit-note" } %>
+    <% end %>
+  <% end %>
+  <% unless @invoice.credit_note? %>
+    <%= link_to new_administratio_sales_invoice_path(duplicate: @invoice.id), title: t("administratio.sales_invoices.duplicate.button_title"),
+          class: "link-plain inline-flex h-9 items-center gap-1.5 rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40", data: { testid: "sales-invoice-duplicate" } do %>
+      <%= dash_icon("copy", size: 15) %><%= t("administratio.sales_invoices.duplicate.button") %>
+    <% end %>
+  <% end %>
+<% end %>
+<%= render "administratio/header", current: :sales_invoices, title: @invoice.label, subtitle: nil, actions: actions %>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+  <div class="h-[80vh] overflow-hidden rounded-2xl border border-loam-200/70 bg-loam-50" data-testid="sales-invoice-pdf">
+    <iframe src="<%= pdf_administratio_sales_invoice_path(@invoice) %>#view=FitH" title="<%= t("administratio.sales_invoices.preview") %>" class="h-full w-full"></iframe>
+  </div>
+
+  <aside class="space-y-4 self-start">
+    <%= render "fiche" %>
+    <%= link_to t("administratio.sales_invoices.back"), administratio_sales_invoices_path, class: "inline-block text-sm font-medium text-loam-500 hover:text-adm-ink" %>
+  </aside>
+</div>
+<% end %>

@@ -1,0 +1,13 @@
+<%# Échéancier — le tableau des échéances, dans les deux e-mails qui le portent.
+    L'échéance concernée par l'e-mail (`highlight`) est en gras. %>
+<table role="presentation" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px;">
+  <% plan.payment_installments.each do |inst| %>
+    <% state = inst.state %>
+    <tr style="border-bottom: 1px solid #ece7e0;<%= " font-weight: 600;" if highlight && inst.id == highlight.id %>">
+      <td style="padding: 8px 4px; color: #332d25;"><%= inst.label %></td>
+      <td style="padding: 8px 4px; color: #554c3f;"><%= inst.due_on ? l(inst.due_on, format: "%-d %B %Y") : t("echeancier.mail.no_date") %></td>
+      <td style="padding: 8px 4px; text-align: right; color: #332d25; white-space: nowrap;"><%= eur_cents(inst.amount_cents) %></td>
+      <td style="padding: 8px 4px; text-align: right; white-space: nowrap; color: <%= state == :paid ? "#3f7a4a" : (state == :overdue ? "#a4472f" : "#6e6355") %>;"><%= t("echeancier.mail.state.#{state}") %></td>
+    </tr>
+  <% end %>
+</table>

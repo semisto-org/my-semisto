@@ -1,0 +1,38 @@
+<%# L'en-tête du tableau des Recettes — partagé par la liste et par la page d'un
+    fournisseur (2026-10-21), qui rendent les mêmes rangées (`_rangee`).
+    2026-11-01 (Michael) : les colonnes suivent l'ordre choisi par la personne
+    (`table_columns`) ; dans la liste, un en-tête se glisse pour les réordonner. %>
+<thead>
+  <%# Collé sous la barre du haut dans la liste ; pas dans un tableau qui défile
+      horizontalement (page d'un fournisseur), où `sticky` le ferait flotter. %>
+  <% liste = !local_assigns[:sans_fournisseur] %>
+  <% th = "#{"lg:sticky lg:top-14 z-10 " if liste}whitespace-nowrap bg-white px-2 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+  <% entete = ->(col, contenu, classe = th) {
+       tag.th(contenu, class: classe, draggable: (liste ? "true" : nil),
+              data: { col: col, testid: "table-head-#{col}",
+                      action: (liste ? "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" : nil) })
+     } %>
+  <% heads = {
+       "date" => entete.("date", t("administratio.revenues.date")),
+       "number" => entete.("number", t("administratio.liste.numero")),
+       # Colonne étroite (case seule) : elle élargit le tableau le moins possible.
+       "allocation" => entete.("allocation", tag.span(t("administratio.liste.ventilation.colonne"), class: "sr-only"), "#{th.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center"),
+       "pole" => entete.("pole", t("administratio.liste.pole")),
+       "amount_excl_vat" => entete.("amount_excl_vat", t("administratio.liste.montant_htva"), "#{th} text-right"),
+       "category" => entete.("category", t("administratio.revenues.category")),
+       "name" => entete.("name", t("administratio.liste.libelle")),
+       "client" => (entete.("client", t("administratio.liste.client")) if liste),
+       "project" => entete.("project", table_column_label("project")),
+       "vat_rate" => entete.("vat_rate", t("administratio.expenses.vat_rate_short")),
+       "status" => entete.("status", t("administratio.revenues.status")),
+       "received_at" => entete.("received_at", t("administratio.liste.en_ligne.champs.received_at")),
+       "payment_method" => entete.("payment_method", table_column_label("payment_method")),
+       "piece" => entete.("piece", t("administratio.liste.piece"), "#{th} text-center"),
+       "total_incl_vat" => entete.("total_incl_vat", t("administratio.revenues.ttc"), "#{th} text-right")
+     } %>
+  <tr>
+    <%= table_open_head(th) %>
+    <%= table_columns_cells(:revenues, heads) %>
+    <th class="<%= th %>"><span class="sr-only"><%= t("ui.modifier") %></span></th>
+  </tr>
+</thead>

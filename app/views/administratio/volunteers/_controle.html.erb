@@ -1,0 +1,16 @@
+<%# Les contrôles d'une personne face au barème : tarif, plafond annuel du
+    forfait, cumul forfait + kilomètres. Locals : row. %>
+<% if row.over_rate? %>
+  <div class="inline-block rounded-full bg-danger-50 px-2 py-0.5 font-medium text-danger-700" data-testid="volunteer-over-rate"><%= t("administratio.volunteers.over_rate") %></div>
+<% end %>
+<% if row.over_forfait_year? %>
+  <div class="mt-1 inline-block rounded-full bg-danger-50 px-2 py-0.5 font-medium text-danger-700" data-testid="volunteer-over-year"><%= t("administratio.volunteers.over_year") %></div>
+<% end %>
+<% if row.cumul_violation? %>
+  <div class="mt-1 inline-block rounded-full bg-danger-50 px-2 py-0.5 font-medium text-danger-700" data-testid="volunteer-cumul"><%= t("administratio.volunteers.cumul_violation", km: number_with_delimiter(BaremeVolontariat::KM_CUMUL_MAX, delimiter: " ")) %></div>
+<% elsif row.over_km? %>
+  <div class="mt-1 inline-block rounded-full bg-humus-50 px-2 py-0.5 font-medium text-humus-700" data-testid="volunteer-over-km"><%= t("administratio.volunteers.over_km", km: number_with_delimiter(BaremeVolontariat::KM_CUMUL_MAX, delimiter: " ")) %></div>
+<% end %>
+<% unless row.alert? || row.over_km? %>
+  <span class="rounded-full bg-feuille-50 px-2 py-0.5 font-medium text-feuille-700"><%= t("administratio.volunteers.ok") %></span>
+<% end %>

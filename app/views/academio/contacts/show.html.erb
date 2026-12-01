@@ -1,0 +1,6 @@
+<% content_for :title, @contact.display_name %>
+<%# Refonte, étape 6 — depuis Academy, le retour mène à Personnes, pas au CRM :
+    c'est le fil (Academy › Personnes), d'où `back: false`. %>
+<% academio_perma_toolbar :contacts %>
+<%= render "contacts/detail", contact: @contact, back: false,
+      below_card: render("academio/contacts/history", participations: @participations, facilitations: @facilitations) %>

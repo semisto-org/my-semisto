@@ -1,0 +1,79 @@
+# La contribution des pôles au pot commun (2026-10-07) : la règle d'un pôle
+# (Réglages › Pôles), la clôture du bilan d'une formation, les pots (Finances ›
+# Qui fait vivre quoi, lentille Academy).
+fr:
+  activerecord:
+    models:
+      contribution_rule: "Règle de contribution"
+      contribution_closing: "Clôture de bilan"
+    attributes:
+      contribution_rule:
+        rate_percent: "Part au pot commun"
+        effective_from: "En vigueur à partir du"
+        base: "Base"
+  training:
+    finances:
+      contribution:
+        title: "Contribution au pot commun"
+        pole_fallback: "du pôle"
+        open_note: "Estimation : le bilan est encore ouvert"
+        closed_note: "Bilan clôturé le %{date} par %{name}"
+        rule: "%{rate} % du bénéfice net au pot commun de Semisto, %{pole_rate} % au pot %{pole}."
+        net: "Bénéfice net"
+        common_pot: "Pot commun (%{rate} %)"
+        pole_pot: "Pot %{pole} (%{rate} %)"
+        loss: "Pas de bénéfice : rien au pot commun, la perte reste à charge du pot %{pole}."
+        drift: "Le bilan a %{direction} de %{amount} depuis la clôture. Un admin peut le rouvrir pour recompter."
+        up: "augmenté"
+        down: "baissé"
+        close: "Clôturer le bilan"
+        close_confirm: "Clôturer fige le partage : %{common} au pot commun, %{own} au pot %{pole}. Toutes les dépenses sont-elles saisies ?"
+        reopen: "Rouvrir le bilan"
+        reopen_confirm: "Rouvrir annule la clôture : les montants redeviennent une estimation et sortent des pots. Continuer ?"
+        who_closes: "La clôture revient à un admin du hub ou à qui gère l'Academy ou l'Administratif."
+        flash:
+          closed: "Bilan clôturé : la contribution est comptée dans les pots."
+          reopened: "Bilan rouvert : la contribution sort des pots jusqu'à la prochaine clôture."
+          forbidden: "Tu n'as pas le droit de faire ce geste sur ce bilan."
+          not_closable: "Ce bilan ne peut pas être clôturé (déjà clôturé, ou hors règle de contribution)."
+  financio:
+    poles:
+      show:
+        pots:
+          title: "Les pots"
+          hint: "Ce que les bilans clôturés sur la période ont versé au pot commun de Semisto et laissé au pot de chaque pôle. Ce sont des enveloppes suivies ici : l'argent reste sur le compte de l'ASBL."
+          common: "Pot commun"
+          pole: "Pot %{pole}"
+          closings:
+            one: "1 bilan clôturé"
+            other: "%{count} bilans clôturés"
+          empty: "Aucun bilan clôturé sur cette période : les pots n'ont encore rien reçu."
+  academio:
+    finances:
+      contribution:
+        title: "Pot commun :"
+        none_closed: "rien de versé encore"
+        closed:
+          one: "%{amount} versés (1 bilan clôturé)"
+          other: "%{amount} versés (%{count} bilans clôturés)"
+        open:
+          one: "%{amount} estimés sur 1 bilan à clôturer"
+          other: "%{amount} estimés sur %{count} bilans à clôturer"
+        row_closed: "Pot commun %{amount}"
+        row_open: "Pot commun ≈ %{amount}"
+  hub_settings:
+    contribution_rules:
+      title: "Contribution au pot commun"
+      hint: "La part du bénéfice net de chaque activité qui va au pot commun de Semisto ; le reste va au pot du pôle. Une règle vaut pour les activités dont la première séance tombe à partir de sa date. Pour changer de taux, pose une nouvelle règle à une nouvelle date."
+      rule: "%{rate} % au pot commun, %{pole_rate} % au pot %{pole}, à partir du %{date}"
+      none: "Pas de règle : ce pôle ne verse rien au pot commun."
+      rate: "Part au pot commun (%)"
+      from: "À partir du"
+      add: "Poser la règle"
+      remove: "Retirer"
+      remove_confirm: "Retirer cette règle ? Les activités qu'elle gouvernait n'auront plus de contribution."
+  flash:
+    contribution_rules:
+      created: "Règle de contribution posée."
+      destroyed: "Règle de contribution retirée."
+      in_use: "Cette règle a servi à clôturer un bilan : elle ne se retire plus. Pose une nouvelle règle à une nouvelle date."

@@ -1,0 +1,60 @@
+<%# Le contenu d'un panneau de la barre du bas — leur « tray », relevé le
+    2026-08-01 dans `/my/navigation/assignment` :
+
+      div.tray__hat   → h3.tray__title (« My Tasks ») + a.btn (« See all my tasks »)
+      ul.tray__item   → une ligne par élément, avec sa LOCALISATION en second
+                        rang (« Card Table: Ready in Cursus 2026-2027 »)
+
+    Cette localisation est ce qui rend le panneau utilisable : une tâche sans son
+    projet ne dit pas de quoi elle parle.
+
+    locals : title · all_path (« Voir tout ») · frame_id · empty (texte de l'état
+             vide) · rows (bloc) · head (optionnel : un bloc rendu ENTRE l'en-tête
+             et la liste — #770, le formulaire de pointage du panneau Timesheets)
+
+    `head` vit ici et pas dans un second chrome : le piège du `turbo_frame: "_top"`
+    ci-dessous a déjà coûté un défaut invisible sur cinq panneaux, et il ne doit
+    pas exister en deux exemplaires. %>
+<%# 2026-10-28 — `modal` : le panneau est rendu dans une modale centrée (le
+    pointage) — un en-tête plus aéré, et un bouton « Fermer », puisqu'il n'y a
+    plus d'onglet visible juste dessous pour refermer d'un second clic. %>
+<% modal = local_assigns[:modal] %>
+<turbo-frame id="<%= frame_id %>" <%= 'class="block"'.html_safe if modal %>>
+  <div class="flex items-center justify-between gap-3 border-b border-loam-100 <%= modal ? "px-6 py-4" : "px-4 py-3" %>">
+    <h3 class="<%= modal ? "text-lg" : "text-base" %> font-semibold text-brand-800"><%= title %></h3>
+    <% if modal %><div class="flex items-center gap-2"><% end %>
+    <%# `turbo_frame: "_top"` — trouvé en écrivant le test de #742, jamais couvert
+        jusque-là : ce lien vit DANS le frame du panneau, donc Turbo y chargeait
+        la page complète À L'INTÉRIEUR du panneau de 320 px, et l'adresse ne
+        bougeait pas. « Voir tout » ne voyait rien du tout. Vaut pour les cinq
+        panneaux — le défaut était dans ce chrome partagé. %>
+    <%= link_to local_assigns[:all_label] || t("ui.tray_see_all"), all_path,
+          class: "rounded-lg border border-loam-200 px-2.5 py-1 text-xs font-semibold text-loam-600 transition hover:border-brand-300 hover:text-brand-700",
+          data: { testid: "tray-see-all", turbo_frame: "_top" } %>
+    <% if modal %>
+      <button type="button" class="grid size-8 place-items-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
+              title="<%= t("ui.fermer") %>" aria-label="<%= t("ui.fermer") %>"
+              data-action="tray#close" data-testid="tray-close">
+        <%= dash_icon("x", size: 18) %>
+      </button>
+      </div>
+    <% end %>
+  </div>
+  <%# #770 — le bloc de tête, quand l'appelant en fournit un. Il précède la liste
+      et n'est PAS soumis à l'état vide : un panneau sans aucune ligne doit
+      quand même offrir de quoi en créer une. %>
+  <% if local_assigns[:head].present? %><%= head %><% end %>
+  <%# `.to_s` : `capture` rend nil quand le bloc n'écrit rien — c'est exactement
+      le cas de l'état VIDE, celui qu'on veut afficher. Sans lui, un panneau sans
+      élément lève `undefined method 'strip' for nil`. %>
+  <% content = capture { yield }.to_s %>
+  <% if content.strip.present? %>
+    <ul class="max-h-80 divide-y divide-loam-100 overflow-y-auto"><%= content %></ul>
+  <%# #883 — `no_empty` : un panneau qui n'est PAS une liste n'a pas d'état vide.
+      Celui des timesheets ne contient plus qu'un formulaire (le pointage est un
+      geste de passage, pas une consultation) ; lui afficher « aucune ligne »
+      sous sa carte de saisie dirait le contraire de ce qu'il fait. %>
+  <% elsif !local_assigns[:no_empty] %>
+    <p class="px-4 py-6 text-center text-sm text-loam-400" data-testid="tray-empty"><%= empty %></p>
+  <% end %>
+</turbo-frame>

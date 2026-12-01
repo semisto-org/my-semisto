@@ -1,0 +1,262 @@
+<%# ISC-1532 / ISC-1533 — « Les projets du Design Lab ».
+    2026-10-28 (Michael) — l'écran quitte Finances pour l'onglet « Reporting »
+    du Design Labs Dashboard. Ses libellés gardent leurs clés d'origine
+    (`financio.design_lab.show.*`), que les calculs détaillés lisent aussi. %>
+<%= render "shared/interface_header", eyebrow: t("interface.conceptio"), accent: theme_color_hex,
+      title: t("conceptio.reporting.title"), subtitle: t("financio.design_lab.show.subtitle") %>
+
+<%= render "conceptio/shared/tabs", active: :reporting %>
+
+<%# 2026-10-23 (Michael) — l'analyse porte sur les projets qui ont des recettes
+    (réalisés ou en cours) ; ceux qui n'en ont pas, arrêtés pour la plupart à
+    l'offre, viennent à part, plus bas, avec le temps qu'ils ont demandé. %>
+<% rows = @portfolio.with_revenue_rows %>
+<% others = @portfolio.without_revenue_rows %>
+<% totals = @portfolio.totals(rows) %>
+<% hours = totals[:billable_hours] + totals[:semos_hours] %>
+<%# 2026-10-24 (Michael) — les devis se font désormais dans Semisto Terranova
+    (le Designer) : plus de cartes « Devis acceptés » ni « En attente de
+    réponse » ici. Le montant de l'offre reste dans le tableau, par projet. %>
+<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.received"), value: financio_calcul(calcul_dl_encaisse(rows, totals), align: :left) { eur(totals[:received_cents]) }, sub: t("financio.design_lab.show.kpi.received_sub", invoiced: eur(totals[:invoiced_cents])), testid: "financio-dl-received" %>
+  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.hours"), value: financio_calcul(calcul_dl_heures(totals), align: :left) { financio_hours(hours) },
+        sub: hours.positive? ? t("financio.design_lab.show.kpi.hours_sub", billable: financio_hours(totals[:billable_hours]), semos: financio_hours(totals[:semos_hours]), percent: (totals[:semos_hours] / hours * 100).round) : nil, testid: "financio-dl-hours" %>
+</div>
+<p class="mt-2 text-xs text-loam-500"><%= t("financio.design_lab.show.kpi.scope") %></p>
+
+<%= render "financio/design_lab/net_chart", portfolio: @portfolio %>
+
+<section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-dl-projects">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div>
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("financio.design_lab.show.projects.title") %></h2>
+      <p class="mt-0.5 text-sm text-loam-500"><%= t("financio.design_lab.show.projects.hint", count: rows.size) %></p>
+    </div>
+    <div class="flex-1"></div>
+    <div class="flex flex-col items-end gap-1">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-xs font-semibold text-loam-600"><%= t("financio.design_lab.balance.column") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-600"></span><%= t("financio.design_lab.balance.legend.received") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-200"></span><%= t("financio.design_lab.balance.legend.invoiced") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-danger-500"></span><%= t("financio.design_lab.balance.legend.expenses") %></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-xs font-semibold text-loam-600"><%= t("financio.design_lab.show.projects.time") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-600"></span><%= t("financio.design_lab.show.legend.billable") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-feuille-300"></span><%= t("financio.design_lab.show.legend.beyond") %></span>
+        <span class="inline-flex items-center gap-1.5 text-xs text-loam-500"><span class="h-2.5 w-2.5 rounded-sm bg-humus-400"></span><%= t("financio.design_lab.show.legend.semos") %></span>
+      </div>
+    </div>
+  </div>
+  <% if rows.any? %>
+    <% max_hours = [ rows.map(&:hours).max, 1 ].max %>
+    <%# Une seule échelle pour tout le tableau : les barres se comparent d'un projet à l'autre. %>
+    <% money_scale = [ rows.map { [ _1.invoiced_cents, _1.expenses_cents ].max }.max, 1 ].max.to_f %>
+    <%# 2026-10-24 (Michael) — un projet en phase « Terminé » ne figure JAMAIS
+        parmi les projets en cours : deux groupes, la phase seule décide
+        (`Project#design_completed?`), quel que soit le reste de son état. %>
+    <% [ [ :in_progress, rows.reject(&:completed?) ], [ :completed, rows.select(&:completed?) ] ].each do |group, group_rows| %>
+      <% next if group_rows.empty? %>
+      <h3 class="mt-6 text-xs font-bold uppercase tracking-[0.12em] text-loam-500" data-testid="financio-dl-group-<%= group %>">
+        <%= t("financio.design_lab.groups.#{group}", count: group_rows.size) %>
+      </h3>
+      <div data-testid="financio-dl-group-<%= group %>-rows">
+      <div class="-mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <%# Colonnes fixes : les deux groupes s'alignent l'un sous l'autre. %>
+        <table class="w-full min-w-[900px] table-fixed text-sm">
+          <colgroup><col class="w-[24%]"><col class="w-[10%]"><col class="w-[32%]"><col class="w-[22%]"><col class="w-[12%]"></colgroup>
+          <thead>
+            <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-400">
+              <th class="py-2 pr-3"><%= t("financio.design_lab.show.projects.project") %></th>
+              <th class="py-2 px-3 text-right"><%= t("financio.design_lab.show.projects.quote") %></th>
+              <th class="py-2 px-3"><%= t("financio.design_lab.balance.column") %></th>
+              <th class="py-2 px-3"><%= t("financio.design_lab.show.projects.time") %></th>
+              <th class="py-2 pl-3 text-right"><%= t("financio.design_lab.show.projects.per_hour") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-loam-100">
+            <% group_rows.each do |row| %>
+              <% project = row.project %>
+              <tr data-testid="financio-dl-row">
+                <td class="py-3 pr-3">
+                  <%= link_to project.name, project_reporting_path(project), class: "block font-semibold text-loam-900 hover:text-brand-700" %>
+                  <span class="text-xs text-loam-500">
+                    <%= [ project.design_project_type.presence && t("conceptio.project_types.#{project.design_project_type}", default: project.design_project_type),
+                          project.design_phase.presence && t("conceptio.design_phases.#{project.design_phase}", default: project.design_phase) ].compact.join(" · ") %>
+                  </span>
+                  <%= render "financio/design_lab/loss_badge", status: row.loss_alert %>
+                </td>
+                <td class="py-3 px-3 text-right font-semibold tabular-nums text-loam-900"><%= row.quote_cents ? eur(row.quote_cents) : "—" %></td>
+                <td class="py-3 px-3">
+                  <%= render "financio/design_lab/balance", row: row, scale: money_scale %>
+                </td>
+                <td class="py-3 px-3">
+                  <% if row.hours.positive? %>
+                    <div class="flex h-2 overflow-hidden rounded-full bg-loam-100" style="width: <%= (row.hours / max_hours * 100).round(1) %>%">
+                      <div class="bg-feuille-600" style="width: <%= (row.billable_hours / row.hours * 100).round(1) %>%"></div>
+                      <div class="bg-feuille-300" style="width: <%= (row.beyond_hours / row.hours * 100).round(1) %>%"></div>
+                      <div class="bg-humus-400" style="width: <%= (row.semos_hours / row.hours * 100).round(1) %>%"></div>
+                    </div>
+                    <span class="mt-1 block text-xs text-loam-600">
+                      <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
+                    </span>
+                  <% else %>
+                    <span class="text-xs text-loam-400">—</span>
+                  <% end %>
+                </td>
+                <td class="py-3 pl-3 text-right">
+                  <% if row.early? %>
+                    <span class="rounded-md bg-loam-50 px-2 py-1 text-xs font-semibold text-loam-500"><%= t("financio.design_lab.show.projects.too_early") %></span>
+                  <% elsif (value = row.per_hour_cents) %>
+                    <% tone = if @reference_rate_cents.nil? then "bg-loam-50 text-loam-900"
+                              elsif value >= @reference_rate_cents then "bg-feuille-50 text-feuille-700"
+                              elsif value >= @reference_rate_cents * 0.7 then "bg-loam-50 text-loam-900"
+                              else "bg-humus-50 text-humus-700"
+                              end %>
+                    <span class="rounded-md px-2 py-1 text-sm font-bold tabular-nums <%= tone %>"><%= financio_calcul(calcul_dl_par_heure(row)) { t("financio.design_lab.show.projects.per_hour_value", amount: eur(value)) } %></span>
+                  <% else %>
+                    <span class="text-xs text-loam-400">—</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      </div>
+    <% end %>
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-loam-600">
+      <%= t("financio.design_lab.show.projects.method") %>
+      <%= @reference_rate_cents ? t("financio.design_lab.show.projects.reference", amount: eur(@reference_rate_cents)) : t("financio.design_lab.show.projects.no_reference") %>
+    </p>
+  <% else %>
+    <p class="mt-3 text-sm text-loam-500"><%= t("financio.design_lab.show.projects.empty") %></p>
+  <% end %>
+</section>
+
+<%# 2026-10-28 (Michael) : « Jardins d'ici » et « Beauvechain » sont des
+    projets internes, sans client facturé : ils ont leur propre section et ne
+    pèsent ni sur les chiffres du haut, ni sur le graphique, ni sur la liste
+    des projets sans recette. Le marqueur se pose sur le Reporting du projet. %>
+<% internal = @portfolio.internal_rows %>
+<% if internal.any? %>
+  <% internal_totals = @portfolio.totals(internal) %>
+  <% internal_hours = internal_totals[:billable_hours] + internal_totals[:semos_hours] %>
+  <% internal_max = [ internal.map(&:hours).max, 1 ].max %>
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6" data-testid="financio-dl-internal">
+    <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <h2 class="text-lg font-semibold text-loam-900"><%= t("financio.design_lab.show.internal.title") %></h2>
+      <span class="text-sm text-loam-500" data-testid="financio-dl-internal-total">
+        <%= t("financio.design_lab.show.internal.total", count: internal.size, hours: financio_hours(internal_hours)) %>
+      </span>
+    </div>
+    <p class="mt-1 max-w-3xl text-sm leading-snug text-loam-600"><%= t("financio.design_lab.show.internal.hint") %></p>
+    <div class="-mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <table class="w-full min-w-[720px] text-sm">
+        <thead>
+          <tr class="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-400">
+            <th class="py-2 pr-3"><%= t("financio.design_lab.show.projects.project") %></th>
+            <th class="py-2 px-3 text-right"><%= t("financio.design_lab.show.internal.revenue") %></th>
+            <th class="py-2 px-3 text-right"><%= t("financio.design_lab.show.projects.expenses") %></th>
+            <th class="py-2 pl-3"><%= t("financio.design_lab.show.without_revenue.time") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-100">
+          <% internal.each do |row| %>
+            <% project = row.project %>
+            <tr data-testid="financio-dl-internal-row">
+              <td class="py-3 pr-3">
+                <%= link_to project.name, project_reporting_path(project), class: "block font-semibold text-loam-900 hover:text-brand-700" %>
+                <span class="text-xs text-loam-500">
+                  <%= [ project.design_project_type.presence && t("conceptio.project_types.#{project.design_project_type}", default: project.design_project_type),
+                        project.design_phase.presence && t("conceptio.design_phases.#{project.design_phase}", default: project.design_phase) ].compact.join(" · ") %>
+                </span>
+              </td>
+              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.invoiced_cents.positive? ? eur(row.invoiced_cents) : "—" %></td>
+              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "—" %></td>
+              <td class="py-3 pl-3">
+                <% if row.hours.positive? %>
+                  <div class="flex h-2 overflow-hidden rounded-full bg-loam-100" style="width: <%= (row.hours / internal_max * 100).round(1) %>%">
+                    <div class="bg-feuille-600" style="width: <%= (row.billable_hours / row.hours * 100).round(1) %>%"></div>
+                    <div class="bg-feuille-300" style="width: <%= (row.beyond_hours / row.hours * 100).round(1) %>%"></div>
+                    <div class="bg-humus-400" style="width: <%= (row.semos_hours / row.hours * 100).round(1) %>%"></div>
+                  </div>
+                  <span class="mt-1 block text-xs text-loam-600">
+                    <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
+                  </span>
+                <% else %>
+                  <span class="text-xs text-loam-400">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>
+
+<% if others.any? %>
+  <% others_totals = @portfolio.totals(others) %>
+  <% others_hours = others_totals[:billable_hours] + others_totals[:semos_hours] %>
+  <% others_max = [ others.map(&:hours).max, 1 ].max %>
+  <section class="mt-6 rounded-2xl border border-loam-200/70 bg-loam-50/60 p-5 sm:p-6" data-testid="financio-dl-without-revenue">
+    <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <h2 class="text-base font-semibold text-loam-800"><%= t("financio.design_lab.show.without_revenue.title") %></h2>
+      <span class="text-sm text-loam-500" data-testid="financio-dl-without-revenue-total">
+        <%= t("financio.design_lab.show.without_revenue.total", count: others.size, hours: financio_hours(others_hours)) %>
+      </span>
+    </div>
+    <p class="mt-1 max-w-3xl text-sm leading-snug text-loam-600"><%= t("financio.design_lab.show.without_revenue.hint") %></p>
+    <div class="-mx-5 mt-4 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+      <table class="w-full min-w-[720px] text-sm">
+        <thead>
+          <tr class="border-b border-loam-200/70 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-400">
+            <th class="py-2 pr-3"><%= t("financio.design_lab.show.projects.project") %></th>
+            <th class="py-2 px-3 text-right"><%= t("financio.design_lab.show.without_revenue.offer") %></th>
+            <th class="py-2 px-3 text-right"><%= t("financio.design_lab.show.projects.expenses") %></th>
+            <th class="py-2 pl-3"><%= t("financio.design_lab.show.without_revenue.time") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-loam-200/60">
+          <% others.each do |row| %>
+            <% project = row.project %>
+            <tr data-testid="financio-dl-other-row">
+              <td class="py-2.5 pr-3">
+                <%= link_to project.name, project_reporting_path(project), class: "block font-medium text-loam-800 hover:text-brand-700" %>
+                <span class="text-xs text-loam-500">
+                  <%= [ project.design_project_type.presence && t("conceptio.project_types.#{project.design_project_type}", default: project.design_project_type),
+                        project.design_phase.presence && t("conceptio.design_phases.#{project.design_phase}", default: project.design_phase) ].compact.join(" · ") %>
+                </span>
+                <%= render "financio/design_lab/loss_badge", status: row.loss_alert %>
+              </td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700">
+                <% if row.quote_cents %>
+                  <%= eur(row.quote_cents) %>
+                  <span class="block text-xs font-semibold text-humus-700"><%= t("financio.design_lab.show.without_revenue.accepted_not_invoiced") %></span>
+                <% else %>
+                  —
+                <% end %>
+              </td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "—" %></td>
+              <td class="py-2.5 pl-3">
+                <% if row.hours.positive? %>
+                  <div class="flex h-1.5 overflow-hidden rounded-full bg-loam-100" style="width: <%= (row.hours / others_max * 100).round(1) %>%">
+                    <div class="bg-feuille-600" style="width: <%= (row.billable_hours / row.hours * 100).round(1) %>%"></div>
+                    <div class="bg-feuille-300" style="width: <%= (row.beyond_hours / row.hours * 100).round(1) %>%"></div>
+                    <div class="bg-humus-400" style="width: <%= (row.semos_hours / row.hours * 100).round(1) %>%"></div>
+                  </div>
+                  <span class="mt-1 block text-xs text-loam-600">
+                    <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
+                  </span>
+                <% else %>
+                  <span class="text-xs text-loam-400">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

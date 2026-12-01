@@ -1,0 +1,188 @@
+<%# Une cellule du tableur vivant. Les champs du PaletteItem s'éditent inline
+    (autosave JSON via `cell-autosave`, fallback HTML avec l'état d'URL) ; les
+    colonnes botaniques sont LUES de Planto ; les agrégats (D5) sont verrouillés. %>
+<% item = recording.recordable %>
+<% ctx = capture do %>
+  <%= hidden_field_tag :view, @palette_view, id: nil %>
+  <%= hidden_field_tag :q, @palette_q, id: nil %>
+  <% @palette_strata.each do |s| %><%= hidden_field_tag "strata[]", s, id: nil %><% end %>
+<% end %>
+<% input_classes = "w-full min-w-24 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm text-loam-700 transition focus:border-loam-200 focus:bg-white" %>
+
+<% case key %>
+<% when "name" %>
+  <div class="flex min-w-40 items-start gap-1">
+    <div class="min-w-0 flex-1">
+      <div class="truncate text-sm font-bold text-loam-800"><%= item.display_name %></div>
+      <% if item.common_name.present? %><div class="truncate text-xs italic text-loam-400"><%= item.name %></div><% end %>
+    </div>
+    <%= render "projects/conception_editors/variety_trigger", recording: recording %>
+  </div>
+<% when "common_name" %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%# `min-w-44` et non `min-w-32` : un champ texte ne sait pas mettre d'ellipse,
+        il coupe net. « Pommier 'Reinette' » se lisait « Pommier 'Reine » dans
+        128 px — le nom d'usage, celui que le designer cherche du regard, amputé
+        sans un signe. Le `title` rattrape les noms plus longs encore. %>
+    <%= text_field_tag "palette_item[common_name]", item.common_name, id: nil, class: "#{input_classes} min-w-44 font-bold text-loam-800",
+          placeholder: "—", title: item.common_name,
+          data: { action: "change->cell-autosave#save", testid: "cell-common-name-#{recording.id}" } %>
+  <% end %>
+<% when "latin" %>
+  <%# F8 — c'est ICI que se change l'identité botanique : la colonne qui la
+      porte. Le déclencheur reste discret (il n'appelle pas à cliquer sur 189
+      lignes), mais il est là sur chaque specimen, y compris ceux dont le
+      cultivar s'est perdu à l'import. %>
+  <div class="flex min-w-36 items-center gap-1.5">
+    <span class="truncate text-sm italic text-loam-600"><%= item.name %></span>
+    <% if item.catalogued? %><span class="flex-none rounded-full bg-lichen-100 px-1.5 py-0.5 text-xs font-bold text-lichen-700" title="<%= t('conceptio.editor.palette.catalogued') %>">✓</span><% end %>
+    <%= render "projects/conception_editors/variety_trigger", recording: recording %>
+  </div>
+<% when "strata" %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%= select_tag "palette_item[strata]", options_for_select(PaletteItem::STRATA.map { |s| [ PaletteItem.strata_label(s), s ] }, item.strata),
+          id: nil, class: "rounded-lg border border-loam-200 px-1.5 py-1 text-xs font-semibold text-loam-700",
+          data: { action: "change->cell-autosave#save", testid: "cell-strata-#{recording.id}" } %>
+  <% end %>
+<% when "strata_ro" %>
+  <span class="flex items-center gap-1.5 text-xs font-semibold text-loam-600">
+    <span class="h-2 w-2 rounded-full <%= strata_chip_class(item.strata) %>"></span><%= item.strata_label %>
+  </span>
+<% when "functions" %>
+  <span class="flex flex-wrap gap-1">
+    <% item.function_badges.each do |abbr, fn_key| %>
+      <span class="rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-600" title="<%= t("conceptio.editor.palette.functions.#{fn_key}") %>"><%= abbr %></span>
+    <% end %>
+    <% if item.function_badges.empty? %><span class="text-loam-300">—</span><% end %>
+  </span>
+<% when "edible" %>
+  <span class="text-sm"><%= item.species&.edible? ? "✓" : "—" %></span>
+<% when "native" %>
+  <span class="text-sm"><%= item.species&.is_native_belgium ? "✓" : "—" %></span>
+<% when "hardiness" %>
+  <span class="text-sm text-loam-700"><%= hardiness_label(item.species&.hardiness) || "—" %></span>
+<% when "exposure" %>
+  <span class="text-xs text-loam-700"><%= Array(item.species&.exposures).filter_map { |v| plant_facet_label(:exposures, v) }.join(" · ").presence || "—" %></span>
+<% when "water" %>
+  <%# Besoin en eau (1–5, Planto) — la demande de Julie (PRD §3.4). %>
+  <span class="text-sm tabular-nums text-loam-700"><%= item.species&.watering_need.present? ? "#{item.species.watering_need}/5" : "—" %></span>
+<% when "roots" %>
+  <%# Système racinaire (traçant/pivot…) — l'autre demande de Julie. %>
+  <span class="text-xs text-loam-700"><%= item.species&.root_system.present? ? t("plant.vocabulary.root_system.#{item.species.root_system}", default: item.species.root_system) : "—" %></span>
+<% when "status" %>
+  <div class="flex items-center gap-1">
+    <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
+      <%= ctx %>
+      <%= select_tag "palette_item[status]", options_for_select(PaletteItem::STATUSES.map { |s| [ t("conceptio.item_statuses.#{s}"), s ] }, item.status),
+            id: nil, class: "rounded-lg border border-loam-200 px-1.5 py-1 text-xs font-semibold text-loam-700",
+            data: { action: "change->cell-autosave#save", testid: "cell-status-#{recording.id}" } %>
+    <% end %>
+    <%# ISC-570 — retirer un specimen ajouté par erreur. « Écarté » ne le
+        remplace pas : écarter est une décision de conception, retirer corrige
+        une saisie. Déclencheur discret par l'opacité, comme celui de la
+        variété — sur 189 lignes, un bouton à pleine encre par ligne ferait un
+        mur (F8, 2026-08-13). %>
+    <%= form_with url: conception_palette_item_path(recording), method: :delete, class: "flex",
+                  data: { turbo_confirm: t("conceptio.editor.palette.remove_confirm", name: item.display_name) } do %>
+      <%= ctx %>
+      <%# Mêmes classes que le déclencheur de variété, sa voisine de ligne :
+          deux gestes discrets du même tableau se ressemblent. %>
+      <button type="submit" class="flex h-6 w-6 flex-none items-center justify-center rounded-lg text-loam-300 opacity-70 transition hover:bg-red-50 hover:text-red-600 hover:opacity-100 focus-visible:opacity-100"
+              title="<%= t('conceptio.editor.palette.remove') %>"
+              data-testid="remove-palette-item-<%= recording.id %>"
+              aria-label="<%= t('conceptio.editor.palette.remove') %>">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    <% end %>
+  </div>
+<% when "availability" %>
+  <% entry = (@availability || {})[item.id] %>
+  <% if entry %>
+    <% chip = { "in_stock" => "bg-success-50 text-success-700 ring-success-200", "on_order" => "bg-amber-50 text-amber-700 ring-amber-200", "out" => "bg-red-50 text-red-700 ring-red-200" }.fetch(entry.status) %>
+    <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset <%= chip %>"
+          title="<%= t('conceptio.editor.availability.freshness', time: l(entry.fresh_at, format: :short)) %>"
+          data-testid="availability-<%= recording.id %>">
+      <%= availability_status_label(entry.status) %><%= " · #{entry.quantity}" if entry.status == "in_stock" %>
+    </span>
+  <% else %>
+    <span class="text-loam-300">—</span>
+  <% end %>
+<% when "unit_price" %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, class: "flex items-center gap-1", data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%= number_field_tag "palette_item[unit_price_euros]", (item.unit_price_cents.zero? ? nil : item.unit_price_euros), id: nil,
+          step: 0.01, min: 0, placeholder: "—", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
+          data: { action: "change->cell-autosave#save", testid: "cell-price-#{recording.id}" } %>
+    <span class="text-xs text-loam-400">€</span>
+  <% end %>
+<% when "target_density" %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, class: "flex items-center gap-1", data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%= number_field_tag "palette_item[target_density]", item.target_density, id: nil,
+          step: 0.01, min: 0, placeholder: "—", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
+          data: { action: "change->cell-autosave#save", testid: "cell-density-#{recording.id}",
+                  cell_autosave_spacing_for_value: recording.id } %>
+    <span class="text-xs text-loam-400">/m²</span>
+  <% end %>
+<% when "quantity" %>
+  <%# Le PRÉVU : ce qu'on commande à la pépinière, saisi par le designer — la
+      colonne « Nombre prévu » de la feuille de conception. Il se lit À CÔTÉ du
+      composé (`assigned_quantity`) et ne s'y ajoute jamais : l'un est
+      l'intention d'avant le plan, l'autre ce qui est posé dessus. Même cellule
+      éditable que « Densité cible », même autosave. %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, class: "flex items-center gap-1", data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%= number_field_tag "palette_item[quantity]", item.quantity, id: nil,
+          step: 1, min: 0, class: "#{input_classes} w-20 min-w-0 text-right font-semibold tabular-nums",
+          data: { action: "change->cell-autosave#save", testid: "cell-quantity-#{recording.id}" } %>
+  <% end %>
+<% when "spacing" %>
+  <span class="text-sm tabular-nums text-loam-700" data-spacing-for="<%= recording.id %>"><%= item.spacing_cm ? "#{item.spacing_cm} cm" : "—" %></span>
+<% when "assigned_area" %>
+  <% slot = @quantities.slot_for(item.id) %>
+  <span class="flex items-center justify-end gap-1 text-sm tabular-nums text-loam-700" title="<%= t('conceptio.editor.palette.locked_auto') %>" data-testid="assigned-area-<%= recording.id %>">
+    <%= slot[:uncalibrated] ? "—" : number_with_precision(slot[:area], precision: 1, strip_insignificant_zeros: true) %>
+    <svg class="h-3 w-3 text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </span>
+<% when "assigned_quantity" %>
+  <%# F1 — la quantité prévue additionne composition ET sujets isolés. Le détail
+      ne s'affiche que quand il y a quelque chose à détailler : sinon la colonne
+      porterait « dont 0 isolé » sur chaque ligne de chaque palette. %>
+  <% isolated = @quantities.isolated_for(item.id) %>
+  <span class="flex flex-col items-end" data-testid="assigned-quantity-<%= recording.id %>">
+    <span class="flex items-center gap-1 text-sm font-semibold tabular-nums text-loam-800" title="<%= t('conceptio.editor.palette.locked_auto') %>">
+      <%= @quantities.total_for(item.id) %>
+      <svg class="h-3 w-3 text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </span>
+    <% if isolated.positive? %>
+      <span class="text-xs text-loam-400" data-testid="isolated-share-<%= recording.id %>"><%= t("conceptio.editor.palette.isolated_share", count: isolated) %></span>
+    <% end %>
+  </span>
+<% else %>
+  <%# Champ métier libre (fournisseur, conditionnement, délai, période, sol,
+      protection, taille, arrosage, soins, productivité, notes).
+      Ces colonnes portent des PHRASES. Dans un `input`, ce qui dépasse est coupé
+      net, sans ellipse ni indice : « 1/3 des vieux bois chaque hiver » se lisait
+      « 1/3 des vieux bois cha ». Une cellule de tableur enroule son texte — donc
+      un `textarea` d'une ligne qui grandit à son contenu (Entrée valide, elle ne
+      va pas à la ligne : dans un tableau elle veut dire « c'est écrit »). %>
+  <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
+    <%= ctx %>
+    <%= text_area_tag "palette_item[#{key}]", item.public_send(key), id: nil, placeholder: "—", rows: 1,
+          class: "#{input_classes} min-w-36 resize-none overflow-hidden leading-snug",
+          data: { controller: "autogrow", testid: "cell-#{key.dasherize}-#{recording.id}",
+                  action: "input->autogrow#grow change->cell-autosave#save keydown.enter->autogrow#commit" } %>
+    <%# Réponse 12 — ce que Planto sait déjà, sous le champ plutôt que retapé
+        dedans : le champ reste vide tant que personne n'a rien décidé, et la
+        ligne dit d'où vient la valeur. Un texte saisi gagne toujours ; la ligne
+        reste visible pour qu'on voie ce qu'on a écarté. %>
+    <% trait = PlantTraits.catalogue_for(item, key) %>
+    <% if trait.known? %>
+      <p class="mt-0.5 px-1.5 text-xs leading-snug text-loam-400" data-testid="trait-<%= key.dasherize %>-<%= recording.id %>">
+        <span class="font-semibold"><%= trait.origin_label %></span> <%= trait.value %>
+      </p>
+    <% end %>
+  <% end %>
+<% end %>

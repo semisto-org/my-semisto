@@ -1,0 +1,171 @@
+require "set"
+
+# #1176 (ISC-1100 → ISC-1102) — LA PASSE QUI RÉPARE LES FICHES CONTACTS.
+#
+# Les règles vivent dans `ContactNameNormalizer`, qui ne connaît pas la base.
+# Ici on fait les trois choses qu'une passe sur des DONNÉES RÉELLES doit faire, et
+# qu'aucune d'elles ne se laisse promettre en commentaire :
+#
+# 1. **Elle se relit avant d'écrire.** `rapport` ne touche à RIEN. C'est ce qu'on
+#    colle dans la PR et ce que Michael relit avant de confirmer — il a saisi une
+#    partie de ces valeurs à la main, il doit pouvoir vérifier le découpage.
+#    Écrire demande un geste explicite (`CONFIRM=oui-corriger` côté rake).
+#
+# 2. **Elle est IDEMPOTENTE.** Le verdict se calcule à partir de l'état courant,
+#    pas d'un drapeau : rejouée sur un CRM déjà corrigé, elle ne change rien, et
+#    elle ne repasse jamais sur une correction faite à la main dans Contacto.
+#
+# 3. **Elle ne détruit pas d'information.** Le nom de famille est rangé en casse
+#    CIVILE (« Girardin », « van den Berg ») et jamais en capitales : les capitales
+#    sont un rendu, `Contact#display_name`. Ce qu'elle ne sait pas trancher, elle
+#    ne le touche pas — elle le liste en « ambiguë », et c'est le travail manuel
+#    qui reste.
+#
+# ISOLATION : le lexique est construit HUB PAR HUB (`Current.hub` n'a rien à
+# faire ici, la passe est hors requête). Les prénoms du CRM d'un hub ne servent
+# jamais à décider du CRM d'un autre.
+class ContactNamesUniformisation
+  Ligne = Struct.new(
+    :id, :hub, :prenom_avant, :nom_avant, :prenom_apres, :nom_apres,
+    :regle, :etat, :ambigu, :erreur, keyword_init: true
+  ) do
+    def change? = %w[redressée recasée].include?(etat)
+    def ambigu? = !!ambigu
+    def avant = [ prenom_avant, nom_avant ].map { |v| v.presence || "∅" }.join(" / ")
+    def apres = [ prenom_apres, nom_apres ].map { |v| v.presence || "∅" }.join(" / ")
+  end
+
+  # Le rapport, SANS rien écrire (ISC-1102).
+  def self.rapport(hubs: Hub.all) = new(hubs: hubs).lignes
+
+  # Le rapport, ET l'écriture. N'est appelé que derrière `CONFIRM=oui-corriger`.
+  def self.perform!(hubs: Hub.all) = new(hubs: hubs).perform!
+
+  # Le rapport rendu en texte : une ligne par fiche EXAMINÉE qui change ou qui
+  # reste ambiguë, puis les totaux. Les fiches déjà justes ne sont pas imprimées —
+  # un rapport de 300 lignes « inchangée » ne se relit pas.
+  def self.to_text(lignes)
+    interessantes = lignes.select { |l| l.change? || l.ambigu? || l.etat == "refusée" }
+    corps =
+      if interessantes.empty?
+        "(rien à corriger)"
+      else
+        interessantes.map { |l|
+          detail = l.erreur.presence || l.regle.to_s
+          "##{l.id.to_s.ljust(6)} #{l.avant.ljust(40)} → #{l.apres.ljust(40)} [#{l.etat} · #{detail}]"
+        }.join("\n")
+      end
+
+    "#{corps}\n\n#{totaux(lignes)}"
+  end
+
+  # Les totaux par catégorie. « ambiguës » recoupe volontairement les autres :
+  # une fiche peut être recasée ET rester ambiguë sur l'ordre — les deux faits
+  # comptent, et les masquer l'un derrière l'autre ferait mentir le rapport.
+  def self.totaux(lignes)
+    par_etat = lignes.group_by(&:etat).transform_values(&:size)
+    "#{par_etat['redressée'].to_i} redressée(s), #{par_etat['recasée'].to_i} recasée(s), " \
+      "#{par_etat['inchangée'].to_i} inchangée(s), #{par_etat['refusée'].to_i} refusée(s) " \
+      "— dont #{lignes.count(&:ambigu?)} ambiguë(s) — sur #{lignes.size} fiche(s) examinée(s)."
+  end
+
+  # La liste des fiches que l'heuristique n'a pas su trancher : c'est le travail
+  # manuel qui restera, et il a sa place dans la PR.
+  def self.ambigues_to_text(lignes)
+    ambigues = lignes.select(&:ambigu?)
+    return "(aucune fiche ambiguë)" if ambigues.empty?
+
+    ambigues.map { |l| "##{l.id.to_s.ljust(6)} #{l.avant}  (hub #{l.hub})" }.join("\n")
+  end
+
+  def initialize(hubs: Hub.all)
+    @hubs = hubs
+  end
+
+  def lignes = @lignes ||= @hubs.map { |hub| lignes_pour(hub) }.flatten
+
+  def perform!
+    lignes.each do |ligne|
+      next unless ligne.change?
+
+      contact = Contact.find_by(id: ligne.id)
+      next if contact.nil?
+
+      begin
+        contact.update!(first_name: ligne.prenom_apres, last_name: ligne.nom_apres)
+      rescue ActiveRecord::RecordInvalid => e
+        # Une fiche refusée par une validation (doublon d'e-mail historique, par
+        # exemple) ne doit PAS arrêter la passe : on la nomme et on continue.
+        ligne.etat = "refusée"
+        ligne.erreur = e.record.errors.full_messages.to_sentence
+      end
+    end
+    lignes
+  end
+
+  private
+
+  def lignes_pour(hub)
+    fiches = hub.contacts.people.order(:id).pluck(:id, :first_name, :last_name)
+    normalizer = ContactNameNormalizer.new(**lexique(fiches))
+
+    fiches.map do |id, prenom, nom|
+      verdict = normalizer.verdict(first_name: prenom, last_name: nom)
+      Ligne.new(
+        id: id, hub: hub.slug,
+        prenom_avant: prenom, nom_avant: nom,
+        prenom_apres: verdict.prenom, nom_apres: verdict.nom,
+        regle: verdict.regle, ambigu: verdict.ambigu?,
+        etat: etat_pour(verdict, prenom, nom)
+      )
+    end
+  end
+
+  def etat_pour(verdict, prenom, nom)
+    return "redressée" if verdict.inversion?
+    return "inchangée" if verdict.prenom == prenom && verdict.nom == nom
+
+    "recasée"
+  end
+
+  # LE LEXIQUE DU HUB (ISC-1100, règle 2).
+  #
+  # `mots_ambigus` — les mots qui figurent des DEUX côtés du CRM. « Martin »,
+  # « Simon », « Laurent » sont des prénoms ET des noms de famille courants :
+  # c'est exactement là que la règle 2 produirait un faux positif, donc elle
+  # s'abstient. On le déduit du CRM lui-même plutôt que d'une liste écrite à la
+  # main, qui serait fausse dès le premier hub suivant.
+  #
+  # `prenoms_connus` — les prénoms déjà présents ET non ambigus. On n'apprend
+  # QUE des fiches dont l'ordre est prouvé par la casse : nom de famille en
+  # capitales, prénom non. C'est le seul auto-témoignage fiable du CRM, et c'est
+  # lui qui fait entrer « Maëlle » ou « Mohammad » dans le lexique, là où une
+  # liste embarquée de prénoms ne les aura jamais.
+  #
+  # Une fiche à l'endroit ORDINAIRE (« Lambert / Pauline », deux casses mixtes)
+  # n'apprend rien : dans un CRM d'où l'on sait qu'une fiche sur trois est
+  # inversée, elle a une chance sur trois d'enseigner un nom de famille comme
+  # prénom — et le désordre se prouverait lui-même. Vu au premier rapport de
+  # simulation : « Allard » appris comme prénom bloquait la réparation de
+  # « Allard / Christine ».
+  def lexique(fiches)
+    cote_prenom = Set.new
+    cote_nom    = Set.new
+    appris      = Set.new
+
+    fiches.each do |_id, prenom, nom|
+      cle_prenom = ContactNameNormalizer.cle(prenom)
+      cle_nom    = ContactNameNormalizer.cle(nom)
+      cote_prenom << cle_prenom if cle_prenom
+      cote_nom << cle_nom if cle_nom
+      next if cle_prenom.nil?
+
+      ordre_prouve = ContactNameNormalizer.tout_en_capitales?(nom) &&
+                     !ContactNameNormalizer.tout_en_capitales?(prenom)
+      appris << cle_prenom if ordre_prouve
+    end
+
+    ambigus = cote_prenom & cote_nom
+    { prenoms_connus: (appris - ambigus).to_a, mots_ambigus: ambigus.to_a }
+  end
+end

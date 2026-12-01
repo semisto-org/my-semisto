@@ -1,0 +1,26 @@
+<%# Phase 7 — filtres du tableur Espèces (auto-submit du form parent). %>
+<% sel = "rounded-lg border border-loam-200 bg-white py-1.5 px-2 text-sm text-loam-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+<%= select_tag :genus_id,
+      options_for_select([ [ t("planto.filters.all_genera"), "" ] ] + @genera.map { |g| [ g.latin_name, g.id ] }, params[:genus_id]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-genus" } %>
+<%= select_tag :plant_type,
+      options_for_select([ [ t("planto.filters.all_types"), "" ] ] + Plant::Species::PLANT_TYPES.map { |v| [ planto_value_label("plant_type", v), v ] }, params[:plant_type]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-type" } %>
+<%= select_tag :strate,
+      options_for_select([ [ t("planto.filters.all_strates"), "" ] ] + Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, params[:strate]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-strate" } %>
+<%= select_tag :edible,
+      options_for_select([ [ t("planto.filters.edible_all"), "" ], [ t("planto.filters.edible_yes"), "yes" ], [ t("planto.filters.edible_no"), "no" ] ], params[:edible]),
+      class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-edible" } %>
+<%# ISC-801 — chip du filtre « critère inconnu » (posé depuis le tableau de
+    bord). Le hidden le garde vivant quand un autre filtre re-soumet le form ;
+    la croix le retire. %>
+<% if Plant::Knowledge::DESIGN_FIELDS.include?(params[:unknown]) %>
+  <%= hidden_field_tag :unknown, params[:unknown] %>
+  <span class="inline-flex items-center gap-1.5 rounded-full bg-humus-50 py-1 pl-3 pr-1.5 text-xs font-semibold text-humus-600 ring-1 ring-inset ring-humus-200" data-testid="filter-unknown">
+    <%= t("planto.filters.unknown_chip", field: t("planto.fields.#{params[:unknown]}")) %>
+    <%= link_to safe_filter_params.except("unknown", "page").any? ? grid_index_path(safe_filter_params.except("unknown", "page")) : grid_index_path,
+          class: "inline-flex h-4 w-4 items-center justify-center rounded-full text-humus-500 transition hover:bg-humus-100 hover:text-humus-700",
+          title: t("planto.filters.remove_filter"), data: { testid: "filter-unknown-remove" } do %>&times;<% end %>
+  </span>
+<% end %>

@@ -1,0 +1,132 @@
+<%# #742 — LA frise de « Mon activité », relevée sur la capture du Basecamp de
+    Michael le 2026-08-19. Un seul partial pour le panneau de la My Bar et pour
+    la page complète : c'est la même chose lue de deux endroits, et la recopier
+    aurait donné deux frises qui divergent.
+
+    Ce que la capture montre, et ce qu'on rend ici :
+
+      · un badge SOMBRE par jour (« AUJOURD'HUI, MERCREDI 19 AOÛT ») ;
+      · une ligne de temps VERTICALE, une puce ✓ verte par événement ;
+      · l'heure RELATIVE pour le récent (« il y a 2 min »), ABSOLUE ensuite
+        (« 7:09 ») — cf. `activity_time_label` ;
+      · avatar + phrase (« a commenté « Cursus 2026-2027 » · Projet ») ;
+      · l'EXTRAIT dessous — le corps du commentaire, tronqué ;
+      · une fournée (« a ajouté 2 éléments ») liste ses éléments avec leur case ;
+      · les marqueurs de SILENCE entre les jours (« Aucune activité pendant
+        13 jours »), que `build_days` calcule déjà.
+
+    locals : days (la sortie de `build_days`) · compact (le panneau resserre les
+             marges et coupe les extraits plus court) %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<%# #802 — `continuation` : vrai quand la première journée de cette tranche est la
+    MÊME que la dernière de la précédente. Ni badge ni marqueur de silence pour
+    elle : une journée coupée par une frontière de page ne s'annonce pas deux fois,
+    et son silence a déjà été dit au-dessus de sa première moitié.
+    `offset` n'est pas lu ici (le fil n'a pas de journée « première » stylée à part)
+    mais reste accepté, pour que les deux frises s'appellent de la même façon. %>
+<% continuation = local_assigns.fetch(:continuation, false) %>
+<div class="<%= compact ? "space-y-4 px-4 py-3" : "space-y-6" %>" data-testid="my-activity-timeline">
+  <% days.each_with_index do |day, index| %>
+    <% suite = continuation && index.zero? %>
+    <%# Le silence se lit AU-DESSUS du jour, et décrit le trou du côté récent —
+        c'est ainsi qu'il se lit chez eux. `build_days` le calcule ; on ne
+        recalcule rien ici. %>
+    <% if day[:silence].to_i.positive? && !suite %>
+      <p class="text-xs italic text-loam-400" data-testid="my-activity-silence"><%= t("ui.activity_silence", count: day[:silence]) %></p>
+    <% end %>
+    <section data-testid="my-activity-day">
+      <% unless suite %>
+      <%# Le badge SOMBRE du relevé — pas un intertitre pâle : c'est lui qui
+          découpe le fil, et sur un panneau qui défile il doit tenir l'œil. %>
+      <div class="inline-flex rounded-full bg-loam-800 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-white"
+           data-testid="my-activity-day-badge">
+        <%# Le JOUR DE LA SEMAINE fait partie du relevé (« TODAY, WEDNESDAY,
+            AUGUST 19 ») : sur un fil irrégulier, « mercredi » situe la journée
+            bien plus vite qu'un quantième. Le format `:long` livré ne le porte
+            pas — d'où `:activity_day`. %>
+        <%= "#{t("ui.aujourdhui")}, " if day[:date] == Date.current %><%= l(day[:date], format: :activity_day) %>
+      </div>
+      <% end %>
+      <%# La ligne de temps : un filet vertical le long duquel s'alignent les
+          puces. `last:before:h-4` coupe le filet sous la dernière puce, sinon il
+          pend dans le vide au bas de chaque journée. %>
+      <ul class="mt-3 space-y-3">
+        <% day[:subjects].each do |groupe| %>
+          <% dernier = groupe.first %>
+          <% chemin = activity_item_path(dernier) %>
+          <li class="group/entry relative flex gap-3 pl-1" data-testid="my-activity-entry">
+            <%# La puce ✓ verte et son filet. Le filet part du bas de la puce et
+                descend jusqu'à la ligne suivante ; la DERNIÈRE n'en porte pas,
+                sinon il pend dans le vide au bas de la journée.
+                `group-last/entry:hidden` et non `last:hidden` : le filet est
+                enfant unique de sa boîte, donc TOUJOURS `:last-child` — il ne se
+                rendait jamais. Vu à l'écran sur la capture du panneau, pas à la
+                lecture. C'est le `<li>` qui est dernier ou non. %>
+            <span class="relative flex-none">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-feuille-600 text-white" aria-hidden="true">
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+              </span>
+              <span class="absolute left-1/2 top-5 h-[calc(100%+0.75rem)] w-px -translate-x-1/2 bg-loam-200 group-last/entry:hidden"></span>
+            </span>
+            <div class="min-w-0 flex-1">
+              <%# La phrase EST le lien vers l'objet (art. 1162, comme le fil du
+                  hub) — sauf pour une fournée, dont chaque élément porte le sien :
+                  un <a> dans un <a> ne se clique pas. %>
+              <% phrase_liante = chemin && !(groupe.size > 1 && dernier.action.to_s == "created") %>
+              <%= content_tag(phrase_liante ? :a : :div, href: (chemin if phrase_liante),
+                    class: "flex flex-wrap items-baseline gap-x-1.5 text-sm#{" rounded transition hover:text-brand-700" if phrase_liante}",
+                    data: { testid: "my-activity-link" }.compact) do %>
+                <%= render "shared/avatar", user: dernier.actor, size: "h-5 w-5 text-glyph" %>
+                <%# La phrase. Une FOURNÉE (créations consécutives du même type,
+                    même projet — leur « added 2 to-dos ») se dit au compte ; un
+                    événement seul garde la phrase de l'app, celle du fil du hub. %>
+                <% if groupe.size > 1 && dernier.action.to_s == "created" %>
+                  <span class="text-loam-800" data-testid="my-activity-batch">
+                    <%= t("activity.actions.created") %> <%= t("ui.my_activity_batch", count: groupe.size) %>
+                  </span>
+                <% elsif groupe.size > 1 %>
+                  <span class="text-loam-800"><%= activity_group_label(groupe) %></span>
+                  <% titre = activity_target_title(dernier) %>
+                  <% if titre.present? %><span class="italic text-loam-800">« <%= titre %> »</span><% end %>
+                <% else %>
+                  <span class="text-loam-800"><%= activity_summary(dernier) %></span>
+                <% end %>
+                <% ctx = activity_context_label(dernier) %>
+                <span class="text-xs text-loam-400">
+                  <%= "· #{ctx}" if ctx.present? %>
+                  · <span data-testid="my-activity-time"><%= activity_time_label(dernier.created_at) %></span>
+                </span>
+              <% end %>
+              <%# L'EXTRAIT — ce qui a été écrit, pas seulement le fait qu'on ait
+                  écrit. Absent d'une complétion ou d'un déplacement : il n'y a
+                  rien à montrer, et une ligne vide serait du mobilier. %>
+              <% if (extrait = activity_excerpt(dernier)) %>
+                <p class="mt-1 border-l-2 border-loam-200 pl-2 text-sm leading-snug text-loam-500"
+                   data-testid="my-activity-excerpt"><%= truncate(extrait, length: compact ? 110 : ActivityHelper::EXCERPT_LENGTH, separator: " ") %></p>
+              <% end %>
+              <%# Une fournée LISTE ses éléments, avec leur case — c'est ce que
+                  montre la capture sous « added 2 to-dos ». La case est
+                  décorative : on lit un fil, on n'y coche pas. %>
+              <% if groupe.size > 1 && dernier.action.to_s == "created" %>
+                <ul class="mt-1 space-y-0.5" data-testid="my-activity-batch-items">
+                  <% groupe.each do |e| %>
+                    <% titre = activity_target_title(e) %>
+                    <% next if titre.blank? %>
+                    <li class="flex items-center gap-1.5 text-sm text-loam-600" data-testid="my-activity-batch-item">
+                      <span class="flex h-3.5 w-3.5 flex-none items-center justify-center rounded border border-loam-300 text-glyph text-feuille-600" aria-hidden="true"><%= "✓" if activity_todo_checked?(e.target) %></span>
+                      <% if (p = activity_item_path(e)) %>
+                        <%= link_to titre, p, class: "truncate transition hover:text-brand-700" %>
+                      <% else %>
+                        <span class="truncate"><%= titre %></span>
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ul>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

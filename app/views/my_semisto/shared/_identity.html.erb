@@ -1,0 +1,38 @@
+<%# Bloc IDENTITÉ (bug Michael 2026-07-11) : avatar + nom du membre → lien vers
+    « Mon profil ». Sorti de la nav, posé en bas de la sidebar desktop ET du
+    panneau mobile, juste au-dessus de « Se déconnecter ». État actif (aria-current
+    + fond teinté violet identité #5B5781) quand on est sur /profile. %>
+<% if current_member %>
+  <% active = my_semisto_profile_active? %>
+  <% color = my_semisto_avatar_color(current_member) %>
+  <%= link_to my_semisto_path("/profile"),
+        class: "my-identity #{'is-active' if active}",
+        aria: { current: (active ? "page" : nil) },
+        data: { testid: "my-identity" } do %>
+    <span class="my-identity-avatar" style="background: <%= color %>">
+      <% if current_member.avatar_image.attached? %>
+        <img src="<%= url_for(current_member.avatar_image) %>" alt="">
+      <% else %>
+        <%= my_semisto_initials(current_member) %>
+      <% end %>
+    </span>
+    <span class="min-w-0 leading-tight">
+      <%# <!--email_off--> : email en clair (pas d'obfuscation Cloudflare) quand
+          l'email sert de fallback du nom — même règle que la sidebar pré-#327. %>
+      <!--email_off-->
+      <span class="my-identity-name"><%= current_member.name.presence || current_member.email %></span>
+      <!--/email_off-->
+      <span class="my-identity-link"><%= t("my_semisto.nav.profile") %></span>
+    </span>
+  <% end %>
+
+  <%# Epic #355 — « Membre de l'association » : sous le lien profil (adhésion + AG). %>
+  <% membership_active = my_semisto_membership_active? %>
+  <%= link_to my_semisto_membership_path,
+        class: "mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition #{membership_active ? 'bg-[#2D6A4F]/10 text-[#2D6A4F]' : 'text-loam-500 hover:bg-[#2D6A4F]/[0.06] hover:text-[#2D6A4F]'}",
+        aria: { current: (membership_active ? "page" : nil) },
+        data: { testid: "my-membership-link" } do %>
+    <%= my_semisto_icon(:sprout, size: 16, css: "flex-none") %>
+    <span><%= t("my_semisto.nav.membership") %></span>
+  <% end %>
+<% end %>

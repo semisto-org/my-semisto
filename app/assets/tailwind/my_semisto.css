@@ -1,0 +1,1056 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   My Semisto — portail membre · classes `my-*` (ISC-261/262)
+
+   Identité visuelle PROPRE au portail (≠ Humus & Prune) : marque forêt #2D6A4F /
+   #1B4332, palette 5 pôles, fond crème #F7F5F0, titres serif. Toutes les règles
+   sont UNLAYERED (hors @layer) : en Tailwind v4 l'ordre de layer bat la
+   spécificité, donc une règle dans @layer serait écrasée par les utilitaires.
+   Titres en serif système (pas de fetch externe).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --my-forest:      #1B4332;
+  --my-brand:       #2D6A4F;
+  --my-cream:       #F7F5F0;
+  --my-pole-lab:    #5B5781;
+  --my-pole-design: #AFBD00;
+  --my-pole-acad:   #B01A19;
+  --my-pole-pep:    #EF9B0D;
+  --my-pole-impl:   #234766;
+}
+
+/* « Mon jardin » (V1.x T4, D8) — la puce et l'accent du pôle design côté
+   portail. Ici plutôt que dans les vues : le cliquet visuel compte les
+   couleurs écrites à la main dans les écrans, et il a raison. */
+.my-chip-design {
+  background: color-mix(in srgb, var(--my-pole-design) 15%, transparent);
+  color: #5a6300;
+}
+.my-accent-design:hover { border-color: var(--my-pole-design); }
+.my-accent-design:focus { border-color: var(--my-pole-design); outline: none; }
+
+/* Le portail échappe aux titres « Humus & Prune » de application.css (EB Garamond
+   plum + h3 italique, @layer base) : ici, seuls les titres display portant
+   `.my-serif` sont en serif ; tout heading nu reste en sans, droit.
+   `:where()` garde la spécificité à 0-1-0 pour que `.my-serif` (défini après)
+   reprenne la main sur les titres display. */
+.my-shell :where(h1, h2, h3, h4, h5, h6),
+.my-auth-bg :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  font-style: normal;
+}
+
+/* Titres du portail — serif, fallback système (aucun webfont chargé). */
+/* Redesign 2026-10-24 — « DM Serif Display » n'a jamais été chargée : le
+   navigateur tombait sur Georgia. La serif ne sert plus qu'au GRAND TITRE de
+   page (EB Garamond romaine, Michael 2026-10-24) ; les autres titres du
+   portail passent en Lato grasse. Les noms latins gardent leur italique
+   (convention botanique), en Lato. */
+.my-serif { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.01em; }
+h1.my-serif { font-family: var(--font-display); font-weight: 500; font-style: normal; letter-spacing: -0.01em; }
+
+/* Anneau de focus du portail — le prune global (redesign 2026-10-24 : une
+   seule couleur de focus dans toute l'app, le vert ne marque plus que la
+   section « Mon espace »). */
+.my-shell :where(a, button, summary):focus-visible,
+.my-auth-bg :where(a, button, summary):focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* Le calque décoratif de l'écran de connexion, qui CLIPPE ce qu'il contient.
+   Sans lui, les blobs (posés hors cadre à droite, puis animés vers la droite)
+   élargissent le document et le portail se défile latéralement. */
+.my-auth-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── Écran de connexion — fond forêt + blobs + bruit ─────────────────────── */
+.my-auth-bg {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--my-forest);
+  isolation: isolate;
+}
+
+.my-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(56px);
+  opacity: 0.55;
+  will-change: transform;
+  animation: my-blob-float 16s ease-in-out infinite;
+}
+.my-blob-1 { top: -6rem;  left: -4rem;  width: 22rem; height: 22rem; background: #2D6A4F; animation-delay: 0s;   }
+.my-blob-2 { top: 20%;    right: -6rem; width: 18rem; height: 18rem; background: #5B5781; animation-delay: -3s;  }
+.my-blob-3 { bottom: -8rem; left: 10%;  width: 24rem; height: 24rem; background: #234766; animation-delay: -6s;  }
+.my-blob-4 { top: 8%;     right: 22%;   width: 12rem; height: 12rem; background: #EF9B0D; opacity: 0.35; animation-delay: -9s; }
+.my-blob-5 { bottom: 6%;  right: 8%;    width: 14rem; height: 14rem; background: #B01A19; opacity: 0.30; animation-delay: -12s; }
+
+@keyframes my-blob-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33%      { transform: translate3d(2rem, -1.5rem, 0) scale(1.06); }
+  66%      { transform: translate3d(-1.5rem, 1rem, 0) scale(0.96); }
+}
+
+/* Texture de bruit (SVG feTurbulence inline — aucun asset externe). */
+.my-noise {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Carte glassmorphism centrée — parité legacy : carte CLAIRE (bg-white/85). */
+.my-glass {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* Logo carré arrondi 80px du login. */
+.my-auth-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #2D6A4F, #1B4332);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Shell portail — sidebar & nav ───────────────────────────────────────── */
+.my-shell { background: var(--my-cream); }
+
+/* Stripe verticale 1px, dégradé des 5 pôles. */
+.my-sidebar-stripe {
+  width: 1px;
+  background: linear-gradient(180deg,
+    var(--my-brand) 0%, var(--my-pole-lab) 25%, var(--my-pole-acad) 50%,
+    var(--my-pole-pep) 75%, var(--my-pole-impl) 100%);
+}
+
+/* Entrée de nav — base + état actif (UNLAYERED : bat les utilitaires).
+   Redesign 2026-10-24 : icône NEUTRE au repos (fin des carrés teintés), plus
+   de liseré gauche ; l'entrée active prend la teinte de sa section, le texte
+   et l'icône son encre, en gras. Survol : un fond de terre très clair. */
+.my-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  color: var(--color-loam-700);
+  transition: background-color var(--duration-hover) var(--ease-smooth-out), color var(--duration-hover) var(--ease-smooth-out);
+}
+.my-nav-item:hover { background: var(--color-loam-100); color: var(--color-loam-900); }
+
+/* L'accent de couleur de la section est passé en `--accent` inline. */
+.my-nav-item.is-active {
+  background: color-mix(in srgb, var(--accent, #5B5781) 12%, #fff);
+  color: color-mix(in srgb, var(--accent, #5B5781) 80%, #12100c);
+  font-weight: 700;
+}
+.my-nav-item.is-disabled {
+  color: var(--color-disabled-fg);
+  cursor: not-allowed;
+}
+/* Icône de nav — 18 px, au trait, neutre ; elle prend l'encre de la section
+   quand l'entrée est active. */
+.my-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: var(--color-loam-500);
+}
+.my-nav-icon svg { width: 18px; height: 18px; }
+.my-nav-item.is-active .my-nav-icon { color: inherit; }
+.my-nav-item.is-disabled .my-nav-icon { opacity: 0.45; }
+
+/* ── Bloc identité (avatar + nom → Mon profil) ───────────────────────────────
+   Sobre et chaleureux : avatar rond teinté, nom serif #1B4332, sous-libellé
+   loam. Actif (sur /profile) : fond violet identité très léger. UNLAYERED. */
+.my-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.7rem;
+  transition: background-color var(--duration-quick) ease;
+}
+.my-identity:hover { background: rgba(91, 87, 129, 0.08); }
+.my-identity.is-active { background: color-mix(in srgb, #5B5781 12%, transparent); }
+.my-identity-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 9999px;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+.my-identity-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.my-identity-name {
+  display: block;
+  font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
+  font-size: 0.95rem;
+  color: #1B4332;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.my-identity-link {
+  display: block;
+  font-size: 0.72rem;
+  color: #8a8172;
+}
+.my-identity.is-active .my-identity-link { color: #5B5781; font-weight: 600; }
+
+/* Apparition en fondu (échelonnée via --i inline). */
+.my-fade-up { animation: my-fade-up .5s ease both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes my-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Cartes du portail (Accueil / Academy) ───────────────────────────────── */
+/* Carte à accent : barre gauche 3px dégradé vert + ombre verte douce au survol.
+   PAS de `display` ici : la règle est unlayered et écraserait les utilitaires
+   `flex`/`block` posés dans les vues (piège Tailwind v4). */
+.my-card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid rgba(66, 58, 48, 0.08);
+  border-radius: 1rem;
+  transition: box-shadow var(--duration-quick) ease, transform var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+
+/* Rangée dépliable dans une carte : léger voile vert au survol. */
+.my-card > summary:hover { background: rgba(45, 106, 79, 0.04); }
+.my-card-accent { position: relative; overflow: hidden; }
+.my-card-accent::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #2D6A4F, #1B4332);
+  opacity: 0;
+  transition: opacity var(--duration-quick) ease;
+}
+.my-card-accent:hover {
+  border-color: rgba(45, 106, 79, 0.25);
+  box-shadow: 0 12px 30px -12px rgba(45, 106, 79, 0.35);
+  transform: translateY(-2px);
+}
+.my-card-accent:hover::before { opacity: 1; }
+
+/* Séparateur dégradé (sous l'en-tête Academy). */
+.my-section-divider {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(176,26,25,.35), rgba(239,155,13,.35), rgba(45,106,79,.35), transparent);
+}
+
+/* Pastille de statut pulsante (section « En cours »). */
+.my-status-pulse { position: relative; }
+.my-status-pulse::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: my-pulse 1.9s ease-out infinite;
+}
+@keyframes my-pulse {
+  0%   { transform: scale(1);   opacity: .55; }
+  70%  { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* Barre dégradé des 5 pôles (haut de la modal Semos, eyebrows). */
+.my-pole-bar {
+  background: linear-gradient(90deg, var(--my-pole-lab), var(--my-pole-design), var(--my-pole-acad), var(--my-pole-pep), var(--my-pole-impl));
+}
+/* Barre tricolore (haut de la fiche activité). */
+.my-tricolor-bar { background: linear-gradient(90deg, #B01A19, #EF9B0D, #2D6A4F); }
+
+/* Carte-bouton Wallet — dégradé vert→forêt→bleu, glow chaleureux au survol. */
+.my-wallet-card {
+  background: linear-gradient(135deg, #2D6A4F, #1B4332 55%, #234766);
+  color: #F7F5F0;
+  border: 0;
+  border-radius: 1rem;
+  transition: box-shadow var(--duration-quick) ease, transform var(--duration-quick) ease;
+}
+.my-wallet-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px -16px rgba(35, 71, 102, 0.7);
+}
+
+/* Modal Semos (<dialog> natif piloté par Stimulus). Centrage explicite : la
+   préflight Tailwind remet margin:0 et casse le margin:auto natif d'un <dialog>
+   modal (même correctif que .my-fiche). */
+.my-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: 0;
+  border-radius: 1.1rem;
+  padding: 0;
+  background: #ffffff;
+  color: #423a30;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  overflow: hidden auto;
+}
+.my-modal::backdrop { background: rgba(18, 16, 12, .55); }
+
+/* Timeline sessions : chevron pivoté quand la ligne est dépliée. */
+.my-timeline-row > summary { list-style: none; cursor: pointer; }
+.my-timeline-row > summary::-webkit-details-marker { display: none; }
+.my-timeline-row[open] .my-chevron { transform: rotate(180deg); }
+.my-chevron { transition: transform var(--duration-fast) var(--ease-in-out); }
+
+/* Barre de progression (fiche activité). */
+.my-progress-track { background: rgba(91, 87, 129, .15); border-radius: 9999px; overflow: hidden; }
+.my-progress-fill { background: linear-gradient(90deg, #5B5781, #2D6A4F); height: 100%; border-radius: 9999px; }
+
+/* ── Mon Profil (ISC-278/279) ────────────────────────────────────────────── */
+/* Toggle « Visible dans l'annuaire » — piste + pastille, état porté par data-on. */
+.my-switch {
+  position: relative; width: 2.75rem; height: 1.5rem; flex: none;
+  border-radius: 9999px; background: #d6d3cd; cursor: pointer;
+  transition: background-color var(--duration-quick) ease; border: 0; padding: 0;
+}
+.my-switch[data-on="true"] { background: var(--color-brand-600); }
+.my-switch-knob {
+  position: absolute; top: 3px; left: 3px; width: 1.125rem; height: 1.125rem;
+  border-radius: 9999px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
+  transition: transform var(--duration-quick) ease;
+}
+.my-switch[data-on="true"] .my-switch-knob { transform: translateX(1.25rem); }
+.my-switch:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+
+/* Avatar 80px (image OU initiales) + overlay caméra au survol/focus. */
+.my-avatar { position: relative; width: 80px; height: 80px; border-radius: 9999px; overflow: hidden; flex: none; }
+.my-avatar-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(18, 16, 12, .45); color: #fff; opacity: 0; cursor: pointer;
+  transition: opacity var(--duration-quick) ease; border: 0;
+}
+.my-avatar:hover .my-avatar-overlay,
+.my-avatar:focus-within .my-avatar-overlay { opacity: 1; }
+
+/* Champ de saisie du portail. */
+.my-input {
+  width: 100%; border-radius: .65rem; border: 1px solid var(--color-control);
+  background: #fff; padding: .6rem .8rem; color: #423a30;
+  transition: border-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
+}
+.my-input:focus { outline: 2px solid var(--color-brand-600); outline-offset: 2px; border-color: var(--color-brand-600); }
+.my-input::placeholder { color: #a89f92; }
+/* Variante avec icône en tête (recherche du catalogue Pépinière). UNLAYERED
+   obligatoire : le padding de .my-input (unlayered) bat les utilitaires pl-*. */
+.my-input-leading { padding-left: 2.5rem; }
+
+/* Pastille de compétence (tag). */
+.my-tag {
+  display: inline-flex; align-items: center; gap: .35rem; border-radius: 9999px;
+  background: color-mix(in srgb, #5B5781 12%, transparent); color: #5B5781;
+  padding: .25rem .35rem .25rem .7rem; font-size: .8125rem; font-weight: 500;
+}
+.my-tag button { display: inline-flex; color: inherit; opacity: .7; }
+.my-tag button:hover { opacity: 1; }
+
+/* Bouton « Enregistrer » — état « Enregistré ! » vire au vert. */
+.my-btn-save { background: #5B5781; color: #fff; transition: background-color var(--duration-quick) ease; }
+.my-btn-save:hover { background: #4c4970; }
+.my-btn-save[data-saved="true"] { background: #2D6A4F; }
+.my-btn-save:disabled { opacity: .75; cursor: default; }
+
+/* ── Annuaire (ISC-276/277) ──────────────────────────────────────────────── */
+/* Toggle Liste / Carte — état actif : pastille blanche + ombre. */
+.my-toggle {
+  display: inline-flex; gap: .25rem; padding: .25rem; flex: none;
+  border-radius: .7rem; background: rgba(66, 58, 48, .06);
+}
+.my-toggle-btn {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .4rem .85rem; border-radius: .55rem; border: 0; cursor: pointer;
+  font-size: .875rem; font-weight: 600; color: #6b6459; background: transparent;
+  transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
+}
+.my-toggle-btn:not(.is-active):hover { color: #423a30; }
+.my-toggle-btn.is-active { background: #fff; color: #2D6A4F; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+/* Pastille lettre d'un groupe alphabétique. */
+.my-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 2rem; flex: none; border-radius: .6rem;
+  font-weight: 700; font-size: .9rem;
+  background: color-mix(in srgb, #2D6A4F 12%, transparent); color: #2D6A4F;
+}
+
+/* Avatar 56px d'une carte membre (image OU initiales sur couleur hashée). */
+.my-dir-avatar {
+  position: relative; width: 56px; height: 56px; flex: none;
+  border-radius: 9999px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 1.05rem;
+}
+.my-dir-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Tag compétence (carte annuaire / fiche). */
+.my-dir-tag {
+  display: inline-flex; align-items: center; gap: .3rem; border-radius: 9999px;
+  background: color-mix(in srgb, #2D6A4F 12%, transparent); color: #2D6A4F;
+  padding: .15rem .55rem; font-size: .75rem; font-weight: 500;
+}
+
+/* ── Filtre par compétence (client-side) ─────────────────────────────────────
+   Règles UNLAYERED (comme tout ce fichier) : en Tailwind v4 l'ordre de layer bat
+   la spécificité — un état ici doit rester hors @layer pour ne pas être écrasé
+   par les utilitaires (piège documenté). */
+
+/* Lien « stretched » : couvre toute la carte pour ouvrir la fiche, en laissant
+   les boutons de compétence cliquables au-dessus (a11y : pas de <button> dans
+   un <a>). Le ::after est transparent → l'accent gauche reste visible. */
+.my-stretched-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+
+/* Tag de compétence CLIQUABLE (bouton) — reset bouton + au-dessus du lien
+   stretched, avec état pressé (compétence active) vert plein. */
+.my-dir-tag-btn {
+  position: relative; z-index: 2;
+  border: 0; cursor: pointer; font: inherit; line-height: 1.1;
+  transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
+}
+.my-dir-tag-btn:hover { background: color-mix(in srgb, #2D6A4F 20%, transparent); }
+.my-dir-tag-btn[aria-pressed="true"] { background: #2D6A4F; color: #fff; }
+.my-dir-tag-more { opacity: .8; }
+
+/* Barre « compétences populaires » — chips plus grandes, avec compteur. */
+.my-skill-chip {
+  display: inline-flex; align-items: center; gap: .35rem; border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, #2D6A4F 20%, transparent); background: #fff;
+  color: #2D6A4F; padding: .3rem .7rem; font-size: .8125rem; font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+.my-skill-chip:hover { background: color-mix(in srgb, #2D6A4F 8%, #fff); }
+.my-skill-chip[aria-pressed="true"] { background: #2D6A4F; color: #fff; border-color: #2D6A4F; }
+.my-skill-chip-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 9999px;
+  font-size: .6875rem; font-weight: 700;
+  background: color-mix(in srgb, #2D6A4F 12%, transparent); color: #2D6A4F;
+}
+.my-skill-chip[aria-pressed="true"] .my-skill-chip-count { background: rgba(255, 255, 255, .25); color: #fff; }
+
+/* Pastille « filtre actif » retirable (tout le pill est le bouton de retrait). */
+.my-filter-pill {
+  display: inline-flex; align-items: center; gap: .35rem; vertical-align: middle;
+  border: 0; cursor: pointer; border-radius: 9999px; background: #2D6A4F; color: #fff;
+  padding: .25rem .35rem .25rem .7rem; font-size: .8125rem; font-weight: 600;
+  transition: background-color var(--duration-quick) ease;
+}
+.my-filter-pill:hover { background: #1B4332; }
+
+/* Focus clavier visible sur tous les contrôles du filtre. */
+.my-dir-tag-btn:focus-visible,
+.my-skill-chip:focus-visible,
+.my-filter-pill:focus-visible { outline: 2px solid #2D6A4F; outline-offset: 2px; }
+
+/* ── Carte Leaflet ───────────────────────────────────────────────────────── */
+.my-map {
+  position: relative; height: 32rem; border-radius: 1rem; overflow: hidden;
+  border: 1px solid rgba(66, 58, 48, .08);
+}
+.my-map-canvas { position: absolute; inset: 0; background: #e5e3de; }
+.my-map-badge {
+  position: absolute; top: .75rem; left: .75rem; z-index: 500;
+  display: inline-flex; align-items: center; gap: .4rem;
+  background: #fff; border-radius: 9999px; padding: .35rem .8rem;
+  font-size: .8125rem; font-weight: 600; color: #1B4332;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+.my-map-empty {
+  position: absolute; inset: 0; z-index: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .4rem; text-align: center; padding: 2rem;
+  background: rgba(247, 245, 240, .93);
+}
+/* Leaflet dans le shell : les panes doivent rester SOUS le header mobile fixe. */
+.leaflet-container { font: inherit; background: #e5e3de; }
+.leaflet-pane, .leaflet-top, .leaflet-bottom { z-index: 400; }
+.ms-map-pin { background: transparent; border: 0; }
+
+/* Popup Leaflet — carte membre compacte. */
+.leaflet-popup-content-wrapper { border-radius: .8rem; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .4); }
+.leaflet-popup-content { margin: .8rem; }
+.ms-pop { width: 12.5rem; }
+.ms-pop-head { display: flex; gap: .6rem; align-items: center; }
+.ms-pop-av {
+  width: 2.5rem; height: 2.5rem; flex: none; border-radius: 9999px; object-fit: cover;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600;
+}
+.ms-pop-name { font-weight: 700; color: #1B4332; }
+.ms-pop-city { display: flex; align-items: center; gap: .2rem; font-size: .8125rem; color: #6b6459; }
+.ms-pop-bio {
+  margin: .5rem 0 0; font-size: .8125rem; color: #4b463f;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ms-pop-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0 .25rem; }
+.ms-pop-tag {
+  background: color-mix(in srgb, #2D6A4F 12%, transparent); color: #2D6A4F;
+  border-radius: 9999px; padding: .1rem .45rem; font-size: .75rem; font-weight: 500; /* lisibilité 2026-07-09 : .7rem → .75rem */
+}
+.ms-pop-link { display: inline-block; margin-top: .35rem; font-weight: 600; color: #2D6A4F; font-size: .8125rem; }
+
+/* ── Fiche membre (modal) ────────────────────────────────────────────────── */
+.my-fiche {
+  /* Centrage explicite : la préflight Tailwind remet margin:0 et casse le
+     margin:auto natif d'un <dialog> modal → on positionne nous-mêmes. */
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  border: 0; border-radius: 1.25rem; padding: 0; background: #fff; color: #423a30;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35); overflow: hidden auto;
+}
+.my-fiche::backdrop { background: rgba(18, 16, 12, .55); }
+/* Fiche botanique : 30rem étouffe une grille de caractéristiques et la frise des
+   12 mois. On élargit sans jamais dépasser la fenêtre. */
+.my-fiche-wide { width: min(48rem, calc(100vw - 2rem)); }
+.my-fiche-banner { height: 6rem; }
+/* Fiche membre : bannière plus haute pour l'avatar de 160px (moitié dedans, moitié dehors). */
+.my-fiche-banner.is-member { height: 8rem; }
+
+/* Case à cocher du portail : la préflight Tailwind neutralise l'apparence native,
+   on la redonne avec l'accent Semisto plutôt que de peindre une fausse case. */
+.my-checkbox {
+  appearance: auto;
+  accent-color: #6d7a00;
+  width: 1rem; height: 1rem; flex: none;
+  cursor: pointer;
+}
+.my-fiche-avatar {
+  /* `position: relative` : sans lui, la bannière (wrapper positionné) peindrait
+     par-dessus la moitié haute de l'avatar et masquerait l'anneau blanc. */
+  position: relative;
+  /* 160px, chevauche la bannière de moitié (retour Michael 2026-10-28 : 2x plus grand). */
+  width: 160px; height: 160px; flex: none; margin-top: -5rem;
+  border-radius: 9999px; border: 5px solid #fff; overflow: hidden;
+  box-shadow: 0 4px 14px rgba(27, 67, 50, .18);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 3rem;
+}
+.my-fiche-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Pépinière — photos de fiche (URLs externes) ─────────────────────────────── */
+/* Bandeau plus haut quand une VRAIE photo (pas une silhouette) l'habille. */
+.my-fiche-banner.is-photo { height: 9.5rem; }
+/* Voile bas dégradé : lisibilité de l'attribution posée SUR la photo du bandeau. */
+.my-photo-scrim {
+  position: absolute; inset-inline: 0; bottom: 0;
+  padding: 1.5rem .75rem .45rem;
+  background: linear-gradient(to top, rgba(18, 16, 12, .78), transparent);
+}
+/* Silhouette de repli (photo externe cassée) : contenue, jamais rognée, adoucie. */
+.my-photo-silhouette { padding: .5rem; opacity: .92; }
+/* Vignette de la galerie (fiche pleine page). */
+.my-photo-tile {
+  position: relative; overflow: hidden; border-radius: .85rem;
+  background: #efece6; aspect-ratio: 4 / 3;
+}
+.my-photo-tile img { width: 100%; height: 100%; object-fit: cover; }
+.my-coord {
+  display: inline-flex; align-items: center; gap: .4rem; border-radius: 9999px;
+  background: rgba(66, 58, 48, .06); padding: .35rem .7rem; font-size: .8125rem; color: #4b463f;
+}
+.my-coord:hover { background: rgba(66, 58, 48, .1); }
+
+/* ── Pépinière — steppers de quantité & barre panier (ISC-263) ──────────────── */
+/* Composant stepper « fixer la quantité d'un lot » : posé À L'IDENTIQUE sur la carte,
+   la fiche et le panier. Cibles tactiles ≥ 44px (commande au téléphone). UNLAYERED :
+   bat les utilitaires (piège Tailwind v4). */
+.my-batch-control { display: inline-flex; flex: none; }
+.my-batch-form { display: inline-flex; align-items: center; }
+
+.my-add-btn {
+  display: inline-flex; align-items: center; gap: .35rem; flex: none;
+  min-height: 2.75rem; padding: .5rem .9rem; border-radius: .65rem;
+  background: #EF9B0D; color: #3b2604; font-size: .875rem; font-weight: 600;
+  transition: background-color var(--duration-quick) ease;
+}
+.my-add-btn:hover { background: #d98a08; }
+
+.my-stepper { display: inline-flex; align-items: center; flex: none; }
+.my-stepper-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; flex: none;
+  border: 1px solid rgba(66, 58, 48, .18); background: #fff; color: #423a30;
+  cursor: pointer; font-size: 1.2rem; font-weight: 600; line-height: 1;
+  transition: background-color var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+.my-stepper-btn:first-of-type { border-radius: .65rem 0 0 .65rem; }
+.my-stepper-btn:last-of-type  { border-radius: 0 .65rem .65rem 0; }
+.my-stepper-btn:hover { background: color-mix(in srgb, #EF9B0D 12%, #fff); border-color: #EF9B0D; }
+.my-stepper-btn:disabled, .my-stepper-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.my-stepper-input {
+  width: 2.75rem; height: 2.75rem; flex: none; text-align: center;
+  border-top: 1px solid rgba(66, 58, 48, .18); border-bottom: 1px solid rgba(66, 58, 48, .18);
+  border-left: 0; border-right: 0; background: #fff;
+  font-size: .95rem; font-weight: 700; color: #1B4332;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.my-stepper-input::-webkit-outer-spin-button,
+.my-stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.my-stepper-input:focus { outline: 2px solid #2D6A4F; outline-offset: -1px; }
+
+/* Liseré « déjà au panier » chuchoté sur la carte (pas de second badge, cf. CDO). */
+.my-card[data-in-cart="true"] {
+  border-color: color-mix(in srgb, #2D6A4F 55%, transparent);
+  background: color-mix(in srgb, #2D6A4F 4%, #ffffff);
+}
+
+/* Barre panier sticky — MOBILE seulement (fixe en bas, safe-area iOS). Apparaît dès
+   le 1er ajout, masquée si vide. EST la confirmation d'ajout sur mobile. */
+.my-cart-bar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 35;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: my-fade-up .28s ease both;
+}
+.my-cart-bar-inner {
+  display: flex; align-items: center; gap: .75rem;
+  margin: .55rem .8rem; padding: .7rem .95rem; border-radius: .95rem;
+  background: linear-gradient(135deg, #2D6A4F, #1B4332);
+  color: #F7F5F0; box-shadow: 0 14px 34px -10px rgba(27, 67, 50, .6);
+}
+.my-cart-bar-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 2.25rem; height: 2.25rem; border-radius: .7rem;
+  background: rgba(255, 255, 255, .14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-blob, .my-fade-up, .my-cart-bar { animation: none; }
+  .my-status-pulse::after { animation: none; }
+  .my-card-accent:hover { transform: none; }
+}
+
+/* ── Inventaire botanique : registre de feuille de calcul ─────────────────────
+   Le shell du portail borne son contenu à `max-w-4xl` — bien pour lire un fil
+   d'activité, beaucoup trop étroit pour comparer douze colonnes sur mille
+   espèces. Le tableau casse cette borne depuis l'intérieur, sans toucher au
+   layout partagé. */
+.my-sheet {
+  width: 100%;
+  max-height: calc(100dvh - 15rem);
+  overflow: auto;
+  border: 1px solid rgba(26, 26, 26, .12);
+  border-radius: .9rem;
+  background: #fff;
+}
+.my-sheet-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+
+/* L'en-tête colle : à la six-centième ligne, on doit encore savoir ce qu'on lit. */
+.my-sheet-th {
+  position: sticky; top: 0; z-index: 3;
+  padding: .5rem .7rem;
+  text-align: left; white-space: nowrap;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: #6b6355;
+  background: #faf8f4;
+  border-bottom: 1px solid rgba(26, 26, 26, .12);
+}
+.my-sheet-td {
+  padding: .4rem .7rem;
+  border-bottom: 1px solid rgba(26, 26, 26, .06);
+  color: #4a463f;
+  vertical-align: middle;
+  max-width: 16rem;
+}
+/* Le nom reste visible quand on pousse le tableau vers la droite : sans lui, une
+   cellule de la douzième colonne ne dit plus de quelle plante elle parle. */
+.my-sheet-sticky {
+  position: sticky; left: 0; z-index: 2;
+  background: #fff;
+  min-width: 12rem; max-width: 18rem;
+  box-shadow: 1px 0 0 rgba(26, 26, 26, .06);
+}
+.my-sheet-th.my-sheet-sticky { z-index: 4; background: #faf8f4; }
+.my-sheet-row:hover .my-sheet-td { background: rgba(109, 122, 0, .045); }
+.my-sheet-row:hover .my-sheet-sticky { background: #fbfbf7; }
+
+.my-sheet-chip {
+  display: inline-block; white-space: nowrap;
+  padding: .1rem .45rem; border-radius: 9999px;
+  background: rgba(109, 122, 0, .1); color: #4b5400;
+  font-size: 11px; font-weight: 500;
+}
+.my-sheet-rating {
+  display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap;
+  padding: .1rem .4rem; border-radius: 9999px;
+  background: #fffbeb; color: #92400e; font-size: 11px; font-weight: 500;
+}
+
+/* Un critère qu'on ne connaît pas. Assez présent pour dire « on a regardé »,
+   assez discret pour que l'œil glisse vers les lignes qui, elles, savent. */
+.my-sheet-unknown { color: #c9c3b6; user-select: none; }
+
+/* Ce que la fiche sait d'elle-même, en une barre de 3 rem : sur mille lignes,
+   un pourcentage se lit moins vite qu'une longueur. */
+.my-knowledge-bar {
+  display: inline-block; width: 3rem; height: 4px; border-radius: 9999px;
+  background: rgba(26, 26, 26, .08); overflow: hidden; vertical-align: middle;
+}
+.my-knowledge-fill { display: block; height: 100%; border-radius: 9999px; }
+.my-knowledge-documented { background: #6d7a00; }
+.my-knowledge-partial { background: #d9a441; }
+.my-knowledge-undocumented { background: #cfc9bd; }
+
+/* Éditeur de commentaire botanique : même registre que les champs du portail. */
+.my-comment-editor {
+  min-height: 6rem;
+  border: 1.5px solid rgba(26, 26, 26, .22);
+  border-radius: 10px;
+  padding: .6rem .75rem;
+  background: #fff;
+}
+.my-comment-editor:focus { outline: 2px solid rgba(109, 122, 0, .4); outline-offset: 1px; }
+
+/* ── Tiroir latéral de filtres (base botanique) ───────────────────────────────
+   Hors flux : il glisse par-dessus l'inventaire au lieu de le pousser, donc
+   cocher une case ne déplace pas la ligne qu'on était en train de lire. Sur
+   mobile il prend la largeur et s'accompagne d'un voile ; au-dessus, il reste
+   une colonne et laisse le tableau visible à côté.
+
+   Durée `.22s` LAISSÉE EN CLAIR (passe de raccord du 2026-08-28) : le tiroir est
+   un panneau, et l'échelle documente un panneau en PAIRE asymétrique — ouverture
+   `--duration-slow` (400 ms), fermeture `--duration-medium` (350 ms). Ici une
+   seule déclaration `transition` gouverne les deux sens (`.is-open` ajoute/retire
+   la même transformation) : nommer un seul des deux tokens romprait soit la
+   symétrie actuelle du composant, soit la distinction documentée — les deux sont
+   hors du périmètre de cette passe (« aucun changement visuel volontaire », et
+   scinder l'ouverture/fermeture est un changement de comportement, pas un simple
+   raccord de nom). Vaut aussi pour `.my-drawer-scrim` et `.my-sheet-shift`
+   ci-dessous, qui suivent le même tiroir. */
+.my-drawer {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(22rem, 100vw);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-left: 1px solid rgba(26, 26, 26, .1);
+  box-shadow: -18px 0 44px rgba(27, 67, 50, .12);
+  transform: translateX(100%);
+  transition: transform .22s cubic-bezier(.2, .7, .2, 1);
+}
+.my-drawer.is-open { transform: translateX(0); }
+.my-drawer-body { flex: 1; overflow-y: auto; padding: 1.25rem; }
+
+.my-drawer-scrim {
+  position: fixed; inset: 0; z-index: 55;
+  background: rgba(18, 16, 12, .35);
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s ease;
+}
+.my-drawer-scrim.is-open { opacity: 1; pointer-events: auto; }
+@media (min-width: 1024px) {
+  /* Sur grand écran le tiroir cohabite avec le tableau : pas de voile, on
+     compare en filtrant. */
+  .my-drawer-scrim.is-open { opacity: 0; pointer-events: none; }
+  /* Et il ne RECOUVRE plus l'inventaire : cocher une case sans voir son effet
+     sur les colonnes de droite (récolte, comestible) revient à filtrer les yeux
+     fermés. Le décalage suit l'état RÉEL du tiroir via `:has()` — donc aussi
+     bien l'ouverture rendue par le serveur que celle basculée en JS, sans rien
+     à synchroniser. Navigateur sans `:has()` : on retombe sur le recouvrement,
+     l'ancien comportement. */
+  .my-sheet-shift { transition: padding-right .22s ease; }
+  body:has(.my-drawer.is-open) .my-sheet-shift { padding-right: 22.5rem; }
+}
+
+/* Pile d'avatars des pouces levés : « Camille et Bruno la recommandent » se lit,
+   « 2 » ne se lit pas. */
+.my-thumb-avatar {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; flex: none;
+  border-radius: 9999px; border: 2px solid #fff; overflow: hidden;
+  color: #fff; font-size: 10px; font-weight: 600;
+}
+.my-thumb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Description d'espèce : registre d'herbier — une colonne mesurée, une lettrine
+   discrète, des paragraphes qui respirent. La donnée est tabulaire partout
+   ailleurs ; ici, c'est de la prose, elle se lit comme telle. */
+.my-species-prose { max-width: 62ch; }
+.my-species-prose p { margin-bottom: .85rem; line-height: 1.7; }
+.my-species-prose p:last-child { margin-bottom: 0; }
+.my-species-prose > p:first-of-type::first-letter {
+  float: left;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 3.1rem; line-height: .82;
+  padding: .1rem .5rem 0 0;
+  color: #6d7a00;
+}
+
+/* « Mes Semos » (epic #826, phase 3) — la tuile et l'encart couleur mangue,
+   ici pour la même raison que `.my-chip-design` : pas de couleur à la main
+   dans les écrans. */
+.my-chip-semos {
+  background: color-mix(in srgb, var(--my-pole-pep) 15%, transparent);
+  color: #b07400;
+}
+.my-semos-note {
+  background: color-mix(in srgb, var(--my-pole-pep) 10%, transparent);
+  color: #7a5200;
+}
+
+/* Guide des Semos (D32) : la mention « Pas encore en service » d'un mécanisme
+   décrit mais pas encore livré, et l'encadré « Pour toi » d'un chapitre. */
+.my-semos-soon {
+  background: color-mix(in srgb, var(--my-pole-acad) 12%, transparent);
+  color: var(--my-pole-acad);
+}
+.my-semos-personal {
+  border-left: 3px solid var(--my-pole-pep);
+  background: color-mix(in srgb, var(--my-pole-pep) 8%, transparent);
+}
+
+/* Refonte, étape 3 — le cadre unique (`cadre/_barre`) : la barre du portail,
+   devenue celle de tout Terranova. Ses couleurs vivent ici, pas dans la vue. */
+.my-cadre { background: var(--color-canvas); }
+.my-cadre-titre { color: var(--color-loam-900); }
+/* Plus serrée que la barre du portail : elle porte toutes les sections. Et un
+   lien survolé y garde sa couleur : la feuille de l'éditeur souligne et teinte
+   tous les liens au survol, ce qui allumait l'entrée sous la souris. */
+.my-cadre .my-nav-item { padding: 0.4rem 0.75rem; }
+/* Dans le tiroir du téléphone, chaque entrée est une cible de 44 px. */
+.cadre-tiroir-panneau .my-nav-item { min-height: 2.75rem; }
+.my-cadre .my-nav-item:hover { text-decoration: none; color: var(--color-loam-900); }
+.my-cadre .my-nav-item.is-active:hover { color: color-mix(in srgb, var(--accent, #5B5781) 80%, #12100c); }
+.my-cadre .my-identity:hover { text-decoration: none; }
+/* Administratif façon Stripe (2026-10-20) — les notifications dans la barre du
+   haut d'Administratif : une cloche nue, la pastille rouge seulement quand il y
+   a du nouveau. On habille l'exemplaire « cadre » sans toucher son balisage :
+   la diffusion turbo-stream le remplace par ce même balisage. */
+.adm-notif .my-nav-item { position: relative; width: 2.25rem; height: 2.25rem; padding: 0; gap: 0; justify-content: center; border-left: 0; border-radius: .375rem; color: var(--color-loam-500); }
+.adm-notif .my-nav-item:hover { background: var(--color-loam-100); color: var(--color-loam-900); }
+.adm-notif .my-nav-icon { width: auto; height: auto; background: none; color: inherit; }
+.adm-notif .my-nav-item > .flex-1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.adm-notif [data-testid=cadre-notifications-dot] { position: absolute; top: .45rem; right: .45rem; box-shadow: 0 0 0 2px #fff; }
+
+/* 2026-10-23 — la liseuse des Carnets : une feuille blanche par page, le canvas
+   dessiné par PDF.js la remplit. Pas de sélection, pas de glisser l'image. */
+.carnet-page {
+  max-width: none;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  user-select: none;
+}
+.carnet-page canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+/* ── 2026-10-27 (Michael) — la barre du cadre, icônes seules ─────────────────
+   2026-10-28 (Michael : « on garde uniquement la version réduite aux icônes »)
+   — plus de version dépliée : chaque icône dit son nom en infobulle. Une
+   variable, `--tn-cadre-w`, donne sa largeur à la barre ; le corps de page
+   (`tn-avec-cadre`) et le menu de saut la lisent aussi. Administratif garde sa
+   propre barre ; depuis le 2026-11-01, elle aussi en icônes seules.
+   2026-10-28 (Michael) — la My Bar passe par-dessus la barre latérale, sur
+   toute la largeur : la barre (celle du cadre comme celle d'Administratif) se
+   réserve la hauteur de la My Bar en bas, pour que l'avatar et Feedback ne
+   passent pas dessous. */
+:root { --tn-cadre-w: 4.5rem; }
+@media (min-width: 64rem) {
+  .tn-avec-cadre { padding-left: var(--tn-cadre-w); }
+  body:has(.tn-my-bar) [data-testid=cadre] {
+    padding-bottom: calc(var(--tn-my-bar-h, 2.5625rem) + env(safe-area-inset-bottom, 0px));
+  }
+  /* 2026-10-28 (Michael) — le fond reste pleine largeur, mais le contenu de
+     la My Bar s'aligne sur celui de la page : même colonne (`max-w-6xl`,
+     `px-4`), centrée dans l'espace à droite de la barre latérale. Dans
+     Administratif, la page est calée à gauche (`max-w-[1200px]`, `sm:px-8`) :
+     la My Bar suit. */
+  .tn-avec-cadre .tn-my-bar { padding-left: var(--tn-cadre-w); }
+  .adm-coquille .tn-my-bar-rangee { margin-left: 0; max-width: 1200px; padding-inline: 2rem; }
+  .tn-cadre-barre { width: var(--tn-cadre-w); }
+}
+.tn-cadre-filet { display: none; }
+/* Les textes deviennent invisibles mais restent lus par un lecteur
+   d'écran (le nom accessible de chaque lien) ; chaque entrée se centre. */
+.tn-cadre-barre .tn-cadre-texte {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.tn-cadre-barre [data-testid=cadre-defilement] { padding-inline: 0.75rem; }
+.tn-cadre-barre .tn-cadre-tete { justify-content: center; padding-inline: 0; }
+.tn-cadre-barre .my-nav-item,
+.tn-cadre-barre [data-testid=cadre-feedback] {
+  justify-content: center; gap: 0; padding: 0.5rem; min-height: 2.5rem;
+}
+.tn-cadre-barre [data-testid=cadre-feedback] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tn-cadre-barre [data-testid=cadre-pied] { padding-inline: 0.75rem; }
+.tn-cadre-barre .my-identity { justify-content: center; padding: 0.375rem 0; }
+/* Un filet remplace le titre de section ; l'espace membre garde son fond. */
+.tn-cadre-barre .tn-cadre-filet {
+  display: block; height: 1px; margin: 0 0.5rem 0.5rem; background: var(--color-loam-200);
+}
+/* La recherche : la loupe seule, la touche ⌘J part dans l'infobulle. */
+.tn-cadre-barre [data-testid=cadre-recherche] { justify-content: center; padding-inline: 0; }
+.tn-cadre-barre [data-testid=cadre-recherche] > :not(svg) { display: none; }
+
+/* 2026-10-28 (Michael) — l'interrupteur « Membre / Hub » de la barre : deux
+   liens dans une gélule, le mode courant plein, en prune. Dans la barre
+   d'icônes, ils s'empilent (deux cibles de 40 × 36 px) et leur nom passe dans
+   l'infobulle ; dans le tiroir du téléphone, côte à côte et libellés. */
+.tn-cadre-interrupteur {
+  display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 9999px;
+  background: var(--color-loam-100);
+}
+.tn-cadre-interrupteur-option {
+  display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 0.375rem;
+  min-height: 2.25rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600;
+  color: var(--color-loam-600);
+}
+.my-cadre .tn-cadre-interrupteur-option:hover { color: var(--color-loam-900); text-decoration: none; }
+.my-cadre .tn-cadre-interrupteur-option.is-active,
+.my-cadre .tn-cadre-interrupteur-option.is-active:hover { background: var(--color-brand-700); color: white; text-decoration: none; }
+.tn-cadre-interrupteur-option:focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
+.tn-cadre-barre .tn-cadre-interrupteur { flex-direction: column; gap: 0.125rem; border-radius: 0.75rem; }
+.tn-cadre-barre .tn-cadre-interrupteur-option { flex: none; min-height: 2.25rem; border-radius: 0.5rem; }
+.tn-cadre-barre .tn-cadre-interrupteur-libelle {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* 2026-10-28 (Michael : « une section à part, importante ») — le portefeuille
+   Semos dans le pied de la barre, au-dessus de la photo de profil. Teinte
+   ambre des Semos au repos, plus franche sur « Mes Semos ». Dans la barre
+   d'icônes, l'icône et le solde s'empilent ; dans le tiroir du téléphone, une
+   ligne : icône, « Mes Semos », solde à droite. */
+.tn-cadre-semos {
+  display: flex; align-items: center; gap: 0.625rem;
+  padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+  color: #8a5300; background: color-mix(in srgb, #EF9B0D 12%, transparent);
+  transition: background-color var(--duration-quick) ease;
+}
+.my-cadre .tn-cadre-semos:hover { color: #6b4000; background: color-mix(in srgb, #EF9B0D 20%, transparent); text-decoration: none; }
+.my-cadre .tn-cadre-semos.is-active,
+.my-cadre .tn-cadre-semos.is-active:hover { background: color-mix(in srgb, #EF9B0D 26%, transparent); color: #6b4000; }
+.tn-cadre-semos:focus-visible { outline: 2px solid #EF9B0D; outline-offset: 2px; }
+.tn-cadre-semos-icone { display: inline-flex; flex: none; color: #C27803; }
+.tn-cadre-semos-solde {
+  font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em; white-space: nowrap;
+}
+.tn-cadre-barre .tn-cadre-semos { flex-direction: column; gap: 0.125rem; padding: 0.5rem 0.25rem; }
+.tn-cadre-barre .tn-cadre-semos-solde { font-size: 0.8125rem; line-height: 1.1; }
+
+/* ── 2026-11-01 (Michael) : la barre d'Administratif en icônes seules ────────
+   « Du même style que la sidebar globale, avec juste les icônes et tooltip. »
+   Même largeur et mêmes règles que le cadre (`tn-cadre-barre` : libellés
+   cachés mais lus, filet à la place des titres de groupe). En plus : la tête
+   (structure, exercice) ne défile pas et ses menus s'ouvrent à DROITE de la
+   barre ; seule la navigation défile ; le badge d'une entrée se pose en
+   pastille sur le coin de son icône. Le tiroir du téléphone n'est pas une
+   `tn-cadre-barre` : il garde sa version libellée. */
+.adm-barre-annee { display: none; }
+.tn-cadre-barre .adm-barre-contenu { overflow: visible; padding-inline: 0.75rem; }
+.tn-cadre-barre .adm-barre-defilement { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -0.75rem; padding-inline: 0.75rem; }
+.tn-cadre-barre .adm-barre-tete { justify-content: center; }
+.tn-cadre-barre .adm-barre-chevron { display: none; }
+.tn-cadre-barre .adm-barre-choix { justify-content: center; gap: 0; padding: 0; }
+.tn-cadre-barre [data-testid=administratio-exercice] .adm-barre-choix {
+  flex-direction: column; height: auto; padding-block: 0.375rem; gap: 0.125rem;
+}
+.tn-cadre-barre .adm-barre-annee {
+  display: block; font-size: 0.6875rem; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--color-loam-700);
+}
+.tn-cadre-barre .adm-barre-menu {
+  left: calc(100% + 0.875rem); right: auto; top: 0; margin-top: 0; width: 16rem;
+}
+.tn-cadre-barre .adm-barre-entree,
+.tn-cadre-barre [data-testid=administratio-retour] {
+  justify-content: center; gap: 0; padding: 0; height: 2.25rem;
+}
+.tn-cadre-barre .adm-barre-entree svg,
+.tn-cadre-barre [data-testid=administratio-retour] svg { width: 18px; height: 18px; }
+.tn-cadre-barre .adm-barre-badge {
+  position: absolute; top: 0.125rem; right: 0.125rem; min-width: 1.125rem;
+  padding-inline: 0.25rem; font-size: 0.625rem; line-height: 1.125rem;
+  box-shadow: 0 0 0 2px var(--color-loam-50);
+}
+.tn-cadre-barre .adm-barre-contenu .tn-cadre-filet { margin: 0.75rem 0.25rem 0.5rem; }
+
+/* L'infobulle des icônes (`cadre_infobulle_controller`), posée à droite de la
+   barre, centrée sur l'entrée survolée. */
+.tn-cadre-infobulle {
+  position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
+  padding: 0.3rem 0.6rem; border-radius: 0.375rem; white-space: nowrap;
+  font-size: 0.8125rem; font-weight: 600; color: #fff; background: var(--color-loam-900);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+.tn-cadre-infobulle[hidden] { display: none; }
+
+/* ── La cloche des notifications dans la My Bar (2026-10-27) ────────────────
+   À droite de « Timesheet + » : une cloche, un petit cercle rouge s'il y a du
+   nouveau, et la cloche se secoue toutes les 20 secondes tant qu'il y a quelque
+   chose à lire. On habille l'exemplaire « cadre » du lanceur sans toucher son
+   balisage : la diffusion turbo-stream le remplace par ce même balisage. */
+.tn-my-bar-cloche .my-nav-item {
+  position: relative; width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; gap: 0;
+  justify-content: center; border-radius: 0.5rem; color: var(--color-bar-fg, #fff);
+}
+.tn-my-bar-cloche .my-nav-item:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+.tn-my-bar-cloche .my-nav-icon { width: auto; height: auto; color: inherit; }
+.tn-my-bar-cloche .my-nav-icon svg { width: 20px; height: 20px; }
+.tn-my-bar-cloche .my-nav-item > .flex-1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tn-my-bar-cloche [data-testid=cadre-notifications-dot] {
+  position: absolute; top: 0.4rem; right: 0.45rem; width: 0.55rem; height: 0.55rem;
+  box-shadow: 0 0 0 2px var(--color-bar, #3c3956);
+}
+.tn-my-bar-cloche .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon {
+  animation: tn-cloche-secoue 20s ease-in-out 1s infinite;
+  transform-origin: 50% 2px;
+}
+@keyframes tn-cloche-secoue {
+  0%, 5%, 100% { transform: rotate(0); }
+  0.6% { transform: rotate(16deg); }
+  1.2% { transform: rotate(-14deg); }
+  1.8% { transform: rotate(11deg); }
+  2.4% { transform: rotate(-8deg); }
+  3.0% { transform: rotate(5deg); }
+  3.6% { transform: rotate(-3deg); }
+  4.2% { transform: rotate(1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-my-bar-cloche .my-nav-item:has([data-testid=cadre-notifications-dot]) .my-nav-icon { animation: none; }
+}

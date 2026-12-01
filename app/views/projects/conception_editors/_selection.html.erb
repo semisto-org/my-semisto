@@ -1,0 +1,216 @@
+<%# Panneau de sélection d'un patch (frame `cn-selection`) — identité, mesures,
+    composition (ISC-497 : quantités maîtres) et coupe de strates (ISC-498).
+    C'est la réponse canonique de toutes les mutations de composition. %>
+<%= turbo_frame_tag "cn-selection" do %>
+  <% p = patch.recordable %>
+  <% area = p.area_m2 %>
+  <% total_qty = items.sum { |r| r.recordable.quantity } %>
+  <div class="flex flex-col gap-4 p-4" data-testid="patch-panel"
+       data-controller="composition-panel"
+       data-action="mouseover->composition-panel#highlight mouseout->composition-panel#unhighlight"
+       data-composition-panel-patch-id-value="<%= patch.id %>"
+       data-composition-panel-label-value="<%= patch_canvas_label(p, quantity: total_qty) %>"
+       data-composition-panel-level-value="<%= alerts.worst_for(patch.id) %>">
+    <div>
+      <div class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.panel_title") %></div>
+      <%= form_with url: conception_patch_path(patch), method: :patch, class: "mt-1" do %>
+        <%= text_field_tag "patch[name]", p.name, class: "w-full rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-lg font-bold text-loam-800 transition focus:border-loam-200 focus:bg-white", data: { testid: "patch-name-input" }, onchange: "this.form.requestSubmit()" %>
+      <% end %>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-semibold text-loam-500"><%= t("conceptio.editor.state") %></span>
+      <%= form_with url: conception_patch_path(patch), method: :patch do %>
+        <%= hidden_field_tag "patch[state]", p.validated? ? "sketch" : "validated" %>
+        <button type="submit" data-testid="patch-state-toggle"
+                class="rounded-full px-3 py-1 text-xs font-bold <%= p.validated? ? "bg-success-50 text-success-700 ring-1 ring-inset ring-success-200" : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200" %>">
+          <%= p.state_label %>
+        </button>
+      <% end %>
+      <%# ISC-569 — une zone tracée d'un clic de trop se retire. La confirmation
+          DIT ce qui part avec elle : la composition et les plants placés. %>
+      <%= form_with url: conception_patch_path(patch), method: :delete, class: "ml-auto flex",
+                    data: { turbo_frame: "_top",
+                            turbo_confirm: t("conceptio.editor.trash_patch_confirm",
+                                             name: p.name.presence || t("conceptio.editor.untitled_patch"),
+                                             count: total_qty) } do %>
+        <button type="submit" class="text-xs font-semibold text-loam-400 underline transition hover:text-red-600"
+                data-testid="trash-patch"><%= t("conceptio.editor.trash_patch") %></button>
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-xl border border-loam-200 bg-white p-3">
+        <div class="text-lg font-bold text-brand-700" data-testid="patch-surface"><%= area ? "#{number_with_precision(area, precision: 1, strip_insignificant_zeros: true)} m²" : "—" %></div>
+        <div class="text-xs text-loam-400"><%= t("conceptio.editor.surface") %></div>
+        <% unless area %><div class="mt-1 text-xs text-amber-600"><%= t("conceptio.editor.uncalibrated_note") %></div><% end %>
+      </div>
+      <div class="rounded-xl border border-loam-200 bg-white p-3">
+        <div class="text-lg font-bold text-feuille-600" data-testid="patch-quantity"><%= t("conceptio.editor.label_plants", count: total_qty) %></div>
+        <div class="text-xs text-loam-400"><%= t("conceptio.editor.quantity") %></div>
+      </div>
+    </div>
+
+    <%# ── Composition (quantités maîtres, D5) ─────────────────────────── %>
+    <div class="flex flex-col gap-2" data-testid="composition">
+      <div class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.composition.title") %></div>
+
+      <%# Les densités par strate — le nombre que la règle `Densité` juge. Sans
+          lui, le panneau montrait la fraction portée par chaque espèce et
+          l'alerte parlait du total : deux nombres, aucun rapport visible. %>
+      <% rows = strata_density_rows(items.map(&:recordable), area) %>
+      <% if rows.any? %>
+        <div class="flex flex-col gap-1 rounded-xl bg-loam-50 p-2" data-testid="strata-densities">
+          <div class="text-xs font-semibold text-loam-400"><%= t("conceptio.editor.composition.strata_densities") %></div>
+          <% rows.each do |row| %>
+            <div class="flex items-baseline justify-between gap-2 text-xs" data-testid="strata-density-<%= row[:strata] %>">
+              <span class="flex min-w-0 items-center gap-1.5">
+                <span class="h-2 w-2 flex-none rounded-full <%= strata_chip_class(row[:strata]) %>"></span>
+                <span class="truncate text-loam-600"><%= row[:label] %></span>
+              </span>
+              <span class="flex flex-none items-baseline gap-1.5">
+                <span class="font-semibold <%= row[:out] ? "text-amber-600" : "text-loam-700" %>"><%= density_label(row[:density]) %></span>
+                <% if (label = density_range_label(row[:strata])) %><span class="text-loam-400"><%= label %></span><% end %>
+              </span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% items.each do |item_recording| %>
+        <% item = item_recording.recordable %>
+        <% palette_item = item.palette_item %>
+        <% density = density_of(item.quantity, area) %>
+        <% range = StrataDensity.range_for(palette_item.strata) %>
+        <div class="rounded-xl border border-loam-200 bg-white p-3" data-specimen-ref="<%= palette_item.id %>" data-testid="composition-card-<%= item_recording.id %>">
+          <div class="flex items-start gap-2">
+            <span class="mt-1 h-2.5 w-2.5 flex-none rounded-full <%= strata_chip_class(palette_item.strata) %>" title="<%= palette_item.strata_label %>"></span>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-bold text-loam-800"><%= palette_item.display_name %></div>
+              <% if palette_item.common_name.present? %><div class="truncate text-xs italic text-loam-400"><%= palette_item.name %></div><% end %>
+            </div>
+            <%= form_with url: conception_patch_item_path(item_recording), method: :delete, class: "flex",
+                          data: { turbo_confirm: t("conceptio.editor.composition.remove_confirm", name: palette_item.display_name) } do %>
+              <button type="submit" class="text-loam-300 transition hover:text-red-600" title="<%= t('conceptio.editor.composition.remove') %>" data-testid="remove-item-<%= item_recording.id %>">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            <% end %>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <%= form_with url: conception_patch_item_path(item_recording), method: :patch, class: "flex items-center gap-1", data: { controller: "quantity-stepper" } do %>
+              <button type="button" class="flex h-7 w-7 items-center justify-center rounded-lg border border-loam-200 font-bold text-loam-500 transition hover:bg-loam-50" data-action="quantity-stepper#step" data-quantity-stepper-delta-param="-1" aria-label="−">−</button>
+              <%= number_field_tag "patch_item[quantity]", item.quantity, min: 0, id: nil,
+                    class: "w-14 rounded-lg border border-loam-200 py-1 text-center text-sm font-bold text-loam-800",
+                    data: { quantity_stepper_target: "input", action: "change->quantity-stepper#submit", testid: "quantity-input-#{item_recording.id}" } %>
+              <button type="button" class="flex h-7 w-7 items-center justify-center rounded-lg border border-loam-200 font-bold text-loam-500 transition hover:bg-loam-50" data-action="quantity-stepper#step" data-quantity-stepper-delta-param="1" aria-label="+" data-testid="quantity-plus-<%= item_recording.id %>">+</button>
+            <% end %>
+            <%# La ligne d'une espèce ne se compare PAS à la plage de sa strate
+                (elle n'en porte qu'une part) : elle ne s'alarme que si elle
+                dépasse le plafond à elle seule. La plage se lit au récapitulatif
+                par strate, au-dessus. %>
+            <div class="min-w-0 flex-1 text-right">
+              <div class="text-xs font-semibold <%= density && range && density > range.max ? "text-amber-600" : "text-loam-600" %>" data-testid="density-<%= item_recording.id %>"><%= density_label(density) %></div>
+              <div class="text-xs text-loam-400"><%= t("conceptio.editor.composition.of_strata", strata: palette_item.strata_label) %></div>
+            </div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span class="text-xs text-loam-400"><%= t("conceptio.editor.composition.status") %></span>
+            <%= form_with url: conception_palette_item_path(palette_item.recording), method: :patch, class: "flex" do %>
+              <%= hidden_field_tag :patch_recording_id, patch.id, id: nil %>
+              <%= select_tag "palette_item[status]",
+                    options_for_select(PaletteItem::STATUSES.map { |s| [ t("conceptio.item_statuses.#{s}"), s ] }, palette_item.status),
+                    id: nil, onchange: "this.form.requestSubmit()",
+                    class: "rounded-lg border border-loam-200 px-2 py-1 text-xs font-semibold text-loam-700",
+                    data: { testid: "item-status-#{item_recording.id}" } %>
+            <% end %>
+          </div>
+          <%# T6 (ISC-499) — placement précis : compteur placés p/n + gestes. %>
+          <% placed_count = placed[palette_item.id] || 0 %>
+          <div class="mt-2 flex items-center justify-between gap-2 border-t border-loam-100 pt-2">
+            <span class="text-xs font-semibold <%= placed_count >= item.quantity && item.quantity.positive? ? "text-brand-700" : "text-loam-500" %>" data-testid="placed-count-<%= item_recording.id %>">
+              <%= t("conceptio.editor.placement.count", placed: placed_count, total: item.quantity) %>
+            </span>
+            <span class="flex items-center gap-1">
+              <% if placed_count < item.quantity %>
+                <%= form_with url: conception_plant_markers_path, method: :post, class: "flex", data: { turbo_frame: "_top" } do %>
+                  <%= hidden_field_tag :patch_recording_id, patch.id, id: nil %>
+                  <%= hidden_field_tag :palette_item_id, palette_item.id, id: nil %>
+                  <button type="submit" class="rounded-lg border border-brand-200 px-2 py-0.5 text-xs font-bold text-brand-700 transition hover:bg-brand-50" data-testid="place-markers-<%= item_recording.id %>">
+                    <%= t("conceptio.editor.placement.place", count: item.quantity - placed_count) %>
+                  </button>
+                <% end %>
+              <% end %>
+              <% if placed_count.positive? %>
+                <%= form_with url: destroy_all_conception_plant_markers_path, method: :delete, class: "flex",
+                              data: { turbo_frame: "_top", turbo_confirm: t("conceptio.editor.placement.clear_confirm", name: palette_item.display_name) } do %>
+                  <%= hidden_field_tag :patch_recording_id, patch.id, id: nil %>
+                  <%= hidden_field_tag :palette_item_id, palette_item.id, id: nil %>
+                  <button type="submit" class="rounded-lg border border-loam-200 px-2 py-0.5 text-xs font-bold text-loam-500 transition hover:text-red-600" data-testid="clear-markers-<%= item_recording.id %>">
+                    <%= t("conceptio.editor.placement.clear") %>
+                  </button>
+                <% end %>
+              <% end %>
+            </span>
+          </div>
+        </div>
+      <% end %>
+
+      <%# Zone de dépôt / état vide (libellés canoniques du prototype) %>
+      <div class="rounded-xl border border-dashed border-loam-300 bg-loam-50/60 p-3 text-center text-xs text-loam-500 transition"
+           data-composition-panel-target="dropzone"
+           data-action="dragover->composition-panel#dragOver dragleave->composition-panel#dragLeave drop->composition-panel#drop"
+           data-testid="composition-dropzone">
+        <%# TROIS ÉTATS, PAS DEUX. « Glisse un specimen de la palette ici » s'affichait
+            même quand la palette est VIDE — c'est-à-dire sur tout premier patch d'un
+            projet neuf : une consigne impossible à suivre, sans rien dire d'où
+            viennent les specimens. Palette vide → on le dit, et on y mène. %>
+        <% if items.any? %>
+          <%= t("conceptio.editor.composition.dropzone") %>
+        <% elsif local_assigns[:palette_empty] %>
+          <%= t("conceptio.editor.composition.no_palette") %>
+          <%= link_to t("conceptio.editor.palette_rail.empty_cta"),
+                      project_conception_editor_path(patch.bucket, tab: "palette"),
+                      class: "font-semibold text-brand-600 underline transition hover:text-brand-800",
+                      data: { testid: "composition-no-palette-cta" } %>
+        <% else %>
+          <%= t("conceptio.editor.composition.empty") %>
+        <% end %>
+      </div>
+      <%= form_with url: conception_patch_items_path, method: :post, class: "hidden", data: { composition_panel_target: "dropForm" } do %>
+        <%= hidden_field_tag :patch_recording_id, patch.id, id: nil %>
+        <%= hidden_field_tag :palette_item_id, "", id: nil, data: { composition_panel_target: "dropItemId" } %>
+      <% end %>
+    </div>
+
+    <%# ── Coupe de strates (schématique — ISC-498) ────────────────────── %>
+    <% present = items.map { |r| r.recordable.palette_item.strata }.uniq %>
+    <% canonical = PaletteItem::STRATA - [ "aquatic" ] %>
+    <% missing = (canonical - present).map { |s| PaletteItem.strata_label(s) } %>
+    <% by_strata = items.group_by { |r| r.recordable.palette_item.strata } %>
+    <details class="rounded-xl border border-loam-200 bg-white" data-testid="strata-cut" open>
+      <summary class="flex cursor-pointer list-none items-center gap-2 p-3">
+        <span class="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs font-bold text-loam-700" data-testid="strata-cut-count"><%= t("conceptio.editor.cut.filled", count: (present & canonical).size) %></span>
+        <% if missing.any? %>
+          <span class="min-w-0 truncate text-xs text-loam-400" data-testid="strata-cut-missing"><%= t("conceptio.editor.cut.missing", list: missing.join(", ")) %></span>
+        <% end %>
+      </summary>
+      <div class="flex gap-2 border-t border-loam-100 p-3">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <% [ "canopy", "sub_canopy", "shrub", "herbaceous", "ground_cover" ].each do |strata| %>
+            <%= render "projects/conception_editors/strata_band", strata: strata, items: by_strata[strata] %>
+          <% end %>
+          <div class="flex items-center gap-2 py-0.5">
+            <span class="h-px flex-1 bg-loam-800"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.cut.soil_line") %></span>
+            <span class="h-px flex-1 bg-loam-800"></span>
+          </div>
+          <%= render "projects/conception_editors/strata_band", strata: "root", items: by_strata["root"] %>
+        </div>
+        <div class="flex w-20 flex-none flex-col gap-1 border-l border-dashed border-loam-200 pl-2">
+          <%= render "projects/conception_editors/strata_band", strata: "vine", items: by_strata["vine"], vertical: true %>
+        </div>
+      </div>
+      <p class="border-t border-loam-100 px-3 py-2 text-xs italic text-loam-400"><%= t("conceptio.editor.cut.note") %></p>
+    </details>
+  </div>
+<% end %>

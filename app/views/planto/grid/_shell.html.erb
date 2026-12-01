@@ -1,0 +1,169 @@
+<%# Phase 7 — coquille partagée des tableurs Planto (genres/espèces/variétés).
+    locals: resource_key, records, columns, total, page, pages, filters_partial.
+    Édition inline (Turbo Frame par cellule) + batch (form#planto-batch relié aux
+    cases via l'attribut form=). Lecture ouverte ; édition si can_edit_planto?. %>
+<% content_for :title, t("planto.title") %>
+
+<div data-controller="planto-grid" data-planto-grid-editable-value="<%= can_edit_planto? %>"
+     data-action="turbo:frame-load->planto-grid#syncBar keydown->planto-grid#navigate">
+  <% new_path, new_label = {
+       species:   [ new_planto_species_path, t("planto.form.add_species") ],
+       genera:    [ new_planto_genera_path,  t("planto.form.add_genus") ],
+       varieties: [ new_planto_variety_path, t("planto.form.add_variety") ]
+     }[resource_key] %>
+  <% header_actions = capture do %>
+    <% if can_edit_planto? && new_path %>
+      <%= link_to new_path, class: "btn btn-primary btn-sm", data: { testid: "planto-add" } do %>
+        <%= dash_icon("plus", size: 16) %><span class="ml-1.5"><%= new_label %></span>
+      <% end %>
+    <% else %>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-lichen-100 px-3 py-1 text-xs font-medium text-lichen-700 ring-1 ring-inset ring-lichen-400/30" data-testid="planto-readonly">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <%= t("planto.readonly_badge") %>
+      </span>
+    <% end %>
+  <% end %>
+  <%= render "shared/interface_header", eyebrow: t("interface.planto"), accent: "#3d7d42",
+        title: t("planto.title"), subtitle: t("planto.tagline"), actions: header_actions %>
+
+  <%= render "planto/grid/tabs", resource_key: resource_key %>
+
+  <%# Lecture seule : dire COMMENT obtenir l'édition — jamais de cul-de-sac muet. %>
+  <% unless can_edit_planto? %>
+    <p class="mt-3 text-xs text-loam-400" data-testid="planto-readonly-hint"><%= t("planto.readonly_hint") %></p>
+  <% end %>
+
+  <%# ── Barre d'outils : recherche + filtres (GET, auto-submit). Le formulaire
+      cible le frame des résultats : la frappe garde le focus, l'URL avance
+      (turbo_action) — recherche instantanée sans perdre la main. Sans JS :
+      Entrée soumet, la page entière se rend — rien ne casse. ─────────────── %>
+  <%= form_with url: grid_index_path, method: :get,
+        data: { planto_grid_target: "filterForm", turbo_frame: "planto-results", turbo_action: "advance" },
+        class: "mt-4 flex flex-wrap items-center gap-2" do %>
+    <div class="relative">
+      <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-loam-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <%= search_field_tag :q, params[:q],
+            placeholder: t("planto.search_placeholder"),
+            autocomplete: "off",
+            data: { planto_grid_target: "search", action: "input->planto-grid#debouncedSubmit" },
+            class: "w-64 rounded-lg border border-loam-200 bg-white py-1.5 pl-8 pr-3 text-sm text-loam-800 shadow-xs placeholder:text-loam-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200" %>
+    </div>
+    <%= render filters_partial %>
+    <% if params.slice(:q, :genus_id, :species_id, :plant_type, :strate, :edible, :taste, :unknown).to_unsafe_h.any? { |_, v| v.present? } %>
+      <%= link_to t("planto.clear_filters"), grid_index_path, class: "text-xs text-loam-500 underline underline-offset-2 hover:text-brand-700" %>
+    <% end %>
+  <% end %>
+
+  <%# ── Barre d'édition en lot (apparaît quand des lignes sont cochées) ─────── %>
+  <% if can_edit_planto? %>
+    <div data-planto-grid-target="batchBar" hidden
+         class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-2 text-sm shadow-xs">
+      <span class="font-medium text-brand-800"><span data-planto-grid-target="count">0</span> <%= t("planto.batch.selected") %></span>
+      <%= form_with url: grid_batch_path, method: :patch, id: "planto-batch", class: "flex flex-wrap items-center gap-2" do %>
+        <span class="text-loam-500"><%= t("planto.batch.set") %></span>
+        <%= select_tag :field,
+              options_for_select(columns.reject { |c| c[:type] == :assoc && false }.map { |c| [ planto_column_label(resource_key, c), c[:key] ] }),
+              class: "rounded-lg border border-loam-200 bg-white py-1 px-2 text-sm text-loam-800" %>
+        <span class="text-loam-500">=</span>
+        <%= text_field_tag :value, nil, class: "w-40 rounded-lg border border-loam-200 bg-white py-1 px-2 text-sm text-loam-800", placeholder: t("planto.batch.value_placeholder") %>
+        <button type="submit" class="rounded-lg bg-brand-600 px-3 py-1 text-sm font-medium text-white shadow-xs transition hover:bg-brand-700"><%= t("planto.batch.apply") %></button>
+      <% end %>
+      <%# ISC-805 — Nova en lot, tableur espèces seulement. Le bouton soumet le
+          MÊME form (les cases y sont reliées par form=) vers le chemin batch des
+          suggestions — le _method=patch du form colle à la route. %>
+      <% if resource_key == :species %>
+        <button type="submit" form="planto-batch" formaction="<%= batch_planto_suggestions_path %>"
+                class="rounded-lg border border-brand-300 px-3 py-1 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
+                data-testid="batch-ask-nova"><%= t("planto.suggestions.ask_nova_batch") %></button>
+      <% end %>
+      <button type="button" data-action="planto-grid#clearSelection" class="text-xs text-loam-500 underline underline-offset-2 hover:text-brand-700"><%= t("planto.batch.cancel") %></button>
+    </div>
+  <% end %>
+
+  <%# ── Les résultats (frame ciblé par la barre d'outils) : compteur + grille +
+      pagination se remplacent ensemble ; tri et pagination naviguent le frame
+      (turbo_action: advance → l'URL suit, l'historique marche). ────────────── %>
+  <%= turbo_frame_tag "planto-results", data: { turbo_action: "advance" } do %>
+
+  <div class="mt-2 flex items-baseline justify-end">
+    <span class="text-xs text-loam-400" data-testid="planto-count"><%= t("planto.rows_count", count: total) %></span>
+  </div>
+
+  <%# ── La grille ──────────────────────────────────────────────────────────── %>
+  <div class="mt-1 overflow-x-auto rounded-xl border border-loam-200 bg-white shadow-card">
+    <table class="min-w-full border-collapse text-sm" data-testid="planto-grid">
+      <thead>
+        <tr class="border-b border-loam-200 bg-loam-50/80 text-left">
+          <th class="w-9 px-2 py-2"></th>
+          <% if can_edit_planto? %>
+            <th class="w-9 px-2 py-2 text-center">
+              <input type="checkbox" data-planto-grid-target="selectAll" data-action="change->planto-grid#toggleAll" class="h-3.5 w-3.5 rounded border-loam-300 text-brand-600 focus:ring-brand-300" aria-label="<%= t('planto.batch.select_all') %>">
+            </th>
+          <% end %>
+          <% columns.each do |col| %>
+            <th class="whitespace-nowrap px-3 py-2 font-semibold uppercase tracking-wide text-loam-500 text-xs">
+              <%= planto_sort_link(resource_key, col, planto_column_label(resource_key, col)) %>
+            </th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody data-testid="planto-rows">
+        <% if records.any? %>
+          <% records.each do |record| %>
+            <tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="planto-row">
+              <td class="px-2 py-1.5 text-center">
+                <%= link_to grid_show_path(record), class: "inline-flex text-loam-300 transition hover:text-brand-700", title: t("planto.open_fiche"), data: { testid: "open-fiche", turbo_frame: "_top" } do %>
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                <% end %>
+              </td>
+              <% if can_edit_planto? %>
+                <td class="px-2 py-1.5 text-center">
+                  <input type="checkbox" name="ids[]" value="<%= record.id %>" form="planto-batch"
+                         data-planto-grid-target="checkbox" data-action="change->planto-grid#toggle"
+                         class="h-3.5 w-3.5 rounded border-loam-300 text-brand-600 focus:ring-brand-300" aria-label="<%= t('planto.batch.select_row') %>">
+                </td>
+              <% end %>
+              <% columns.each do |col| %>
+                <td class="px-3 py-1.5 align-top <%= col[:width] %>">
+                  <%= render "planto/grid/cell", record: record, column: col, editable: can_edit_planto? %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% else %>
+          <tr>
+            <td colspan="<%= columns.size + (can_edit_planto? ? 2 : 1) %>" class="px-4 py-12 text-center">
+              <% if safe_filter_params.except(:sort, :dir, :page).any? %>
+                <p class="text-sm text-loam-500"><%= t("planto.empty_filtered") %></p>
+                <%= link_to t("planto.clear_filters"), grid_index_path,
+                      data: { turbo_frame: "_top" },
+                      class: "mt-1.5 inline-block text-sm font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700" %>
+              <% else %>
+                <p class="text-sm text-loam-500"><%= t("planto.empty") %></p>
+                <% if can_edit_planto? && new_path %>
+                  <%= link_to new_label, new_path, data: { turbo_frame: "_top" },
+                        class: "mt-2 inline-block text-sm font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700" %>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <%# ── Pagination ─────────────────────────────────────────────────────────── %>
+  <% if pages > 1 %>
+    <div class="mt-3 flex items-center justify-center gap-2 text-sm" data-testid="planto-pagination">
+      <% if page > 1 %>
+        <%= link_to t("planto.prev"), grid_index_path(safe_filter_params.merge(page: page - 1)), class: "rounded-lg border border-loam-200 bg-white px-3 py-1 text-loam-600 hover:bg-loam-50" %>
+      <% end %>
+      <span class="text-loam-400"><%= t("planto.page_of", page: page, pages: pages) %></span>
+      <% if page < pages %>
+        <%= link_to t("planto.next"), grid_index_path(safe_filter_params.merge(page: page + 1)), class: "rounded-lg border border-loam-200 bg-white px-3 py-1 text-loam-600 hover:bg-loam-50" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% end %><%# /turbo_frame planto-results %>
+</div>

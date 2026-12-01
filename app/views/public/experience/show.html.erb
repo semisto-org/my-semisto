@@ -1,0 +1,73 @@
+<%# Semisto Experience — la page du LIEN PERSONNEL d'un formateur : ses
+    propositions, les dates ouvertes, la convention. %>
+<% content_for :title, t("public.experience.title") %>
+
+<%= render "eyebrow" %>
+<h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("public.experience.hello", name: @trainer.first_name) %></h1>
+<p class="mt-2 text-loam-600"><%= t("public.experience.intro") %></p>
+
+<div class="mt-6"><%= render "flash" %></div>
+
+<% unless @trainer.asbl_member? %>
+  <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-loam-700" data-testid="membership-notice">
+    <%= t("public.experience.membership_notice") %>
+  </div>
+<% end %>
+
+<% if @proposals.any? %>
+  <section class="mb-8" data-testid="my-proposals">
+    <h2 class="mb-3 text-xl text-loam-800"><%= t("public.experience.my_proposals") %></h2>
+    <ul class="divide-y divide-loam-100 rounded-2xl border border-loam-200/70">
+      <% @proposals.each do |proposal| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="my-proposal">
+          <div class="min-w-0">
+            <p class="font-medium text-loam-800"><%= proposal.title %></p>
+            <p class="text-sm text-loam-500"><%= l(proposal.experience_slot.date, format: "%A %-d %B %Y").capitalize %></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <%= { "selected" => "bg-feuille-100 text-feuille-800", "declined" => "bg-loam-100 text-loam-500", "withdrawn" => "bg-loam-100 text-loam-500" }.fetch(proposal.status, "bg-brand-50 text-brand-700") %>" data-testid="proposal-status"><%= t("public.experience.statuses.#{proposal.status}") %></span>
+            <% if proposal.editable_by_trainer? %>
+              <%= link_to t("public.experience.edit"), public_experience_edit_proposal_path(@trainer.token, proposal), class: "text-sm font-medium text-brand-600 hover:underline" %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<section data-testid="open-slots">
+  <h2 class="mb-1 text-xl text-loam-800"><%= t("public.experience.open_slots") %></h2>
+  <p class="mb-3 text-sm text-loam-500"><%= t("public.experience.open_slots_hint") %></p>
+  <% if @slots.empty? %>
+    <p class="rounded-2xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500" data-testid="no-slots"><%= t("public.experience.no_slots") %></p>
+  <% else %>
+    <ul class="space-y-3">
+      <% @slots.each do |slot| %>
+        <li class="rounded-2xl border border-loam-200/70 p-4" data-testid="open-slot">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-medium text-loam-800"><%= l(slot.date, format: "%A %-d %B %Y").capitalize %></p>
+              <p class="text-sm text-loam-500">
+                <%= t("academio.experience.hours", start: slot.start_time, end: slot.end_time) %>
+                · <%= slot.training_location&.name || t("academio.experience.no_location") %>
+              </p>
+              <p class="mt-1 text-sm text-loam-700"><%= slot.theme.presence || t("academio.experience.no_theme") %></p>
+              <p class="mt-1 text-xs text-loam-400"><%= t("academio.experience.deadline_on", date: l(slot.proposals_deadline, format: :long)) %></p>
+            </div>
+            <% if @agreement %>
+              <%= link_to t("public.experience.propose"), public_experience_new_proposal_path(@trainer.token, slot_id: slot.id), class: "btn btn-primary", data: { testid: "propose" } %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <% unless @agreement %><p class="mt-3 text-sm text-loam-500"><%= t("public.experience.no_agreement") %></p><% end %>
+  <% end %>
+</section>
+
+<% if @agreement %>
+  <p class="mt-8 text-sm text-loam-500">
+    <%= link_to t("public.experience.read_agreement", version: @agreement.version), public_experience_agreement_path(@trainer.token), class: "font-medium text-brand-600 hover:underline" %>
+  </p>
+<% end %>

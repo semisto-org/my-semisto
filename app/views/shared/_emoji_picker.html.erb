@@ -1,0 +1,33 @@
+<%# ISC-65 — sélecteur d'emoji partagé par les composers ping et chat (art. 1074
+    §5.3 / 1052 : « composer behavior mirrors Chat »).
+
+    Ce partial ne porte PAS le data-controller : le champ de saisie doit être dans
+    le MÊME scope Stimulus que le sélecteur. C'est donc le composer appelant qui
+    ouvre le scope "emoji-picker" (avec les actions close / closeOnEscape sur
+    window), marque son champ avec emoji-picker-target="field", puis rend ce
+    partial. Voir app/views/pings/show.html.erb et campfires/show.html.erb.
+
+    Palette courte et locale plutôt qu'une librairie distante : un import CDN dans
+    le bootstrap JS casse tout Stimulus s'il est bloqué (PR #328), et les claviers
+    système offrent déjà le catalogue complet. Ceci sert la frappe rapide. %>
+<%# `compact:` — le traitement du composer de chat, relevé sur Basecamp : quatre
+    contrôles pairs de 32×32, rayon 4, sans fond ni bordure. Un seul traitement
+    pour des contrôles de même rang ; c'est le compte des traitements qui se lit
+    « fini » ou « pas fini ». %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<div class="relative">
+  <button type="button" class="<%= compact ? "flex h-8 w-8 items-center justify-center rounded text-lg leading-none text-loam-500 transition hover:bg-loam-100" : "rounded-full px-2 py-1 text-lg leading-none hover:bg-loam-100" %>"
+          data-action="emoji-picker#toggle" data-testid="emoji-toggle"
+          aria-label="<%= t("ui.emoji_pick") %>" title="<%= t("ui.emoji_pick") %>">☺</button>
+
+  <div hidden data-emoji-picker-target="panel" data-testid="emoji-panel"
+       data-origin="bottom-right"
+       class="tn-menu absolute bottom-full right-0 z-20 mb-2 w-64 rounded-xl border border-loam-200 bg-white p-2 shadow-lg">
+    <div class="grid grid-cols-8 gap-1">
+      <% %w[👍 👏 🙌 🎉 🚀 🔥 ✅ ❤️ 😀 😅 😉 😍 🤔 😮 😢 😴 🙏 💪 👀 🤝 🌱 🌳 🍎 🐝 ☀️ 🌧️ ⏰ 📅 📌 📎 ✏️ ❓].each do |emoji| %>
+        <button type="button" data-emoji="<%= emoji %>" data-action="emoji-picker#insert"
+                class="rounded-lg py-1 text-lg leading-none hover:bg-loam-100"><%= emoji %></button>
+      <% end %>
+    </div>
+  </div>
+</div>

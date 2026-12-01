@@ -1,0 +1,46 @@
+<%# ISC-39 (art. 1161 #7) — Tasks added/completed. Deux séries côte à côte : c'est
+    leur ÉCART qui informe (« on en crée plus qu'on n'en termine »), pas une courbe
+    isolée. Barres en CSS pur — aucune librairie de graphes à charger. %>
+<%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: "#5b5781",
+      title: t("ui.report_throughput_title"), subtitle: t("ui.report_throughput_subtitle") %>
+
+<%= render "reports/nav", current: :throughput %>
+
+<%= form_with url: throughput_report_path, method: :get, class: "mt-6 flex flex-wrap items-center gap-2" do %>
+  <%= select_tag :kind,
+        options_for_select([ [ t("ui.report_kind_all"), "all" ], [ t("ui.report_kind_todo_plural"), "todo" ], [ t("ui.report_kind_card_plural"), "card" ] ], @kind),
+        class: "select-sm", data: { testid: "kind-select" } %>
+  <%= select_tag :days,
+        options_for_select([ [ t("ui.report_days_7"), 7 ], [ t("ui.report_days_30"), 30 ], [ t("ui.report_days_90"), 90 ] ], @days),
+        class: "select-sm", data: { testid: "days-select" } %>
+  <%= submit_tag t("ui.afficher"), class: "btn btn-secondary btn-sm" %>
+<% end %>
+
+<div class="mt-6 grid gap-4 sm:grid-cols-2">
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-3xl font-bold text-loam-800" data-testid="added-total"><%= @added_total %></div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_throughput_added") %></div>
+  </div>
+  <div class="rounded-xl border border-loam-200 bg-white p-5">
+    <div class="text-3xl font-bold text-brand-700" data-testid="completed-total"><%= @completed_total %></div>
+    <div class="text-sm text-loam-500"><%= t("ui.report_throughput_completed") %></div>
+  </div>
+</div>
+
+<% peak = [ @series.map { |d| d[:added] }.max.to_i, @series.map { |d| d[:completed] }.max.to_i, 1 ].max %>
+<div class="mt-6 overflow-x-auto rounded-xl border border-loam-200 bg-white p-5">
+  <div class="flex items-end gap-1" style="height: 9rem" data-testid="throughput-chart">
+    <% @series.each do |day| %>
+      <div class="flex min-w-[8px] flex-1 flex-col justify-end gap-0.5"
+           title="<%= l day[:date], format: :long %> — <%= t("ui.report_throughput_added") %> <%= day[:added] %> · <%= t("ui.report_throughput_completed") %> <%= day[:completed] %>">
+        <div class="rounded-t bg-brand-600" style="height: <%= (day[:completed] * 100.0 / peak).round(1) %>%"></div>
+        <div class="rounded-t bg-loam-300" style="height: <%= (day[:added] * 100.0 / peak).round(1) %>%"></div>
+      </div>
+    <% end %>
+  </div>
+  <div class="mt-3 flex items-center gap-4 text-xs text-loam-500">
+    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded bg-loam-300"></span><%= t("ui.report_throughput_added") %></span>
+    <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded bg-brand-600"></span><%= t("ui.report_throughput_completed") %></span>
+    <span class="ml-auto"><%= l @series.first[:date], format: :long %> → <%= l @series.last[:date], format: :long %></span>
+  </div>
+</div>

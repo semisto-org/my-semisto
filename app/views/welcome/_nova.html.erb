@@ -1,0 +1,27 @@
+<%# ISC-923 — NOVA. Trois façons de lui parler, puis ce qu'elle sait DÉJÀ ici :
+    les savoirs écrits par l'équipe (ISC-618), pas une liste de promesses. %>
+<div class="flex items-center gap-3.5 rounded-xl bg-canvas px-4 py-3.5 ring-1 ring-inset ring-loam-200/70">
+  <% if @nova %><%= render "shared/avatar", user: @nova, size: "h-11 w-11 text-base" %><% end %>
+  <p class="text-sm text-loam-600"><%= t("welcome.nova.projects_html", count: @nova_projects) %></p>
+</div>
+
+<h2 class="mt-6 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("welcome.nova.ways_title") %></h2>
+<ul class="mt-3 space-y-2.5">
+  <% %w[mention ping meeting].each do |way| %>
+    <li class="rounded-xl border border-loam-200/80 bg-white px-4 py-3">
+      <p class="font-semibold text-loam-900"><%= t("welcome.nova.way_#{way}_title") %></p>
+      <p class="mt-0.5 text-sm text-loam-500"><%= t("welcome.nova.way_#{way}_body") %></p>
+    </li>
+  <% end %>
+</ul>
+
+<h2 class="mt-6 text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("welcome.nova.skills_title") %></h2>
+<% if @nova_skills.any? %>
+  <ul class="mt-3 flex flex-wrap gap-1.5" data-testid="welcome-nova-skills">
+    <% @nova_skills.each do |skill| %>
+      <li class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-100"><%= skill.title %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mt-3 text-sm text-loam-400"><%= t("welcome.nova.skills_empty") %></p>
+<% end %>

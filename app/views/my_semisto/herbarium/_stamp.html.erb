@@ -1,0 +1,28 @@
+<%# Un tampon de l'herbier (`MySemisto::Herbarium::Stamp`) : cueilli (le disque
+    teinté du pôle, l'année, la plante) ou à cueillir (le cercle en pointillés).
+    locals : stamp, i (rang, pour l'arrivée en cascade). L'année d'un tampon
+    cueilli est écrite sur le disque ; celle d'un cercle vide ne se dit que si
+    ce n'est pas l'année en cours. %>
+<% date = l(stamp.on, format: stamp.to_collect && stamp.year != Date.current.year ? "%-d %B %Y" : "%-d %B") %>
+<% label = stamp.to_collect ? t("my_semisto.herbarium.collect_on", date: date) : date %>
+<% classes = [ "hb-stamp", "hb-stamp--#{stamp.pole}", ("hb-stamp--empty" if stamp.to_collect), "hb-press", "link-plain" ].compact.join(" ") %>
+<% style = "--hb-tilt:#{stamp.tilt}deg;--i:#{local_assigns.fetch(:i, 0)}" %>
+<% data = { testid: stamp.to_collect ? "herbier-a-cueillir" : "herbier-tampon", pole: stamp.pole } %>
+<% inner = capture do %>
+  <span class="hb-stamp__disc" aria-hidden="true">
+    <% if stamp.to_collect %>
+      ?
+    <% else %>
+      <span class="hb-stamp__year"><%= stamp.year %></span>
+      <%= image_tag "my_semisto/#{stamp.plant}.webp", alt: "", loading: "lazy", class: "hb-stamp__plant hb-stamp__plant--#{stamp.plant}" %>
+    <% end %>
+  </span>
+  <span class="sr-only"><%= t("my_semisto.herbarium.poles.#{stamp.pole}") %> :</span>
+  <b class="hb-stamp__title"><%= stamp.title %></b>
+  <span class="hb-stamp__date"><%= label %></span>
+<% end %>
+<% if stamp.href %>
+  <%= link_to inner, my_semisto_path(stamp.href), class: classes, style: style, title: stamp.title, data: data %>
+<% else %>
+  <%= tag.div inner, class: classes, style: style, title: stamp.title, data: data %>
+<% end %>

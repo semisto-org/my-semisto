@@ -1,0 +1,119 @@
+<%# ── #1327 (ISC-1396/1397) — CE QUE NOVA A CRU VOIR, ET CE QU'ON EN FAIT ────
+
+    UN BLOC PAR PHOTO, RENDU PAR LE SERVEUR, MASQUÉ SAUF POUR LA PHOTO COURANTE.
+    C'est exactement la division du travail d'ISC-931 juste au-dessus : les
+    lignes portent des formulaires (jeton CSRF, libellés i18n, confirmations)
+    que le contrôleur Stimulus n'a aucun moyen de fabriquer sans recopier du
+    français dans du JavaScript. Il n'a donc qu'un geste — montrer le bon bloc.
+
+    ET C'EST AUSSI LA CIBLE DU `turbo_stream` : l'identifiant `viewer-detections-<asset>`
+    est ce que le contrôleur remplace après un appel à Nova. La visionneuse ne
+    se ferme pas, la photo courante ne bouge pas, seul ce bloc change.
+
+    UNE DÉTECTION EST UNE PROPOSITION. Rien ici n'a touché le plan : chaque
+    ligne porte le geste « Placer sur le plan », et c'est ce clic-là qui compose
+    le plant — au nom de la personne qui clique, jamais de Nova. %>
+<% plants = Array(detection && detection["plants"]) %>
+<% marqueurs = detection_markers_for(scene) %>
+<div id="viewer-detections-<%= asset_id %>" class="border-t border-loam-100 px-3 pb-3 pt-2.5"
+     data-worksite-viewer-target="detections" data-asset-id="<%= asset_id %>"
+     data-detected="<%= detection.present? %>"
+     data-testid="viewer-detections-<%= asset_id %>" <%= "hidden" if hidden %>>
+  <h3 class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.worksite.detection.title") %></h3>
+
+  <% if local_assigns[:error].present? %>
+    <p class="mt-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800"
+       data-testid="detection-error-<%= asset_id %>"><%= error %></p>
+  <% end %>
+
+  <% if detection.blank? %>
+    <p class="mt-1 text-xs italic text-loam-400" data-testid="detection-none-yet-<%= asset_id %>">
+      <%= t("conceptio.worksite.detection.never_run") %>
+    </p>
+  <% else %>
+    <%# La DATE et le MODÈLE : un contenu produit par une IA dit toujours par
+        quoi et quand. « Relancer » est là même quand ça a marché — une photo
+        peut avoir été analysée avant qu'on n'enrichisse la palette. %>
+    <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-loam-400" data-testid="detection-meta-<%= asset_id %>">
+      <span><%= t("conceptio.worksite.detection.ran_at", at: l(Time.zone.parse(detection["at"].to_s), format: :short)) if detection["at"].present? %></span>
+      <% if detection["model"].present? %><span>· <%= detection["model"] %></span><% end %>
+    </p>
+
+    <% if detection["error"].present? %>
+      <p class="mt-1.5 text-xs text-amber-800" data-testid="detection-failed-<%= asset_id %>">
+        <%= t("conceptio.worksite.detection.error_model") %>
+      </p>
+    <% elsif plants.empty? %>
+      <%# « Aucune plante reconnue » est un RÉSULTAT, pas une panne : il s'écrit
+          comme une phrase neutre, sans rouge ni point d'exclamation. %>
+      <p class="mt-1.5 text-xs text-loam-500" data-testid="detection-empty-<%= asset_id %>">
+        <%= t("conceptio.worksite.detection.nothing_found") %>
+      </p>
+    <% else %>
+      <ul class="mt-1.5 flex flex-col gap-1">
+        <% plants.each_with_index do |plant, i| %>
+          <% marqueur = plant["placed_marker_id"] && marqueurs[plant["placed_marker_id"]] %>
+          <%# LA BOÎTE AU SURVOL : `data-bbox` porte les quatre fractions, et le
+              contrôleur Stimulus dessine le rectangle par-dessus l'`<img>`. On
+              ne la dessine pas en dur ici : la photo est en `object-contain`,
+              donc sa boîte rendue dépend de la fenêtre, et seul le navigateur
+              la connaît. %>
+          <li class="flex flex-wrap items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs transition-colors hover:bg-loam-50"
+              data-testid="detection-row-<%= i %>" data-asset-id="<%= asset_id %>"
+              <% if plant["bbox"].present? %>
+                data-bbox="<%= [ plant["bbox"]["x"], plant["bbox"]["y"], plant["bbox"]["w"], plant["bbox"]["h"] ].join(",") %>"
+                data-action="mouseenter->worksite-viewer#showBox mouseleave->worksite-viewer#hideBox focusin->worksite-viewer#showBox focusout->worksite-viewer#hideBox"
+              <% end %>>
+            <span class="h-1.5 w-1.5 flex-none rounded-full" style="<%= detection_strata_style(plant["palette_strata"]) %>"></span>
+            <span class="min-w-0 flex-1 truncate font-semibold text-loam-700"><%= detection_title(plant) %></span>
+            <span class="flex-none rounded-full bg-loam-100 px-1.5 py-0.5 text-xs text-loam-600"
+                  data-testid="detection-confidence-<%= i %>"><%= detection_confidence_label(plant["confidence"]) %></span>
+
+            <% if marqueur %>
+              <%# Déjà posé : le lien mène AU plant sur le plan. Rejouer la page
+                  ne propose pas de le replacer — c'est `placed_marker_id` qui
+                  le dit, et il ne compte que si le marqueur est encore vivant. %>
+              <%= link_to t("conceptio.worksite.detection.placed", number: marqueur.recordable.number),
+                          project_conception_editor_path(design, marker: marqueur.id),
+                          class: "flex-none text-xs font-semibold text-brand-700 underline",
+                          data: { testid: "detection-placed-#{i}" } %>
+            <% elsif plant["palette_item_id"].present? %>
+              <% if placeable %>
+                <%= button_to t("conceptio.worksite.detection.place"), place_conception_detections_path,
+                              params: { concept_id: concept_recording.id, asset_id: asset_id, index: i },
+                              class: "btn btn-secondary btn-sm h-11 flex-none md:h-7",
+                              form: { class: "flex-none" }, data: { testid: "detection-place-#{i}" } %>
+              <% else %>
+                <span class="flex-none text-xs italic text-loam-400" data-testid="detection-unplaceable-<%= i %>">
+                  <%= t("conceptio.worksite.detection.no_position") %>
+                </span>
+              <% end %>
+            <% else %>
+              <%# Hors palette : on le DIT, et on offre le geste qui répare. Le
+                  catalogue connaît l'espèce → un clic l'ajoute ; sinon, la
+                  modale de création de fiche (#1323). %>
+              <span class="flex-none text-xs italic text-loam-400" data-testid="detection-unmatched-<%= i %>">
+                <%= t("conceptio.worksite.detection.not_in_palette") %>
+              </span>
+              <% if plant["species_id"].present? %>
+                <%= button_to t("conceptio.worksite.detection.add_to_palette"), conception_nursery_path,
+                              params: { design_id: design.id, species_id: plant["species_id"] },
+                              class: "flex-none text-xs font-semibold text-brand-700 underline",
+                              form: { class: "flex-none" }, data: { testid: "detection-add-#{i}" } %>
+              <% else %>
+                <%= link_to t("conceptio.worksite.detection.create_sheet"),
+                            new_conception_catalogue_path(design_id: design.id, latin: plant["latin_name"]),
+                            class: "flex-none text-xs font-semibold text-brand-700 underline",
+                            data: { testid: "detection-create-#{i}" } %>
+              <% end %>
+            <% end %>
+
+            <% if plant["note"].present? %>
+              <span class="w-full text-xs text-loam-400" data-testid="detection-note-<%= i %>"><%= plant["note"] %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</div>

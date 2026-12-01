@@ -1,0 +1,220 @@
+require "test_helper"
+
+# 2026-10-28 — Mohammad, relayé par Michael : « pouvoir déplacer une tâche dans
+# une autre liste / un autre projet facilement depuis cette modale […] aussi avec
+# les nouveaux "rappels", qu'il pourrait utiliser un peu comme une inbox avant
+# tri ». `TaskMove`.
+class MyTasksMoveTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+
+    @verger = projet!("Verger nord")
+    @verger_set = @verger.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @semis = liste!(@verger, @verger_set, "Semis")
+    @plantation = liste!(@verger, @verger_set, "Plantation")
+    @groupe = Recording.compose!(bucket: @verger, creator: @user, parent: @plantation,
+                                 recordable: TodoGroup.new, title: "Haies")
+
+    @pepiniere = projet!("Pépinière")
+    @pep_set = @pepiniere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @rempotage = liste!(@pepiniere, @pep_set, "Rempotage")
+
+    @tache = TodoComposer.add!(@semis, creator: @user,
+                                       attrs: { title: "Commander les graines", assignee_ids: [ @user.id ] })
+  end
+
+  teardown { Current.user = nil }
+
+  def projet!(nom)
+    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, access: "invite_only")
+    p.project_memberships.create!(user: @user)
+    p
+  end
+
+  def liste!(projet, set, titre)
+    Recording.compose!(bucket: projet, creator: @user, parent: set, recordable: Todolist.new, title: titre)
+  end
+
+  # ── L'ouverture du geste ──────────────────────────────────────────────────
+
+  test "la ligne d'une tâche porte « Déplacer », et le menu ne se calcule qu'à l'ouverture" do
+    get my_tasks_popup_path
+    assert_response :success
+    assert_select "[data-testid=my-task] [data-testid=task-move-open][href=?]",
+                  my_tasks_popup_path(move: "todo-#{@tache.id}")
+    assert_select "[data-testid=task-move]", count: 0
+
+    get my_tasks_popup_path(move: "todo-#{@tache.id}")
+    assert_select "form[data-testid=task-move-form][action=?][data-turbo-frame=?]",
+                  move_my_task_path(@tache), "my-tasks-popup-content"
+    assert_select "[data-testid=task-move-destination] optgroup[label=?]", "Verger nord" do
+      assert_select "option", text: "Tâches libres"
+      assert_select "option", text: "Plantation"
+      assert_select "option", text: "Plantation › Haies"
+      # On ne « déplace » pas là où l'on est déjà.
+      assert_select "option", text: "Semis", count: 0
+    end
+    assert_select "[data-testid=task-move-destination] optgroup[label=?] option", "Pépinière", text: "Rempotage"
+  end
+
+  # 2026-10-30 (Michael) — « il nous faut un dropdown dynamique avec recherche ».
+  test "le menu « Déplacer » se cherche, groupé par projet, déjà ouvert" do
+    get my_tasks_popup_path(move: "todo-#{@tache.id}")
+    assert_select "[data-testid=task-move-picker][data-controller~=select-search]" \
+                  "[data-select-search-group-search-value=true][data-select-search-open-on-connect-value=true]" do
+      assert_select "select[data-select-search-target=select] option[data-placeholder][value='']", text: "Choisir une liste…"
+      assert_select "input[data-testid=task-move-search][placeholder=?]", "Chercher un projet ou une liste…"
+    end
+    assert_select "[data-testid=task-move][data-frame-scroll-reveal]"
+  end
+
+  # 2026-10-30 (Michael) — « je veux pouvoir accéder à un projet / une liste ».
+  test "le projet et la liste d'un groupe mènent à leur page, hors de la popup" do
+    get my_tasks_popup_path
+    assert_select "a[data-testid=my-tasks-project-name][href=?][data-turbo-frame=_top]", project_path(@verger), text: "Verger nord"
+    assert_select "a[data-testid=my-tasks-sublist-link][href=?][data-turbo-frame=_top]", todolist_path(@semis), text: "Semis"
+  end
+
+  # 2026-10-30 (Michael) — une infobulle sur chacune des trois icônes, et le
+  # dépli des terminées dit qu'il AJOUTE (il ne remplace pas la liste).
+  test "les trois icônes portent leur infobulle, et le dépli dit « Afficher aussi »" do
+    get my_tasks_popup_path
+    assert_select "[data-testid=my-task]" do
+      assert_select "button.tn-tip[data-testid=up-next-add][data-tip=?]", "Mettre dans les tâches prioritaires"
+      assert_select "a.tn-tip[data-testid=task-move-open][data-tip=?]", "Déplacer vers une autre liste ou un autre projet"
+      assert_select "button.tn-tip[data-testid=my-task-archive][data-tip=?]", "Archiver cette tâche"
+    end
+    assert_select "[data-testid=my-tasks-popup][data-controller~=frame-scroll]"
+    assert_select "[data-testid=my-tasks-show-completed]", text: "Afficher aussi mes tâches terminées"
+  end
+
+  test "un projet design ou un projet dont je ne suis pas membre n'est pas offert" do
+    design = projet!("Jardin Dupont")
+    design.update_columns(kind: "design")
+    design.install_tool!(kind: "todoset", name: "À faire", creator: @user)
+    ferme = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
+    ferme.install_tool!(kind: "todoset", name: "À faire", creator: @autre)
+
+    get my_tasks_popup_path(move: "todo-#{@tache.id}")
+    assert_select "[data-testid=task-move-destination] optgroup[label=?]", "Jardin Dupont", count: 0
+    assert_select "[data-testid=task-move-destination] optgroup[label=?]", "Projet fermé", count: 0
+  end
+
+  # ── Une to-do ─────────────────────────────────────────────────────────────
+
+  test "déplacer une tâche vers une liste d'un autre projet, depuis la popup" do
+    patch move_my_task_path(@tache), params: { destination: "list:#{@rempotage.id}", popup: "1", q: "graines" }
+    assert_redirected_to my_tasks_popup_path(q: "graines")
+
+    @tache.reload
+    assert_equal @rempotage, @tache.parent
+    assert_equal @pepiniere, @tache.bucket
+    assert_equal [ @user.id ], @tache.recordable.assignee_ids
+
+    follow_redirect!
+    assert_select "[data-testid=task-moved]", text: /Tâche déplacée vers « Pépinière › Rempotage »/
+    assert_select "[data-testid=task-moved-link][href=?]", todo_path(@tache)
+  end
+
+  test "déplacer vers un groupe, ou vers les tâches libres d'un projet (créées à la demande)" do
+    patch move_my_task_path(@tache), params: { destination: "list:#{@groupe.id}" }
+    assert_redirected_to my_tasks_path
+    assert_equal @groupe, @tache.reload.parent
+
+    assert_nil @pep_set.loose_todolist
+    patch move_my_task_path(@tache), params: { destination: "project:#{@pepiniere.id}" }
+    assert @tache.reload.parent.recordable.loose?
+    assert_equal @pepiniere, @tache.bucket
+    follow_redirect!
+    assert_select "[data-testid=task-moved]", text: /Pépinière › Tâches libres/
+  end
+
+  test "une destination forgée (autre projet, liste inconnue) est refusée sans rien bouger" do
+    ferme = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
+    set = ferme.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
+    cachee = Recording.compose!(bucket: ferme, creator: @autre, parent: set, recordable: Todolist.new, title: "Secrète")
+
+    [ "list:#{cachee.id}", "project:#{ferme.id}", "list:0", "n'importe quoi" ].each do |dest|
+      patch move_my_task_path(@tache), params: { destination: dest, popup: "1" }
+      assert_redirected_to my_tasks_popup_path
+      follow_redirect!
+      assert_select "[data-testid=task-moved]", text: /pas possible/
+      assert_equal @semis, @tache.reload.parent, dest
+    end
+  end
+
+  test "une carte n'a pas de bouton « Déplacer » (elle vit dans une colonne)" do
+    assert TaskMove.movable?(@tache)
+    sous = Recording.compose!(bucket: @verger, creator: @user, parent: @tache, recordable: Todo.new, title: "Sous")
+    assert_not TaskMove.movable?(sous)
+  end
+
+  # ── Un rappel ─────────────────────────────────────────────────────────────
+
+  test "ranger un rappel : il devient une tâche assignée à soi, avec son échéance, et quitte « Mes rappels »" do
+    rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste", due_on: Date.new(2026, 11, 3))
+
+    get my_tasks_popup_path
+    assert_select "[data-testid=my-reminder] [data-testid=task-move-open][href=?]",
+                  my_tasks_popup_path(move: "reminder-#{rappel.id}")
+    get my_tasks_popup_path(move: "reminder-#{rappel.id}")
+    assert_select "form[data-testid=task-move-form][action=?]", move_personal_reminder_path(rappel)
+    assert_select "[data-testid=task-move]", text: /Il devient une tâche du projet choisi/
+
+    assert_difference -> { Todo.count } => 1, -> { PersonalReminder.count } => -1 do
+      patch move_personal_reminder_path(rappel), params: { destination: "list:#{@semis.id}", popup: "1" }
+    end
+    assert_redirected_to my_tasks_popup_path
+
+    todo = Recording.where(recordable_type: "Todo").order(:id).last
+    assert_equal [ "Appeler le pépiniériste", @semis, [ @user.id ], Date.new(2026, 11, 3) ],
+                 [ todo.title, todo.parent, todo.recordable.assignee_ids, todo.recordable.due_on ]
+
+    follow_redirect!
+    assert_select "[data-testid=task-moved]", text: /Rappel rangé dans « Verger nord › Semis »/
+    assert_select "[data-testid=my-reminder]", count: 0
+    assert_select "[data-testid=my-task] a", text: "Appeler le pépiniériste"
+  end
+
+  test "le rappel d'un autre répond 404, et un refus garde le rappel" do
+    autre = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
+    patch move_personal_reminder_path(autre), params: { destination: "list:#{@semis.id}" }
+    assert_response :not_found
+
+    mien = PersonalReminder.create!(user: @user, hub: @hub, title: "Le mien")
+    assert_no_difference -> { Todo.count } do
+      patch move_personal_reminder_path(mien), params: { destination: "list:0" }
+    end
+    assert PersonalReminder.exists?(mien.id)
+  end
+
+  test "un rappel terminé n'a pas de bouton « Déplacer »" do
+    PersonalReminder.create!(user: @user, hub: @hub, title: "Fait", completed_at: Time.current)
+    get my_tasks_popup_path(completed: "1")
+    assert_select "[data-testid=my-reminder-completed]"
+    assert_select "[data-testid=my-reminder-completed] [data-testid=task-move-open]", count: 0
+  end
+
+  # ── L'API ─────────────────────────────────────────────────────────────────
+
+  test "API : ranger un rappel par jeton" do
+    jeton = ApiToken.create!(user: @user, hub: @hub, name: "cli-ranger")
+    auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Trier les étiquettes")
+
+    post "/api/v1/my/reminders/#{rappel.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
+    assert_response :created
+    assert_not PersonalReminder.exists?(rappel.id)
+    todo = Recording.where(recordable_type: "Todo").order(:id).last
+    assert todo.parent.recordable.loose?
+
+    autre = PersonalReminder.create!(user: @user, hub: @hub, title: "Encore")
+    post "/api/v1/my/reminders/#{autre.id}/move", params: { destination: "list:0" }, headers: auth, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_destination", JSON.parse(response.body).dig("error", "code")
+  end
+end

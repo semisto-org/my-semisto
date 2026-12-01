@@ -1,0 +1,118 @@
+<%# ISC-1386 (#1326) — LE PANNEAU « CARTE PUBLIQUE ». Ouvert depuis la timeline
+    des versions, dans le même frame qu'elle : on règle l'adresse, la vue par
+    défaut et ce qu'on montre, puis on publie. Republier une autre version
+    rouvre CE panneau, pré-rempli — le slug ne bouge pas sauf réécriture
+    explicite. %>
+<%= turbo_frame_tag "cn-selection" do %>
+  <div class="flex flex-col gap-3 p-4" data-testid="publication-panel"
+       data-controller="publication-panel">
+    <div class="flex items-center gap-2">
+      <span class="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-loam-400">
+        <%= t("conceptio.editor.publication.panel_title") %>
+      </span>
+      <%= link_to t("conceptio.editor.publication.cancel"), conception_versions_path(design_id: design.id),
+                  class: "flex-none text-xs font-semibold text-loam-400 transition hover:text-brand-700",
+                  data: { testid: "publication-cancel" } %>
+    </div>
+
+    <% if publication.errors.any? %>
+      <ul class="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" data-testid="publication-errors">
+        <% publication.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <p class="text-xs text-loam-400"><%= t("conceptio.editor.publication.version_note", name: version&.title) %></p>
+
+    <%= form_with url: conception_publication_path, method: :post, class: "flex flex-col gap-3" do %>
+      <%= hidden_field_tag :design_id, design.id, id: nil %>
+      <%= hidden_field_tag :version_id, version&.id, id: nil %>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.publication.slug") %></span>
+        <span class="flex items-center gap-1 rounded-lg border border-loam-200 px-2 py-1">
+          <span class="flex-none text-xs text-loam-400"><%= PlanPublication.public_host %>/</span>
+          <%= text_field_tag "plan_publication[slug]", publication.slug, id: nil,
+                             class: "min-w-0 flex-1 border-0 p-0 text-xs focus:ring-0",
+                             data: { testid: "publication-slug" } %>
+        </span>
+        <span class="text-xs text-loam-400"><%= t("conceptio.editor.publication.slug_hint") %></span>
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.publication.map_title") %></span>
+        <%= text_field_tag "plan_publication[title]", publication.settings["title"].presence || design.name, id: nil,
+                           class: "rounded-lg border border-loam-200 px-2 py-1 text-xs",
+                           data: { testid: "publication-title" } %>
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.publication.intro") %></span>
+        <%= text_area_tag "plan_publication[intro]", publication.intro, id: nil, rows: 3,
+                          class: "rounded-lg border border-loam-200 px-2 py-1 text-xs",
+                          data: { testid: "publication-intro" } %>
+      </label>
+
+      <%# Le champ caché « 0 » devant chaque case : décochée, une case n'envoie
+          RIEN, et le réglage retomberait sur son défaut au lieu d'être éteint. %>
+      <label class="flex items-center gap-2 text-xs font-semibold text-loam-600">
+        <%= hidden_field_tag "plan_publication[show_background]", "0", id: nil %>
+        <%= check_box_tag "plan_publication[show_background]", "1", publication.show_background?, id: nil,
+                          class: "rounded border-loam-300", data: { testid: "publication-background" } %>
+        <%= t("conceptio.editor.publication.show_background") %>
+      </label>
+
+      <label class="flex items-center gap-2 text-xs font-semibold text-loam-600">
+        <%= hidden_field_tag "plan_publication[show_patches]", "0", id: nil %>
+        <%= check_box_tag "plan_publication[show_patches]", "1", publication.show_patches?, id: nil,
+                          class: "rounded border-loam-300", data: { testid: "publication-patches" } %>
+        <%= t("conceptio.editor.publication.show_patches") %>
+      </label>
+
+      <%# La vue par défaut : la caméra de l'éditeur, recopiée telle quelle
+          (`translate(x y) scale(s)` sur le monde 1600×900). %>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.publication.camera") %></span>
+        <%= hidden_field_tag "plan_publication[camera_x]", publication.camera["x"], id: nil,
+                             data: { publication_panel_target: "cameraX" } %>
+        <%= hidden_field_tag "plan_publication[camera_y]", publication.camera["y"], id: nil,
+                             data: { publication_panel_target: "cameraY" } %>
+        <%= hidden_field_tag "plan_publication[camera_s]", publication.camera["s"], id: nil,
+                             data: { publication_panel_target: "cameraS" } %>
+        <button type="button" data-action="publication-panel#useCurrentView" data-testid="publication-use-view"
+                class="self-start rounded-lg border border-loam-200 px-2.5 py-1 text-xs font-semibold text-loam-600 transition hover:border-brand-400 hover:text-brand-700">
+          <%= t("conceptio.editor.publication.use_current_view") %>
+        </button>
+        <span class="text-xs text-loam-400" data-publication-panel-target="cameraLabel" data-confirmation="<%= t('conceptio.editor.publication.current_view_set') %>"></span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm self-start" data-testid="publication-submit">
+        <%= publication.persisted? ? t("conceptio.editor.publication.republish") : t("conceptio.editor.publication.publish") %>
+      </button>
+    <% end %>
+
+    <% if publication.persisted? && publication.active? %>
+      <div class="flex flex-col gap-2 border-t border-loam-200 pt-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.editor.publication.live_url") %></span>
+        <div class="flex items-center gap-1.5">
+          <%= link_to publication.public_url, publication.public_url, target: "_blank", rel: "noopener",
+                      class: "min-w-0 flex-1 truncate text-xs font-semibold text-brand-700 underline",
+                      data: { testid: "publication-url" } %>
+          <button type="button" data-action="publication-panel#copy" data-url="<%= publication.public_url %>"
+                  data-testid="publication-copy" data-copied-label="<%= t('conceptio.editor.publication.copied') %>"
+                  class="flex-none rounded-lg border border-loam-200 px-2 py-1 text-xs font-semibold text-loam-500 transition hover:text-brand-700">
+            <%= t("conceptio.editor.publication.copy") %>
+          </button>
+        </div>
+        <p class="text-xs text-loam-400"><%= t("conceptio.editor.publication.fallback_url", url: "#{request.base_url}/plans/#{publication.slug}") %></p>
+        <%= form_with url: conception_publication_path(design_id: design.id), method: :delete,
+                      data: { turbo_confirm: t("conceptio.editor.publication.unpublish_confirm") } do %>
+          <%= hidden_field_tag :design_id, design.id, id: nil %>
+          <button type="submit" class="rounded-lg border border-loam-200 px-2.5 py-1 text-xs font-semibold text-loam-500 transition hover:border-red-300 hover:text-red-700"
+                  data-testid="publication-unpublish"><%= t("conceptio.editor.publication.unpublish") %></button>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

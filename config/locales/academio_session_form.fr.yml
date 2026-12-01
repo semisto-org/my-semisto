@@ -1,0 +1,41 @@
+fr:
+  academio:
+    # 2026-10-28 — le formulaire « Nouvelle activité » (Academio::NewSession).
+    session_form:
+      title: "Nouvelle activité"
+      pick_type: "Quel type d'activité ?"
+      no_types: "Aucun type d'activité pour l'instant"
+      workflow_steps:
+        one: "Workflow : 1 étape"
+        other: "Workflow : %{count} étapes"
+      no_workflow: "Pas encore de workflow"
+      type: "Type"
+      change_type: "Changer de type"
+      name: "Nom de la session"
+      name_hint: "Tel qu'il apparaîtra dans Academy et dans le calendrier."
+      days: "Dates"
+      days_hint: "Une ligne par journée. Les journées qui se suivent forment un module."
+      day_date: "Date"
+      day_starts: "Début"
+      day_ends: "Fin"
+      add_day: "Ajouter une journée"
+      remove_day: "Retirer cette journée"
+      who_where: "Lieu et animation"
+      location: "Lieu"
+      location_tbd: "À définir"
+      trainers: "Animateur·rices"
+      trainers_hint: "Repris du type d'activité ; modifiable."
+      price_registrations: "Prix et inscriptions"
+      price_hint: "Le prix de base de la session. Les autres tarifs et les packs se règlent ensuite dans ses réglages."
+      start_workflow: "Lancer le workflow dès la création"
+      start_workflow_hint:
+        one: "La seule étape prévue pour « %{type} » sera datée d'après les journées de la session."
+        other: "Les %{count} étapes prévues pour « %{type} » seront datées d'après les journées de la session : tâches, emails et événements partiront à leur date."
+      no_workflow_hint: "« %{type} » n'a pas encore de workflow. Tu pourras le lancer plus tard depuis l'onglet Workflow de la session."
+      submit: "Créer l'activité"
+      errors:
+        end_before_start: "la journée du %{date} finit avant de commencer"
+        bad_date: "une date n'est pas lisible"
+  flash:
+    academio_activities:
+      created: "Activité créée."

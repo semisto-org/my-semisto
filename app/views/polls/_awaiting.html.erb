@@ -1,0 +1,22 @@
+<%# LE RAPPEL « Sondage à répondre » (2026-10-22) : les sondages ouverts où la
+    personne est invitée et n'a pas encore répondu. Sur les deux accueils ; il
+    s'éteint de lui-même dès la réponse. locals : polls. %>
+<% if polls.any? %>
+  <div class="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4" data-testid="polls-awaiting">
+    <p class="flex items-center gap-2 text-sm font-semibold text-loam-900">
+      <span class="text-brand-700"><%= dash_icon("check-square", size: 18) %></span>
+      <%= t("polls.awaiting.title", count: polls.size) %>
+    </p>
+    <ul class="mt-2 space-y-1.5">
+      <% polls.each do |poll| %>
+        <li>
+          <%= link_to public_poll_path(poll.token), class: "group flex flex-wrap items-center gap-x-2 text-sm", data: { testid: "poll-awaiting-link", turbo: false } do %>
+            <span class="font-medium text-brand-700 group-hover:text-brand-600"><%= poll.title %></span>
+            <% if poll.closes_on %><span class="text-loam-500"><%= t("polls.awaiting.until", date: l(poll.closes_on, format: :short)) %></span><% end %>
+            <span class="text-brand-700" aria-hidden="true">→</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

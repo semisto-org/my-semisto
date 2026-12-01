@@ -1,0 +1,229 @@
+<%# 2026-10-28 (Michael) — L'ESSENTIEL D'UNE PÉRIODE. « Quelqu'un qui revient de
+    vacances après 2 semaines va voir ce qui s'est passé » : quatre questions,
+    quatre sections, dans l'ordre où on se les pose — qu'a-t-on dit (messages),
+    qu'est-ce qui a eu lieu et avec qui (événements), qu'a-t-on terminé
+    (tâches), combien a-t-on travaillé (heures). Le reste du fil (créations,
+    déplacements, réglages) attend derrière « Voir tout le fil ».
+
+    Rendu par la page du hub ET par l'onglet « Activité » d'un projet.
+
+    locals :
+      digest        — un `Reports::ActivityDigest`
+      period_path   — ->(jours) { chemin de la même vue sur une autre période }
+      feed_path     — le fil complet, aux mêmes filtres
+      frame         — (opt.) le cadre Turbo à viser par les liens de la vue
+                      (onglet projet) ; nil = navigation pleine page
+      show_projects — (opt., vrai) la pastille de projet sur chaque ligne ;
+                      inutile dans l'onglet d'un projet. %>
+<% frame = local_assigns[:frame] %>
+<% show_projects = local_assigns.fetch(:show_projects, true) %>
+<% lien_cadre = frame ? { turbo_frame: frame } : {} %>
+
+<div data-testid="activity-digest">
+  <%# ── La barre : la période, puis la bascule vers le fil complet ─────────── %>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <nav class="inline-flex rounded-lg bg-loam-100/70 p-0.5" aria-label="<%= t("activity_digest.period_label") %>" data-testid="digest-periods">
+      <% Reports::ActivityDigest::PERIODS.each do |jours| %>
+        <% courant = jours == digest.period %>
+        <%= link_to t("activity_digest.period", count: jours), period_path.call(jours),
+              class: "link-plain rounded-md px-3 py-1 text-sm transition #{courant ? "bg-white font-semibold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
+              aria: { current: (courant ? "true" : nil) },
+              data: { testid: "digest-period-#{jours}" }.merge(lien_cadre) %>
+      <% end %>
+    </nav>
+    <span class="text-sm text-loam-500" data-testid="digest-range">
+      <%= t("activity_digest.range", from: l(digest.from.to_date, format: :activity_day), to: l(digest.to.to_date, format: :activity_day)) %>
+    </span>
+    <%= link_to feed_path, class: "ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link underline decoration-1 underline-offset-2 transition hover:text-brand-800",
+          title: t("activity_digest.feed_hint"), data: { testid: "digest-feed-link" }.merge(lien_cadre) do %>
+      <%= dash_icon("list", size: 15) %><%= t("activity_digest.feed_link") %>
+    <% end %>
+  </div>
+
+  <% if digest.empty? %>
+    <div class="mt-8">
+      <%= render "shared/empty", heading: t("activity_digest.empty_heading"), body: t("activity_digest.empty_body"), testid: "digest-empty" %>
+    </div>
+  <% else %>
+    <%# ── Les chiffres de la période. Chaque carte mène à sa section ; une carte
+        à zéro reste (la grille ne saute pas) mais s'éteint et ne mène nulle part. %>
+    <% compteurs = [
+         [ "messages", "message-circle", digest.messages.size, t("activity_digest.stats.messages", count: digest.messages.size) ],
+         [ "events", "calendar", digest.events.size, t("activity_digest.stats.events", count: digest.events.size) ],
+         [ "todos", "check-square", digest.completed_todos.size, t("activity_digest.stats.todos", count: digest.completed_todos.size) ],
+         [ "hours", "clock", hours_label(digest.total_hours), t("activity_digest.stats.hours") ]
+       ] %>
+    <ul class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="<%= t("activity_digest.stats_label") %>" data-testid="digest-stats">
+      <% compteurs.each do |cle, icone, valeur, libelle| %>
+        <% vide = cle == "hours" ? digest.hours.empty? : valeur.zero? %>
+        <li>
+          <%= content_tag(vide ? :div : :a, href: (vide ? nil : "#digest-#{cle}"),
+                class: "#{"tn-card link-plain " unless vide}flex h-full items-center gap-3 rounded-2xl border border-loam-200/70 bg-white px-4 py-3.5#{" opacity-60" if vide}",
+                data: { testid: "digest-stat-#{cle}", turbo: false }) do %>
+            <span class="flex h-9 w-9 flex-none items-center justify-center rounded-xl <%= cle == "hours" ? "bg-humus-50 text-humus-700" : "bg-brand-50 text-brand-700" %>"><%= dash_icon(icone, size: 18) %></span>
+            <span class="min-w-0">
+              <span class="block text-2xl font-bold leading-none tabular-nums <%= cle == "hours" ? "text-humus-700" : "text-loam-900" %>"><%= valeur %></span>
+              <span class="mt-1 block text-sm leading-tight text-loam-600"><%= libelle %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <%# ── 1. Messages publiés ─────────────────────────────────────────────── %>
+    <% if digest.messages.any? %>
+      <section id="digest-messages" class="scroll-mt-24" data-testid="digest-messages">
+        <%= render "shared/section_header", label: t("activity_digest.messages.heading"), count: digest.messages.size, icon: "message-circle", accent: "var(--color-brand-600)" %>
+        <ul class="divide-y divide-loam-100 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+          <% digest.messages.each do |message| %>
+            <% commentaires = digest.comment_counts[message.id].to_i %>
+            <li>
+              <%= link_to activity_item_path_for(message), class: "link-plain flex items-start gap-3.5 px-4 py-3.5 transition hover:bg-loam-50",
+                    data: { testid: "digest-message", turbo_frame: "_top" } do %>
+                <%= render "shared/avatar", user: message.creator, size: "h-9 w-9 text-sm" %>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-loam-900"><%= message.title.presence || recordable_label("Message") %></span>
+                  <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
+                    <span><%= t("activity_digest.messages.by", name: message.creator.display_name) %></span>
+                    <span aria-hidden="true">·</span>
+                    <span><%= l(message.created_at.to_date, format: :short_day) %></span>
+                  </span>
+                  <% extrait = message.recordable.body.to_plain_text.squish %>
+                  <% if extrait.present? %>
+                    <span class="mt-1.5 line-clamp-2 block text-sm leading-relaxed text-loam-700"><%= extrait.truncate(260) %></span>
+                  <% end %>
+                </span>
+                <span class="flex flex-none flex-col items-end gap-2">
+                  <% if show_projects %><%= render "activity/digest_project_pill", project: message.bucket, link: false %><% end %>
+                  <% if commentaires.positive? %>
+                    <span class="inline-flex items-center gap-1 text-xs text-loam-500" data-testid="digest-message-comments">
+                      <%= dash_icon("message-circle", size: 13) %><%= t("activity_digest.messages.comments", count: commentaires) %>
+                    </span>
+                  <% end %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <%# ── 2. Événements qui ont eu lieu, et qui y était ──────────────────────── %>
+    <% if digest.events.any? %>
+      <section id="digest-events" class="scroll-mt-24" data-testid="digest-events">
+        <%= render "shared/section_header", label: t("activity_digest.events.heading"), count: digest.events.size, icon: "calendar", accent: "var(--color-brand-600)" %>
+        <ul class="divide-y divide-loam-100 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+          <% digest.events.each do |tenu| %>
+            <% entree = tenu.entry %>
+            <li>
+              <%= link_to activity_item_path_for(tenu.recording), class: "link-plain flex items-center gap-4 px-4 py-3 transition hover:bg-loam-50",
+                    data: { testid: "digest-event", turbo_frame: "_top" } do %>
+                <%= render "shared/date_chip", date: entree.starts_at.to_date %>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-loam-900"><%= tenu.recording.title %></span>
+                  <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
+                    <span><%= entree.all_day? ? t("activity_digest.events.all_day") : [ entree.starts_at, entree.ends_at ].compact.map { |h| l(h, format: :heure) }.join(" – ") %></span>
+                    <% if entree.location.present? %><span aria-hidden="true">·</span><span class="truncate"><%= entree.location %></span><% end %>
+                    <% if show_projects %><%= render "activity/digest_project_pill", project: tenu.recording.bucket, link: false %><% end %>
+                  </span>
+                </span>
+                <span class="flex flex-none flex-col items-end gap-1" data-testid="digest-event-people">
+                  <% if tenu.people.any? %>
+                    <%= render "shared/avatar_group", users: tenu.people, max: 5, size: :md %>
+                    <span class="text-xs text-loam-500"><%= tenu.people.size %> <%= tenu.attended ? t("activity_digest.events.attended") : t("activity_digest.events.invited") %></span>
+                  <% else %>
+                    <span class="text-xs text-loam-400"><%= t("activity_digest.events.nobody") %></span>
+                  <% end %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <%# ── 3. Tâches terminées, par projet ───────────────────────────────────── %>
+    <% if digest.completed_todos.any? %>
+      <section id="digest-todos" class="scroll-mt-24" data-testid="digest-todos">
+        <%= render "shared/section_header", label: t("activity_digest.todos.heading"), count: digest.completed_todos.size, icon: "check-square", accent: "var(--color-brand-600)" %>
+        <div class="grid gap-3 <%= "lg:grid-cols-2" if show_projects && digest.completed_todos_by_project.size > 1 %>">
+          <% digest.completed_todos_by_project.each do |projet, taches| %>
+            <div class="rounded-2xl border border-loam-200/70 bg-white px-4 py-3" data-testid="digest-todo-project">
+              <% if show_projects %>
+                <div class="mb-2 flex items-center gap-2">
+                  <%= render "activity/digest_project_pill", project: projet %>
+                  <span class="text-xs tabular-nums text-loam-500"><%= taches.size %></span>
+                </div>
+              <% end %>
+              <% visibles, reste = taches.first(Reports::ActivityDigest::TODOS_PER_PROJECT), taches.drop(Reports::ActivityDigest::TODOS_PER_PROJECT) %>
+              <% ligne = lambda do |tache| %>
+                <% todo = tache.recordable %>
+                <li>
+                  <%= link_to activity_item_path_for(tache), class: "link-plain flex items-start gap-2.5 rounded-lg px-1.5 py-1.5 transition hover:bg-loam-50",
+                        data: { testid: "digest-todo", turbo_frame: "_top" } do %>
+                    <span class="mt-0.5 flex h-4 w-4 flex-none items-center justify-center rounded bg-brand-600 text-white" aria-hidden="true"><%= dash_icon("check", size: 12, stroke: 3) %></span>
+                    <span class="min-w-0 flex-1 text-sm leading-snug text-loam-800"><%= tache.title %></span>
+                    <span class="flex flex-none items-center gap-1.5 text-xs text-loam-500"
+                          title="<%= t("activity_digest.todos.completed_by", name: todo.completer&.display_name.to_s, date: l(todo.completed_at.to_date, format: :short_day)) %>">
+                      <%= l(todo.completed_at.to_date, format: :short_day) %>
+                      <% if todo.completer %><%= render "shared/avatar", user: todo.completer, size: "h-5 w-5 text-glyph" %><% end %>
+                    </span>
+                  <% end %>
+                </li>
+              <% end %>
+              <ul>
+                <% visibles.each { |tache| ligne.call(tache) } %>
+              </ul>
+              <% if reste.any? %>
+                <details class="group">
+                  <summary class="cursor-pointer list-none px-1.5 py-1 text-sm font-semibold text-link underline decoration-1 underline-offset-2 group-open:hidden" data-testid="digest-todos-more">
+                    <%= t("activity_digest.todos.more", count: reste.size) %>
+                  </summary>
+                  <ul><% reste.each { |tache| ligne.call(tache) } %></ul>
+                </details>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
+    <%# ── 4. Heures prestées, par personne ──────────────────────────────────── %>
+    <% if digest.hours.any? %>
+      <section id="digest-hours" class="scroll-mt-24" data-testid="digest-hours">
+        <%= render "shared/section_header", label: t("activity_digest.hours.heading"), count: t("activity_digest.hours.people", count: digest.hours.size), icon: "clock", accent: "var(--color-humus-600)" %>
+        <% max = digest.hours.first.hours.nonzero? || 1 %>
+        <ul class="divide-y divide-loam-100 overflow-hidden rounded-2xl border border-loam-200/70 bg-white">
+          <% digest.hours.each do |ligne| %>
+            <li class="grid grid-cols-[12rem_1fr] items-center gap-x-4 gap-y-2 px-4 py-2.5 <%= "lg:grid-cols-[12rem_1fr_26rem]" if show_projects %>" data-testid="digest-hours-person">
+              <span class="flex min-w-0 items-center gap-2.5">
+                <%= render "shared/avatar", user: ligne.user, size: "h-7 w-7 text-xs" %>
+                <span class="truncate text-sm font-medium text-loam-800"><%= ligne.user.display_name %></span>
+              </span>
+              <span class="flex min-w-0 items-center gap-3">
+                <span class="h-2 flex-1 overflow-hidden rounded-full bg-humus-50">
+                  <span class="block h-full rounded-full bg-humus-400" style="width: <%= (ligne.hours / max * 100).round(1) %>%"></span>
+                </span>
+                <span class="w-16 flex-none text-right text-sm font-bold tabular-nums text-humus-700"><%= hours_label(ligne.hours) %></span>
+              </span>
+              <% if show_projects %>
+                <span class="col-span-2 flex flex-wrap gap-1.5 pl-[38px] lg:col-span-1 lg:pl-0">
+                  <% ligne.projects.first(3).each do |projet, heures| %>
+                    <span class="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2 py-0.5 text-xs text-loam-600 ring-1 ring-inset ring-loam-200/70">
+                      <span class="max-w-40 truncate"><%= projet.name %></span><span class="font-semibold tabular-nums text-loam-700"><%= hours_label(heures) %></span>
+                    </span>
+                  <% end %>
+                  <% if ligne.projects.size > 3 %><span class="self-center text-xs text-loam-500">+<%= ligne.projects.size - 3 %></span><% end %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+          <li class="flex items-baseline justify-end gap-1.5 bg-humus-50/50 px-4 py-2.5" data-testid="digest-hours-total">
+            <span class="text-lg font-bold tabular-nums text-humus-700"><%= hours_label(digest.total_hours) %></span>
+            <span class="text-xs font-semibold uppercase tracking-[0.1em] text-loam-500"><%= t("activity_digest.hours.total") %></span>
+          </li>
+        </ul>
+      </section>
+    <% end %>
+  <% end %>
+</div>

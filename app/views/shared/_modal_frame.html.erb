@@ -1,0 +1,23 @@
+<%# Coquille de modale chargée par Turbo Frame (art. 1120) : <turbo-frame> +
+    <dialog> natif qui s'ouvre seul (open-on-connect), même patron que la fiche
+    annuaire (my_semisto/directory/member). Centrage assuré par `.tn-modal`
+    (margin:auto restauré hors preflight — cf. app/assets/tailwind/application.css).
+    S'emploie EN LAYOUT (`render layout: "shared/modal_frame"`) : le bloc = corps.
+    Locals : frame_id (défaut "schedule_modal") · labelledby · testid ·
+    dialog_class (facultatif : variante de taille, ex. `tn-modal--document`) ·
+    clear_on_close (facultatif : vider la frame à la fermeture, pour qu'un
+    second clic rouvre la modale — cf. `modal_controller.js`, #784). %>
+<% frame_id ||= "schedule_modal" %>
+<% dialog_class = local_assigns[:dialog_class] %>
+<% clear_on_close = local_assigns[:clear_on_close] %>
+<%= turbo_frame_tag frame_id do %>
+  <div data-controller="modal" data-modal-open-on-connect-value="true"<% if clear_on_close %> data-modal-clear-on-close-value="true"<% end %>>
+    <dialog class="<%= class_names("tn-modal", dialog_class) %>" data-modal-target="dialog"
+            data-action="click->modal#backdropClose"
+            aria-labelledby="<%= labelledby %>" data-testid="<%= testid %>">
+      <div class="tn-modal-box">
+        <%= yield %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

@@ -1,0 +1,28 @@
+<% content_for :title, t("ui.templates_archives_titre") %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ], [ t("ui.templates_titre"), hub_settings_templates_path ] ] %>
+
+<div data-testid="templates-archived">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight"><%= t("ui.templates_archives_titre") %></h1>
+    <%= link_to t("ui.templates_retour"), hub_settings_templates_path,
+          class: "text-sm font-medium text-brand-700 underline-offset-2 hover:underline", data: { testid: "templates-back-link" } %>
+  </div>
+  <p class="mt-1 text-sm text-loam-500"><%= t("ui.templates_archives_intro") %></p>
+
+  <% if @templates.any? %>
+    <div class="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+      <% @templates.each do |template| %>
+        <div class="flex items-center gap-2 rounded-xl border border-loam-200 bg-white p-4" data-testid="template-archived-tile">
+          <span class="text-loam-400"><%= nav_icon("template", size: 18) %></span>
+          <span class="flex-1 font-semibold text-loam-500"><%= template.name %></span>
+          <%= button_to t("ui.templates_restaurer"), restore_hub_settings_template_path(template), method: :patch,
+                class: "btn btn-secondary btn-sm", data: { testid: "template-restore-#{template.id}" } %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mt-6" data-testid="templates-archived-empty">
+      <%= render "shared/empty", heading: t("ui.templates_archives_vide") %>
+    </div>
+  <% end %>
+</div>

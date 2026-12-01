@@ -1,0 +1,23 @@
+<%# ISC-1353 (#1274) — LE PIED de la sidebar, avec une adresse : « Chut… » et
+    « Silence actif » répondent en `turbo_stream` et le remplacent, au lieu de
+    rejouer toute la page pour intervertir deux libellés.
+    UNE rangée, comme la leur (art. 1150) : « Filtrer… » à gauche, la cloche à
+    droite — et l'état SILENCE se dit en ROUGE, parce que des notifications
+    coupées qui ne se voient pas sont un rendez-vous manqué qui ne s'explique pas. %>
+<footer id="notif_footer" class="flex items-center gap-3 border-t border-loam-200 p-3">
+  <input type="search"
+         data-testid="notif-filter"
+         data-action="input->notifications-sidebar#filter"
+         placeholder="<%= t("ui.filter") %>"
+         aria-label="<%= t("ui.filter") %>"
+         class="input-sm flex-1">
+  <% if Current.user.notifications_silenced? %>
+    <%= button_to notifications_silence_path, method: :delete, params: { depuis: "sidebar" }, class: "flex shrink-0 items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline", form: { class: "inline" }, data: { testid: "notif-unsilence" } do %>
+      <%= dash_icon("bell-off", size: 16) %><%= t("ui.silence_actif") %>
+    <% end %>
+  <% else %>
+    <%= button_to notifications_silence_path, method: :post, params: { depuis: "sidebar" }, class: "flex shrink-0 items-center gap-1.5 text-sm text-loam-500 transition hover:text-brand-700", form: { class: "inline" }, data: { testid: "notif-silence" } do %>
+      <%= dash_icon("bell", size: 16) %><%= t("ui.shhh") %>
+    <% end %>
+  <% end %>
+</footer>

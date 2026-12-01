@@ -1,0 +1,6 @@
+<%# Réponse au rafraîchissement du frame : il doit se retrouver dans la réponse,
+    sinon Turbo n'a rien à remplacer. %>
+<%= turbo_frame_tag MySemisto::DatabaseController::RESULTS_FRAME do %>
+  <%= render "my_semisto/database/results_body", search: @search, species: @species,
+        total: @total, page: @page, last_page: @last_page, palettes: @palettes, columns: @columns %>
+<% end %>

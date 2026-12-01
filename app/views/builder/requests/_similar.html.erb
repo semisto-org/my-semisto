@@ -1,0 +1,61 @@
+<%# ISC-1143 (#1182) — « ÇA RESSEMBLE À… »
+    Le fragment posé sous le champ titre pendant qu'on écrit. Il sort TOUJOURS,
+    même vide : le contrôleur Stimulus remplace le contenu sans avoir à
+    distinguer « rien trouvé » de « rien demandé », et la liste se vide donc
+    d'elle-même dès que le titre s'éloigne.
+
+    `target="_top"` sur « Ouvrir » : le formulaire vit dans un frame quand il
+    est en modale, et sans lui la fiche s'afficherait DANS la modale.
+
+    ISC-1147 (#1183) — LA PHRASE « ajoute ton grain de sel là-bas » A LAISSÉ LA
+    PLACE AU GESTE. Dire « c'est la même chose » ne devrait jamais demander
+    d'ouvrir une autre page : chaque ligne porte son « Moi aussi ».
+
+    C'est un LIEN `data-turbo-method`, pas un `button_to` : ce fragment est rendu
+    À L'INTÉRIEUR du formulaire de dépôt, et un <form> dans un <form> est du HTML
+    que le navigateur défait en silence — le bouton n'enverrait rien.
+
+    `pick` (ISC-1151) — la variante de la MODALE DE FUSION : chaque ligne devient
+    un choix (`into`) au lieu d'un lien. Même endpoint, même recherche, même
+    rendu : la fusion ne se paie pas un second moteur de ressemblance.
+
+    locals : demandes · pick (optionnel) %>
+<% pick = local_assigns.fetch(:pick, false) %>
+<div data-testid="builder-similar">
+  <% if demandes.any? %>
+    <div class="rounded-xl border border-loam-200 bg-loam-50/60 px-3 py-2.5">
+      <p class="text-xs font-semibold uppercase tracking-wide text-loam-500">
+        <%= t(pick ? "builder.merge.candidates" : "builder.similar.title") %>
+      </p>
+      <ul class="mt-1.5 divide-y divide-loam-200/70">
+        <% demandes.each do |recording| %>
+          <% proche = recording.recordable %>
+          <li class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5" data-testid="builder-similar-row">
+            <% if pick %>
+              <%= radio_button_tag :into, recording.id, false, class: "flex-none",
+                    data: { testid: "builder-merge-candidate" } %>
+            <% end %>
+            <span class="flex-none"><%= builder_kind_badge(proche.kind) %></span>
+            <span class="min-w-0 flex-1 truncate text-sm text-loam-800"><%= recording.title %></span>
+            <%= builder_status_pill(proche.status) %>
+            <% unless pick %>
+              <% if Current.user && recording.creator_id != Current.user.id && !proche.merged? %>
+                <%= link_to t(proche.voted_by?(Current.user) ? "builder.vote.on" : "builder.vote.off"),
+                      builder_request_vote_path(recording),
+                      data: { turbo_method: (proche.voted_by?(Current.user) ? :delete : :post),
+                              testid: "builder-similar-vote",
+                              state: (proche.voted_by?(Current.user) ? "on" : "off") },
+                      class: "flex-none rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 transition hover:bg-brand-50" %>
+              <% end %>
+              <%= link_to t("builder.similar.open"), builder_request_path(recording), target: "_top",
+                    class: "flex-none text-xs font-semibold text-brand-700 underline-offset-2 hover:underline" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% unless pick %>
+        <p class="mt-1.5 text-xs text-loam-500"><%= t("builder.similar.hint") %></p>
+      <% end %>
+    </div>
+  <% end %>
+</div>

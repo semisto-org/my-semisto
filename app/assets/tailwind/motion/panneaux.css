@@ -1,0 +1,243 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Panneaux, tiroirs, accordéons — le vocabulaire de mouvement de tout ce
+   qui se déplie ou glisse (docs/design-motion.md ; skill transitions-dev,
+   fiches 21-accordion et 07-panel-reveal).
+
+   Deux mécaniques, choisies par FORME, pas par nom :
+
+   .tn-acc-*    grandit EN HAUTEUR à sa place, via grid-template-rows
+                0fr → 1fr (jamais `height` — règle 2 du contrat de
+                mouvement). Porte les panneaux du contrôleur `disclosure`
+                qui restent DANS le flux de la page : formulaires de
+                création repliés (packs Academio, Idées/Lieux/Types/
+                Congés, nouvelle liste de tâches).
+
+   .tn-panel-*  GLISSE dans une région de la page (translation + fondu +
+                flou croisé, sur transform/opacity — rien qui repaint).
+                Porte la sidebar « Pings + notifications », qui recouvre
+                le bord droit de l'écran plutôt que de pousser un contenu.
+
+   Les durées/courbes référencent les tokens globaux du projet avec un
+   FALLBACK littéral (`var(--x, fallback)`) : cette PR ne redéfinit ni ne
+   renomme les tokens de `application.css` (consigne du mandat), mais reste
+   correcte si une autre PR n'a pas encore posé l'échelle transitions-dev
+   pendant que celle-ci est en vol. Les valeurs de fallback SONT celles du
+   contrat (docs/design-motion.md, partie II).
+
+   Hors périmètre, volontairement : le menu « Réglages » d'Academio
+   (`academio/_nav.html.erb`), qui partage le contrôleur `disclosure` mais
+   s'ouvre en pop-over ANCRÉ sur son déclencheur — c'est la forme
+   « 05-menu-dropdown » du skill, pas la mienne. Il garde son repli/reprise
+   instantané via le filet générique ci-dessous : aucune régression, et je
+   ne déborde pas sur le lot d'un autre agent. */
+
+/* ─────────────────────────────────────────────────────────────────────
+   0. Filet de secours générique : tout panneau piloté par `disclosure`
+   qui n'est PAS un accordéon (`.tn-acc-panel`) reste caché comme avant —
+   repli instantané, aucune animation. Sans cette règle, retirer
+   l'attribut `hidden` du contrôleur (nécessaire pour animer les
+   accordéons, cf. disclosure_controller.js) laisserait CE panneau-là
+   (le menu Réglages) visible en permanence : `inert` empêche le clavier
+   d'y entrer, mais ne le masque pas visuellement à lui seul.
+   `:not([data-controller~="disclosure"] .tn-acc-panel)` s'écrit en
+   deux sélecteurs faute de `:has()` fiable partout ; la règle
+   `.tn-acc-panel` qui suit, plus spécifique, reprend la main.
+
+   ── #1073 — LE COMBINATEUR EST UN ENFANT DIRECT (`>`), JAMAIS UN
+   DESCENDANT. Les trois règles de fermeture ci-dessous ont porté un
+   sélecteur DESCENDANT jusqu'au 2026-09-03, et un descendant ne
+   distingue pas « mon panneau » de « le panneau de quelqu'un d'autre,
+   plus bas dans mon sous-arbre » : un disclosure fermé refermait donc
+   TOUS les panneaux imbriqués sous lui, y compris celui qu'on venait
+   d'ouvrir. Le contrôleur de l'enfant faisait bien son travail
+   (`open-value="true"`, `inert` retiré) et son panneau restait
+   `visibility: hidden`, `grid-template-rows: 0px`, hauteur 0 — mesuré
+   au `getComputedStyle` sur les packs d'inscription, où la section
+   « Packs » est elle-même un disclosure replié qui CONTIENT la liste
+   des packs : aucun formulaire « Modifier le pack » ne pouvait
+   s'ouvrir, sauf à déplier d'abord le formulaire de création.
+
+   Le `>` est légitime parce que le balisage le garantit : les 16
+   panneaux du dépôt sont enfants directs de leur
+   `[data-controller~="disclosure"]`, et chaque `.tn-acc-panel-inner`
+   est enfant direct de son `.tn-acc-panel` — mesuré AU DOM, écran par
+   écran, par `test/system/disclosure_panels_test.rb`, qui échoue si un
+   panneau de plus apparaît ou si l'un d'eux descend d'un cran.
+
+   ── #1113 — L'ATTRIBUT SE LIT PAR JETON (`~=`), JAMAIS EN ÉGALITÉ. Ces
+   règles ont porté `[data-controller="disclosure"]` jusqu'au 2026-09-06 :
+   une égalité stricte sur un attribut que Stimulus définit comme une
+   LISTE de contrôleurs. Un élément qui en porte deux —
+   `data-controller="agenda-current disclosure"`, ce que les sections
+   repliables de la page de réunion exigent — ne matchait plus aucune de
+   ces règles : son panneau restait déplié, silencieusement, et aucun
+   test ne s'en plaignait (la sonde du banc lisait le même sélecteur
+   strict). `~=` ne peut qu'AJOUTER des correspondances : tous les
+   éléments à contrôleur unique matchent comme avant. */
+[data-controller~="disclosure"][data-disclosure-open-value="false"] > [data-disclosure-target="panel"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   1. Accordéon — corps qui grandit en hauteur (fiche 21-accordion,
+   mécanique reprise verbatim ; le chevron de la fiche ne s'applique pas
+   ici, ces en-têtes n'en portent pas). */
+:root {
+  --tn-acc-expand: 250ms;
+  --tn-acc-collapse: 250ms;
+  --tn-acc-ease: var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tn-acc-panel {
+  display: grid;
+  /* Ouvert par défaut : le contrat du contrôleur `disclosure` est que le
+     formulaire reste utilisable SANS JavaScript (aucun `hidden` en HTML
+     de base). Seul un data-disclosure-open-value="false" explicite,
+     posé par le JS au connect(), referme la piste — cf. règle 0
+     ci-dessus, qui gère le CAS GÉNÉRAL, et celle-ci qui prend le dessus
+     pour les accordéons grâce à `.tn-acc-panel` en plus du sélecteur
+     `[data-disclosure-target="panel"]`. */
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: grid-template-rows var(--tn-acc-expand) var(--tn-acc-ease);
+}
+[data-controller~="disclosure"][data-disclosure-open-value="false"] > .tn-acc-panel {
+  grid-template-rows: 0fr;
+  /* Le filet générique (règle 0) fixe déjà opacity/visibility/pointer-events
+     à leur valeur fermée pour n'importe quel panneau `disclosure` — un
+     accordéon fermé doit les reprendre pour de vrai (contrairement à sa
+     valeur "1fr" ouverte, réaffirmée juste au-dessus), sans quoi le
+     contenu resterait cliquable/lisible sous 0px de hauteur. */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: grid-template-rows var(--tn-acc-collapse) var(--tn-acc-ease);
+}
+
+/* Piège du skill, MESURÉ ici plus strict qu'annoncé : `overflow: hidden`
+   sur l'élément qui grandit annule bien sa taille minimale de CONTENU
+   (la fiche 21-accordion s'arrête là), mais SON PROPRE padding/marge/
+   bordure restent comptés dans la piste même à `0fr` — vérifié par une
+   sonde Capybara (getBoundingClientRect) avant d'écrire cette règle :
+   avec padding+marge sur `.tn-acc-panel-inner`, un panneau "fermé"
+   mesurait 70px de résidu, pas 0. D'où un TROISIÈME niveau : l'élément
+   qui grandit (`.tn-acc-panel-inner`) ne porte QUE overflow/opacity/flou
+   — zéro padding, zéro marge, zéro bordure — et toute la chrome visuelle
+   (bordure, fond, ombre, marge, padding) va sur `.tn-acc-panel-content`,
+   à l'intérieur. Fermé, le résidu mesuré tombe à 0px. */
+.tn-acc-panel-inner {
+  overflow: hidden;
+  opacity: 1;
+  filter: blur(0);
+  transition: opacity var(--tn-acc-expand) var(--tn-acc-ease),
+              filter var(--tn-acc-expand) var(--tn-acc-ease);
+}
+[data-controller~="disclosure"][data-disclosure-open-value="false"] > .tn-acc-panel > .tn-acc-panel-inner {
+  opacity: 0;
+  filter: blur(2px);
+  transition: opacity var(--tn-acc-collapse) var(--tn-acc-ease),
+              filter var(--tn-acc-collapse) var(--tn-acc-ease);
+}
+
+/* 2026-10-28 — un accordéon dont le contenu porte un MENU DÉROULANT (le choix
+   de projet de « Nouvelle tâche », `my_tasks/_quick_add`) : `overflow: hidden`,
+   indispensable pendant que la piste grandit, rognerait la liste sous le bord
+   du panneau. Une fois OUVERT, et seulement à la fin de l'expansion, le contenu
+   peut déborder ; à la fermeture, il est rogné de nouveau sans délai. */
+[data-controller~="disclosure"][data-disclosure-open-value="true"] > .tn-acc-panel > .tn-acc-panel-inner--overflow {
+  overflow: visible;
+  transition: opacity var(--tn-acc-expand) var(--tn-acc-ease),
+              filter var(--tn-acc-expand) var(--tn-acc-ease),
+              overflow 0s linear var(--tn-acc-expand);
+  transition-behavior: allow-discrete;
+}
+
+/* #1113 — le CHEVRON d'un en-tête de section repliable : il pointe vers le bas
+   quand la section est ouverte, vers la droite quand elle est repliée. Le
+   sélecteur passe par `> .tn-fold-header`, enfant DIRECT du disclosure, pour la
+   raison exacte de #1073 : une section repliée ne doit rien dire du chevron
+   d'une section imbriquée sous elle. */
+.tn-fold-chevron {
+  transition: transform var(--tn-acc-expand) var(--tn-acc-ease);
+}
+[data-controller~="disclosure"][data-disclosure-open-value="false"] > .tn-fold-header .tn-fold-chevron {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-fold-chevron {
+    transition: none !important;
+  }
+}
+
+/* Pas d'animation sur le tout premier rendu : le contrôleur referme au
+   connect() les panneaux qui doivent démarrer fermés (ex. Idées, Lieux) —
+   sans ce garde-fou, CHAQUE chargement de page jouerait une fermeture
+   visible avant que quiconque ait cliqué. La classe n'arrive qu'à la
+   frame suivante (disclosure_controller.js, connect()). */
+[data-controller~="disclosure"]:not(.tn-disclosure-ready) > .tn-acc-panel {
+  transition: none !important;
+}
+[data-controller~="disclosure"]:not(.tn-disclosure-ready) > .tn-acc-panel > .tn-acc-panel-inner {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-acc-panel {
+    transition: none !important;
+  }
+  .tn-acc-panel-inner {
+    transition: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   2. Panel reveal — glisse dans une région de la page (fiche
+   07-panel-reveal). Porte la sidebar « Pings + notifications »
+   (shared/_notifications_sidebar.html.erb) : un `aside` en `position:
+   fixed`, ancré au bord droit, donc translateX (pas translateY comme le
+   défaut de la fiche, pensé pour un panneau interne à une carte) — c'est
+   la même mécanique transform+opacity+flou, seul l'axe de glissement
+   change pour coller à la géométrie réelle du panneau.
+
+   État par défaut = OUVERT (transform:none, opacity:1) : c'est le
+   contrôleur `notifications-sidebar` qui pose explicitement
+   `data-open="false"` juste avant de retirer `hidden` (cf.
+   notifications_sidebar_controller.js), puis rebascule à "true" une
+   frame plus tard pour jouer l'entrée. Sans manipulation JS, un panneau
+   simplement rendu visible (ex. tests qui posent `hidden=false` en
+   direct) apparaît donc À SA PLACE plutôt que hors-champ — aucune
+   régression pour qui contourne le contrôleur. */
+:root {
+  --tn-panel-open-dur: var(--duration-slow, 400ms);
+  --tn-panel-close-dur: var(--duration-medium, 350ms);
+  --tn-panel-translate-x: var(--distance-large, 30px);
+  --tn-panel-blur: var(--blur-small, 2px);
+  --tn-panel-ease: var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tn-panel-slide {
+  transform: translateX(0);
+  opacity: 1;
+  filter: blur(0);
+  transition: transform var(--tn-panel-open-dur) var(--tn-panel-ease),
+              opacity var(--tn-panel-open-dur) var(--tn-panel-ease),
+              filter var(--tn-panel-open-dur) var(--tn-panel-ease);
+  will-change: transform, opacity, filter;
+}
+.tn-panel-slide[data-open="false"] {
+  transform: translateX(var(--tn-panel-translate-x));
+  opacity: 0;
+  filter: blur(var(--tn-panel-blur));
+  transition-duration: var(--tn-panel-close-dur);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-panel-slide {
+    transition: none !important;
+  }
+}

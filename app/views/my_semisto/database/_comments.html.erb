@@ -1,0 +1,58 @@
+<%# Commentaires des membres sur une fiche. Partagés et signés : un retour de
+    terrain (« drageonne beaucoup en sol léger ») ne vaut que s'il est lu par les
+    autres concepteurs. Chacun n'efface que le sien. %>
+<section class="py-5" data-testid="db-comments">
+  <h3 class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-loam-500">
+    <%= t("my_semisto.database.comments") %>
+    <% if comments.any? %><span class="text-loam-300">· <%= comments.size %></span><% end %>
+  </h3>
+
+  <% if comments.any? %>
+    <ul class="mb-4 space-y-3">
+      <% comments.each do |comment| %>
+        <li class="flex gap-3" data-testid="db-comment">
+          <span class="my-dir-avatar flex-none" style="width:32px;height:32px;font-size:12px;background: <%= my_semisto_avatar_color(comment.member) %>">
+            <% if comment.member.avatar_image.attached? %>
+              <img src="<%= url_for(comment.member.avatar_image) %>" alt="">
+            <% else %>
+              <%= my_semisto_initials(comment.member) %>
+            <% end %>
+          </span>
+          <div class="min-w-0 flex-1 rounded-xl bg-loam-50 px-3 py-2">
+            <p class="flex items-baseline gap-2">
+              <span class="text-sm font-semibold text-[#1B4332]"><%= comment.member.name %></span>
+              <span class="text-xs text-loam-400"><%= l(comment.created_at.to_date, format: :long) %></span>
+            </p>
+            <div class="trix-content mt-0.5 text-sm leading-relaxed text-loam-700"><%= comment.rich_body %></div>
+          </div>
+          <% if comment.deletable_by?(current_member) %>
+            <%= button_to my_semisto_plant_comment_path(comment), method: :delete,
+                  class: "flex-none self-start rounded-lg p-1.5 text-loam-300 hover:bg-loam-100 hover:text-loam-600",
+                  form: { data: { turbo_confirm: t("my_semisto.database.comment_delete_confirm") } },
+                  aria: { label: t("my_semisto.database.comment_delete") }, data: { testid: "db-comment-delete" } do %>
+              <%= my_semisto_icon(:trash, size: 14) %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%# Éditeur riche : gras, listes, liens, et surtout des IMAGES — « voilà à quoi
+      ça ressemble chez moi à trois ans » vaut dix lignes de description. Le champ
+      est enveloppé dans un div, jamais dans un label : un éditeur Trix dans un
+      label perd le focus au clic. %>
+  <%= form_with model: Plant::Comment.new, url: my_semisto_plant_comments_path, method: :post,
+        scope: nil, class: "flex flex-col gap-2" do |f| %>
+    <%= hidden_field_tag :target_type, target.class.name %>
+    <%= hidden_field_tag :target_id, target.id %>
+    <div>
+      <%= render "shared/rich_editor", form: f, method: :rich_body,
+            placeholder: t("my_semisto.database.comment_placeholder"),
+            testid: "db-comment-body" %>
+    </div>
+    <%= f.submit t("my_semisto.database.comment_submit"),
+          class: "cursor-pointer self-end rounded-lg bg-[#6d7a00] px-4 py-2 text-sm font-semibold text-white",
+          data: { testid: "db-comment-submit" } %>
+  <% end %>
+</section>

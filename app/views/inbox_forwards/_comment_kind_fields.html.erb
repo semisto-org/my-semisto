@@ -1,0 +1,25 @@
+<%# 1100 §4.4 (#819) — les deux natures COMPOSABLES d'un commentaire sous un
+    transfert : interne (le défaut, comme partout ailleurs dans l'app) ou réponse
+    SORTANTE à l'expéditeur d'origine. Le choix n'existe que si l'expéditeur est
+    connu — sans adresse, il n'y a personne à qui répondre, et la spine refuserait
+    la naissance (`Recording#reply_comment_under_forward`).
+
+    Ces radios sont la seule chose que la page du transfert ajoute au fil
+    standard : elles sont glissées dans SON formulaire par `composer_fields`,
+    au lieu de justifier un fil refait à la main.
+
+    locals : form (le builder du composeur) · recording (le transfert) %>
+<% forward = recording.recordable %>
+<% if forward.from_email.present? %>
+  <fieldset class="flex flex-wrap items-center gap-4 text-sm text-loam-700">
+    <legend class="sr-only"><%= t("ui.fwd_nature_commentaire") %></legend>
+    <label class="inline-flex items-center gap-1.5">
+      <%= form.radio_button :kind, "internal", checked: true %>
+      <%= t("ui.fwd_commentaire_interne") %>
+    </label>
+    <label class="inline-flex items-center gap-1.5" data-testid="comment-kind-reply">
+      <%= form.radio_button :kind, "reply" %>
+      <%= t("ui.fwd_repondre_a", to: forward.from_email) %>
+    </label>
+  </fieldset>
+<% end %>
