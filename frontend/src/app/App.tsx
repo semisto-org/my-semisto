@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { ApiError } from "../api/client";
+import { Accueil } from "../pages/Accueil";
+import { Erreur } from "../pages/Erreur";
+import { Introuvable } from "../pages/Introuvable";
+import { Shell } from "./Shell";
+
+export const routes = [
+  {
+    path: "/",
+    element: <Shell />,
+    errorElement: <Erreur />,
+    children: [
+      { index: true, element: <Accueil /> },
+      { path: "*", element: <Introuvable /> },
+    ],
+  },
+];
+
+export function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Une erreur d'accès ne se règle pas en réessayant.
+        retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+      },
+    },
+  });
+}
+
+const router = createBrowserRouter(routes, { basename: "/app" });
+const queryClient = makeQueryClient();
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+}

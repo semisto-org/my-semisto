@@ -58,7 +58,7 @@ module Api
         end
         Current.session = session
         Current.impersonation = impersonation_for(session)
-        SessionApiToken.new(session)
+        SessionApiToken.new(session, hub_choisi: request.session[:hub_id])
       end
 
       # ISC-239 — pendant une impersonation, le cookie `session_id` est celui de

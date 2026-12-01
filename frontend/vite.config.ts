@@ -1,0 +1,51 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+// L'app React est servie par Rails sous /app, sur la même origine que l'API :
+// le cookie de session suffit, pas de CORS. En développement, Vite relaie
+// /api et la connexion vers Rails (bin/dev, port 3000).
+// Le HTML de l'app sort HORS de public/ (build/spa/spa.html, ou SPA_HTML_DIR) :
+// tout fichier de public/ est servi tel quel par Rails, sans connexion. C'est
+// SpaController qui le sert, derrière la session. Les JS, CSS et polices, eux,
+// restent dans public/app : ils ne portent aucune donnée.
+const htmlDir = process.env.SPA_HTML_DIR ?? fileURLToPath(new URL("../build/spa", import.meta.url));
+let spaSource = "";
+const spaHtml: Plugin = {
+  name: "spa-html",
+  enforce: "post",
+  generateBundle(_, bundle) {
+    const html = bundle["index.html"];
+    if (html?.type === "asset") {
+      spaSource = String(html.source);
+      delete bundle["index.html"];
+    }
+  },
+  closeBundle() {
+    if (!spaSource) return;
+    mkdirSync(htmlDir, { recursive: true });
+    writeFileSync(resolve(htmlDir, "spa.html"), spaSource);
+  },
+};
+
+export default defineConfig({
+  base: "/app/",
+  plugins: [react(), tailwindcss(), spaHtml],
+  build: { outDir: "../public/app", emptyOutDir: true },
+  server: {
+    port: 5173,
+    proxy: {
+      "/api": "http://localhost:3000",
+      "/session": "http://localhost:3000",
+      "/rails": "http://localhost:3000",
+    },
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test-setup.ts"],
+  },
+});

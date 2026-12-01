@@ -13,17 +13,23 @@ class SessionApiToken
 
   attr_reader :session
 
-  def initialize(session)
+  def initialize(session, hub_choisi: nil)
     @session = session
+    @hub_choisi = hub_choisi
   end
 
   def user = session.user
   def name = "Session web"
   def scopes = SCOPES
 
-  # Le hub par défaut quand l'app n'envoie pas X-Hub-Id : le premier rattachement,
-  # comme l'écran (`Tenancy#current_membership`).
-  def hub_id = user.memberships.order(:created_at, :id).pick(:hub_id)
+  # Le hub par défaut quand l'app n'envoie pas X-Hub-Id : celui que la personne a
+  # choisi à l'écran (`session[:hub_id]`), sinon son premier rattachement. Même
+  # règle que `Tenancy#current_membership` : v1 et v2 montrent le même hub.
+  def hub_id
+    memberships = user.memberships
+    (@hub_choisi && memberships.where(hub_id: @hub_choisi).pick(:hub_id)) ||
+      memberships.order(:created_at, :id).pick(:hub_id)
+  end
 
   def carries?(scope) = SCOPES.include?(scope.to_s)
   def scope?(scope, hub = Current.hub) = carries?(scope) && ApiToken.grantable?(scope, user, hub)

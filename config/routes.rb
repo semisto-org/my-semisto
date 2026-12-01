@@ -29,6 +29,14 @@ Rails.application.routes.draw do
         constraints: { slug: /[a-z0-9][a-z0-9\-]*/ }
   end
 
+  # ===== v2 — l'app React (frontend/) ======================================
+  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
+  # React Router lit le chemin. Jamais sur l'hôte dédié du portail membre (le
+  # cookie de session de l'équipe n'y arrive pas) : là, son catch-all répond.
+  # Un fichier d'/app/assets absent (ancien build) répond 404, jamais le HTML.
+  get "app(/*path)", to: "spa#show", as: :spa, format: false,
+                     constraints: ->(req) { !req.path.start_with?("/app/assets/") && !Adresse.portail_dedie?(req.host) }
+
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du

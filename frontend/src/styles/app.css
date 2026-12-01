@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/* Lato, auto-hébergée (licence OFL, styles/fonts). */
+@font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/lato-normal.woff2") format("woff2"); }
+@font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/lato-bold.woff2") format("woff2"); }
+
+/* Jetons du Semisto Design System (docs/design-tokens.json). */
+@theme static {
+  /* ── Terranova — Design Tokens v2.0 (Humus & Prune) ──────── */
+
+  /* Fonts — une seule famille depuis #878, Lato depuis 2026-10-05 */
+  --font-sans:    'Lato', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand — Prune (Plum conservé, rampe complète) */
+  --color-brand-50:  #f4f3f8;
+  --color-brand-100: #e8e6f0;
+  --color-brand-200: #d1cce2;
+  --color-brand-300: #b4acce;
+  --color-brand-400: #9189b8;
+  --color-brand-500: #726b9f;
+  --color-brand-600: #5b5781;
+  --color-brand-700: #4a4668;
+  --color-brand-800: #3c3956;
+  --color-brand-900: #2b2940;
+  --color-brand-950: #1a1829;
+
+  /* Named brand aliases (rétrocompatibilité) */
+  --color-plum:      #5b5781;
+  --color-plum-ink:  #3c3956;
+  --color-plum-soft: #9189b8;
+
+  /* Neutral — Loam (remplace stone) */
+  --color-loam-50:  #f7f5f2;
+  --color-loam-100: #ede9e3;
+  --color-loam-200: #dbd3c9;
+  --color-loam-300: #c3b8aa;
+  --color-loam-400: #6e6355;
+  --color-loam-500: #554c3f;
+  --color-loam-600: #423a30;
+  --color-loam-700: #332d25;
+  --color-loam-800: #262119;
+  --color-loam-900: #1b1712;
+  --color-loam-950: #12100c;
+
+  /* Accent — Feuille (vert forêt pour success et pôle design) */
+  --color-feuille-50:  #f0f5f0;
+  --color-feuille-100: #daeadb;
+  --color-feuille-200: #b6d4b8;
+  --color-feuille-300: #87b88a;
+  --color-feuille-400: #5a9a5e;
+  --color-feuille-500: #3d7d42;
+  --color-feuille-600: #2f6334;
+  --color-feuille-700: #264f2b;
+
+  /* Accent — Humus (amber) */
+  --color-humus-50:  #fdf8ee;
+  --color-humus-100: #f9edcc;
+  --color-humus-200: #f3d98a;
+  --color-humus-300: #ebc24a;
+  --color-humus-400: #d9a527;
+  --color-humus-500: #b8851a;
+  --color-humus-600: #946614;
+  --color-humus-700: #724f10;
+
+  /* Accent — Lichen (moss) */
+  --color-lichen-100: #e3e8dc;
+  --color-lichen-400: #899e79;
+  --color-lichen-600: #58684c;
+  --color-lichen-700: #45523b;
+
+  /* Pôles (inchangés) */
+  --color-pole-design:  #6d7a00;
+  --color-pole-academy: #b01a19;
+  --color-pole-nursery: #ef9b0d;
+  --color-pole-heroes:  #234766;
+
+  /* Canvas + surfaces */
+  --color-canvas:    #f7f5f2;
+  --color-vertpale:  #eef0dc;
+
+  /* Success — Germination */
+  --color-success-50:  #edfaf1;
+  --color-success-100: #d2f3dc;
+  --color-success-500: #1e9459;
+  --color-success-700: #135b38;
+
+  /* Danger — Argile rouge */
+  --color-danger-50:  #fdf2f0;
+  --color-danger-100: #fae0db;
+  --color-danger-500: #c03c28;
+  --color-danger-700: #7a2518;
+
+  /* Radii */
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   10px;
+  --radius-xl:   14px;
+  --radius-2xl:  20px;
+  --radius-pill: 9999px;
+
+  /* Shadows (teintées loam) */
+  --shadow-xs:         0 1px 2px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-sm:         0 1px 3px color-mix(in srgb, #1b1712 8%, transparent), 0 1px 2px color-mix(in srgb, #1b1712 5%, transparent);
+  --shadow-card:       0 1px 2px color-mix(in srgb, #1b1712 4%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-card-hover: 0 2px 6px color-mix(in srgb, #1b1712 6%, transparent), 0 12px 32px color-mix(in srgb, #1b1712 9%, transparent);
+  --shadow-panel:      0 4px 24px color-mix(in srgb, #1b1712 10%, transparent), 0 1px 4px color-mix(in srgb, #1b1712 6%, transparent);
+  --shadow-modal:      0 20px 60px color-mix(in srgb, #1b1712 18%, transparent), 0 4px 16px color-mix(in srgb, #1b1712 8%, transparent);
+  --shadow-focus:      0 0 0 3px color-mix(in srgb, #5b5781 22%, transparent);
+
+  /* Motion */
+  --duration-instant: 80ms;
+  --duration-fast:    140ms;
+  --duration-base:    200ms;
+  --duration-slow:    320ms;
+  --duration-enter:   240ms;
+  --easing-default:   cubic-bezier(0.25, 0.1, 0.25, 1);
+  --easing-spring:    cubic-bezier(0.34, 1.2, 0.64, 1);
+  --easing-exit:      cubic-bezier(0.4, 0, 0.6, 1);
+
+  /* Les pôles : trio (fort, teinte, texte), le même partout. Une puce = teinte
+     + texte ; une barre ou un point = fort. Texte foncé sur artichaut et mangue. */
+  --color-pole-design-fort: #afbd00;   --color-pole-design-teinte: #eef1c4;   --color-pole-design-texte: #535b00;
+  --color-pole-academy-fort: #b01a19;  --color-pole-academy-teinte: #f6d9d6;  --color-pole-academy-texte: #8a1f1d;
+  --color-pole-nursery-fort: #ef9b0d;  --color-pole-nursery-teinte: #fde7c2;  --color-pole-nursery-texte: #7f4c00;
+  --color-pole-heroes-fort: #234766;   --color-pole-heroes-teinte: #dbe6f0;   --color-pole-heroes-texte: #234766;
+  --color-pole-asso-fort: #5b5781;     --color-pole-asso-teinte: #e6e3f3;     --color-pole-asso-texte: #4a4670;
+
+  /* Données : jamais rouge contre vert. */
+  --color-data-recettes: #5b5781;
+  --color-data-depenses: #e3b44f;
+  --color-data-prevu: #c9c6d6;
+
+  --color-encre: #2b2840;
+  --color-canevas: #f6f2ea;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-canevas);
+  color: var(--color-encre);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
