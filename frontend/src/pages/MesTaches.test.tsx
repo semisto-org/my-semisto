@@ -1,0 +1,235 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../app/App";
+import type { Confiees, Ouvertes, Terminees } from "../api/myTasks";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const DEUX_HUBS = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }];
+
+const tache = (id: number, title: string, extra: Partial<Ouvertes["taches"][number]> = {}) => ({
+  id, title, type: "Todo", due_on: null, project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs", prioritaire: false, completable: true, ...extra,
+});
+
+const OUVERTES: Ouvertes = {
+  date: "2026-12-01",
+  hubs: DEUX_HUBS,
+  taches: [
+    tache(11, "Confirmer les outils", { due_on: "2026-11-28" }),
+    tache(12, "Relire l'article", { due_on: "2026-12-01", project: "Newsletter", project_id: 6, hub_id: 2, list: null }),
+    tache(13, "Appeler la pépinière", { prioritaire: true }),
+    tache(14, "Commander les piquets", { due_on: "2026-12-04" }),
+    tache(15, "Préparer le bilan", { due_on: "2027-01-15" }),
+    tache(16, "Trier les graines"),
+  ],
+  rappels: [{ id: 3, title: "Rappeler Julie", due_on: "2026-12-01", hub_id: 1, completed_at: null }],
+};
+
+const TERMINEES: Terminees = {
+  hubs: DEUX_HUBS,
+  taches: [tache(20, "Envoyer le devis", { completed_at: "2026-11-30T10:00:00Z" })],
+  rappels: [],
+};
+
+const CONFIEES: Confiees = {
+  date: "2026-12-01",
+  hubs: DEUX_HUBS,
+  groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [tache(30, "Tondre la prairie", { due_on: "2026-12-03" })] }],
+  terminees: [{ person: { id: 8, name: "Julie Collin" }, taches: [tache(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
+};
+
+type Appel = { url: string; method: string; headers: Record<string, string>; body: unknown };
+
+function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; echec?: boolean } = {}) {
+  const appels: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      appels.push({ url, method, headers: (init.headers ?? {}) as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null });
+      const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
+      if (method !== "GET") return json({});
+      if (url.endsWith("/me")) return json(ME);
+      if (echec) return json({ error: "boom" }, 500);
+      if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
+      if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
+      if (url.endsWith("/my/tasks/delegated")) return json({ my_tasks: CONFIEES });
+      return json({}, 404);
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree = "/taches") {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const titres = (section: HTMLElement) => within(section).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+describe("Mes tâches", () => {
+  // Démonter d'abord : une relecture lancée par un geste ne doit pas partir
+  // vers le vrai fetch une fois le faux retiré.
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("Ma journée : en retard, aujourd'hui (rappels compris), puis les étoilées", async () => {
+    stub();
+    renderPage();
+    const journee = await screen.findByRole("region", { name: "Ma journée" });
+    expect(titres(journee)).toEqual(["En retard", "Aujourd'hui", "Étoilées pour aujourd'hui"]);
+    expect(within(journee).getByRole("link", { name: "Confirmer les outils" })).toHaveAttribute("href", "/ouvrir/recording/11");
+    expect(within(journee).getByText(/En retard :/)).toBeInTheDocument();
+    expect(within(journee).getByText("Rappeler Julie")).toBeInTheDocument();
+    expect(within(journee).getByText("Rappel")).toBeInTheDocument();
+    expect(within(journee).getByRole("link", { name: "Appeler la pépinière" })).toBeInTheDocument();
+    expect(within(journee).queryByText("Commander les piquets")).not.toBeInTheDocument();
+    const bouton = screen.getByRole("button", { name: /^Ma journée/ });
+    expect(bouton).toHaveAttribute("aria-pressed", "true");
+    expect(bouton).toHaveAccessibleName("Ma journée, 4 tâches");
+  });
+
+  it("Toutes : groupées par échéance, avec le hub quand on en a plusieurs", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    await screen.findByRole("region", { name: "Sans échéance" });
+    const noms = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(noms).toEqual(["En retard", "Aujourd'hui", "Cette semaine", "Plus tard", "Sans échéance"]);
+    const aujourdhui = screen.getByRole("region", { name: "Aujourd'hui" });
+    expect(within(aujourdhui).getByText("Semisto Catalunya")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Cette semaine" })).getByText("Commander les piquets")).toBeInTheDocument();
+  });
+
+  it("un seul hub : ni étiquette ni filtre de hub", async () => {
+    stub({ ouvertes: { ...OUVERTES, hubs: [{ id: 1, name: "Semisto Wallonie" }], taches: OUVERTES.taches.map((t) => ({ ...t, hub_id: 1 })) } });
+    renderPage("/taches?vue=toutes");
+    await screen.findByRole("region", { name: "Sans échéance" });
+    expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Hub" })).not.toBeInTheDocument();
+  });
+
+  it("les filtres texte, hub et projet se combinent", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    await screen.findByRole("region", { name: "Sans échéance" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Hub" }), { target: { value: "2" } });
+    expect(screen.getByText("Relire l'article")).toBeInTheDocument();
+    expect(screen.queryByText("Confirmer les outils")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Hub" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Projet" }), { target: { value: "chantier" } });
+    expect(screen.queryByText("Relire l'article")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "piquets" } });
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(screen.getByText("Commander les piquets")).toBeInTheDocument();
+  });
+
+  it("cocher une tâche passe par la spine avec le hub de la ligne", async () => {
+    const appels = stub();
+    renderPage("/taches?vue=toutes");
+    fireEvent.click(await screen.findByRole("button", { name: "Marquer « Relire l'article » comme faite" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.url).toMatch(/\/api\/v1\/recordings\/12$/);
+    expect(patch.body).toEqual({ completed: true });
+    expect(patch.headers["X-Hub-Id"]).toBe("2");
+  });
+
+  it("cocher un rappel passe par mes rappels", async () => {
+    const appels = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Marquer « Rappeler Julie » comme faite" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.url).toMatch(/\/api\/v1\/my\/reminders\/3$/);
+    expect(patch.body).toEqual({ personal_reminder: { completed: true } });
+    expect(patch.headers["X-Hub-Id"]).toBe("1");
+  });
+
+  it("l'étoile ajoute à ma journée ou l'en retire", async () => {
+    const appels = stub();
+    renderPage("/taches?vue=toutes");
+    const ajouter = await screen.findByRole("button", { name: "Ajouter « Trier les graines » à ma journée" });
+    expect(ajouter).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(ajouter);
+    fireEvent.click(screen.getByRole("button", { name: "Retirer « Appeler la pépinière » de ma journée" }));
+    await waitFor(() => expect(appels.filter((a) => a.url.endsWith("/up_next"))).toHaveLength(2));
+    const gestes = appels.filter((a) => a.url.endsWith("/up_next")).map((a) => `${a.method} ${a.url.split("/v1")[1]}`);
+    expect(gestes).toEqual(["POST /recordings/16/up_next", "DELETE /recordings/13/up_next"]);
+  });
+
+  it("Assignées par moi : groupées par personne, en lecture seule", async () => {
+    stub();
+    // Arrivée directe par l'adresse : sous Node 24, un changement de vue dans
+    // jsdom fait construire à React Router un Request avec l'AbortSignal de
+    // jsdom, que undici refuse (le navigateur, lui, n'a pas ce problème).
+    renderPage("/taches?vue=confiees");
+    expect(await screen.findByRole("button", { name: "Assignées par moi" })).toHaveAttribute("aria-pressed", "true");
+    const groupe = await screen.findByRole("region", { name: "Julie Collin" });
+    expect(within(groupe).getByText("Tondre la prairie")).toBeInTheDocument();
+    expect(within(groupe).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Voir ce qui est fait"));
+    const fait = screen.getByRole("region", { name: "Julie Collin, fait" });
+    expect(within(fait).getByText("Pailler le verger").closest("p")).toHaveClass("line-through");
+  });
+
+  it("le filtre ignore les accents", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    await screen.findByRole("region", { name: "Sans échéance" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "pepiniere" } });
+    expect(screen.getByText("Appeler la pépinière")).toBeInTheDocument();
+    expect(screen.queryByText("Trier les graines")).not.toBeInTheDocument();
+  });
+
+  it("après avoir coché, le focus passe à la case suivante et c'est annoncé", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    const premiere = await screen.findByRole("button", { name: "Marquer « Confirmer les outils » comme faite" });
+    fireEvent.click(premiere);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("« Confirmer les outils » est faite."));
+    expect(document.activeElement).toHaveAccessibleName("Marquer « Relire l'article » comme faite");
+  });
+
+  it("Terminées : les plus récentes, barrées", async () => {
+    stub();
+    renderPage("/taches?vue=terminees");
+    const groupe = await screen.findByRole("region", { name: "Les plus récentes" });
+    expect(within(groupe).getByText("Envoyer le devis").closest("p")).toHaveClass("line-through");
+  });
+
+  it("Ma journée vide invite à étoiler", async () => {
+    stub({ ouvertes: { ...OUVERTES, taches: [tache(16, "Trier les graines")], rappels: [] } });
+    renderPage();
+    expect(await screen.findByText(/Rien pour aujourd'hui\. Étoile une tâche/)).toBeInTheDocument();
+  });
+
+  it("dit quand la liste ne charge pas, et permet de réessayer", async () => {
+    stub({ echec: true });
+    renderPage();
+    expect(await screen.findByText("Impossible de charger tes tâches.", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  it("la navigation mène à Mes tâches dans la nouvelle interface", async () => {
+    stub();
+    renderPage();
+    await screen.findByRole("region", { name: "Ma journée" });
+    for (const lien of screen.getAllByRole("link", { name: "Mes tâches" })) expect(lien).toHaveAttribute("href", "/taches");
+  });
+});

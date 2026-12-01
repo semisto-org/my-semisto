@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
+import { MesTaches } from "../pages/MesTaches";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -13,6 +14,7 @@ export const routes = [
     errorElement: <Erreur />,
     children: [
       { index: true, element: <Accueil /> },
+      { path: "taches", element: <MesTaches /> },
       { path: "*", element: <Introuvable /> },
     ],
   },

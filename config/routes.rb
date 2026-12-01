@@ -2701,6 +2701,10 @@ end
       get "my/bookmarks", to: "my#bookmarks"
       # v2 — l'accueil unique (agir, semaine, projets, hub, toi), tous hubs.
       get "home", to: "home#show"
+      # v2 : « Mes tâches », tous hubs fusionnés (ouvertes, terminées, confiées).
+      get "my/tasks", to: "my_tasks#index"
+      get "my/tasks/completed", to: "my_tasks#completed"
+      get "my/tasks/delegated", to: "my_tasks#delegated"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]

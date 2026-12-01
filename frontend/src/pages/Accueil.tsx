@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
@@ -100,15 +101,26 @@ function Section({ id, eyebrow, titre, children, className = "" }: { id: string;
 }
 
 function Tuile({ href, nombre, libelle, detail }: { href: string; nombre: number; libelle: string; detail?: string | null }) {
-  return (
-    <a
-      href={href}
-      aria-label={[nombre, libelle, detail].filter(Boolean).join(" ")}
-      className="flex min-w-0 flex-col gap-1 rounded-xl border border-loam-900/10 bg-white px-3 py-3 sm:px-5 sm:py-4 text-loam-900 no-underline hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600"
-    >
+  const props = {
+    "aria-label": [nombre, libelle, detail].filter(Boolean).join(" "),
+    className:
+      "flex min-w-0 flex-col gap-1 rounded-xl border border-loam-900/10 bg-white px-3 py-3 sm:px-5 sm:py-4 text-loam-900 no-underline hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600",
+  };
+  const contenu = (
+    <>
       <span className="text-[32px] font-black leading-none text-brand-600 sm:text-[40px]">{nombre}</span>
       <span className="text-sm font-bold sm:text-base">{libelle}</span>
       {detail && <span className={discret}>{detail}</span>}
+    </>
+  );
+  // Un écran déjà refait se rejoint dans la nouvelle interface, sans rechargement.
+  return href.startsWith("/app/") ? (
+    <Link to={href.slice(4)} {...props}>
+      {contenu}
+    </Link>
+  ) : (
+    <a href={href} {...props}>
+      {contenu}
     </a>
   );
 }
@@ -141,7 +153,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           )}
           {a.taches_pour_aujourdhui > 0 && (
             <Tuile
-              href={V1.mesTaches}
+              href="/app/taches"
               nombre={a.taches_pour_aujourdhui}
               libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
               detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
@@ -189,9 +201,9 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
         })}
         <p className={`${discret} border-t border-loam-900/10 py-3`}>
           {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
-          <a href={V1.mesTaches} className="inline-flex min-h-11 items-center font-bold text-brand-600">
+          <Link to="/taches" className="inline-flex min-h-11 items-center font-bold text-brand-600">
             Mes tâches
-          </a>
+          </Link>
         </p>
       </div>
     </Section>
