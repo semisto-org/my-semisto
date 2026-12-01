@@ -54,10 +54,12 @@ class NotificationsPersonnelles
   # seulement), ou, sans `ids`, tout « Du nouveau ». Rend le nombre marqué.
   def marquer_lues!(ids: nil)
     portee = ids ? mes_non_lues.where(id: Array(ids).map(&:to_i)) : du_nouveau_scope
-    hub_ids = portee.distinct.pluck(:hub_id).compact
+    hub_ids = portee.distinct.pluck(:hub_id)
     n = portee.update_all(read_at: Time.current)
-    # `update_all` ne rappelle aucun callback : le badge v1 se diffuse ici.
-    hubs.select { hub_ids.include?(_1.id) }.each { Notification.broadcast_count_to(user, _1) }
+    # `update_all` ne rappelle aucun callback : le badge v1 se diffuse ici. Une
+    # notification sans hub (projet builder) compte dans le badge de CHAQUE hub.
+    concernes = hub_ids.include?(nil) ? hubs : hubs.select { hub_ids.include?(_1.id) }
+    concernes.each { Notification.broadcast_count_to(user, _1) }
     n
   end
 
@@ -83,7 +85,7 @@ class NotificationsPersonnelles
       title: recording&.title,
       recording_id: recording&.id,
       project: projet&.name,
-      hub_id: n.hub_id || projet&.hub_id,
+      hub_id: n.hub_id || ([ projet&.hub_id ] & hubs.map(&:id)).first,
       created_at: n.created_at.iso8601,
       count: lot.size
     }

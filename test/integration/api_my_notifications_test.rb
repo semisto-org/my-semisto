@@ -108,8 +108,14 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_not action.reload.read?, "« Tout vu » ne touche pas à ce qui attend un geste"
   end
 
-  test "ids qui n'est pas une liste : 422" do
+  test "ids qui n'est pas une liste de nombres, ou trop longue : 422" do
     marquer(ids: "12")
+    assert_response :unprocessable_entity
+    marquer(ids: [ {} ])
+    assert_response :unprocessable_entity
+    marquer(ids: [ true ])
+    assert_response :unprocessable_entity
+    marquer(ids: (1..501).to_a)
     assert_response :unprocessable_entity
   end
 

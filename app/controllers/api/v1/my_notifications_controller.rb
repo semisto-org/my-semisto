@@ -6,6 +6,7 @@ module Api
     #                                  sinon tout « Du nouveau » (« Tout vu »).
     # On ne lit ni ne marque jamais que SES notifications, de SES hubs.
     class MyNotificationsController < BaseController
+      IDS_MAX = 500 # autant que ce que l'écran peut montrer
       def index
         render json: { my_notifications: NotificationsPersonnelles.new(Current.user).as_json }
       end
@@ -13,7 +14,9 @@ module Api
       def read
         # `ids` présent mais vide ne veut jamais dire « tout » : seul son ABSENCE le dit.
         ids = (params[:ids] || []) if params.key?(:ids)
-        return render_error("invalid_ids", :unprocessable_entity) if ids && !ids.is_a?(Array)
+        if ids && (!ids.is_a?(Array) || ids.size > IDS_MAX || !ids.all? { _1.is_a?(Integer) || _1.is_a?(String) })
+          return render_error("invalid_ids", :unprocessable_entity)
+        end
 
         marque = NotificationsPersonnelles.new(Current.user).marquer_lues!(ids: ids)
         render json: { marked_read: marque }
