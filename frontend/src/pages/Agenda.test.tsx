@@ -31,7 +31,7 @@ const SEMAINE: Agenda = {
     ev(1, "Réunion des bénévoles", { mine: true }),
     ev(2, "Taille d'hiver", { pole: "academy", openable: false, website_url: "https://exemple.org/taille", starts_at: "2026-12-03T08:00:00Z", ends_at: "2026-12-03T16:00:00Z" }),
     ev(3, "Coordination Europe", { hub_id: 2, starts_at: "2026-12-04T15:00:00Z", ends_at: null, location: null }),
-    ev(4, "Chantier annulé", { cancelled: true, starts_at: "2026-12-05T08:00:00Z" }),
+    ev(4, "Chantier annulé", { cancelled: true, archived: true, starts_at: "2026-12-05T08:00:00Z" }),
     ev(5, "Stage de trois jours", { all_day: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
   ],
   conges: [{ hub_id: 1, du: "2026-12-04", au: "2026-12-06", label: "Congé d'hiver" }],
@@ -98,6 +98,7 @@ describe("Agenda", () => {
     const samedi = screen.getByRole("region", { name: "Samedi 5 décembre" });
     expect(within(samedi).getByText("Annulé")).toBeInTheDocument();
     expect(within(samedi).getByText("Chantier annulé").closest("p")).toHaveClass("line-through");
+    expect(within(samedi).getByText("Projet archivé")).toBeInTheDocument();
   });
 
   it("les congés scolaires s'annoncent en bandeau, et le hub d'un événement quand on en a plusieurs", async () => {

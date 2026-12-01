@@ -302,7 +302,7 @@ function Jour({
       {evenements.length === 0 && anniversaires.length === 0 && <p className={`${discret} pt-1`}>Rien de prévu.</p>}
       <ul className="m-0 list-none p-0">
         {evenements.map((e) => (
-          <LigneEvenement key={e.id} e={e} jour={jour} couleur={couleurDe(donnees, e)} hub={nomDuHub(e.hub_id)} />
+          <LigneEvenement key={e.id} e={e} jour={jour} couleur={couleurDe(donnees, e)} pole={donnees.poles.find((p) => p.key === e.pole)?.label ?? ""} hub={nomDuHub(e.hub_id)} />
         ))}
       </ul>
     </section>
@@ -337,9 +337,9 @@ function LienEvenement({ e, children, className }: { e: Evenement; children: Rea
   return <span className={className}>{children}</span>;
 }
 
-function LigneEvenement({ e, jour, couleur, hub }: { e: Evenement; jour: string; couleur: string; hub: string | null }) {
+function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: string; couleur: string; pole: string; hub: string | null }) {
   return (
-    <li className="flex items-start gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0">
+    <li className={`flex items-start gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0 ${e.archived ? "opacity-70" : ""}`}>
       <span className="w-24 flex-none pt-0.5 text-sm font-bold text-loam-600 tabular-nums">{horaire(e, jour)}</span>
       <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full" style={{ background: couleur }} />
       <div className="min-w-0 flex-1">
@@ -351,8 +351,10 @@ function LigneEvenement({ e, jour, couleur, hub }: { e: Evenement; jour: string;
         </p>
         <p className={`${discret} flex flex-wrap items-center gap-x-2`}>
           <span className="min-w-0 truncate">{[e.location, e.project].filter(Boolean).join(" · ")}</span>
+          <span className="sr-only">, pôle {pole}</span>
           {hub && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>}
-          {e.cancelled && <span className="flex-none rounded-full bg-danger-100 px-2 py-px text-xs font-bold text-danger-700">Annulé</span>}
+          {e.cancelled && <span aria-hidden="true" className="flex-none rounded-full bg-danger-100 px-2 py-px text-xs font-bold text-danger-700">Annulé</span>}
+          {e.archived && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-700">Projet archivé</span>}
           {e.mine && !e.cancelled && <span className="flex-none rounded-full bg-brand-100 px-2 py-px text-xs font-bold text-brand-800">Tu y participes</span>}
           {e.organizes && !e.mine && <span className="flex-none rounded-full bg-brand-100 px-2 py-px text-xs font-bold text-brand-800">Tu organises</span>}
         </p>
@@ -407,7 +409,7 @@ function Mois({
                 onClick={() => setChoisi(j)}
                 aria-pressed={j === jourChoisi}
                 aria-label={nom}
-                className={`flex min-h-16 flex-col items-stretch gap-0.5 border-b border-r border-loam-900/10 p-1 text-left align-top focus-visible:outline-2 focus-visible:outline-brand-600 sm:min-h-28 sm:p-1.5 ${conge ? "bg-brand-50/70" : "bg-white"} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-brand-600" : ""}`}
+                className={`flex min-h-16 flex-col items-stretch gap-0.5 border-b border-r border-loam-900/10 p-1 text-left align-top focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-humus-500 sm:min-h-28 sm:p-1.5 ${conge ? "bg-brand-50/70" : "bg-white"} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-brand-600" : ""}`}
               >
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center self-start rounded-full text-xs font-bold ${j === aujourdhui ? "bg-encre text-white" : horsMois ? "text-loam-400" : "text-loam-800"}`}
@@ -423,7 +425,7 @@ function Mois({
                 <span aria-hidden="true" className="hidden flex-col gap-0.5 sm:flex">
                   {liste.slice(0, MAX_PAR_CASE).map((e) => (
                     <span key={e.id} className={`truncate rounded px-1 text-xs ${e.cancelled ? "line-through opacity-60" : ""}`} style={{ background: `${couleurDe(donnees, e)}1f` }}>
-                      {!e.all_day && <span className="font-bold">{heure(e.starts_at)} </span>}
+                      {!e.all_day && jourDe(e.starts_at) === j && <span className="font-bold">{heure(e.starts_at)} </span>}
                       {e.title}
                     </span>
                   ))}

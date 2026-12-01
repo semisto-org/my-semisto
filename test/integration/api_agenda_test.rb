@@ -51,6 +51,22 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal e["pole"], corps["poles"].first["key"]
   end
 
+  test "pôles : clé canonique partagée, pôle propre au hub avec sa pastille, sinon Transversal" do
+    academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
+    academy.update!(enabled: true)
+    propre = @hub.poles.create!(label: "Jardin des 4 Sources", enabled: true)
+    @projet.update!(pole: academy)
+    evenement("Atelier greffe")
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi, pole: propre)
+    autre.project_memberships.create!(user: @moi)
+    agenda = autre.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+    evenement("Semis", projet: autre, parent: agenda)
+
+    corps = lire
+    assert_equal [ "academy", "pole-#{propre.id}" ], corps["poles"].map { _1["key"] }
+    assert_equal "Jardin des 4 Sources", corps["poles"].last["label"]
+  end
+
   test "mon agenda : je participe ou j'organise, pas les autres" do
     evenement("J'y vais", participant: @moi)
     evenement("J'organise", organisateur: @moi)
@@ -125,6 +141,10 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal (@lundi + 62).iso8601, corps["fin"]
 
     get "/api/v1/agenda", params: { debut: @lundi.iso8601, fin: (@lundi - 1).iso8601 }
+    assert_response :unprocessable_entity
+    get "/api/v1/agenda", params: { debut: "300000-01-01" }
+    assert_response :unprocessable_entity
+    get "/api/v1/agenda", params: { debut: "pas-une-date" }
     assert_response :unprocessable_entity
   end
 
