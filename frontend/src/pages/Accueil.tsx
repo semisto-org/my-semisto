@@ -161,7 +161,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           )}
           {a.mentions_non_lues > 0 && (
             <Tuile
-              href={a.mentions_non_lues === 1 && premiereMention ? ouvrirMention(premiereMention.id) : V1.notifications}
+              href={a.mentions_non_lues === 1 && premiereMention ? ouvrirMention(premiereMention.id) : "/app/notifications"}
               nombre={a.mentions_non_lues}
               libelle={pluriel(a.mentions_non_lues, "mention", "mentions")}
               detail={premiereMention?.title ? `dans ${premiereMention.title}` : null}

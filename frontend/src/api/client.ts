@@ -20,6 +20,8 @@ export type ApiOptions = {
   body?: unknown;
   hubId?: number | null;
   signal?: AbortSignal;
+  // La requête survit à la page qu'on quitte (marquer lu en ouvrant un lien).
+  keepalive?: boolean;
 };
 
 // Sans session valide, on recharge la page : Rails (qui sert /app derrière la
@@ -47,6 +49,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     credentials: "same-origin",
     signal: options.signal,
+    keepalive: options.keepalive,
   });
 
   if (response.status === 204) return undefined as T;
