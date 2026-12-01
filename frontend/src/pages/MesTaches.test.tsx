@@ -175,8 +175,11 @@ describe("Mes tâches", () => {
 
   it("Assignées par moi : groupées par personne, en lecture seule", async () => {
     stub();
-    renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Assignées par moi" }));
+    // Arrivée directe par l'adresse : sous Node 24, un changement de vue dans
+    // jsdom fait construire à React Router un Request avec l'AbortSignal de
+    // jsdom, que undici refuse (le navigateur, lui, n'a pas ce problème).
+    renderPage("/taches?vue=confiees");
+    expect(await screen.findByRole("button", { name: "Assignées par moi" })).toHaveAttribute("aria-pressed", "true");
     const groupe = await screen.findByRole("region", { name: "Julie Collin" });
     expect(within(groupe).getByText("Tondre la prairie")).toBeInTheDocument();
     expect(within(groupe).queryByRole("button")).not.toBeInTheDocument();
