@@ -879,6 +879,10 @@ class OpenapiGenerator
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
                                            "others touched in the last 7 days), hub (latest « Nouvelles du mois »), toi (Semos balance). " \
                                            "An empty block is null. Every line carries hub_id." } },
+      "/my/tasks" => { "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
+                                               "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
+      "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
+      "/my/tasks/delegated" => { "get" => { "summary" => "Open tasks I assigned to others, grouped by the person I assigned them to, all hubs merged." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {
         "get" => {

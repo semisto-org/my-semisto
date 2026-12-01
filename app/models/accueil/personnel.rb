@@ -161,10 +161,7 @@ module Accueil
     # `visible_to` ajoute à chaque hub l'exception du projet builder (ouvert à
     # tout le réseau) : une même ligne peut revenir par plusieurs hubs. On la
     # garde une fois, et son hub est celui de son projet, pas celui de la boucle.
-    def tache(r)
-      { id: r.id, title: r.title, type: r.recordable_type, due_on: r.recordable.try(:due_on),
-        project: r.bucket&.name, project_id: r.bucket_id, hub_id: r.bucket&.hub_id, prioritaire: false }
-    end
+    def tache(r) = MesTaches.ligne(r)
 
     def mentions_a_lire
       # `outside_messaging` comme le compteur v1 : une mention dans un salon est
