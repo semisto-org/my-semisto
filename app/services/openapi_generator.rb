@@ -890,7 +890,8 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Search, all hubs merged: same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
                        "no builder_notes). Facets outil, tri (best_match|most_recent), periode (last_12_months|all_time). " \
-                       "Every line carries hub_id; an empty q returns no line.",
+                       "Every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); tronque when over 100. " \
+                       "Requires projecto; q capped at 200 chars; an empty q returns no line.",
           "parameters" => [
             { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "outil", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TOOL_FACETS.keys } },

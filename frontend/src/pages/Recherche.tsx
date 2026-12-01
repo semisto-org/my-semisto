@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useRecherche, type Outil, type Periode, type Resultat, type Tri } from "../api/mySearch";
 import { FUSEAU } from "../lib/dates";
@@ -15,7 +15,7 @@ const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 // Les outils de la v1 (SearchController::TOOL_FACETS). Écrits ici et non lus
 // dans la réponse : les boutons restent en place pendant le chargement, et le
-// focus avec eux.
+// focus avec eux. « Chats » attend que les conversations soient portées.
 const OUTILS: [Outil, string][] = [
   ["messages", "Messages"],
   ["todos", "Tâches"],
@@ -23,7 +23,6 @@ const OUTILS: [Outil, string][] = [
   ["files", "Fichiers"],
   ["events", "Événements"],
   ["checkins", "Check-ins"],
-  ["chats", "Chats"],
   ["comments", "Commentaires"],
 ];
 
@@ -36,71 +35,91 @@ const PERIODES: [Periode, string][] = [
   ["all_time", "Tout"],
 ];
 
-const dateCourte = (iso: string) =>
-  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
+const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, ...options });
+const jourMois = fmt({ day: "numeric", month: "short" });
+const heures = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const jourLong = fmt({ day: "numeric", month: "long", year: "numeric" });
 
-type Etat = { q: string; outil: Outil | null; tri: Tri; periode: Periode };
-
-// L'URL du premier affichage donne l'état de départ.
-function depuisUrl(params: URLSearchParams): Etat {
-  return {
-    q: (params.get("q") ?? "").trim(),
-    outil: OUTILS.find(([k]) => k === params.get("outil"))?.[0] ?? null,
-    tri: params.get("tri") === "most_recent" ? "most_recent" : "best_match",
-    periode: params.get("periode") === "all_time" ? "all_time" : "last_12_months",
-  };
+// Comme la v1 (« %d %b %Hh%M ») : « 20 nov. 14h05 ».
+export function dateHeure(iso: string): string {
+  const parties = heures.formatToParts(new Date(iso));
+  const h = parties.find((p) => p.type === "hour")?.value ?? "";
+  const m = parties.find((p) => p.type === "minute")?.value ?? "";
+  return `${jourMois.format(new Date(iso))} ${h}h${m}`;
 }
 
-// L'URL reste partageable, mais on la récrit avec `history.replaceState`, sans
-// navigation du routeur : une navigation déclenchée par un geste construit une
-// Request dont le signal est refusé sous Node 24 (jsdom + undici), et l'écran
-// n'a rien à recharger.
-function versUrl(e: Etat) {
-  const p = new URLSearchParams(window.location.search);
-  for (const [cle, valeur] of [
-    ["q", e.q || null],
-    ["outil", e.outil],
-    ["tri", e.tri === "best_match" ? null : e.tri],
-    ["periode", e.periode === "last_12_months" ? null : e.periode],
-  ] as const) {
-    if (valeur) p.set(cle, valeur);
-    else p.delete(cle);
-  }
-  const chaine = p.toString();
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}${chaine ? `?${chaine}` : ""}${window.location.hash}`);
+// L'heure d'un événement, comme la v1 : début, ou date longue et journée entière.
+function quand(e: NonNullable<Resultat["evenement"]>): string | null {
+  if (!e.debut) return null;
+  return e.toute_la_journee ? `${jourLong.format(new Date(e.debut))} · Toute la journée` : dateHeure(e.debut);
 }
 
+// La requête et les facettes vivent dans l'URL : chaque recherche ajoute une
+// entrée à l'historique, comme le formulaire GET de la v1 (le bouton retour
+// ramène à la recherche précédente).
 export function Recherche() {
-  const [params] = useSearchParams();
-  const [etat, setEtat] = useState<Etat>(() => depuisUrl(params));
-  const { q, outil, tri, periode } = etat;
-  const requete = useRecherche(etat);
+  const [params, setParams] = useSearchParams();
+  const q = (params.get("q") ?? "").trim();
+  const outil = OUTILS.find(([k]) => k === params.get("outil"))?.[0] ?? null;
+  const tri: Tri = params.get("tri") === "most_recent" ? "most_recent" : "best_match";
+  const periode: Periode = params.get("periode") === "all_time" ? "all_time" : "last_12_months";
+  const requete = useRecherche({ q, outil, tri, periode });
   const [saisie, setSaisie] = useState(q);
+  const [echecs, setEchecs] = useState(0);
+  // Pendant une relance, la requête repasse « en attente » (TanStack Query v5,
+  // sans données) : on garde l'alerte et son bouton en place, focus compris.
+  const [relance, setRelance] = useState(false);
+  const [reglages, setReglages] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
+  const reessayer = useRef<HTMLButtonElement>(null);
 
-  const regler = (changement: Partial<Etat>) => {
-    const suivant = { ...etat, ...changement };
-    setEtat(suivant);
-    versUrl(suivant);
+  // L'URL change (retour arrière, lien) : le champ suit.
+  useEffect(() => setSaisie(q), [q]);
+
+  const regler = (cle: string, valeur: string | null) => {
+    const suivant = new URLSearchParams(params);
+    if (valeur) suivant.set(cle, valeur);
+    else suivant.delete(cle);
+    setParams(suivant);
   };
 
-  // Le focus reste dans le champ : seuls l'état et l'URL changent.
+  // Le focus reste dans le champ : seule l'URL change.
   const soumettre = (e: FormEvent) => {
     e.preventDefault();
-    regler({ q: saisie.trim() });
+    regler("q", saisie.trim() || null);
+  };
+
+  // « Réessayer » : le focus va au titre si la recherche aboutit, reste sur le
+  // bouton si elle échoue encore (et le message le dit).
+  const relancer = () => {
+    if (relance) return;
+    setRelance(true);
+    void requete.refetch().then((r) => {
+      setRelance(false);
+      if (r.isError) {
+        setEchecs((n) => n + 1);
+        reessayer.current?.focus();
+      } else {
+        setEchecs(0);
+        titre.current?.focus();
+      }
+    });
   };
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const resultats = donnees?.resultats ?? [];
+  const cite = `«\u00a0${q}\u00a0»`;
 
   const annonce =
     !q || requete.isPending || requete.isError
       ? ""
       : resultats.length === 0
-        ? `Aucun résultat pour « ${q} ».`
-        : `${resultats.length} résultat${resultats.length > 1 ? "s" : ""} pour « ${q} ».`;
+        ? `Aucun résultat pour ${cite}.`
+        : donnees?.tronque
+          ? `${resultats.length} premiers résultats pour ${cite}, précise ta recherche.`
+          : `${resultats.length} résultat${resultats.length > 1 ? "s" : ""} pour ${cite}.`;
 
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
@@ -119,7 +138,7 @@ export function Recherche() {
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
             placeholder="Une tâche, un message, un document…"
-            className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-base text-loam-900 placeholder:text-loam-500 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600"
           />
         </label>
         <button type="submit" className={`${bouton} bg-brand-600 px-4 text-white`}>
@@ -133,21 +152,32 @@ export function Recherche() {
 
       {q && (
         <div className="flex flex-col gap-3">
-          <div role="group" aria-label="Outil" className="flex flex-wrap gap-2">
-            <Facette actif={outil === null} onClick={() => regler({ outil: null })}>
+          {/* Sous sm, les outils tiennent sur une ligne qui défile. */}
+          <div role="group" aria-label="Outil" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+            <Facette actif={outil === null} onClick={() => regler("outil", null)}>
               Tous les outils
             </Facette>
             {OUTILS.map(([k, libelle]) => (
-              <Facette key={k} actif={outil === k} onClick={() => regler({ outil: k })}>
+              <Facette key={k} actif={outil === k} onClick={() => regler("outil", k)}>
                 {libelle}
               </Facette>
             ))}
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <button
+            type="button"
+            aria-expanded={reglages}
+            aria-controls="reglages-recherche"
+            onClick={() => setReglages((o) => !o)}
+            className={`${bouton} self-start gap-2 px-0 text-brand-700 sm:hidden`}
+          >
+            <span aria-hidden="true" className={`transition-transform ${reglages ? "rotate-90" : ""}`}>›</span>
+            Tri et période
+          </button>
+          <div id="reglages-recherche" className={`${reglages ? "flex" : "hidden"} flex-wrap gap-x-5 gap-y-2 sm:flex`}>
             <div role="group" aria-label="Tri" className="flex flex-wrap items-center gap-2">
               <span aria-hidden="true" className="text-sm font-bold text-loam-600">Tri</span>
               {TRIS.map(([v, libelle]) => (
-                <Facette key={v} actif={tri === v} onClick={() => regler({ tri: v })}>
+                <Facette key={v} actif={tri === v} onClick={() => regler("tri", v === "best_match" ? null : v)}>
                   {libelle}
                 </Facette>
               ))}
@@ -155,7 +185,7 @@ export function Recherche() {
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-2">
               <span aria-hidden="true" className="text-sm font-bold text-loam-600">Période</span>
               {PERIODES.map(([v, libelle]) => (
-                <Facette key={v} actif={periode === v} onClick={() => regler({ periode: v })}>
+                <Facette key={v} actif={periode === v} onClick={() => regler("periode", v === "last_12_months" ? null : v)}>
                   {libelle}
                 </Facette>
               ))}
@@ -166,27 +196,49 @@ export function Recherche() {
 
       {!q ? (
         <p className="m-0 text-loam-700">Tape un mot pour chercher dans les tâches, messages, documents, fichiers et événements de tous tes hubs.</p>
-      ) : requete.isPending ? (
+      ) : requete.isPending && !relance ? (
         <p className="m-0 text-loam-600">Recherche en cours…</p>
-      ) : requete.isError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de lancer la recherche.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
+      ) : requete.isError || relance ? (
+        <div role="alert" aria-busy={relance} className="flex flex-wrap items-center gap-3">
+          <p className="m-0">
+            {relance
+              ? "Recherche en cours…"
+              : echecs > 0
+                ? "La recherche échoue encore. Réessaie dans un moment."
+                : "Impossible de lancer la recherche."}
+          </p>
+          <button
+            ref={reessayer}
+            type="button"
+            aria-disabled={relance}
+            onClick={relancer}
+            className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          >
             Réessayer
           </button>
         </div>
       ) : resultats.length === 0 ? (
-        <p className="m-0 text-loam-700 [overflow-wrap:anywhere]">
-          Aucun résultat pour «{" "}
-          {q}
-          {" "}»{outil || periode === "last_12_months" ? " avec ces filtres." : "."}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 text-loam-700 [overflow-wrap:anywhere]">
+            Aucun résultat pour «{"\u00a0"}
+            {q}
+            {"\u00a0"}»{outil || periode === "last_12_months" ? " avec ces filtres." : "."}
+          </p>
+          {periode === "last_12_months" && (
+            <button type="button" onClick={() => regler("periode", "all_time")} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+              Chercher sur toute la période
+            </button>
+          )}
+        </div>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {resultats.map((r) => (
-            <Ligne key={r.id} r={r} hub={nomDuHub(r.hub_id)} />
-          ))}
-        </ul>
+        <>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {resultats.map((r) => (
+              <Ligne key={r.id} r={r} hub={nomDuHub(r.hub_id)} />
+            ))}
+          </ul>
+          {donnees?.tronque && <p className="m-0 text-sm text-loam-700">{resultats.length} premiers résultats, précise ta recherche.</p>}
+        </>
       )}
     </div>
   );
@@ -198,7 +250,7 @@ function Facette({ actif, onClick, children }: { actif: boolean; onClick: () => 
       type="button"
       aria-pressed={actif}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 ${actif ? "border-brand-600 bg-brand-600 text-white" : "border-loam-900/15 bg-white text-loam-700 hover:text-brand-800"}`}
+      className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 ${actif ? "border-brand-600 bg-brand-600 text-white" : "border-loam-900/15 bg-white text-loam-700 hover:text-brand-800"}`}
     >
       {children}
     </button>
@@ -219,13 +271,14 @@ function Ligne({ r, hub }: { r: Resultat; hub: string | null }) {
           className={`no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600 ${r.annule ? "text-loam-600 line-through" : "text-loam-900"}`}
         >
           {r.title || "Sans titre"}
+          {r.annule && <span className="sr-only"> (annulé)</span>}
         </a>
       </h2>
       {r.extrait && (
         <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
           {r.extrait.map((m, i) =>
             m.trouve ? (
-              <mark key={i} className="rounded bg-humus-100 px-0.5 text-loam-900">
+              <mark key={i} className="rounded bg-humus-100 px-0.5 font-bold text-loam-900">
                 {m.texte}
               </mark>
             ) : (
@@ -234,12 +287,22 @@ function Ligne({ r, hub }: { r: Resultat; hub: string | null }) {
           )}
         </p>
       )}
+      {r.evenement && quand(r.evenement) && <p className="m-0 text-sm text-loam-700">{quand(r.evenement)}</p>}
+      {r.tache && (
+        <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+          <span aria-hidden="true" className={r.tache.faite ? "text-feuille-700" : "text-loam-500"}>
+            {r.tache.faite ? "✓" : "○"}{" "}
+          </span>
+          {r.tache.faite ? "Faite" : "À faire"}
+          {r.tache.assignes.length > 0 && ` · ${r.tache.assignes.join(", ")}`}
+        </p>
+      )}
       <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
         {r.projet.name}
         {r.contenant && ` · ${r.contenant}`}
         {r.auteur && ` · ${r.auteur}`}
         {" · "}
-        <time dateTime={r.date}>{dateCourte(r.date)}</time>
+        <time dateTime={r.date}>{dateHeure(r.date)}</time>
       </p>
     </li>
   );

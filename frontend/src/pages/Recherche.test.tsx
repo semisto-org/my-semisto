@@ -16,7 +16,8 @@ const ME = {
 
 const resultat = (id: number, title: string, extra: Partial<Resultat> = {}): Resultat => ({
   id, hub_id: 1, type: "Todo", type_label: "Tâche", title, annule: false, contenant: null, extrait: null,
-  projet: { id: 10, name: "Verger des Sources" }, auteur: "Julie Exemple", date: "2026-11-20T10:00:00Z", ...extra,
+  projet: { id: 10, name: "Verger des Sources" }, auteur: "Julie Exemple", date: "2026-11-20T10:00:00Z",
+  evenement: null, tache: null, ...extra,
 });
 
 const REPONSE: Recherche = {
@@ -24,13 +25,22 @@ const REPONSE: Recherche = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   outils: [],
   resultats: [
-    resultat(1, "Tailler les pommiers", { contenant: "Hiver" }),
+    resultat(1, "Tailler les pommiers", { contenant: "Hiver", tache: { faite: false, assignes: ["Léa Martin", "Tom Exemple"] } }),
     resultat(2, "Plan de plantation", {
       type: "Message", type_label: "Message", hub_id: 2, projet: { id: 20, name: "Bosc" },
       extrait: [{ texte: "On plante les ", trouve: false }, { texte: "pommiers", trouve: true }, { texte: " en mars.", trouve: false }],
     }),
-    resultat(3, "Visite des pommiers", { type: "ScheduleEntry", type_label: "Événement", annule: true }),
+    resultat(3, "Visite des pommiers", {
+      type: "ScheduleEntry", type_label: "Événement", annule: true,
+      evenement: { debut: "2026-12-03T13:30:00Z", toute_la_journee: false },
+    }),
+    resultat(4, "Fête des pommiers", {
+      type: "ScheduleEntry", type_label: "Événement",
+      evenement: { debut: "2026-12-05T00:00:00+01:00", toute_la_journee: true },
+    }),
+    resultat(5, "Pommiers greffés", { tache: { faite: true, assignes: [] } }),
   ],
+  tronque: false,
 };
 
 type Reponse = Recherche | "erreur" | "attente";
@@ -65,7 +75,6 @@ function renderPage(entree: string) {
 describe("Recherche", () => {
   afterEach(() => {
     cleanup();
-    window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
   });
 
@@ -80,12 +89,12 @@ describe("Recherche", () => {
 
   it("soumettre met à jour ?q= et le focus reste dans le champ", async () => {
     const urls = stub();
-    renderPage("/recherche");
+    const router = renderPage("/recherche");
     const champ = screen.getByRole("searchbox", { name: "Chercher dans tous tes hubs" });
     fireEvent.change(champ, { target: { value: " pommiers " } });
     fireEvent.submit(champ.closest("form")!);
     await screen.findByText("Tailler les pommiers");
-    expect(window.location.search).toBe("?q=pommiers");
+    expect(router.state.location.search).toBe("?q=pommiers");
     expect(champ).toHaveFocus();
     expect(urls[0]).toContain("/api/v1/my/search?q=pommiers");
   });
@@ -99,16 +108,33 @@ describe("Recherche", () => {
     expect(within(ligne).getByText("Tâche")).toBeInTheDocument();
     expect(within(ligne).getByText("Semisto Wallonie")).toBeInTheDocument();
     expect(within(ligne).getByText(/Verger des Sources · Hiver · Julie Exemple/)).toBeInTheDocument();
-    expect(within(ligne).getByText("20 nov. 2026")).toBeInTheDocument();
+    expect(within(ligne).getByText("20 nov. 11h00")).toBeInTheDocument();
+    expect(within(ligne).getByText(/À faire · Léa Martin, Tom Exemple/)).toBeInTheDocument();
+    expect(within(ligne).queryByRole("checkbox")).not.toBeInTheDocument();
+    const faite = screen.getByRole("link", { name: "Pommiers greffés" }).closest("li")!;
+    expect(within(faite).getByText("Faite")).toBeInTheDocument();
 
     const message = screen.getByRole("link", { name: "Plan de plantation" }).closest("li")!;
     expect(within(message).getByText("pommiers").tagName).toBe("MARK");
     expect(within(message).getByText("Semisto Catalunya")).toBeInTheDocument();
 
-    const annule = screen.getByRole("link", { name: "Visite des pommiers" }).closest("li")!;
+    const annule = screen.getByRole("link", { name: /^Visite des pommiers\s*\(annulé\)$/ }).closest("li")!;
     expect(within(annule).getByText("Annulé")).toBeInTheDocument();
+    expect(within(annule).getByText("3 déc. 14h30")).toBeInTheDocument();
+    const fete = screen.getByRole("link", { name: "Fête des pommiers" }).closest("li")!;
+    expect(within(fete).getByText("5 décembre 2026 · Toute la journée")).toBeInTheDocument();
 
-    expect(screen.getByRole("status")).toHaveTextContent("3 résultats pour « pommiers ».");
+    expect(screen.getByRole("status")).toHaveTextContent("5 résultats pour « pommiers ».");
+    expect(screen.queryByText(/premiers résultats/)).not.toBeInTheDocument();
+    expect(within(message).getByText("pommiers")).toHaveClass("font-bold");
+    expect(screen.queryByRole("button", { name: "Chats" })).not.toBeInTheDocument();
+  });
+
+  it("au plafond : invite à préciser", async () => {
+    stub([{ ...REPONSE, tronque: true }]);
+    renderPage("/recherche?q=pommiers");
+    expect(await screen.findByText("5 premiers résultats, précise ta recherche.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("5 premiers résultats pour « pommiers », précise ta recherche.");
   });
 
   it("un seul hub : pas de pastille de hub", async () => {
@@ -120,10 +146,10 @@ describe("Recherche", () => {
 
   it("les facettes passent dans l'URL et l'appel", async () => {
     const urls = stub();
-    renderPage("/recherche?q=pommiers");
+    const router = renderPage("/recherche?q=pommiers");
     await screen.findByText("Tailler les pommiers");
     fireEvent.click(screen.getByRole("button", { name: "Tâches" }));
-    await waitFor(() => expect(window.location.search).toBe("?q=pommiers&outil=todos"));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&outil=todos"));
     expect(screen.getByRole("button", { name: "Tâches" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Plus récents" }));
     fireEvent.click(screen.getByRole("button", { name: "Tout" }));
@@ -143,13 +169,52 @@ describe("Recherche", () => {
     expect(await screen.findByText("Recherche en cours…")).toBeInTheDocument();
   });
 
-  it("une erreur : Réessayer relance et rend le focus au titre", async () => {
-    stub(["erreur", "erreur", "erreur", REPONSE]);
+  it("Réessayer : nouvel échec, le focus reste sur le bouton et le message change ; succès, le focus va au titre", async () => {
+    // 3 essais par chargement (réessais de TanStack Query sur une erreur 500).
+    stub(["erreur", "erreur", "erreur", "erreur", "erreur", "erreur", REPONSE]);
     renderPage("/recherche?q=pommiers");
     const alerte = await screen.findByRole("alert", {}, { timeout: 5000 });
     expect(alerte).toHaveTextContent("Impossible de lancer la recherche.");
+    const bouton = within(alerte).getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    fireEvent.click(bouton);
+    expect(await within(alerte).findByText("Recherche en cours…")).toBeInTheDocument();
+    expect(alerte).toHaveAttribute("aria-busy", "true");
+    expect(await within(alerte).findByText(/La recherche échoue encore/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(within(alerte).getByRole("button", { name: "Réessayer" })).toHaveFocus();
+
     fireEvent.click(within(alerte).getByRole("button", { name: "Réessayer" }));
     await screen.findByText("Tailler les pommiers");
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Recherche" })).toHaveFocus());
+  }, 15_000);
+
+  it("le retour arrière ramène à la recherche précédente, champ compris", async () => {
+    stub();
+    const router = renderPage("/recherche?q=pommiers");
+    await screen.findByText("Tailler les pommiers");
+    const champ = screen.getByRole("searchbox", { name: "Chercher dans tous tes hubs" });
+    fireEvent.change(champ, { target: { value: "poiriers" } });
+    fireEvent.submit(champ.closest("form")!);
+    await waitFor(() => expect(router.state.location.search).toBe("?q=poiriers"));
+    await router.navigate(-1);
+    await waitFor(() => expect(champ).toHaveValue("pommiers"));
+    expect(router.state.location.search).toBe("?q=pommiers");
+  });
+
+  it("aucun résultat sur 12 mois : chercher sur toute la période", async () => {
+    stub([{ ...REPONSE, resultats: [] }]);
+    const router = renderPage("/recherche?q=pommiers");
+    fireEvent.click(await screen.findByRole("button", { name: "Chercher sur toute la période" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&periode=all_time"));
+  });
+
+  it("sous sm, tri et période se replient derrière un bouton", async () => {
+    stub();
+    renderPage("/recherche?q=pommiers");
+    const bascule = await screen.findByRole("button", { name: "Tri et période" });
+    expect(bascule).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(bascule);
+    expect(bascule).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById("reglages-recherche")).toHaveClass("flex");
   });
 });

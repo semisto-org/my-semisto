@@ -20,6 +20,9 @@ export type Resultat = {
   projet: { id: number; name: string };
   auteur: string | null;
   date: string;
+  // Les extras par type de la v1 (ISC-176).
+  evenement: { debut: string | null; toute_la_journee: boolean } | null;
+  tache: { faite: boolean; assignes: string[] } | null;
 };
 
 export type Recherche = {
@@ -30,6 +33,8 @@ export type Recherche = {
   hubs: { id: number; name: string }[];
   outils: { key: Outil; label: string }[];
   resultats: Resultat[];
+  // Plus de résultats que le plafond (100) : on invite à préciser.
+  tronque: boolean;
 };
 
 export type Criteres = { q: string; outil: Outil | null; tri: Tri; periode: Periode };

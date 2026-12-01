@@ -17,12 +17,13 @@ class RecherchePersonnelle
   PERIODES = SearchController::TIME_RANGES
   LIMITE = 100 # comme la v1, mais pour tous les hubs réunis
   EXTRAIT = 160
+  Q_MAX = 200 # au-delà, ce n'est plus une recherche
 
   attr_reader :user, :q, :outil, :tri, :periode
 
   def initialize(user, q:, outil: nil, tri: nil, periode: nil)
     @user = user
-    @q = q.to_s.strip
+    @q = q.to_s.strip.first(Q_MAX)
     @outil = OUTILS.key?(outil.to_s) ? outil.to_s : nil
     @tri = TRIS.include?(tri.to_s) ? tri.to_s : "best_match"
     @periode = PERIODES.include?(periode.to_s) ? periode.to_s : "last_12_months"
@@ -37,7 +38,8 @@ class RecherchePersonnelle
       q: q, outil: outil, tri: tri, periode: periode,
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       outils: OUTILS.keys.map { |k| { key: k, label: I18n.t("ui.search_facet_#{k}") } },
-      resultats: resultats
+      resultats: resultats,
+      tronque: tronque?
     }
   end
 
@@ -55,28 +57,48 @@ class RecherchePersonnelle
           vus[r.id] = [ r, hub ] if !vus.key?(r.id) || r.bucket.hub_id == hub.id
         end
       end
-      tries(vus.values).first(LIMITE).map { |r, hub| ligne(r, hub) }
+      lignes = tries(vus.values)
+      @tronque = lignes.size > LIMITE
+      lignes = lignes.first(LIMITE)
+      precharger(lignes.map(&:first))
+      lignes.map { |r, hub| ligne(r, hub) }
     end
+  end
+
+  # Plus de LIMITE résultats : l'écran le dit (« précise ta recherche »).
+  def tronque?
+    resultats
+    @tronque || false
   end
 
   private
 
+  # La requête de l'écran v1 (`SearchController#build_results`), ordre compris,
+  # AVANT la limite. Une ligne de plus que la limite dit qu'on a tronqué.
   def du_hub(hub)
     scope = Recording.visible_to(user, hub).active.search(q)
-                     .preload(:creator, :recordable, bucket: :hub, parent: :recordable)
+                     .preload(:creator, :recordable, bucket: :hub, parent: [ :parent, :recordable ])
     scope = scope.where(recordable_type: OUTILS[outil]) if outil
     scope = scope.where("recordings.updated_at >= ?", 12.months.ago) if periode == "last_12_months"
-    scope.order(updated_at: :desc).limit(LIMITE).to_a
+    scope.search_order(q, tri).limit(LIMITE + 1).to_a
   end
 
-  # « Pertinence » (ISC-177) : le titre qui contient le terme avant le seul
-  # corps, puis le plus récent. Le même rang que la v1, calculé après la fusion.
+  # La fusion des hubs garde l'ordre de la v1 : le rang `match_rank` (titre
+  # avant corps) calculé par la base, puis la fraîcheur.
   def tries(lignes)
-    motif = /#{Regexp.escape(q)}/i
     lignes.sort_by do |r, _|
-      rang = tri == "best_match" && !r.title.to_s.match?(motif) ? 1 : 0
+      rang = tri == "best_match" ? r.match_rank.to_i : 0
       [ rang, -r.updated_at.to_f, -r.id ]
     end
+  end
+
+  # En requêtes groupées, jamais une par ligne : le corps riche (l'extrait) et
+  # les assignés des tâches (ISC-176).
+  def precharger(recordings)
+    avec_corps = recordings.map(&:recordable).select { _1.class.reflect_on_association(:rich_text_body) }
+    ActiveRecord::Associations::Preloader.new(records: avec_corps, associations: :rich_text_body).call if avec_corps.any?
+    taches = recordings.select { _1.recordable_type == "Todo" }.map(&:recordable)
+    ActiveRecord::Associations::Preloader.new(records: taches, associations: :assignees).call if taches.any?
   end
 
   def ligne(recording, hub)
@@ -91,8 +113,26 @@ class RecherchePersonnelle
       extrait: extrait(recording),
       projet: { id: recording.bucket.id, name: recording.bucket.name },
       auteur: recording.creator&.display_name,
-      date: recording.updated_at.iso8601
+      date: recording.updated_at.iso8601,
+      evenement: evenement(recording),
+      tache: tache(recording)
     }
+  end
+
+  # L'heure d'un événement, comme la v1 : début, ou journée entière.
+  def evenement(recording)
+    return nil unless recording.recordable_type == "ScheduleEntry"
+
+    e = recording.recordable
+    { debut: e.starts_at&.iso8601, toute_la_journee: e.all_day? }
+  end
+
+  # L'état d'une tâche, comme la v1 : faite ou non, et ses assignés.
+  def tache(recording)
+    return nil unless recording.recordable_type == "Todo"
+
+    t = recording.recordable
+    { faite: t.completed?, assignes: t.assignees.map(&:display_name) }
   end
 
   # L'extrait de la v1 (`search_excerpt`), en segments : l'app web surligne les

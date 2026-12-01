@@ -596,6 +596,20 @@ class Recording < ApplicationRecord
 
   scope :without_chats, -> { where.not(recordable_type: CHAT_RECORDABLE_TYPES) }
 
+  # L'ordre des résultats de recherche, partagé par l'écran v1 et la recherche
+  # v2 (`RecherchePersonnelle`). « Plus récents » : la fraîcheur. « Pertinence »
+  # (ISC-177) : le titre qui contient le terme avant le seul corps, puis la
+  # fraîcheur. Appliqué AVANT la limite, sinon un vieux titre exact se perd
+  # derrière cent corps récents. `match_rank` est lisible sur chaque ligne.
+  scope :search_order, ->(query, sort) {
+    next order(updated_at: :desc) if sort == "most_recent"
+
+    like = connection.quote("%#{sanitize_sql_like(query.to_s.strip)}%")
+    # DISTINCT + ORDER BY : l'expression de tri doit figurer dans le SELECT.
+    select("recordings.*, (CASE WHEN recordings.title ILIKE #{like} THEN 0 ELSE 1 END) AS match_rank")
+      .order(Arel.sql("match_rank ASC, recordings.updated_at DESC"))
+  }
+
   # #1062 (ISC-961) — les mis en avant, DANS L'ORDRE D'ANCIENNETÉ : le plus
   # anciennement hissé en tête, même convention que les messages épinglés. `id`
   # en second critère pour que deux mises en avant du même instant (un import,
