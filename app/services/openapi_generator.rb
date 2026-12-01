@@ -885,6 +885,16 @@ class OpenapiGenerator
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
+                                                     "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
+                                                     "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
+                                                     "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
+                                                     "kind (product|service|rental), filter=semisto (outlets only) and q (every word, accents ignored). " \
+                                                     "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
+                                                     "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
+                                        "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
+                                                          { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto] } },
+                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
       "/my/projects/{project_id}/messages" => { "get" => {
         "summary" => "The message board tab of a project, resolved in the project's own hub (one of mine; 404 otherwise, " \
                      "and for anything not openable there, like a closed Academy session): projet {id, name, hub_id, archived, " \

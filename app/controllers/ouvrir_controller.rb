@@ -61,7 +61,7 @@ class OuvrirController < ApplicationController
     redirect_to new_message_board_message_path(tableau)
   end
 
-  # « Continuer la rédaction » de l'onglet Messages v2 : MON brouillon, rouvert
+  # « Continuer la rédaction » des onglets Messages et Documents v2 : MON brouillon, rouvert
   # dans l'éditeur v1 de son hub (`DraftsController` le cherche dans le hub de
   # la session). Le brouillon d'un autre, ou d'un hub qui n'est plus le mien,
   # répond 404.
@@ -98,10 +98,26 @@ class OuvrirController < ApplicationController
 
   def hub_membre(hub_id) = Current.user.memberships.find_by(hub_id: hub_id)&.hub
 
+  # Les gestes d'écriture que l'onglet Documents v2 confie à la v1, sur un
+  # dossier de Docs & fichiers : l'éditeur d'un nouveau document, le formulaire
+  # d'un lien cloud, ou le dossier avec son menu « + Nouveau » déjà ouvert
+  # (fichier, sous-dossier). L'écran v1 de ces formulaires ne vérifie pas
+  # l'écriture avant d'afficher : c'est donc ICI qu'on la demande, au modèle
+  # (`Project#writable_by?`). Sans droit d'écrire, on retombe sur la
+  # destination ordinaire, le dossier en lecture.
+  GESTES_DU_COFFRE = {
+    "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
+    "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
+    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1) }
+  }.freeze
+
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
   # le reste, sa page ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
-    if recording.recordable_type.in?(%w[Todo Card])
+    geste = GESTES_DU_COFFRE[params[:geste].to_s]
+    if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
+      geste.call(helpers, recording)
+    elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
       helpers.everything_item_path(recording)

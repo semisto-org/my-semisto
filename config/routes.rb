@@ -2714,6 +2714,8 @@ end
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).
       get "my/search", to: "my_search#index"
+      # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
+      get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
