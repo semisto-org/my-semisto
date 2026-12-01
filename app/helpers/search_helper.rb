@@ -84,7 +84,7 @@ module SearchHelper
   def search_excerpt(recording, query, length: 160)
     body = recording.recordable.respond_to?(:body) ? recording.recordable.body : nil
     text = body&.to_plain_text.presence || recording.title.to_s
-    excerpt = build_excerpt(text, query, length)
+    excerpt = search_plain_excerpt(text, query, length: length)
     return "" if excerpt.blank?
 
     highlight(excerpt, query, highlighter: '<mark class="rounded bg-humus-100 px-0.5 text-loam-900">\1</mark>')
@@ -99,6 +99,11 @@ module SearchHelper
     return "" if excerpt.blank?
 
     highlight(excerpt, query, highlighter: '<mark class="rounded bg-humus-100 px-0.5 text-loam-900">\1</mark>')
+  end
+
+  # v2 : la même fenêtre, en texte nu, pour l'API (l'app web surligne elle-même).
+  def search_plain_excerpt(text, query, length: 160)
+    build_excerpt(text, query, length)
   end
 
   private

@@ -11,6 +11,7 @@ import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
+import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { Shell } from "./Shell";
 
@@ -28,6 +29,7 @@ export const routes = [
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "notifications", element: <PourToi /> },
       { path: "semos", element: <MesSemos /> },
+      { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "*", element: <Introuvable /> },
     ],
