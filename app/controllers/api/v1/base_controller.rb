@@ -6,6 +6,8 @@ module Api
       # 2026-10-13 — the host of the signed file URLs (`FileDownload`): the API
       # builds absolute ActiveStorage URLs from the request, as the screen does.
       include ActiveStorage::SetCurrent
+      # v2 — l'app React s'authentifie par le cookie de session de l'écran.
+      include ActionController::Cookies
 
       before_action :authenticate_api_token!
       before_action :set_api_hub
@@ -36,9 +38,30 @@ module Api
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
-        @current_api_token = ApiToken.authenticate(raw)
+        @current_api_token = raw ? ApiToken.authenticate(raw) : session_api_token
+        return if performed?
         return render_error("unauthorized", :unauthorized) unless @current_api_token
         Current.user = @current_api_token.user
+      end
+
+      # v2 — sans en-tête Bearer, la session web (cookie signé `session_id`, le même
+      # que l'écran) vaut jeton. Une écriture portée par le cookie doit venir de la
+      # MÊME origine : c'est la garde CSRF de l'API, qui n'a pas de jeton de
+      # formulaire. Un navigateur envoie toujours `Origin` sur un POST/PATCH/DELETE
+      # (fetch compris) ; son absence ou une autre origine est refusée.
+      def session_api_token
+        id = cookies.signed[:session_id]
+        return unless id && (session = Session.find_by(id: id))
+        unless request.get? || request.head? || same_origin_request?
+          render_error("cross_origin", :forbidden)
+          return
+        end
+        Current.session = session
+        SessionApiToken.new(session)
+      end
+
+      def same_origin_request?
+        request.headers["Origin"].present? && request.headers["Origin"] == request.base_url
       end
 
       # Resolve the hub from X-Hub-Id (or the token's default hub), validated
