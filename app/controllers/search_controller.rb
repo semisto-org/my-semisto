@@ -89,15 +89,7 @@ class SearchController < ApplicationController
     scope = scope.without_chats if @hide_chats
     scope = scope.where("recordings.updated_at >= ?", 12.months.ago) if @time_range == "last_12_months"
 
-    if @sort == "most_recent"
-      scope.order(updated_at: :desc).limit(100)
-    else
-      # "Best match" (ISC-177): title hits before body-only hits, then recency.
-      like = Recording.connection.quote("%#{Recording.sanitize_sql_like(@q)}%")
-      # DISTINCT + ORDER BY : l'expression de tri doit figurer dans le SELECT.
-      scope.select("recordings.*, (CASE WHEN recordings.title ILIKE #{like} THEN 0 ELSE 1 END) AS match_rank")
-           .order(Arel.sql("match_rank ASC, recordings.updated_at DESC")).limit(100)
-    end
+    scope.search_order(@q, @sort).limit(100)
   end
 
   # #801 — la recherche dans les conversations (chat + pings).

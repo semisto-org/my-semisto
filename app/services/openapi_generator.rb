@@ -892,6 +892,16 @@ class OpenapiGenerator
                                                                        "is the bearer's remembered « show completed lists » choice.",
                                                           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
                                                                               "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
+                                                     "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
+                                                     "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
+                                                     "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
+                                                     "kind (product|service|rental), filter=semisto (outlets only) and q (every word, accents ignored). " \
+                                                     "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
+                                                     "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
+                                        "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
+                                                          { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto] } },
+                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
       "/my/projects/{project_id}/messages" => { "get" => {
         "summary" => "The message board tab of a project, resolved in the project's own hub (one of mine; 404 otherwise, " \
                      "and for anything not openable there, like a closed Academy session): projet {id, name, hub_id, archived, " \
@@ -904,6 +914,20 @@ class OpenapiGenerator
                             "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
       } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
+      "/my/search" => {
+        "get" => {
+          "summary" => "Search, all hubs merged: same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
+                       "no builder_notes). Facets outil, tri (best_match|most_recent), periode (last_12_months|all_time). " \
+                       "Every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); tronque when over 100. " \
+                       "Requires projecto; q capped at 200 chars; an empty q returns no line.",
+          "parameters" => [
+            { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "outil", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TOOL_FACETS.keys } },
+            { "name" => "tri", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::SORTS } },
+            { "name" => "periode", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TIME_RANGES } }
+          ]
+        }
+      },
       "/my/notifications/read" => { "post" => { "summary" => "Mark my « Pour toi » notifications read: ids (array), or without ids every du_nouveau line (« Tout vu »)." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {

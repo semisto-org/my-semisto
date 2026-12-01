@@ -5,12 +5,14 @@ import { Accueil } from "../pages/Accueil";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
+import { Marketplace } from "../pages/Marketplace";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
+import { Recherche } from "../pages/Recherche";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -27,6 +29,8 @@ export const routes = [
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "recherche", element: <Recherche /> },
+      { path: "marketplace", element: <Marketplace /> },
       { path: "*", element: <Introuvable /> },
     ],
   },
