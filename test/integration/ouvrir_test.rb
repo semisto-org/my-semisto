@@ -3,7 +3,9 @@ require "test_helper"
 # v2, la porte /ouvrir/:type/:id. Ce que ce banc gèle :
 # - elle pose le hub de l'objet dans la session, puis redirige vers l'écran v1 ;
 # - un objet d'un hub dont je ne suis pas membre répond 404, comme un objet absent ;
-# - un objet d'un projet où je n'ai pas accès répond 404 aussi.
+# - un objet d'un projet que je ne peux ni modifier ni lire (session Academy
+#   dont je ne suis pas) répond 404 aussi ; un projet sur invitation s'ouvre
+#   en lecture, comme en v1.
 class OuvrirTest < ActionDispatch::IntegrationTest
   setup do
     @moi = users(:one)
@@ -54,10 +56,23 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not_equal ailleurs.id, session[:hub_id]
   end
 
-  test "un projet sur invitation où je ne suis pas (et sans être admin) : 404" do
-    _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
+  test "un projet sur invitation où je ne suis pas : il s'ouvre en lecture, comme en v1" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
     sign_in_as @autre
     get "/ouvrir/recording/#{tache.id}"
+    assert_response :redirect
+    get "/ouvrir/projet/#{projet.id}"
+    assert_redirected_to "/projects/#{projet.id}"
+    assert_not projet.writable_by?(@autre), "lire n'ouvre pas l'écriture"
+  end
+
+  test "une session Academy où je ne suis pas : 404" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Session")
+    projet.update_column(:kind, "academy")
+    sign_in_as @autre
+    get "/ouvrir/recording/#{tache.id}"
+    assert_response :not_found
+    get "/ouvrir/projet/#{projet.id}"
     assert_response :not_found
   end
 
