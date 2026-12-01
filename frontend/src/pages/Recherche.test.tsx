@@ -211,7 +211,7 @@ describe("Recherche", () => {
   it("sous sm, tri et période se replient derrière un bouton", async () => {
     stub();
     renderPage("/recherche?q=pommiers");
-    const bascule = await screen.findByRole("button", { name: "Tri et période" });
+    const bascule = await screen.findByRole("button", { name: /^Tri et période\s*: Pertinence · 12 mois$/ });
     expect(bascule).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(bascule);
     expect(bascule).toHaveAttribute("aria-expanded", "true");

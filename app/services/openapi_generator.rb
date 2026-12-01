@@ -885,6 +885,17 @@ class OpenapiGenerator
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/my/projects/{project_id}/messages" => { "get" => {
+        "summary" => "The message board tab of a project, resolved in the project's own hub (one of mine; 404 otherwise, " \
+                     "and for anything not openable there, like a closed Academy session): projet {id, name, hub_id, archived, " \
+                     "writable (false when read only)}, outils {taches, documents} (root recording ids or null), tableaux " \
+                     "[{id, title}] (every visible board), tableau {id, title} (the one shown, or null), brouillons (my own " \
+                     "drafts bound for it: id, title, publish_at, extrait), categories [{id, label}], messages (pinned first, " \
+                     "then newest) with category, auteur, created_at, extrait, commentaires (count), epingle, lu.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "tableau", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
+                            "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {

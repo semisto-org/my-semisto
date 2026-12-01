@@ -75,6 +75,8 @@ export function Recherche() {
 
   // L'URL change (retour arrière, lien) : le champ suit.
   useEffect(() => setSaisie(q), [q]);
+  // Une autre recherche repart de zéro : l'échec d'avant ne la concerne pas.
+  useEffect(() => setEchecs(0), [q, outil, tri, periode]);
 
   const regler = (cle: string, valeur: string | null) => {
     const suivant = new URLSearchParams(params);
@@ -171,7 +173,7 @@ export function Recherche() {
             className={`${bouton} self-start gap-2 px-0 text-brand-700 sm:hidden`}
           >
             <span aria-hidden="true" className={`transition-transform ${reglages ? "rotate-90" : ""}`}>›</span>
-            Tri et période
+            Tri et période{"\u00a0"}: {TRIS.find(([v]) => v === tri)?.[1]} · {PERIODES.find(([v]) => v === periode)?.[1]}
           </button>
           <div id="reglages-recherche" className={`${reglages ? "flex" : "hidden"} flex-wrap gap-x-5 gap-y-2 sm:flex`}>
             <div role="group" aria-label="Tri" className="flex flex-wrap items-center gap-2">
@@ -212,7 +214,7 @@ export function Recherche() {
             type="button"
             aria-disabled={relance}
             onClick={relancer}
-            className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+            className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait`}
           >
             Réessayer
           </button>
