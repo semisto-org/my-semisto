@@ -4,10 +4,13 @@
 # les lignes de Messagerie, les boosts et les rappels d'événements passés, et
 # « Tout marquer lu » ne servait à rien. Deux blocs à la place :
 #   · « À toi de jouer » : ce qui attend un geste de moi (une mention, un
-#     commentaire, un message, une assignation, un check-in). Une ligne reste
-#     tant que je ne l'ai pas marquée « Fait » ;
+#     commentaire, un message, une assignation, un check-in, un point proposé
+#     pour une réunion, l'appel aux points d'une réunion, une demande livrée
+#     qui attend mon « c'est réglé »). Une ligne reste tant que je ne l'ai pas
+#     marquée « Fait » ;
 #   · « Du nouveau » : le reste, pour info. Lu dès qu'on l'ouvre, parti seul
-#     après 7 jours, « Tout vu » le vide d'un coup, tous hubs.
+#     après 7 jours, « Tout vu » le vide d'un coup, tous hubs (et marque lu ce
+#     qui avait déjà quitté l'écran, pour que le badge v1 ne gonfle pas).
 # Une ligne par fil (le recording) : trois commentaires sur la même tâche font
 # une ligne. Hors de « Pour toi » : la Messagerie (elle a son badge), les
 # boosts, les rappels, la création et la modification d'un événement.
@@ -16,7 +19,7 @@
 # porté par la notification (`in_hub`, nil compris, comme la v1) ; on ne lit
 # jamais que les notifications de la personne, et que celles de ses hubs.
 class NotificationsPersonnelles
-  ACTIONNABLES = %w[mention comment message assignment checkin].freeze
+  ACTIONNABLES = %w[mention comment message assignment checkin agenda_proposal meeting_topics].freeze
   ECARTEES = %w[boost reminder chat created updated].freeze
   FRAICHEUR = 7.days
   LIGNES_MAX = 50
@@ -47,13 +50,24 @@ class NotificationsPersonnelles
                 .where.not(kind: ECARTEES)
   end
 
-  def a_toi_scope = mes_non_lues.where(kind: ACTIONNABLES)
-  def du_nouveau_scope = mes_non_lues.where.not(kind: ACTIONNABLES).where(created_at: FRAICHEUR.ago..)
+  # Une demande livrée demande « dis-nous si c'est réglé » (ISC-1161) : elle
+  # attend un geste, comme une mention.
+  def a_toi_scope
+    livrees = Recording.where(recordable_type: "BuilderRequest", recordable_id: BuilderRequest.where(status: "delivered").select(:id))
+    mes_non_lues.where(kind: ACTIONNABLES)
+                .or(mes_non_lues.where(kind: "builder_status", recording_id: livrees.select(:id)))
+  end
+
+  # Tout ce qui n'attend pas de geste, sans limite d'âge.
+  def pour_info_scope = mes_non_lues.where.not(id: a_toi_scope.select(:id))
+  def du_nouveau_scope = pour_info_scope.where(created_at: FRAICHEUR.ago..)
 
   # Marque lues les notifications nommées (les miennes, de « Pour toi »
-  # seulement), ou, sans `ids`, tout « Du nouveau ». Rend le nombre marqué.
+  # seulement) et le reste de leur fil dans le même bloc : une ligne n'en
+  # montre que les 500 plus récentes, « Fait » vaut pour tout le fil. Sans
+  # `ids`, tout ce qui n'attend pas de geste (« Tout vu »). Rend le nombre marqué.
   def marquer_lues!(ids: nil)
-    portee = ids ? mes_non_lues.where(id: Array(ids).map(&:to_i)) : du_nouveau_scope
+    portee = ids ? Notification.where(id: fils_de(Array(ids).map(&:to_i))) : pour_info_scope
     hub_ids = portee.distinct.pluck(:hub_id)
     n = portee.update_all(read_at: Time.current)
     # `update_all` ne rappelle aucun callback : le badge v1 se diffuse ici. Une
@@ -65,6 +79,14 @@ class NotificationsPersonnelles
 
   private
 
+  def fils_de(ids)
+    [ a_toi_scope, pour_info_scope ].flat_map do |bloc|
+      choisies = bloc.where(id: ids)
+      fils = choisies.where.not(recording_id: nil).distinct.pluck(:recording_id)
+      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id)
+    end.uniq
+  end
+
   def lignes(scope)
     notifs = scope.includes(:actor, recording: :bucket).recent.limit(500).to_a
     notifs.group_by { |n| n.recording_id || "n#{n.id}" }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
@@ -75,11 +97,17 @@ class NotificationsPersonnelles
     n = lot.first
     recording = n.recording
     projet = recording&.bucket
-    acteurs = lot.filter_map { |x| x.actor&.display_name unless x.kind == "reminder" }.uniq
+    phrase = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
+    # Une phrase qui commence par une majuscule n'a pas de sujet (« La
+    # transcription est prête : ») ; on ne se nomme jamais soi-même.
+    acteurs = if phrase.match?(/\A[[:upper:]]/) then []
+    else lot.filter_map { |x| x.actor&.display_name unless x.actor_id == user.id }.uniq
+    end
     {
       ids: lot.map(&:id),
       kind: n.kind,
-      phrase: I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize),
+      phrase: acteurs.size > 1 ? au_pluriel(phrase) : phrase,
+      complement: complement(n),
       acteurs: acteurs.first(3),
       acteurs_total: acteurs.size,
       title: recording&.title,
@@ -89,5 +117,28 @@ class NotificationsPersonnelles
       created_at: n.created_at.iso8601,
       count: lot.size
     }
+  end
+
+  # « Julie et Tom ont commenté » : les phrases de `notifications.kinds` sont
+  # écrites pour un seul sujet.
+  PLURIELS = { /\A(t')?a / => "\\1ont ", /\Ate demande / => "te demandent ", /\Apropose / => "proposent ", /\Aprépare / => "préparent " }.freeze
+  def au_pluriel(phrase)
+    PLURIELS.reduce(phrase) { |p, (motif, remplacement)| p.sub(motif, remplacement) }
+  end
+
+  # Ce que la v1 dit après le titre (`shared/_notification_item`) : le statut
+  # d'une demande, le motif d'une annulation.
+  def complement(n)
+    case n.kind
+    when "builder_status"
+      a = ApplicationController.helpers.builder_status_notification(n) or return nil
+      texte = a[:reopened] ? "rouvert" : "à « #{a[:status]} »"
+      texte += " : #{a[:note]}" if a[:declined] && a[:note]
+      texte += ". Dis-nous si c'est réglé pour toi." if a[:delivered]
+      texte
+    when "cancelled"
+      motif = n.recording&.recordable.try(:cancellation_reason).presence
+      motif && "(#{motif})"
+    end
   end
 end

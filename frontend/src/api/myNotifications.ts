@@ -8,6 +8,7 @@ export type LigneNotif = {
   ids: number[];
   kind: string;
   phrase: string;
+  complement: string | null;
   acteurs: string[];
   acteurs_total: number;
   title: string | null;

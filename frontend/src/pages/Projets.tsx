@@ -164,7 +164,7 @@ export function Projets() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les projets.</p>
-          <button type="button" onClick={() => void requete.refetch().then((r) => r.isSuccess && titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
             Réessayer
           </button>
         </div>

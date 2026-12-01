@@ -26,7 +26,8 @@ export function PourToi() {
   const nomDuHub = (id: number | null) => (plusieursHubs && id ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
 
   // Après « Fait », la ligne disparaît : le focus passe au « Fait » suivant,
-  // sinon au titre du bloc — une fois la liste rechargée.
+  // sinon au titre du bloc, une fois la liste rechargée. Si l'appel échoue, le
+  // focus reste sur le bouton.
   useEffect(() => {
     if (focusApres === null || marquer.isPending) return;
     const cible = document.querySelector<HTMLElement>(`[data-fait="${focusApres}"]`) ?? document.getElementById("t-a-toi");
@@ -36,9 +37,11 @@ export function PourToi() {
 
   const fait = (l: LigneNotif, suivante: LigneNotif | undefined) => {
     if (marquer.isPending) return;
-    setFocusApres(suivante ? cle(suivante) : "");
     marquer.mutate(l.ids, {
-      onSuccess: () => setAnnonce(`${l.title ?? "Notification"} : fait.`),
+      onSuccess: () => {
+        setFocusApres(suivante ? cle(suivante) : "");
+        setAnnonce(`${l.title ?? "Notification"} : fait.`);
+      },
       onError: () => setAnnonce("Impossible de marquer cette ligne comme faite."),
     });
   };
@@ -60,7 +63,10 @@ export function PourToi() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Pour toi
         </h1>
-        <a href={V1.notifications} className="text-sm font-bold text-brand-700 underline">
+        <a
+          href={V1.notifications}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
           Tout l'historique
         </a>
       </header>
@@ -78,7 +84,7 @@ export function PourToi() {
           <p className="m-0">Impossible de charger tes notifications.</p>
           <button
             type="button"
-            onClick={() => void requete.refetch().then((r) => r.isSuccess && titre.current?.focus())}
+            onClick={() => void requete.refetch().finally(() => titre.current?.focus())}
             className={`${bouton} bg-brand-600 px-4 text-white`}
           >
             Réessayer
@@ -100,7 +106,7 @@ export function PourToi() {
                       type="button"
                       data-fait={cle(l)}
                       aria-disabled={marquer.isPending}
-                      aria-label={`Fait : ${l.title ?? l.phrase}`}
+                      aria-label={`Fait : ${l.title ?? phraseComplete(l)}`}
                       onClick={() => fait(l, donnees!.a_toi[i + 1] ?? donnees!.a_toi[i - 1])}
                       className={`${bouton} relative z-10 flex-none border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:cursor-wait`}
                     >
@@ -156,18 +162,20 @@ function qui(l: LigneNotif) {
   return `${l.acteurs.slice(0, -1).join(", ")} et ${l.acteurs[l.acteurs.length - 1]}`;
 }
 
+const phraseComplete = (l: LigneNotif) => [qui(l), l.phrase].filter(Boolean).join(" ");
+
 function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | null; surOuvrir?: () => void; children?: ReactNode }) {
-  const phrase = [qui(l), l.phrase].filter(Boolean).join(" ");
   const texte = (
     <>
-      <span className="font-bold">{phrase}</span>
-      {l.title && <> « {l.title} »</>}
+      <span className="font-bold">{phraseComplete(l)}</span>
+      {l.title && <> «{"\u00a0"}{l.title}{"\u00a0"}»</>}
+      {l.complement && <> {l.complement}</>}
     </>
   );
   return (
     <li className="relative flex items-start gap-3 border-t border-loam-900/10 px-4 py-3 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-[15px] leading-snug text-loam-900">
+        <p className="m-0 text-[15px] leading-snug text-loam-900 [overflow-wrap:anywhere]">
           {l.recording_id ? (
             <a
               href={ouvrirRecording(l.recording_id)}

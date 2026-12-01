@@ -55,6 +55,31 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_equal [ @autre.display_name ], l["acteurs"]
   end
 
+  test "attendent un geste : point proposé, appel aux points, demande livrée" do
+    notif(tache("Point"), "agenda_proposal")
+    notif(tache("Réunion"), "meeting_topics")
+    livree = Recording.compose!(bucket: @projet, creator: @autre, title: "Le calendrier saute", recordable: BuilderRequest.new(kind: "bug", status: "delivered"))
+    encours = Recording.compose!(bucket: @projet, creator: @autre, title: "Export lent", recordable: BuilderRequest.new(kind: "bug", status: "planned"))
+    notif(livree, "builder_status")
+    notif(encours, "builder_status")
+    corps = lire
+    assert_equal [ "Le calendrier saute", "Point", "Réunion" ].sort, titres(corps["a_toi"]).sort
+    assert_equal [ "Export lent" ], titres(corps["du_nouveau"])
+    assert_match(/réglé pour toi/, corps["a_toi"].find { _1["title"] == "Le calendrier saute" }["complement"])
+    assert_match(/\Aà « /, corps["du_nouveau"].first["complement"], "la phrase « a passé » se termine")
+  end
+
+  test "plusieurs personnes : le verbe s'accorde ; jamais soi-même" do
+    r = tache("Clôture")
+    notif(r, "comment")
+    Notification.create!(recipient: @moi, actor: User.create!(full_name: "Zoé Exemple", email_address: "zoe@exemple.org", password: "password123"), recording: r, kind: "comment")
+    Notification.create!(recipient: @moi, actor: @moi, recording: r, kind: "comment")
+    l = lire["a_toi"].first
+    assert_equal "ont commenté", l["phrase"]
+    assert_equal 2, l["acteurs_total"]
+    assert_not_includes l["acteurs"], @moi.display_name
+  end
+
   test "une ligne par fil" do
     r = tache("Clôture")
     3.times { |i| notif(r, "comment", quand: i.minutes.ago) }
@@ -93,9 +118,21 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_not sienne.reload.read?
   end
 
+  test "Fait vaut pour tout le fil, pas pour l'autre bloc" do
+    r = tache("Clôture")
+    vieux = notif(r, "comment", quand: 30.days.ago)
+    recent = notif(r, "comment")
+    info = notif(r, "todo_completed")
+    marquer(ids: [ recent.id ])
+    assert_equal 2, JSON.parse(response.body)["marked_read"]
+    assert vieux.reload.read?
+    assert_not info.reload.read?
+  end
+
   test "Tout vu : vide du nouveau, laisse à toi de jouer ; ids vide ne vide rien" do
     action = notif(tache("Répondre"), "comment")
     info = notif(tache("Semer"), "todo_completed")
+    ancien = notif(tache("Vieux semis"), "todo_completed", quand: 8.days.ago)
 
     marquer(ids: [])
     assert_response :success
@@ -105,6 +142,7 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     marquer
     assert_response :success
     assert info.reload.read?
+    assert ancien.reload.read?, "ce qui a quitté l'écran ne gonfle plus le badge"
     assert_not action.reload.read?, "« Tout vu » ne touche pas à ce qui attend un geste"
   end
 

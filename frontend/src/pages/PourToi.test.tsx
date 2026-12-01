@@ -17,7 +17,7 @@ const ME = {
 const il_y_a_deux_jours = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
 const ligne = (id: number, title: string, extra: Partial<LigneNotif> = {}): LigneNotif => ({
-  ids: [id], kind: "mention", phrase: "t'a mentionné dans", acteurs: ["Julie"], acteurs_total: 1, title,
+  ids: [id], kind: "mention", phrase: "t'a mentionné dans",  complement: null, acteurs: ["Julie"], acteurs_total: 1, title,
   recording_id: 100 + id, project: "Verger", hub_id: 1, created_at: il_y_a_deux_jours, count: 1, ...extra,
 });
 
@@ -25,12 +25,12 @@ const DONNEES: PourToi = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   a_toi: [
     ligne(1, "Tailler les pommiers"),
-    ligne(2, "Commander les plants", { kind: "comment", phrase: "a commenté", acteurs: ["Julie", "Tom", "Zoé"], acteurs_total: 5, ids: [2, 3, 4], count: 3, hub_id: 2 }),
+    ligne(2, "Commander les plants", { kind: "comment", phrase: "ont commenté", acteurs: ["Julie", "Tom", "Zoé"], acteurs_total: 5, ids: [2, 3, 4], count: 3, hub_id: 2 }),
   ],
   du_nouveau: [ligne(5, "Semer", { kind: "todo_completed", phrase: "a terminé la tâche" })],
 };
 
-function stub(initial: PourToi | null = DONNEES) {
+function stub(initial: PourToi | null = DONNEES, lectureEchoue = false) {
   let etat = initial && structuredClone(initial);
   const appels: { url: string; body: unknown; keepalive: boolean }[] = [];
   vi.stubGlobal(
@@ -40,6 +40,7 @@ function stub(initial: PourToi | null = DONNEES) {
       if (url.endsWith("/my/notifications/read")) {
         const body = JSON.parse(String(init.body ?? "{}")) as { ids?: number[] };
         appels.push({ url, body, keepalive: !!init.keepalive });
+        if (lectureEchoue) return Promise.resolve(new Response("{}", { status: 500 }));
         if (etat) {
           const lus = (l: LigneNotif) => (body.ids ? l.ids.some((i) => body.ids!.includes(i)) : false);
           etat = { ...etat, a_toi: etat.a_toi.filter((l) => !lus(l)), du_nouveau: body.ids ? etat.du_nouveau.filter((l) => !lus(l)) : [] };
@@ -72,13 +73,13 @@ describe("Pour toi", () => {
     stub();
     renderPage();
     const aToi = await screen.findByRole("region", { name: "À toi de jouer" });
-    const lien = within(aToi).getByRole("link", { name: /Julie t'a mentionné dans « Tailler les pommiers »/ });
+    const lien = within(aToi).getByRole("link", { name: /Julie t'a mentionné dans «\sTailler les pommiers\s»/ });
     expect(lien).toHaveAttribute("href", "/ouvrir/recording/101");
-    expect(within(aToi).getByRole("link", { name: /Julie, Tom, Zoé et 2 autres a commenté « Commander les plants »/ })).toBeInTheDocument();
+    expect(within(aToi).getByRole("link", { name: /Julie, Tom, Zoé et 2 autres ont commenté «\sCommander les plants\s»/ })).toBeInTheDocument();
     expect(within(aToi).getByText("3 notifications")).toBeInTheDocument();
     expect(within(aToi).getByText("Semisto Catalunya")).toBeInTheDocument();
     const nouveau = screen.getByRole("region", { name: "Du nouveau" });
-    expect(within(nouveau).getByRole("link", { name: /a terminé la tâche « Semer »/ })).toBeInTheDocument();
+    expect(within(nouveau).getByRole("link", { name: /a terminé la tâche «\sSemer\s»/ })).toBeInTheDocument();
     expect(within(nouveau).queryByRole("button", { name: /^Fait/ })).not.toBeInTheDocument();
   });
 
@@ -92,10 +93,26 @@ describe("Pour toi", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Tailler les pommiers : fait.");
   });
 
+  it("si Fait échoue, la ligne reste et le focus aussi", async () => {
+    stub(DONNEES, true);
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Fait : Tailler les pommiers" });
+    bouton.focus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Impossible de marquer cette ligne comme faite."));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fait : Tailler les pommiers" }));
+  });
+
+  it("le complément suit le titre", async () => {
+    stub({ ...DONNEES, du_nouveau: [ligne(9, "Le calendrier saute", { kind: "builder_status", phrase: "a passé", complement: "à « Planifié »" })] });
+    renderPage();
+    expect(await screen.findByRole("link", { name: /a passé «\sLe calendrier saute\s» à « Planifié »/ })).toBeInTheDocument();
+  });
+
   it("ouvrir une ligne de nouveau la marque lue, même en quittant la page", async () => {
     const appels = stub();
     renderPage();
-    const lien = await screen.findByRole("link", { name: /« Semer »/ });
+    const lien = await screen.findByRole("link", { name: /«\sSemer\s»/ });
     lien.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(lien);
     await waitFor(() => expect(appels).toContainEqual({ url: "/api/v1/my/notifications/read", body: { ids: [5] }, keepalive: true }));
