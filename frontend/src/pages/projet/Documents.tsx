@@ -14,7 +14,7 @@ import {
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
-import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { ouvrirBrouillon, ouvrirProjet, ouvrirRecording } from "../../lib/v1";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
@@ -441,7 +441,7 @@ function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
         {brouillons.map((b) => (
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
             <a
-              href={`/ouvrir/brouillon/${b.id}`}
+              href={ouvrirBrouillon(b.id)}
               className="inline-flex min-h-11 items-center font-bold text-loam-900 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
             >
               {b.title?.trim() || "Sans titre"}

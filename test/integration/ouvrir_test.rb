@@ -3,7 +3,9 @@ require "test_helper"
 # v2, la porte /ouvrir/:type/:id. Ce que ce banc gèle :
 # - elle pose le hub de l'objet dans la session, puis redirige vers l'écran v1 ;
 # - un objet d'un hub dont je ne suis pas membre répond 404, comme un objet absent ;
-# - un objet d'un projet où je n'ai pas accès répond 404 aussi.
+# - un objet d'un projet que je ne peux ni modifier ni lire (session Academy
+#   dont je ne suis pas) répond 404 aussi ; un projet sur invitation s'ouvre
+#   en lecture, comme en v1.
 class OuvrirTest < ActionDispatch::IntegrationTest
   setup do
     @moi = users(:one)
@@ -54,10 +56,23 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not_equal ailleurs.id, session[:hub_id]
   end
 
-  test "un projet sur invitation où je ne suis pas (et sans être admin) : 404" do
-    _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
+  test "un projet sur invitation où je ne suis pas : il s'ouvre en lecture, comme en v1" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
     sign_in_as @autre
     get "/ouvrir/recording/#{tache.id}"
+    assert_response :redirect
+    get "/ouvrir/projet/#{projet.id}"
+    assert_redirected_to "/projects/#{projet.id}"
+    assert_not projet.writable_by?(@autre), "lire n'ouvre pas l'écriture"
+  end
+
+  test "une session Academy où je ne suis pas : 404" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Session")
+    projet.update_column(:kind, "academy")
+    sign_in_as @autre
+    get "/ouvrir/recording/#{tache.id}"
+    assert_response :not_found
+    get "/ouvrir/projet/#{projet.id}"
     assert_response :not_found
   end
 
@@ -144,9 +159,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not_equal ailleurs.id, session[:hub_id]
   end
 
-  # Un lecteur (projet sur invitation dont il n'est pas membre) n'écrit pas :
-  # le geste ne le mène jamais à un formulaire. Depuis la PR #10, la porte le
-  # laisse lire et il retombe sur le dossier ; avant elle, il reçoit un 404.
+  # Un lecteur (projet sur invitation dont il n'est pas membre) ouvre le
+  # dossier par la porte (lecture, `openable_by`) mais n'écrit pas : aucun
+  # geste ne le mène à un formulaire, il retombe sur le dossier.
   test "un lecteur seul : le geste retombe sur le dossier, jamais sur un formulaire" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
@@ -155,11 +170,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
 
     %w[nouveau_document nouveau_lien nouveau].each do |geste|
       get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
-      if response.redirect?
-        assert_equal "/vaults/#{coffre.id}", response.location.delete_prefix("http://www.example.com"), geste
-      else
-        assert_response :not_found
-      end
+      assert_redirected_to "/vaults/#{coffre.id}", geste
     end
   end
 
