@@ -14,4 +14,5 @@ export const V1 = {
   agenda: "/calendar",
   projets: "/projects",
   semos: "/my/semos",
+  notifications: "/notifications",
 } as const;
