@@ -1,0 +1,18 @@
+// Les écrans pas encore refaits en React s'ouvrent dans la v1. Un élément de la
+// couche perso peut venir de n'importe lequel de mes hubs : la porte /ouvrir
+// pose son hub dans la session avant de rediriger (OuvrirController).
+export const ouvrirRecording = (id: number) => `/ouvrir/recording/${id}`;
+// Une mention : la suivre la marque lue (comme `notifications#open` en v1).
+export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
+// Les « Nouvelles du mois » s'ouvrent dans l'espace membre, comme sur l'accueil v1.
+export const nouvelle = (recordingId: number) => `/my/news/${recordingId}`;
+export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
+
+export const V1 = {
+  messagerie: "/messaging",
+  mesTaches: "/my/tasks",
+  agenda: "/calendar",
+  projets: "/projects",
+  semos: "/my/semos",
+  notifications: "/notifications",
+} as const;
