@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useMaMarketplace, V1Marketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
 
@@ -43,29 +43,38 @@ function filtresNommes(f: FiltresMarketplace): string {
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 export function Marketplace() {
-  const [params, setParams] = useSearchParams();
-  const filtres = lireFiltres(params);
+  // Les filtres sont un état de l'écran, lu dans l'URL à l'arrivée puis recopié
+  // dans l'URL par `history.replaceState` : le lien reste partageable, sans
+  // navigation du routeur à chaque clic.
+  const [params] = useSearchParams();
+  const [filtres, setFiltres] = useState(() => lireFiltres(params));
   const requete = useMaMarketplace(filtres);
   const [saisie, setSaisie] = useState(filtres.q ?? "");
   const titre = useRef<HTMLHeadingElement>(null);
-
-  // L'URL fait foi : « Retirer les filtres » ou le retour arrière vident la recherche.
-  useEffect(() => setSaisie(filtres.q ?? ""), [filtres.q]);
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const filtre = filtres.semisto || filtres.kind !== null || filtres.q !== null;
 
-  const changer = (suite: { semisto?: boolean; kind?: GenreAnnonce | null; q?: string | null }) => {
+  const appliquer = (suivants: FiltresMarketplace) => {
+    setFiltres(suivants);
+    setSaisie(suivants.q ?? "");
     const n = new URLSearchParams();
+    if (suivants.semisto) n.set("filter", "semisto");
+    else if (suivants.kind) n.set("kind", suivants.kind);
+    if (suivants.q) n.set("q", suivants.q);
+    const recherche = n.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${recherche ? `?${recherche}` : ""}${window.location.hash}`);
+  };
+
+  const changer = (suite: { semisto?: boolean; kind?: GenreAnnonce | null; q?: string | null }) => {
     const semisto = suite.semisto ?? false;
-    const kind = suite.kind === undefined ? null : suite.kind;
-    const q = suite.q === undefined ? filtres.q : suite.q;
-    if (semisto) n.set("filter", "semisto");
-    else if (kind) n.set("kind", kind);
-    if (q) n.set("q", q);
-    setParams(n, { replace: true });
+    appliquer({
+      semisto,
+      kind: semisto ? null : (suite.kind ?? null),
+      q: suite.q === undefined ? filtres.q : suite.q,
+    });
   };
 
   const chercher = (e: FormEvent) => {
@@ -74,7 +83,7 @@ export function Marketplace() {
   };
 
   const toutRetirer = () => {
-    setParams(new URLSearchParams(), { replace: true });
+    appliquer({ semisto: false, kind: null, q: null });
     titre.current?.focus();
   };
 
@@ -165,7 +174,7 @@ export function Marketplace() {
             Réessayer
           </button>
         </div>
-      ) : filtre && annonces.length === 0 && debouches.length === 0 ? (
+      ) : filtre && !(filtres.semisto && !filtres.q) && annonces.length === 0 && debouches.length === 0 ? (
         <Vide filtres={filtres} toutRetirer={toutRetirer} />
       ) : (
         <>
@@ -200,6 +209,9 @@ export function Marketplace() {
               <h2 id="t-annonces" className="m-0 text-xl font-black text-brand-800">
                 Annonces des membres
               </h2>
+              <p className="m-0 text-sm font-bold text-loam-700">
+                {annonces.length === 0 ? "Aucune annonce" : pluriel(annonces.length, "annonce")}
+              </p>
               {annonces.length === 0 ? (
                 filtre ? (
                   <Vide filtres={filtres} toutRetirer={toutRetirer} />
@@ -239,7 +251,7 @@ function CarteAnnonce({ a, hub }: { a: Annonce; hub: string | null }) {
     <li className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
       <div className="aspect-[4/3] w-full overflow-hidden bg-brand-50">
         {a.photo_url ? (
-          <img src={a.photo_url} alt={`Photo de l'annonce ${guillemets(a.title)}`} loading="lazy" className="h-full w-full object-cover" />
+          <img src={a.photo_url} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-4xl text-brand-300">
             ❦

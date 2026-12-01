@@ -63,6 +63,7 @@ describe("Marketplace", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/");
   });
 
   it("la grille : cartes en liens étirés vers la v1, prix, photo, état de modération, hub quand j'en ai plusieurs", async () => {
@@ -75,7 +76,9 @@ describe("Marketplace", () => {
     const carte = confiture.closest("li")!;
     expect(within(carte).getByText("Pas encore validée")).toBeInTheDocument();
     expect(within(carte).getByText("0,5 Semos le pot ou 20 € de don à Semisto")).toBeInTheDocument();
-    expect(within(carte).getByRole("img", { name: "Photo de l'annonce «\u00a0Confiture de cornouilles\u00a0»" })).toBeInTheDocument();
+    // Comme la v1 : la photo est décorative, le lien du titre nomme déjà la carte.
+    expect(carte.querySelector("img")).toHaveAttribute("alt", "");
+    expect(within(annonces).getByText("2 annonces")).toBeInTheDocument();
     expect(within(carte).getByText("par Léa Martin")).toBeInTheDocument();
     const haie = within(annonces).getByRole("link", { name: "Taille-haie" }).closest("li")!;
     expect(within(haie).getByText("Location")).toBeInTheDocument();
@@ -111,19 +114,21 @@ describe("Marketplace", () => {
 
   it("les filtres et la recherche vont dans l'URL et à l'API", async () => {
     const appels = stub();
-    const router = renderPage("/marketplace?kind=rental&q=haie");
+    renderPage("/marketplace?kind=rental&q=haie");
     await screen.findByRole("region", { name: "Annonces des membres" });
     expect(appels.some((u) => u.endsWith("/my/marketplace?kind=rental&q=haie"))).toBe(true);
     expect(screen.getByRole("button", { name: "Locations" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("searchbox", { name: "Chercher dans la marketplace" })).toHaveValue("haie");
 
     fireEvent.click(screen.getByRole("button", { name: "Proposé par Semisto" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?filter=semisto&q=haie"));
     await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=semisto&q=haie"))).toBe(true));
+    expect(window.location.search).toBe("?filter=semisto&q=haie");
+    expect(screen.getByRole("button", { name: "Proposé par Semisto" })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "figue" } });
     fireEvent.submit(screen.getByRole("search"));
-    await waitFor(() => expect(router.state.location.search).toBe("?filter=semisto&q=figue"));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=semisto&q=figue"))).toBe(true));
+    expect(window.location.search).toBe("?filter=semisto&q=figue");
   });
 
   it("sur « Proposé par Semisto », les débouchés seuls", async () => {
@@ -134,13 +139,23 @@ describe("Marketplace", () => {
     expect(screen.queryByRole("button", { name: "Tout ce que propose Semisto" })).not.toBeInTheDocument();
   });
 
+  it("« Proposé par Semisto » sans recherche ni débouché : le texte vide de la section, comme en v1", async () => {
+    stub(() => ({ ...structuredClone(TOUT), filtres: { kind: null, semisto: true, q: null }, annonces: [], debouches: [] }));
+    renderPage("/marketplace?filter=semisto");
+    const semisto = await screen.findByRole("region", { name: "Proposé par Semisto" });
+    expect(within(semisto).getByText("Aucun pôle ne propose encore de débouché en Semos. Ils apparaîtront ici dès qu'un pôle en ouvre un.")).toBeInTheDocument();
+    expect(screen.queryByText(/pour ces filtres/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retirer les filtres" })).not.toBeInTheDocument();
+  });
+
   it("aucun résultat : les filtres actifs sont nommés, et on peut les retirer", async () => {
-    stub((url) => (url.includes("q=") ? { ...structuredClone(TOUT), annonces: [], debouches: [] } : structuredClone(TOUT)));
-    const router = renderPage("/marketplace?kind=service&q=figue");
+    const appels = stub((url) => (url.includes("q=") ? { ...structuredClone(TOUT), annonces: [], debouches: [] } : structuredClone(TOUT)));
+    renderPage("/marketplace?kind=service&q=figue");
     expect(await screen.findByText("Aucune annonce pour ces filtres : Services, « figue ». Essaie un autre mot, ou retire un filtre.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Services, «\u00a0figue\u00a0» : 0 annonce.")).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Retirer les filtres" }));
-    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/api/v1/my/marketplace"))).toBe(true));
+    expect(window.location.search).toBe("");
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Marketplace" }));
     expect(await screen.findByRole("link", { name: "Taille-haie" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("");
