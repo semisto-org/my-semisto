@@ -3743,6 +3743,13 @@ fr:
       cancel: "Annuler"
   # Hey! (notifications/index) — libellé d'action par kind de notification.
   notifications:
+    # v2, « Pour toi » : la fin de phrase après le titre, et la phrase sans sujet
+    # quand la seule personne de la ligne est le lecteur.
+    complements:
+      builder_status: "à « %{status} »"
+      reopened: "rouvert"
+    sans_sujet:
+      vault_archive: "Ton archive est prête :"
     kinds:
       comment: a commenté
       mention: t'a mentionné dans

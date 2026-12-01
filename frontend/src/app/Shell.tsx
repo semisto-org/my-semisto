@@ -14,6 +14,7 @@ const ENTRIES: Entry[] = [
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
 const itemClass =

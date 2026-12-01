@@ -2708,6 +2708,9 @@ end
       get "agenda", to: "agenda#index"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
+      # v2 : « Pour toi », les notifications tous hubs.
+      get "my/notifications", to: "my_notifications#index"
+      post "my/notifications/read", to: "my_notifications#read"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]
