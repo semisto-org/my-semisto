@@ -57,7 +57,18 @@ module Api
           return
         end
         Current.session = session
+        Current.impersonation = impersonation_for(session)
         SessionApiToken.new(session)
+      end
+
+      # ISC-239 — pendant une impersonation, le cookie `session_id` est celui de
+      # la cible ; le cookie `impersonation_id` désigne la ligne de journal qui la
+      # gouverne. Comme l'écran (`Authentication#resume_impersonation`), on la
+      # reprend pour que chaque écriture faite par l'API garde son acteur réel.
+      def impersonation_for(session)
+        id = cookies.signed[:impersonation_id]
+        imp = id && ImpersonationSession.open.find_by(id: id)
+        imp if imp && imp.target_user_id == session.user_id
       end
 
       def same_origin_request?

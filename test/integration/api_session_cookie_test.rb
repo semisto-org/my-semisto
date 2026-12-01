@@ -87,4 +87,26 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
     get "/api/v1/me", headers: { "X-Hub-Id" => autre.id.to_s }
     assert_response :unprocessable_content
   end
+
+  # ISC-239 — une écriture par cookie pendant une impersonation garde l'acteur réel.
+  test "pendant une impersonation, une écriture par l'API est annotée du superadmin" do
+    @moi.update!(superadmin: true)
+    cible = users(:two)
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+    projet = Project.create!(hub: @hub, name: "Onboarding", kind: "circle", creator: @moi, access: "all_access")
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    imp = ImpersonationSession.order(:id).last
+    assert_equal cible, imp.target_user
+
+    assert_difference -> { Recording.count }, 1 do
+      post "/api/v1/recordings", params: { type: "Todoset", project_id: projet.id, title: "Liste" },
+           headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => origine }
+    end
+    assert_response :created
+    event = Event.where(action: "created").order(:id).last
+    assert_equal cible, event.actor
+    assert_equal imp, event.impersonation_session
+    assert_equal @moi, event.real_actor
+  end
 end
