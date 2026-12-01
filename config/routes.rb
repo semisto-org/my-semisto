@@ -2712,6 +2712,8 @@ end
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
+      # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).
+      get "my/search", to: "my_search#index"
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"

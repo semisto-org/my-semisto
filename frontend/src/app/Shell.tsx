@@ -9,7 +9,7 @@ type Entry = { label: string; icon: IconName } & ({ to: string } | { href: strin
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
-  { label: "Recherche", icon: "recherche", href: "/search" },
+  { label: "Recherche", icon: "recherche", to: "/recherche" },
   { label: "Messagerie", icon: "messagerie", href: "/messaging" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
