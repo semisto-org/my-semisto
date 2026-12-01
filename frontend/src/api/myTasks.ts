@@ -25,7 +25,8 @@ export type HubRef = { id: number; name: string };
 
 export type Ouvertes = { date: string; hubs: HubRef[]; taches: Tache[]; rappels: Rappel[] };
 export type Terminees = { hubs: HubRef[]; taches: Tache[]; rappels: Rappel[] };
-export type Confiees = { date: string; hubs: HubRef[]; groupes: { person: { id: number; name: string }; taches: Tache[] }[] };
+export type GroupeConfie = { person: { id: number; name: string }; taches: Tache[] };
+export type Confiees = { date: string; hubs: HubRef[]; groupes: GroupeConfie[]; terminees: GroupeConfie[] };
 
 const base = ["my-tasks"] as const;
 

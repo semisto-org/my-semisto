@@ -90,6 +90,38 @@ class ApiMyTasksTest < ActionDispatch::IntegrationTest
     assert_not_includes corps["hubs"].map { _1["id"] }, ailleurs.id
   end
 
+  test "assignées par moi : les terminées récemment, par personne" do
+    faite = tache("Semer", pour: @autre)
+    faite.recordable.complete!(by: @autre)
+    tache("Biner", pour: @autre)
+    corps = lire("/delegated")
+    assert_equal [ "Biner" ], corps["groupes"].first["taches"].map { _1["title"] }
+    terminees = corps["terminees"]
+    assert_equal [ @autre.id ], terminees.map { _1.dig("person", "id") }
+    assert_equal [ "Semer" ], terminees.first["taches"].map { _1["title"] }
+    assert terminees.first["taches"].first["completed_at"].present?
+  end
+
+  test "une tâche du projet builder d'un autre hub porte MON hub, et se coche avec" do
+    ailleurs = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    ailleurs.memberships.create!(user: @autre, role: "admin")
+    r = Current.set(user: @autre, hub: ailleurs) do
+      builder = Project.create!(hub: ailleurs, name: "Builder", kind: "builder", creator: @autre)
+      todoset = builder.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
+      liste = Recording.compose!(bucket: builder, creator: @autre, parent: todoset, recordable: Todolist.new, title: "Demandes")
+      Recording.compose!(bucket: builder, creator: @autre, parent: liste, recordable: Todo.new, title: "Demande du réseau")
+    end
+    TodoAssignment.create!(todo: r.recordable, user: @moi, assigner: @autre)
+
+    ligne = lire["taches"].find { _1["id"] == r.id }
+    assert_equal @hub.id, ligne["hub_id"]
+    patch "/api/v1/recordings/#{r.id}", params: { completed: true }.to_json,
+          headers: { "Content-Type" => "application/json", "Origin" => "http://www.example.com", "X-Hub-Id" => ligne["hub_id"].to_s }
+    assert_response :success
+    assert r.recordable.reload.completed?
+  end
+
   test "cocher depuis l'app web : geste de la spine, hub de la ligne, même origine" do
     r = tache("Pailler")
     patch "/api/v1/recordings/#{r.id}", params: { completed: true }.to_json,

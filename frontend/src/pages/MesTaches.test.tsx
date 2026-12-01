@@ -44,6 +44,7 @@ const CONFIEES: Confiees = {
   date: "2026-12-01",
   hubs: DEUX_HUBS,
   groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [tache(30, "Tondre la prairie", { due_on: "2026-12-03" })] }],
+  terminees: [{ person: { id: 8, name: "Julie Collin" }, taches: [tache(31, "Pailler le verger", { completed_at: "2026-11-30T09:00:00Z" })] }],
 };
 
 type Appel = { url: string; method: string; headers: Record<string, string>; body: unknown };
@@ -94,7 +95,9 @@ describe("Mes tâches", () => {
     expect(within(journee).getByText("Rappel")).toBeInTheDocument();
     expect(within(journee).getByRole("link", { name: "Appeler la pépinière" })).toBeInTheDocument();
     expect(within(journee).queryByText("Commander les piquets")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ma journée/ })).toHaveAttribute("aria-pressed", "true");
+    const bouton = screen.getByRole("button", { name: /^Ma journée/ });
+    expect(bouton).toHaveAttribute("aria-pressed", "true");
+    expect(bouton).toHaveAccessibleName("Ma journée, 4 tâches");
   });
 
   it("Toutes : groupées par échéance, avec le hub quand on en a plusieurs", async () => {
@@ -172,6 +175,27 @@ describe("Mes tâches", () => {
     const groupe = await screen.findByRole("region", { name: "Julie Collin" });
     expect(within(groupe).getByText("Tondre la prairie")).toBeInTheDocument();
     expect(within(groupe).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Voir ce qui est fait"));
+    const fait = screen.getByRole("region", { name: "Julie Collin, fait" });
+    expect(within(fait).getByText("Pailler le verger").closest("p")).toHaveClass("line-through");
+  });
+
+  it("le filtre ignore les accents", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    await screen.findByRole("region", { name: "Sans échéance" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "pepiniere" } });
+    expect(screen.getByText("Appeler la pépinière")).toBeInTheDocument();
+    expect(screen.queryByText("Trier les graines")).not.toBeInTheDocument();
+  });
+
+  it("après avoir coché, le focus passe à la case suivante et c'est annoncé", async () => {
+    stub();
+    renderPage("/taches?vue=toutes");
+    const premiere = await screen.findByRole("button", { name: "Marquer « Confirmer les outils » comme faite" });
+    fireEvent.click(premiere);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("« Confirmer les outils » est faite."));
+    expect(document.activeElement).toHaveAccessibleName("Marquer « Relire l'article » comme faite");
   });
 
   it("Terminées : les plus récentes, barrées", async () => {

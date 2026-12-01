@@ -14,7 +14,8 @@ module Api
       end
 
       def delegated
-        render json: { my_tasks: { groupes: MesTaches.new(Current.user).confiees, date: Date.current.iso8601, hubs: hubs } }
+        taches = MesTaches.new(Current.user)
+        render json: { my_tasks: { groupes: taches.confiees, terminees: taches.confiees_terminees, date: Date.current.iso8601, hubs: hubs } }
       end
 
       private
