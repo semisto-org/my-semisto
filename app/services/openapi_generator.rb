@@ -874,6 +874,11 @@ class OpenapiGenerator
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      # v2 — l'accueil unique.
+      "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
+                                           "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
+                                           "others touched in the last 7 days), hub (latest « Nouvelles du mois »), toi (Semos balance). " \
+                                           "An empty block is null. Every line carries hub_id." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {
         "get" => {

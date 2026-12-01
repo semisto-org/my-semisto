@@ -25,13 +25,6 @@ function renderAt(path: string) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
-  it("accueille la personne par son prénom et nomme ses hubs", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
-    renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Bonjour Léa" })).toBeInTheDocument();
-    expect(screen.getByText(/2 hubs : Semisto Wallonie, Semisto Catalunya/)).toBeInTheDocument();
-  });
-
   it("garde l'accès aux écrans v1 depuis la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");

@@ -37,6 +37,10 @@ Rails.application.routes.draw do
   get "app(/*path)", to: "spa#show", as: :spa, format: false,
                      constraints: ->(req) { !req.path.start_with?("/app/assets/") && !Adresse.portail_dedie?(req.host) }
 
+  # v2 : la porte d'un lien de la couche perso (tous hubs) vers un écran v1,
+  # qui pose le hub de l'objet dans la session avant de rediriger.
+  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir, constraints: { type: /recording|projet/, id: /\d+/ }
+
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du
@@ -2693,6 +2697,8 @@ end
       # ISC-410 — les vues du matin.
       get "my/timesheets", to: "my#timesheets"
       get "my/bookmarks", to: "my#bookmarks"
+      # v2 — l'accueil unique (agir, semaine, projets, hub, toi), tous hubs.
+      get "home", to: "home#show"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]
