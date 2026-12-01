@@ -12,7 +12,7 @@ describe("api", () => {
     const fetchMock = reply(200, { me: { id: 1 } });
     vi.stubGlobal("fetch", fetchMock);
     await api("/me");
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/v1/me");
     expect(init.credentials).toBe("same-origin");
     expect(init.headers.Authorization).toBeUndefined();
@@ -22,7 +22,7 @@ describe("api", () => {
     const fetchMock = reply(201, { id: 2 });
     vi.stubGlobal("fetch", fetchMock);
     await api("/recordings", { method: "POST", body: { title: "Tailler" }, hubId: 7 });
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = fetchMock.mock.calls[0]!;
     expect(init.headers["X-Hub-Id"]).toBe("7");
     expect(init.headers["Content-Type"]).toBe("application/json");
     expect(init.body).toBe(JSON.stringify({ title: "Tailler" }));
@@ -33,12 +33,20 @@ describe("api", () => {
     await expect(api("/administratio/journal")).rejects.toMatchObject({ status: 403, code: "insufficient_scope" });
   });
 
-  it("renvoie vers la connexion quand la session a expiré", async () => {
+  it("recharge la page une seule fois quand la session a expiré (pas de boucle)", async () => {
+    sessionStorage.clear();
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
     vi.stubGlobal("fetch", reply(401, { error: { code: "unauthorized" } }));
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign, pathname: "/app/", search: "" });
     await expect(api("/me")).rejects.toBeInstanceOf(ApiError);
-    expect(assign).toHaveBeenCalledWith("/app/");
+    vi.stubGlobal("fetch", reply(401, { error: { code: "unauthorized" } }));
+    await expect(api("/me")).rejects.toBeInstanceOf(ApiError);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuse une réponse 200 qui n'est pas du JSON (page d'un proxy)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>proxy</html>", { status: 200 })));
+    await expect(api("/me")).rejects.toMatchObject({ status: 200, code: "invalid_json" });
   });
 
   it("accepte une réponse vide (204)", async () => {

@@ -36,7 +36,7 @@ describe("App", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
     const agenda = screen.getAllByRole("link", { name: "Agenda" })[0];
-    expect(agenda.getAttribute("href")).toBe("/calendar");
+    expect(agenda?.getAttribute("href")).toBe("/calendar");
   });
 
   it("dit quand une page n'existe pas", () => {

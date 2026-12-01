@@ -2,8 +2,10 @@
 export function initials(name: string | null | undefined): string {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
-  const first = words[0][0] ?? "";
-  const last = words.length > 1 ? words[words.length - 1][0] ?? "" : words[0][1] ?? "";
+  const premier = words[0] ?? "";
+  const dernier = words.length > 1 ? (words[words.length - 1] ?? "") : "";
+  const first = premier[0] ?? "";
+  const last = dernier ? (dernier[0] ?? "") : (premier[1] ?? "");
   return (first + last).toUpperCase();
 }
 

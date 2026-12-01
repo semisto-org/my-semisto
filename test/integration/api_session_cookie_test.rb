@@ -109,4 +109,17 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
     assert_equal imp, event.impersonation_session
     assert_equal @moi, event.real_actor
   end
+
+  test "sans X-Hub-Id, l'API suit le hub choisi à l'écran" do
+    autre = hubs(:catalunya)
+    sign_in_as @moi
+    post switch_hub_path(autre)
+    get "/api/v1/me"
+    assert_response :success
+    assert_equal autre.id, corps.dig("me", "current_hub", "id")
+
+    post switch_hub_path(@hub)
+    get "/api/v1/me"
+    assert_equal @hub.id, corps.dig("me", "current_hub", "id")
+  end
 end

@@ -59,3 +59,4 @@
 # v2 — dépendances et build de l'app React refaits dans l'image.
 /frontend/node_modules/
 /public/app/
+/build/spa/

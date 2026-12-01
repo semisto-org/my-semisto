@@ -24,11 +24,17 @@ export function Shell() {
 
   return (
     <div className="flex min-h-full">
+      <a
+        href="#contenu"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+      >
+        Aller au contenu
+      </a>
       <nav
         aria-label="Navigation principale"
         className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex"
       >
-        <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
+        <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
         {ENTRIES.map((entry) =>
           "to" in entry ? (
             <NavLink
@@ -50,17 +56,23 @@ export function Shell() {
         <div className="mt-auto">{me.data && <Avatar name={me.data.name} />}</div>
       </nav>
 
-      <main className="w-full px-4 pb-24 pt-6 md:pl-28 md:pr-10">
+      <main id="contenu" tabIndex={-1} className="w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10">
         <Outlet />
       </main>
 
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-3 bottom-3 z-10 flex justify-around rounded-2xl bg-encre px-2 py-1.5 md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-2 py-1.5 md:hidden"
       >
-        {ENTRIES.filter((e) => e.icon !== "recherche").map((entry) =>
+        {ENTRIES.map((entry) =>
           "to" in entry ? (
-            <NavLink key={entry.label} to={entry.to} end className={itemClass} aria-label={entry.label}>
+            <NavLink
+              key={entry.label}
+              to={entry.to}
+              end
+              className={({ isActive }) => `${itemClass} ${isActive ? "bg-white/15 text-white" : ""}`}
+              aria-label={entry.label}
+            >
               <Icon name={entry.icon} size={20} />
             </NavLink>
           ) : (

@@ -32,8 +32,27 @@ class SpaTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "npm run build"
   end
 
-  test "l'index public de /app n'existe pas : le HTML passe toujours par la connexion" do
-    assert_not Rails.root.join("public/app/index.html").exist?,
-               "public/app/index.html serait servi par le serveur statique SANS connexion (Vite doit sortir spa.html)"
+  test "aucun HTML de l'app dans public/ : il passe toujours par la connexion" do
+    html = Dir[Rails.root.join("public/app/**/*.html")]
+    assert_empty html, "un HTML dans public/ est servi par le serveur statique SANS connexion (Vite l'écrit dans build/spa)"
+    assert_equal Rails.root.join("build/spa/spa.html"), @html_avant
+  end
+
+  test "un fichier d'/app/assets absent répond 404, pas le HTML de l'app" do
+    sign_in_as users(:one)
+    get "/app/assets/index-ancien.js"
+    assert_response :not_found
+  end
+
+  test "sur l'hôte dédié du portail membre, /app n'est pas l'app de l'équipe" do
+    avant = ENV.to_h.slice("CANONICAL_HOST", "MY_SEMISTO_HOST")
+    ENV["CANONICAL_HOST"] = "app.semisto.org"
+    ENV["MY_SEMISTO_HOST"] = "my.semisto.org"
+    host! "my.semisto.org"
+    get "/app"
+    assert_not_includes response.body.to_s, %(<div id="root"></div>)
+    assert_not_equal new_session_path, URI(response.location.to_s).path if response.redirect?
+  ensure
+    %w[CANONICAL_HOST MY_SEMISTO_HOST].each { |k| avant.key?(k) ? ENV[k] = avant[k] : ENV.delete(k) }
   end
 end

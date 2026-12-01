@@ -45,13 +45,13 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development"
 
 # v2 — l'app React (frontend/) se construit à part, avec Node, et seul son
-# résultat (public/app) rejoint l'image : ni Node ni node_modules en production.
+# résultat (public/app, et le HTML dans build/spa) rejoint l'image : ni Node ni node_modules en production.
 FROM docker.io/library/node:24-slim AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-RUN mkdir -p /public && npx vite build --outDir /public/app --emptyOutDir
+RUN mkdir -p /public && SPA_HTML_DIR=/build/spa npx vite build --outDir /public/app --emptyOutDir
 
 # Throw-away build stage to reduce size of final image
 FROM base AS build
@@ -70,6 +70,7 @@ RUN bundle install && \
 # Copy application code
 COPY . .
 COPY --from=frontend /public/app /rails/public/app
+COPY --from=frontend /build/spa /rails/build/spa
 
 # Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile app/ lib/

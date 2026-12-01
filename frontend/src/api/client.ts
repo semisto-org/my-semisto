@@ -24,8 +24,16 @@ export type ApiOptions = {
 
 // Sans session valide, on recharge la page : Rails (qui sert /app derrière la
 // connexion) renvoie vers l'écran de connexion et ramène ensuite ici.
-export function redirectToLogin(location: Location = window.location) {
-  location.assign(location.pathname + location.search);
+// Une seule fois par minute : si le rechargement ne règle rien (serveur de dev
+// sans connexion, 401 que l'écran ne voit pas), on ne boucle pas, l'erreur
+// s'affiche. `reload()` et non `assign(pathname)` : un chemin « //x » serait lu
+// comme une autre adresse.
+const RELOAD_KEY = "api:401-reload";
+export function redirectToLogin(location: Location = window.location, storage: Storage = window.sessionStorage) {
+  const last = Number(storage.getItem(RELOAD_KEY) ?? 0);
+  if (Date.now() - last < 60_000) return;
+  storage.setItem(RELOAD_KEY, String(Date.now()));
+  location.reload();
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
@@ -42,7 +50,15 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   });
 
   if (response.status === 204) return undefined as T;
-  const payload = await response.json().catch(() => ({}));
+  const text = await response.text();
+  let payload: unknown;
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    // Une page HTML (proxy, erreur du serveur) n'est jamais une réponse valide.
+    if (response.status === 401) redirectToLogin();
+    throw new ApiError(response.status, response.ok ? "invalid_json" : "unknown", { body: text.slice(0, 500) });
+  }
 
   if (!response.ok) {
     const error = (payload as { error?: { code?: string } | string }).error;
