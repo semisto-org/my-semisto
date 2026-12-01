@@ -65,6 +65,7 @@ function renderPage(entree: string) {
 describe("Recherche", () => {
   afterEach(() => {
     cleanup();
+    window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
   });
 
@@ -79,12 +80,12 @@ describe("Recherche", () => {
 
   it("soumettre met à jour ?q= et le focus reste dans le champ", async () => {
     const urls = stub();
-    const router = renderPage("/recherche");
+    renderPage("/recherche");
     const champ = screen.getByRole("searchbox", { name: "Chercher dans tous tes hubs" });
     fireEvent.change(champ, { target: { value: " pommiers " } });
     fireEvent.submit(champ.closest("form")!);
     await screen.findByText("Tailler les pommiers");
-    expect(router.state.location.search).toBe("?q=pommiers");
+    expect(window.location.search).toBe("?q=pommiers");
     expect(champ).toHaveFocus();
     expect(urls[0]).toContain("/api/v1/my/search?q=pommiers");
   });
@@ -119,10 +120,10 @@ describe("Recherche", () => {
 
   it("les facettes passent dans l'URL et l'appel", async () => {
     const urls = stub();
-    const router = renderPage("/recherche?q=pommiers");
+    renderPage("/recherche?q=pommiers");
     await screen.findByText("Tailler les pommiers");
     fireEvent.click(screen.getByRole("button", { name: "Tâches" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&outil=todos"));
+    await waitFor(() => expect(window.location.search).toBe("?q=pommiers&outil=todos"));
     expect(screen.getByRole("button", { name: "Tâches" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Plus récents" }));
     fireEvent.click(screen.getByRole("button", { name: "Tout" }));

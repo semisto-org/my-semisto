@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useRecherche, type Outil, type Periode, type Resultat, type Tri } from "../api/mySearch";
 import { FUSEAU } from "../lib/dates";
@@ -39,30 +39,55 @@ const PERIODES: [Periode, string][] = [
 const dateCourte = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
 
+type Etat = { q: string; outil: Outil | null; tri: Tri; periode: Periode };
+
+// L'URL du premier affichage donne l'état de départ.
+function depuisUrl(params: URLSearchParams): Etat {
+  return {
+    q: (params.get("q") ?? "").trim(),
+    outil: OUTILS.find(([k]) => k === params.get("outil"))?.[0] ?? null,
+    tri: params.get("tri") === "most_recent" ? "most_recent" : "best_match",
+    periode: params.get("periode") === "all_time" ? "all_time" : "last_12_months",
+  };
+}
+
+// L'URL reste partageable, mais on la récrit avec `history.replaceState`, sans
+// navigation du routeur : une navigation déclenchée par un geste construit une
+// Request dont le signal est refusé sous Node 24 (jsdom + undici), et l'écran
+// n'a rien à recharger.
+function versUrl(e: Etat) {
+  const p = new URLSearchParams(window.location.search);
+  for (const [cle, valeur] of [
+    ["q", e.q || null],
+    ["outil", e.outil],
+    ["tri", e.tri === "best_match" ? null : e.tri],
+    ["periode", e.periode === "last_12_months" ? null : e.periode],
+  ] as const) {
+    if (valeur) p.set(cle, valeur);
+    else p.delete(cle);
+  }
+  const chaine = p.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${chaine ? `?${chaine}` : ""}${window.location.hash}`);
+}
+
 export function Recherche() {
-  const [params, setParams] = useSearchParams();
-  const q = (params.get("q") ?? "").trim();
-  const outil = OUTILS.find(([k]) => k === params.get("outil"))?.[0] ?? null;
-  const tri: Tri = params.get("tri") === "most_recent" ? "most_recent" : "best_match";
-  const periode: Periode = params.get("periode") === "all_time" ? "all_time" : "last_12_months";
-  const requete = useRecherche({ q, outil, tri, periode });
+  const [params] = useSearchParams();
+  const [etat, setEtat] = useState<Etat>(() => depuisUrl(params));
+  const { q, outil, tri, periode } = etat;
+  const requete = useRecherche(etat);
   const [saisie, setSaisie] = useState(q);
   const titre = useRef<HTMLHeadingElement>(null);
 
-  // L'URL change (retour arrière, lien) : le champ suit.
-  useEffect(() => setSaisie(q), [q]);
-
-  const regler = (cle: string, valeur: string | null) => {
-    const suivant = new URLSearchParams(params);
-    if (valeur) suivant.set(cle, valeur);
-    else suivant.delete(cle);
-    setParams(suivant);
+  const regler = (changement: Partial<Etat>) => {
+    const suivant = { ...etat, ...changement };
+    setEtat(suivant);
+    versUrl(suivant);
   };
 
-  // Le focus reste dans le champ : seule l'URL change.
+  // Le focus reste dans le champ : seuls l'état et l'URL changent.
   const soumettre = (e: FormEvent) => {
     e.preventDefault();
-    regler("q", saisie.trim() || null);
+    regler({ q: saisie.trim() });
   };
 
   const donnees = requete.data;
@@ -109,11 +134,11 @@ export function Recherche() {
       {q && (
         <div className="flex flex-col gap-3">
           <div role="group" aria-label="Outil" className="flex flex-wrap gap-2">
-            <Facette actif={outil === null} onClick={() => regler("outil", null)}>
+            <Facette actif={outil === null} onClick={() => regler({ outil: null })}>
               Tous les outils
             </Facette>
             {OUTILS.map(([k, libelle]) => (
-              <Facette key={k} actif={outil === k} onClick={() => regler("outil", k)}>
+              <Facette key={k} actif={outil === k} onClick={() => regler({ outil: k })}>
                 {libelle}
               </Facette>
             ))}
@@ -122,7 +147,7 @@ export function Recherche() {
             <div role="group" aria-label="Tri" className="flex flex-wrap items-center gap-2">
               <span aria-hidden="true" className="text-sm font-bold text-loam-600">Tri</span>
               {TRIS.map(([v, libelle]) => (
-                <Facette key={v} actif={tri === v} onClick={() => regler("tri", v === "best_match" ? null : v)}>
+                <Facette key={v} actif={tri === v} onClick={() => regler({ tri: v })}>
                   {libelle}
                 </Facette>
               ))}
@@ -130,7 +155,7 @@ export function Recherche() {
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-2">
               <span aria-hidden="true" className="text-sm font-bold text-loam-600">Période</span>
               {PERIODES.map(([v, libelle]) => (
-                <Facette key={v} actif={periode === v} onClick={() => regler("periode", v === "last_12_months" ? null : v)}>
+                <Facette key={v} actif={periode === v} onClick={() => regler({ periode: v })}>
                   {libelle}
                 </Facette>
               ))}
