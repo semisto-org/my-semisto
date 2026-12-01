@@ -29,6 +29,12 @@ Rails.application.routes.draw do
         constraints: { slug: /[a-z0-9][a-z0-9\-]*/ }
   end
 
+  # ===== v2 — l'app React (frontend/) ======================================
+  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
+  # React Router lit le chemin. Déclarée avant le portail membre pour que le
+  # catch-all de l'hôte dédié ne l'avale pas.
+  get "app(/*path)", to: "spa#show", as: :spa, format: false
+
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du

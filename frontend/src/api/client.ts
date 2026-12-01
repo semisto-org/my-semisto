@@ -1,0 +1,54 @@
+// Le client de l'API /api/v1 pour l'app web.
+//
+// L'authentification passe par le cookie de session de l'écran (même origine) :
+// aucun jeton n'est stocké dans le navigateur. Le serveur exige la même
+// origine pour toute écriture, ce que fetch garantit en envoyant `Origin`.
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    public readonly details: Record<string, unknown> = {},
+  ) {
+    super(`${status} ${code}`);
+    this.name = "ApiError";
+  }
+}
+
+export type ApiOptions = {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  hubId?: number | null;
+  signal?: AbortSignal;
+};
+
+// Sans session valide, on recharge la page : Rails (qui sert /app derrière la
+// connexion) renvoie vers l'écran de connexion et ramène ensuite ici.
+export function redirectToLogin(location: Location = window.location) {
+  location.assign(location.pathname + location.search);
+}
+
+export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.hubId) headers["X-Hub-Id"] = String(options.hubId);
+
+  const response = await fetch(`/api/v1${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    credentials: "same-origin",
+    signal: options.signal,
+  });
+
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = (payload as { error?: { code?: string } | string }).error;
+    const code = typeof error === "string" ? error : error?.code ?? "unknown";
+    if (response.status === 401) redirectToLogin();
+    throw new ApiError(response.status, code, payload as Record<string, unknown>);
+  }
+  return payload as T;
+}

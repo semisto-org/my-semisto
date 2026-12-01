@@ -56,3 +56,7 @@
 /screenshots/
 *.sql
 *.dump
+
+# App React v2 : dépendances et build (servi depuis public/app)
+/frontend/node_modules/
+/public/app/
