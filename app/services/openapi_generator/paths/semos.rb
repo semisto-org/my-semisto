@@ -33,6 +33,27 @@ class OpenapiGenerator
                                     "it; total counts every line. 404 no_wallet without a wallet in the hub. #{CENTI}",
                        "parameters" => [ query("limit", type: "integer"), query("offset", type: "integer") ] }
           },
+          "/my/semos/wallet" => {
+            "get" => { "summary" => "« Mes Semos » as the My Semisto screen shows it (v2 app): the bearer's own wallet " \
+                                    "wherever it is domiciled (a wallet is global, not per hub). etat = portefeuille " \
+                                    "(wallet: status, balance, floor, hours and client share waiting for the night, held " \
+                                    "hours, next demurrage estimate, recognised history, nouvelle_charte when a newer " \
+                                    "charter version awaits acceptance), activation (no wallet yet, Semos open in the " \
+                                    "member's oldest hub that has them: charter_version, initial_credit_cents when it " \
+                                    "would be granted) or pas_ouvert. aujourdhui is the server's date. The token's hub " \
+                                    "(X-Hub-Id or the token's default) is ignored: the wallet is read wherever it is " \
+                                    "domiciled, as the screen does. 403 " \
+                                    "asbl_members_only for anyone who is not a member of the association. Read only. #{CENTI}" }
+          },
+          "/my/semos/wallet/entries" => {
+            "get" => { "summary" => "The statement of that wallet, newest first, as the screen shows it: occurred_on, kind, " \
+                                    "label, detail (other party's name and memo, nothing more), signed amount_cents, " \
+                                    "balance_after_cents. limit (default 50, max 200) and offset page it; total counts " \
+                                    "every line; a limit that is not a number falls back to 50. Ignores the token's hub, like " \
+                                    "/my/semos/wallet. 404 no_wallet without a wallet. #{CENTI}",
+                       "parameters" => [ query("limit", type: "integer", minimum: 1, maximum: 200, default: 50),
+                                         query("offset", type: "integer", minimum: 0, default: 0) ] }
+          },
           "/financio/semos" => {
             "get" => { "summary" => "Finances › Semos, the steering board (same figures as the screen): money in " \
                                     "circulation, common pot, active wallets, wallets at the floor, ledger chain check, and " \
