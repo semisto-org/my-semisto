@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLigne, dateSemos, lendemain, montant } from "./format";
+import { dateLigne, dateSemos, lendemain, montant } from "./semos";
 
 // Valeurs relevées sur `Semos.amount` et `Semos.date` (Ruby), à l'octet près :
 // espace fine insécable U+202F pour les milliers, signe moins U+2212.

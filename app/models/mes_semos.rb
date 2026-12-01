@@ -15,8 +15,6 @@
 # Les montants sortent en centi-Semos, tels quels : l'écran les formate comme
 # `Semos.amount`. Rien ne s'écrit ici.
 class MesSemos
-  ETATS = %w[portefeuille activation pas_ouvert].freeze
-
   attr_reader :user
 
   def initialize(user)

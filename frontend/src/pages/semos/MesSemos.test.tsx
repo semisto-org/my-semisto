@@ -89,7 +89,8 @@ describe("Mes Semos", () => {
     expect(screen.getByRole("link", { name: "Envoyer des Semos" })).toHaveAttribute("href", "/my/semos/send");
     expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/my/semos/guide");
     expect(screen.getByRole("link", { name: "Relire la charte des Semos" })).toHaveAttribute("href", "/my/semos/charter");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/my/semos");
+    // Comme la v1 : espace insécable avant « : ».
+    expect(solde.textContent).toContain("1er novembre\u00a0: environ");
 
     const historique = screen.getByRole("region", { name: "Historique" });
     const lignes = await within(historique).findAllByTestId("semos-ligne");

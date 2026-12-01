@@ -1,3 +1,5 @@
+import { montant } from "./semos";
+
 // Dates de l'accueil, en français, relatives au jour affiché par le serveur.
 const JOUR = 24 * 60 * 60 * 1000;
 
@@ -61,10 +63,9 @@ export function ilYa(iso: string, maintenant: Date = new Date()): string {
 }
 
 // Les Semos sont en centi-Semos, affichés comme la v1 (Semos.amount) : « 27 », « 0,5 ».
+// Un seul formateur pour toute l'app : celui de « Mes Semos » (lib/semos.ts).
 export function semos(cents: number): string {
-  const n = Math.abs(cents) / 100;
-  const texte = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(n).replace(/ | /g, " ");
-  return cents < 0 ? `−${texte}` : texte;
+  return montant(cents);
 }
 
 // ── Calendrier : des jours « AAAA-MM-JJ », calculés en UTC (aucun changement

@@ -322,12 +322,12 @@ function Toi({ home }: { home: Home }) {
         <h2 id="t-toi" className="m-0 flex-[1_1_200px] text-[26px] font-black text-brand-800">
           Ton espace
         </h2>
-        <a href={V1.semos} className="text-loam-900 no-underline">
+        <Link to="/semos" className="text-loam-900 no-underline">
           <p className={discret}>Mes Semos</p>
           <p className="m-0 text-[17px] font-bold">
             {semos(t.semos_cents)} Semos
           </p>
-        </a>
+        </Link>
       </div>
     </section>
   );

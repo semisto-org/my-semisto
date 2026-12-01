@@ -1,7 +1,8 @@
 import { useRef } from "react";
 import { ApiError } from "../../api/client";
 import { useMesSemos, useReleve, type HistoriqueReconnu, type MesSemos as Donnees, type Portefeuille } from "../../api/mySemos";
-import { dateLigne, dateSemos, lendemain, montant } from "./format";
+import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
+import { V1 } from "../../lib/v1";
 
 // « Mes Semos » v2, en lecture, d'après l'écran My Semisto
 // (app/views/my_semisto/semos/show.html.erb) : le solde et ce qui l'attend,
@@ -10,13 +11,8 @@ import { dateLigne, dateSemos, lendemain, montant } from "./format";
 // Tous les gestes (activer, accepter la charte, envoyer, acheter) restent
 // dans la v1 : ici, seulement des liens.
 
-export const V1_SEMOS = {
-  accueil: "/my/semos",
-  charte: "/my/semos/charter",
-  envoyer: "/my/semos/send",
-  depenser: "/my/marketplace?filter=semisto",
-  guide: "/my/semos/guide",
-} as const;
+// L'espace insécable que la v1 met avant « : ».
+const INSECABLE = "\u00a0";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -40,11 +36,6 @@ export function MesSemos() {
         </h1>
         <p className="m-0 text-loam-700">
           {activation ? "Les Semos reconnaissent le temps donné à Semisto" : "Ton portefeuille de la monnaie interne Semisto"}
-        </p>
-        <p className="m-0">
-          <a href={V1_SEMOS.accueil} className={`${lien} text-sm`}>
-            Ouvrir dans l'ancienne version
-          </a>
         </p>
       </header>
 
@@ -78,11 +69,10 @@ function Activation({ credit }: { credit: number | null }) {
   return (
     <section aria-label="Activer mon portefeuille" className={`${carte} flex flex-col gap-3`}>
       <p className="m-0 leading-relaxed text-loam-700">
-        Pour ouvrir ton portefeuille, lis la charte des Semos. L'activer, c'est l'accepter : elle dit ce que sont les Semos, comment on en gagne, comment on les
-        dépense et ce qu'ils ne sont jamais.
+        {`Pour ouvrir ton portefeuille, lis la charte des Semos. L'activer, c'est l'accepter${INSECABLE}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
       </p>
       <p className="m-0">
-        <a href={V1_SEMOS.guide} className={lien}>
+        <a href={V1.semosGuide} className={lien}>
           Lire le guide des Semos
         </a>
       </p>
@@ -90,7 +80,7 @@ function Activation({ credit }: { credit: number | null }) {
         <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-800">À l'activation, tu reçois {montant(credit)} Semos pour commencer.</p>
       )}
       <p className="m-0">
-        <a href={V1_SEMOS.accueil} className={`${bouton} bg-brand-600 text-white no-underline`}>
+        <a href={V1.semos} className={`${bouton} bg-brand-600 text-white no-underline`}>
           Lire la charte et activer mon portefeuille
         </a>
       </p>
@@ -111,7 +101,7 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
             La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.
           </p>
           <p className="m-0">
-            <a href={V1_SEMOS.accueil} className={`${bouton} bg-brand-600 text-white no-underline`}>
+            <a href={V1.semos} className={`${bouton} bg-brand-600 text-white no-underline`}>
               Relire et accepter la charte
             </a>
           </p>
@@ -127,7 +117,7 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
         {p.pending_hours_cents > 0 && <p className="m-0 text-sm text-white/80">+{montant(p.pending_hours_cents)} Semos de tes heures données arrivent cette nuit.</p>}
         {p.held_hours_cents > 0 && (
           <p className="m-0 text-sm text-white/80">
-            {montant(p.held_hours_cents)} Semos attendent une relecture du groupe de pilotage : le contrôle de nuit a retenu des heures, tu as reçu un email.
+            {`${montant(p.held_hours_cents)} Semos attendent une relecture du groupe de pilotage${INSECABLE}: le contrôle de nuit a retenu des heures, tu as reçu un email.`}
           </p>
         )}
         {p.pending_client_share_cents > 0 && (
@@ -135,15 +125,15 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
         )}
         {fonte && (
           <p className="m-0 text-sm text-white/80">
-            Prochaine fonte le {dateSemos(fonte.on, { annee: false })} : environ {montant(fonte.amount_cents)} Semos, à ton solde d'aujourd'hui.
+            {`Prochaine fonte le ${dateSemos(fonte.on, { annee: false })}${INSECABLE}: environ ${montant(fonte.amount_cents)} Semos, à ton solde d'aujourd'hui.`}
           </p>
         )}
-        {p.status === "frozen" && <p className="m-0 mt-1 text-sm font-semibold text-white">Ton portefeuille est gelé : il ne peut plus dépenser.</p>}
+        {p.status === "frozen" && <p className="m-0 mt-1 text-sm font-semibold text-white">{`Ton portefeuille est gelé${INSECABLE}: il ne peut plus dépenser.`}</p>}
       </section>
 
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
-        <LienCarte href={V1_SEMOS.depenser} titre="Dépenser mes Semos" aide="Dans la marketplace : plants, places aux activités et visites proposés par les pôles" />
-        <LienCarte href={V1_SEMOS.envoyer} titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
+        <LienCarte href={V1.semosDepenser} titre="Dépenser mes Semos" aide={`Dans la marketplace${INSECABLE}: plants, places aux activités et visites proposés par les pôles`} />
+        <LienCarte href={V1.semosEnvoyer} titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
       </ul>
 
       {p.historique_reconnu && <Reconnu h={p.historique_reconnu} aujourdhui={donnees.aujourdhui} />}
@@ -151,10 +141,10 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
       <Releve />
 
       <p className="m-0 flex flex-wrap gap-x-6 text-sm">
-        <a href={V1_SEMOS.guide} className={lien}>
+        <a href={V1.semosGuide} className={lien}>
           Lire le guide des Semos
         </a>
-        <a href={V1_SEMOS.charte} className={lien}>
+        <a href={V1.semosCharte} className={lien}>
           Relire la charte des Semos
         </a>
       </p>
@@ -186,8 +176,8 @@ function Reconnu({ h, aujourdhui }: { h: HistoriqueReconnu; aujourdhui: string }
   const pct = h.total_cents > 0 ? Math.min(100, Math.max(0, Math.floor((h.granted_cents * 100) / h.total_cents))) : 0;
   let suivant: string | null = null;
   if (h.next_on === null) suivant = h.left_cents === 0 ? "Ton historique est entièrement reconnu." : null;
-  else if (h.next_on === lendemain(aujourdhui)) suivant = `Prochain crédit cette nuit : +${montant(h.next_cents)} Semos.`;
-  else suivant = `Prochain crédit le ${dateSemos(h.next_on, { annee: false })} : +${montant(h.next_cents)} Semos.`;
+  else if (h.next_on === lendemain(aujourdhui)) suivant = `Prochain crédit cette nuit${INSECABLE}: +${montant(h.next_cents)} Semos.`;
+  else suivant = `Prochain crédit le ${dateSemos(h.next_on, { annee: false })}${INSECABLE}: +${montant(h.next_cents)} Semos.`;
   const avancement =
     h.months_elapsed > 0 ? `mois ${h.months_elapsed} sur ${h.spread_months}` : h.next_on ? `premier crédit le ${dateSemos(h.next_on, { annee: false })}` : null;
 

@@ -7,7 +7,7 @@ require "test_helper"
 # - jamais le portefeuille ni les mouvements d'un autre ; d'un transfert, seul
 #   le nom de l'autre partie ;
 # - le portefeuille est global : il s'affiche quel que soit le hub de la
-#   session, comme en v1 ; sans portefeuille, un hub où les Semos sont fermes
+#   session, comme en v1 ; sans portefeuille, un hub où les Semos sont fermés
 #   ne propose rien ;
 # - pas encore activé : la version de la charte et le crédit d'activation ;
 # - réservé aux membres de l'association ; 401 sans session ; rien ne s'écrit.
@@ -95,7 +95,29 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_equal 600, JSON.parse(response.body)["my_semos"]["portefeuille"]["balance_cents"]
   end
 
-  test "un hub où les Semos sont fermes : rien à activer, pas de relevé" do
+  test "un limit qui n'est pas un nombre vaut la page par défaut ; un offset négatif vaut zéro" do
+    activer!(@moi)
+    sign_in_as @moi
+    page = lire("/api/v1/my/semos/wallet/entries", limit: "abc", offset: "-3")["my_semos_entries"]
+    assert_equal [ 50, 0, 1 ], page.values_at("limit", "offset", "total")
+    assert_equal 200, lire("/api/v1/my/semos/wallet/entries", limit: "5000")["my_semos_entries"]["limit"]
+  end
+
+  test "par jeton Bearer, le hub du jeton est ignoré : le portefeuille se lit où qu'il soit domicilié" do
+    Membership.create!(user: @moi, hub: @catalunya, role: "member")
+    activer!(@moi)
+    jeton = ApiToken.create!(user: @moi, hub: @catalunya, name: "essai", scopes: [ "projecto" ])
+    bearer = { "Authorization" => "Bearer #{jeton.raw_token}" }
+
+    corps = lire(headers: bearer)["my_semos"]
+    assert_response :success
+    assert_equal [ "portefeuille", 500 ], [ corps["etat"], corps["portefeuille"]["balance_cents"] ]
+    assert_equal 1, lire("/api/v1/my/semos/wallet/entries", headers: bearer)["my_semos_entries"]["total"]
+    # L'ancien endpoint, lui, reste borné au hub du jeton.
+    assert_nil lire("/api/v1/my/semos", headers: bearer)["semos_wallet"]
+  end
+
+  test "un hub où les Semos sont fermés : rien à activer, pas de relevé" do
     ferme = personne("lou.essai@exemple.org", "Lou Essai", @catalunya)
     sign_in_as ferme
 
@@ -109,7 +131,7 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_equal "no_wallet", JSON.parse(response.body).dig("error", "code")
   end
 
-  test "le portefeuille est global : il se lit depuis un hub où les Semos sont fermes, comme en v1" do
+  test "le portefeuille est global : il se lit depuis un hub où les Semos sont fermés, comme en v1" do
     Membership.create!(user: @moi, hub: @catalunya, role: "member")
     activer!(@moi)
     sign_in_as @moi

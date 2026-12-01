@@ -16,7 +16,8 @@ module Api
       end
 
       def entries
-        limit = params[:limit].present? ? params[:limit].to_i.clamp(1, ENTRIES_LIMIT) : 50
+        # Un `limit` absent ou qui n'est pas un nombre vaut la page par défaut.
+        limit = params[:limit].to_s.match?(/\A\d+\z/) ? params[:limit].to_i.clamp(1, ENTRIES_LIMIT) : 50
         offset = [ params[:offset].to_i, 0 ].max
         releve = @semos.releve(limit: limit, offset: offset)
         return render_error("no_wallet", :not_found) unless releve
