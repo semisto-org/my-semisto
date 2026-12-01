@@ -8,6 +8,7 @@ import { Introuvable } from "../pages/Introuvable";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
+import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Shell } from "./Shell";
 
@@ -22,6 +23,7 @@ export const routes = [
       { path: "agenda", element: <Agenda /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
+      { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "notifications", element: <PourToi /> },
       { path: "*", element: <Introuvable /> },
     ],

@@ -50,6 +50,12 @@ class RecordingResource
     FileDownload.payload(upload.file.blob) if upload.file.attached?
   end
 
+  # v2 (onglet Documents) : la légende d'un fichier, que la carte v1 affiche
+  # sous son nom. Null quand il n'y en a pas.
+  attribute :caption, if: proc { |recording| recording.recordable_type == "Upload" } do |recording|
+    recording.recordable.caption.presence
+  end
+
   # 2026-10-13 — a cloud link said only its title through the API; the URL is
   # the whole point of the item, and listing a vault without it lists nothing.
   attribute :cloud_link, if: proc { |recording| recording.recordable_type == "CloudLink" } do |recording|
