@@ -339,19 +339,19 @@ function LienEvenement({ e, children, className }: { e: Evenement; children: Rea
 
 function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: string; couleur: string; pole: string; hub: string | null }) {
   return (
-    <li className={`flex items-start gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0 ${e.archived ? "opacity-70" : ""}`}>
+    <li className={`flex items-start gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0`}>
       <span className="w-24 flex-none pt-0.5 text-sm font-bold text-loam-600 tabular-nums">{horaire(e, jour)}</span>
       <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full" style={{ background: couleur }} />
       <div className="min-w-0 flex-1">
-        <p className={`m-0 font-bold ${e.cancelled ? "text-loam-500 line-through" : ""}`}>
+        <p className={`m-0 font-bold ${e.cancelled ? "text-loam-500 line-through" : e.archived ? "text-loam-600" : ""}`}>
           {e.cancelled && <span className="sr-only">Annulé : </span>}
-          <LienEvenement e={e} className="text-loam-900 no-underline hover:underline">
+          <LienEvenement e={e} className={`${e.archived && !e.cancelled ? "text-loam-600" : e.cancelled ? "text-loam-500" : "text-loam-900"} no-underline hover:underline`}>
             {e.title}
           </LienEvenement>
         </p>
         <p className={`${discret} flex flex-wrap items-center gap-x-2`}>
           <span className="min-w-0 truncate">{[e.location, e.project].filter(Boolean).join(" · ")}</span>
-          <span className="sr-only">, pôle {pole}</span>
+          <span className="sr-only">{`Pôle ${pole}.`}</span>
           {hub && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>}
           {e.cancelled && <span aria-hidden="true" className="flex-none rounded-full bg-danger-100 px-2 py-px text-xs font-bold text-danger-700">Annulé</span>}
           {e.archived && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-700">Projet archivé</span>}
