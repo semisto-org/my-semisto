@@ -37,13 +37,10 @@ Rails.application.routes.draw do
   get "app(/*path)", to: "spa#show", as: :spa, format: false,
                      constraints: ->(req) { !req.path.start_with?("/app/assets/") && !Adresse.portail_dedie?(req.host) }
 
-<<<<<<< HEAD
   # v2 : la porte d'un lien de la couche perso (tous hubs) vers un écran v1,
   # qui pose le hub de l'objet dans la session avant de rediriger.
   get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir, constraints: { type: /recording|projet/, id: /\d+/ }
 
-=======
->>>>>>> ab22b7435764e1366692d74b31c2016be9d0028d
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du
