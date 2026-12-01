@@ -1,0 +1,18 @@
+# Gitleaks : règles par défaut, plus les faux positifs connus de ce dépôt.
+# Un vrai secret ne se lève jamais ici : il sort du dépôt (ENV ou credentials).
+# Seule la règle générique « generic-api-key » est assouplie ; toutes les autres
+# (clés privées, AWS, Stripe, Slack…) s'appliquent aussi aux tests.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Tests : mots de passe et clés de blob fictifs"
+  paths = ['''^test/''']
+
+  [[rules.allowlists]]
+  description = "Clé canonique d'un pôle (identifiant métier, pas un secret)"
+  regexTarget = "line"
+  regexes = ['''canonical_key: (\w+\.)?(map|canonical_key|"[a-z_]+")''']
