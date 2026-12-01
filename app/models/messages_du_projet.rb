@@ -84,7 +84,8 @@ class MessagesDuProjet
   # bute sur l'unicité du nom, et le référentiel posé par la première suffit.
   def amorcer_categories
     MessageCategory.seed_defaults!(projet)
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+  rescue ActiveRecord::RecordNotUnique => e
+    Rails.logger.info("[messages_du_projet] amorce concurrente des catégories du projet #{projet.id} : #{e.class}")
     nil
   end
 

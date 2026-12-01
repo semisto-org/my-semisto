@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
 // GET /api/v1/my/projects/:id/messages : l'onglet « Messages » d'un projet,
@@ -36,5 +36,8 @@ export function useMessagesDuProjet(id: number, tableau: string | null = null) {
     queryFn: ({ signal }) =>
       api<{ project_messages: MessagesDuProjet }>(`/my/projects/${id}/messages${suite}`, { signal }).then((r) => r.project_messages),
     enabled: Number.isInteger(id) && id > 0,
+    // Changer de tableau garde l'écran monté (en-tête, onglets, focus) le
+    // temps de charger le suivant.
+    placeholderData: keepPreviousData,
   });
 }

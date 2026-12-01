@@ -36,13 +36,24 @@ export function Messages() {
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
-  const requete = useMessagesDuProjet(projetId, params.get("tableau"));
+  const tableauDemande = params.get("tableau");
+  const requete = useMessagesDuProjet(projetId, tableauDemande);
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const [choisie, setChoisie] = useState<string | null>(() => params.get("categorie"));
   // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
   const [aChoisi, setAChoisi] = useState(false);
   const [focusTous, setFocusTous] = useState(false);
+
+  // Un autre tableau : le filtre et l'annonce repartent de zéro (les catégories
+  // sont celles du projet, mais le choix portait sur la liste quittée).
+  const tableauPrecedent = useRef(tableauDemande);
+  useEffect(() => {
+    if (tableauPrecedent.current === tableauDemande) return;
+    tableauPrecedent.current = tableauDemande;
+    setChoisie(null);
+    setAChoisi(false);
+  }, [tableauDemande]);
 
   // Une catégorie qui n'existe pas (ou plus) dans ce projet ne filtre rien.
   const categorie = donnees?.categories.find((c) => String(c.id) === choisie) ?? null;
@@ -66,7 +77,9 @@ export function Messages() {
 
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
   const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
-  const annonce = !aChoisi
+  // Rien tant que la liste affichée n'est pas celle demandée : un « 0 message »
+  // pendant le chargement d'un autre tableau serait faux.
+  const annonce = !aChoisi || requete.isPending || requete.isPlaceholderData
     ? ""
     : categorie
       ? visibles.length === 0
@@ -225,11 +238,14 @@ function Brouillons({ brouillons }: { brouillons: MessagesDuProjet["brouillons"]
       <ul className="m-0 mt-1 list-none p-0">
         {brouillons.map((b) => (
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
-            <a href={ouvrirBrouillon(b.id)} className="inline-flex min-h-11 items-center text-sm font-bold text-loam-900 [overflow-wrap:anywhere] hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
-              {b.title ?? "Sans titre"}
+            <a
+              href={ouvrirBrouillon(b.id)}
+              aria-describedby={b.extrait ? `brouillon-${b.id}-extrait` : undefined}
+              className="inline-flex min-h-11 items-center text-sm font-bold text-loam-900 [overflow-wrap:anywhere] hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+              {b.title ?? "Brouillon sans titre"}
             </a>
             {b.publish_at && <span className="text-xs text-brand-700">Publication le {datePublication(b.publish_at)}</span>}
-            {b.extrait && <span className="line-clamp-1 min-w-0 text-xs text-loam-600 [overflow-wrap:anywhere]">{b.extrait}</span>}
+            {b.extrait && <span id={`brouillon-${b.id}-extrait`} className="line-clamp-1 min-w-0 text-xs text-loam-600 [overflow-wrap:anywhere]">{b.extrait}</span>}
           </li>
         ))}
       </ul>
