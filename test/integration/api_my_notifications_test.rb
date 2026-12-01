@@ -80,6 +80,13 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_not_includes l["acteurs"], @moi.display_name
   end
 
+  test "seul sur la ligne : la phrase sans sujet" do
+    Notification.create!(recipient: @moi, actor: @moi, recording: tache("Dossier"), kind: "vault_archive")
+    l = lire["du_nouveau"].first
+    assert_equal "Ton archive est prête :", l["phrase"]
+    assert_empty l["acteurs"]
+  end
+
   test "une ligne par fil" do
     r = tache("Clôture")
     3.times { |i| notif(r, "comment", quand: i.minutes.ago) }

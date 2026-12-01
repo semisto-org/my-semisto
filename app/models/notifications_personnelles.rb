@@ -88,7 +88,7 @@ class NotificationsPersonnelles
   end
 
   def lignes(scope)
-    notifs = scope.includes(:actor, recording: :bucket).recent.limit(500).to_a
+    notifs = scope.includes(:actor, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
     notifs.group_by { |n| n.recording_id || "n#{n.id}" }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
   end
 
@@ -98,6 +98,10 @@ class NotificationsPersonnelles
     recording = n.recording
     projet = recording&.bucket
     phrase = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
+    # Seul sur la ligne (une archive que j'ai demandée) : la phrase sans sujet.
+    if lot.all? { _1.actor_id == user.id }
+      phrase = I18n.t("notifications.sans_sujet.#{n.kind}", default: phrase)
+    end
     # Une phrase qui commence par une majuscule n'a pas de sujet (« La
     # transcription est prête : ») ; on ne se nomme jamais soi-même.
     acteurs = if phrase.match?(/\A[[:upper:]]/) then []
@@ -132,9 +136,9 @@ class NotificationsPersonnelles
     case n.kind
     when "builder_status"
       a = ApplicationController.helpers.builder_status_notification(n) or return nil
-      texte = a[:reopened] ? "rouvert" : "à « #{a[:status]} »"
+      texte = a[:reopened] ? I18n.t("notifications.complements.reopened") : I18n.t("notifications.complements.builder_status", status: a[:status])
       texte += " : #{a[:note]}" if a[:declined] && a[:note]
-      texte += ". Dis-nous si c'est réglé pour toi." if a[:delivered]
+      texte += ". #{I18n.t('builder.resolution.ask')}" if a[:delivered]
       texte
     when "cancelled"
       motif = n.recording&.recordable.try(:cancellation_reason).presence
