@@ -2710,6 +2710,8 @@ end
       get "my/projects", to: "my_projects#index"
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
+      # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
+      get "my/projects/:project_id/messages", to: "my_project_messages#index"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       post "my/notifications/read", to: "my_notifications#read"

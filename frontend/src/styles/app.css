@@ -135,14 +135,16 @@
 }
 
 html, body, #root { height: 100%; }
-/* Sous md, la barre de navigation du bas ne cache pas l'élément qui reçoit le focus. */
-@media (width < 48rem) {
-  html { scroll-padding-bottom: 6rem; }
-}
 body {
   margin: 0;
   background: var(--color-canevas);
   color: var(--color-encre);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* WCAG 2.4.11 : sous md, la barre fixe du bas (Shell) ne cache jamais
+   l'élément qui reçoit le focus ; même hauteur que la réserve de <main>. */
+@media (width < 48rem) {
+  html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }

@@ -7,6 +7,10 @@ export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
 // Les « Nouvelles du mois » s'ouvrent dans l'espace membre, comme sur l'accueil v1.
 export const nouvelle = (recordingId: number) => `/my/news/${recordingId}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
+// L'écran de rédaction v1 d'un tableau de messages, dans le hub du tableau.
+export const nouveauMessage = (tableauId: number) => `/ouvrir/nouveau_message/${tableauId}`;
+// Mon brouillon, rouvert dans l'éditeur v1 de son hub.
+export const ouvrirBrouillon = (id: number) => `/ouvrir/brouillon/${id}`;
 
 export const V1 = {
   messagerie: "/messaging",

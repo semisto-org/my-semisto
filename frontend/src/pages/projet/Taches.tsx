@@ -422,7 +422,7 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         <a
           href={ouvrirRecording(occurrence.series_id!)}
           title="Voir la série"
-          className={`inline-flex min-h-6 items-center rounded px-1 text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
         >
           <span aria-hidden="true">↻</span>
           <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
