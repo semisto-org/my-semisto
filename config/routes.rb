@@ -38,8 +38,10 @@ Rails.application.routes.draw do
                      constraints: ->(req) { !req.path.start_with?("/app/assets/") && !Adresse.portail_dedie?(req.host) }
 
   # v2 : la porte d'un lien de la couche perso (tous hubs) vers un écran v1,
-  # qui pose le hub de l'objet dans la session avant de rediriger.
-  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir, constraints: { type: /recording|projet|notification/, id: /\d+/ }
+  # qui pose le hub de l'objet dans la session avant de rediriger. Pas de
+  # contrainte de route sur :type : un type inconnu passe d'abord par la porte
+  # d'authentification, puis répond 404 (PublicRoutesLintTest).
+  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir
 
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
