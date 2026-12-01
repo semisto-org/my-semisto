@@ -1,0 +1,35 @@
+module Api
+  module V1
+    # v2 : « Mes Semos » en lecture (`MesSemos`), comme l'écran My Semisto : le
+    # portefeuille du membre quel que soit le hub de la session (il est global,
+    # domicilié dans un hub), ou l'invitation à l'activer, ou « pas encore
+    # ouverts ». Seulement le sien (D13). Réservé aux membres de l'association,
+    # comme le portail (`require_asbl_member!`). Rien ne s'écrit : activer,
+    # accepter la charte, envoyer et acheter restent des gestes de la v1.
+    class MySemosController < BaseController
+      ENTRIES_LIMIT = 200
+
+      before_action :load_semos
+
+      def show
+        render json: { my_semos: @semos.as_json }
+      end
+
+      def entries
+        limit = params[:limit].present? ? params[:limit].to_i.clamp(1, ENTRIES_LIMIT) : 50
+        offset = [ params[:offset].to_i, 0 ].max
+        releve = @semos.releve(limit: limit, offset: offset)
+        return render_error("no_wallet", :not_found) unless releve
+        render json: { my_semos_entries: releve }
+      end
+
+      private
+
+      def load_semos
+        return if performed?
+        @semos = MesSemos.new(Current.user)
+        render_error("asbl_members_only", :forbidden) if @semos.reserve?
+      end
+    end
+  end
+end

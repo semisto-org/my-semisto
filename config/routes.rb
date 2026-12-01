@@ -2687,6 +2687,9 @@ end
       resources :semos_policies, path: "semos/policies", only: %i[index show]
       get "my/semos", to: "semos_wallets#show"
       get "my/semos/entries", to: "semos_wallets#entries"
+      # v2 : « Mes Semos » comme l'écran My Semisto, portefeuille global (MesSemos).
+      get "my/semos/wallet", to: "my_semos#show"
+      get "my/semos/wallet/entries", to: "my_semos#entries"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund }
