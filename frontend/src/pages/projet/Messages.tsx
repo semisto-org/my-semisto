@@ -1,9 +1,9 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
-import { nouveauMessage, ouvrirRecording } from "../../lib/v1";
+import { nouveauMessage, ouvrirBrouillon, ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 
@@ -12,6 +12,9 @@ import { Icon } from "../../ui/Icon";
 // plus récent au plus ancien ; une ligne = l'auteur, le sujet, sa catégorie,
 // la signature, un extrait et le nombre de commentaires. Ouvrir un message,
 // en écrire un, Tâches et Documents mènent encore à la v1.
+//
+// Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
+// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -22,36 +25,54 @@ const dateDuMessage = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
 
 const commentairesEnClair = (n: number) => `${n} commentaire${n > 1 ? "s" : ""}`;
+const messagesEnClair = (n: number) => `${n} message${n > 1 ? "s" : ""}`;
+
+// « 3 déc., 09:00 », l'heure de publication d'un brouillon programmé.
+const datePublication = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: FUSEAU }).format(new Date(iso));
 
 export function Messages() {
   const { id } = useParams();
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
-  const requete = useMessagesDuProjet(projetId);
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const requete = useMessagesDuProjet(projetId, params.get("tableau"));
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
+  const [choisie, setChoisie] = useState<string | null>(() => params.get("categorie"));
+  // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
+  const [aChoisi, setAChoisi] = useState(false);
+  const [focusTous, setFocusTous] = useState(false);
 
-  const choisie = params.get("categorie");
   // Une catégorie qui n'existe pas (ou plus) dans ce projet ne filtre rien.
   const categorie = donnees?.categories.find((c) => String(c.id) === choisie) ?? null;
   const visibles = (donnees?.messages ?? []).filter((m) => !categorie || m.category?.id === categorie.id);
   const epingles = visibles.filter((m) => m.epingle);
   const autres = visibles.filter((m) => !m.epingle);
 
-  const choisir = (c: number | null) => {
-    const suivant = new URLSearchParams(params);
-    if (c === null) suivant.delete("categorie");
-    else suivant.set("categorie", String(c));
-    setParams(suivant, { replace: true });
+  const choisir = (c: number | null, { rendreFocus = false } = {}) => {
+    setChoisie(c === null ? null : String(c));
+    setAChoisi(true);
+    if (rendreFocus) setFocusTous(true);
   };
 
-  const introuvable = !valide || (requete.error instanceof ApiError && requete.error.status === 404);
-  const annonce = categorie
-    ? visibles.length === 0
-      ? `Aucun message dans ${categorie.label}.`
-      : `${visibles.length} message${visibles.length > 1 ? "s" : ""} dans ${categorie.label}.`
-    : "";
+  // « Voir tous les messages » disparaît avec l'état vide : le focus va au
+  // filtre « Tous les messages », désormais enfoncé.
+  useEffect(() => {
+    if (!focusTous) return;
+    document.querySelector<HTMLButtonElement>('[data-filtre="tous"]')?.focus();
+    setFocusTous(false);
+  }, [focusTous]);
+
+  // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
+  const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  const annonce = !aChoisi
+    ? ""
+    : categorie
+      ? visibles.length === 0
+        ? `Aucun message dans ${categorie.label}.`
+        : `${messagesEnClair(visibles.length)} dans ${categorie.label}.`
+      : `Tous les messages : ${messagesEnClair(visibles.length)}.`;
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-5 pb-10">
@@ -83,9 +104,11 @@ export function Messages() {
         <p className="m-0 text-loam-700">Ce projet n'a pas de tableau de messages.</p>
       ) : (
         <>
+          {donnees.brouillons.length > 0 && <Brouillons brouillons={donnees.brouillons} />}
+
           {donnees.categories.length > 0 && (
             <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
-              <Filtre actif={categorie === null} onClick={() => choisir(null)}>
+              <Filtre actif={categorie === null} onClick={() => choisir(null)} tous>
                 Tous les messages
               </Filtre>
               {donnees.categories.map((c) => (
@@ -100,7 +123,7 @@ export function Messages() {
             <div className="rounded-2xl border border-dashed border-loam-300 px-5 py-8 text-center">
               <p className="m-0 font-bold text-loam-800">{categorie ? "Aucun message dans cette catégorie." : "Aucun message pour l'instant."}</p>
               {categorie && (
-                <button type="button" onClick={() => choisir(null)} className={`${bouton} mt-2 text-brand-700 underline`}>
+                <button type="button" onClick={() => choisir(null, { rendreFocus: true })} className={`${bouton} mt-2 text-brand-700 underline`}>
                   Voir tous les messages
                 </button>
               )}
@@ -135,6 +158,11 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
   const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
   const ecrire = donnees?.projet.writable && tableau;
+  const tableaux = donnees?.tableaux ?? [];
+  const base = donnees ? `/projets/${donnees.projet.id}/messages` : "";
+  // Un seul tableau : l'onglet s'appelle « Messages ». Plusieurs : un onglet
+  // par tableau, à son nom.
+  const onglets = tableaux.length > 1 ? tableaux.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?tableau=${t.id}` })) : [{ id: tableau?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
       <Link to="/projets" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
@@ -152,9 +180,19 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
       </div>
       {donnees && (
         <nav aria-label="Outils du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
-          <span aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
-            Messages
-          </span>
+          {onglets.map((o) => {
+            const courant = tableaux.length <= 1 || o.id === tableau?.id;
+            return (
+              <Link
+                key={o.id}
+                to={o.to}
+                aria-current={courant ? "page" : undefined}
+                className={`${onglet} [overflow-wrap:anywhere] ${courant ? "border-brand-600 text-brand-800" : "border-transparent text-loam-600 hover:text-brand-800"}`}
+              >
+                {o.title}
+              </Link>
+            );
+          })}
           {outils?.taches && (
             <a href={ouvrirRecording(outils.taches)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Tâches
@@ -165,22 +203,46 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
               Documents
             </a>
           )}
-          {tableau && (
-            <a href={ouvrirRecording(tableau.id)} className="ml-auto inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              Ouvrir dans l'ancienne version
-            </a>
-          )}
         </nav>
+      )}
+      {tableau && (
+        <p className="m-0 flex justify-end">
+          <a href={ouvrirRecording(tableau.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            Ouvrir dans l'ancienne version
+          </a>
+        </p>
       )}
     </header>
   );
 }
 
-function Filtre({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
+function Brouillons({ brouillons }: { brouillons: MessagesDuProjet["brouillons"] }) {
+  return (
+    <section aria-labelledby="t-brouillons" className="rounded-xl border border-brand-200/70 bg-brand-50/50 px-4 py-3">
+      <h2 id="t-brouillons" className="m-0 text-sm font-bold text-brand-700">
+        Continuer la rédaction…
+      </h2>
+      <ul className="m-0 mt-1 list-none p-0">
+        {brouillons.map((b) => (
+          <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
+            <a href={ouvrirBrouillon(b.id)} className="inline-flex min-h-11 items-center text-sm font-bold text-loam-900 [overflow-wrap:anywhere] hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+              {b.title ?? "Sans titre"}
+            </a>
+            {b.publish_at && <span className="text-xs text-brand-700">Publication le {datePublication(b.publish_at)}</span>}
+            {b.extrait && <span className="line-clamp-1 min-w-0 text-xs text-loam-600 [overflow-wrap:anywhere]">{b.extrait}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Filtre({ actif, onClick, tous = false, children }: { actif: boolean; onClick: () => void; tous?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={actif}
+      data-filtre={tous ? "tous" : undefined}
       onClick={onClick}
       className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600 ${actif ? "bg-brand-600 text-white" : "bg-white text-loam-700 ring-1 ring-inset ring-loam-200 hover:ring-brand-300"}`}
     >
@@ -203,7 +265,7 @@ function Ligne({ m }: { m: MessageDuTableau }) {
   const auteur = m.auteur?.name ?? "Quelqu'un";
   return (
     <li className="relative flex gap-3 border-b border-loam-900/10 pb-4 pt-5 last:border-b-0">
-      <span className="flex-none">
+      <span aria-hidden="true" className="flex-none">
         <Avatar name={auteur} size={40} />
       </span>
       <div className="min-w-0 flex-1">
@@ -214,15 +276,11 @@ function Ligne({ m }: { m: MessageDuTableau }) {
               className="text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
             >
               {m.title}
+              {!m.lu && <span className="sr-only"> (non lu)</span>}
             </a>
           </h3>
           {m.category && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 [overflow-wrap:anywhere]">{m.category.label}</span>}
-          {!m.lu && (
-            <>
-              <span aria-hidden="true" title="Non lu" className="inline-block h-2 w-2 rounded-full bg-brand-500" />
-              <span className="sr-only">(non lu)</span>
-            </>
-          )}
+          {!m.lu && <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-brand-500" />}
         </div>
         <p className="m-0 mt-0.5 text-xs text-loam-600 [overflow-wrap:anywhere]">
           {auteur} · <time dateTime={m.created_at}>{dateDuMessage(m.created_at)}</time>

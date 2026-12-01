@@ -25,7 +25,9 @@ const QUESTION = { id: 11, label: "👋 Question" };
 const DONNEES: MessagesDuProjet = {
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, writable: true },
   outils: { taches: 70, documents: 71 },
+  tableaux: [{ id: 72, title: "Tableau de messages" }],
   tableau: { id: 72, title: "Tableau de messages" },
+  brouillons: [],
   categories: [ANNONCE, QUESTION],
   messages: [
     message(101, "Règles du chantier", { epingle: true }),
@@ -44,7 +46,7 @@ function stub(reponse: MessagesDuProjet | number = DONNEES) {
       appels.push(url);
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       if (echecs > 0 && typeof reponse === "number") {
-        echecs -= reponse === 404 ? 0 : 1;
+        echecs -= reponse < 500 ? 0 : 1;
         return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: reponse }));
       }
       return Promise.resolve(new Response(JSON.stringify({ project_messages: donnees }), { status: 200 }));
@@ -69,6 +71,8 @@ describe("Messages d'un projet", () => {
     vi.unstubAllGlobals();
   });
 
+  const statut = () => document.querySelector('p.sr-only[role="status"]');
+
   it("en-tête, onglets vers la v1, épinglés en tête, lignes étirées vers la v1", async () => {
     const appels = stub();
     renderPage("/projets/7/messages");
@@ -77,53 +81,93 @@ describe("Messages d'un projet", () => {
     expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
-    expect(within(nav).getByText("Messages")).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/ouvrir/recording/70");
     expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/ouvrir/recording/71");
-    expect(within(nav).getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/72");
+    expect(within(nav).queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/72");
     expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/72");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });
     expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/ouvrir/recording/101");
 
-    const plantation = screen.getByRole("link", { name: "Plantation samedi" }).closest("li")!;
+    const lien = screen.getByRole("link", { name: /^Plantation samedi\s*\(non lu\)$/ });
+    const plantation = lien.closest("li")!;
     expect(within(plantation).getByText("📢 Annonce")).toBeInTheDocument();
     expect(within(plantation).getByText("On commence à 9 h au verger.")).toBeInTheDocument();
     expect(within(plantation).getByText("3 commentaires")).toBeInTheDocument();
-    expect(within(plantation).getByText("(non lu)")).toBeInTheDocument();
     expect(within(plantation).getByText(/Julie Exemple/)).toBeInTheDocument();
     expect(within(plantation).getByText("20 nov. 2026")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Qui a la clé ?" }).closest("li")).toHaveTextContent("1 commentaire");
+    expect(statut()?.textContent).toBe("");
   });
 
-  it("le filtre par catégorie réduit la liste, l'URL le garde, et une catégorie vide le dit", async () => {
+  it("le filtre par catégorie réduit la liste et l'annonce, « Tous les messages » aussi", async () => {
     stub();
-    const router = renderPage("/projets/7/messages");
+    renderPage("/projets/7/messages");
     const filtre = await screen.findByRole("button", { name: "👋 Question" });
     fireEvent.click(filtre);
     expect(filtre).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("link", { name: "Plantation samedi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Plantation samedi/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Épinglés" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Qui a la clé ?" })).toBeInTheDocument();
-    expect(router.state.location.search).toBe("?categorie=11");
-    expect(screen.getByText("1 message dans 👋 Question.")).toBeInTheDocument();
+    expect(statut()?.textContent).toBe("1 message dans 👋 Question.");
 
     fireEvent.click(screen.getByRole("button", { name: "Tous les messages" }));
-    expect(screen.getByRole("link", { name: "Plantation samedi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Plantation samedi/ })).toBeInTheDocument();
+    expect(statut()?.textContent).toBe("Tous les messages : 3 messages.");
   });
 
-  it("une catégorie sans message : état vide et retour à tous", async () => {
+  it("une catégorie vide, entrée par l'URL : état vide, puis retour à tous avec le focus sur « Tous les messages »", async () => {
     stub({ ...DONNEES, messages: [message(103, "Qui a la clé ?", { category: QUESTION })] });
     renderPage("/projets/7/messages?categorie=10");
     expect(await screen.findByText("Aucun message dans cette catégorie.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "📢 Annonce" })).toHaveAttribute("aria-pressed", "true");
+    expect(statut()?.textContent).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Voir tous les messages" }));
     expect(screen.getByRole("link", { name: "Qui a la clé ?" })).toBeInTheDocument();
+    const tous = screen.getByRole("button", { name: "Tous les messages" });
+    expect(tous).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(tous).toHaveFocus());
+    expect(statut()?.textContent).toBe("Tous les messages : 1 message.");
   });
 
-  it("lecture seule : ni « Nouveau message »", async () => {
+  it("Continuer la rédaction : mes brouillons du tableau, vers l'éditeur v1", async () => {
+    stub({
+      ...DONNEES,
+      brouillons: [
+        { id: 5, title: "Compte rendu", publish_at: "2026-12-03T08:00:00Z", extrait: "Première version" },
+        { id: 6, title: null, publish_at: null, extrait: null },
+      ],
+    });
+    renderPage("/projets/7/messages");
+    const bloc = await screen.findByRole("region", { name: "Continuer la rédaction…" });
+    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/ouvrir/brouillon/5");
+    expect(within(bloc).getByText(/Publication le 3 déc/)).toBeInTheDocument();
+    expect(within(bloc).getByText("Première version")).toBeInTheDocument();
+    expect(within(bloc).getByRole("link", { name: "Sans titre" })).toHaveAttribute("href", "/ouvrir/brouillon/6");
+  });
+
+  it("plusieurs tableaux : un onglet par tableau, `?tableau=` choisit celui affiché", async () => {
+    const appels = stub({
+      ...DONNEES,
+      tableaux: [{ id: 72, title: "Tableau de messages" }, { id: 73, title: "Annonces" }],
+      tableau: { id: 73, title: "Annonces" },
+    });
+    renderPage("/projets/7/messages?tableau=73");
+    const nav = await screen.findByRole("navigation", { name: "Outils du projet" });
+    expect(appels.some((u) => u.endsWith("/my/projects/7/messages?tableau=73"))).toBe(true);
+    expect(within(nav).getByRole("link", { name: "Tableau de messages" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(nav).getByRole("link", { name: "Tableau de messages" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projets/7/messages?tableau=73");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/73");
+  });
+
+  it("lecture seule : pas de « Nouveau message »", async () => {
     stub({ ...DONNEES, projet: { ...DONNEES.projet, writable: false } });
     renderPage("/projets/7/messages");
-    await screen.findByRole("link", { name: "Plantation samedi" });
+    await screen.findByRole("link", { name: /Plantation samedi/ });
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
   });
 
@@ -136,7 +180,7 @@ describe("Messages d'un projet", () => {
   });
 
   it("projet sans tableau de messages", async () => {
-    stub({ ...DONNEES, tableau: null, categories: [], messages: [] });
+    stub({ ...DONNEES, tableaux: [], tableau: null, categories: [], messages: [] });
     renderPage("/projets/7/messages");
     expect(await screen.findByText("Ce projet n'a pas de tableau de messages.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
@@ -149,15 +193,17 @@ describe("Messages d'un projet", () => {
     fireEvent.click(reessayer);
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     await waitFor(() => expect(titre).toHaveFocus());
-    expect(screen.getByRole("link", { name: "Plantation samedi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Plantation samedi/ })).toBeInTheDocument();
   });
 
-  it("projet introuvable ou fermé : le dit, sans réessayer", async () => {
-    stub(404);
-    renderPage("/projets/7/messages");
-    expect(await screen.findByText(/Ce projet est introuvable, ou tu n'y as pas accès./)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
-  });
+  for (const code of [404, 403]) {
+    it(`projet introuvable ou fermé (${code}) : le dit, sans réessayer`, async () => {
+      stub(code);
+      renderPage("/projets/7/messages");
+      expect(await screen.findByText(/Ce projet est introuvable, ou tu n'y as pas accès./)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
+    });
+  }
 
   it("identifiant invalide : introuvable, sans appel", async () => {
     const appels = stub();

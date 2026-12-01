@@ -21,16 +21,20 @@ export type MessageDuTableau = {
 export type MessagesDuProjet = {
   projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
   outils: { taches: number | null; documents: number | null };
+  tableaux: { id: number; title: string }[];
   tableau: { id: number; title: string } | null;
+  brouillons: { id: number; title: string | null; publish_at: string | null; extrait: string | null }[];
   categories: { id: number; label: string }[];
   messages: MessageDuTableau[];
 };
 
-export function useMessagesDuProjet(id: number) {
+// `tableau` : l'un des tableaux du projet (le premier si absent).
+export function useMessagesDuProjet(id: number, tableau: string | null = null) {
+  const suite = tableau ? `?tableau=${encodeURIComponent(tableau)}` : "";
   return useQuery<MessagesDuProjet>({
-    queryKey: ["project-messages", id],
+    queryKey: ["project-messages", id, tableau],
     queryFn: ({ signal }) =>
-      api<{ project_messages: MessagesDuProjet }>(`/my/projects/${id}/messages`, { signal }).then((r) => r.project_messages),
+      api<{ project_messages: MessagesDuProjet }>(`/my/projects/${id}/messages${suite}`, { signal }).then((r) => r.project_messages),
     enabled: Number.isInteger(id) && id > 0,
   });
 }

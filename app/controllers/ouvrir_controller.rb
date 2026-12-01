@@ -6,9 +6,12 @@
 # ouvert depuis une session wallonne, tomberait donc sur un 404.
 #
 # Cette porte trouve le hub de l'objet, vérifie que la personne a le droit de
-# le voir LÀ (`Recording.visible_to`, la même règle que l'API), pose ce hub
-# dans la session et redirige vers l'écran v1. Un objet invisible répond 404,
-# comme un objet qui n'existe pas : la porte ne dit rien de ce qu'on ne voit pas.
+# l'ouvrir LÀ (`openable_by` : ce qu'on peut faire OU lire, la porte des pages
+# v1 elles-mêmes), pose ce hub dans la session et redirige vers l'écran v1. Un
+# projet sur invitation dont on n'est pas membre s'ouvre donc en lecture, comme
+# en v1 et dans « Tous les projets » (décision de Michael, 2026-12-01) ; une
+# session Academy, non. Un objet fermé répond 404, comme un objet qui n'existe
+# pas : la porte ne dit rien de ce qu'on ne voit pas.
 class OuvrirController < ApplicationController
   skip_before_action :require_hub, raise: false
 
@@ -18,6 +21,7 @@ class OuvrirController < ApplicationController
     when "projet" then ouvrir_projet
     when "notification" then ouvrir_notification
     when "nouveau_message" then ouvrir_nouveau_message
+    when "brouillon" then ouvrir_brouillon
     else head :not_found
     end
   end
@@ -36,22 +40,38 @@ class OuvrirController < ApplicationController
   def ouvrir_projet
     projet = Project.find_by(id: params[:id])
     hub = projet && hub_membre(projet.hub_id)
-    return head :not_found unless hub && Project.accessible_to(Current.user, hub).exists?(projet.id)
+    return head :not_found unless hub && Project.openable_by(Current.user, hub).exists?(projet.id)
 
     session[:hub_id] = hub.id
     redirect_to project_path(projet)
   end
 
   # « Nouveau message » de l'onglet Messages v2 : l'écran de rédaction v1 du
-  # tableau, dans son hub. Même règle que `recording` (le tableau doit m'être
-  # visible) ; l'écriture, elle, reste gardée par le modèle à la publication.
+  # tableau, dans son hub. C'est un geste d'ÉCRITURE : la porte garde donc la
+  # règle d'écriture (`Project.accessible_to`, celle de `writable_by?`), pas
+  # la lecture élargie d'`openable_by`. Un tableau en lecture seule, jeté ou
+  # d'un hub qui n'est pas le mien répond 404. La publication reste gardée
+  # par le modèle.
   def ouvrir_nouveau_message
-    tableau = Recording.find_by(id: params[:id], recordable_type: "MessageBoard")
-    hub = tableau && hub_qui_montre(tableau)
-    return head :not_found unless hub
+    tableau = Recording.active.find_by(id: params[:id], recordable_type: "MessageBoard")
+    hub = tableau && hub_membre(tableau.bucket&.hub_id)
+    return head :not_found unless hub && Project.accessible_to(Current.user, hub).exists?(tableau.bucket_id)
 
     session[:hub_id] = hub.id
     redirect_to new_message_board_message_path(tableau)
+  end
+
+  # « Continuer la rédaction » de l'onglet Messages v2 : MON brouillon, rouvert
+  # dans l'éditeur v1 de son hub (`DraftsController` le cherche dans le hub de
+  # la session). Le brouillon d'un autre, ou d'un hub qui n'est plus le mien,
+  # répond 404.
+  def ouvrir_brouillon
+    brouillon = Current.user.drafts.find_by(id: params[:id])
+    hub = brouillon && hub_membre(brouillon.hub_id)
+    return head :not_found unless hub
+
+    session[:hub_id] = hub.id
+    redirect_to edit_draft_path(brouillon)
   end
 
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
@@ -73,7 +93,7 @@ class OuvrirController < ApplicationController
   def hub_qui_montre(recording)
     hubs = Current.user.memberships.includes(:hub).map(&:hub)
     hubs = hubs.sort_by { |h| h.id == recording.bucket&.hub_id ? 0 : 1 }
-    hubs.find { |h| Recording.visible_to(Current.user, h).active.exists?(recording.id) }
+    hubs.find { |h| Recording.openable_by(Current.user, h).active.exists?(recording.id) }
   end
 
   def hub_membre(hub_id) = Current.user.memberships.find_by(hub_id: hub_id)&.hub
