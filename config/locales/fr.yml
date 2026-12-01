@@ -1409,7 +1409,10 @@ fr:
       "messagerie": "Messagerie"
       "saved_messages": "Messagerie › Gardés de côté"
       "spa": "Nouvelle interface"
+<<<<<<< HEAD
       "ouvrir": "Nouvelle interface › Ouvrir un élément"
+=======
+>>>>>>> ab22b7435764e1366692d74b31c2016be9d0028d
       "messaging_channels": "Messagerie › Nouveau canal"
       "messages": "Message"
       "my_activity": "Mon activité"
