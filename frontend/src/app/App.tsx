@@ -9,6 +9,7 @@ import { Marketplace } from "../pages/Marketplace";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
+import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -21,6 +22,7 @@ export const routes = [
       { path: "taches", element: <MesTaches /> },
       { path: "agenda", element: <Agenda /> },
       { path: "projets", element: <Projets /> },
+      { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "*", element: <Introuvable /> },

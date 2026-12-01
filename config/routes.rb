@@ -2708,6 +2708,8 @@ end
       get "agenda", to: "agenda#index"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
+      # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
+      get "my/projects/:project_id/messages", to: "my_project_messages#index"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
