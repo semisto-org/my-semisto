@@ -29,7 +29,7 @@ describe("App", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
     const projets = screen.getAllByRole("link", { name: "Projets" })[0];
-    expect(projets?.getAttribute("href")).toBe("/projects");
+    expect(projets?.getAttribute("href")).toBe("/projets");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
   });
 

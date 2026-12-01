@@ -1,0 +1,273 @@
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
+import { ilYa } from "../lib/dates";
+import { ouvrirProjet } from "../lib/v1";
+import { Avatar } from "../ui/Avatar";
+
+// La liste des projets v2, d'après la maquette : « Mes projets » par défaut
+// (ceux dont je fais partie), « Tous les projets » pour parcourir le reste en
+// lecture ; les projets épinglés en tête, le point jaune quand un autre a agi
+// depuis ma dernière visite, les archivés repliés en bas. Tous mes hubs
+// réunis ; le filtre par hub n'apparaît que si j'en ai plusieurs.
+// Pas de fil d'Ariane (page principale), pas de compte à côté des titres.
+
+const bouton =
+  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+const discret = "m-0 text-sm text-loam-600";
+
+const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function Projets() {
+  const [params, setParams] = useSearchParams();
+  const vue: VueProjets = params.get("vue") === "tous" ? "tous" : "miens";
+  const requete = useMesProjets(vue);
+  const [recherche, setRecherche] = useState("");
+  const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
+
+  const donnees = requete.data;
+  const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
+  const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
+
+  const visibles = useMemo(() => {
+    const motif = plat(recherche.trim());
+    return (donnees?.projets ?? []).filter(
+      (p) => !hubsEteints.has(p.hub_id) && (!motif || plat(`${p.name} ${p.resume ?? ""}`).includes(motif)),
+    );
+  }, [donnees, recherche, hubsEteints]);
+
+  const epingles = visibles.filter((p) => p.starred && !p.archived);
+  const actifs = visibles.filter((p) => !p.starred && !p.archived);
+  const archives = visibles.filter((p) => p.archived);
+  const filtre = hubsEteints.size > 0;
+
+  const choisirVue = (v: VueProjets) => {
+    const suivant = new URLSearchParams(params);
+    if (v === "miens") suivant.delete("vue");
+    else suivant.set("vue", v);
+    setParams(suivant, { replace: true });
+  };
+
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Projets</h1>
+        <a href="/projects/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+          <span aria-hidden="true">+</span>Nouveau projet
+        </a>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Projets affichés" className="flex gap-1 rounded-xl bg-loam-100 p-1">
+          {(
+            [
+              ["miens", "Mes projets"],
+              ["tous", "Tous les projets"],
+            ] as [VueProjets, string][]
+          ).map(([v, libelle]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={vue === v}
+              onClick={() => choisirVue(v)}
+              className={`${bouton} min-h-10 ${vue === v ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
+            >
+              {libelle}
+            </button>
+          ))}
+        </div>
+        <label className="flex min-w-0 flex-1 basis-56 items-center">
+          <span className="sr-only">Chercher un projet</span>
+          <input
+            type="search"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            placeholder="Chercher un projet"
+            className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
+          />
+        </label>
+      </div>
+
+      {plusieursHubs && donnees && (
+        <div role="group" aria-label="Hubs affichés" className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-loam-600">Hubs</span>
+          {donnees.hubs.map((h) => {
+            const allume = !hubsEteints.has(h.id);
+            return (
+              <button
+                key={h.id}
+                type="button"
+                aria-pressed={allume}
+                onClick={() => setHubsEteints((s) => bascule(s, h.id))}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold ${allume ? "border-loam-900/15 bg-white text-loam-800" : "border-dashed border-loam-400 bg-transparent text-loam-600 line-through"}`}
+              >
+                {h.name}
+              </button>
+            );
+          })}
+          {filtre && (
+            <span role="status" className="text-sm text-loam-700">
+              Vue filtrée.{" "}
+              <button type="button" className="min-h-11 font-bold underline" onClick={() => setHubsEteints(new Set())}>
+                Tout afficher
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
+      {requete.isPending ? (
+        <p role="status" className="text-loam-500">
+          Chargement des projets…
+        </p>
+      ) : requete.isError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger les projets.</p>
+          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 px-4 text-white`}>
+            Réessayer
+          </button>
+        </div>
+      ) : visibles.length === 0 ? (
+        <Vide vue={vue} recherche={recherche.trim()} voirTous={() => choisirVue("tous")} />
+      ) : (
+        <>
+          {epingles.length > 0 && <Groupe id="t-epingles" titre="Épinglés" projets={epingles} nomDuHub={nomDuHub} />}
+          {actifs.length > 0 && (
+            <Groupe id="t-projets" titre={epingles.length > 0 ? "Les autres" : vue === "miens" ? "Mes projets" : "Tous les projets"} projets={actifs} nomDuHub={nomDuHub} />
+          )}
+          {archives.length > 0 && (
+            <details className="group">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-bold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+                <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
+                Projets archivés
+              </summary>
+              <div className="mt-3">
+                <Grille projets={archives} nomDuHub={nomDuHub} />
+              </div>
+            </details>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string; voirTous: () => void }) {
+  if (recherche) return <p className="m-0 text-loam-700">Aucun projet ne correspond à « {recherche} ».</p>;
+  if (vue === "tous") return <p className="m-0 text-loam-700">Aucun projet à afficher.</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="m-0 text-loam-700">Tu ne fais encore partie d'aucun projet.</p>
+      <button type="button" onClick={voirTous} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+        Voir tous les projets
+      </button>
+    </div>
+  );
+}
+
+type NomDuHub = (id: number) => string | null;
+
+function Groupe({ id, titre, projets, nomDuHub }: { id: string; titre: string; projets: Projet[]; nomDuHub: NomDuHub }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="m-0 text-xl font-black text-brand-800">
+        {titre}
+      </h2>
+      <Grille projets={projets} nomDuHub={nomDuHub} />
+    </section>
+  );
+}
+
+function Grille({ projets, nomDuHub }: { projets: Projet[]; nomDuHub: NomDuHub }) {
+  return (
+    <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
+      {projets.map((p) => (
+        <Carte key={p.id} p={p} hub={nomDuHub(p.hub_id)} />
+      ))}
+    </ul>
+  );
+}
+
+function Carte({ p, hub }: { p: Projet; hub: string | null }) {
+  const epingler = useEpingler();
+  const couleur = p.pole?.color ?? "#5b5781";
+  return (
+    <li className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
+      <span aria-hidden="true" className="block h-1.5 w-full" style={{ background: couleur }} />
+      <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-4">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="m-0 text-base font-bold leading-snug">
+              <a href={ouvrirProjet(p.id)} className="text-loam-900 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                {p.name}
+              </a>
+              {p.nouveau && (
+                <>
+                  <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-humus-400 align-middle" />
+                  <span className="sr-only"> (du nouveau depuis ta dernière visite)</span>
+                </>
+              )}
+            </h3>
+            <p className={discret}>{p.pole?.label ?? p.kind}</p>
+          </div>
+          {p.member && !p.archived && (
+            <button
+              type="button"
+              aria-pressed={p.starred}
+              aria-label={p.starred ? `Désépingler ${p.name}` : `Épingler ${p.name}`}
+              title={p.starred ? "Désépingler" : "Épingler en tête"}
+              disabled={epingler.isPending}
+              onClick={() => epingler.mutate({ id: p.id, hubId: p.hub_id, epingle: !p.starred })}
+              className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-loam-600 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60"
+            >
+              <span aria-hidden="true" className={p.starred ? "text-humus-500" : ""}>
+                {p.starred ? "★" : "☆"}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {p.resume && <p className="m-0 line-clamp-2 text-sm text-loam-700">{p.resume}</p>}
+
+        {(hub || p.read_only || p.archived) && (
+          <p className="m-0 flex flex-wrap gap-2">
+            {hub && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{hub}</span>}
+            {p.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
+            {p.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+          </p>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-loam-900/10 pt-3">
+          <Visages p={p} />
+          <span className="flex-none text-xs text-loam-600">A bougé {ilYa(p.derniere_activite)}</span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Visages({ p }: { p: Projet }) {
+  if (p.membres_total === 0) return <span className="text-xs text-loam-600">Personne pour l'instant</span>;
+  const reste = p.membres_total - p.membres.length;
+  const noms = p.membres.map((m) => m.name).join(", ");
+  const libelle = reste > 0 ? `${noms} et ${reste} autre${reste > 1 ? "s" : ""}` : noms;
+  return (
+    <span className="flex flex-none -space-x-1.5" role="img" aria-label={`Membres : ${libelle}`}>
+      {p.membres.map((m) => (
+        <Avatar key={m.id} name={m.name} size={26} />
+      ))}
+      {reste > 0 && (
+        <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-loam-100 px-1 text-xs font-bold text-loam-700 ring-2 ring-white">
+          +{reste}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function bascule<T>(s: Set<T>, v: T): Set<T> {
+  const n = new Set(s);
+  if (n.has(v)) n.delete(v);
+  else n.add(v);
+  return n;
+}
