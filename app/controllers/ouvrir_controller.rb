@@ -17,6 +17,7 @@ class OuvrirController < ApplicationController
     when "recording" then ouvrir_recording
     when "projet" then ouvrir_projet
     when "notification" then ouvrir_notification
+    when "nouveau_message" then ouvrir_nouveau_message
     else head :not_found
     end
   end
@@ -39,6 +40,18 @@ class OuvrirController < ApplicationController
 
     session[:hub_id] = hub.id
     redirect_to project_path(projet)
+  end
+
+  # « Nouveau message » de l'onglet Messages v2 : l'écran de rédaction v1 du
+  # tableau, dans son hub. Même règle que `recording` (le tableau doit m'être
+  # visible) ; l'écriture, elle, reste gardée par le modèle à la publication.
+  def ouvrir_nouveau_message
+    tableau = Recording.find_by(id: params[:id], recordable_type: "MessageBoard")
+    hub = tableau && hub_qui_montre(tableau)
+    return head :not_found unless hub
+
+    session[:hub_id] = hub.id
+    redirect_to new_message_board_message_path(tableau)
   end
 
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
