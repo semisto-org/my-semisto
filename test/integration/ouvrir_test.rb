@@ -61,6 +61,24 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "une mention : la suivre la marque lue, puis mène à ce dont elle parle" do
+    _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi, @autre ], titre: "Greffer")
+    mention = Notification.create!(recipient: @moi, actor: @autre, recording: tache, kind: "mention", hub: @hub)
+
+    get "/ouvrir/notification/#{mention.id}"
+    assert_response :redirect
+    assert mention.reload.read_at, "suivre une mention la marque lue, comme en v1"
+  end
+
+  test "la mention de quelqu'un d'autre : 404, et elle reste non lue" do
+    _, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi, @autre ], titre: "Greffer")
+    sienne = Notification.create!(recipient: @autre, actor: @moi, recording: tache, kind: "mention", hub: @hub)
+
+    get "/ouvrir/notification/#{sienne.id}"
+    assert_response :not_found
+    assert_nil sienne.reload.read_at
+  end
+
   test "un identifiant inconnu : 404" do
     get "/ouvrir/recording/0"
     assert_response :not_found

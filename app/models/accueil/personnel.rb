@@ -78,11 +78,13 @@ module Accueil
 
     # ── 2. Ta semaine ────────────────────────────────────────────────────────
     def semaine
-      ids = ScheduleEntryParticipant.where(user: user).pluck(:schedule_entry_id)
-      return nil if ids.empty?
-
       debut = now.beginning_of_day
       fin = (now + HORIZON).end_of_day
+      # Bornée en SQL : les participations s'accumulent au fil des ans.
+      ids = ScheduleEntry.where(id: ScheduleEntryParticipant.where(user: user).select(:schedule_entry_id),
+                                starts_at: debut..fin).pluck(:id)
+      return nil if ids.empty?
+
       evenements = hubs.flat_map do |hub|
         Recording.visible_to(user, hub).active
                  .not_in_cancelled_activity
@@ -90,9 +92,9 @@ module Accueil
                  .where(recordable_type: "ScheduleEntry", recordable_id: ids)
                  .preload(:recordable, :bucket)
                  .select { |r| r.recordable.starts_at&.between?(debut, fin) }
-                 .map { |r| evenement(r, hub) }
+                 .map { |r| evenement(r) }
       end
-      liste = evenements.sort_by { |e| e[:starts_at] }.first(EVENEMENTS_MAX)
+      liste = evenements.uniq { _1[:id] }.sort_by { |e| e[:starts_at] }.first(EVENEMENTS_MAX)
       liste.empty? ? nil : liste
     end
 
@@ -124,7 +126,7 @@ module Accueil
       {
         recording_id: recording.id,
         titre: recording.title,
-        auteur: recording.creator&.name,
+        auteur: recording.creator&.full_name,
         publie_le: recording.created_at.iso8601,
         hub_id: recording.bucket&.hub_id
       }
@@ -144,41 +146,46 @@ module Accueil
 
     def taches_ouvertes
       @taches_ouvertes ||= hubs.flat_map do |hub|
-        MyTasksQuery.new(user, hub).open_recordings.map { |r| tache(r, hub) }
-      end.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
+        MyTasksQuery.new(user, hub).open_recordings.map { |r| tache(r) }
+      end.uniq { _1[:id] }.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
     end
 
     # « À suivre » (Up Next) : l'ordre choisi par la personne, hub par hub,
     # bornée par `UpNextItem.recordings_for` (visibilité, tâches cochées).
     def taches_prioritaires
       hubs.flat_map do |hub|
-        UpNextItem.recordings_for(user, hub).map { |r| tache(r, hub).merge(prioritaire: true) }
-      end
+        UpNextItem.recordings_for(user, hub).map { |r| tache(r).merge(prioritaire: true) }
+      end.uniq { _1[:id] }
     end
 
-    def tache(r, hub)
+    # `visible_to` ajoute à chaque hub l'exception du projet builder (ouvert à
+    # tout le réseau) : une même ligne peut revenir par plusieurs hubs. On la
+    # garde une fois, et son hub est celui de son projet, pas celui de la boucle.
+    def tache(r)
       { id: r.id, title: r.title, type: r.recordable_type, due_on: r.recordable.try(:due_on),
-        project: r.bucket&.name, project_id: r.bucket_id, hub_id: hub.id, prioritaire: false }
+        project: r.bucket&.name, project_id: r.bucket_id, hub_id: r.bucket&.hub_id, prioritaire: false }
     end
 
     def mentions_a_lire
-      Notification.where(recipient: user, read_at: nil, kind: "mention", hub_id: hubs.map(&:id))
+      # `outside_messaging` comme le compteur v1 : une mention dans un salon est
+      # déjà comptée dans `chats`, elle ne doit pas l'être deux fois.
+      Notification.where(recipient: user, read_at: nil, kind: "mention", hub_id: hubs.map(&:id)).outside_messaging
     end
 
     def mentions_non_lues
       mentions_a_lire.order(created_at: :desc).limit(MENTIONS_MAX)
                   .preload(:actor, :recording)
                   .map do |n|
-        { id: n.id, actor: n.actor&.name, recording_id: n.recording_id,
+        { id: n.id, actor: n.actor&.full_name, recording_id: n.recording_id,
           title: n.recording&.title, created_at: n.created_at.iso8601, hub_id: n.hub_id }
       end
     end
 
-    def evenement(recording, hub)
+    def evenement(recording)
       e = recording.recordable
       { id: recording.id, title: recording.title, starts_at: e.starts_at.iso8601, ends_at: e.ends_at&.iso8601,
-        all_day: e.all_day, location: e.location.presence, project: recording.bucket&.name,
-        project_id: recording.bucket_id, hub_id: hub.id }
+        all_day: e.all_day, cancelled: e.cancelled?, location: e.location.presence, project: recording.bucket&.name,
+        project_id: recording.bucket_id, hub_id: recording.bucket&.hub_id }
     end
   end
 end

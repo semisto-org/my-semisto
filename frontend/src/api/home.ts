@@ -30,6 +30,7 @@ export type HomeEvent = {
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
+  cancelled: boolean;
   location: string | null;
   project: string | null;
   project_id: number | null;

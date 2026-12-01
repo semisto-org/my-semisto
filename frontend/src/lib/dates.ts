@@ -1,6 +1,16 @@
 // Dates de l'accueil, en français, relatives au jour affiché par le serveur.
 const JOUR = 24 * 60 * 60 * 1000;
 
+// Le jour affiché vient du serveur (heure de Bruxelles) : les heures et les
+// jours d'un événement se lisent dans le même fuseau, quel que soit celui du
+// navigateur (un membre en voyage, une horloge décalée autour de minuit).
+export const FUSEAU = "Europe/Brussels";
+
+// « 2026-11-30 » : le jour calendaire d'un instant, à Bruxelles.
+export function jourDe(instant: string | Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(instant));
+}
+
 function jourLocal(iso: string): Date {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
@@ -28,16 +38,15 @@ export function echeance(dueOn: string, aujourdhui: string): string {
 
 // Le jour d'un événement dans la colonne de gauche : « Auj. », « Demain », « Mer. ».
 export function jourCourt(startsAt: string, aujourdhui: string): string {
-  const debut = new Date(startsAt);
-  const ecart = Math.round((new Date(debut.getFullYear(), debut.getMonth(), debut.getDate()).getTime() - jourLocal(aujourdhui).getTime()) / JOUR);
+  const ecart = ecartEnJours(jourDe(startsAt), aujourdhui);
   if (ecart === 0) return "Auj.";
   if (ecart === 1) return "Demain";
-  const jour = new Intl.DateTimeFormat("fr-BE", { weekday: "short" }).format(debut);
+  const jour = new Intl.DateTimeFormat("fr-BE", { weekday: "short", timeZone: FUSEAU }).format(new Date(startsAt));
   return jour.charAt(0).toUpperCase() + jour.slice(1);
 }
 
 export function heure(iso: string): string {
-  return new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU }).format(new Date(iso));
 }
 
 // « il y a 2 h », « il y a 3 jours », « à l'instant »
@@ -46,8 +55,8 @@ export function ilYa(iso: string, maintenant: Date = new Date()): string {
   if (minutes < 1) return "à l'instant";
   if (minutes < 60) return `il y a ${minutes} min`;
   const heures = Math.round(minutes / 60);
-  if (heures < 24) return `il y a ${heures} h`;
-  const jours = Math.round(heures / 24);
+  const jours = ecartEnJours(jourDe(maintenant), jourDe(iso));
+  if (jours === 0) return `il y a ${heures} h`;
   return jours === 1 ? "hier" : `il y a ${jours} jours`;
 }
 

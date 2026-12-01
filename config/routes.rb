@@ -39,7 +39,7 @@ Rails.application.routes.draw do
 
   # v2 : la porte d'un lien de la couche perso (tous hubs) vers un écran v1,
   # qui pose le hub de l'objet dans la session avant de rediriger.
-  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir, constraints: { type: /recording|projet/, id: /\d+/ }
+  get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir, constraints: { type: /recording|projet|notification/, id: /\d+/ }
 
   # ===== My Semisto — portail membre (ISC-210.1) ===========================
   # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie

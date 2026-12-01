@@ -116,6 +116,37 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_not_includes titres, "Pas pour moi"
   end
 
+  test "une mention dans un salon n'est pas comptée deux fois (déjà dans les messages)" do
+    salon = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    tache = tache("Greffer", due_on: Date.current)
+    Notification.create!(recipient: @moi, actor: @autre, recording: salon, kind: "mention", hub: @hub)
+    Notification.create!(recipient: @moi, actor: @autre, recording: tache, kind: "mention", hub: @hub)
+
+    agir = accueil["agir"]
+    assert_equal 1, agir["mentions_non_lues"]
+    assert_equal [ tache.id ], agir["mentions"].map { _1["recording_id"] }
+  end
+
+  test "un événement annulé reste dans la semaine, marqué annulé" do
+    entry = evenement("Taille annulée", starts_at: 2.days.from_now)
+    entry.update_columns(cancelled_at: Time.current)
+    ligne = accueil["semaine"].find { _1["title"] == "Taille annulée" }
+    assert ligne["cancelled"]
+  end
+
+  test "une tâche du projet builder (ouvert à tout le réseau) ne revient pas une fois par hub" do
+    assert @moi.memberships.exists?(hub: hubs(:catalunya)), "le décor : deux hubs"
+    builder = Project.create!(hub: @hub, name: "Builder", kind: "builder", creator: @moi)
+    todoset = builder.install_tool!(kind: "todoset", name: "À faire", creator: @moi).root_recording
+    liste = Recording.compose!(bucket: builder, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Demandes")
+    r = Recording.compose!(bucket: builder, creator: @moi, parent: liste, recordable: Todo.new(due_on: Date.current), title: "Demande du réseau")
+    r.recordable.assignees << @moi
+
+    lignes = accueil["agir"]["taches_du_jour"].select { _1["id"] == r.id }
+    assert_equal 1, lignes.size
+    assert_equal @hub.id, lignes.first["hub_id"], "le hub de son projet, pas celui de la boucle"
+  end
+
   test "un bloc sans contenu vaut null" do
     corps = accueil
     assert_nil corps["semaine"], "aucun événement : pas de bloc semaine"

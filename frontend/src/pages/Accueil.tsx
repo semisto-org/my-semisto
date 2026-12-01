@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
-import { ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
+import { nouvelle, ouvrirMention, ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
@@ -19,14 +19,27 @@ const titreSection = "mb-4 text-[30px] font-black leading-tight text-brand-800";
 const ligne =
   "flex items-center gap-3.5 border-t border-loam-900/10 py-3 text-loam-900 no-underline first:border-t-0 hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600";
 const discret = "m-0 text-sm text-loam-500";
-const lienFort = "mt-2.5 inline-block text-[15px] font-bold text-brand-600 underline-offset-2 hover:underline";
+const lienFort = "mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-brand-600 underline-offset-2 hover:underline";
 
 export function Accueil() {
   const me = useMe();
   const home = useHome();
 
-  if (home.isPending) return <p className="text-loam-500">Chargement de ton accueil…</p>;
-  if (home.isError) return <p role="alert">Impossible de charger ton accueil. Réessaie dans un instant.</p>;
+  if (home.isPending)
+    return (
+      <p role="status" className="text-loam-500">
+        Chargement de ton accueil…
+      </p>
+    );
+  if (home.isError)
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <p className="m-0">Impossible de charger ton accueil.</p>
+        <button type="button" onClick={() => void home.refetch()} className="min-h-11 rounded-lg bg-brand-600 px-4 font-bold text-white">
+          Réessayer
+        </button>
+      </div>
+    );
 
   const h = home.data;
   const prenom = me.data ? me.data.first_name || me.data.name : null;
@@ -117,7 +130,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
   return (
     <Section id="t-agir" eyebrow="Agir" titre="Ce qui t'attend">
       {(a.messages_non_lus > 0 || a.taches_pour_aujourdhui > 0 || a.mentions_non_lues > 0) && (
-        <div className="mb-4 grid grid-cols-3 gap-2.5 sm:gap-5">
+        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
           {a.messages_non_lus > 0 && (
             <Tuile
               href={V1.messagerie}
@@ -136,7 +149,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           )}
           {a.mentions_non_lues > 0 && (
             <Tuile
-              href={premiereMention?.recording_id ? ouvrirRecording(premiereMention.recording_id) : V1.messagerie}
+              href={a.mentions_non_lues === 1 && premiereMention ? ouvrirMention(premiereMention.id) : V1.messagerie}
               nombre={a.mentions_non_lues}
               libelle={pluriel(a.mentions_non_lues, "mention", "mentions")}
               detail={premiereMention?.title ? `dans ${premiereMention.title}` : null}
@@ -165,18 +178,18 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
             </>
           );
           return m.recording_id ? (
-            <a key={`m${m.id}`} href={ouvrirRecording(m.recording_id)} className={ligne}>
+            <a key={`m${m.id}`} href={ouvrirMention(m.id)} className={ligne}>
               {contenu}
             </a>
           ) : (
-            <div key={`m${m.id}`} className={ligne}>
+            <div key={`m${m.id}`} className={ligne.replace("hover:bg-loam-50 ", "")}>
               {contenu}
             </div>
           );
         })}
         <p className={`${discret} border-t border-loam-900/10 py-3`}>
           {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
-          <a href={V1.mesTaches} className="font-bold text-brand-600">
+          <a href={V1.mesTaches} className="inline-flex min-h-11 items-center font-bold text-brand-600">
             Mes tâches
           </a>
         </p>
@@ -220,11 +233,11 @@ function Semaine({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
             {e.all_day ? "Journée" : heure(e.starts_at)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-[17px] font-bold">
-              {e.title}
+            <p className={`m-0 text-[17px] font-bold ${e.cancelled ? "text-loam-500 line-through" : ""}`}>
+              {e.cancelled ? `Annulé : ${e.title}` : e.title}
               <HubPill nom={nomDuHub(e.hub_id)} />
             </p>
-            {(e.location || e.project) && <p className={`${discret} truncate`}>{e.location ?? e.project}</p>}
+            {(e.location || e.project) && <p className={`${discret} truncate`}>{e.location || e.project}</p>}
           </div>
         </a>
       ))}
@@ -245,7 +258,7 @@ function Projets({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
       {p.a_bouge.map((projet) => (
         <a key={projet.id} href={ouvrirProjet(projet.id)} className={ligne}>
           <span aria-hidden="true" className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-brand-600 text-[13px] font-black text-white">
-            {projet.name.slice(0, 2).toUpperCase()}
+            {Array.from(projet.name).slice(0, 2).join("").toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
             <p className="m-0 text-[17px] font-bold">
@@ -278,7 +291,7 @@ function VieDuHub({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           {n.auteur ? `Par ${n.auteur} · ` : ""}
           {ilYa(n.publie_le)}
         </p>
-        <a href={ouvrirRecording(n.recording_id)} aria-label={`Lire la suite : ${n.titre}`} className="text-[15px] font-bold text-brand-600">
+        <a href={nouvelle(n.recording_id)} aria-label={`Lire la suite : ${n.titre}`} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-brand-600">
           Lire la suite
         </a>
       </article>

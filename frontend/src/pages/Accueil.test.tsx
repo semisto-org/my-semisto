@@ -35,7 +35,7 @@ const PLEIN: Home = {
     mentions_non_lues: 1,
   },
   semaine: [
-    { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1 },
+    { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1 },
   ],
   projets: { a_bouge: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, dernier: "2026-11-30T08:00:00Z" }], total: 3 },
   hub: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Michael", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 },
@@ -119,8 +119,15 @@ describe("Accueil", () => {
     renderAccueil();
     expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/ouvrir/projet/5");
     expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
-    expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/ouvrir/recording/50");
+    expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/my/news/50");
+    expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
     expect(screen.getByRole("link", { name: /Mes Semos.*27,5 Semos/ })).toHaveAttribute("href", "/my/semos");
+  });
+
+  it("un événement annulé reste visible, barré et nommé annulé", async () => {
+    stub({ ...PLEIN, semaine: [{ ...PLEIN.semaine![0]!, cancelled: true }] });
+    renderAccueil();
+    expect(await screen.findByRole("link", { name: /Annulé : Réunion des bénévoles/ })).toBeInTheDocument();
   });
 
   it("dit quand l'accueil ne charge pas", async () => {
@@ -132,5 +139,6 @@ describe("Accueil", () => {
     );
     renderAccueil();
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger ton accueil");
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
 });
