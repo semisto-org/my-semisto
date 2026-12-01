@@ -67,8 +67,13 @@ class OuvrirController < ApplicationController
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
   # le reste, sa page ou à défaut son projet, comme la page « Tout ».
+  # `geste=nouveau_document` sur un dossier de Docs & fichiers mène droit à
+  # l'éditeur v1 d'un nouveau document dans ce dossier (bouton de l'onglet
+  # Documents v2). Le formulaire v1 garde sa propre garde d'écriture.
   def destination(recording)
-    if recording.recordable_type.in?(%w[Todo Card])
+    if params[:geste] == "nouveau_document" && recording.recordable_type == "Vault"
+      helpers.new_vault_document_path(recording)
+    elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
       helpers.everything_item_path(recording)

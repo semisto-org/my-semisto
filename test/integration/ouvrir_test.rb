@@ -83,4 +83,29 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/0"
     assert_response :not_found
   end
+  # Onglet Documents v2 : « Nouveau document » mène à l'éditeur v1 du dossier,
+  # dans le hub du dossier. Ailleurs que sur un dossier, le geste est ignoré.
+  test "geste nouveau_document sur un dossier d'un autre de mes hubs : l'éditeur v1 s'ouvre" do
+    ailleurs = hubs(:catalunya)
+    projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Semer")
+    coffre = Current.set(user: @moi, hub: ailleurs) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: @moi).root_recording }
+
+    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
+    assert_redirected_to "/vaults/#{coffre.id}/documents/new"
+    assert_equal ailleurs.id, session[:hub_id]
+    follow_redirect!
+    assert_response :success
+
+    get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
+    assert_response :redirect
+    assert_not_includes response.location, "documents/new"
+  end
+
+  test "geste nouveau_document sur un dossier d'un projet sur invitation où je ne suis pas : 404" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
+    coffre = Current.set(user: @moi, hub: @hub) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: @moi).root_recording }
+    sign_in_as @autre
+    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
+    assert_response :not_found
+  end
 end
