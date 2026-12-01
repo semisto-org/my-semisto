@@ -281,9 +281,9 @@ function Projets({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           </div>
         </a>
       ))}
-      <a href={V1.projets} className={lienFort}>
+      <Link to="/projets" className={lienFort}>
         Tous mes projets
-      </a>
+      </Link>
     </Section>
   );
 }
