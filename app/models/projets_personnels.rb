@@ -33,15 +33,16 @@ class ProjetsPersonnels
 
   def projets
     @projets ||= begin
-      lignes = hubs.flat_map { |hub| projets_du(hub).map { |p| [ p, hub ] } }.uniq { |p, _| p.id }
+      lignes = hubs.flat_map { |hub| projets_du(hub).map { |p| [ p, hub ] } }
       ids = lignes.map { |p, _| p.id }
       @appartenances = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
                                         .to_h { |id, etoile, depuis| [ id, { etoile: etoile, depuis: depuis } ] }
       @activite = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
       @activite_des_autres = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
-      @visites = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
+      @visites = dernieres_visites(ids)
+      # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
       lignes.map { |p, hub| ligne(p, hub) }
-            .sort_by { |l| [ -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
+            .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
     end
   end
 
@@ -55,15 +56,23 @@ class ProjetsPersonnels
     rel.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
   end
 
+  # Ma dernière visite d'un projet : sa page, OU n'importe lequel de ses
+  # éléments (on arrive souvent par une notification, une tâche, un message,
+  # qui n'écrivent que `RecordingVisit`).
+  def dernieres_visites(ids)
+    page = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
+    elements = RecordingVisit.where(user: user).joins(:recording).where(recordings: { bucket_id: ids })
+                             .group("recordings.bucket_id").maximum(:visited_at)
+    page.merge(elements) { |_, a, b| [ a, b ].max }
+  end
+
   def ligne(projet, hub)
     appartenance = @appartenances[projet.id]
     membres = projet.members.select(&:human?).sort_by { _1.display_name.to_s.downcase }
     derniere = @activite[projet.id] || projet.updated_at
     {
       id: projet.id, name: projet.name,
-      # Le hub du projet, sauf s'il n'est pas le mien (projet builder) : alors
-      # celui depuis lequel je le vois, comme « Mes tâches ».
-      hub_id: hubs.any? { _1.id == projet.hub_id } ? projet.hub_id : hub.id,
+      hub_id: projet.hub_id, # `readable_in_hub` est borné au hub lu : c'est toujours le mien
       kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
       pole: pole(projet.pole),
       resume: projet.description.to_plain_text.to_s.squish.truncate(RESUME_MAX).presence,

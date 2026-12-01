@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
 import { ilYa } from "../lib/dates";
@@ -24,6 +24,10 @@ export function Projets() {
   const requete = useMesProjets(vue);
   const [recherche, setRecherche] = useState("");
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
+  const [annonce, setAnnonce] = useState("");
+  const [focusEtoile, setFocusEtoile] = useState<number | null>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const epingler = useEpingler();
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
@@ -40,6 +44,32 @@ export function Projets() {
   const actifs = visibles.filter((p) => !p.starred && !p.archived);
   const archives = visibles.filter((p) => p.archived);
   const filtre = hubsEteints.size > 0;
+  const motif = recherche.trim();
+  // Ce que dit la zone d'annonce pendant une recherche : le nombre trouvé.
+  const compte = visibles.length === 0 ? (motif ? `Aucun projet ne correspond à « ${motif} ».` : "Aucun projet.") : `${visibles.length} projet${visibles.length > 1 ? "s" : ""}.`;
+  const resultat = motif || filtre ? `${filtre ? "Vue filtrée. " : ""}${compte}` : "";
+
+  // Après une épingle, la carte change de groupe : on rend le focus à son étoile.
+  useEffect(() => {
+    if (focusEtoile === null || epingler.isPending) return;
+    const bouton = document.querySelector<HTMLButtonElement>(`[data-etoile="${focusEtoile}"]`);
+    if (bouton) {
+      bouton.focus();
+      setFocusEtoile(null);
+    }
+  }, [donnees, focusEtoile, epingler.isPending]);
+
+  const basculerEpingle = (p: Projet) => {
+    if (epingler.isPending) return;
+    setFocusEtoile(p.id);
+    epingler.mutate(
+      { id: p.id, hubId: p.hub_id, epingle: !p.starred },
+      {
+        onSuccess: () => setAnnonce(p.starred ? `${p.name} désépinglé.` : `${p.name} épinglé.`),
+        onError: () => setAnnonce(`Impossible de modifier l'épingle de ${p.name}.`),
+      },
+    );
+  };
 
   const choisirVue = (v: VueProjets) => {
     const suivant = new URLSearchParams(params);
@@ -48,14 +78,22 @@ export function Projets() {
     setParams(suivant, { replace: true });
   };
 
+  const commun: Commun = { nomDuHub, vue, basculerEpingle, occupe: epingler.isPending };
+
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Projets</h1>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          Projets
+        </h1>
         <a href="/projects/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
           <span aria-hidden="true">+</span>Nouveau projet
         </a>
       </header>
+
+      <p role="status" className="sr-only">
+        {annonce || resultat}
+      </p>
 
       <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label="Projets affichés" className="flex gap-1 rounded-xl bg-loam-100 p-1">
@@ -81,7 +119,7 @@ export function Projets() {
           <input
             type="search"
             value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
+            onChange={(e) => (setRecherche(e.target.value), setAnnonce(""))}
             placeholder="Chercher un projet"
             className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
           />
@@ -99,16 +137,16 @@ export function Projets() {
                 type="button"
                 aria-pressed={allume}
                 onClick={() => setHubsEteints((s) => bascule(s, h.id))}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold ${allume ? "border-loam-900/15 bg-white text-loam-800" : "border-dashed border-loam-400 bg-transparent text-loam-600 line-through"}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 ${allume ? "border-loam-900/15 bg-white text-loam-800" : "border-dashed border-loam-400 bg-transparent text-loam-600 line-through"}`}
               >
                 {h.name}
               </button>
             );
           })}
           {filtre && (
-            <span role="status" className="text-sm text-loam-700">
+            <span className="text-sm text-loam-700">
               Vue filtrée.{" "}
-              <button type="button" className="min-h-11 font-bold underline" onClick={() => setHubsEteints(new Set())}>
+              <button type="button" className="min-h-11 font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600" onClick={() => setHubsEteints(new Set())}>
                 Tout afficher
               </button>
             </span>
@@ -123,7 +161,7 @@ export function Projets() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les projets.</p>
-          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().then((r) => r.isSuccess && titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
             Réessayer
           </button>
         </div>
@@ -131,9 +169,9 @@ export function Projets() {
         <Vide vue={vue} recherche={recherche.trim()} voirTous={() => choisirVue("tous")} />
       ) : (
         <>
-          {epingles.length > 0 && <Groupe id="t-epingles" titre="Épinglés" projets={epingles} nomDuHub={nomDuHub} />}
+          {epingles.length > 0 && <Groupe id="t-epingles" titre="Épinglés" projets={epingles} {...commun} />}
           {actifs.length > 0 && (
-            <Groupe id="t-projets" titre={epingles.length > 0 ? "Les autres" : vue === "miens" ? "Mes projets" : "Tous les projets"} projets={actifs} nomDuHub={nomDuHub} />
+            <Groupe id="t-projets" titre={epingles.length > 0 ? "Les autres" : vue === "miens" ? "Mes projets" : "Tous les projets"} projets={actifs} {...commun} />
           )}
           {archives.length > 0 && (
             <details className="group">
@@ -142,7 +180,7 @@ export function Projets() {
                 Projets archivés
               </summary>
               <div className="mt-3">
-                <Grille projets={archives} nomDuHub={nomDuHub} />
+                <Grille projets={archives} {...commun} />
               </div>
             </details>
           )}
@@ -165,31 +203,31 @@ function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string
   );
 }
 
-type NomDuHub = (id: number) => string | null;
+type Commun = { nomDuHub: (id: number) => string | null; vue: VueProjets; basculerEpingle: (p: Projet) => void; occupe: boolean };
 
-function Groupe({ id, titre, projets, nomDuHub }: { id: string; titre: string; projets: Projet[]; nomDuHub: NomDuHub }) {
+function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; projets: Projet[] } & Commun) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <h2 id={id} className="m-0 text-xl font-black text-brand-800">
         {titre}
       </h2>
-      <Grille projets={projets} nomDuHub={nomDuHub} />
+      <Grille projets={projets} {...commun} />
     </section>
   );
 }
 
-function Grille({ projets, nomDuHub }: { projets: Projet[]; nomDuHub: NomDuHub }) {
+function Grille({ projets, ...commun }: { projets: Projet[] } & Commun) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
       {projets.map((p) => (
-        <Carte key={p.id} p={p} hub={nomDuHub(p.hub_id)} />
+        <Carte key={p.id} p={p} {...commun} />
       ))}
     </ul>
   );
 }
 
-function Carte({ p, hub }: { p: Projet; hub: string | null }) {
-  const epingler = useEpingler();
+function Carte({ p, nomDuHub, vue, basculerEpingle, occupe }: { p: Projet } & Commun) {
+  const hub = nomDuHub(p.hub_id);
   const couleur = p.pole?.color ?? "#5b5781";
   return (
     <li className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
@@ -198,12 +236,12 @@ function Carte({ p, hub }: { p: Projet; hub: string | null }) {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-base font-bold leading-snug">
-              <a href={ouvrirProjet(p.id)} className="text-loam-900 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              <a href={ouvrirProjet(p.id)} className="text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600">
                 {p.name}
               </a>
               {p.nouveau && (
                 <>
-                  <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-humus-400 align-middle" />
+                  <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-humus-600 align-middle" />
                   <span className="sr-only"> (du nouveau depuis ta dernière visite)</span>
                 </>
               )}
@@ -216,11 +254,12 @@ function Carte({ p, hub }: { p: Projet; hub: string | null }) {
               aria-pressed={p.starred}
               aria-label={p.starred ? `Désépingler ${p.name}` : `Épingler ${p.name}`}
               title={p.starred ? "Désépingler" : "Épingler en tête"}
-              disabled={epingler.isPending}
-              onClick={() => epingler.mutate({ id: p.id, hubId: p.hub_id, epingle: !p.starred })}
-              className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-loam-600 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60"
+              aria-disabled={occupe}
+              data-etoile={p.id}
+              onClick={() => basculerEpingle(p)}
+              className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-loam-600 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:cursor-wait"
             >
-              <span aria-hidden="true" className={p.starred ? "text-humus-500" : ""}>
+              <span aria-hidden="true" className={p.starred ? "text-humus-600" : ""}>
                 {p.starred ? "★" : "☆"}
               </span>
             </button>
@@ -229,8 +268,9 @@ function Carte({ p, hub }: { p: Projet; hub: string | null }) {
 
         {p.resume && <p className="m-0 line-clamp-2 text-sm text-loam-700">{p.resume}</p>}
 
-        {(hub || p.read_only || p.archived) && (
+        {(hub || p.read_only || p.archived || (vue === "tous" && p.member)) && (
           <p className="m-0 flex flex-wrap gap-2">
+            {vue === "tous" && p.member && <span className="rounded-full bg-feuille-500/15 px-2 py-0.5 text-xs font-bold text-feuille-700">Membre</span>}
             {hub && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{hub}</span>}
             {p.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
             {p.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}

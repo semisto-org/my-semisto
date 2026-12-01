@@ -100,6 +100,8 @@ describe("Projets", () => {
     renderPage("/projets");
     fireEvent.click(await screen.findByRole("button", { name: "Épingler Coordination Europe" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/3/star") && a.method === "PATCH" && a.hub === "2")).toBe(true));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Coordination Europe épinglé."));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Épingler Coordination Europe" })));
     fireEvent.click(screen.getByRole("button", { name: "Désépingler Verger des Sources" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/1/star") && a.method === "DELETE" && a.hub === "1")).toBe(true));
   });
@@ -110,6 +112,8 @@ describe("Projets", () => {
     const carte = (await screen.findByRole("link", { name: "Pépinière-école" })).closest("li")!;
     expect(appels.some((a) => a.url.endsWith("/my/projects?vue=tous"))).toBe(true);
     expect(within(carte).getByText("Lecture seule")).toBeInTheDocument();
+    const mien = screen.getByRole("link", { name: "Forêt comestible d'Erpent" }).closest("li")!;
+    expect(within(mien).getByText("Membre")).toBeInTheDocument();
     expect(within(carte).queryByRole("button", { name: /pingler/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tous les projets" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -121,11 +125,12 @@ describe("Projets", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "foret" } });
     expect(screen.getByText("Forêt comestible d'Erpent")).toBeInTheDocument();
     expect(screen.queryByText("Verger des Sources")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("1 projet.");
     fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "" } });
     expect(screen.getByText("Semisto Catalunya", { selector: "li span" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Catalunya" }));
     expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Vue filtrée.");
+    expect(screen.getByRole("status")).toHaveTextContent("Vue filtrée. 3 projets.");
     fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
     expect(screen.getByText("Coordination Europe")).toBeInTheDocument();
   });
