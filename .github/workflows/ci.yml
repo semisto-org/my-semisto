@@ -40,7 +40,7 @@ jobs:
       # L'image officielle plutôt que l'action : l'action demande une licence
       # payante pour un dépôt d'organisation.
       - name: Scan secrets (gitleaks)
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --exit-code 1
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose --exit-code 1
 
       # Sans Ruby ni base : le script lit des noms de fichiers. Il répond en quelques secondes
       # et DIT ce qui entre en collision, là où Rails se contente d'une trace au milieu du boot.
