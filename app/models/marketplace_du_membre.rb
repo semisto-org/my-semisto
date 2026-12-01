@@ -18,6 +18,7 @@
 # (`MarketplaceHelper`) : la carte v2 dit exactement ce que dit la carte v1.
 class MarketplaceDuMembre
   QUERY_MAX = 100
+  LIMITE = 200 # au-delà, `tronque` le dit ; la recherche resserre
 
   attr_reader :member, :kind, :q
 
@@ -41,7 +42,8 @@ class MarketplaceDuMembre
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       moderation: moderation,
       debouches: debouches,
-      annonces: annonces
+      annonces: annonces.first(LIMITE),
+      tronque: annonces.size > LIMITE
     }
   end
 
@@ -52,10 +54,13 @@ class MarketplaceDuMembre
   def helpers = ApplicationController.helpers
 
   def annonces
-    return [] if semisto?
-    MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q).published
-                      .includes(:member, photos_attachments: :blob).newest_first
-                      .map { |listing| annonce(listing) }
+    @annonces ||= if semisto?
+      []
+    else
+      MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q).published
+                        .includes(:member, photos_attachments: :blob).newest_first.limit(LIMITE + 1)
+                        .map { |listing| annonce(listing) }
+    end
   end
 
   def annonce(listing)
@@ -76,8 +81,12 @@ class MarketplaceDuMembre
     }
   end
 
+  # Comme la carte v1, une vignette 640 × 480 ; un fichier qu'on ne sait pas
+  # redimensionner (HEIC sans libvips adéquat) part tel quel.
   def photo_path(photo)
-    Rails.application.routes.url_helpers.rails_representation_path(photo.variant(resize_to_fill: [ 640, 480 ]), only_path: true)
+    routes = Rails.application.routes.url_helpers
+    return routes.rails_blob_path(photo, only_path: true) unless photo.variable?
+    routes.rails_representation_path(photo.variant(resize_to_fill: [ 640, 480 ]), only_path: true)
   end
 
   # Comme la v1 : pas de débouchés sur un filtre de type (seul « Proposé par

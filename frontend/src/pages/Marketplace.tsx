@@ -13,7 +13,7 @@ const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 const lienEtire =
-  "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
+  "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600";
 
 const GENRES: [GenreAnnonce, string][] = [
   ["product", "Produits"],
@@ -51,6 +51,21 @@ export function Marketplace() {
   const requete = useMaMarketplace(filtres);
   const [saisie, setSaisie] = useState(filtres.q ?? "");
   const titre = useRef<HTMLHeadingElement>(null);
+  // Un choix de filtre s'annonce, « Tout » compris ; l'arrivée sans filtre, non.
+  const [annoncer, setAnnoncer] = useState(false);
+  // Après un « Réessayer » qui échoue encore, l'alerte change de texte.
+  const [relance, setRelance] = useState(false);
+
+  const reessayer = () => {
+    if (requete.isFetching) return;
+    setRelance(true);
+    // Le focus va au titre seulement si la liste revient ; sinon il reste sur le bouton.
+    void requete.refetch().then((r) => {
+      if (r.isError) return;
+      setRelance(false);
+      titre.current?.focus();
+    });
+  };
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
@@ -58,6 +73,7 @@ export function Marketplace() {
   const filtre = filtres.semisto || filtres.kind !== null || filtres.q !== null;
 
   const appliquer = (suivants: FiltresMarketplace) => {
+    setAnnoncer(true);
     setFiltres(suivants);
     setSaisie(suivants.q ?? "");
     const n = new URLSearchParams();
@@ -87,11 +103,14 @@ export function Marketplace() {
     titre.current?.focus();
   };
 
+  // Sans données, une relance repasse la requête en « pending » : on garde
+  // l'alerte et son bouton à l'écran (et le focus dessus) tant qu'elle court.
+  const enRelance = relance && requete.isFetching && !donnees;
   const annonces = donnees?.annonces ?? [];
   const debouches = donnees?.debouches ?? [];
   const resultat =
-    donnees && !requete.isPlaceholderData && filtre
-      ? `${filtresNommes(filtres)} : ${filtres.semisto ? pluriel(debouches.length, "proposition") : pluriel(annonces.length, "annonce")}.`
+    donnees && !requete.isPlaceholderData && (filtre || annoncer)
+      ? `${filtresNommes(filtres) || "Tout"} : ${filtres.semisto ? pluriel(debouches.length, "proposition") : pluriel(annonces.length, "annonce")}.`
       : "";
 
   const onglets: { libelle: string; actif: boolean; aller: () => void }[] = [
@@ -111,7 +130,7 @@ export function Marketplace() {
             Ce que les membres proposent aux membres : produits, savoir-faire et outils en lien avec le jardin-forêt, en Semos ou contre un don à Semisto.
           </p>
         </div>
-        <nav aria-label="Marketplace" className="flex flex-wrap gap-2">
+        <nav aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
           {donnees?.moderation && (
             <a href={V1Marketplace.moderation} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
               Modération
@@ -140,7 +159,7 @@ export function Marketplace() {
             value={saisie}
             maxLength={100}
             onChange={(e) => setSaisie(e.target.value)}
-            placeholder="Chercher : confiture, greffe, taille-haie, une commune…"
+            placeholder="Confiture, greffe, taille-haie…"
             className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
           />
         </label>
@@ -163,17 +182,23 @@ export function Marketplace() {
         ))}
       </div>
 
-      {requete.isPending ? (
-        <p role="status" className="text-loam-600">
-          Chargement de la marketplace…
-        </p>
-      ) : requete.isError ? (
+      {requete.isError || enRelance ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger la marketplace.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <p className="m-0">{relance && !enRelance ? "Toujours impossible de charger la marketplace." : "Impossible de charger la marketplace."}</p>
+          <button
+            type="button"
+            onClick={reessayer}
+            aria-disabled={enRelance}
+            aria-busy={enRelance}
+            className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait`}
+          >
             Réessayer
           </button>
         </div>
+      ) : requete.isPending ? (
+        <p role="status" className="text-loam-600">
+          Chargement de la marketplace…
+        </p>
       ) : filtre && !(filtres.semisto && !filtres.q) && annonces.length === 0 && debouches.length === 0 ? (
         <Vide filtres={filtres} toutRetirer={toutRetirer} />
       ) : (
@@ -259,7 +284,12 @@ function CarteAnnonce({ a, hub }: { a: Annonce; hub: string | null }) {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="m-0 flex flex-wrap items-center gap-2">
+        <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
+          <a href={V1Marketplace.annonce(a.id)} className={lienEtire}>
+            {a.title}
+          </a>
+        </h3>
+        <p className="order-first m-0 flex flex-wrap items-center gap-2">
           <span className={`${pastille} bg-loam-100 text-loam-700`}>{a.kind_label}</span>
           {a.validated ? (
             <span className={`${pastille} bg-feuille-50 text-feuille-700`}>Validée</span>
@@ -268,11 +298,6 @@ function CarteAnnonce({ a, hub }: { a: Annonce; hub: string | null }) {
           )}
           {hub && <span className={`${pastille} bg-brand-50 text-brand-700`}>{hub}</span>}
         </p>
-        <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
-          <a href={V1Marketplace.annonce(a.id)} className={lienEtire}>
-            {a.title}
-          </a>
-        </h3>
         <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
           par {a.author.name}
         </p>
@@ -289,23 +314,23 @@ function CarteAnnonce({ a, hub }: { a: Annonce; hub: string | null }) {
 function CarteDebouche({ d, hub }: { d: Debouche; hub: string | null }) {
   return (
     <li className="relative flex flex-col gap-2 overflow-hidden rounded-2xl border border-loam-900/10 bg-white p-4 shadow-sm">
-      <p className="m-0 flex flex-wrap items-center gap-2">
-        <span className={`${pastille} bg-brand-50 text-brand-700`}>Semisto</span>
-        <span className={`${pastille} bg-loam-100 text-loam-700`}>{d.pole}</span>
-        {hub && <span className={`${pastille} bg-brand-50 text-brand-700`}>{hub}</span>}
-      </p>
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
         <a href={V1Marketplace.debouche(d.id)} className={lienEtire}>
           {d.title}
         </a>
       </h3>
+      <p className="order-first m-0 flex flex-wrap items-center gap-2">
+        <span className={`${pastille} bg-brand-50 text-brand-700`}>Semisto</span>
+        <span className={`${pastille} bg-loam-100 text-loam-700`}>{d.pole}</span>
+        {hub && <span className={`${pastille} bg-brand-50 text-brand-700`}>{hub}</span>}
+      </p>
       {d.description && <p className="m-0 line-clamp-2 text-sm text-loam-700 [overflow-wrap:anywhere]">{d.description}</p>}
       <p className="m-0 font-bold tabular-nums text-brand-700">{d.price}</p>
       <p className="m-0 mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs text-loam-700">
         {d.details.map((x) => (
           <span key={x}>{x}</span>
         ))}
-        <span aria-hidden="true" className="ml-auto font-bold text-brand-700">
+        <span className="ml-auto font-bold text-brand-700">
           Voir et acheter
         </span>
       </p>

@@ -161,6 +161,28 @@ describe("Marketplace", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 
+  it("« Réessayer » qui échoue encore : le focus reste sur le bouton, l'alerte le dit", async () => {
+    stub(() => "erreur");
+    renderPage("/marketplace");
+    await screen.findByText("Impossible de charger la marketplace.", {}, { timeout: 5000 });
+    const bouton = screen.getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).toHaveAttribute("aria-busy", "true"));
+    // Les nouvelles tentatives de TanStack Query (500) prennent quelques secondes.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).toHaveAttribute("aria-busy", "false"), { timeout: 10000 });
+    expect(screen.getByText("Toujours impossible de charger la marketplace.")).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Réessayer" }));
+  }, 20000);
+
+  it("choisir « Tout » s'annonce aussi", async () => {
+    stub();
+    renderPage("/marketplace?kind=rental");
+    await screen.findByRole("region", { name: "Annonces des membres" });
+    fireEvent.click(screen.getByRole("button", { name: "Tout" }));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Tout : 2 annonces.")).toBe(true));
+  });
+
   it("chargement, puis erreur et « Réessayer » qui rend le focus au titre", async () => {
     let echoue = true;
     stub(() => (echoue ? "erreur" : structuredClone(TOUT)));

@@ -133,6 +133,32 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert_equal "not_a_member", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "un jeton sans le scope projecto est refusé ; X-Hub-Id ne restreint pas la lecture" do
+    jeton = ApiToken.create!(user: @admin, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+
+    complet = ApiToken.create!(user: @admin, hub: @wallonie, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    get "/api/v1/my/marketplace", headers: { "Authorization" => "Bearer #{complet.raw_token}", "X-Hub-Id" => @wallonie.id.to_s }
+    assert_response :success
+    assert_includes JSON.parse(response.body).dig("my_marketplace", "annonces").map { _1["title"] }, "Oliviers en godet"
+  end
+
+  test "au plus 200 annonces, et `tronque` le dit" do
+    sign_in_as @moi
+    assert_equal false, lire["tronque"]
+    stub_const = MarketplaceDuMembre::LIMITE
+    MarketplaceDuMembre.send(:remove_const, :LIMITE)
+    MarketplaceDuMembre.const_set(:LIMITE, 2)
+    corps = lire
+    assert_equal 2, corps["annonces"].size
+    assert corps["tronque"]
+  ensure
+    MarketplaceDuMembre.send(:remove_const, :LIMITE)
+    MarketplaceDuMembre.const_set(:LIMITE, stub_const || 200)
+  end
+
   test "l'OpenAPI décrit l'écran" do
     get "/api/v1/openapi.json"
     assert JSON.parse(response.body).dig("paths", "/my/marketplace", "get")

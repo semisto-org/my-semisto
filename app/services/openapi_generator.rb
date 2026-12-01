@@ -890,7 +890,8 @@ class OpenapiGenerator
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
                                                      "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
                                                      "kind (product|service|rental), filter=semisto (outlets only) and q (every word, accents ignored). " \
-                                                     "403 not_a_member without an ASBL membership.",
+                                                     "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
+                                                     "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
                                         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
                                                           { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto] } },
                                                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
