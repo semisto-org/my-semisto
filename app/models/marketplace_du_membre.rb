@@ -1,0 +1,123 @@
+# v2 : la marketplace des membres, l'écran d'accueil (GET /api/v1/my/marketplace).
+#
+# Aucune règle d'accès n'est réécrite ici : c'est `MySemisto::MarketplaceController#index`
+# de la v1, filtre pour filtre.
+#   · les hubs lus : `MarketplaceListing.hubs_for` (ceux où le membre adhère),
+#     tous réunis, comme la page v1 ;
+#   · les annonces : celles EN LIGNE (`published`) de ces hubs. Une annonce
+#     pas encore relue par la modération y est, avec sa mention « Pas encore
+#     validée » (le modèle : « visible dès sa publication ») ; une annonce
+#     archivée par son auteur ou retirée par la modération n'y est pas ;
+#   · « Proposé par Semisto » : les débouchés en vente de ces hubs
+#     (`SemosOutlet.on_sale`), cherchés sur le titre et le pôle, montrés quand
+#     la v1 les montre (sans filtre de type, ou filtré sur eux) ;
+#   · le lien « Modération » : là où la v1 le montre, pour qui modère au moins
+#     un de ces hubs (`MarketplaceModerator.hub_ids_for`), avec le nombre
+#     d'annonces des autres à relire.
+# Les libellés de prix, de quantité et de lieu sortent des aides de la v1
+# (`MarketplaceHelper`) : la carte v2 dit exactement ce que dit la carte v1.
+class MarketplaceDuMembre
+  QUERY_MAX = 100
+
+  attr_reader :member, :kind, :q
+
+  def initialize(member, kind: nil, filter: nil, q: nil)
+    @member = member
+    @kind = kind.to_s.presence_in(MarketplaceListing::KINDS)
+    @semisto = filter.to_s == "semisto"
+    @kind = nil if @semisto # la v1 n'offre qu'un filtre à la fois
+    @q = q.to_s.strip.first(QUERY_MAX)
+  end
+
+  def semisto? = @semisto
+
+  def hubs
+    @hubs ||= MarketplaceListing.hubs_for(member).to_a
+  end
+
+  def as_json(*)
+    {
+      filtres: { kind: kind, semisto: semisto?, q: q.presence },
+      hubs: hubs.map { |h| { id: h.id, name: h.name } },
+      moderation: moderation,
+      debouches: debouches,
+      annonces: annonces
+    }
+  end
+
+  private
+
+  def hub_ids = hubs.map(&:id)
+
+  def helpers = ApplicationController.helpers
+
+  def annonces
+    return [] if semisto?
+    MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q).published
+                      .includes(:member, photos_attachments: :blob).newest_first
+                      .map { |listing| annonce(listing) }
+  end
+
+  def annonce(listing)
+    photo = listing.photos.first
+    {
+      id: listing.id, hub_id: listing.hub_id, kind: listing.kind,
+      kind_label: I18n.t("marketplace.kinds_short.#{listing.kind}"),
+      title: listing.title,
+      author: { id: listing.member_id, name: listing.member.display_name },
+      mine: listing.authored_by?(member),
+      validated: listing.validated?,
+      price: [ helpers.marketplace_semos_label(listing), helpers.marketplace_donation_label(listing) ].compact
+                                                                                                    .join(" #{I18n.t("marketplace.price.or")} "),
+      location: helpers.marketplace_location_label(listing),
+      online: listing.online?,
+      stock: helpers.marketplace_stock_label(listing),
+      photo_url: (photo_path(photo) if photo)
+    }
+  end
+
+  def photo_path(photo)
+    Rails.application.routes.url_helpers.rails_representation_path(photo.variant(resize_to_fill: [ 640, 480 ]), only_path: true)
+  end
+
+  # Comme la v1 : pas de débouchés sur un filtre de type (seul « Proposé par
+  # Semisto » les montre alors). « Mes annonces » et le don ne sont pas encore
+  # portés en v2.
+  def debouches
+    return [] if kind
+    outlets = SemosOutlet.where(hub_id: hub_ids).on_sale.includes(:pole).ordered.to_a
+    words = q.split.map { |w| I18n.transliterate(w).downcase }
+    outlets = outlets.select { |o| words.all? { |w| I18n.transliterate("#{o.title} #{o.pole.label}").downcase.include?(w) } } if words.any?
+    outlets.map { |outlet| debouche(outlet) }
+  end
+
+  def debouche(outlet)
+    remaining = outlet.remaining_for(member)
+    {
+      id: outlet.id, hub_id: outlet.hub_id, title: outlet.title,
+      description: outlet.description.presence,
+      pole: outlet.pole.label,
+      price: I18n.t("marketplace.price.semos", amount: Semos.amount(outlet.price_cents)),
+      details: debouche_details(outlet, remaining)
+    }
+  end
+
+  # Les mentions du bas de la carte v1 (`_outlet_card`).
+  def debouche_details(outlet, remaining)
+    if remaining&.zero?
+      return [ outlet.sold_out? ? I18n.t("my_semisto.semos_outlets.sold_out") : I18n.t("my_semisto.semos_outlets.cap_reached") ]
+    end
+    details = []
+    details << I18n.t("my_semisto.semos_outlets.stock", count: outlet.stock) unless outlet.stock.nil?
+    if outlet.member_yearly_cap
+      details << I18n.t("marketplace.semisto.left", count: [ outlet.member_yearly_cap - outlet.units_taken_by(member), 0 ].max)
+    end
+    details
+  end
+
+  def moderation
+    moderated = MarketplaceModerator.hub_ids_for(member) & hub_ids
+    return nil if moderated.empty?
+    { a_relire: MarketplaceListing.awaiting_review.where(hub_id: moderated).where.not(member: member).count }
+  end
+end

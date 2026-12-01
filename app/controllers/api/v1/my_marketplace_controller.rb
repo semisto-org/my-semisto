@@ -1,0 +1,17 @@
+module Api
+  module V1
+    # v2 : l'écran « Marketplace » des membres, tous mes hubs d'adhésion réunis
+    # (`MarketplaceDuMembre`, qui reprend `MySemisto::MarketplaceController#index`).
+    # Lecture seule : publier, demander, modérer restent des gestes de la v1.
+    # Comme la v1 (`require_asbl_member!`), la marketplace est réservée aux
+    # membres de l'ASBL : 403 `not_a_member` sinon.
+    class MyMarketplaceController < BaseController
+      def index
+        member = Current.user.member
+        return render_error("not_a_member", :forbidden) unless member&.asbl_member?
+        marketplace = MarketplaceDuMembre.new(member, kind: params[:kind], filter: params[:filter], q: params[:q])
+        render json: { my_marketplace: marketplace.as_json }
+      end
+    end
+  end
+end
