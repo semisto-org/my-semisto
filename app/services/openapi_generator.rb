@@ -883,6 +883,7 @@ class OpenapiGenerator
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
+      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {
         "get" => {

@@ -253,9 +253,9 @@ function Semaine({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           </div>
         </a>
       ))}
-      <a href={V1.agenda} className={lienFort}>
+      <Link to="/agenda" className={lienFort}>
         Tout l'agenda
-      </a>
+      </Link>
     </Section>
   );
 }
