@@ -308,12 +308,12 @@ export function Documents() {
         </div>
 
         {dossier.data?.truncated && (
-          <p className="m-0 rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
-            La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.{" "}
-            <a href={ouvrirRecording(courant.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
+            <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
+            <a href={ouvrirRecording(courant.id)} className="flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
               Tout voir dans l'ancienne version
             </a>
-          </p>
+          </div>
         )}
 
         {lignes.length === 0 ? (
@@ -363,19 +363,47 @@ export function Documents() {
 
 // Le menu « + Nouveau » de la v1 : chaque entrée ouvre le formulaire v1 dans
 // ce dossier, par la porte /ouvrir (hub du dossier, écriture vérifiée).
+// Sous sm, le panneau s'insère dans la page (jamais hors écran à 320 px) ;
+// au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
+// bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
+// recouvre jamais les contrôles qu'on atteint ensuite.
 function MenuNouveau({ dossierId }: { dossierId: number }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const bascule = useRef<HTMLElement>(null);
   const porte = (geste: string) => `${ouvrirRecording(dossierId)}?geste=${geste}`;
   const entree =
     "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-loam-800 no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600";
+
+  useEffect(() => {
+    const dehors = (e: MouseEvent) => {
+      if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false;
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, []);
+
   return (
-    <details className="relative">
-      <summary className={`${bouton} cursor-pointer list-none bg-brand-600 px-4 text-white [&::-webkit-details-marker]:hidden`}>
+    <details
+      ref={menu}
+      className="relative w-full sm:w-auto"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !menu.current?.open) return;
+        e.preventDefault();
+        menu.current.open = false;
+        bascule.current?.focus();
+      }}
+      onBlur={(e) => {
+        if (menu.current?.open && !e.currentTarget.contains(e.relatedTarget as Node | null)) menu.current.open = false;
+      }}
+    >
+      <summary ref={bascule} className={`${bouton} cursor-pointer list-none bg-brand-600 px-4 text-white [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="mr-1">
           +
         </span>
-        Nouveau
+        Nouveau{" "}
+        <span className="sr-only">dans ce dossier</span>
       </summary>
-      <ul className="absolute right-0 top-full z-20 m-0 mt-2 w-60 max-w-[calc(100vw-2rem)] list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg">
+      <ul className="static m-0 mt-2 w-full list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-60">
         <li>
           <a href={porte("nouveau_document")} className={entree}>
             Document
@@ -388,12 +416,7 @@ function MenuNouveau({ dossierId }: { dossierId: number }) {
         </li>
         <li>
           <a href={porte("nouveau")} className={entree}>
-            Fichier
-          </a>
-        </li>
-        <li>
-          <a href={porte("nouveau")} className={entree}>
-            Dossier
+            Fichier ou dossier
           </a>
         </li>
       </ul>

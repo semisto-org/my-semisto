@@ -49,7 +49,7 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
     assert_in_delta FileDownload::TTL.from_now, Time.zone.parse(file["expires_at"]), 5
   end
 
-  # v2 (onglet Documents) — la légende que la carte v1 affiche sous le nom.
+  # v2 (onglet Documents) : la légende que la carte v1 affiche sous le nom.
   test "an upload carries its caption, null when there is none" do
     @pdf.recordable.update!(caption: "Plan signé par le client")
     get "/api/v1/vaults/#{@offre.id}", headers: @auth

@@ -178,15 +178,52 @@ describe("Documents d'un projet", () => {
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
   });
 
-  it("le menu « + Nouveau » : les quatre formulaires v1, dans ce dossier", async () => {
+  it("le menu « + Nouveau » : les trois formulaires v1, dans ce dossier", async () => {
     stub();
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
-    const menu = screen.getByText("Nouveau").closest("details") as HTMLElement;
+    const bascule = screen.getByText("Nouveau", { selector: "summary" });
+    expect(bascule).toHaveAccessibleName("Nouveau dans ce dossier");
+    const menu = bascule.closest("details") as HTMLElement;
     expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_document");
     expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_lien");
-    expect(within(menu).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
-    expect(within(menu).getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
+    expect(within(menu).getByRole("link", { name: "Fichier ou dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
+    expect(within(menu).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("le menu se ferme à Échap et rend le focus à son bouton", async () => {
+    stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const bascule = screen.getByText("Nouveau", { selector: "summary" });
+    const menu = bascule.closest("details") as HTMLDetailsElement;
+    menu.open = true;
+    const document_ = within(menu).getByRole("link", { name: "Document" });
+    document_.focus();
+    fireEvent.keyDown(document_, { key: "Escape" });
+    expect(menu.open).toBe(false);
+    expect(document.activeElement).toBe(bascule);
+  });
+
+  it("le menu se ferme quand le focus le quitte, ou sur un clic dehors", async () => {
+    stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const bascule = screen.getByText("Nouveau", { selector: "summary" });
+    const menu = bascule.closest("details") as HTMLDetailsElement;
+    menu.open = true;
+    const lien = within(menu).getByRole("link", { name: "Lien cloud" });
+    lien.focus();
+    // Le focus passe à un autre lien du menu : il reste ouvert.
+    within(menu).getByRole("link", { name: "Document" }).focus();
+    expect(menu.open).toBe(true);
+    // Puis au tri, que le panneau couvrait : il se ferme.
+    screen.getByRole("button", { name: "Par nom" }).focus();
+    expect(menu.open).toBe(false);
+
+    menu.open = true;
+    fireEvent.mouseDown(screen.getByRole("heading", { level: 1 }));
+    expect(menu.open).toBe(false);
   });
 
   it("un sous-dossier : le fil d'Ariane remonte les parents jusqu'à la racine du coffre", async () => {
@@ -200,7 +237,7 @@ describe("Documents d'un projet", () => {
     expect(appels.some((a) => a.url.endsWith("/recordings/101"))).toBe(true);
     expect(appels.some((a) => a.url.endsWith("/recordings/100"))).toBe(true);
     expect(screen.getByText("Ce dossier est vide.")).toBeInTheDocument();
-    const menu = screen.getByText("Nouveau").closest("details") as HTMLElement;
+    const menu = screen.getByText("Nouveau", { selector: "summary" }).closest("details") as HTMLElement;
     expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/102?geste=nouveau_document");
   });
 
@@ -247,7 +284,7 @@ describe("Documents d'un projet", () => {
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
-    expect(screen.queryByText("Nouveau")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nouveau", { selector: "summary" })).not.toBeInTheDocument();
   });
 
   it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {
@@ -256,7 +293,7 @@ describe("Documents d'un projet", () => {
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("Archivé")).toBeInTheDocument();
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
-    expect(screen.getByText("Nouveau")).toBeInTheDocument();
+    expect(screen.getByText("Nouveau", { selector: "summary" })).toBeInTheDocument();
   });
 
   it("dossier coupé par le serveur : on le dit, avec la v1 pour le reste", async () => {

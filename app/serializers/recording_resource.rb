@@ -50,7 +50,7 @@ class RecordingResource
     FileDownload.payload(upload.file.blob) if upload.file.attached?
   end
 
-  # v2 (onglet Documents) — la légende d'un fichier, que la carte v1 affiche
+  # v2 (onglet Documents) : la légende d'un fichier, que la carte v1 affiche
   # sous son nom. Null quand il n'y en a pas.
   attribute :caption, if: proc { |recording| recording.recordable_type == "Upload" } do |recording|
     recording.recordable.caption.presence
