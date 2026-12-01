@@ -13,10 +13,12 @@ export type TacheProjet = {
   completed: boolean;
   due_on: string | null;
   completable: boolean;
-  recurrente: boolean;
+  // Une série porte ↻ à la place de la case ; une occurrence mène à sa série.
+  recurrence: { role: "series" | "instance"; label: string | null; series_id: number | null } | null;
   assignees: { id: number; name: string }[];
   sous_taches: { total: number; done: number } | null;
   commentaires: number;
+  notes: boolean;
 };
 
 export type GroupeTaches = { id: number; title: string; taches: TacheProjet[] };
@@ -34,6 +36,8 @@ export type ListeTaches = {
 export type TodosetProjet = {
   id: number;
   title: string;
+  // « Afficher les listes terminées », retenu par personne et par outil (v1 #792).
+  listes_terminees_affichees: boolean;
   libres: { list_id: number | null; taches: TacheProjet[]; terminees: TacheProjet[] };
   listes: ListeTaches[];
 };

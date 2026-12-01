@@ -24,6 +24,8 @@ import { Avatar } from "../../ui/Avatar";
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const focusable = "focus-visible:outline-2 focus-visible:outline-brand-600";
+// Un titre qui reçoit le focus par le code le montre, clavier ou pas.
+const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-brand-600";
 
 // Ce qui touche à l'écran entier, partagé par les lignes et les champs d'ajout.
 type Ecran = {
@@ -35,10 +37,24 @@ type Ecran = {
   occupe: boolean;
   enCours: { id: number; fait: boolean } | null;
   echec: number | null;
-  basculer: (t: TacheProjet, voisines: TacheProjet[], repli: string) => void;
+  basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => void;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
+
+// « 2026-11-28 » → « 28/11 », la date d'une accomplie en v1.
+const jjmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+// Les tâches cochables d'un bloc, de la plus proche à la plus lointaine
+// (la suivante d'abord à distance égale) ; une série récurrente est sautée.
+function proches(voisines: TacheProjet[], id: number): TacheProjet[] {
+  const i = voisines.findIndex((v) => v.id === id);
+  const ordre: TacheProjet[] = [];
+  for (let d = 1; d < voisines.length; d++) {
+    for (const v of [voisines[i + d], voisines[i - d]]) if (v && v.completable) ordre.push(v);
+  }
+  return ordre;
+}
 
 // Une cible de focus doit être visible : pas dans un repli fermé (sauf son résumé).
 function atteignable(el: HTMLElement | null): el is HTMLElement {
@@ -56,40 +72,54 @@ export function Taches() {
   const [echec, setEchec] = useState<number | null>(null);
   // Où rendre le focus une fois l'onglet rechargé : la première cible présente.
   const [cibles, setCibles] = useState<string[] | null>(null);
+  // L'élément qui avait le focus au clic : si on est allé ailleurs depuis (un
+  // champ d'ajout, un lien), le rechargement ne le reprend pas.
+  const depart = useRef<Element | null>(null);
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Vider puis réécrire : un message identique au précédent est relu.
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(message), 50);
+  };
+  useEffect(() => () => clearTimeout(minuteur.current), []);
 
   const donnees = requete.data;
 
   useEffect(() => {
     if (cibles === null || cocher.isPending) return;
+    const actif = document.activeElement;
+    const libre = actif === depart.current || actif === null || actif === document.body || !actif.isConnected;
     // L'appel a échoué : la ligne reste là, le focus aussi.
-    if (!cocher.isError) {
+    if (!cocher.isError && libre) {
       const el = [...cibles, "listes-terminees"].map((c) => document.getElementById(c)).find(atteignable);
       (el ?? titre.current)?.focus();
     }
     setCibles(null);
   }, [cibles, cocher.isPending, cocher.isError, donnees]);
 
-  const basculer = (t: TacheProjet, voisines: TacheProjet[], repli: string) => {
+  const basculer = (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => {
     if (cocher.isPending || !donnees) return;
     const fait = !t.completed;
+    depart.current = document.activeElement;
     // Cochée, la tâche rejoint les accomplies repliées : le focus passe à la
-    // case suivante du même bloc, sinon à la précédente, sinon au titre du bloc.
+    // case cochable la plus proche du même bloc (suivante d'abord, en
+    // s'éloignant), sinon à l'ajout du bloc, à son repli, puis à son titre.
     // Décochée, elle revient parmi les tâches à faire : le focus la suit.
     if (fait) {
-      const i = voisines.findIndex((v) => v.id === t.id);
-      const autour = [voisines[i + 1], voisines[i - 1]].filter((v): v is TacheProjet => !!v && v.completable);
-      setCibles([...autour.map((v) => `case-${v.id}`), repli]);
+      setCibles([...proches(voisines, t.id).map((v) => `case-${v.id}`), ...replis]);
     } else {
-      setCibles([`case-${t.id}`, repli]);
+      setCibles([`case-${t.id}`, ...replis]);
     }
     setEchec(null);
     cocher.mutate(
       { id: t.id, hubId: donnees.projet.hub_id, fait },
       {
-        onSuccess: () => setAnnonce(fait ? `« ${t.title} » est accomplie.` : `« ${t.title} » est de nouveau à faire.`),
+        onSuccess: () => annoncer(fait ? `« ${t.title} » est accomplie.` : `« ${t.title} » est de nouveau à faire.`),
         onError: () => {
           setEchec(t.id);
-          setAnnonce(`Impossible de modifier « ${t.title} ». Réessaie.`);
+          annoncer(`Impossible de modifier « ${t.title} ». Réessaie.`);
         },
       },
     );
@@ -119,7 +149,14 @@ export function Taches() {
       ) : requete.isError || !donnees ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les tâches.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <button
+            type="button"
+            onClick={() => {
+              titre.current?.focus();
+              void requete.refetch();
+            }}
+            className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+          >
             Réessayer
           </button>
         </div>
@@ -132,7 +169,7 @@ export function Taches() {
             hubId: donnees.projet.hub_id,
             lectureSeule: donnees.projet.read_only,
             todosetId: donnees.todoset.id,
-            annoncer: setAnnonce,
+            annoncer,
             occupe: cocher.isPending,
             enCours: cocher.isPending && cocher.variables ? { id: cocher.variables.id, fait: cocher.variables.fait } : null,
             echec,
@@ -155,7 +192,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
         <span aria-hidden="true">‹</span> Projets
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 id="titre-projet" ref={titre} tabIndex={-1} className="m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
+        <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] ${titreFocus}`}>
           {p?.name ?? "Tâches"}
         </h1>
         {p?.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
@@ -188,10 +225,15 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
 function Tableau({ donnees }: { donnees: TachesDuProjet }) {
   const ecran = useEcran();
   const todoset = donnees.todoset!;
-  const actives = todoset.listes.filter((l) => !l.terminee);
-  const terminees = todoset.listes.filter((l) => l.terminee);
+  // #792 : les listes entièrement terminées se replient ; l'état de départ est
+  // la préférence retenue par l'écran v1. Dépliées, elles reprennent leur
+  // place dans l'ordre v1, sans être mises à part.
+  const [afficherTerminees, setAfficherTerminees] = useState(todoset.listes_terminees_affichees);
+  const nbTerminees = todoset.listes.filter((l) => l.terminee).length;
+  const visibles = afficherTerminees ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
   const libres = todoset.libres;
-  const rien = todoset.listes.length === 0 && libres.taches.length === 0 && libres.terminees.length === 0;
+  const avecLibres = libres.taches.length > 0 || libres.terminees.length > 0;
+  const rien = todoset.listes.length === 0 && !avecLibres;
 
   return (
     <>
@@ -203,37 +245,43 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
         .
       </p>
 
-      {rien && ecran.lectureSeule ? (
-        <p className="m-0 text-loam-700">Aucune tâche dans ce projet.</p>
-      ) : (
+      {avecLibres && (
         <section aria-label="Tâches libres" className="flex flex-col">
-          <Lignes taches={libres.taches} repli="titre-projet" />
-          <Accomplies taches={libres.terminees} />
-          {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
+          <Lignes taches={libres.taches} replis={["ajout-libres", "pli-libres"]} />
+          <Accomplies bloc="libres" taches={libres.terminees} replis={["ajout-libres"]} />
         </section>
       )}
+      {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
 
-      {rien && !ecran.lectureSeule && <p className="m-0 text-loam-700">Aucune liste pour l'instant. Tu peux jeter une tâche ci-dessus, ou créer une liste dans l'ancienne version.</p>}
+      {rien && (
+        <p className="m-0 text-loam-700">
+          {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux jeter une tâche ci-dessus, ou créer une liste dans l'ancienne version."}
+        </p>
+      )}
 
-      {actives.map((l) => (
+      {nbTerminees > 0 && (
+        <div>
+          <button
+            id="listes-terminees"
+            type="button"
+            aria-expanded={afficherTerminees}
+            onClick={() => setAfficherTerminees((v) => !v)}
+            className={`${bouton} rounded-full border border-loam-900/15 bg-white text-sm font-normal text-loam-700 hover:text-brand-700`}
+          >
+            {afficherTerminees
+              ? nbTerminees > 1
+                ? `Masquer les ${nbTerminees} listes terminées`
+                : "Masquer la liste terminée"
+              : nbTerminees > 1
+                ? `Afficher les ${nbTerminees} listes terminées`
+                : "Afficher la liste terminée"}
+          </button>
+        </div>
+      )}
+
+      {visibles.map((l) => (
         <Liste key={l.id} liste={l} />
       ))}
-
-      {terminees.length > 0 && (
-        <details className="group">
-          <summary id="listes-terminees" className={`inline-flex min-h-11 cursor-pointer items-center gap-2 font-bold text-brand-700 ${focusable}`}>
-            <span aria-hidden="true" className="transition-transform group-open:rotate-90">
-              ›
-            </span>
-            {terminees.length > 1 ? `Afficher les ${terminees.length} listes terminées` : "Afficher la liste terminée"}
-          </summary>
-          <div className="mt-4 flex flex-col gap-5">
-            {terminees.map((l) => (
-              <Liste key={l.id} liste={l} />
-            ))}
-          </div>
-        </details>
-      )}
     </>
   );
 }
@@ -245,56 +293,60 @@ function Liste({ liste }: { liste: ListeTaches }) {
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <h2 id={titreId} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
-        {liste.title}
+      <h2 id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+        <a href={ouvrirRecording(liste.id)} className={`text-brand-800 no-underline hover:underline ${focusable}`}>
+          {liste.title}
+        </a>
       </h2>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
-      <Lignes taches={liste.taches} repli={titreId} />
+      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <h3 id={`groupe-${g.id}`} tabIndex={-1} className="m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] focus:outline-none">
+          <h3 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </h3>
-          <Lignes taches={g.taches} repli={`groupe-${g.id}`} />
+          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>
       ))}
-      <Accomplies taches={liste.terminees} />
+      <Accomplies bloc={String(liste.id)} taches={liste.terminees} replis={[`ajout-${liste.id}`, titreId]} />
       {!avecGroupes && ajout}
     </section>
   );
 }
 
-function Lignes({ taches, repli }: { taches: TacheProjet[]; repli: string }) {
+function Lignes({ taches, replis }: { taches: TacheProjet[]; replis: string[] }) {
   if (taches.length === 0) return null;
   return (
     <ul className="m-0 list-none p-0">
       {taches.map((t) => (
-        <Ligne key={t.id} t={t} voisines={taches} repli={repli} />
+        <Ligne key={t.id} t={t} voisines={taches} replis={replis} />
       ))}
     </ul>
   );
 }
 
 // Les accomplies d'un bloc, repliées par défaut (v1 : « N accomplies »).
-function Accomplies({ taches }: { taches: TacheProjet[] }) {
+function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProjet[]; replis: string[] }) {
+  const [ouvert, setOuvert] = useState(false);
   if (taches.length === 0) return null;
+  const compte = taches.length > 1 ? `les ${taches.length} accomplies` : "l'accomplie";
   return (
-    <details className="group mt-1">
-      <summary className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-loam-600 hover:text-loam-800 ${focusable}`}>
+    <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
+      <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-loam-600 hover:text-loam-800 ${focusable}`}>
         <span aria-hidden="true" className="inline-flex w-11 justify-center text-feuille-600 transition-transform group-open:rotate-90">
           ›
         </span>
-        {taches.length > 1 ? `${taches.length} accomplies` : "1 accomplie"}
+        {ouvert ? `Masquer ${compte}` : `Afficher ${compte}`}
       </summary>
-      <Lignes taches={taches} repli="titre-projet" />
+      <Lignes taches={taches} replis={[`pli-${bloc}`, ...replis]} />
     </details>
   );
 }
 
-function Ligne({ t, voisines, repli }: { t: TacheProjet; voisines: TacheProjet[]; repli: string }) {
+function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[]; replis: string[] }) {
   const ecran = useEcran();
   const enCours = ecran.enCours?.id === t.id;
   const cochee = enCours ? ecran.enCours!.fait : t.completed;
@@ -318,7 +370,8 @@ function Ligne({ t, voisines, repli }: { t: TacheProjet; voisines: TacheProjet[]
           aria-checked={cochee}
           aria-label={t.title}
           aria-disabled={ecran.occupe}
-          onClick={() => ecran.basculer(t, voisines, repli)}
+          aria-describedby={ecran.echec === t.id ? `erreur-${t.id}` : undefined}
+          onClick={() => ecran.basculer(t, voisines, replis)}
           className={`-ml-3 flex h-11 w-11 flex-none items-center justify-center rounded-lg aria-disabled:cursor-wait ${focusable}`}
         >
           {boite}
@@ -328,7 +381,13 @@ function Ligne({ t, voisines, repli }: { t: TacheProjet; voisines: TacheProjet[]
           {boite}
         </span>
       ) : (
-        <span role="img" aria-label="Tâche récurrente" title="Tâche récurrente" className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-brand-600">
+        // Une série : ↻ à la place de la case, nommé par sa règle (v1 `recurrence_label`).
+        <span
+          role="img"
+          aria-label={t.recurrence?.label ?? "Tâche récurrente"}
+          title={t.recurrence?.label ?? "Tâche récurrente"}
+          className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-brand-600"
+        >
           ↻
         </span>
       )}
@@ -341,7 +400,7 @@ function Ligne({ t, voisines, repli }: { t: TacheProjet; voisines: TacheProjet[]
         </a>
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
-          <p role="alert" className="m-0 basis-full text-sm text-danger-700">
+          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-danger-700">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
@@ -354,10 +413,37 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
   const ecran = useEcran();
   const visibles = t.assignees.slice(0, 2);
   const reste = t.assignees.length - visibles.length;
-  if (!t.due_on && t.assignees.length === 0 && !t.sous_taches && !(t.recurrente && t.completable)) return null;
+  const occurrence = t.recurrence?.role === "instance" && t.recurrence.series_id ? t.recurrence : null;
+  if (!t.due_on && t.assignees.length === 0 && !t.sous_taches && !occurrence && t.commentaires === 0 && !t.notes) return null;
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
-      {t.recurrente && t.completable && <span className="rounded-full bg-brand-100 px-2 py-0.5 font-bold text-brand-700">Récurrente</span>}
+      {occurrence && (
+        // Une occurrence mène à sa série, comme le ↻ de la v1.
+        <a
+          href={ouvrirRecording(occurrence.series_id!)}
+          title="Voir la série"
+          className={`inline-flex min-h-6 items-center rounded px-1 text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
+        >
+          <span aria-hidden="true">↻</span>
+          <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
+        </a>
+      )}
+      {t.commentaires > 0 && (
+        <span className="rounded-full bg-brand-600 px-1.5 font-bold leading-5 text-white">
+          <span aria-hidden="true">{t.commentaires}</span>
+          <span className="sr-only">
+            {t.commentaires} commentaire{t.commentaires > 1 ? "s" : ""}
+          </span>
+        </span>
+      )}
+      {t.notes && (
+        <span role="img" aria-label="A des notes" title="A des notes" className="inline-flex text-loam-500">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+          </svg>
+        </span>
+      )}
       {t.assignees.length > 0 && (
         <span role="img" aria-label={`Assignée à ${t.assignees.map((a) => a.name).join(", ")}`} className="inline-flex items-center gap-1">
           <span className="flex -space-x-1">
@@ -371,7 +457,8 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
       {t.due_on && (
         <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-danger-100 text-danger-700" : "bg-humus-100 text-humus-700"}`}>
           <span className="sr-only">{enRetard ? "En retard, échéance : " : "Échéance : "}</span>
-          {echeance(t.due_on, ecran.date)}
+          {/* Une accomplie garde sa date telle quelle (jj/mm, comme la v1), sans « il y a ». */}
+          {t.completed ? jjmm(t.due_on) : echeance(t.due_on, ecran.date)}
         </span>
       )}
       {t.sous_taches && (
@@ -400,6 +487,7 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
   const declencheur = useRef<HTMLButtonElement>(null);
   const champ = useRef<HTMLInputElement>(null);
   const refermer = useRef(false);
+  const champId = `nouvelle-tache-${conteneur.kind === "libre" ? "libres" : conteneur.id}`;
 
   useEffect(() => {
     if (ouvert) champ.current?.focus();
@@ -441,6 +529,7 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
       <div>
         <button
           ref={declencheur}
+          id={conteneur.kind === "libre" ? "ajout-libres" : `ajout-${conteneur.id}`}
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter une tâche dans ${nom}`}
@@ -456,28 +545,40 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
   }
 
   return (
-    <form onSubmit={envoyer} className="flex flex-col gap-2 py-1">
+    <form
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      className="flex flex-col gap-1 py-1"
+    >
+      {/* Le libellé visible est court ; le nom accessible garde la liste visée. */}
+      <label htmlFor={champId} className="text-sm font-bold text-loam-700">
+        Nouvelle tâche
+      </label>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="min-w-0 flex-1 basis-56">
-          <span className="sr-only">Titre de la nouvelle tâche dans {nom}</span>
-          <input
-            ref={champ}
-            type="text"
-            value={titre}
-            autoComplete="off"
-            maxLength={500}
-            placeholder="Une tâche à ne pas oublier…"
-            onChange={(e) => setTitre(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                fermer();
-              }
-            }}
-            className={`min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focusable}`}
-          />
-        </label>
-        <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <input
+          ref={champ}
+          id={champId}
+          type="text"
+          value={titre}
+          autoComplete="off"
+          maxLength={500}
+          aria-label={`Nouvelle tâche dans ${nom}`}
+          aria-invalid={erreur}
+          aria-describedby={erreur ? `${champId}-erreur` : undefined}
+          placeholder="Une tâche à ne pas oublier…"
+          onChange={(e) => setTitre(e.target.value)}
+          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focusable}`}
+        />
+        <button
+          type="submit"
+          aria-disabled={ajouter.isPending}
+          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+        >
           Ajouter
         </button>
         <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
@@ -485,7 +586,7 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
         </button>
       </div>
       {erreur && (
-        <p role="alert" className="m-0 text-sm text-danger-700">
+        <p id={`${champId}-erreur`} className="m-0 text-sm text-danger-700">
           La tâche n'a pas pu être ajoutée. Réessaie.
         </p>
       )}

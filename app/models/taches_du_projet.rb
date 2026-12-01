@@ -6,13 +6,18 @@
 #     (`Project.openable_by`, la porte de `todosets#show`) ; un hub dont on
 #     n'est pas membre, une session Academy fermée : introuvable ;
 #   · « lecture seule » = `Project#read_only_for?`, la garde du modèle que
-#     l'écran v1 lit aussi (`lecture_seule?`) ; l'écran v2 y ajoute l'archivé,
-#     sans toucher à l'API ;
+#     l'écran v1 lit aussi (`lecture_seule?`). Un projet archivé s'écrit
+#     toujours, comme en v1 : seul son salon se fige (2026-10-07) ; `archived`
+#     n'est qu'une pastille ;
 #   · la matière vient de `TodosetBoard`, la même que l'écran v1 (ordre des
-#     listes, tâches libres, listes terminées, décomptes groupés).
+#     listes, tâches libres, listes terminées, décomptes groupés), et le dépli
+#     des listes terminées est la préférence retenue par l'écran v1 (#792).
 # Les gestes (cocher, ajouter) passent par les portes existantes de l'API,
 # avec le hub du projet en X-Hub-Id.
 class TachesDuProjet
+  # Ce que chaque ligne lit de sa tâche, chargé une fois pour tout l'onglet.
+  PRECHARGE = [ :assignees, :rich_text_notes, { series_parent: :recording } ].freeze
+
   attr_reader :user, :projet
 
   # Le projet `id`, s'il est ouvrable par `user` dans un de ses hubs ; sinon nil.
@@ -43,7 +48,7 @@ class TachesDuProjet
       projet: {
         id: projet.id, name: projet.name, hub_id: projet.hub_id,
         archived: projet.status == "archived",
-        read_only: projet.read_only_for?(user) || projet.status == "archived",
+        read_only: projet.read_only_for?(user),
         outils: outils
       },
       todoset: todoset && tableau
@@ -61,19 +66,22 @@ class TachesDuProjet
   def tableau
     board = TodosetBoard.new(todoset)
     listes = board.lists.to_a
+    ActiveRecord::Associations::Preloader.new(records: listes, associations: { recordable: :rich_text_description }).call
     groupes = Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active
                        .order(:position, :created_at).group_by(&:parent_id)
     conteneurs = listes.map(&:id) + groupes.values.flatten.map(&:id)
     taches = Recording.where(recordable_type: "Todo", parent_id: conteneurs).active
-                      .order(:position, :created_at).includes(recordable: :assignees).group_by(&:parent_id)
+                      .order(:position, :created_at).includes(recordable: PRECHARGE).group_by(&:parent_id)
     libres = (board.loose_todos + board.loose_done)
-    ActiveRecord::Associations::Preloader.new(records: libres, associations: { recordable: :assignees }).call
+    ActiveRecord::Associations::Preloader.new(records: libres, associations: { recordable: PRECHARGE }).call
     @sous_taches = board.subtask_counts
     @commentaires = board.comment_counts
 
     {
       id: todoset.id,
       title: todoset.title,
+      # #792 : « Afficher les listes terminées », retenu par personne et par outil.
+      listes_terminees_affichees: user.view_preference("todoset:#{todoset.id}:completed_lists") == "1",
       libres: {
         list_id: board.loose_list&.id,
         taches: board.loose_todos.map { ligne(_1) },
@@ -93,8 +101,11 @@ class TachesDuProjet
       terminee: terminee,
       taches: en_cours.call(taches.fetch(recording.id, [])).map { ligne(_1) },
       groupes: groupes.map { |g| { id: g.id, title: g.title, taches: en_cours.call(taches.fetch(g.id, [])).map { ligne(_1) } } },
-      # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le pli.
-      terminees: toutes.select { _1.recordable.completed? }.map { ligne(_1) }
+      # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le
+      # pli, dans l'ordre `position, created_at` de la liste entière (NULLS LAST).
+      terminees: toutes.select { _1.recordable.completed? }
+                       .sort_by { [ _1.position.nil? ? 1 : 0, _1.position.to_i, _1.created_at ] }
+                       .map { ligne(_1) }
     }
   end
 
@@ -108,10 +119,21 @@ class TachesDuProjet
       due_on: todo.due_on&.iso8601,
       # Une série (récurrence) ne se coche pas : ce sont ses occurrences qui se cochent.
       completable: !todo.series?,
-      recurrente: todo.series? || todo.instance?,
+      recurrence: recurrence(todo),
       assignees: todo.assignees.map { |u| { id: u.id, name: u.display_name } },
       sous_taches: st && { total: st[:total], done: st[:done] },
-      commentaires: @commentaires.fetch(recording.id, 0)
+      commentaires: @commentaires.fetch(recording.id, 0),
+      notes: todo.notes.present?
     }
+  end
+
+  # Comme la v1 : une série porte ↻ à la place de la case (nommée par sa règle),
+  # une occurrence porte ↻ qui mène à sa série.
+  def recurrence(todo)
+    if todo.series?
+      { role: "series", label: todo.recurrence_label, series_id: nil }
+    elsif todo.instance?
+      { role: "instance", label: todo.series_parent&.recurrence_label, series_id: todo.series_parent&.recording&.id }
+    end
   end
 end

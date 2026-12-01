@@ -888,7 +888,10 @@ class OpenapiGenerator
       "/my/projects/{project_id}/todoset" => { "get" => { "summary" => "The « Tâches » tab of a project, the project taken among all my hubs (404 when I cannot open it): project header " \
                                                                        "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
                                                                        "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
-                                                                       "and POST /todosets/{id}/todos, with the project's hub in X-Hub-Id." } },
+                                                                       "and POST /todosets/{id}/todos, with the project's hub in X-Hub-Id. listes_terminees_affichees " \
+                                                                       "is the bearer's remembered « show completed lists » choice.",
+                                                          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
+                                                                              "schema" => { "type" => "integer" } } ] } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/notifications/read" => { "post" => { "summary" => "Mark my « Pour toi » notifications read: ids (array), or without ids every du_nouveau line (« Tout vu »)." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».

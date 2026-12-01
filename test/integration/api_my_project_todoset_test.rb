@@ -173,11 +173,88 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "un projet archivé se lit en lecture seule" do
-    @projet.update!(status: "archived")
+  test "un projet archivé s'écrit toujours, comme en v1 : la pastille seule" do
+    printemps = liste("Printemps")
+    tailler = tache(printemps, "Tailler")
+    en_coulisse { @projet.update!(status: "archived") }
     corps = lire
     assert corps["projet"]["archived"]
-    assert corps["projet"]["read_only"]
+    assert_not corps["projet"]["read_only"]
+
+    ecrire :patch, "/api/v1/recordings/#{tailler.id}", { completed: true }
+    assert_response :success
+    ecrire :post, "/api/v1/todolists/#{printemps.id}/todos", { title: "Récolter" }
+    assert_response :created
+  end
+
+  test "badges : commentaires, notes, récurrence ; accomplies dans l'ordre de la liste entière" do
+    printemps = liste("Printemps")
+    semis = groupe("Semis", printemps)
+    tache(semis, "Semer", completed: true) # posée AVANT la tâche directe
+    tache(printemps, "Pailler", completed: true)
+    noter = tache(printemps, "Noter")
+    en_coulisse do
+      noter.recordable.update!(notes: "<p>Voir le plan.</p>")
+      2.times { Recording.compose!(bucket: @projet, creator: @autre, parent: noter, recordable: Comment.new, title: "Avis") }
+      serie = Todo.new(due_on: Date.current, **TodoSeries.recurrence_attributes(recurrence: "weekly", due_on: Date.current, recurrence_until: nil))
+      rec = Recording.compose!(bucket: @projet, creator: @autre, parent: printemps, recordable: serie, title: "Arroser")
+      TodoSeries.new(rec.recordable).seed!
+    end
+
+    l = lire["todoset"]["listes"].first
+    assert_equal %w[Semer Pailler], titres(l["terminees"]), "position puis création, groupes compris, comme la v1"
+    ligne = l["taches"].find { _1["title"] == "Noter" }
+    assert_equal 2, ligne["commentaires"]
+    assert ligne["notes"]
+    assert_nil ligne["recurrence"]
+
+    lignes_serie = l["taches"].select { _1["title"] == "Arroser" }
+    serie = lignes_serie.find { _1.dig("recurrence", "role") == "series" }
+    occurrence = lignes_serie.find { _1.dig("recurrence", "role") == "instance" }
+    assert serie && occurrence, "la série et son occurrence sont listées"
+    assert_not serie["completable"]
+    assert serie.dig("recurrence", "label").present?
+    assert_equal serie["id"], occurrence.dig("recurrence", "series_id")
+    assert occurrence["completable"]
+  end
+
+  test "le dépli des listes terminées est la préférence retenue par l'écran v1" do
+    assert_not lire["todoset"]["listes_terminees_affichees"]
+    @moi.remember_view_preference!("todoset:#{@todoset.id}:completed_lists", "1")
+    assert lire["todoset"]["listes_terminees_affichees"]
+  end
+
+  test "un gabarit ouvert à tous se lit, comme en v1" do
+    gabarit, = projet("Gabarit", access: "all_access", is_template: true)
+    lire(gabarit.id)
+  end
+
+  test "un lecteur qui ouvre l'onglet laisse sa visite, comme todosets#show" do
+    ferme, todoset = projet("Pépinière", access: "invite_only")
+    assert_difference -> { RecordingVisit.where(user: @moi, recording: todoset).count }, 1 do
+      assert lire(ferme.id)["projet"]["read_only"]
+    end
+  end
+
+  test "un jeton sans le scope projecto est refusé" do
+    delete session_path
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "Planto seul", scopes: %w[planto])
+    get "/api/v1/my/projects/#{@projet.id}/todoset", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "un outil Tâches éteint dans le hub répond avec un todoset nul" do
+    @hub.disable_tool!("todoset")
+    assert_nil lire["todoset"]
+  end
+
+  test "cocher une tâche d'un autre de mes hubs sous le X-Hub-Id du mien : introuvable" do
+    ailleurs, todoset = projet("Cat", hub: hubs(:catalunya), membre: true)
+    t = tache(liste("Là-bas", parent: todoset, projet: ailleurs), "Tailler", projet: ailleurs)
+    ecrire :patch, "/api/v1/recordings/#{t.id}", { completed: true }
+    assert_response :not_found
+    assert_not t.recordable.reload.completed?
   end
 
   test "un projet d'un hub dont je ne suis pas membre : introuvable, et on n'y écrit pas" do

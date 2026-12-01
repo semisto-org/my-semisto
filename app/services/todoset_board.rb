@@ -101,8 +101,12 @@ class TodosetBoard
     # T-i / T-j — les pastilles de chaque ligne (commentaires, « ✔ fait/total ») :
     # UN décompte groupé pour tout l'écran, jamais un COUNT par ligne. #649 — les
     # tâches d'une liste vivent sous ELLE ou sous l'un de ses GROUPES.
+    # Les conteneurs (listes et leurs groupes) en UNE requête groupée, pas un
+    # `todo_parent_ids` par liste : même ensemble, sans N+1 sur 60 listes.
+    ids_listes = @lists.map(&:id)
+    conteneurs = ids_listes + Recording.where(recordable_type: "TodoGroup", parent_id: ids_listes).pluck(:id)
     todos_scope = Recording.active.where(recordable_type: "Todo",
-                                         parent_id: @lists.flat_map(&:todo_parent_ids) + [ @loose_list&.id ].compact)
+                                         parent_id: conteneurs + [ @loose_list&.id ].compact)
     @comment_counts = Recording.comment_counts_for(todos_scope.select(:id))
     @subtask_counts = Recording.subtask_counts_for(todos_scope.select(:id))
   end

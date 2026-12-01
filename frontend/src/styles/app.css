@@ -135,6 +135,10 @@
 }
 
 html, body, #root { height: 100%; }
+/* Sous md, la barre de navigation du bas ne cache pas l'élément qui reçoit le focus. */
+@media (width < 48rem) {
+  html { scroll-padding-bottom: 6rem; }
+}
 body {
   margin: 0;
   background: var(--color-canevas);
