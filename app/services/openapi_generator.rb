@@ -885,6 +885,10 @@ class OpenapiGenerator
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/my/projects/{project_id}/todoset" => { "get" => { "summary" => "The « Tâches » tab of a project, the project taken among all my hubs (404 when I cannot open it): project header " \
+                                                                       "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
+                                                                       "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
+                                                                       "and POST /todosets/{id}/todos, with the project's hub in X-Hub-Id." } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/notifications/read" => { "post" => { "summary" => "Mark my « Pour toi » notifications read: ids (array), or without ids every du_nouveau line (« Tout vu »)." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
