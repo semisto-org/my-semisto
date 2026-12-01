@@ -78,7 +78,8 @@
     <%# 1079 — menu « + Nouveau » (parité Basecamp art. 1079) : regroupe document / import
         fichier / dossier / lien cloud sous une seule entrée, au lieu de formulaires épars. %>
     <% unless lecture %>
-    <details class="group relative" data-controller="popover" data-testid="vault-new-menu" data-shortcut="new">
+    <%# v2 — `?nouveau=1` (porte /ouvrir, geste « nouveau ») arrive menu ouvert. %>
+    <details class="group relative" data-controller="popover" data-testid="vault-new-menu" data-shortcut="new"<%= " open" if params[:nouveau] == "1" %>>
       <summary class="btn btn-primary inline-flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
         <%= dash_icon("plus", size: 16) %><%= t("ui.nouveau") %>
       </summary>

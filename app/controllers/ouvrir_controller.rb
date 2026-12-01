@@ -17,6 +17,7 @@ class OuvrirController < ApplicationController
     when "recording" then ouvrir_recording
     when "projet" then ouvrir_projet
     when "notification" then ouvrir_notification
+    when "brouillon" then ouvrir_brouillon
     else head :not_found
     end
   end
@@ -65,18 +66,41 @@ class OuvrirController < ApplicationController
 
   def hub_membre(hub_id) = Current.user.memberships.find_by(hub_id: hub_id)&.hub
 
+  # Les gestes d'écriture que l'onglet Documents v2 confie à la v1, sur un
+  # dossier de Docs & fichiers : l'éditeur d'un nouveau document, le formulaire
+  # d'un lien cloud, ou le dossier avec son menu « + Nouveau » déjà ouvert
+  # (fichier, sous-dossier). L'écran v1 de ces formulaires ne vérifie pas
+  # l'écriture avant d'afficher : c'est donc ICI qu'on la demande, au modèle
+  # (`Project#writable_by?`). Sans droit d'écrire, on retombe sur la
+  # destination ordinaire, le dossier en lecture.
+  GESTES_DU_COFFRE = {
+    "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
+    "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
+    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1) }
+  }.freeze
+
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
   # le reste, sa page ou à défaut son projet, comme la page « Tout ».
-  # `geste=nouveau_document` sur un dossier de Docs & fichiers mène droit à
-  # l'éditeur v1 d'un nouveau document dans ce dossier (bouton de l'onglet
-  # Documents v2). Le formulaire v1 garde sa propre garde d'écriture.
   def destination(recording)
-    if params[:geste] == "nouveau_document" && recording.recordable_type == "Vault"
-      helpers.new_vault_document_path(recording)
+    geste = GESTES_DU_COFFRE[params[:geste].to_s]
+    if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
+      geste.call(helpers, recording)
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
       helpers.everything_item_path(recording)
     end
+  end
+
+  # Un de MES brouillons (« Continuer la rédaction… » de l'onglet Documents
+  # v2) : il vit dans un hub, son éditeur v1 lit celui de la session. Celui
+  # d'un autre, ou d'un hub dont je ne suis plus membre, répond 404.
+  def ouvrir_brouillon
+    brouillon = Current.user.drafts.find_by(id: params[:id])
+    hub = brouillon && hub_membre(brouillon.hub_id)
+    return head :not_found unless hub
+
+    session[:hub_id] = hub.id
+    redirect_to edit_draft_path(brouillon)
   end
 end

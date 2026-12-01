@@ -142,3 +142,9 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
+
+/* WCAG 2.4.11 : sous md, la barre fixe du bas (Shell) ne cache jamais
+   l'élément qui reçoit le focus ; même hauteur que la réserve de <main>. */
+@media (width < 48rem) {
+  html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}

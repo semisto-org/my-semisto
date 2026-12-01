@@ -1,36 +1,64 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useCoffre, useDossierSeul, useFicheProjet, type Dossier, type ElementCoffre } from "../../api/documents";
+import {
+  useBrouillons,
+  useDossier,
+  useFicheProjet,
+  useFilDAriane,
+  type Brouillon,
+  type ContenuDossier,
+  type Dossier,
+  type ElementCoffre,
+  type Maillon,
+} from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
-import { ilYa } from "../../lib/dates";
+import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
-// l'écran v1 (vaults/show). Les dossiers s'ouvrent ici ; un document, un
-// fichier ou un lien cloud s'ouvre dans la v1, comme ses gestes d'écriture.
-// L'ordre reste celui de la v1 : les dossiers, puis les documents, les
-// fichiers et les liens, triés par nom ou du plus récent au plus ancien.
+// l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un ; un
+// document, un fichier ou un lien cloud s'ouvre dans la v1, comme les gestes
+// d'écriture (menu « + Nouveau »). Les quatre tris de la v1, « Par type »
+// par défaut : l'ordre rendu par le serveur.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
-type Tri = "nom" | "date";
+export type Tri = "type" | "nom" | "recents" | "manuel";
+const TRIS: [Tri, string][] = [
+  ["type", "Par type"],
+  ["nom", "Par nom"],
+  ["recents", "Récents"],
+  ["manuel", "Rangés à la main"],
+];
+
 type Ligne = { type: "dossier"; r: Dossier } | { type: "element"; r: ElementCoffre };
 
 const RANG = { Vault: 0, Document: 1, Upload: 2, CloudLink: 3 } as const;
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-// Le chemin de la racine jusqu'au dossier demandé, ou null s'il n'est pas dans l'arbre.
-export function cheminVers(racine: Dossier, id: number): Dossier[] | null {
-  if (racine.id === id) return [racine];
-  for (const sous of racine.folders ?? []) {
-    const suite = cheminVers(sous, id);
-    if (suite) return [racine, ...suite];
-  }
-  return null;
+// Comparaisons sans données de locale (l'ICU varie d'une machine à l'autre) :
+// le nom sans accents ni casse, puis l'id pour départager.
+const parNom = (a: Ligne, b: Ligne) => {
+  const x = plat(a.r.title);
+  const y = plat(b.r.title);
+  return x < y ? -1 : x > y ? 1 : a.r.id - b.r.id;
+};
+const parRang = (a: Ligne, b: Ligne) => RANG[a.r.recordable_type] - RANG[b.r.recordable_type];
+
+// L'ordre d'affichage, d'après VaultOrdering v1. « Par type » garde l'ordre du
+// serveur (dossiers, puis documents, fichiers et liens). « Rangés à la main »
+// mêle les quatre types par position, comme la v1.
+export function trier(lignes: Ligne[], tri: Tri): Ligne[] {
+  const copie = [...lignes];
+  if (tri === "type") return copie;
+  if (tri === "manuel")
+    return copie.sort((a, b) => (a.r.position ?? Number.MAX_SAFE_INTEGER) - (b.r.position ?? Number.MAX_SAFE_INTEGER) || parNom(a, b));
+  if (tri === "nom") return copie.sort((a, b) => parRang(a, b) || parNom(a, b));
+  return copie.sort((a, b) => parRang(a, b) || (a.r.created_at < b.r.created_at ? 1 : a.r.created_at > b.r.created_at ? -1 : b.r.id - a.r.id));
 }
 
 const nombre = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 1 });
@@ -41,11 +69,10 @@ export function taille(octets: number): string {
   return `${nombre.format(octets / 1024 ** 3)} Go`;
 }
 
-function typeDeFichier(nom: string, contentType: string | null): string {
-  const ext = /\.([a-z0-9]{1,8})$/i.exec(nom)?.[1];
-  if (ext) return ext.toUpperCase();
-  const sous = contentType?.split("/")[1];
-  return sous ? sous.toUpperCase() : "";
+// Le type d'un fichier, d'après son extension. Sans extension : « Fichier » seul.
+export function genreDeFichier(nom: string | null | undefined): string {
+  const ext = nom ? /\.([a-z0-9]{1,8})$/i.exec(nom)?.[1] : undefined;
+  return ext ? `Fichier ${ext.toUpperCase()}` : "Fichier";
 }
 
 // Seuls http(s) s'ouvrent depuis la liste : une autre URL (javascript:, data:)
@@ -60,19 +87,17 @@ function lienSur(url: string | null): URL | null {
   }
 }
 
-function nombreElements(d: Dossier): string | null {
-  if (!d.folders || !d.items) return null;
-  const n = d.folders.length + d.items.length;
-  return n === 0 ? "vide" : `${n} élément${n > 1 ? "s" : ""}`;
-}
+const elements = (n: number) => (n === 0 ? "Aucun élément." : `${n} élément${n > 1 ? "s" : ""}.`);
 
 export function Documents() {
   const { id, dossierId } = useParams();
   const projetId = Number(id);
   const demande = dossierId ? Number(dossierId) : null;
   const [params, setParams] = useSearchParams();
-  const tri: Tri = params.get("tri") === "date" ? "date" : "nom";
+  const triDemande = params.get("tri");
+  const tri: Tri = TRIS.some(([t]) => t === triDemande) ? (triDemande as Tri) : "type";
   const [filtre, setFiltre] = useState("");
+  const [aFiltre, setAFiltre] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
   const titreDossier = useRef<HTMLHeadingElement>(null);
 
@@ -80,84 +105,95 @@ export function Documents() {
   const ligne = projets.data?.projets.find((p) => p.id === projetId) ?? null;
   const hubId = ligne?.hub_id ?? null;
   const fiche = useFicheProjet(projetId, hubId);
-  const outil = fiche.data?.tools.find((t) => t.kind === "vault" && t.enabled && t.root_recording_id) ?? null;
-  const racineId = outil?.root_recording_id ?? null;
-  const coffre = useCoffre(racineId, hubId);
+  const coffres = (fiche.data?.tools ?? []).filter((t) => t.kind === "vault" && t.root_recording_id !== null);
+  const racines = coffres.map((t) => t.root_recording_id as number);
+  const defaut = coffres.find((t) => t.enabled)?.root_recording_id ?? null;
+  const cible = demande ?? defaut;
 
-  // Le dossier affiché : la racine, un dossier de l'arbre, ou (arbre tronqué)
-  // le dossier lu seul, à condition qu'il soit bien de ce projet.
-  const racine = coffre.data?.vault ?? null;
-  const cible = demande ?? racineId;
-  const chemin = racine && cible !== null ? cheminVers(racine, cible) : null;
-  const bout = chemin?.at(-1);
-  const dansLArbre = bout?.items ? bout : null;
-  const aLireSeul = !!racine && !dansLArbre && !!coffre.data?.truncated && cible !== null;
-  const seul = useDossierSeul(aLireSeul ? cible : null, hubId);
-  const seulValide = seul.data && seul.data.bucket_id === projetId ? seul.data : null;
-  const courant = dansLArbre ?? seulValide;
-  const fil: (Dossier | null)[] = dansLArbre ? (chemin ?? []) : seulValide && racine ? (chemin ?? [racine, null, seulValide]) : [];
+  const dossier = useDossier(cible, hubId);
+  const brut: ContenuDossier | null = dossier.data?.vault ?? null;
+  const fil = useFilDAriane(brut as Maillon | null, racines, projetId, hubId);
+  const outil = fil.data ? (coffres.find((t) => t.root_recording_id === fil.data?.racine) ?? null) : null;
+  const courant = fil.data && outil?.enabled ? brut : null;
+  const brouillons = useBrouillons(courant ? hubId : null);
 
-  const ecrivable = fiche.data ? fiche.data.writable && fiche.data.status !== "archived" : false;
-  const lectureSeule = fiche.data ? !ecrivable : !!(ligne && (ligne.read_only || ligne.archived));
+  const ecrivable = fiche.data?.writable ?? false;
+  const archive = (fiche.data?.status ?? (ligne?.archived ? "archived" : "")) === "archived";
+  const lectureSeule = fiche.data ? !ecrivable : !!ligne?.read_only;
+
+  const enChargement =
+    projets.isPending || (hubId !== null && fiche.isPending) || (cible !== null && dossier.isPending) || (brut !== null && fil.isPending);
 
   const changerTri = (t: Tri) => {
     const suivant = new URLSearchParams(params);
-    if (t === "nom") suivant.delete("tri");
+    if (t === "type") suivant.delete("tri");
     else suivant.set("tri", t);
     setParams(suivant, { replace: true });
   };
 
-  // Un autre dossier : on repart sans filtre, et le focus va sur son titre
-  // une fois qu'il est affiché (jamais au premier chargement de la page).
+  const viderFiltre = () => {
+    setFiltre("");
+    setAFiltre(false);
+  };
+
+  // Un autre dossier : on repart sans filtre (déjà vidé au clic, ici pour le
+  // retour arrière) et le focus va sur son titre une fois affiché. Jamais au
+  // premier chargement ; et si rien ne s'affiche, on lâche la cible pour
+  // qu'un rechargement plus tard ne vole pas le focus.
   const premier = useRef(true);
-  const focaliser = useRef(false);
+  const cibleFocus = useRef<number | null>(null);
   useEffect(() => {
     if (premier.current) {
       premier.current = false;
       return;
     }
-    setFiltre("");
-    focaliser.current = true;
+    viderFiltre();
+    cibleFocus.current = cible;
   }, [demande]);
+  const vue = courant?.id ?? null;
   useEffect(() => {
-    if (focaliser.current && courant && titreDossier.current) {
-      focaliser.current = false;
-      titreDossier.current.focus();
-    }
-  }, [courant]);
+    if (cibleFocus.current === null || enChargement) return;
+    if (vue !== null && vue === cibleFocus.current) titreDossier.current?.focus();
+    cibleFocus.current = null;
+  }, [demande, vue, enChargement]);
 
-  const lignes = useMemo<Ligne[]>(() => {
-    if (!courant) return [];
-    const motif = plat(filtre.trim());
-    const toutes: Ligne[] = [
-      ...(courant.folders ?? []).map((r) => ({ type: "dossier" as const, r })),
-      ...(courant.items ?? []).map((r) => ({ type: "element" as const, r })),
-    ];
-    return toutes
-      .filter((l) => !motif || plat(l.r.title).includes(motif))
-      .sort((a, b) => {
-        const rang = RANG[a.r.recordable_type] - RANG[b.r.recordable_type];
-        if (rang !== 0) return rang;
-        if (tri === "date") return b.r.created_at.localeCompare(a.r.created_at);
-        return a.r.title.localeCompare(b.r.title, "fr", { sensitivity: "base", numeric: true });
-      });
-  }, [courant, filtre, tri]);
-
+  const toutes = useMemo<Ligne[]>(
+    () =>
+      courant
+        ? [...courant.folders.map((r) => ({ type: "dossier" as const, r })), ...courant.items.map((r) => ({ type: "element" as const, r }))]
+        : [],
+    [courant],
+  );
   const motif = filtre.trim();
-  const annonce = courant && motif
-    ? lignes.length === 0
-      ? `Aucun élément ne correspond à « ${motif} ».`
-      : `${lignes.length} élément${lignes.length > 1 ? "s" : ""}.`
-    : "";
+  const lignes = useMemo(() => {
+    const m = plat(motif);
+    return trier(
+      toutes.filter((l) => !m || plat(l.r.title).includes(m)),
+      tri,
+    );
+  }, [toutes, motif, tri]);
 
-  const enEchec = [projets, fiche, coffre, seul].filter((q) => q.isError);
-  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => titre.current?.focus());
+  const annonce = !courant
+    ? ""
+    : motif
+      ? lignes.length === 0
+        ? `Aucun élément ne correspond à « ${motif} ».`
+        : elements(lignes.length)
+      : aFiltre
+        ? elements(toutes.length)
+        : "";
+
+  const requetes = [projets, fiche, dossier, fil];
+  const enEchec = requetes.filter((q) => q.isError);
   const introuvable = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 403);
-  const lienDocuments = `/projets/${projetId}/documents${params.toString() ? `?${params}` : ""}`;
-  const lienDossier = (d: Dossier) => (d.id === racineId ? lienDocuments : `/projets/${projetId}/documents/${d.id}${params.toString() ? `?${params}` : ""}`);
+  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => titre.current?.focus());
+
+  const suffixe = params.toString() ? `?${params}` : "";
+  const lienDocuments = `/projets/${projetId}/documents${suffixe}`;
+  const lienDossier = (d: { id: number }) => (d.id === defaut ? lienDocuments : `/projets/${projetId}/documents/${d.id}${suffixe}`);
 
   let contenu: ReactNode;
-  if (projets.isPending || (hubId !== null && fiche.isPending) || (racineId !== null && coffre.isPending) || (aLireSeul && seul.isPending)) {
+  if (enChargement) {
     contenu = (
       <p role="status" className="m-0 text-loam-500">
         Chargement des documents…
@@ -174,7 +210,7 @@ export function Documents() {
     );
   } else if (!ligne || fiche.isError) {
     contenu = <p className="m-0 text-loam-700">Ce projet est introuvable, ou tu n'y as pas accès.</p>;
-  } else if (!outil) {
+  } else if (coffres.length === 0) {
     contenu = (
       <p className="m-0 text-loam-700">
         Ce projet n'a pas d'outil Documents.{" "}
@@ -183,34 +219,39 @@ export function Documents() {
         </a>
       </p>
     );
+  } else if (cible === null || (outil && !outil.enabled)) {
+    contenu = <p className="m-0 text-loam-700">Cet outil est désactivé.</p>;
   } else if (!courant) {
     contenu = (
       <div className="flex flex-wrap items-center gap-3">
         <p className="m-0 text-loam-700">Ce dossier est introuvable, ou tu n'y as pas accès.</p>
-        <Link to={lienDocuments} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
-          Revenir aux documents
-        </Link>
+        {defaut !== null && (
+          <Link to={lienDocuments} onClick={viderFiltre} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+            Revenir aux documents
+          </Link>
+        )}
       </div>
     );
   } else {
+    const chemin: Maillon[] = [...(fil.data?.ancetres ?? []), courant];
+    const miens = (brouillons.data ?? []).filter((b) => b.kind === "document" && b.destination_id === courant.id);
     contenu = (
       <section aria-labelledby="t-dossier" className="flex flex-col gap-4">
-        {fil.length > 1 && (
+        {chemin.length > 1 && (
           <nav aria-label="Dossiers">
             <ol className="m-0 flex list-none flex-wrap items-center gap-x-1 p-0 text-sm">
-              {fil.map((d, i) => {
-                const dernier = i === fil.length - 1;
+              {chemin.map((d, i) => {
+                const dernier = i === chemin.length - 1;
                 return (
-                  <li key={d ? d.id : "ellipse"} className="flex min-w-0 items-center gap-1">
-                    {d === null ? (
-                      <span className="text-loam-600">…</span>
-                    ) : dernier ? (
+                  <li key={d.id} className="flex min-w-0 items-center gap-1">
+                    {dernier ? (
                       <span aria-current="page" className="font-bold text-loam-800 [overflow-wrap:anywhere]">
                         {d.title}
                       </span>
                     ) : (
                       <Link
                         to={lienDossier(d)}
+                        onClick={viderFiltre}
                         className="inline-flex min-h-11 items-center font-bold text-brand-700 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
                       >
                         {d.title}
@@ -232,20 +273,10 @@ export function Documents() {
           <h2 id="t-dossier" ref={titreDossier} tabIndex={-1} className="m-0 min-w-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
             {courant.title}
           </h2>
-          {ecrivable && (
-            <div className="flex flex-wrap gap-2">
-              <a href={`${ouvrirRecording(courant.id)}?geste=nouveau_document`} className={`${bouton} bg-brand-600 px-4 text-white`}>
-                <span aria-hidden="true" className="mr-1">+</span>Nouveau document
-              </a>
-              <a href={ouvrirRecording(courant.id)} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
-                Ajouter un fichier
-              </a>
-              <a href={ouvrirRecording(courant.id)} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
-                Nouveau dossier
-              </a>
-            </div>
-          )}
+          {ecrivable && <MenuNouveau dossierId={courant.id} />}
         </div>
+
+        {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} />}
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-w-0 flex-1 basis-56 items-center">
@@ -253,18 +284,16 @@ export function Documents() {
             <input
               type="search"
               value={filtre}
-              onChange={(e) => setFiltre(e.target.value)}
+              onChange={(e) => {
+                setFiltre(e.target.value);
+                setAFiltre(true);
+              }}
               placeholder="Filtrer par nom"
               className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
             />
           </label>
-          <div role="group" aria-label="Trier" className="flex gap-1 rounded-xl bg-loam-100 p-1">
-            {(
-              [
-                ["nom", "Par nom"],
-                ["date", "Récents"],
-              ] as [Tri, string][]
-            ).map(([t, libelle]) => (
+          <div role="group" aria-label="Trier" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
+            {TRIS.map(([t, libelle]) => (
               <button
                 key={t}
                 type="button"
@@ -277,6 +306,15 @@ export function Documents() {
             ))}
           </div>
         </div>
+
+        {dossier.data?.truncated && (
+          <p className="m-0 rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
+            La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.{" "}
+            <a href={ouvrirRecording(courant.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              Tout voir dans l'ancienne version
+            </a>
+          </p>
+        )}
 
         {lignes.length === 0 ? (
           <p className="m-0 text-loam-700">
@@ -291,7 +329,7 @@ export function Documents() {
         ) : (
           <ul className="m-0 list-none border-t border-loam-900/10 p-0">
             {lignes.map((l) => (
-              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} />
+              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} ouvrirDossier={viderFiltre} />
             ))}
           </ul>
         )}
@@ -307,7 +345,14 @@ export function Documents() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
-      <DocumentsEnTete projetId={projetId} nom={fiche.data?.name ?? ligne?.name ?? null} outils={fiche.data?.tools ?? []} lectureSeule={lectureSeule} titre={titre} />
+      <DocumentsEnTete
+        nom={fiche.data?.name ?? ligne?.name ?? null}
+        outils={fiche.data?.tools ?? []}
+        nomDocuments={outil?.name ?? coffres.find((t) => t.enabled)?.name ?? "Documents"}
+        lectureSeule={lectureSeule}
+        archive={archive}
+        titre={titre}
+      />
       <p role="status" className="sr-only">
         {annonce}
       </p>
@@ -316,24 +361,99 @@ export function Documents() {
   );
 }
 
+// Le menu « + Nouveau » de la v1 : chaque entrée ouvre le formulaire v1 dans
+// ce dossier, par la porte /ouvrir (hub du dossier, écriture vérifiée).
+function MenuNouveau({ dossierId }: { dossierId: number }) {
+  const porte = (geste: string) => `${ouvrirRecording(dossierId)}?geste=${geste}`;
+  const entree =
+    "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-loam-800 no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600";
+  return (
+    <details className="relative">
+      <summary className={`${bouton} cursor-pointer list-none bg-brand-600 px-4 text-white [&::-webkit-details-marker]:hidden`}>
+        <span aria-hidden="true" className="mr-1">
+          +
+        </span>
+        Nouveau
+      </summary>
+      <ul className="absolute right-0 top-full z-20 m-0 mt-2 w-60 max-w-[calc(100vw-2rem)] list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg">
+        <li>
+          <a href={porte("nouveau_document")} className={entree}>
+            Document
+          </a>
+        </li>
+        <li>
+          <a href={porte("nouveau_lien")} className={entree}>
+            Lien cloud
+          </a>
+        </li>
+        <li>
+          <a href={porte("nouveau")} className={entree}>
+            Fichier
+          </a>
+        </li>
+        <li>
+          <a href={porte("nouveau")} className={entree}>
+            Dossier
+          </a>
+        </li>
+      </ul>
+    </details>
+  );
+}
+
+const texteSeul = (html: string) => {
+  const t = new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+  const net = t.replace(/\s+/g, " ").trim();
+  return net.length > 90 ? `${net.slice(0, 89)}…` : net;
+};
+
+// « Continuer la rédaction… » : mes brouillons de ce dossier, comme en v1.
+function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
+  return (
+    <section aria-labelledby="t-brouillons" className="rounded-xl border border-brand-200 bg-brand-50 p-4">
+      <h3 id="t-brouillons" className="m-0 text-sm font-bold text-brand-800">
+        Continuer la rédaction…
+      </h3>
+      <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+        {brouillons.map((b) => (
+          <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
+            <a
+              href={`/ouvrir/brouillon/${b.id}`}
+              className="inline-flex min-h-11 items-center font-bold text-loam-900 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              {b.title?.trim() || "Sans titre"}
+            </a>
+            {b.scheduled && b.publish_at && (
+              <span className="text-sm text-brand-700">
+                Publication le {dateLongue(b.publish_at).toLowerCase()} à {heure(b.publish_at)}
+              </span>
+            )}
+            <span className="min-w-0 text-sm text-loam-600 [overflow-wrap:anywhere]">{texteSeul(b.body)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const etire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
 
-function LigneCoffre({ ligne, lienDossier }: { ligne: Ligne; lienDossier: (d: Dossier) => string }) {
+function LigneCoffre({ ligne, lienDossier, ouvrirDossier }: { ligne: Ligne; lienDossier: (d: Dossier) => string; ouvrirDossier: () => void }) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
+  let legende: string | null = null;
   let lienExterne: URL | null = null;
   if (ligne.type === "dossier") {
     genre = "Dossier";
-    detail = nombreElements(ligne.r);
   } else if (ligne.r.recordable_type === "Document") {
     genre = "Document";
   } else if (ligne.r.recordable_type === "Upload") {
     const f = ligne.r.file;
-    const type = f ? typeDeFichier(f.filename, f.content_type) : "";
-    genre = type ? `Fichier ${type}` : "Fichier";
+    genre = genreDeFichier(f?.filename);
     detail = f ? taille(f.byte_size) : null;
+    legende = ligne.r.caption;
   } else {
     genre = "Lien cloud";
     lienExterne = lienSur(ligne.r.cloud_link.url);
@@ -341,12 +461,12 @@ function LigneCoffre({ ligne, lienDossier }: { ligne: Ligne; lienDossier: (d: Do
   }
 
   return (
-    <li className="relative flex min-h-16 items-center gap-3 border-b border-loam-900/10 py-3 hover:bg-loam-50" data-type={r.recordable_type}>
+    <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50" data-type={r.recordable_type}>
       <IconeType type={r.recordable_type} />
       <div className="min-w-0 flex-1">
         <p className="m-0 font-bold leading-snug [overflow-wrap:anywhere]">
           {ligne.type === "dossier" ? (
-            <Link to={lienDossier(ligne.r)} className={etire}>
+            <Link to={lienDossier(ligne.r)} onClick={ouvrirDossier} className={etire}>
               {r.title}
             </Link>
           ) : (
@@ -360,6 +480,7 @@ function LigneCoffre({ ligne, lienDossier }: { ligne: Ligne; lienDossier: (d: Do
           {detail && ` · ${detail}`}
           <span className="sm:hidden"> · ajouté {ilYa(r.created_at)}</span>
         </p>
+        {legende && <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">{legende}</p>}
       </div>
       <span className="hidden flex-none text-xs text-loam-600 sm:inline">Ajouté {ilYa(r.created_at)}</span>
       {lienExterne && (
@@ -368,7 +489,7 @@ function LigneCoffre({ ligne, lienDossier }: { ligne: Ligne; lienDossier: (d: Do
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Ouvrir le lien ${r.title} (nouvel onglet)`}
-          className="relative z-10 inline-flex min-h-11 flex-none items-center gap-1 rounded-lg px-2 text-sm font-bold text-brand-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="relative z-10 ml-14 inline-flex min-h-11 basis-full items-center gap-1 self-start rounded-lg px-2 text-sm font-bold text-brand-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:ml-0 sm:basis-auto sm:self-center"
         >
           Ouvrir le lien
           <span aria-hidden="true">↗</span>

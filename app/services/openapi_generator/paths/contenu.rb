@@ -152,7 +152,7 @@ class OpenapiGenerator
                               enum: VaultOrdering::SORTS))
               .merge("description" => "Response: { vault: { …recording, folders: [...], items: [...] }, truncated }. " \
                                       "Items are serialized like GET /recordings/{id}: an Upload carries " \
-                                      "`file` { filename, content_type, byte_size, checksum (base64 MD5), download_url, expires_at }; " \
+                                      "`file` { filename, content_type, byte_size, checksum (base64 MD5), download_url, expires_at } and its `caption`; " \
                                       "a Document carries `attachments` (files dropped in its body) with the same block; " \
                                       "a CloudLink carries `cloud_link` { url, service }. " \
                                       "download_url is a signed ActiveStorage URL valid #{FileDownload::TTL.inspect}, usable WITHOUT " \

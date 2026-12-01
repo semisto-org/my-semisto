@@ -83,29 +83,98 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/0"
     assert_response :not_found
   end
-  # Onglet Documents v2 : « Nouveau document » mène à l'éditeur v1 du dossier,
-  # dans le hub du dossier. Ailleurs que sur un dossier, le geste est ignoré.
+  # Onglet Documents v2 : les gestes d'écriture confiés à la v1, sur un dossier.
+  def coffre_de(projet, hub:, createur:)
+    Current.set(user: createur, hub: hub) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: createur).root_recording }
+  end
+
   test "geste nouveau_document sur un dossier d'un autre de mes hubs : l'éditeur v1 s'ouvre" do
     ailleurs = hubs(:catalunya)
-    projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Semer")
-    coffre = Current.set(user: @moi, hub: ailleurs) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: @moi).root_recording }
+    projet, = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Semer")
+    coffre = coffre_de(projet, hub: ailleurs, createur: @moi)
 
     get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
     assert_redirected_to "/vaults/#{coffre.id}/documents/new"
     assert_equal ailleurs.id, session[:hub_id]
     follow_redirect!
     assert_response :success
+  end
 
+  test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Lier")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    get "/ouvrir/recording/#{coffre.id}?geste=nouveau_lien"
+    assert_redirected_to "/vaults/#{coffre.id}/cloud_links/new"
+  end
+
+  test "geste nouveau : le dossier v1 s'ouvre avec son menu « + Nouveau » déplié" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Ranger")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    get "/ouvrir/recording/#{coffre.id}?geste=nouveau"
+    assert_redirected_to "/vaults/#{coffre.id}?nouveau=1"
+    follow_redirect!
+    assert_response :success
+    assert_select "details[data-testid=vault-new-menu][open]"
+
+    get "/vaults/#{coffre.id}"
+    assert_select "details[data-testid=vault-new-menu]:not([open])"
+  end
+
+  test "un geste ailleurs que sur un dossier est ignoré : la page ordinaire s'ouvre" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Écrire")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    document = Current.set(user: @moi, hub: @hub) { Document.post!(coffre, creator: @moi, title: "Compte rendu", body: "Texte") }
+
+    get "/ouvrir/recording/#{document.id}?geste=nouveau_document"
+    assert_redirected_to "/documents/#{document.id}"
     get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
     assert_response :redirect
     assert_not_includes response.location, "documents/new"
   end
 
-  test "geste nouveau_document sur un dossier d'un projet sur invitation où je ne suis pas : 404" do
-    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
-    coffre = Current.set(user: @moi, hub: @hub) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: @moi).root_recording }
-    sign_in_as @autre
+  test "un geste sur un dossier d'un hub dont je ne suis pas membre : 404" do
+    ailleurs = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    ailleurs.memberships.create!(user: @autre, role: "admin")
+    projet, = projet_avec_tache(hub: ailleurs, createur: @autre, membres: [ @autre ], titre: "Loin")
+    coffre = coffre_de(projet, hub: ailleurs, createur: @autre)
+
     get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
+    assert_response :not_found
+    assert_not_equal ailleurs.id, session[:hub_id]
+  end
+
+  # Un lecteur (projet sur invitation dont il n'est pas membre) n'écrit pas :
+  # le geste ne le mène jamais à un formulaire. Depuis la PR #10, la porte le
+  # laisse lire et il retombe sur le dossier ; avant elle, il reçoit un 404.
+  test "un lecteur seul : le geste retombe sur le dossier, jamais sur un formulaire" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Privé")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    sign_in_as @autre
+    assert_not projet.writable_by?(@autre), "le décor : l'autre ne fait que lire"
+
+    %w[nouveau_document nouveau_lien nouveau].each do |geste|
+      get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
+      if response.redirect?
+        assert_equal "/vaults/#{coffre.id}", response.location.delete_prefix("http://www.example.com"), geste
+      else
+        assert_response :not_found
+      end
+    end
+  end
+
+  test "un de mes brouillons d'un autre de mes hubs : son éditeur s'ouvre ; celui d'un autre, 404" do
+    ailleurs = hubs(:catalunya)
+    projet, = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi, @autre ], titre: "Rédiger")
+    coffre = coffre_de(projet, hub: ailleurs, createur: @moi)
+    mien = Draft.create!(user: @moi, hub: ailleurs, kind: "document", vault_recording: coffre, title: "Compte rendu", body: "Premières lignes")
+    sien = Draft.create!(user: @autre, hub: ailleurs, kind: "document", vault_recording: coffre, title: "Le sien", body: "Texte")
+
+    get "/ouvrir/brouillon/#{mien.id}"
+    assert_redirected_to "/drafts/#{mien.id}/edit"
+    assert_equal ailleurs.id, session[:hub_id]
+
+    get "/ouvrir/brouillon/#{sien.id}"
     assert_response :not_found
   end
 end

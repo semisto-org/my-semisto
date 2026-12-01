@@ -3,9 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Coffre, Dossier, FicheProjet } from "../../api/documents";
+import { remonter, type Brouillon, type ContenuDossier, type Dossier, type ElementCoffre, type FicheProjet, type Maillon } from "../../api/documents";
 import type { MesProjets } from "../../api/myProjects";
-import { cheminVers, taille } from "./Documents";
+import { genreDeFichier, taille, trier, type Tri } from "./Documents";
+
+// Chaque vue s'ouvre par son URL (initialEntries) : jamais de navigation
+// React Router au clic dans ces tests (Node 24 + jsdom + undici).
 
 const ME = {
   me: {
@@ -32,62 +35,85 @@ const PROJETS: MesProjets = {
 const FICHE: FicheProjet = {
   id: 7, name: "Forêt comestible d'Erpent", status: "active", writable: true,
   tools: [
-    { id: 1, kind: "message_board", name: "Messages", enabled: true, root_recording_id: 50 },
-    { id: 2, kind: "todoset", name: "Tâches", enabled: true, root_recording_id: 60 },
+    { id: 1, kind: "message_board", name: "Le fil", enabled: true, root_recording_id: 50 },
+    { id: 2, kind: "todoset", name: "À faire", enabled: true, root_recording_id: 60 },
     { id: 3, kind: "vault", name: "Docs & fichiers", enabled: true, root_recording_id: 100 },
   ],
 };
 
-const base = (id: number, title: string, parent: number | null, age: number) => ({
-  id, title, bucket_id: 7, parent_id: parent, created_at: jours(age), updated_at: jours(age),
+const base = (id: number, title: string, parent: number | null, age: number, position: number | null = null) => ({
+  id, title, bucket_id: 7, parent_id: parent, position, created_at: jours(age), updated_at: jours(age),
 });
-
-const dossier = (id: number, title: string, parent: number | null, age: number, folders: Dossier[] = [], items: Dossier["items"] = []): Dossier => ({
-  ...base(id, title, parent, age), recordable_type: "Vault", folders, items,
+const dossier = (id: number, title: string, parent: number | null, age: number, position: number | null = null): Dossier => ({
+  ...base(id, title, parent, age, position), recordable_type: "Vault",
 });
+const contenu = (d: Dossier, folders: Dossier[] = [], items: ElementCoffre[] = []): ContenuDossier => ({ ...d, folders, items });
 
-const COFFRE: Coffre = {
-  truncated: false,
-  vault: dossier(100, "Docs & fichiers", null, 30,
-    [
-      dossier(101, "Plans", 100, 20, [dossier(102, "Archives", 101, 15)], [{ ...base(301, "Plan de plantation", 101, 3), recordable_type: "Document" }]),
-      dossier(103, "Administratif", 100, 1),
-    ],
-    [
-      { ...base(201, "Compte rendu de visite", 100, 2), recordable_type: "Document" },
-      { ...base(202, "Bilan 2026.pdf", 100, 10), recordable_type: "Upload", file: { filename: "Bilan 2026.pdf", content_type: "application/pdf", byte_size: 2_516_582 } },
-      { ...base(203, "Tableau des semis", 100, 5), recordable_type: "CloudLink", cloud_link: { url: "https://docs.example.org/tableau", service: null } },
-      { ...base(204, "Lien douteux", 100, 6), recordable_type: "CloudLink", cloud_link: { url: "javascript:alert(1)", service: null } },
-    ],
-  ),
+const RACINE = dossier(100, "Docs & fichiers", null, 30);
+const PLANS = dossier(101, "Plans", 100, 20, 3);
+const ADMIN = dossier(103, "Administratif", 100, 1, 6);
+const ARCHIVES = dossier(102, "Archives", 101, 15);
+
+// L'ordre du serveur (« par type ») : dossiers puis documents, fichiers, liens.
+const ITEMS: ElementCoffre[] = [
+  { ...base(201, "Compte rendu de visite", 100, 2, 2), recordable_type: "Document" },
+  { ...base(202, "Bilan 2026.pdf", 100, 10, 1), recordable_type: "Upload", caption: "Version signée", file: { filename: "Bilan 2026.pdf", content_type: "application/pdf", byte_size: 2_516_582 } },
+  { ...base(205, "Notes brutes", 100, 4, 5), recordable_type: "Upload", caption: null, file: { filename: "notes", content_type: "application/octet-stream", byte_size: 900 } },
+  { ...base(203, "Tableau des semis", 100, 5, 4), recordable_type: "CloudLink", cloud_link: { url: "https://docs.example.org/tableau", service: null } },
+  { ...base(204, "Lien douteux", 100, 6, null), recordable_type: "CloudLink", cloud_link: { url: "javascript:alert(1)", service: null } },
+];
+
+const DOSSIERS: Record<number, ContenuDossier> = {
+  100: contenu(RACINE, [PLANS, ADMIN], ITEMS),
+  101: contenu(PLANS, [ARCHIVES], [{ ...base(301, "Plan de plantation", 101, 3), recordable_type: "Document" }]),
+  102: contenu(ARCHIVES),
+  103: contenu(ADMIN),
+  // Un dossier d'un autre projet, et un dossier de ce projet hors de tout coffre connu.
+  600: contenu({ ...dossier(600, "Ailleurs", 650, 1), bucket_id: 8 }),
+  700: contenu(dossier(700, "Égaré", 701, 1)),
+  // Un second coffre du projet.
+  900: contenu(dossier(900, "Archives du chantier", null, 40)),
 };
 
-type Options = { fiche?: Partial<FicheProjet>; coffre?: Coffre; coffreEnPanne?: { fois: number }; seul?: Record<number, Dossier> };
+const MAILLONS: Record<number, Maillon> = {
+  100: RACINE, 101: PLANS, 102: ARCHIVES, 103: ADMIN, 650: { ...dossier(650, "Racine voisine", null, 1), bucket_id: 8 },
+  701: dossier(701, "Sans racine", null, 1), 900: dossier(900, "Archives du chantier", null, 40),
+};
+
+const BROUILLONS: Brouillon[] = [
+  { id: 41, kind: "document", title: "Compte rendu de juin", body: "<div>Premières <strong>lignes</strong></div>", publish_at: null, scheduled: false, destination_id: 100 },
+  { id: 42, kind: "document", title: "", body: "<div>Ailleurs</div>", publish_at: null, scheduled: false, destination_id: 101 },
+  { id: 43, kind: "message", title: "Un message", body: "<div>Non</div>", publish_at: null, scheduled: false, destination_id: 100 },
+];
+
+type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number } };
 
 function stub(o: Options = {}) {
   const appels: { url: string; hub: string | null }[] = [];
-  const fiche = { ...structuredClone(FICHE), ...o.fiche };
-  const coffre = structuredClone(o.coffre ?? COFFRE);
+  const fiche = { ...structuredClone(FICHE), ...structuredClone(o.fiche ?? {}) };
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
       appels.push({ url, hub: headers["X-Hub-Id"] ?? null });
       const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      const absent = () => Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
       if (url.endsWith("/me")) return ok(ME);
       if (url.includes("/my/projects")) return ok({ my_projects: structuredClone(PROJETS) });
-      if (/\/projects\/7$/.test(url)) return ok({ project: fiche });
-      if (/\/projects\/\d+$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
-      if (url.includes("/vaults/100?recursive=true")) {
-        if (o.coffreEnPanne && o.coffreEnPanne.fois > 0) {
-          o.coffreEnPanne.fois -= 1;
+      if (url.endsWith("/projects/7")) return ok({ project: fiche });
+      if (url.endsWith("/drafts")) return ok({ drafts: structuredClone(BROUILLONS) });
+      const v = /\/vaults\/(\d+)$/.exec(url);
+      if (v) {
+        if (o.panne && o.panne.fois > 0) {
+          o.panne.fois -= 1;
           return Promise.resolve(new Response("{}", { status: 500 }));
         }
-        return ok(coffre);
+        const d = DOSSIERS[Number(v[1])];
+        return d ? ok({ vault: structuredClone(d), truncated: !!o.tronque }) : absent();
       }
-      const seul = /\/vaults\/(\d+)$/.exec(url);
-      if (seul && o.seul?.[Number(seul[1])]) return ok({ vault: o.seul[Number(seul[1])], truncated: false });
-      return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+      const r = /\/recordings\/(\d+)$/.exec(url);
+      if (r && MAILLONS[Number(r[1])]) return ok({ recording: structuredClone(MAILLONS[Number(r[1])]) });
+      return absent();
     }),
   );
   return appels;
@@ -100,10 +126,10 @@ function renderPage(entree: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return router;
 }
 
 const titres = () => [...document.querySelectorAll("li[data-type] p a")].map((a) => a.textContent);
+const dossierAffiche = (nom: string) => screen.findByRole("heading", { level: 2, name: nom });
 
 describe("Documents d'un projet", () => {
   afterEach(() => {
@@ -111,112 +137,141 @@ describe("Documents d'un projet", () => {
     vi.unstubAllGlobals();
   });
 
-  it("la racine : en-tête du projet, onglets v1, éléments typés, tout part avec le hub du projet", async () => {
+  it("la racine : en-tête, onglets nommés comme les outils, éléments typés, tout avec le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/documents");
-    expect(await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" })).toBeInTheDocument();
+    await dossierAffiche("Docs & fichiers");
     const h1 = screen.getByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(within(h1.closest("header") as HTMLElement).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
-    expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/ouvrir/recording/50");
-    expect(within(onglets).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/ouvrir/recording/60");
-    expect(within(onglets).getByText("Documents")).toHaveAttribute("aria-current", "page");
+    expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/ouvrir/recording/50");
+    expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/ouvrir/recording/60");
+    expect(within(onglets).getByText("Docs & fichiers")).toHaveAttribute("aria-current", "page");
 
-    // Tous les appels de contenu portent le hub du projet, pas celui de la session.
-    expect(appels.filter((a) => a.url.includes("/projects/7") || a.url.includes("/vaults/")).every((a) => a.hub === "2")).toBe(true);
+    // Un seul dossier lu, sans `recursive`, et tout part avec le hub du projet.
+    const contenus = appels.filter((a) => /\/(projects\/7|vaults|recordings|drafts)/.test(a.url));
+    expect(contenus.every((a) => a.hub === "2")).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/vaults/100"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("recursive"))).toBe(false);
 
-    // Un dossier s'ouvre dans React, le reste dans la v1.
     expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
     expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/ouvrir/recording/201");
     expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/ouvrir/recording/202");
     expect(screen.getByRole("link", { name: "Tableau des semis" })).toHaveAttribute("href", "/ouvrir/recording/203");
 
-    // Le type se lit sur chaque ligne.
-    expect(screen.getByText(/^Dossier · 2 éléments/)).toBeInTheDocument();
-    expect(screen.getByText(/^Dossier · vide/)).toBeInTheDocument();
+    const dossiers = [...document.querySelectorAll('li[data-type="Vault"] p:nth-of-type(2)')].map((p) => p.firstChild?.textContent);
+    expect(dossiers).toEqual(["Dossier", "Dossier"]);
+    expect(screen.queryByText(/élément/)).not.toBeInTheDocument();
     expect(screen.getByText(/^Fichier PDF · 2,4 Mo/)).toBeInTheDocument();
+    expect(screen.getByText("Version signée")).toBeInTheDocument();
+    expect(screen.getByText(/^Fichier · 900 octets/)).toBeInTheDocument();
     expect(screen.getByText(/^Lien cloud · docs\.example\.org/)).toBeInTheDocument();
-    expect(screen.getAllByText(/^Document/).length).toBeGreaterThan(0);
 
-    // Le lien cloud s'ouvre aussi lui-même, en nouvel onglet annoncé ; une URL non web, jamais.
     const externe = screen.getByRole("link", { name: "Ouvrir le lien Tableau des semis (nouvel onglet)" });
     expect(externe).toHaveAttribute("href", "https://docs.example.org/tableau");
     expect(externe).toHaveAttribute("target", "_blank");
     expect(externe).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByRole("link", { name: /Ouvrir le lien Lien douteux/ })).not.toBeInTheDocument();
 
-    // Projet modifiable : les trois gestes, vers la v1, dans ce dossier.
-    expect(screen.getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_document");
-    expect(screen.getByRole("link", { name: "Ajouter un fichier" })).toHaveAttribute("href", "/ouvrir/recording/100");
-    expect(screen.getByRole("link", { name: "Nouveau dossier" })).toHaveAttribute("href", "/ouvrir/recording/100");
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/100");
-    // À la racine, pas de fil d'Ariane.
     expect(screen.queryByRole("navigation", { name: "Dossiers" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
   });
 
-  it("un sous-dossier : fil d'Ariane jusqu'à lui, état vide, gestes dans ce dossier", async () => {
+  it("le menu « + Nouveau » : les quatre formulaires v1, dans ce dossier", async () => {
     stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const menu = screen.getByText("Nouveau").closest("details") as HTMLElement;
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_document");
+    expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_lien");
+    expect(within(menu).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
+    expect(within(menu).getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
+  });
+
+  it("un sous-dossier : le fil d'Ariane remonte les parents jusqu'à la racine du coffre", async () => {
+    const appels = stub();
     renderPage("/projets/7/documents/102");
-    expect(await screen.findByRole("heading", { level: 2, name: "Archives" })).toBeInTheDocument();
+    await dossierAffiche("Archives");
     const fil = screen.getByRole("navigation", { name: "Dossiers" });
     expect(within(fil).getByRole("link", { name: "Docs & fichiers" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(fil).getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
     expect(within(fil).getByText("Archives")).toHaveAttribute("aria-current", "page");
+    expect(appels.some((a) => a.url.endsWith("/recordings/101"))).toBe(true);
+    expect(appels.some((a) => a.url.endsWith("/recordings/100"))).toBe(true);
     expect(screen.getByText("Ce dossier est vide.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/ouvrir/recording/102?geste=nouveau_document");
+    const menu = screen.getByText("Nouveau").closest("details") as HTMLElement;
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/102?geste=nouveau_document");
   });
 
-  it("ouvrir un dossier depuis la liste reste dans React et y porte le focus", async () => {
+  it.each<[string, string[]]>([
+    ["", ["Plans", "Administratif", "Compte rendu de visite", "Bilan 2026.pdf", "Notes brutes", "Tableau des semis", "Lien douteux"]],
+    ["?tri=nom", ["Administratif", "Plans", "Compte rendu de visite", "Bilan 2026.pdf", "Notes brutes", "Lien douteux", "Tableau des semis"]],
+    ["?tri=recents", ["Administratif", "Plans", "Compte rendu de visite", "Notes brutes", "Bilan 2026.pdf", "Tableau des semis", "Lien douteux"]],
+    ["?tri=manuel", ["Bilan 2026.pdf", "Compte rendu de visite", "Plans", "Tableau des semis", "Notes brutes", "Administratif", "Lien douteux"]],
+  ])("tri %s, lu dans l'URL", async (requete, attendu) => {
     stub();
-    const router = renderPage("/projets/7/documents");
-    await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" });
-    await router.navigate("/projets/7/documents/101");
-    const titre = await screen.findByRole("heading", { level: 2, name: "Plans" });
-    await waitFor(() => expect(document.activeElement).toBe(titre));
-    expect(screen.getByRole("link", { name: "Plan de plantation" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    renderPage(`/projets/7/documents${requete}`);
+    await dossierAffiche("Docs & fichiers");
+    expect(titres()).toEqual(attendu);
+    const actif = { "": "Par type", "?tri=nom": "Par nom", "?tri=recents": "Récents", "?tri=manuel": "Rangés à la main" }[requete] as string;
+    expect(screen.getByRole("button", { name: actif })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("trie par nom ou par date, dossiers d'abord, et filtre sur le nom", async () => {
+  it("le filtre sur le nom, annoncé, et le compte complet quand on le vide", async () => {
     stub();
     renderPage("/projets/7/documents");
-    await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" });
-    expect(titres()).toEqual(["Administratif", "Plans", "Compte rendu de visite", "Bilan 2026.pdf", "Lien douteux", "Tableau des semis"]);
-    expect(screen.getByRole("button", { name: "Par nom" })).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(screen.getByRole("button", { name: "Récents" }));
-    expect(titres()).toEqual(["Administratif", "Plans", "Compte rendu de visite", "Bilan 2026.pdf", "Tableau des semis", "Lien douteux"]);
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer par nom" }), { target: { value: "plan" } });
+    await dossierAffiche("Docs & fichiers");
+    const champ = screen.getByRole("searchbox", { name: "Filtrer par nom" });
+    fireEvent.change(champ, { target: { value: "plan" } });
     expect(titres()).toEqual(["Plans"]);
     expect(screen.getByRole("status")).toHaveTextContent("1 élément.");
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer par nom" }), { target: { value: "verger" } });
+    fireEvent.change(champ, { target: { value: "verger" } });
     expect(screen.getByText(/Aucun élément ne correspond à/, { selector: "p:not([role])" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Aucun élément ne correspond à « verger ».");
+    fireEvent.change(champ, { target: { value: "" } });
+    expect(screen.getByRole("status")).toHaveTextContent("7 éléments.");
+  });
+
+  it("« Continuer la rédaction… » : mes brouillons de document pour ce dossier seulement", async () => {
+    stub();
+    renderPage("/projets/7/documents");
+    const encart = await screen.findByRole("region", { name: "Continuer la rédaction…" });
+    expect(within(encart).getByRole("link", { name: "Compte rendu de juin" })).toHaveAttribute("href", "/ouvrir/brouillon/41");
+    expect(within(encart).getByText("Premières lignes")).toBeInTheDocument();
+    expect(within(encart).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("projet en lecture seule : aucun geste d'écriture", async () => {
     stub({ fiche: { writable: false } });
     renderPage("/projets/7/documents");
-    await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" });
+    await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Nouveau document/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Ajouter un fichier" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Nouveau dossier" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Nouveau")).not.toBeInTheDocument();
   });
 
-  it("projet archivé : lecture seule aussi", async () => {
+  it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {
     stub({ fiche: { status: "archived" } });
     renderPage("/projets/7/documents");
-    await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" });
-    expect(screen.queryByRole("link", { name: /Nouveau document/ })).not.toBeInTheDocument();
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByText("Archivé")).toBeInTheDocument();
+    expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
+    expect(screen.getByText("Nouveau")).toBeInTheDocument();
+  });
+
+  it("dossier coupé par le serveur : on le dit, avec la v1 pour le reste", async () => {
+    stub({ tronque: true });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tout voir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/100");
   });
 
   it("erreur de chargement : Réessayer recharge et rend le focus au titre", async () => {
-    stub({ coffreEnPanne: { fois: 3 } });
+    stub({ panne: { fois: 3 } });
     renderPage("/projets/7/documents");
     fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 6000 }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Docs & fichiers" })).toBeInTheDocument();
+    await dossierAffiche("Docs & fichiers");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })));
   }, 10_000);
 
@@ -226,42 +281,63 @@ describe("Documents d'un projet", () => {
     expect(await screen.findByText("Ce projet est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
   });
 
-  it("dossier introuvable dans l'arbre complet", async () => {
+  it.each([
+    ["inexistant", 999],
+    ["d'un autre projet", 600],
+    ["dont la remontée n'atteint aucun coffre du projet", 700],
+  ])("dossier %s : introuvable", async (_, id) => {
     stub();
-    renderPage("/projets/7/documents/999");
+    renderPage(`/projets/7/documents/${id}`);
     expect(await screen.findByText("Ce dossier est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revenir aux documents" })).toHaveAttribute("href", "/projets/7/documents");
   });
 
-  it("arbre tronqué : le dossier se lit seul, mais seulement s'il est de ce projet", async () => {
-    const tronque: Coffre = { truncated: true, vault: { ...dossier(100, "Docs & fichiers", null, 30), folders: [], items: [] } };
-    stub({ coffre: tronque, seul: { 500: dossier(500, "Très profond", 499, 1), 600: { ...dossier(600, "Ailleurs", 1, 1), bucket_id: 8 } } });
-    renderPage("/projets/7/documents/500");
-    expect(await screen.findByRole("heading", { level: 2, name: "Très profond" })).toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "Dossiers" })).getByText("…")).toBeInTheDocument();
-    cleanup();
-    renderPage("/projets/7/documents/600");
-    expect(await screen.findByText("Ce dossier est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
+  it("un second coffre du projet : il s'ouvre, l'onglet prend son nom", async () => {
+    stub({ fiche: { tools: [...FICHE.tools, { id: 9, kind: "vault", name: "Archives", enabled: true, root_recording_id: 900 }] } });
+    renderPage("/projets/7/documents/900");
+    await dossierAffiche("Archives du chantier");
+    expect(within(screen.getByRole("navigation", { name: "Outils du projet" })).getByText("Archives")).toHaveAttribute("aria-current", "page");
   });
 
-  it("pas d'outil Documents : on le dit, et la v1 reste à portée", async () => {
-    stub({ fiche: { tools: FICHE.tools.filter((t) => t.kind !== "vault") } });
+  it("outil Documents désactivé", async () => {
+    stub({ fiche: { tools: FICHE.tools.map((t) => (t.kind === "vault" ? { ...t, enabled: false } : t)) } });
+    renderPage("/projets/7/documents");
+    expect(await screen.findByText("Cet outil est désactivé.")).toBeInTheDocument();
+  });
+
+  it("pas d'outil Documents, ni Messages : on le dit, et l'onglet absent n'est pas affiché", async () => {
+    stub({ fiche: { tools: FICHE.tools.filter((t) => t.kind === "todoset") } });
     renderPage("/projets/7/documents");
     expect(await screen.findByText(/Ce projet n'a pas d'outil Documents\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir le projet dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
+    expect(within(onglets).queryByRole("link", { name: "Le fil" })).not.toBeInTheDocument();
+    expect(within(onglets).getByRole("link", { name: "À faire" })).toBeInTheDocument();
   });
 });
 
 describe("outils du coffre", () => {
-  it("taille lisible en français", () => {
+  it("taille et type de fichier", () => {
     expect(taille(1)).toBe("1 octet");
     expect(taille(900)).toBe("900 octets");
     expect(taille(1536)).toBe("1,5 Ko");
     expect(taille(3 * 1024 ** 3)).toBe("3 Go");
+    expect(genreDeFichier("plan.PDF")).toBe("Fichier PDF");
+    expect(genreDeFichier("notes")).toBe("Fichier");
+    expect(genreDeFichier(null)).toBe("Fichier");
   });
 
-  it("chemin vers un dossier", () => {
-    expect(cheminVers(COFFRE.vault, 102)?.map((d) => d.id)).toEqual([100, 101, 102]);
-    expect(cheminVers(COFFRE.vault, 404)).toBeNull();
+  it("tri par nom sans données de locale : accents et casse ignorés", () => {
+    const l = (id: number, title: string) => ({ type: "dossier" as const, r: dossier(id, title, 100, 1) });
+    const t: Tri = "nom";
+    expect(trier([l(1, "été"), l(2, "Automne"), l(3, "hiver")], t).map((x) => x.r.title)).toEqual(["Automne", "été", "hiver"]);
+  });
+
+  it("remonter : jusqu'à une racine du projet, sinon null", async () => {
+    const lire = (id: number) => Promise.resolve(MAILLONS[id] as Maillon);
+    expect(await remonter(ARCHIVES, [100], 7, lire)).toEqual({ racine: 100, ancetres: [RACINE, PLANS] });
+    expect(await remonter(RACINE, [100], 7, lire)).toEqual({ racine: 100, ancetres: [] });
+    expect(await remonter(DOSSIERS[700] as Maillon, [100], 7, lire)).toBeNull();
+    expect(await remonter(DOSSIERS[600] as Maillon, [100], 7, lire)).toBeNull();
   });
 });

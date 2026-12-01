@@ -1,33 +1,38 @@
 import type { ReactNode, RefObject } from "react";
 import { Link } from "react-router";
 import type { OutilProjet } from "../../api/documents";
-import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { ouvrirRecording } from "../../lib/v1";
 
-// L'en-tête de l'onglet Documents : retour aux projets, nom du projet, et les
-// onglets du projet. Messages et Tâches ne sont pas encore en React : ils
-// s'ouvrent dans la v1 (la porte /ouvrir pose le hub du projet).
+// L'en-tête de l'onglet Documents : retour aux projets, nom du projet, ses
+// pastilles d'état et les onglets du projet. Les onglets prennent le nom de
+// l'outil (renommable en v1) et n'existent que si le projet a l'outil.
+// Messages et Tâches ne sont pas encore en React : ils s'ouvrent dans la v1
+// (la porte /ouvrir pose le hub du projet).
 
 const onglet =
-  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600";
+
+const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 export function DocumentsEnTete({
-  projetId,
   nom,
   outils,
+  nomDocuments,
   lectureSeule,
+  archive,
   titre,
   children,
 }: {
-  projetId: number;
   nom: string | null;
   outils: OutilProjet[];
+  nomDocuments: string;
   lectureSeule: boolean;
+  archive: boolean;
   titre: RefObject<HTMLHeadingElement | null>;
   children?: ReactNode;
 }) {
-  const racine = (kind: string) => outils.find((o) => o.kind === kind && o.enabled && o.root_recording_id)?.root_recording_id ?? null;
-  const messages = racine("message_board");
-  const taches = racine("todoset");
+  const outil = (kind: string) => outils.find((o) => o.kind === kind && o.enabled && o.root_recording_id) ?? null;
+  const v1 = [outil("message_board"), outil("todoset")].filter((o): o is OutilProjet => o !== null);
 
   return (
     <header className="flex flex-col gap-3">
@@ -45,18 +50,18 @@ export function DocumentsEnTete({
         >
           {nom ?? "Projet"}
         </h1>
-        {lectureSeule && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
+        {lectureSeule && <span className={`${pastille} bg-humus-100 text-humus-700`}>Lecture seule</span>}
+        {archive && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
         {children}
       </div>
       <nav aria-label="Outils du projet" className="-mx-1 flex flex-wrap gap-1 border-b border-loam-900/10">
-        <a href={messages ? ouvrirRecording(messages) : ouvrirProjet(projetId)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
-          Messages
-        </a>
-        <a href={taches ? ouvrirRecording(taches) : ouvrirProjet(projetId)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
-          Tâches
-        </a>
+        {v1.map((o) => (
+          <a key={o.id} href={ouvrirRecording(o.root_recording_id as number)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            {o.name}
+          </a>
+        ))}
         <span aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
-          Documents
+          {nomDocuments}
         </span>
       </nav>
     </header>

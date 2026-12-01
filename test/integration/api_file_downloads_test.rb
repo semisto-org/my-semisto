@@ -49,6 +49,22 @@ class ApiFileDownloadsTest < ActionDispatch::IntegrationTest
     assert_in_delta FileDownload::TTL.from_now, Time.zone.parse(file["expires_at"]), 5
   end
 
+  # v2 (onglet Documents) — la légende que la carte v1 affiche sous le nom.
+  test "an upload carries its caption, null when there is none" do
+    @pdf.recordable.update!(caption: "Plan signé par le client")
+    get "/api/v1/vaults/#{@offre.id}", headers: @auth
+    assert_response :success
+    item = response.parsed_body.dig("vault", "items").find { |r| r["id"] == @pdf.id }
+    assert_equal "Plan signé par le client", item["caption"]
+
+    @pdf.recordable.update!(caption: "")
+    get "/api/v1/recordings/#{@pdf.id}", headers: @auth
+    assert response.parsed_body["recording"].key?("caption")
+    assert_nil response.parsed_body.dig("recording", "caption")
+    get "/api/v1/recordings/#{@vault.id}", headers: @auth
+    assert_not response.parsed_body["recording"].key?("caption"), "seul un fichier porte une légende"
+  end
+
   test "lists carry the file block too" do
     get "/api/v1/recordings", params: { type: "Upload", project_id: @project.id }, headers: @auth
     assert_response :success
