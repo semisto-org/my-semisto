@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
@@ -82,7 +82,12 @@ function renderPage(entree = "/taches") {
 const titres = (section: HTMLElement) => within(section).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 describe("Mes tâches", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  // Démonter d'abord : une relecture lancée par un geste ne doit pas partir
+  // vers le vrai fetch une fois le faux retiré.
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("Ma journée : en retard, aujourd'hui (rappels compris), puis les étoilées", async () => {
     stub();
