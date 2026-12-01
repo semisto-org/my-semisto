@@ -11,7 +11,7 @@ const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
   { label: "Recherche", icon: "recherche", href: "/search" },
   { label: "Messagerie", icon: "messagerie", href: "/messaging" },
-  { label: "Agenda", icon: "agenda", href: "/calendar" },
+  { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", href: "/projects" },
 ];

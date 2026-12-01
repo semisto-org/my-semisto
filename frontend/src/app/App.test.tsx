@@ -28,8 +28,9 @@ describe("App", () => {
   it("garde l'accès aux écrans v1 depuis la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
-    const agenda = screen.getAllByRole("link", { name: "Agenda" })[0];
-    expect(agenda?.getAttribute("href")).toBe("/calendar");
+    const projets = screen.getAllByRole("link", { name: "Projets" })[0];
+    expect(projets?.getAttribute("href")).toBe("/projects");
+    expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
   });
 
   it("dit quand une page n'existe pas", () => {

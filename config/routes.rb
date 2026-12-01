@@ -2705,6 +2705,7 @@ end
       get "my/tasks", to: "my_tasks#index"
       get "my/tasks/completed", to: "my_tasks#completed"
       get "my/tasks/delegated", to: "my_tasks#delegated"
+    get "agenda", to: "agenda#index"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]

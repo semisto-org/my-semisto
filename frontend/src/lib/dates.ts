@@ -66,3 +66,70 @@ export function semos(cents: number): string {
   const texte = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(n).replace(/ | /g, " ");
   return cents < 0 ? `−${texte}` : texte;
 }
+
+// ── Calendrier : des jours « AAAA-MM-JJ », calculés en UTC (aucun changement
+// d'heure ne décale un jour).
+function versUtc(iso: string): Date {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
+}
+const versIso = (d: Date) => d.toISOString().slice(0, 10);
+
+export function ajouterJours(iso: string, n: number): string {
+  const d = versUtc(iso);
+  d.setUTCDate(d.getUTCDate() + n);
+  return versIso(d);
+}
+
+// Le lundi de la semaine d'un jour.
+export function lundiDe(iso: string): string {
+  const jour = versUtc(iso).getUTCDay(); // 0 = dimanche
+  return ajouterJours(iso, -((jour + 6) % 7));
+}
+
+export function premierDuMois(iso: string): string {
+  return `${iso.slice(0, 7)}-01`;
+}
+
+export function ajouterMois(iso: string, n: number): string {
+  const d = versUtc(premierDuMois(iso));
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return versIso(d);
+}
+
+export function dernierDuMois(iso: string): string {
+  return ajouterJours(ajouterMois(iso, 1), -1);
+}
+
+// Les jours de `du` à `au` compris.
+export function joursEntre(du: string, au: string): string[] {
+  const jours: string[] = [];
+  for (let j = du; j <= au; j = ajouterJours(j, 1)) jours.push(j);
+  return jours;
+}
+
+const fmt = (options: Intl.DateTimeFormatOptions, iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { ...options, timeZone: "UTC" }).format(versUtc(iso));
+
+// « Décembre 2026 »
+export function moisAnnee(iso: string): string {
+  const t = fmt({ month: "long", year: "numeric" }, iso);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// « 30 novembre – 6 décembre 2026 » sans tiret cadratin : « 30 nov. au 6 déc. 2026 ».
+export function plage(du: string, au: string): string {
+  const memeMois = du.slice(0, 7) === au.slice(0, 7);
+  const debut = memeMois ? fmt({ day: "numeric" }, du) : fmt({ day: "numeric", month: "long" }, du);
+  return `${debut} au ${fmt({ day: "numeric", month: "long", year: "numeric" }, au)}`;
+}
+
+// « Lun. », « Mar. » pour l'en-tête de la grille.
+export function jourSemaineCourt(iso: string): string {
+  const t = fmt({ weekday: "short" }, iso);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export function numeroDuJour(iso: string): number {
+  return versUtc(iso).getUTCDate();
+}

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
+import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { MesTaches } from "../pages/MesTaches";
@@ -15,6 +16,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "agenda", element: <Agenda /> },
       { path: "*", element: <Introuvable /> },
     ],
   },
