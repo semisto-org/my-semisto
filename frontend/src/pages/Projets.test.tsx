@@ -42,14 +42,21 @@ const TOUS: MesProjets = {
 
 function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets } = {}) {
   const appels: { url: string; method: string; hub: string | null }[] = [];
+  // Des copies : épingler change l'état du « serveur », jamais celui des autres tests.
+  const miens = reponses.miens === undefined ? structuredClone(MIENS) : reponses.miens;
+  const tous = structuredClone(reponses.tous ?? TOUS);
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
       appels.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
-      if (url.includes("/star")) return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
-      const donnees = url.includes("vue=tous") ? (reponses.tous ?? TOUS) : reponses.miens === undefined ? MIENS : reponses.miens;
+      if (url.includes("/star")) {
+        const id = Number(url.match(/projects\/(\d+)\/star/)?.[1]);
+        for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.starred = init.method === "PATCH";
+        return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+      }
+      const donnees = url.includes("vue=tous") ? tous : miens;
       if (!donnees) return Promise.resolve(new Response("{}", { status: 500 }));
       return Promise.resolve(new Response(JSON.stringify({ my_projects: donnees }), { status: 200 }));
     }),
@@ -101,9 +108,14 @@ describe("Projets", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Épingler Coordination Europe" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/3/star") && a.method === "PATCH" && a.hub === "2")).toBe(true));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Coordination Europe épinglé."));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Épingler Coordination Europe" })));
+    // La carte a rejoint les épinglés, et le focus l'a suivie.
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getByRole("region", { name: "Épinglés" })).getByRole("button", { name: "Désépingler Coordination Europe" })));
     fireEvent.click(screen.getByRole("button", { name: "Désépingler Verger des Sources" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/1/star") && a.method === "DELETE" && a.hub === "1")).toBe(true));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Épingler Verger des Sources" })));
+    // Une annonce d'épingle ne masque pas ce que dit ensuite un filtre.
+    fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Catalunya" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/^Vue filtrée\./);
   });
 
   it("tous les projets : la vue part dans la requête, lecture seule marquée, pas d'épingle hors de mes projets", async () => {

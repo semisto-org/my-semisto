@@ -44,6 +44,7 @@ export function useEpingler() {
   return useMutation({
     mutationFn: (p: { id: number; hubId: number; epingle: boolean }) =>
       api(`/projects/${p.id}/star`, { method: p.epingle ? "PATCH" : "DELETE", hubId: p.hubId }),
-    onSettled: () => void client.invalidateQueries({ queryKey: base }),
+    // Rendre la promesse garde la mutation « en cours » jusqu'à la liste rechargée.
+    onSettled: () => client.invalidateQueries({ queryKey: base }),
   });
 }

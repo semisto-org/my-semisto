@@ -25,7 +25,7 @@ export function Projets() {
   const [recherche, setRecherche] = useState("");
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
   const [annonce, setAnnonce] = useState("");
-  const [focusEtoile, setFocusEtoile] = useState<number | null>(null);
+  const [focusEtoile, setFocusEtoile] = useState<{ id: number; starred: boolean } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const epingler = useEpingler();
 
@@ -49,19 +49,22 @@ export function Projets() {
   const compte = visibles.length === 0 ? (motif ? `Aucun projet ne correspond à « ${motif} ».` : "Aucun projet.") : `${visibles.length} projet${visibles.length > 1 ? "s" : ""}.`;
   const resultat = motif || filtre ? `${filtre ? "Vue filtrée. " : ""}${compte}` : "";
 
-  // Après une épingle, la carte change de groupe : on rend le focus à son étoile.
+  // Une annonce d'épingle cède la place dès que la recherche ou le filtre change.
+  useEffect(() => setAnnonce(""), [resultat]);
+
+  // Après une épingle, la carte change de groupe : on rend le focus à son étoile,
+  // une fois la liste rechargée (le projet porte alors l'épingle attendue).
   useEffect(() => {
     if (focusEtoile === null || epingler.isPending) return;
-    const bouton = document.querySelector<HTMLButtonElement>(`[data-etoile="${focusEtoile}"]`);
-    if (bouton) {
-      bouton.focus();
-      setFocusEtoile(null);
-    }
-  }, [donnees, focusEtoile, epingler.isPending]);
+    const projet = donnees?.projets.find((p) => p.id === focusEtoile.id);
+    if (projet && projet.starred !== focusEtoile.starred && !epingler.isError) return;
+    document.querySelector<HTMLButtonElement>(`[data-etoile="${focusEtoile.id}"]`)?.focus();
+    setFocusEtoile(null);
+  }, [donnees, focusEtoile, epingler.isPending, epingler.isError]);
 
   const basculerEpingle = (p: Projet) => {
     if (epingler.isPending) return;
-    setFocusEtoile(p.id);
+    setFocusEtoile({ id: p.id, starred: !p.starred });
     epingler.mutate(
       { id: p.id, hubId: p.hub_id, epingle: !p.starred },
       {
