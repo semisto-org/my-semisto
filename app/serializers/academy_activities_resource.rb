@@ -113,6 +113,10 @@ class AcademyActivitiesResource
       genre_libelle: I18n.t("academio.workflow.kinds.#{run.kind}"),
       echeance: run.due_at&.to_date&.iso8601,
       en_retard: run.overdue?,
+      # Comme la v1 (`_this_week`) : un run qui n'est plus « prévu » (à relire,
+      # retenu, en échec…) porte son état, c'est lui qui demande d'agir.
+      statut: run.display_status,
+      statut_libelle: (I18n.t("academio.workflow.session.statuses.#{run.display_status}") unless run.planned?),
       session: run.project.name,
       url: racine ? CHEMINS.participant_list_workflow_path(racine) : CHEMINS.project_path(run.project)
     }

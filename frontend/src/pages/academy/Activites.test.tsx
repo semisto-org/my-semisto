@@ -49,8 +49,11 @@ const ACCUEIL: AccueilAcademy = {
     },
   ],
   cette_semaine: {
-    total: 1,
-    echeances: [{ id: 5, titre: "Relire l'email de bienvenue", genre: "email", genre_libelle: "Email", echeance: "2027-01-08", en_retard: true, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" }],
+    total: 2,
+    echeances: [
+      { id: 5, titre: "Relire l'email de bienvenue", genre: "email", genre_libelle: "Email", echeance: "2027-01-08", en_retard: true, statut: "planned", statut_libelle: null, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+      { id: 6, titre: "Infos pratiques", genre: "email", genre_libelle: "Email", echeance: "2027-01-09", en_retard: false, statut: "review", statut_libelle: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+    ],
   },
   frise: {
     debut: "2027-01", fin: "2027-10-31", precedent: "2026-10", suivant: "2027-04",
@@ -159,6 +162,10 @@ describe("Academy, Activités", () => {
     const lien = within(semaine).getByRole("link", { name: /Relire l'email de bienvenue/ });
     expect(lien).toHaveAttribute("href", "/participant_lists/3/workflow");
     expect(lien).toHaveTextContent("En retard");
+    expect(lien).not.toHaveTextContent("À relire");
+    // Un email à relire n'est jamais « en retard » : c'est son état qui le signale, comme en v1.
+    const aRelire = within(semaine).getByRole("link", { name: /Infos pratiques/ });
+    expect(aRelire).toHaveTextContent("À relire");
   });
 
   it("la frise : la période, une ligne par type, la séance, son infobulle et son conflit, les congés", async () => {

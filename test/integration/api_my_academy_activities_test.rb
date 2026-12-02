@@ -163,4 +163,22 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_empty a["a_venir"]
     assert_empty a["frise"]["lignes"], "ni ses séances dans la frise (Recording.visible_to)"
   end
+  test "cette semaine : un email à relire porte son état, un run prévu en retard n'en porte pas (comme la v1)" do
+    step = @type.workflow_steps.create!(title: "Infos pratiques", phase: "before", anchor: "first_day",
+                                        offset_days: -7, at_time: "09:00", position: 0)
+    action = step.actions.create!(kind: "email", title: "Infos pratiques", subject: "On se voit",
+                                  body: "<p>Bonjour</p>", recipients: %w[participants], send_mode: "review")
+    projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    projet.update!(academy_status: "confirmed", workflow_started_at: Time.current)
+    WorkflowRun.create!(project: projet, step: step, action: action, kind: "email", occurrence_key: "a",
+                        due_at: 2.days.ago, status: "review", title: "À relire")
+    WorkflowRun.create!(project: projet, step: step, action: action, kind: "email", occurrence_key: "b",
+                        due_at: 1.day.ago, status: "planned", title: "Prévu")
+
+    echeances = lire.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
+    assert_equal "review", echeances["À relire"]["statut"]
+    assert_equal I18n.t("academio.workflow.session.statuses.review"), echeances["À relire"]["statut_libelle"]
+    assert_nil echeances["Prévu"]["statut_libelle"]
+    assert echeances["Prévu"]["en_retard"]
+  end
 end

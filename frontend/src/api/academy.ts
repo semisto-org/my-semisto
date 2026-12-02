@@ -72,6 +72,8 @@ export type EcheanceWorkflow = {
   genre_libelle: string;
   echeance: string | null;
   en_retard: boolean;
+  statut: string;
+  statut_libelle: string | null;
   session: string;
   url: string;
 };

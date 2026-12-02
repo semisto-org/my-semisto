@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAccueilAcademy, type EtapeWorkflow, type Frise, type Onglet, type Seance, type SessionAcademy } from "../../api/academy";
+import { useAccueilAcademy, type EcheanceWorkflow, type EtapeWorkflow, type Frise, type Onglet, type Seance, type SessionAcademy } from "../../api/academy";
 import { useMe } from "../../api/me";
 import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte } from "../../lib/dates";
 
@@ -374,7 +374,16 @@ function resumeWorkflow(w: EtapeWorkflow) {
 
 // ── Cette semaine ───────────────────────────────────────────────────────────
 
-function CetteSemaine({ total, echeances }: { total: number; echeances: { id: number; titre: string; genre_libelle: string; echeance: string | null; en_retard: boolean; session: string; url: string }[] }) {
+// Les couleurs des états d'un run, reprises de la v1 (`AcademioHelper::WORKFLOW_RUN_BADGES`).
+const PASTILLES_RUN: Record<string, string> = {
+  done: "bg-success-50 text-success-700",
+  review: "bg-humus-100 text-humus-800",
+  blocked: "bg-danger-50 text-danger-700",
+  failed: "bg-danger-50 text-danger-700",
+  task_open: "bg-humus-100 text-humus-800",
+};
+
+function CetteSemaine({ total, echeances }: { total: number; echeances: EcheanceWorkflow[] }) {
   if (total === 0) return null;
   return (
     <section aria-labelledby="semaine-titre">
@@ -390,7 +399,14 @@ function CetteSemaine({ total, echeances }: { total: number; echeances: { id: nu
                 {e.en_retard ? "En retard" : e.echeance ? jourEcheance(e.echeance) : ""}
               </span>
               <span className="flex-none text-xs text-loam-600">{e.genre_libelle}</span>
-              <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{e.titre}</span>
+              <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">
+                {e.titre}
+                {e.statut_libelle && (
+                  <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${PASTILLES_RUN[e.statut] ?? "bg-loam-100 text-loam-700"}`}>
+                    {e.statut_libelle}
+                  </span>
+                )}
+              </span>
               <span className="text-xs text-loam-600 [overflow-wrap:anywhere]">{e.session}</span>
             </Lien>
           </li>
