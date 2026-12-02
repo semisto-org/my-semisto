@@ -202,7 +202,7 @@ describe("Outils d'équipe, Sondages", () => {
     stub({ refus: true });
     renderPage("/outils/sondages/7");
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Seuls l'auteur du sondage");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Seuls l'auteur du sondage"));
   });
 
   it("Supprimer : la modale dit l'impact, Annuler rend le focus, confirmer ramène à la liste annoncée", async () => {
@@ -218,7 +218,8 @@ describe("Outils d'équipe, Sondages", () => {
     fireEvent.click(supprimer);
     fireEvent.click(within(screen.getByRole("dialog")).getByTestId("sondage-supprimer-confirmer"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages"));
-    expect(await screen.findByTestId("sondages-annonce")).toHaveTextContent("Sondage « Journée de greffe » supprimé.");
+    // L'annonce est posée après le montage de la liste : on l'attend, sans supposer l'ordre des rendus.
+    await waitFor(() => expect(screen.getByTestId("sondages-annonce")).toHaveTextContent("Sondage « Journée de greffe » supprimé."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Sondages" })));
     expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/my/sondages/7")).toBe(true);
     // L'annonce quitte l'historique : un rechargement ne la rejoue pas.
