@@ -189,7 +189,22 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
 
 const nonLus = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "s" : ""}`;
 
-function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id: number } | null; vue: Vue | null; hubId: number | null }) {
+// `choisir` : dans le panneau de la barre de navigation, un clic simple sur une
+// conversation l'ouvre dans le panneau ; le lien garde son adresse (⌘-clic,
+// clic molette ouvrent la pleine page dans un onglet).
+export function Colonne({
+  s,
+  ouverte,
+  vue,
+  hubId,
+  choisir,
+}: {
+  s: Sommaire;
+  ouverte: { lieu: Lieu; id: number } | null;
+  vue: Vue | null;
+  hubId: number | null;
+  choisir?: (l: { lieu: Lieu; id: number }) => void;
+}) {
   const [recherche, setRecherche] = useState("");
   const motif = plat(recherche.trim());
   const garde = <T extends Ligne>(lignes: T[]) => (motif ? lignes.filter((l) => plat(l.nom).includes(motif)) : lignes);
@@ -283,7 +298,7 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
           </h2>
           <ul className="m-0 list-none p-0">
             {g.lignes.map((l) => (
-              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} />
+              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
             ))}
           </ul>
         </section>
@@ -300,7 +315,7 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
           </h2>
           <ul className="m-0 list-none p-0">
             {archivesVisibles.map((l) => (
-              <LienConversation key={`archive-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={false} archive />
+              <LienConversation key={`archive-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={false} archive choisir={choisir} />
             ))}
           </ul>
         </section>
@@ -319,7 +334,7 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
         </div>
         <ul className="m-0 list-none p-0">
           {directs.map((l) => (
-            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} />
+            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
           ))}
         </ul>
         {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-loam-600">Aucun message direct pour l'instant.</p>}
@@ -346,12 +361,14 @@ function LienConversation({
   hubId,
   enLigne,
   archive = false,
+  choisir,
 }: {
   l: Ligne;
   ouverte: { lieu: Lieu; id: number } | null;
   hubId: number | null;
   enLigne: boolean;
   archive?: boolean;
+  choisir?: (l: { lieu: Lieu; id: number }) => void;
 }) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
   // « … écrit » sur la ligne, comme le signal de la My Bar en v1.
@@ -360,7 +377,14 @@ function LienConversation({
   const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
   return (
     <li>
-      <Link to={lienMessagerie(l.lieu, l.id, hubId)} data-conversation={`${l.lieu}-${l.id}`} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
+      <Link
+        to={lienMessagerie(l.lieu, l.id, hubId)}
+        onClick={(e) => {
+          if (!choisir || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          choisir({ lieu: l.lieu, id: l.id });
+        }}
+        data-conversation={`${l.lieu}-${l.id}`} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
         {l.lieu === "direct" && l.couverture ? (
           <img src={l.couverture} alt="" className="h-5 w-5 flex-none rounded-full object-cover" />
         ) : (

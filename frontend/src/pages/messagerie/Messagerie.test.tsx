@@ -299,7 +299,7 @@ describe("Messagerie", () => {
     stub();
     renderPage("/messagerie/canal/40");
     await screen.findByText("On plante samedi ?");
-    const entrees = screen.getAllByRole("link", { name: "Messagerie" });
+    const entrees = screen.getAllByRole("link", { name: /^Messagerie/ });
     expect(entrees.every((e) => e.getAttribute("aria-current") === "page")).toBe(true);
   });
 
