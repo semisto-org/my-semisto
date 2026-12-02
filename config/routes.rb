@@ -2736,6 +2736,8 @@ end
       post "my/sondages/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
+      # v2 : l'accueil d'Administratif (lentille `administratio`).
+      get "my/administratif/accueil", to: "my_administratif#accueil"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

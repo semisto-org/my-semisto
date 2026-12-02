@@ -119,8 +119,8 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   # services (recherche, notifications) montent dans SA barre du haut.
   test "dans le cadre, Administratif replie l'en-tête et porte ses services en haut" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "administratio", hub: @hub)
-    get administratio_root_path
-    follow_redirect! if response.redirect?
+    # La racine mène à l'accueil v2 ; un écran v1 de la lentille porte le cadre.
+    get administratio_overview_path
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=administratio-barre-haut] [data-testid=cadre-recherche]", 1
