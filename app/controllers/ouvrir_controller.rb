@@ -24,7 +24,6 @@ class OuvrirController < ApplicationController
     when "brouillon" then ouvrir_brouillon
     when "salon" then ouvrir_salon
     when "ping" then ouvrir_ping
-    when "messagerie" then ouvrir_messagerie
     else head :not_found
     end
   end
@@ -107,18 +106,8 @@ class OuvrirController < ApplicationController
     redirect_to fil ? messagerie_ping_fil_path(conversation, fil) : messagerie_ping_path(conversation)
   end
 
-  # Une vue de la Messagerie v1 dans un de mes hubs (`id` = le hub) : « Gardés
-  # de côté », « Fils », ou la liste (pour démarrer un message direct).
-  VUES_MESSAGERIE = { "saved" => :messagerie_saved_path, "threads" => :messagerie_fils_path }.freeze
-
-  def ouvrir_messagerie
-    hub = hub_membre(params[:id])
-    return head :not_found unless hub
-
-    session[:hub_id] = hub.id
-    vue = VUES_MESSAGERIE[params[:vue].to_s]
-    redirect_to vue ? helpers.public_send(vue) : messagerie_path(liste: 1)
-  end
+  # La porte `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
+  # et « Nouveau message direct » de la v1) est retirée : la v2 les a toutes.
 
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
   # (jamais sur un préchargement), puis mène à ce dont elle parle.

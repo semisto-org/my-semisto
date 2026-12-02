@@ -7,7 +7,8 @@ import { api } from "./client";
 // Sans `hubId`, le serveur prend le hub de la session, comme l'écran v1.
 
 export type Lieu = "canal" | "direct";
-export type Personne = { id: number; name: string };
+// `en_ligne` : la pastille verte de la v1, quand le serveur la donne.
+export type Personne = { id: number; name: string; en_ligne?: boolean };
 
 export type LigneCanal = { lieu: "canal"; id: number; nom: string; projet_id: number; non_lus: number; sourdine: boolean };
 export type LigneDirect = {
@@ -91,7 +92,12 @@ export type Conversation = {
   projet: { id: number; name: string } | null;
   archive: boolean;
   lecture_seule: boolean;
+  // Ma sourdine (#1447) sur cette conversation.
+  sourdine: boolean;
   participants?: Personne[];
+  // Un message direct : un groupe (nommé ou à plus de deux), et son nom posé.
+  groupe?: boolean;
+  nom_du_groupe?: string;
   v1: string;
 };
 
@@ -350,5 +356,87 @@ export function useMentionnables(hubId: number | null, lieu: Lieu, id: number, e
     queryFn: ({ signal }) => api<{ mentionnables: Mentionnable[] }>(`${chemin(lieu, id)}/mentionables`, { signal, hubId }).then((r) => r.mentionnables),
     staleTime: 5 * 60_000,
     enabled,
+  });
+}
+
+// ── Gérer ses conversations ────────────────────────────────────────────────
+// Les personnes à qui écrire (`User.pingable_by`, comme le sélecteur v1), ouvrir
+// un message direct (la conversation existante se rouvre), le renommer, y
+// ajouter quelqu'un, le quitter, la sourdine, la présence « en ligne ».
+
+// La liste est plafonnée au serveur (200) : la recherche part donc au serveur
+// (`q`, accents et casse ignorés), pour qu'un admin d'un grand hub trouve
+// tout le monde. Pendant la frappe, la liste précédente reste affichée.
+export function usePersonnes(hubId: number | null, q: string, enabled: boolean) {
+  const motif = q.trim();
+  return useQuery<Personne[]>({
+    queryKey: [...base(hubId), "personnes", motif],
+    queryFn: ({ signal }) =>
+      api<{ personnes: Personne[] }>(`/my/messaging/people${motif ? `?q=${encodeURIComponent(motif)}` : ""}`, { signal, hubId }).then((r) => r.personnes),
+    enabled,
+    staleTime: 60_000,
+    placeholderData: (precedent) => precedent,
+  });
+}
+
+const sommaireEtFil = (client: ReturnType<typeof useQueryClient>, hubId: number | null, lieu?: Lieu, id?: number) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
+    lieu && id ? client.invalidateQueries({ queryKey: [...base(hubId), "fil", lieu, id] }) : Promise.resolve(),
+  ]);
+
+export function useOuvrirDirect(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { personnes: number[]; nom?: string }) =>
+      api<{ conversation: { lieu: "direct"; id: number } }>("/my/messaging/pings", {
+        method: "POST",
+        hubId,
+        body: { user_ids: c.personnes, ...(c.nom ? { name: c.nom } : {}) },
+      }).then((r) => r.conversation),
+    onSuccess: () => sommaireEtFil(client, hubId),
+  });
+}
+
+// Renommer, ajouter, quitter passent par les portes API de la v1 (`/pings/:id/…`).
+export type GesteDirect = { quoi: "renommer"; nom: string } | { quoi: "ajouter"; personne: number } | { quoi: "quitter" };
+
+export function useGererDirect(hubId: number | null, id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (g: GesteDirect) =>
+      g.quoi === "renommer"
+        ? api(`/pings/${id}/name`, { method: "PATCH", hubId, body: { name: g.nom } })
+        : g.quoi === "ajouter"
+          ? api(`/pings/${id}/members`, { method: "POST", hubId, body: { user_id: g.personne } })
+          : api(`/pings/${id}/membership`, { method: "DELETE", hubId }),
+    onSuccess: (_r, g) =>
+      g.quoi === "quitter"
+        ? client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "direct", id] }))
+        : sommaireEtFil(client, hubId, "direct", id),
+  });
+}
+
+export function useSourdine(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { lieu: Lieu; id: number; muet: boolean }) => api(`${chemin(c.lieu, c.id)}/mute`, { method: c.muet ? "POST" : "DELETE", hubId }),
+    onSuccess: (_r, c) => sommaireEtFil(client, hubId, c.lieu, c.id),
+  });
+}
+
+// Le battement d'un écran visible (`presence_controller.js` en v1) : toutes les
+// minutes tant que l'onglet est visible (TanStack Query s'arrête quand il est
+// caché), il dit lesquelles des personnes affichées sont en ligne.
+export const BATTEMENT = 60_000;
+export function usePresence(hubId: number | null, ids: number[]) {
+  const cle = [...new Set(ids)].sort((a, b) => a - b);
+  return useQuery<Set<number>>({
+    queryKey: [...base(hubId), "presence", cle.join(",")],
+    queryFn: ({ signal }) =>
+      api<{ en_ligne: number[] }>("/my/messaging/presence", { method: "POST", hubId, signal, body: { ids: cle } }).then((r) => new Set(r.en_ligne)),
+    enabled: cle.length > 0,
+    refetchInterval: BATTEMENT,
+    placeholderData: (precedent) => precedent,
   });
 }

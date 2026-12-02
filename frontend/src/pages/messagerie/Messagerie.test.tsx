@@ -34,7 +34,7 @@ const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message =
 });
 
 const FIL: Fenetre = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, v1: "/ouvrir/salon/40" },
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false, v1: "/ouvrir/salon/40" },
   messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", telechargement: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
   plus_anciens: true,
   frontiere_id: 12,
@@ -128,11 +128,11 @@ describe("Messagerie", () => {
     expect(lien.className).toContain("font-bold");
     expect(within(nav).getByRole("region", { name: "Favoris" })).toHaveTextContent("Forêt comestible de Namur");
     expect(within(nav).getByRole("region", { name: "Semisto HQ" })).toHaveTextContent("général");
-    expect(within(nav).getByRole("region", { name: "Autres canaux" })).toHaveTextContent("Compta (en sourdine)");
+    expect(within(nav).getByRole("region", { name: "Autres canaux" })).toHaveTextContent(/Compta.*\(en sourdine\)/);
     expect(within(within(nav).getByRole("region", { name: "Messages directs" })).getByRole("link", { name: /Julie/ })).toHaveAttribute("href", "/messagerie/direct/9");
     expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveAttribute("href", "/messagerie/gardes");
     expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveTextContent("2 à traiter");
-    expect(within(nav).getByRole("link", { name: "Nouveau message direct (ancienne version)" })).toHaveAttribute("href", "/ouvrir/messagerie/1");
+    expect(within(nav).getByRole("button", { name: "Nouveau message direct" })).toHaveAttribute("aria-haspopup", "dialog");
     expect(screen.getByRole("heading", { level: 2, name: "Choisis un canal ou une conversation" })).toBeInTheDocument();
   });
 

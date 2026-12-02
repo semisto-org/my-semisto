@@ -79,17 +79,8 @@ class OuvrirMessagerieTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "les vues de la Messagerie, dans un de mes hubs seulement" do
-    get "/ouvrir/messagerie/#{@ailleurs.id}?vue=saved"
-    assert_redirected_to "/messaging/saved"
-    assert_equal @ailleurs.id, session[:hub_id]
-    get "/ouvrir/messagerie/#{@hub.id}?vue=threads"
-    assert_redirected_to "/messaging/threads"
-    get "/ouvrir/messagerie/#{@hub.id}"
-    assert_redirected_to "/messaging?liste=1"
-
-    memberships(:one_catalunya).delete
-    get "/ouvrir/messagerie/#{@ailleurs.id}?vue=saved"
+  test "la porte des vues de la Messagerie est retirée : la v2 les a" do
+    get "/ouvrir/messagerie/#{@hub.id}?vue=saved"
     assert_response :not_found
   end
 end

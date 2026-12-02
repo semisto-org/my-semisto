@@ -1074,6 +1074,32 @@ class OpenapiGenerator
         "summary" => "Mark the direct conversation read for the bearer. 204.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/messaging/people" => { "get" => {
+        "summary" => "The people the bearer can write to in the current hub (User.pingable_by: the whole hub for an admin, " \
+                     "otherwise the members of the bearer's projects, the hub admins and Nova), by name. Each: id, name, en_ligne. " \
+                     "q filters by name (at most 200).",
+        "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/pings" => { "post" => {
+        "summary" => "Open a direct conversation with user_ids (each must be pingable by the bearer, 403 users_not_pingable; " \
+                     "none: 422 pick_someone): the existing active conversation with exactly these people is reopened, as in v1, " \
+                     "otherwise a new one. Optional name names a group. 201 + conversation (lieu, id).",
+        "parameters" => [ { "name" => "user_ids", "in" => "query", "required" => true, "schema" => { "type" => "array", "items" => { "type" => "integer" } } },
+                          { "name" => "name", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/channels/{id}/mute" => {
+        "post" => { "summary" => "Mute the channel for the bearer (#1447). 204; 404 when the channel is not visible.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Unmute the channel for the bearer. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/messaging/pings/{id}/mute" => {
+        "post" => { "summary" => "Mute the direct conversation for the bearer. 204; 404 when not a participant.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Unmute the direct conversation for the bearer. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/messaging/presence" => { "post" => {
+        "summary" => "The heartbeat of a visible screen: records the bearer as online, and answers which of ids (at most 200) " \
+                     "are online, among the members of the current hub only. 200 + en_ligne (ids).",
+        "parameters" => [ { "name" => "ids", "in" => "query", "required" => false, "schema" => { "type" => "array", "items" => { "type" => "integer" } } } ]
+      } },
       "/my/notifications/read" => { "post" => { "summary" => "Mark my « Pour toi » notifications read: ids (array), or without ids every du_nouveau line (« Tout vu »)." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {

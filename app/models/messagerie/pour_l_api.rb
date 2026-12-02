@@ -138,6 +138,8 @@ class Messagerie::PourLApi
       projet: { id: projet.id, name: projet.name },
       archive: projet.archived?,
       lecture_seule: !ecriture,
+      # La sourdine n'est pas offerte sur un canal archivé (on n'y écrit plus).
+      sourdine: ChannelMute.muted?(@user, recording.recordable),
       # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
       v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
     }
@@ -147,7 +149,11 @@ class Messagerie::PourLApi
     {
       lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
       archive: false, lecture_seule: false,
-      participants: (conversation.participants - [ @user ]).map { |u| { id: u.id, name: u.full_name } },
+      sourdine: ChannelMute.muted?(@user, conversation),
+      groupe: conversation.group?,
+      # Le nom posé (vide : la conversation s'appelle par ses participants).
+      nom_du_groupe: conversation.name.to_s,
+      participants: (conversation.participants - [ @user ]).map { |u| personne(u) },
       v1: Rails.application.routes.url_helpers.ouvrir_path("ping", conversation.id)
     }
   end
@@ -329,8 +335,14 @@ class Messagerie::PourLApi
   def direct(d)
     conv = d.conversation
     { lieu: "direct", id: conv.id, nom: conv.title_for(@user), groupe: conv.group?,
-      participants: (conv.participants - [ @user ]).map { |u| { id: u.id, name: u.full_name } },
+      participants: (conv.participants - [ @user ]).map { |u| personne(u) },
       non_lus: d.unread, sourdine: d.sourdine }
+  end
+
+  # Une personne d'un message direct, avec sa pastille « en ligne » (v1 :
+  # `messagerie/_sommaire`, `User#en_ligne?`).
+  def personne(u)
+    { id: u.id, name: u.full_name, en_ligne: u.en_ligne? }
   end
 
   # Même couleur que la pastille du dossier en v1 (`DashboardHelper#folder_color`).

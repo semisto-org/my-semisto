@@ -23,6 +23,8 @@ module Api
       # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
       # borne évite qu'une requête crée des centaines de lignes d'un coup).
       FICHIERS_MAX = 20
+      # Le sélecteur de personnes : assez pour un hub entier, borné quand même.
+      PERSONNES_MAX = 200
       # Et autant d'octets par message, tous fichiers compris ; une note vocale
       # (quelques minutes d'Opus) reste bien en dessous de sa propre borne.
       TOTAL_MAX = 200.megabytes
@@ -108,6 +110,65 @@ module Api
       def lire_fil_ping
         ThreadRead.marquer!(user: Current.user, root: conversation_demandee.ping_messages.find(params[:fil]).racine_du_fil)
         head :no_content
+      end
+
+      # Les personnes à qui je peux écrire dans ce hub, comme le sélecteur v1
+      # (`pings/_composer`) : `User.pingable_by` (admin : tout le hub ; sinon
+      # celles de mes projets, les admins et Nova). `q` filtre par le nom.
+      def personnes
+        portee = User.pingable_by(Current.user, Current.hub)
+        if params[:q].present?
+          # Accents et casse ignorés, comme le filtre de l'écran : « elodie » trouve Élodie.
+          portee = portee.where(*Recording.ilike_unaccent(User::NOM_COMPLET_SQL, params[:q]))
+        end
+        render json: { personnes: portee.limit(PERSONNES_MAX).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
+      end
+
+      # Ouvrir un message direct avec une ou plusieurs personnes (`PingsController#create`) :
+      # la conversation qui réunit EXACTEMENT ces personnes et moi, si elle
+      # existe, sinon une neuve. Chacune doit être de `User.pingable_by` (403
+      # sinon, comme `POST /pings`) ; `name` nomme un groupe.
+      def ouvrir_ping
+        ids = Array(params[:user_ids]).map(&:to_i).reject(&:zero?).uniq - [ Current.user.id ]
+        return render_error("pick_someone", :unprocessable_content) if ids.empty?
+
+        autres = User.pingable_by(Current.user, Current.hub).where(id: ids).to_a
+        return render_error("users_not_pingable", :forbidden) if autres.size != ids.size
+
+        conversation = PingConversation.one_on_one(hub: Current.hub, users: [ Current.user, *autres ])
+        conversation.update!(name: params[:name].to_s.strip.first(80)) if params[:name].present?
+        render json: { conversation: { lieu: "direct", id: conversation.id } }, status: :created
+      end
+
+      # La sourdine (#1447), propre à moi : même résolution que pour LIRE la
+      # conversation (`MessagerieController#sourdine`), sinon 404.
+      def sourdine_salon
+        ChannelMute.mute!(Current.user, salon_demande.recordable)
+        head :no_content
+      end
+
+      def reactiver_salon
+        ChannelMute.unmute!(Current.user, salon_demande.recordable)
+        head :no_content
+      end
+
+      def sourdine_ping
+        ChannelMute.mute!(Current.user, conversation_demandee)
+        head :no_content
+      end
+
+      def reactiver_ping
+        ChannelMute.unmute!(Current.user, conversation_demandee)
+        head :no_content
+      end
+
+      # « En ligne » (`PresencesController#create`) : le battement d'un écran
+      # visible, puis lesquelles des personnes affichées sont en ligne, parmi
+      # les membres de CE hub seulement (un id d'ailleurs n'apprend rien).
+      def presence
+        Current.user.record_seen!(throttle: User::PRESENCE_THROTTLE)
+        ids = Array(params[:ids]).map(&:to_i).uniq.first(200)
+        render json: { en_ligne: ids.empty? ? [] : Current.hub.users.en_ligne.where(id: ids).pluck(:id) }
       end
 
       # La vue « Fils » : ceux que je suis dans ce hub, avec leurs non-lus.
