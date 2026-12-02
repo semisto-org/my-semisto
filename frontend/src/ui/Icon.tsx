@@ -6,6 +6,7 @@ const PATHS = {
   taches: "M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5",
   projets: "M4 7a1 1 0 0 1 1-1h4l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z",
   cloche: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
+  academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",
   recherche: "M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 20l-4.5-4.5",
 } as const;
 

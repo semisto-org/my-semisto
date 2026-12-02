@@ -1,0 +1,129 @@
+module Academio
+  # v2 : l'accueil « Activités » de la lentille Academy, pour l'API
+  # (`GET /api/v1/my/academy/activities`) et l'écran React `/app/academy`.
+  #
+  # Les MÊMES lectures que l'écran v1 (`Academio::ActivitiesController#index`) :
+  #   • les sessions : les projets `kind: academy` actifs, hors gabarits,
+  #     ACCESSIBLES à la personne dans ce hub (`Project.accessible_to`), à venir
+  #     par date puis passées (faites ou annulées) du plus récent au plus ancien ;
+  #   • les inscrits (registered|confirmed) et le repli de capacité sur la somme
+  #     des quotas de catégories ;
+  #   • le workflow d'un coup d'œil (`WorkflowGlance`) et « Cette semaine » ;
+  #   • la frise : dix mois à partir de `debut`, les séances datées des sessions
+  #     actives du hub que la personne peut voir (`Recording.visible_to`), hors
+  #     sessions et séances annulées, les congés et les conflits.
+  # Lecture seule : rien n'est recalculé ni écrit.
+  class AccueilActivites
+    FRISE_MOIS = 10
+    INSCRITS = %w[registered confirmed].freeze
+
+    Frise = Data.define(:debut, :fin, :mois, :lignes, :conges)
+    Ligne = Data.define(:proprietaire, :seances)
+
+    attr_reader :hub, :user, :debut
+
+    def initialize(user:, hub:, debut: nil)
+      @user = user
+      @hub = hub
+      @debut = (debut || Date.current).beginning_of_month
+    end
+
+    def sessions
+      @sessions ||= Project.preload_academy_session_bounds(
+        Project.accessible_to(user, hub).active.where(kind: "academy", is_template: false)
+               .includes(:training_type, :training_location, tools: :root_recording).to_a
+      )
+    end
+
+    def a_venir = zones.first
+    def passees = zones.last
+
+    def inscrits = @inscrits ||= inscrits_par_session(sessions.map(&:id))
+    def quotas = @quotas ||= quotas_par_session(sessions.map(&:id))
+    def workflow = @workflow ||= WorkflowGlance.lines(sessions)
+    def cette_semaine = @cette_semaine ||= WorkflowGlance.this_week(sessions)
+
+    def capacite(session, quota = quotas[session.id])
+      places = session.max_participants.to_i
+      return places if places.positive?
+
+      quota.to_i.positive? ? quota.to_i : nil
+    end
+
+    def frise
+      @frise ||= begin
+        fin = (debut >> (FRISE_MOIS - 1)).end_of_month
+        seances = seances_entre(debut, fin)
+        conges = hub.training_holidays.where(date: debut..fin).to_a
+        conflits = SeasonConflicts.for(seances, hub: hub, holidays: conges)
+        lignes = seances.group_by { |rec| rec.bucket.training_type || rec.bucket }
+                        .sort_by { |prop, recs| [ recs.map { |r| r.recordable.starts_at }.min, prop.name ] }
+                        .map { |prop, recs| Ligne.new(prop, recs.map { |r| [ r, conflits[r.id] ] }) }
+        Frise.new(debut, fin, (0...FRISE_MOIS).map { |i| debut >> i }, lignes, TrainingHoliday.ranges(conges))
+      end
+    end
+
+    # Les inscrit·es, les places et le workflow des sessions de la frise, qui ne
+    # sont pas toutes dans la liste (une session du hub que je vois sans y avoir
+    # accès en écriture) : quatre requêtes pour toute la frise, comme en v1.
+    def sessions_frise = @sessions_frise ||= frise.lignes.flat_map { |l| l.seances.map { |rec, _| rec.bucket } }.uniq
+    def inscrits_frise = @inscrits_frise ||= inscrits_par_session(sessions_frise.map(&:id))
+    def quotas_frise = @quotas_frise ||= quotas_par_session(sessions_frise.map(&:id))
+    def workflow_frise = @workflow_frise ||= WorkflowGlance.lines(sessions_frise)
+
+    def animateurs
+      @animateurs ||= begin
+        ids = (sessions_frise.flat_map(&:facilitator_ids) +
+               frise.lignes.flat_map { |l| l.seances.flat_map { |rec, _| rec.recordable.facilitator_ids } }).uniq
+        ids.empty? ? {} : hub.contacts.where(id: ids).to_a.to_h { |c| [ c.id, c.display_name ] }
+      end
+    end
+
+    private
+
+    # Faite ou annulée : passée (la même règle que l'écran v1).
+    def passee?(session) = session.academy_cancelled? || session.academy_status == "done"
+
+    def zones
+      @zones ||= begin
+        par_date = ->(s) { [ s.academy_first_day || Date.new(9999), s.name ] }
+        venir, passe = sessions.partition { |s| !passee?(s) }
+        [ venir.sort_by(&par_date), passe.sort_by(&par_date).reverse ]
+      end
+    end
+
+    def inscrits_par_session(ids)
+      return {} if ids.empty?
+
+      Recording.active.where(recordable_type: "Participant", bucket_id: ids)
+               .joins("JOIN participants p ON p.id = recordings.recordable_id")
+               .where(p: { status: INSCRITS })
+               .group("recordings.bucket_id").count
+    end
+
+    def quotas_par_session(ids)
+      return {} if ids.empty?
+
+      Recording.active.where(recordable_type: "ParticipantCategory", bucket_id: ids)
+               .joins("JOIN participant_categories pc ON pc.id = recordings.recordable_id")
+               .group("recordings.bucket_id")
+               .sum(Arel.sql("COALESCE(pc.quota, 0)"))
+    end
+
+    def seances_entre(premier, dernier)
+      ids = hub.projects.active.where(kind: "academy", is_template: false).pluck(:id)
+      return [] if ids.empty?
+
+      Recording.visible_to(user, hub).active
+               .not_in_cancelled_activity
+               .without_cancelled_events
+               .where(recordable_type: "ScheduleEntry", bucket_id: ids)
+               .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
+               .where("se.starts_at IS NOT NULL")
+               .where("se.starts_at <= ? AND COALESCE(se.ends_at, se.starts_at) >= ?", dernier.end_of_day, premier.beginning_of_day)
+               .order(Arel.sql("se.starts_at ASC"))
+               .preload(:recordable, bucket: [ :training_type, :training_location, { tools: :root_recording } ])
+               .to_a
+    end
+  end
+end
