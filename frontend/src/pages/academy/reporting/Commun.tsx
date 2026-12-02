@@ -30,9 +30,10 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
   );
 }
 
-// « 1 234,56 € », « -40,00 € » : l'écriture de la v1 (`eur_cents`).
+// « 1 234,56 € », « −40,00 € » : l'écriture de la v1 (`eur_cents`), avec le vrai
+// signe moins (U+2212), que les lecteurs d'écran lisent « moins ».
 export function euros(cents: number): string {
-  const signe = cents < 0 ? "-" : "";
+  const signe = cents < 0 ? "\u2212" : "";
   const abs = Math.abs(Math.round(cents));
   const entiers = Math.floor(abs / 100)
     .toString()
@@ -40,8 +41,8 @@ export function euros(cents: number): string {
   return `${signe}${entiers},${String(abs % 100).padStart(2, "0")} €`;
 }
 
-// « 46% », comme la v1 (`academio_rate`).
-export const taux = (valeur: number) => `${Math.round(valeur * 100)}%`;
+// « 46 % », avec l'espace fine insécable de la typographie française.
+export const taux = (valeur: number) => `${Math.round(valeur * 100)}\u202f%`;
 
 // Un taux qui n'existe pas (aucune place déclarée, aucune séance évaluable) : un
 // tiret à l'œil, « non calculable » à l'oreille.
@@ -161,10 +162,10 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
   }, []);
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <nav ref={barre} aria-label="Sections de l'Academy" className="relative -mx-1 overflow-x-auto px-1">
+      <nav ref={barre} aria-label="Sections de l'Academy" className="relative -mx-1 scroll-px-4 overflow-x-auto px-1">
         <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "reporting", false)}</ul>
       </nav>
-      <nav aria-label="Reporting" className="-mx-1 overflow-x-auto px-1">
+      <nav aria-label="Reporting" className="-mx-1 scroll-px-4 overflow-x-auto px-1">
         <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
       </nav>
     </div>
@@ -172,7 +173,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
 }
 
 // Un chiffre de tête : libellé, montant, et une ligne d'aide facultative.
-export function Tuile({ libelle, valeur, teinte, aide, alerte = false, testid }: { libelle: string; valeur: string; teinte: string; aide?: string; alerte?: boolean; testid?: string }) {
+export function Tuile({ libelle, valeur, teinte, aide, alerte = false, testid }: { libelle: string; valeur: ReactNode; teinte: string; aide?: string; alerte?: boolean; testid?: string }) {
   return (
     <div className={`${carte} p-5 ${alerte ? "ring-1 ring-danger-500/40" : ""}`} data-testid={testid}>
       <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alerte ? "text-danger-700" : "text-loam-600"}`}>{libelle}</dt>

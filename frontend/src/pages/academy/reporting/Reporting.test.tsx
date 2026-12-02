@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
 import type { FinancesAcademy, RemplissageAcademy } from "../../../api/academyReporting";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
-import { euros } from "./Commun";
+import { euros, taux } from "./Commun";
 
 const me = (grants: string[]) => ({
   me: {
@@ -82,7 +82,7 @@ const REMPLISSAGE: RemplissageAcademy = {
         },
         {
           id: 21, nom: "Taille d'été", url: "/participant_lists/6", du: null, au: null, dates: null,
-          lieu: null, annulee: true, inscrits: 2, en_attente_acompte: 0, places: 10, remplissage: 0.2, seances: 0, presence: null,
+          lieu: "https://visio.exemple.org/salle", annulee: true, inscrits: 2, en_attente_acompte: 0, places: 10, remplissage: 0.2, seances: 0, presence: null,
         },
       ],
     },
@@ -135,8 +135,11 @@ describe("euros", () => {
   it("écrit les montants comme la v1", () => {
     expect(euros(123_456)).toBe("1 234,56 €");
     expect(euros(0)).toBe("0,00 €");
-    expect(euros(-4_000)).toBe("-40,00 €");
+    expect(euros(-4_000)).toBe("\u221240,00 €");
     expect(euros(100_000_005)).toBe("1 000 000,05 €");
+  });
+  it("écrit les taux avec l'espace fine insécable", () => {
+    expect(taux(0.456)).toBe("46\u202f%");
   });
 });
 
@@ -202,7 +205,7 @@ describe("Academy, Reporting › Finances", () => {
     expect(within(foret!).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/participant_lists/3");
     expect(within(foret!).getByText("Inscriptions").nextSibling).toHaveTextContent("14 250,00 €+ 653,00 € en attente");
     expect(within(foret!).getByText("Autres recettes").nextSibling).toHaveTextContent("300,00 €");
-    expect(within(foret!).getByTestId("pot-commun-activite")).toHaveTextContent("Pot commun ≈ 5 215,00 €");
+    expect(within(foret!).getByTestId("pot-commun-activite")).toHaveTextContent("Pot commun ≈environ 5 215,00 €");
     expect(within(visite!).queryByTestId("pot-commun-activite")).toBeNull();
     expect(within(visite!).getByText("Solde net").nextSibling).toHaveClass("text-loam-400");
     expect(screen.getByRole("heading", { level: 2, name: "Par type d'activité" })).toBeInTheDocument();
@@ -264,8 +267,8 @@ describe("Academy, Reporting › Remplissage", () => {
     const totaux = await screen.findByTestId("totaux");
     expect(within(totaux).getByText("Activités actives").nextSibling).toHaveTextContent("3");
     expect(within(totaux).getByText("Total inscrits").nextSibling).toHaveTextContent("16");
-    expect(within(totaux).getByText("Remplissage moyen").nextSibling).toHaveTextContent("53%");
-    expect(within(totaux).getByText("Présence moyenne").nextSibling).toHaveTextContent("75%");
+    expect(within(totaux).getByText("Remplissage moyen").nextSibling).toHaveTextContent("53 %");
+    expect(within(totaux).getByText("Présence moyenne").nextSibling).toHaveTextContent("75 %");
     const sous = screen.getByRole("navigation", { name: "Reporting" });
     expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/academy/reporting/finances");
@@ -277,19 +280,21 @@ describe("Academy, Reporting › Remplissage", () => {
     renderPage("/academy/reporting/remplissage");
     const groupes = await screen.findAllByTestId("groupe");
     expect(groupes.map((g) => within(g).getByRole("heading", { level: 2 }).textContent)).toEqual(["Taille2 activités", "Sans type1 activité"]);
-    expect(within(groupes[0]!).getByTestId("groupe-inscrits")).toHaveTextContent("16 / 26");
+    expect(within(groupes[0]!).getByTestId("groupe-inscrits")).toHaveTextContent("16 / sur 26");
     const [douce, ete] = within(groupes[0]!).getAllByTestId("ligne");
     expect(within(douce!).getByRole("link", { name: "Taille douce" })).toHaveAttribute("href", "/participant_lists/5");
     expect(within(douce!).getByText("Dates").nextSibling).toHaveTextContent("9 – 10 jan. 2027");
     expect(within(douce!).getByText("Lieu").nextSibling).toHaveTextContent("Les 4 Sources");
-    expect(within(douce!).getByText("Inscrits").nextSibling).toHaveTextContent("14 / 16+2 en attente d'acompte");
-    expect(within(douce!).getByText("Remplissage").nextSibling).toHaveTextContent("88%");
+    expect(within(douce!).getByText("Inscrits").nextSibling).toHaveTextContent("14 / sur 16+2 en attente d'acompte");
+    expect(within(douce!).getByText("Remplissage").nextSibling).toHaveTextContent("88 %");
     expect(within(douce!).getByText("Séances").nextSibling).toHaveTextContent("2");
-    expect(within(douce!).getByText("Présence").nextSibling).toHaveTextContent("75%");
+    expect(within(douce!).getByText("Présence").nextSibling).toHaveTextContent("75 %");
     expect(ete).toHaveAttribute("data-annulee", "true");
     expect(within(ete!).getByText("Annulée")).toBeInTheDocument();
     expect(within(ete!).getByText("Dates").nextSibling).toHaveTextContent("Pas de date");
     expect(within(ete!).getByText("Présence").nextSibling).toHaveTextContent("non calculable");
+    expect(within(ete!).getByText("Lieu").nextSibling).toHaveTextContent("En visio");
+    expect(document.body.textContent).not.toContain("visio.exemple.org");
     const libre = within(groupes[1]!).getByTestId("ligne");
     expect(within(libre).getByText("Inscrits").nextSibling).toHaveTextContent(/^0$/);
     expect(within(libre).getByText("Remplissage").nextSibling).toHaveTextContent("non calculable");

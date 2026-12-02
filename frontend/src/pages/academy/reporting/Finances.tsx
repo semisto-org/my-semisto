@@ -240,7 +240,14 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
                   {euros(r.solde_cents)}
                   {r.pot_commun && (
                     <span className="block text-sm font-normal text-loam-600" data-testid="pot-commun-activite">
-                      {r.pot_commun.cloture ? `Pot commun ${euros(r.pot_commun.cents)}` : `Pot commun ≈ ${euros(r.pot_commun.cents)}`}
+                      {r.pot_commun.cloture ? (
+                        `Pot commun ${euros(r.pot_commun.cents)}`
+                      ) : (
+                        <>
+                          Pot commun <span aria-hidden="true">≈</span>
+                          <span className="sr-only">environ</span> {euros(r.pot_commun.cents)}
+                        </>
+                      )}
                     </span>
                   )}
                 </Montant>

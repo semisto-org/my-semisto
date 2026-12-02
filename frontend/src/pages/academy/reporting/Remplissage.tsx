@@ -35,8 +35,8 @@ function Contenu({ r }: { r: RemplissageAcademy }) {
         <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="totaux">
           <Tuile libelle="Activités actives" valeur={String(t.activites)} teinte="text-brand-700" />
           <Tuile libelle="Total inscrits" valeur={String(t.inscrits)} teinte="text-brand-700" />
-          <Tuile libelle="Remplissage moyen" valeur={t.remplissage === null ? "–" : taux(t.remplissage)} teinte="text-brand-700" aide={t.remplissage === null ? "Non calculable." : undefined} />
-          <Tuile libelle="Présence moyenne" valeur={t.presence === null ? "–" : taux(t.presence)} teinte="text-brand-700" aide={t.presence === null ? "Non calculable." : undefined} />
+          <Tuile libelle="Remplissage moyen" valeur={t.remplissage === null ? <span aria-hidden="true">–</span> : taux(t.remplissage)} teinte="text-brand-700" aide={t.remplissage === null ? "Non calculable." : undefined} />
+          <Tuile libelle="Présence moyenne" valeur={t.presence === null ? <span aria-hidden="true">–</span> : taux(t.presence)} teinte="text-brand-700" aide={t.presence === null ? "Non calculable." : undefined} />
         </dl>
       </section>
 
@@ -69,11 +69,21 @@ function Taux({ valeur, borne }: { valeur: number | null; borne: boolean }) {
   );
 }
 
+// Un lieu qui est un lien de visio ne s'affiche pas tel quel (comme la frise et
+// le Jour J) : le lien d'une séance ne fuit pas dans un tableau d'agrégats.
+const enLigne = (lieu: string) => /^https?:\/\//i.test(lieu.trim());
+
 function InscritsSurPlaces({ inscrits, places }: { inscrits: number; places: number }) {
   return (
     <>
       {inscrits}
-      {places > 0 && <span className="text-loam-600"> / {places}</span>}
+      {places > 0 && (
+        <span className="text-loam-600">
+          <span aria-hidden="true"> / </span>
+          <span className="sr-only"> sur </span>
+          {places}
+        </span>
+      )}
     </>
   );
 }
@@ -94,9 +104,9 @@ function Cellule({ libelle, children, droite = false }: { libelle: string; child
 function Groupe({ g }: { g: GroupeRemplissage }) {
   const nom = g.type?.nom ?? "Sans type";
   return (
-    <section aria-label={nom} className={`${carte} overflow-hidden`} data-testid="groupe">
+    <section aria-labelledby={`groupe-${g.type?.id ?? "sans-type"}`} className={`${carte} overflow-hidden`} data-testid="groupe">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-loam-900/10 bg-loam-900/[.03] px-5 py-3">
-        <h2 className="m-0 flex min-w-0 items-center gap-2 text-lg font-black text-loam-900">
+        <h2 id={`groupe-${g.type?.id ?? "sans-type"}`} className="m-0 flex min-w-0 items-center gap-2 text-lg font-black text-loam-900">
           <Pastille couleur={g.type?.couleur ?? null} />
           <span className="[overflow-wrap:anywhere]">{nom}</span>
           <span className="text-sm font-normal text-loam-600">
@@ -155,7 +165,13 @@ function Ligne({ l }: { l: LigneRemplissage }) {
         </div>
         <Cellule libelle="Dates">{l.dates ?? <span className="text-loam-600">Pas de date</span>}</Cellule>
         <Cellule libelle="Lieu">
-          {l.lieu ?? (
+          {l.lieu ? (
+            enLigne(l.lieu) ? (
+              "En visio"
+            ) : (
+              l.lieu
+            )
+          ) : (
             <span className="text-loam-400">
               <span aria-hidden="true">–</span>
               <span className="sr-only">non renseigné</span>
