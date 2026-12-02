@@ -1365,7 +1365,7 @@ class OpenapiGenerator
                      "closed fiscal year lock). sorte depense|recette. Body: champ (expense: invoice_date contrepartie vat_number category pole_ids " \
                      "expense_type vat_rate billing_zone supply_nature eu_vat_rate status; revenue: date contrepartie vat_number category pole_id " \
                      "legal_rubric vat_rate status), valeur, and the page filters. Returns piece, tva (the page recomputed) and message. " \
-                     "422 champ_refuse (field outside the whitelist), 422 invalid {champ, message} (refused, closed fiscal year included); " \
+                     "422 champ_refuse (field outside the whitelist), 422 fiscal_year_closed {champ, message, messages} (a closed fiscal year), 422 invalid {champ, message, messages}; " \
                      "404 for a piece of another hub. Requires administratio.",
         "parameters" => [
           { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depense recette] } },

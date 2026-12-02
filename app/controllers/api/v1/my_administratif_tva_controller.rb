@@ -45,7 +45,11 @@ module Api
         @vat = nil
         render json: { piece: resource.piece(@piece), tva: resource.serialize, message: I18n.t("administratif.tva.enregistre") }
       rescue ActiveRecord::RecordInvalid => e
-        render_error("invalid", :unprocessable_content, champ: champ, message: message_en_ligne(e.record, champ))
+        # Le verrou d'exercice a son code, comme le reste de l'API Administratio
+        # (`render_invalid` de la base) ; le reste est une saisie refusée.
+        verrou = (e.record.errors.details[:base].map { |d| d[:error] } & VERROUS_EXERCICE).any?
+        render_error(verrou ? "fiscal_year_closed" : "invalid", :unprocessable_content,
+                     champ: champ, message: message_en_ligne(e.record, champ), messages: e.record.errors.full_messages)
       end
 
       private

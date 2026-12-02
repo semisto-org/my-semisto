@@ -191,7 +191,9 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
 
     corriger(ex, "vat_rate", "6")
     assert_response :unprocessable_content
-    assert_match "clôturé", JSON.parse(response.body).dig("error", "message")
+    erreur = JSON.parse(response.body)["error"]
+    assert_equal [ "fiscal_year_closed", "vat_rate" ], erreur.values_at("code", "champ")
+    assert_match "clôturé", erreur["message"]
     assert_equal "21", ex.reload.vat_rate
     corriger(ex, "status", "processing")
     assert_response :success
