@@ -15,7 +15,7 @@ fr:
     label_placeholder: "Vacances de Toussaint"
     create: "Ajouter la période"
     delete: "Supprimer"
-    invalid_range: "La date de fin doit suivre la date de début."
+    invalid_range: "La date de fin doit suivre la date de début, et une période ne dépasse pas 366 jours."
     confirm_delete_period:
       one: "Supprimer « %{period} » ? 1 jour sera retiré du calendrier."
       other: "Supprimer « %{period} » ? %{count} jours seront retirés du calendrier."

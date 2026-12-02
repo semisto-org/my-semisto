@@ -33,6 +33,7 @@ import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/Experi
 import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
+import { CongesScolaires } from "../pages/CongesScolaires";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -108,6 +109,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

@@ -2299,7 +2299,8 @@ end
     end
     # 2026-10-28 — les congés sont devenus les « Congés scolaires » du HUB
     # (`/hub_settings/school_holidays`) : ils s'affichent sur le calendrier global.
-    get "holidays", to: redirect("/hub_settings/school_holidays"), as: nil
+    # Leur écran est en React (v2) : l'ancienne adresse y mène.
+    get "holidays", to: redirect("/app/conges-scolaires"), as: nil
     resources :promo_codes, only: %i[index create edit update destroy] # 2026-10-07 — codes promo des inscriptions
     # 2026-10-27 — les SONDAGES ont quitté l'Academy pour toute l'équipe
     # (`/team-tools/polls` depuis le 2026-10-28) : les anciens liens y mènent toujours.
