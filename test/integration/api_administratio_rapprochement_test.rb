@@ -1,6 +1,6 @@
 require "test_helper"
 
-# A6 — Administratif › Rapprochement en API, jumeau de l'écran v1
+# A6 : Administratif › Rapprochement en API, jumeau de l'écran v1
 # (`Administratio::ReconciliationController`, #1580) : la file notée en une
 # passe, les vues écartés et rapprochés, la recherche d'une autre pièce, et les
 # gestes avec leurs refus nommés et le verrou d'exercice.
@@ -95,6 +95,15 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     6.times { |i| depense("Autre #{i}", (20 + i).to_s) && mouvement((20 + i).to_s, "out") }
     assert_equal avant, compter.call
     assert_equal 8, body["movements"].count { _1["propositions"].any? }
+  end
+
+  test "la réponse porte les comptes du hub, pour le filtre de compte" do
+    caisse = CashAccount.caisse_for(@hub, structure: @structure)
+    etrangere = CashAccount.caisse_for(@other_hub)
+    get "/api/v1/administratio/reconciliation", headers: @auth
+    assert_equal @hub.cash_accounts.ordered.map { |a| { "id" => a.id, "name" => a.name, "kind" => a.kind } }, body["accounts"]
+    assert_includes body["accounts"].pluck("id"), caisse.id
+    assert_not_includes body["accounts"].pluck("id"), etrangere.id
   end
 
   test "les filtres de l'écran : compte, sens, mois, recherche" do
@@ -199,5 +208,87 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     assert paths.dig("/administratio/reconciliation/search", "get")
     assert_match(/document_already_reconciled/, paths.dig("/administratio/transactions/{id}/reconcile", "post", "summary"))
     assert_match(/movement_not_ignored/, paths.dig("/administratio/transactions/{id}/restore", "post", "summary"))
+  end
+
+  def declaration(solde_cents, trimestre: 1)
+    @hub.vat_declarations.create!(structure: @structure, year: 2026, quarter: trimestre, filed_on: Date.new(2026, 4, 15), balance_cents: solde_cents)
+  end
+
+  test "un rapprochement à contre-sens est refusé : direction_mismatch, rien ne bouge" do
+    entree = mouvement("5", "in")
+    sortie = mouvement("5", "out")
+    piece = depense("Plants", "5")
+    recette = @hub.revenues.create!(name: "Vente au marché", vat_rate: "exempt", amount_excl_vat_cents: 500, status: "confirmed")
+    a_payer = declaration(500)
+    a_rembourser = declaration(-500, trimestre: 2)
+
+    [ [ entree, "Expense", piece ], [ sortie, "Revenue", recette ],
+      [ entree, "VatDeclaration", a_payer ], [ sortie, "VatDeclaration", a_rembourser ] ].each do |tx, type, doc|
+      geste(tx, "reconcile", document_type: type, document_id: doc.id)
+      assert_response :unprocessable_content
+      assert_equal "direction_mismatch", code, "#{type} sur un mouvement #{tx.direction}"
+      assert_nil tx.reload.reconciled_document_id
+    end
+    assert_equal [ "planned", "confirmed", nil, nil ], [ piece.reload.status, recette.reload.status, a_payer.reload.paid_on, a_rembourser.reload.paid_on ]
+
+    geste(sortie, "reconcile", document_type: "VatDeclaration", document_id: a_payer.id)
+    assert_response :success, "une TVA à payer sort"
+    geste(entree, "reconcile", document_type: "VatDeclaration", document_id: a_rembourser.id)
+    assert_response :success, "un remboursement de TVA entre"
+  end
+
+  test "défaire le dernier rapprochement rouvre la pièce payée par ce mouvement" do
+    piece = depense("Plants", "5")
+    tx = mouvement("5", "out")
+    geste(tx, "reconcile", document_type: "Expense", document_id: piece.id)
+    assert_equal [ "paid", tx.date ], piece.reload.values_at(:status, :payment_date)
+    geste(tx, "reconcile", :delete)
+    assert_response :success
+    assert_equal [ "ready_for_payment", nil ], piece.reload.values_at(:status, :payment_date)
+
+    recette = @hub.revenues.create!(name: "Vente au marché", vat_rate: "exempt", amount_excl_vat_cents: 800, status: "confirmed")
+    entree = mouvement("8", "in")
+    geste(entree, "reconcile", document_type: "Revenue", document_id: recette.id)
+    assert_equal "received", recette.reload.status
+    geste(entree, "reconcile", :delete)
+    assert_equal [ "confirmed", nil ], recette.reload.values_at(:status, :received_at)
+
+    tva = declaration(300)
+    sortie = mouvement("3", "out")
+    geste(sortie, "reconcile", document_type: "VatDeclaration", document_id: tva.id)
+    assert_equal sortie.date, tva.reload.paid_on
+    geste(sortie, "reconcile", :delete)
+    assert_nil tva.reload.paid_on
+  end
+
+  test "la pièce reste soldée tant qu'un autre mouvement la règle, ou quand son paiement n'est pas celui du mouvement" do
+    piece = depense("Plants en deux fois", "10")
+    premier = mouvement("5", "out", date: Date.new(2026, 3, 9))
+    second = mouvement("5", "out", date: Date.new(2026, 3, 20))
+    geste(premier, "reconcile", document_type: "Expense", document_id: piece.id, partial: true)
+    geste(second, "reconcile", document_type: "Expense", document_id: piece.id, partial: true)
+    geste(second, "reconcile", :delete)
+    assert_equal [ "paid", premier.date ], piece.reload.values_at(:status, :payment_date), "le premier virement la solde encore"
+
+    deja_payee = depense("Payée en main propre", "4")
+    deja_payee.update!(status: "paid", payment_date: Date.new(2026, 3, 1))
+    tx = mouvement("4", "out")
+    geste(tx, "reconcile", document_type: "Expense", document_id: deja_payee.id)
+    geste(tx, "reconcile", :delete)
+    assert_equal [ "paid", Date.new(2026, 3, 1) ], deja_payee.reload.values_at(:status, :payment_date), "son paiement n'était pas ce mouvement"
+  end
+
+  test "défaire un rapprochement payé dans un exercice clôturé est refusé : fiscal_year_closed, rien ne bouge" do
+    piece = depense("Plants de 2025", "9", date: Date.new(2025, 11, 20))
+    tx = mouvement("9", "out", date: Date.new(2025, 12, 2))
+    geste(tx, "reconcile", document_type: "Expense", document_id: piece.id)
+    assert_response :success
+    cloturer_2025
+
+    geste(tx, "reconcile", :delete)
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", code
+    assert_equal piece, tx.reload.reconciled_document
+    assert_equal [ "paid", Date.new(2025, 12, 2) ], piece.reload.values_at(:status, :payment_date)
   end
 end

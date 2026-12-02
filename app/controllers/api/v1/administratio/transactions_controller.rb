@@ -50,7 +50,7 @@ module Api
           already = Transaction.find_by(reconciled_document: doc)
           if already && already.id != @transaction.id && params[:partial].blank?
             return render_error("document_already_reconciled", :unprocessable_content, transaction_id: already.id,
-                                                                                   messages: [ "pièce déjà rapprochée (transaction ##{already.id}) — passer partial:true pour un paiement en tranches" ])
+                                                                                   messages: [ "pièce déjà rapprochée (transaction ##{already.id}). Pour un paiement en tranches, passer partial: true" ])
           end
           @transaction.reconcile_with!(doc)
           render json: TransactionResource.new(@transaction.reload).serialize
@@ -108,7 +108,7 @@ module Api
         # km APPROUVÉE (sa dépense est générée ou soldée) et rapprocher ce mouvement.
         def reconcile_km
           claim = current_hub.mileage_claims.with_status("approved").find(params.require(:claim_id))
-          return if geste_refuse?(:reconcile)
+          return if geste_refuse?(:reconcile, claim)
           @transaction.reconcile_with_mileage_claim!(claim)
           render json: TransactionResource.new(@transaction.reload).serialize
         end
@@ -119,7 +119,7 @@ module Api
         def reconcile_inscription
           payment = Payment.where(status: "pending").find(params.require(:payment_id))
           return render_not_found unless payment.hub_id_for_reconciliation == current_hub.id
-          return if geste_refuse?(:reconcile)
+          return if geste_refuse?(:reconcile, payment)
 
           @transaction.reconcile_with_payment!(payment)
           render json: TransactionResource.new(@transaction.reload).serialize
@@ -183,7 +183,7 @@ module Api
         # jusqu'à une page plus courte que limit.
         def offset = [ params[:offset].to_i, 0 ].max
 
-        # A6 — les gestes du Rapprochement refusent, sous un code nommé, ce que
+        # A6 : les gestes du Rapprochement refusent, sous un code nommé, ce que
         # l'écran n'offre pas : l'écran ne propose de rapprocher ou d'écarter
         # qu'un mouvement saisi en attente, de remettre qu'un écarté, de défaire
         # qu'un rapproché. Le verrou d'exercice, lui, vient du modèle
@@ -195,6 +195,7 @@ module Api
             when :reconcile
               if tx.cash_generated? then "cash_piece_movement"
               elsif tx.reconciled? && tx.reconciled_document != doc then "movement_reconciled"
+              elsif doc && sens_attendu(doc) != tx.direction then "direction_mismatch"
               end
             when :ignore
               if tx.cash_generated? then "cash_piece_movement"
@@ -207,6 +208,21 @@ module Api
 
           render_error(code, :unprocessable_content)
           true
+        end
+
+        # Le sens qu'une pièce attend du mouvement qui la solde, comme
+        # `Transaction::Propositions` : une dépense se paie (sortie), une recette
+        # s'encaisse (entrée), une note de crédit l'inverse ; une déclaration TVA
+        # à payer sort, un remboursement entre. Une note km se paie, un paiement
+        # d'inscription s'encaisse.
+        def sens_attendu(doc)
+          case doc
+          when ::Expense then doc.total_incl_vat_cents.to_i.negative? ? "in" : "out"
+          when ::Revenue then doc.total_incl_vat_cents.to_i.negative? ? "out" : "in"
+          when ::VatDeclaration then doc.balance_cents.to_i.negative? ? "in" : "out"
+          when ::MileageClaim then "out"
+          when ::Payment then "in"
+          end
         end
       end
     end

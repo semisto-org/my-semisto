@@ -1,7 +1,7 @@
 module Api
   module V1
     module Administratio
-      # A6 — Administratif › Rapprochement en API, jumeau de l'écran v1
+      # A6 : Administratif › Rapprochement en API, jumeau de l'écran v1
       # (`Administratio::ReconciliationController`, #1580) : les trois vues (à
       # traiter, écartés, rapprochés) et leurs compteurs, les filtres (recherche,
       # compte, sens, mois), et pour la file À TRAITER chaque mouvement avec ses
@@ -31,6 +31,8 @@ module Api
                       reconciled: mouvements.where.not(reconciled_document_id: nil).count },
             total_open_cents: base.sum("ABS(amount_cents)").to_i,
             months: months.map { _1.strftime("%Y-%m") },
+            # Les comptes du hub, comme #76 : le filtre de compte de l'écran.
+            accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
             filtered: filtre_actif?(months)
           }
           corps.merge!(
@@ -46,7 +48,7 @@ module Api
           render json: corps
         end
 
-        # GET /administratio/reconciliation/search?transaction_id=&q= — « Chercher
+        # GET /administratio/reconciliation/search?transaction_id=&q= : « Chercher
         # une autre pièce » : dépenses et recettes ouvertes, tous montants, par
         # nom, tiers ou référence (`Transaction::RecherchePieces`).
         def search
