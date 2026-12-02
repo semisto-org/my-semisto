@@ -4,7 +4,29 @@ import { useGestePrix, usePrix, type AutreTarif, type ChampsTarif, type PagePrix
 import { ApiError } from "../../api/client";
 import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
-import { aide, Bloc, bouton, champ, danger, discret, etiquette, Fait, lien, principal, Refus, secondaire, versChamp, type Agir, type Echo } from "./PrixCommun";
+import {
+  aide,
+  Bloc,
+  bouton,
+  Champ,
+  danger,
+  discret,
+  ERREUR_INTITULE,
+  ERREUR_MONTANT,
+  ERREUR_QUOTA,
+  ERREUR_TAUX,
+  Fait,
+  lien,
+  lireNombre,
+  principal,
+  Refus,
+  secondaire,
+  verifier,
+  versChamp,
+  type Agir,
+  type Echo,
+  type Erreurs,
+} from "./PrixCommun";
 import { BlocPacks } from "./PrixPacks";
 
 // Le « Prix » d'une session Academy, d'après la section « Prix » de l'écran v1
@@ -33,7 +55,6 @@ export function messageEchec(e: unknown): string {
   }
   return "Ça n'a pas marché. Réessaie dans un instant.";
 }
-
 
 export function Prix() {
   const { id } = useParams();
@@ -135,49 +156,57 @@ function Contenu({ page }: { page: PagePrix }) {
 function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: boolean; agir: Agir; refus: string | null; ok: string }) {
   const [prix, setPrix] = useState(versChamp(page.base?.prix_cents ?? 0));
   const [acompte, setAcompte] = useState(versChamp(page.base?.acompte_cents ?? 0));
-  const [tva, setTva] = useState(page.tva ? String(page.tva) : "");
+  // Une session neuve a une TVA de 0 : le champ le dit, et n'envoie jamais de vide.
+  const [tva, setTva] = useState(String(page.tva ?? 0).replace(".", ","));
   const [libelle, setLibelle] = useState(page.base?.libelle ?? "");
+  const [erreurs, setErreurs] = useState<Erreurs>({});
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (occupe) return;
+    const [p, a, t] = [lireNombre(prix), lireNombre(acompte), lireNombre(tva)];
+    const trouvees = verifier([
+      ["prix-prix", p === null ? ERREUR_MONTANT : null],
+      ["prix-acompte", a === null ? ERREUR_MONTANT : null],
+      ["prix-tva", t === null ? ERREUR_TAUX : null],
+    ]);
+    setErreurs(trouvees);
+    if (p === null || a === null || t === null) return;
     agir(
-      { geste: "prix", champs: { price_euros: prix, deposit_euros: acompte, vat_rate: tva, price_label: libelle.trim() } },
+      { geste: "prix", champs: { price_euros: p, deposit_euros: a, vat_rate: t === "" ? "0" : t, price_label: libelle.trim() } },
       MIS_A_JOUR,
       "prix",
       "prix-base",
     );
   };
+  // Une erreur s'efface dès qu'on corrige le champ.
+  const corriger = (id: string, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (erreurs[id]) setErreurs(({ [id]: _, ...reste }) => reste);
+  };
   return (
     <Bloc id="prix-base" titre="Prix">
       {!page.base && <p className="m-0 text-loam-700">Pas encore de prix</p>}
-      <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-3">
-        <label className={etiquette}>
-          Prix (€)
-          <input type="number" inputMode="decimal" step="0.01" min="0" value={prix} onChange={(e) => setPrix(e.target.value)} className={champ} />
-        </label>
-        {/* L'aide hors du label : le nom du champ reste « Acompte (€) », l'aide le décrit. */}
-        <div className="flex min-w-0 flex-col gap-1">
-          <label className={etiquette}>
-            Acompte (€)
-            <input type="number" inputMode="decimal" step="0.01" min="0" value={acompte} onChange={(e) => setAcompte(e.target.value)} aria-describedby="prix-acompte-aide" className={champ} />
-          </label>
-          <p id="prix-acompte-aide" className={aide}>
-            Vide = paiement intégral à l'inscription.
-          </p>
-        </div>
-        <label className={etiquette}>
-          Taux de TVA (%)
-          <input type="number" inputMode="decimal" step="0.01" min="0" value={tva} onChange={(e) => setTva(e.target.value)} className={champ} />
-        </label>
-        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
-          <label className={etiquette}>
-            Intitulé sur le formulaire d'inscription
-            <input value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder={page.libelle_defaut} aria-describedby="prix-libelle-aide" className={champ} />
-          </label>
-          <p id="prix-libelle-aide" className={aide}>
-            Ce que lit la personne qui s'inscrit, à côté du prix.
-          </p>
-        </div>
+      <form onSubmit={envoyer} noValidate className="grid gap-3 sm:grid-cols-3">
+        <Champ id="prix-prix" libelle="Prix (€)" inputMode="decimal" valeur={prix} onChange={corriger("prix-prix", setPrix)} erreur={erreurs["prix-prix"]} />
+        <Champ
+          id="prix-acompte"
+          libelle="Acompte (€)"
+          inputMode="decimal"
+          valeur={acompte}
+          onChange={corriger("prix-acompte", setAcompte)}
+          erreur={erreurs["prix-acompte"]}
+          aide="Vide = paiement intégral à l'inscription."
+        />
+        <Champ id="prix-tva" libelle="Taux de TVA (%)" inputMode="decimal" valeur={tva} onChange={corriger("prix-tva", setTva)} erreur={erreurs["prix-tva"]} />
+        <Champ
+          id="prix-libelle"
+          libelle="Intitulé sur le formulaire d'inscription"
+          valeur={libelle}
+          onChange={setLibelle}
+          placeholder={page.libelle_defaut}
+          aide="Ce que lit la personne qui s'inscrit, à côté du prix."
+          className="sm:col-span-2"
+        />
         <div className="flex flex-col gap-2 sm:col-span-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button type="submit" aria-disabled={occupe} className={principal}>
@@ -262,32 +291,50 @@ function FormTarif({
   onAnnuler?: () => void;
   apresBouton?: ReactNode;
 }) {
+  const ids = useId();
   const [libelle, setLibelle] = useState(tarif?.libelle ?? "");
   const [prix, setPrix] = useState(versChamp(tarif?.prix_cents ?? 0));
   const [acompte, setAcompte] = useState(versChamp(tarif?.acompte_cents ?? 0));
   const [quota, setQuota] = useState(tarif?.quota != null ? String(tarif.quota) : "");
+  const [erreurs, setErreurs] = useState<Erreurs>({});
+  const id = (nom: string) => `${ids}-${nom}`;
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    if (!occupe) onEnvoyer({ label: libelle.trim(), price_euros: prix, deposit_euros: acompte, quota });
+    if (occupe) return;
+    const [p, a] = [lireNombre(prix), lireNombre(acompte)];
+    const q = quota.trim();
+    const trouvees = verifier([
+      [id("intitule"), libelle.trim() ? null : ERREUR_INTITULE],
+      [id("prix"), p === null ? ERREUR_MONTANT : null],
+      [id("acompte"), a === null ? ERREUR_MONTANT : null],
+      [id("quota"), q === "" || /^\d+$/.test(q) ? null : ERREUR_QUOTA],
+    ]);
+    setErreurs(trouvees);
+    if (Object.keys(trouvees).length || p === null || a === null) return;
+    onEnvoyer({ label: libelle.trim(), price_euros: p, deposit_euros: a, quota: q });
+  };
+  const corriger = (cle: string, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (erreurs[cle]) setErreurs(({ [cle]: _, ...reste }) => reste);
   };
   return (
-    <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-      <label className={etiquette}>
-        Intitulé
-        <input value={libelle} onChange={(e) => setLibelle(e.target.value)} required placeholder={tarif ? undefined : "ex. Enfant"} className={champ} />
-      </label>
-      <label className={etiquette}>
-        Prix (€)
-        <input type="number" inputMode="decimal" step="0.01" min="0" value={prix} onChange={(e) => setPrix(e.target.value)} className={champ} />
-      </label>
-      <label className={etiquette}>
-        Acompte (€)
-        <input type="number" inputMode="decimal" step="0.01" min="0" value={acompte} onChange={(e) => setAcompte(e.target.value)} className={champ} />
-      </label>
-      <label className={etiquette}>
-        Places max.
-        <input type="number" inputMode="numeric" min="0" step="1" value={quota} onChange={(e) => setQuota(e.target.value)} placeholder="Illimité" className={champ} />
-      </label>
+    <form
+      onSubmit={envoyer}
+      noValidate
+      aria-label={tarif ? `Tarif ${tarif.libelle}` : "Nouveau tarif"}
+      className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
+    >
+      <Champ
+        id={id("intitule")}
+        libelle="Intitulé"
+        valeur={libelle}
+        onChange={corriger(id("intitule"), setLibelle)}
+        erreur={erreurs[id("intitule")]}
+        placeholder={tarif ? undefined : "ex. Enfant"}
+      />
+      <Champ id={id("prix")} libelle="Prix (€)" inputMode="decimal" valeur={prix} onChange={corriger(id("prix"), setPrix)} erreur={erreurs[id("prix")]} />
+      <Champ id={id("acompte")} libelle="Acompte (€)" inputMode="decimal" valeur={acompte} onChange={corriger(id("acompte"), setAcompte)} erreur={erreurs[id("acompte")]} />
+      <Champ id={id("quota")} libelle="Places max." inputMode="numeric" valeur={quota} onChange={corriger(id("quota"), setQuota)} erreur={erreurs[id("quota")]} placeholder="Illimité" />
       <div className="flex flex-col gap-2 sm:col-span-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="submit" aria-disabled={occupe} className={tarif ? secondaire : principal}>

@@ -103,8 +103,12 @@ def enroll!(activity, user, hub, categories, plan)
       participant.payments.create!(amount_cents: paid, status: "paid", kind: kind,
                                    paid_at: Time.current - (i + 2).days)
     end
-    if pay_fraction.positive? && pay_fraction < 1 && due.positive?
-      participant.payments.create!(amount_cents: due - paid, status: "pending", kind: "balance")
+    # Le solde en attente est ce qui RESTE dû : l'arrondi peut tout couvrir
+    # (un petit tarif × 0,6 → payé en entier), et un paiement de 0 € est refusé
+    # par le modèle (`greater_than: 0`), ce qui faisait tomber le script.
+    rest = due - paid
+    if pay_fraction.positive? && rest.positive?
+      participant.payments.create!(amount_cents: rest, status: "pending", kind: "balance")
     end
   end
   list

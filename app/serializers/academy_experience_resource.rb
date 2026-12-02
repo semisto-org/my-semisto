@@ -1,7 +1,7 @@
 # v2 : le calendrier Semisto Experience de l'Academy
 # (`GET /api/v1/my/academy/experience`), lu dans `Academio::ExperienceCalendrier`,
-# comme l'écran v1 `Academio::ExperienceSlotsController#index`. Le volet qui
-# n'a pas encore son écran React (messages) mène à la v1.
+# comme l'écran v1 `Academio::ExperienceSlotsController#index`. Chaque volet
+# (dates, formateur·rices, convention, répartition, messages) a son écran React.
 class AcademyExperienceResource
   include Alba::Resource
 
@@ -49,7 +49,7 @@ class AcademyExperienceResource
       [ :trainers, "#{RACINE}/formateurs" ],
       [ :agreement, "#{RACINE}/convention" ],
       [ :shares, "#{RACINE}/repartition" ],
-      [ :conversations, CHEMINS.academio_experience_conversations_path ]
+      [ :conversations, "#{RACINE}/messages" ]
     ].map { |cle, url| { cle: cle.to_s, libelle: I18n.t("academio.experience.subnav.#{cle}"), url: url } }
   end
 

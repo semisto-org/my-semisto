@@ -1,6 +1,11 @@
 module ApplicationHelper
   include RecordingRouting
 
+  # Durcissement : l'adresse d'un lien saisi par quelqu'un, seulement si elle
+  # est http(s) ; sinon nil, et l'écran écrit le texte au lieu d'un lien
+  # (`javascript:` ne devient jamais un href). Cf. UrlWeb.
+  def lien_web(url) = UrlWeb.sure(url)
+
   # Pôle/fruit accent colour per project kind (Semisto Design System).
   POLE_HEX = {
     "design"  => "#6d7a00", # artichaud (darkened for contrast)

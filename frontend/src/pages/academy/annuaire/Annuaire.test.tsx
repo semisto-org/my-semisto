@@ -65,8 +65,8 @@ const FORMATEURS: Formateurs = {
 };
 
 const LIEUX: Lieux = {
-  ...CADRE, actions: { ajouter: "/academio/locations?new=1" },
-  lieux: [{ id: 3, nom: "Ferme d'Ahinvaux", prochaine: null, a_venir: 0, passees: 1, fiche_url: "/academio/locations/3/edit" }],
+  ...CADRE, actions: { ajouter: "/app/academy/reglages/lieux?new=1" },
+  lieux: [{ id: 3, nom: "Ferme d'Ahinvaux", prochaine: null, a_venir: 0, passees: 1, fiche_url: "/app/academy/reglages/lieux/3" }],
 };
 
 const reseau = (q = ""): Reseau => ({
@@ -246,8 +246,8 @@ describe("Academy, Annuaire", () => {
     const ligne = (await screen.findAllByTestId("lieu"))[0]!;
     expect(within(ligne).getByTestId("lieu-prochaine")).toHaveTextContent("Aucune à venir");
     expect(within(ligne).getByTestId("lieu-sessions")).toHaveTextContent("rien à venir · 1 passée");
-    expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academio/locations/3/edit");
-    expect(screen.getByRole("link", { name: "Ajouter un lieu" })).toHaveAttribute("href", "/academio/locations?new=1");
+    expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academy/reglages/lieux/3");
+    expect(screen.getByRole("link", { name: "Ajouter un lieu" })).toHaveAttribute("href", "/academy/reglages/lieux?new=1");
   });
 
   it("Réseau Academy : la recherche montre les autres contacts du hub ; Ajouter à Academy annonce et place le focus sur la personne", async () => {

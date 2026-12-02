@@ -6,8 +6,6 @@
 class AcademyTypesResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
   root_key :academy_types
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
@@ -35,15 +33,18 @@ class AcademyTypesResource
       a_venir: a_venir,
       url: "/app/academy/types/#{type.id}",
       url_workflow: "/app/academy/types/#{type.id}/workflow",
-      url_activite: CHEMINS.academio_activity_path(type)
+      url_activite: page(type.id)
     }
   end
+
+  # La page d'une activité du catalogue (v1 `/academio/activities/:id`) : ses sessions.
+  def self.page(id) = "/app/academy/types/#{id}/sessions"
 
   def self.couleur_nom(hex) = AcademioHelper::TRAINING_COLOR_NAMES.fetch(hex.to_s.upcase, hex)
 
   # Le résumé du gabarit, celui de la liste v1 (`academio_type_template_summary`).
   def self.resume(type)
-    counts = { categories: type.default_categories.size, packs: type.default_packs.size, trainers: type.trainer_ids.size }
+    counts = { categories: type.default_categories.size, packs: type.default_packs.size, trainers: type.trainer_ids_du_hub.size }
     parts = AcademioHelper::TYPE_TEMPLATE_PARTS.filter_map do |cle|
       I18n.t("academio.types.template.#{cle}", count: counts[cle]) if counts[cle].positive?
     end

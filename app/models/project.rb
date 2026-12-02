@@ -436,6 +436,10 @@ class Project < ApplicationRecord
   # seulement dans le select de l'UI) — l'API polymorphe et l'import passent aussi
   # par là. Nil est valide (FK optionnelle).
   validate :training_refs_in_same_hub
+  # Durcissement : l'album photos d'une activité est une adresse http(s) (le
+  # portail en fait un lien), comme celui d'une séance (ScheduleEntry).
+  include UrlWeb
+  url_web :photo_album_url
 
   # ISC-83 — Nova (the AI teammate) is auto-added to every project at creation, so she
   # is pingable by any member and can read the project's Docs & Files (ISC-95/96/102).
@@ -1103,6 +1107,9 @@ class Project < ApplicationRecord
   # sur son tarif — une seule transaction, une seule porte pour l'écran et l'API.
   def update_training!(attributes, creator:)
     attrs = attributes.to_h.symbolize_keys
+    # Un taux de TVA vidé vaut 0 (le défaut de la colonne, NOT NULL) : sans ça,
+    # vider le champ levait une NotNullViolation, un 500 à l'écran comme à l'API.
+    attrs[:vat_rate] = 0 if attrs.key?(:vat_rate) && attrs[:vat_rate].to_s.strip.empty?
     price = attrs.extract!(*ParticipantList::BASE_PRICE_FIELDS)
     transaction do
       update!(attrs)
@@ -1145,6 +1152,10 @@ class Project < ApplicationRecord
     self[:facilitator_ids] = Array(v).reject(&:blank?).map(&:to_i).uniq
   end
   def facilitators = hub.contacts.where(id: facilitator_ids).tries_par_nom_affiche
+  # Durcissement : les ids servis à un écran qui les renvoie, sans les contacts
+  # disparus ni étrangers, dans l'ordre de la liste.
+  def facilitator_ids_du_hub = facilitator_ids & hub.contacts.where(id: facilitator_ids).pluck(:id)
+  def access_contact_ids_du_hub = access_contact_ids & hub.contacts.where(id: access_contact_ids).pluck(:id)
 
   # Accès My Semisto ACCORDÉS à CETTE activité en plus des participants (l'organisateur,
   # le formateur… — mandat Michael 2026-07-10, parité legacy `access_contact_ids`). Ids
@@ -1154,7 +1165,9 @@ class Project < ApplicationRecord
   def access_contact_ids=(v)
     self[:access_contact_ids] = Array(v).reject(&:blank?).map(&:to_i).uniq
   end
-  def access_contacts = Contact.where(id: access_contact_ids)
+  # Durcissement : les contacts DU HUB seulement (un id étranger resté en base
+  # ne sort ni à l'écran ni dans un accès).
+  def access_contacts = hub.contacts.where(id: access_contact_ids)
 
   # Checklist : [{ "label", "done" }]. Écriture depuis un texte (une par ligne, l'état
   # coché est préservé par label) ou depuis un tableau.
@@ -1194,8 +1207,8 @@ class Project < ApplicationRecord
     tt = training_type
     changed = false
 
-    if facilitator_ids.empty? && tt.trainer_ids.any?
-      update!(facilitator_ids: tt.trainer_ids)
+    if facilitator_ids.empty? && (du_hub = tt.trainer_ids_du_hub).any?
+      update!(facilitator_ids: du_hub) # durcissement : jamais un id de contact disparu
       changed = true
     end
 
@@ -1569,6 +1582,21 @@ class Project < ApplicationRecord
     end
     if training_location && training_location.hub_id != hub_id
       errors.add(:base, "Le lieu de formation doit appartenir à ce hub.")
+    end
+    # Durcissement : animateur·rices et accès My Semisto accordés sont des
+    # contacts DU HUB. Un id d'un autre hub donnerait à cette personne l'accès
+    # à l'activité par le portail (`AccessibleActivities`). Contrôlé quand la
+    # liste change, pour qu'une ligne ancienne n'empêche pas le reste.
+    %i[facilitator_ids access_contact_ids].each do |champ|
+      next unless will_save_change_to_attribute?(champ)
+
+      # Seuls les ids AJOUTÉS : un id resté d'un contact supprimé ou fusionné,
+      # renvoyé par l'écran avec le reste, ne bloque pas l'enregistrement.
+      ids = Array(self[champ]).map(&:to_i) - Array(attribute_in_database(champ)).map(&:to_i)
+      next if ids.empty?
+
+      etrangers = ids - Contact.where(hub_id: hub_id, id: ids).pluck(:id)
+      errors.add(champ, :other_hub, message: I18n.t("errors.project.contacts_other_hub", default: "ne sont pas des contacts de ce hub")) if etrangers.any?
     end
   end
 

@@ -9,7 +9,8 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, L
 // `/academio/types` et la maquette v2 « AcademyCatalogue » : une ligne par type
 // (pastille, nom, description), son prix de base et son acompte, son workflow,
 // ses sessions à venir. Le nom ouvre la fiche du type (v2), le workflow sa
-// page (v2), « Ajouter un type d'activité » son formulaire (v2).
+// page (v2), les sessions à venir la page de l'activité (v2), « Ajouter un
+// type d'activité » son formulaire (v2).
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
@@ -135,10 +136,10 @@ function LigneType({ type }: { type: TypeDuCatalogue }) {
         </Link>
       </div>
       <p className="m-0 text-sm lg:text-right">
-        <a href={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-loam-800 underline ${focus}`}>
+        <Lien url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-loam-800 underline ${focus}`}>
           {pluriel(type.a_venir, "session à venir", "sessions à venir")}
           <span className="sr-only">{`, ${type.nom}`}</span>
-        </a>
+        </Lien>
       </p>
     </li>
   );

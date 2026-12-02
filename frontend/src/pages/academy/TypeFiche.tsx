@@ -95,9 +95,9 @@ export function TypeFiche() {
                 </Link>
               </li>
               <li>
-                <a href={fiche.data.liens.activite} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to={fiche.data.liens.activite.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                   Voir les sessions
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#modele-couts" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
@@ -202,6 +202,11 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   );
   const [formateurs, setFormateurs] = useState<number[]>(fiche.formateurs);
   const [filtre, setFiltre] = useState("");
+  // Les formateur·rices gardé·es visibles sous un filtre : celles et ceux
+  // choisi·es au moment où le filtre a changé. Décocher quelqu'un qui ne
+  // correspond pas au filtre ne fait pas disparaître sa case sous le focus
+  // (qui tomberait sur le body) ; elle s'en va au prochain changement du filtre.
+  const [gardes, setGardes] = useState<number[]>(fiche.formateurs);
   const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(fiche.emails.map((e) => [e.cle, e.actif])));
   const editables = useMemo(() => notesEditables(fiche.notes), [fiche.notes]);
   const [erreurNom, setErreurNom] = useState(false);
@@ -219,8 +224,8 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
 
   const proposables = useMemo(() => {
     const q = filtre.trim().toLowerCase();
-    return q ? fiche.formateurs_proposables.filter((c) => c.nom.toLowerCase().includes(q) || formateurs.includes(c.id)) : fiche.formateurs_proposables;
-  }, [filtre, fiche.formateurs_proposables, formateurs]);
+    return q ? fiche.formateurs_proposables.filter((c) => c.nom.toLowerCase().includes(q) || gardes.includes(c.id)) : fiche.formateurs_proposables;
+  }, [filtre, fiche.formateurs_proposables, gardes]);
 
   const nomCouleur = fiche.couleurs.find((c) => c.hex === couleur)?.nom ?? couleur;
 
@@ -536,7 +541,16 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
           </p>
           {fiche.formateurs_proposables.length > 8 && (
             <Champ label="Filtrer les formateur·rices" id="type-filtre-formateurs">
-              <input id="type-filtre-formateurs" type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} className={champ} />
+              <input
+                id="type-filtre-formateurs"
+                type="search"
+                value={filtre}
+                onChange={(e) => {
+                  setFiltre(e.target.value);
+                  setGardes(formateurs);
+                }}
+                className={champ}
+              />
             </Champ>
           )}
           {fiche.formateurs_proposables.length === 0 ? (

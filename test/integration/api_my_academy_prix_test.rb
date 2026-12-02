@@ -61,6 +61,18 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     assert_equal({ "libelle" => "Adulte", "prix_cents" => 26_050, "acompte_cents" => 0 }, lire["base"].except("id"))
   end
 
+  test "une TVA vidée vaut 0, jamais une erreur serveur ; une session neuve lit 0" do
+    assert_equal 0.0, lire["tva"]
+    patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGINE, as: :json,
+          params: { price_euros: "100", deposit_euros: "", vat_rate: "21", price_label: "" }
+    assert_response :success
+    patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGINE, as: :json,
+          params: { price_euros: "100", deposit_euros: "", vat_rate: "", price_label: "" }
+    assert_response :success
+    assert_equal 0, @activity.reload.vat_rate
+    assert_equal 0.0, lire["tva"]
+  end
+
   test "les autres tarifs : ajout, correction, et pourquoi chacun ne se supprime pas" do
     tarif!("Adulte", 250)
     post "/api/v1/participant_lists/#{@list.id}/participant_categories", headers: ORIGINE, as: :json,

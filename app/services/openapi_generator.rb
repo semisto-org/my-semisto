@@ -1038,6 +1038,14 @@ class OpenapiGenerator
                      "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/types/{id}/sessions" => { "get" => {
+        "summary" => "The page of an activity type, as the v1 /academio/activities/{id} screen shows it. Requires academio; 404 for a type of another hub. " \
+                     "onglets, sous_onglets [{cle, libelle, url}], type {id, nom, couleur, description (no tags), site_web, notes_html, etapes}, " \
+                     "modele_couts {prix_cents} (price incl. VAT of the cost model, null without one), liens {catalogue, fiche, workflow, modele_couts, organiser}, " \
+                     "a_venir and passees: the sessions of this type the person can open, in the shape of GET /my/academy/activities, " \
+                     "prochaines_seances [{id, titre, session, url, debut, journee}] (the next five).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet « Annuaire » de l'Academy (lentille academio).
       "/my/academy/annuaire/participants" => { "get" => {
         "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \
@@ -1062,7 +1070,7 @@ class OpenapiGenerator
       } },
       "/my/academy/annuaire/lieux" => { "get" => {
         "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, actions {ajouter (v1 url)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v1)}]; " \
+                     "onglets, sous_onglets, actions {ajouter (v2 url, the Réglages › Lieux form)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v2)}]; " \
                      "sessions counted are the academy sessions (active or archived) the bearer can access."
       } },
       "/my/academy/annuaire/reseau" => { "get" => {
@@ -1088,7 +1096,7 @@ class OpenapiGenerator
           "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
                        "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
                        "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
-                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
+                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin (people only, http(s) addresses only) and region (people only), " \
                        "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
                        "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
                        "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
@@ -1286,8 +1294,16 @@ class OpenapiGenerator
       # v2 : Réglages › Lieux de l'Academy.
       "/my/academy/settings/locations" => { "get" => {
         "summary" => "The Academy « Réglages › Lieux » list in the current hub, as the v1 /academio/locations screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, lieux [{id, nom, adresse, description (plain text), type, capacite, hebergement, url (the v1 full form)}], by name. " \
+                     "onglets, sous_onglets, lieux [{id, nom, adresse, description (plain text), type, capacite, hebergement, url (the v2 card)}], by name. " \
                      "Adding goes through POST /academio/locations."
+      } },
+      "/my/academy/settings/locations/{id}" => { "get" => {
+        "summary" => "One training location of the current hub, as the v1 /academio/locations/{id}/edit form fills it. Requires academio " \
+                     "(403 insufficient_scope otherwise); 404 for a location of another hub. onglets, sous_onglets, lieu {id, nom, type, adresse, capacite, " \
+                     "pays, hebergement, latitude, longitude (strings or null), site_web, description, galerie (urls), types_compatibles (ids of the hub's types)}, " \
+                     "types [{id, nom, couleur}] (the hub's activity types, by name), sessions_rattachees (active sessions held there, detached on delete). " \
+                     "Write with PATCH /academio/locations/{id} (photo_gallery as one url per line), delete with DELETE /academio/locations/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
       "/my/academy/idees" => { "get" => {
@@ -1351,6 +1367,27 @@ class OpenapiGenerator
                      "modele {depuis, formateur, pole, projet, pot_id} (the form defaults: today, 70 / 20 / 10, the pot in force), projets [{id, nom}] " \
                      "(active non-Academy projects of the hub), sans_pot (the label of no pot project), historique [{id, libelle, depuis, pot}], latest first. " \
                      "Publishing goes through POST /academio/experience_share_rules."
+      } },
+      "/my/academy/experience/messages" => { "get" => {
+        "summary" => "The Semisto Experience relay threads (trainer and registrant) of the current hub, as the v1 /academio/experience/messages screen reads " \
+                     "them. Same guard (academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, fils [{id, inscrit, session, " \
+                     "formateur (or null), extrait (the last message, 140 characters), a_repondre (the last word is the registrant's), messages, " \
+                     "messages_libelle, dernier_le, url}], latest first, at most 200."
+      } },
+      "/my/academy/experience/messages/{id}" => { "get" => {
+        "summary" => "One Semisto Experience relay thread, as the v1 /academio/experience/messages/{id} screen reads it. Same guard; a thread of another " \
+                     "hub is 404. onglets, sous_onglets, volets, fil {id, inscrit, session, formateur}, messages [{id, sens (to_trainer|to_participant), de, " \
+                     "coordination, objet (or null), corps (plain text), pieces_jointes (or null), le}], oldest first, the last 200, " \
+                     "reponse {possible, refus (the reason, or null)}, liens {fils}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/experience/messages/{id}/reponses" => { "post" => {
+        "summary" => "Answer the registrant in place of the trainer, as the v1 reply gesture: the message goes out signed by the Semisto coordination, " \
+                     "the trainer gets a blind copy. Same guard. 201 {experience_message {id}, annonce}; 422 participant_without_email, relay_closed, " \
+                     "or invalid (empty body).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "subject", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \

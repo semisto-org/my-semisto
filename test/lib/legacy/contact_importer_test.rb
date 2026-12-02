@@ -30,6 +30,19 @@ class LegacyContactImporterTest < ActiveSupport::TestCase
     assert_equal 1, report.created
   end
 
+  # Durcissement (UrlWeb) : un LinkedIn en texte libre ne fait pas tomber la
+  # ligne ; il est laissé de côté. Une adresse sans schéma reçoit https://.
+  test "a free-text LinkedIn is dropped and the row still imports" do
+    rows = [ { id: 12, contact_type: "person", name: "Léa Martin", email: "lea12@exemple.org", linkedin_url: "voir son profil" },
+             { id: 13, contact_type: "person", name: "Noé Martin", email: "noe13@exemple.org", linkedin_url: "javascript:alert(1)" },
+             { id: 14, contact_type: "person", name: "Ana Martin", email: "ana14@exemple.org", linkedin_url: "www.linkedin.com/in/ana" } ]
+    report = Legacy::ContactImporter.new(hub: @hub).run(rows)
+    assert_equal 3, report.created
+    assert_nil LegacyRef.for("contacts", 12).new_record.linkedin_url
+    assert_nil LegacyRef.for("contacts", 13).new_record.linkedin_url
+    assert_equal "https://www.linkedin.com/in/ana", LegacyRef.for("contacts", 14).new_record.linkedin_url
+  end
+
   test "importing an organization maps name to organisation_name with kind organisation" do
     rows = [ { id: 20, contact_type: "organization", name: "Natagora ASBL", email: "info@natagora.be" } ]
     Legacy::ContactImporter.new(hub: @hub).run(rows)
