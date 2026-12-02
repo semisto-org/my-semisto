@@ -318,7 +318,7 @@ class OpenapiGenerator
                         "parameters" => [ list ] + pack }
           },
           "/participant_lists/{participant_list_id}/training_packs/{id}" => {
-            "patch" => { "summary" => "Correct a pack and its composition — TrainingPack#update_from!. Only the keys sent are written. `items` = { participant_category_id => quantity } (tariff recordable id; 0 removes it).",
+            "patch" => { "summary" => "Correct a pack and its composition: TrainingPack#update_from!. Only the keys sent are written. `items` = { participant_category_id => quantity } (tariff recordable id; whole quantity, 0 removes it). 422 items_invalid when `items` is not such an object.",
                          "parameters" => [ list, id_param("id", RECORDING_ID) ] + pack +
                                          [ param("items", type: "object", description: "{ \"<participant_category_id>\": quantity }") ] }
           },
