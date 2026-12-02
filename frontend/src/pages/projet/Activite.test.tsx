@@ -83,6 +83,8 @@ function renderPage(entree: string) {
 }
 
 const fil = () => screen.getByRole("region", { name: "Activité du projet" });
+const jourDe = (nom: RegExp) => screen.getByRole("heading", { level: 2, name: nom }).closest("[data-testid='jour']") as HTMLElement;
+const trouverJour = async (nom: RegExp) => (await screen.findByRole("heading", { level: 2, name: nom })).closest("[data-testid='jour']") as HTMLElement;
 
 describe("Activité d'un projet", () => {
   afterEach(() => {
@@ -108,7 +110,7 @@ describe("Activité d'un projet", () => {
   it("les journées, le silence, les personnes actives, le pointage et qui a fait quoi", async () => {
     stub({ premiere: PAGE_1 });
     renderPage("/projets/7/activite");
-    const jour = await screen.findByRole("region", { name: /2 décembre 2026/ });
+    const jour = await trouverJour(/2 décembre 2026/);
     expect(within(jour).getByText("2 personnes actives")).toBeTruthy();
     expect(within(jour).getByText("Pointage")).toBeTruthy();
     expect(within(jour).getAllByText("5,5 h").length).toBe(2);
@@ -118,7 +120,7 @@ describe("Activité d'un projet", () => {
     expect(message.getAttribute("href")).toBe("/projets/7/messages/10");
     expect(message.textContent).toContain("1 ajout et 2 commentaires, par Julie Dupont et Tom Lambert");
     expect(within(jour).getByRole("link", { name: /Préparer le terrain/ }).getAttribute("href")).toBe("/ouvrir/recording/11");
-    const avant = screen.getByRole("region", { name: /28 novembre 2026/ });
+    const avant = jourDe(/28 novembre 2026/);
     expect(within(avant).getByText("Aucune activité pendant 3 jours")).toBeTruthy();
     expect(within(avant).getByRole("link", { name: /Le plan a été mis à jour/ }).getAttribute("href")).toBe("/ouvrir/recording/20");
   });
@@ -127,18 +129,49 @@ describe("Activité d'un projet", () => {
     const appels = stub({ premiere: PAGE_1, suite: PAGE_2 });
     renderPage("/projets/7/activite");
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
-    const nouvelle = await screen.findByRole("region", { name: /20 novembre 2026/ });
+    const nouvelle = await trouverJour(/20 novembre 2026/);
     const appel = appels.find((u) => u.includes("cursor_id"));
     expect(appel).toBe(
       "/api/v1/my/projects/7/activity?cursor_at=2026-11-28T09%3A00%3A00.000000%2B01%3A00&cursor_id=99&after_day=2026-11-28",
     );
     // Le 28 novembre ne s'annonce qu'une fois, et porte ses lignes des deux tranches.
     expect(screen.getAllByRole("heading", { level: 2, name: /28 novembre 2026/ }).length).toBe(1);
-    const coupee = screen.getByRole("region", { name: /28 novembre 2026/ });
+    const coupee = jourDe(/28 novembre 2026/);
     expect(within(coupee).getByRole("link", { name: /Plan de plantation/ })).toBeTruthy();
     expect(within(coupee).getByRole("link", { name: /Le plan a été mis à jour/ })).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.textContent).toBe(within(nouvelle).getByRole("heading", { level: 2 }).textContent));
     expect(within(fil()).queryByRole("button", { name: "Voir plus" })).toBeNull();
+  });
+
+  it("un objet touché des deux côtés de la frontière n'apparaît qu'une fois", async () => {
+    const suite = structuredClone(PAGE_2);
+    suite.jours[0]!.lignes.push(structuredClone(PAGE_1.jours[1]!.lignes[0]!));
+    stub({ premiere: PAGE_1, suite });
+    renderPage("/projets/7/activite");
+    fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
+    await trouverJour(/20 novembre 2026/);
+    const coupee = jourDe(/28 novembre 2026/);
+    expect(within(coupee).getAllByRole("link", { name: /Le plan a été mis à jour/ }).length).toBe(1);
+    expect(within(coupee).getAllByRole("listitem").length).toBe(2);
+  });
+
+  it("une tranche suivante refusée (404) garde le fil et le focus sur « Voir plus »", async () => {
+    stub({ premiere: PAGE_1, suite: 404 });
+    renderPage("/projets/7/activite");
+    const plus = await screen.findByRole("button", { name: "Voir plus" });
+    plus.focus();
+    fireEvent.click(plus);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Impossible de charger la suite du fil.")).toBeTruthy();
+    expect(screen.queryByText(/introuvable/)).toBeNull();
+    expect(jourDe(/2 décembre 2026/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Voir plus" }));
+  });
+
+  it("le type suit le titre après une espace dans le nom du lien", async () => {
+    stub({ premiere: PAGE_1 });
+    renderPage("/projets/7/activite");
+    expect(await screen.findByRole("link", { name: /^Plantation samedi · Message/ })).toBeTruthy();
   });
 
   it("fil vide : l'état honnête de la v1", async () => {

@@ -74,16 +74,24 @@ class ActiviteDuProjet
 
   def jour(jour, suite:)
     evenements = jour[:events]
+    a_la_corbeille = jetes(evenements)
+    lignes = lignes(evenements, Array(jour[:wrap_up]), a_la_corbeille)
+    # Les personnes actives se comptent sur ce qui reste visible : une journée
+    # dont tout est parti à la corbeille n'annonce personne au-dessus de
+    # « Rien d'autre n'a bougé ». Même règle que `build_days` (acteurs uniques
+    # des événements de la tranche), appliquée aux événements montrés.
+    visibles = lignes.empty? ? [] : evenements.reject { |e| e.target_type == "Recording" && a_la_corbeille.include?(e.target_id) }
+    gens = visibles.map(&:actor).compact.uniq
     {
       date: jour[:date].iso8601,
       # Une journée coupée par la frontière de tranche : ni date, ni compte, ni
       # pointage (ils ont été dits par la tranche précédente), comme `activity/_days`.
       suite: suite,
       silence: jour[:silence].to_i,
-      actifs: evenements.any? ? jour[:actors] : 0,
-      personnes: Array(jour[:people]).compact.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
+      actifs: visibles.map(&:actor_id).uniq.size,
+      personnes: gens.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
       pointage: suite ? nil : pointage(jour[:pointage]),
-      lignes: lignes(evenements, Array(jour[:wrap_up]))
+      lignes: lignes
     }
   end
 
@@ -99,8 +107,7 @@ class ActiviteDuProjet
     }
   end
 
-  def lignes(evenements, blocs)
-    a_la_corbeille = jetes(evenements)
+  def lignes(evenements, blocs, a_la_corbeille)
     par_cible = evenements.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
 
     blocs.flat_map do |bloc|
@@ -151,8 +158,12 @@ class ActiviteDuProjet
   end
 
   # `activity_summary` rend un fragment HTML (le titre en italique) : le texte
-  # seul voyage, entités décodées, et React l'échappe à l'affichage.
-  def texte(html) = Nokogiri::HTML5.fragment(html.to_s).text.squish
+  # seul voyage, entités décodées, et React l'échappe à l'affichage. `squish`
+  # remplace aussi les espaces insécables : on les remet dans les guillemets,
+  # pour qu'un « ne reste jamais seul en fin de ligne à 320 px.
+  def texte(html)
+    Nokogiri::HTML5.fragment(html.to_s).text.squish.gsub("« ", "«\u00A0").gsub(" »", "\u00A0»")
+  end
 
   def pole(pole)
     return nil unless pole&.enabled?

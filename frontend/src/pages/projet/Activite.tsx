@@ -37,8 +37,11 @@ export function Activite() {
   const titre = useRef<HTMLHeadingElement>(null);
   const pages = requete.data?.pages ?? [];
   const premiere = pages[0];
-  // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
-  const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // 403 ou 404 sur la PREMIÈRE tranche : rien à réessayer, le projet est fermé
+  // ou n'existe pas. Sur une tranche suivante, le fil déjà lu reste affiché et
+  // l'échec se dit sous lui (`Fil`).
+  const introuvable =
+    !valide || (!premiere && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
@@ -107,13 +110,16 @@ export function Activite() {
 }
 
 // Une journée coupée par la frontière de tranche revient en « suite » : ses
-// lignes rejoignent la journée déjà affichée, qui ne s'annonce qu'une fois.
+// lignes rejoignent la journée déjà affichée, qui ne s'annonce qu'une fois. Un
+// objet touché des deux côtés de la frontière revient avec le même id : on
+// garde sa première occurrence.
 function recoller(jours: JourActivite[]): JourActivite[] {
   const resultat: JourActivite[] = [];
   for (const jour of jours) {
     const precedent = resultat[resultat.length - 1];
     if (jour.suite && precedent && precedent.date === jour.date) {
-      resultat[resultat.length - 1] = { ...precedent, lignes: [...precedent.lignes, ...jour.lignes] };
+      const vus = new Set(precedent.lignes.map((l) => l.id));
+      resultat[resultat.length - 1] = { ...precedent, lignes: [...precedent.lignes, ...jour.lignes.filter((l) => !vus.has(l.id))] };
     } else {
       resultat.push(jour);
     }
@@ -197,11 +203,10 @@ const dateLongue = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 function Jour({ jour }: { jour: JourActivite }) {
-  const titreId = `jour-${jour.date}`;
   return (
-    <section aria-labelledby={titreId} className="flex flex-col gap-3" data-testid="jour">
+    <div className="flex flex-col gap-3" data-testid="jour">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id={titreId} data-jour tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 first-letter:uppercase focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-600">
+        <h2 data-jour tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 first-letter:uppercase focus-visible:outline-2 focus-visible:outline-brand-600">
           {dateLongue(jour.date)}
         </h2>
         {jour.silence > 0 && (
@@ -236,7 +241,7 @@ function Jour({ jour }: { jour: JourActivite }) {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -299,7 +304,12 @@ function Ligne({ ligne }: { ligne: LigneActivite }) {
     <Lien lien={ligne.lien}>
       <span className="text-sm [overflow-wrap:anywhere]">
         <span className="font-bold text-loam-900">{ligne.titre ?? ligne.type}</span>
-        {ligne.titre && <span className="ml-1 text-xs text-loam-500">· {ligne.type}</span>}
+        {ligne.titre && (
+          <>
+            {" "}
+            <span className="text-xs text-loam-500">· {ligne.type}</span>
+          </>
+        )}
       </span>
       {detail && <span className="text-xs text-loam-600 [overflow-wrap:anywhere]">{detail}</span>}
     </Lien>

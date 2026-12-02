@@ -94,7 +94,8 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     ligne = lire(p)["jours"].first["lignes"].sole
     assert_equal "geste", ligne["genre"]
     assert_equal @autre.display_name, ligne["acteur"]
-    assert_includes ligne["texte"], "« Verger »"
+    assert_includes ligne["texte"], "«\u00A0Verger\u00A0»", "des espaces insécables dans les guillemets"
+    assert_not_includes ligne["texte"], "« "
     assert_not_includes ligne["texte"], "<span"
   end
 
@@ -123,6 +124,31 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     assert_equal [ "Visible" ], titres
     assert_not_includes response.body, "Jeté"
     assert_not_includes response.body, "orpheline"
+  end
+
+  test "une journée dont tout est à la corbeille n'annonce personne d'actif" do
+    p = projet("Verger")
+    vider(p)
+    tableau = racine(p, "MessageBoard")
+    element(p, tableau, Message.new, "Visible", il_y_a: 1.hour)
+    element(p, tableau, Message.new, "Jeté", il_y_a: 3.days).update_columns(status: "trashed")
+    jours = lire(p)["jours"]
+    vide = jours.find { _1["date"] == 3.days.ago.to_date.iso8601 }
+    assert_empty vide["lignes"]
+    assert_equal 0, vide["actifs"]
+    assert_empty vide["personnes"]
+    assert_equal 1, jours.first["actifs"]
+  end
+
+  test "un curseur répété ou illisible est ignoré, pas une erreur 500" do
+    p = projet("Verger")
+    vider(p)
+    element(p, racine(p, "MessageBoard"), Message.new, "Visible", il_y_a: 1.hour)
+    get "/api/v1/my/projects/#{p.id}/activity", params: { cursor_at: [ "x" ], cursor_id: [ "y" ], after_day: [ "z" ] }
+    assert_response :success
+    get "/api/v1/my/projects/#{p.id}/activity?cursor_at[]=x&cursor_id[]=1&after_day[]=2026-01-01"
+    assert_response :success
+    assert_equal [ "Visible" ], JSON.parse(response.body)["project_activity"]["jours"].flat_map { _1["lignes"] }.map { _1["titre"] }
   end
 
   test "la tranche suivante reprend au curseur, sans doublon ni trou" do
