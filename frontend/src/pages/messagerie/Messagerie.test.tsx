@@ -29,7 +29,7 @@ const SOMMAIRE: Sommaire = {
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
   id, corps, corps_html: corps ? `<p>${corps.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, pieces: false,
+  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, pieces: false,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
 
@@ -130,7 +130,8 @@ describe("Messagerie", () => {
     expect(within(nav).getByRole("region", { name: "Semisto HQ" })).toHaveTextContent("général");
     expect(within(nav).getByRole("region", { name: "Autres canaux" })).toHaveTextContent("Compta (en sourdine)");
     expect(within(within(nav).getByRole("region", { name: "Messages directs" })).getByRole("link", { name: /Julie/ })).toHaveAttribute("href", "/messagerie/direct/9");
-    expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveAttribute("href", "/ouvrir/messagerie/1?vue=saved");
+    expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveAttribute("href", "/messagerie/gardes");
+    expect(within(nav).getByRole("link", { name: /Gardés de côté/ })).toHaveTextContent("2 à traiter");
     expect(within(nav).getByRole("link", { name: "Nouveau message direct (ancienne version)" })).toHaveAttribute("href", "/ouvrir/messagerie/1");
     expect(screen.getByRole("heading", { level: 2, name: "Choisis un canal ou une conversation" })).toBeInTheDocument();
   });
@@ -153,7 +154,7 @@ describe("Messagerie", () => {
     expect(within(region).getByText("On plante samedi ?")).toBeInTheDocument();
     const items = within(region).getAllByRole("listitem");
     expect(items[1]).toHaveTextContent("Nouveaux messages");
-    expect(within(region).getByRole("link", { name: "2 réponses dans le fil" })).toHaveAttribute("href", "/ouvrir/salon/40?fil=12");
+    expect(within(region).getByRole("link", { name: /^2 réponses/ })).toHaveAttribute("href", "/messagerie/canal/40/fil/12");
     expect(within(region).getByRole("link", { name: "à voir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40");
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40");
     expect(screen.getByRole("link", { name: /Verger d'Erpent/, current: "page" })).toBeInTheDocument();

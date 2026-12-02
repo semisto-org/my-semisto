@@ -37,9 +37,14 @@ module Api
 
         # Répondre en citant : la ligne citée est cherchée DANS ce salon, comme
         # en v1 (`CampfireLinesController#create`) ; un id d'ailleurs ne cite rien.
-        cite = recording.recordable.lines.find_by(id: params[:reply_to_id].presence)
-        ligne = recording.recordable.lines.create!(creator: Current.user, **corps, reply_to: cite)
+        lignes = recording.recordable.lines
+        cite = lignes.find_by(id: params[:reply_to_id].presence)
+        # #1444, répondre dans un fil : la racine est cherchée DANS ce salon
+        # (un id d'ailleurs est un 404, comme en v1).
+        racine = lignes.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
+        ligne = lignes.create!(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
         marquer_salon_lu(recording)
+        ThreadRead.marquer!(user: Current.user, root: ligne.racine_du_fil) if racine
         render json: { message: vue.message(ligne) }, status: :created
       end
 
@@ -47,10 +52,38 @@ module Api
         conversation = conversation_demandee
         return render_error("body_required", :unprocessable_content) if corps_vide?
 
-        cite = conversation.ping_messages.find_by(id: params[:reply_to_id].presence)
-        message = conversation.ping_messages.create!(creator: Current.user, **corps, reply_to: cite)
+        messages = conversation.ping_messages
+        cite = messages.find_by(id: params[:reply_to_id].presence)
+        racine = messages.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
+        message = messages.create!(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
         conversation.mark_read_for(Current.user)
+        ThreadRead.marquer!(user: Current.user, root: message.racine_du_fil) if racine
         render json: { message: vue.message(message) }, status: :created
+      end
+
+      # Le panneau d'un fil (#1444) : la racine cherchée DANS la conversation.
+      # Lire ne marque rien : `POST …/threads/:fil/read` le fait.
+      def fil_salon
+        render json: vue.fil(salon_demande, params[:fil])
+      end
+
+      def fil_ping
+        render json: vue.fil(conversation_demandee, params[:fil])
+      end
+
+      def lire_fil_salon
+        ThreadRead.marquer!(user: Current.user, root: salon_demande.recordable.lines.find(params[:fil]).racine_du_fil)
+        head :no_content
+      end
+
+      def lire_fil_ping
+        ThreadRead.marquer!(user: Current.user, root: conversation_demandee.ping_messages.find(params[:fil]).racine_du_fil)
+        head :no_content
+      end
+
+      # La vue « Fils » : ceux que je suis dans ce hub, avec leurs non-lus.
+      def fils
+        render json: { fils: vue.fils }
       end
 
       def lire_salon
@@ -91,6 +124,13 @@ module Api
         return ActionText::Content.new(riche).to_plain_text.strip.blank? if riche.present?
 
         params[:body].to_s.strip.blank?
+      end
+
+      # « Envoyer aussi dans le canal » est coché sauf refus explicite, comme en v1.
+      def dans_le_fil(racine)
+        return {} unless racine
+
+        { thread_parent: racine, also_in_channel: ActiveModel::Type::Boolean.new.cast(params[:also_in_channel]) != false }
       end
 
       def mentionnable(item)

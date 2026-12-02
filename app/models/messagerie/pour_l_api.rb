@@ -42,43 +42,56 @@ class Messagerie::PourLApi
 
   # Le salon d'un projet (`recording` du Campfire, déjà résolu par l'appelant).
   def salon(recording, avant: nil)
-    projet = recording.bucket
     lignes = recording.recordable.lines
-    portee = lignes.dans_le_flux.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, *GESTES,
-                                          thread_parent: :creator, reply_to: %i[creator chatbot],
-                                          campfire: { recording: :bucket })
     seuil = avant ? nil : CampfireRead.read_at_for(user: @user, campfire: recording.recordable)
-    ecriture = !projet.archived? && ProjectWriteGuarded.writable?(projet, @user)
-    ecritures[recording.recordable_id] = ecriture
-    noms = Recording.where(recordable_type: "Campfire", bucket_id: projet.id, status: "active").count > 1
-    {
-      conversation: {
-        lieu: "canal", id: recording.id,
-        nom: noms ? "#{projet.name} · #{recording.title}" : projet.name,
-        projet: { id: projet.id, name: projet.name },
-        archive: projet.archived?,
-        lecture_seule: !ecriture,
-        # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
-        v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
-      },
-      **fenetre(lignes, portee, avant, seuil)
-    }
+    { conversation: entete_salon(recording), **fenetre(lignes, avec_les_gestes(lignes.dans_le_flux), avant, seuil) }
   end
 
   def ping(conversation, avant: nil)
     messages = conversation.ping_messages
-    portee = messages.dans_le_flux.includes(:creator, :voice_note_attachment, :files_attachments, *GESTES,
-                                            thread_parent: :creator, reply_to: :creator)
     seuil = avant ? nil : conversation.last_read_at_for(@user)
+    { conversation: entete_ping(conversation), **fenetre(messages, avec_les_gestes(messages.dans_le_flux), avant, seuil) }
+  end
+
+  # Le panneau d'un fil (#1444), comme `messagerie/_panneau_fil` : la racine,
+  # cherchée DANS cette conversation (un id d'ailleurs est un 404, une réponse
+  # ouvre le fil de sa racine), ses réponses dans l'ordre, et si je le suis.
+  # « Ne plus suivre » n'est offert qu'à qui le fil concerne (il l'a démarré,
+  # y a répondu, ou a cessé de le suivre) : les autres n'en reçoivent rien.
+  def fil(conteneur, racine_id)
+    salon = conteneur.is_a?(Recording)
+    messages = salon ? conteneur.recordable.lines : conteneur.ping_messages
+    racine = avec_les_gestes(messages).find(racine_id).racine_du_fil
+    reponses = avec_les_gestes(racine.thread_replies).to_a
+    ApercuDeLien.precharger!([ racine, *reponses ])
+    suit = racine.suivi_par?(@user)
     {
-      conversation: {
-        lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
-        archive: false, lecture_seule: false,
-        participants: (conversation.participants - [ @user ]).map { |u| { id: u.id, name: u.full_name } },
-        v1: Rails.application.routes.url_helpers.ouvrir_path("ping", conversation.id)
-      },
-      **fenetre(messages, portee, avant, seuil)
+      conversation: salon ? entete_salon(conteneur) : entete_ping(conteneur),
+      racine: message(racine),
+      reponses: reponses.map { |r| message(r) },
+      suivi: suit,
+      concerne: !suit || racine.creator_id == @user.id || reponses.any? { |r| r.creator_id == @user.id }
     }
+  end
+
+  # La vue « Fils » (`messagerie/fils`) : les fils que je suis, le plus
+  # récemment actif d'abord, avec leurs non-lus. Un fil dont le canal n'est
+  # plus dans ma colonne se tait, comme en v1.
+  def fils
+    m = Messagerie.new(user: @user, hub: @hub)
+    m.fils.liste.filter_map do |f|
+      r = f.racine
+      if r.is_a?(CampfireLine)
+        salon = m.recording_du_salon(r.campfire_id) or next
+        lieu = { lieu: "canal", conversation_id: salon.id, nom: m.nom_du_canal(r.campfire_id) }
+      else
+        conversation = m.conversation(r.ping_conversation_id) or next
+        lieu = { lieu: "direct", conversation_id: conversation.id, nom: conversation.title_for(@user) }
+      end
+      { **lieu, racine_id: r.id, auteur: r.creator && { id: r.creator_id, name: r.creator.full_name },
+        auteur_court: r.creator&.display_name, extrait: r.body.to_s.squish.truncate(140),
+        reponses: r.thread_replies_count, derniere: f.derniere, non_lus: f.non_lus }
+    end
   end
 
   def message(m)
@@ -97,12 +110,60 @@ class Messagerie::PourLApi
       # Une réponse de fil « envoyée aussi dans le canal » : l'auteur de la racine.
       fil_de: m.thread_parent && (m.thread_parent.creator&.full_name),
       fil_racine_id: m.thread_parent_id,
+      # Le résumé sous une racine de fil (`_resume_fil`) : les derniers
+      # répondants et l'heure de la dernière réponse.
+      derniers_repondants: m.thread_replies_count.to_i.positive? ? m.derniers_repondants.map { |u| { id: u.id, name: u.full_name } } : [],
+      derniere_reponse_at: m.last_thread_reply_at,
+      # « Gardé de côté » : ma marque à traiter sur ce message (pour moi seul).
+      garde_id: gardes[[ m.class.name, m.id ]],
       pieces: pieces?(m),
       **gestes(m)
     }
   end
 
   private
+
+  def entete_salon(recording)
+    projet = recording.bucket
+    ecriture = !projet.archived? && ProjectWriteGuarded.writable?(projet, @user)
+    ecritures[recording.recordable_id] = ecriture
+    noms = Recording.where(recordable_type: "Campfire", bucket_id: projet.id, status: "active").count > 1
+    {
+      lieu: "canal", id: recording.id,
+      nom: noms ? "#{projet.name} · #{recording.title}" : projet.name,
+      projet: { id: projet.id, name: projet.name },
+      archive: projet.archived?,
+      lecture_seule: !ecriture,
+      # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
+      v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
+    }
+  end
+
+  def entete_ping(conversation)
+    {
+      lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
+      archive: false, lecture_seule: false,
+      participants: (conversation.participants - [ @user ]).map { |u| { id: u.id, name: u.full_name } },
+      v1: Rails.application.routes.url_helpers.ouvrir_path("ping", conversation.id)
+    }
+  end
+
+  def avec_les_gestes(portee)
+    if portee.klass == CampfireLine
+      portee.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, *GESTES,
+                      thread_parent: :creator, thread_replies: :creator, reply_to: %i[creator chatbot],
+                      campfire: { recording: :bucket })
+    else
+      portee.includes(:creator, :voice_note_attachment, :files_attachments, *GESTES,
+                      thread_parent: :creator, thread_replies: :creator, reply_to: :creator)
+    end
+  end
+
+  # Mes marques « à traiter », comme le menu v1 (`messages_gardes`) : une
+  # marque traitée ne compte plus, et « Garder de côté » la remet à traiter.
+  def gardes
+    @gardes ||= SavedMessage.open.where(user: @user, hub: @hub).pluck(:message_type, :message_id, :id).to_h { |type, id, garde| [ [ type, id ], garde ] }
+  end
 
   # Ce qu'on peut faire d'un message, et ce qui s'y est déjà fait. Aucun droit
   # n'est écrit ici : chacun est le prédicat que lisent le menu ··· de la v1 et

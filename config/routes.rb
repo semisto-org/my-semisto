@@ -2737,6 +2737,11 @@ end
       post "my/messaging/pings/:id/read", to: "my_messaging#lire_ping"
       get "my/messaging/channels/:id/mentionables", to: "my_messaging#mentionnables_salon"
       get "my/messaging/pings/:id/mentionables", to: "my_messaging#mentionnables_ping"
+      get "my/messaging/threads", to: "my_messaging#fils"
+      get "my/messaging/channels/:id/threads/:fil", to: "my_messaging#fil_salon"
+      post "my/messaging/channels/:id/threads/:fil/read", to: "my_messaging#lire_fil_salon"
+      get "my/messaging/pings/:id/threads/:fil", to: "my_messaging#fil_ping"
+      post "my/messaging/pings/:id/threads/:fil/read", to: "my_messaging#lire_fil_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]

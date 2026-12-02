@@ -974,7 +974,9 @@ class OpenapiGenerator
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
                      "conversation {lieu, id, nom, projet, archive, lecture_seule, v1 (the /ouvrir gate that sets the hub, then the v1 screen)}, messages in the main flow, oldest first " \
-                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, pieces, " \
+                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, " \
+                     "derniers_repondants [{id, name}] (the last thread repliers, under a thread root), derniere_reponse_at, " \
+                     "garde_id (the bearer's open « Gardé de côté » mark on this message, or null), pieces, " \
                      "boosts [{id, contenu, auteur, mien (removable by the bearer)}], reponse_a {id, auteur, extrait} or null, " \
                      "editable (own plain text message in a writable conversation), destroyable (own message, or any channel line for a hub admin), " \
                      "apercus [{url, titre, site, description, image}], apercu_masquable, corps_html (the body as v1 renders it: " \
@@ -989,11 +991,15 @@ class OpenapiGenerator
         "summary" => "Post a line in the channel and mark it read: rich_body (HTML, as the v1 editor sends it) or body (plain text); " \
                      "422 body_required when both are blank. @Prénom and @canal are resolved and notified as in v1. " \
                      "reply_to_id quotes a line of THIS channel (an id from elsewhere quotes nothing). " \
+                     "thread_parent_id answers in the thread of a line of THIS channel (404 otherwise; a reply's id answers its root), " \
+                     "also_in_channel (default true) also shows the reply in the channel, as in v1. " \
                      "403 read_only_project when the project is archived or only readable. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
-                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "thread_parent_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } } ]
       } },
       "/my/messaging/channels/{id}/read" => { "post" => {
         "summary" => "Mark the channel read for the bearer (as opening it in v1). 204.",
@@ -1008,11 +1014,40 @@ class OpenapiGenerator
       "/my/messaging/pings/{id}/messages" => { "post" => {
         "summary" => "Post a message in the direct conversation and mark it read: rich_body (HTML) or body (plain text); " \
                      "422 body_required when both are blank. @Prénom is resolved and notified as in v1. " \
-                     "reply_to_id quotes a message of THIS conversation. 201 + message.",
+                     "reply_to_id quotes a message of THIS conversation. thread_parent_id and also_in_channel as for a channel. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
-                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "thread_parent_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } } ]
+      } },
+      "/my/messaging/threads" => { "get" => {
+        "summary" => "The « Fils » view: the threads the bearer follows in the hub (started, answered, or mentioned in; not unfollowed), " \
+                     "latest activity first, at most 50. Each: lieu (canal|direct), conversation_id, nom, racine_id, auteur {id, name}, " \
+                     "auteur_court, extrait, reponses, derniere, non_lus."
+      } },
+      "/my/messaging/channels/{id}/threads/{fil}" => { "get" => {
+        "summary" => "A thread of the channel: conversation (as for the channel), racine (a message), reponses (messages, oldest first), " \
+                     "suivi (the bearer follows it), concerne (the follow toggle applies: started, answered or unfollowed). " \
+                     "fil is a line of THIS channel (404 otherwise); a reply opens its root's thread. Reading marks nothing.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "fil", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/channels/{id}/threads/{fil}/read" => { "post" => {
+        "summary" => "Mark the thread read for the bearer (as opening its v1 panel). 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "fil", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/threads/{fil}" => { "get" => {
+        "summary" => "A thread of the direct conversation, same shape as a channel's. 404 when the bearer is not a participant.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "fil", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/threads/{fil}/read" => { "post" => {
+        "summary" => "Mark the thread of the direct conversation read for the bearer. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "fil", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/channels/{id}/mentionables" => { "get" => {
         "summary" => "Who can be @mentioned in this channel (the v1 typeahead room): @canal first, then the project members " \
@@ -1056,7 +1091,8 @@ class OpenapiGenerator
       # 2026-11-04 — « Garder de côté » un message de la Messagerie.
       "/my/saved_messages" => {
         "get" => {
-          "summary" => "The bearer's saved messages in the hub (Messagerie « Gardés de côté », private to the bearer). " \
+          "summary" => "The bearer's saved messages in the hub (Messagerie « Gardés de côté », private to the bearer), " \
+                       "without those whose channel or conversation the bearer can no longer open (as the v1 view). " \
                        "status = open (default, latest first) | completed (latest completed first) | all",
           "parameters" => [ { "name" => "status", "in" => "query", "required" => false,
                               "schema" => { "type" => "string", "enum" => %w[open completed all], "default" => "open" } } ]
@@ -1793,6 +1829,8 @@ class OpenapiGenerator
           "excerpt" => { "type" => "string" },
           "author" => { "type" => "string", "nullable" => true },
           "message_created_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
+          "channel_name" => { "type" => "string", "nullable" => true },
+          "thread_root_id" => { "type" => "integer", "nullable" => true, "description" => "The thread root when the message stayed in its thread" },
           "completed" => { "type" => "boolean" },
           "completed_at" => { "type" => "string", "format" => "date-time", "nullable" => true },
           "personal_reminder_id" => { "type" => "integer", "nullable" => true },

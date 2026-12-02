@@ -32,6 +32,9 @@ type Props = {
   onFlecheHaut?: () => boolean;
   mentionnables?: Mentionnable[];
   chargerMentionnables?: () => void;
+  // Sans le bouton « A » : le composer d'un fil v1 n'a pas de barre (le clavier
+  // garde ses raccourcis, Ctrl/Cmd + K compris).
+  sansBarre?: boolean;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -69,7 +72,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables },
+  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -480,6 +483,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         </div>
       )}
       <div className="flex items-end gap-1">
+        {!sansBarre && (
         <button
           type="button"
           aria-label="Mise en forme"
@@ -492,6 +496,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         >
           <span aria-hidden="true">A</span>
         </button>
+        )}
         <div className="relative min-w-0 flex-1">
           {vide && placeholder && (
             <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-loam-500">

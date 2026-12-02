@@ -25,7 +25,7 @@ const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
   id, corps, corps_html: corps ? `<p>${corps.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, pieces: false,
+  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, pieces: false,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
 
@@ -396,16 +396,19 @@ describe("Messagerie : agir sur un message", () => {
     expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/api/v1/pings/9/messages/11/boost"))).toBe(true);
   });
 
-  it("en lecture seule : ni réaction ni réponse ; supprimer le sien reste offert, comme en v1", async () => {
+  it("en lecture seule : ni réaction ni réponse ; garder de côté et supprimer le sien restent offerts, comme en v1", async () => {
     const fil = structuredClone(CANAL);
     fil.conversation = { ...fil.conversation, archive: true, lecture_seule: true };
     fil.messages[1]!.editable = false;
     fil.messages[1]!.boosts = [{ id: 72, contenu: "🌱", auteur: LEA, mien: true }];
     stub(fil);
     renderPage("/messagerie/canal/40");
-    const autrui = await ligne("On plante samedi ?");
-    expect(within(autrui).queryByRole("button", { name: /^Actions sur/ })).toBeNull();
+    // Le message d'autrui garde son menu, réduit à « Garder de côté » (toujours offert en v1).
+    const autre = await ouvrirMenu("On plante samedi ?");
+    expect(within(autre.menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Garder de côté"]);
+    fireEvent.keyDown(autre.menu, { key: "Escape" });
     const { menu, li } = await ouvrirMenu("Oui, à 9 h.");
+    expect(within(menu).queryByRole("menuitem", { name: "Répondre dans le fil" })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: /^Réagir/ })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: "Répondre" })).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: "Supprimer" })).toBeInTheDocument();

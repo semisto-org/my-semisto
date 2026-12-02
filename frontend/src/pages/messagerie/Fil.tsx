@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { lireAnciens, useEcrire, useFil, useGeste, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
+import { lireAnciens, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
 import { dateLongue, jourDe } from "../../lib/dates";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
@@ -19,11 +19,29 @@ import { LigneDuFil, type Actions } from "./LigneDuFil";
 // Le brouillon est celui de la v1 (même clé, même format). Chaque message porte
 // son menu ··· (réagir, répondre en citant, modifier, supprimer) ; après un
 // geste, le fil se recharge, le focus revient au message (au suivant s'il est
-// supprimé) et la zone role=status le dit. Fils, pièces jointes, mise en
-// forme : dans l'ancienne version, par la porte /ouvrir.
+// supprimé) et la zone role=status le dit. « Répondre dans le fil » et le
+// résumé d'un fil ouvrent son panneau (/messagerie/:lieu/:id/fil/:racine) ;
+// « Garder de côté » pose une marque à soi. Pièces jointes et notes vocales :
+// dans l'ancienne version, par la porte /ouvrir.
 
+const avecHub = (chemin: string, hubId: number | null, extra = "") => {
+  const q = [hubId ? `hub=${hubId}` : "", extra].filter(Boolean).join("&");
+  return q ? `${chemin}?${q}` : chemin;
+};
 export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
-  `/messagerie${lieu && id ? `/${lieu}/${id}` : ""}${hubId ? `?hub=${hubId}` : ""}`;
+  avecHub(`/messagerie${lieu && id ? `/${lieu}/${id}` : ""}`, hubId);
+export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | null, extra = "") =>
+  avecHub(`/messagerie/${lieu}/${id}/fil/${racine}`, hubId, extra);
+// « Voir le message » : la conversation, qui va chercher ce message et le montre.
+export const lienVersMessage = (lieu: Lieu, id: number, message: number, hubId: number | null) =>
+  avecHub(`/messagerie/${lieu}/${id}`, hubId, `message=${message}`);
+export const lienVue = (vue: "fils" | "gardes", hubId: number | null, extra = "") => avecHub(`/messagerie/${vue}`, hubId, extra);
+
+// Ramener un message au milieu de la zone qui défile, sans faire défiler la
+// page (jamais `scrollIntoView`).
+export function centrer(zone: HTMLElement, el: HTMLElement) {
+  zone.scrollTop = Math.max(0, el.offsetTop - zone.clientHeight / 2 + el.offsetHeight / 2);
+}
 
 export const correspond = (requete: string) => typeof window.matchMedia === "function" && window.matchMedia(requete).matches;
 export const auTelephone = () => correspond("(max-width: 767px)");
@@ -44,9 +62,10 @@ export function annonceDesNouveaux(messages: Message[]): string {
   return seul ? `${texte} de ${seul}.` : `${texte}.`;
 }
 
-type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number };
+// `cible` : un message à montrer en arrivant (« Voir le message » d'un gardé).
+type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; cible?: number | null };
 
-export function Fil({ hubId, userId, lieu, id }: Props) {
+export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   const fil = useFil(hubId, lieu, id);
   const donnees = fil.data;
   const titre = useRef<HTMLHeadingElement>(null);
@@ -170,6 +189,25 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       });
   };
 
+  // « Voir le message » : le chercher dans ce qu'on a, remonter l'historique
+  // page par page s'il est plus ancien, puis le montrer et y poser le focus.
+  const cibleTraitee = useRef(false);
+  useEffect(() => {
+    const zone = defilement.current;
+    if (!cible || cibleTraitee.current || !premier || !zone || anciens.enCours) return;
+    const li = zone.querySelector<HTMLElement>(`[data-message="${cible}"]`);
+    if (li) {
+      cibleTraitee.current = true;
+      auBas.current = false;
+      centrer(zone, li);
+      li.focus({ preventScroll: true });
+      return;
+    }
+    if (plusAnciens && !anciens.erreur) return chargerAnciens(false);
+    cibleTraitee.current = true;
+    dire("Ce message n'est plus dans la conversation.");
+  }, [cible, premier, version, plusAnciens, anciens.enCours]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const surDefilement = () => {
     const zone = defilement.current;
     if (!zone) return;
@@ -244,7 +282,19 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       );
     });
 
+  const gesteGarde = useGesteGarde(hubId);
+  const garder = (m: Message) =>
+    gesteGarde.mutate(m.garde_id !== null ? { quoi: "retirer", garde: m.garde_id } : { quoi: "garder", lieu, message: m.id }, {
+      onSuccess: () => {
+        dire(m.garde_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
+        setFocusApres({ id: m.id, menu: true });
+      },
+      onError: () => dire("Ça n'a pas marché. Réessaie."),
+    });
+
   const actionsPour = (m: Message, i: number): Actions => ({
+    lienFil: (racine) => lienFil(lieu, id, racine, hubId),
+    garder: () => garder(m),
     reagir: (contenu) => void lancer(m, { quoi: "reagir", contenu }, `Réaction ${contenu} ajoutée.`, { id: m.id, menu: true }),
     retirer: (reaction, contenu) => void lancer(m, { quoi: "retirer", reaction }, `Réaction ${contenu} retirée.`, { id: m.id, menu: true }),
     masquer: () => {
@@ -269,9 +319,10 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       champ.current?.focus();
     },
     allerA: (cite) => {
-      const li = defilement.current?.querySelector<HTMLElement>(`[data-message="${cite}"]`);
-      if (li) {
-        li.scrollIntoView?.({ block: "center" });
+      const zone = defilement.current;
+      const li = zone?.querySelector<HTMLElement>(`[data-message="${cite}"]`);
+      if (zone && li) {
+        centrer(zone, li);
         li.focus({ preventScroll: true });
         return true;
       }
