@@ -2727,6 +2727,8 @@ end
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"
+      # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
+      get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

@@ -964,6 +964,24 @@ class OpenapiGenerator
           ]
         }
       },
+      # v2 : la page d'une session Academy, onglet « Inscrit·es ».
+      "/my/academy/sessions/{id}" => { "get" => {
+        "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \
+                     "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
+                     "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
+                     "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
+                     "du, au, lieu, animateurs, annulee, jour_j (url of today's check-in or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "(the session tabs; only inscrits is a v2 url), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
+                     "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
+                     "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, nom, fiche (v1 url), statut, " \
+                     "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
+                     "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
+                     "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
+                     "[{id, libelle, montant_cents, echeance, etat, etat_libelle}], reste_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "emails_auto {prevus [{genre, libelle, date}], url}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \
