@@ -1321,6 +1321,37 @@ class OpenapiGenerator
                      "Write with PATCH /academio/locations/{id} (photo_gallery as one url per line), delete with DELETE /academio/locations/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : les Sondages des Outils d'équipe (la règle de l'écran v1 /team-tools/polls).
+      "/my/sondages" => { "get" => {
+        "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen lists them. Any member of the hub (scope projecto). " \
+                     "compte (sentence), actions {nouveau, outils (v1 urls)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
+                     "lignes_libelle, jusqu_au (sentence while open with a deadline, or null), reponses, reponses_libelle, url (v2)}], latest created first."
+      } },
+      "/my/sondages/{id}" => {
+        "get" => {
+          "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
+                       "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
+                       "lien_public (the open answer link), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
+                       "liens {modifier, outils (v1 urls)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
+                       "lignes [{id, nom, choix (yes|maybe|no per column)}]} or null, questions [{id, libelle, reponses [{id, nom, texte}]}] or null, " \
+                       "invites [{id, nom, a_repondu}]}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a poll with its answers, as the v1 « Supprimer ». Author, hub admin or academio only (403 poll_managers_only). Returns message.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/sondages/{id}/close" => { "post" => {
+        "summary" => "Close a poll (it stops taking answers), as the v1 « Clôturer ». Author, hub admin or academio only (403 poll_managers_only). " \
+                     "Returns sondage (as GET) and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/sondages/{id}/reopen" => { "post" => {
+        "summary" => "Reopen a poll (a past deadline is cleared), as the v1 « Rouvrir ». Author, hub admin or academio only (403 poll_managers_only). " \
+                     "Returns sondage (as GET) and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
       "/my/academy/idees" => { "get" => {
         "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \

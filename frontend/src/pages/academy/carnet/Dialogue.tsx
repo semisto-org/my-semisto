@@ -20,13 +20,17 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
       e.preventDefault();
       onFermer();
     } else if (e.key === "Tab" && boite.current) {
-      const pris = [...boite.current.querySelectorAll<HTMLElement>("button, input, textarea, a[href]")];
+      const pris = [...boite.current.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])')];
       const premier = pris[0];
       const dernier = pris[pris.length - 1];
-      if (e.shiftKey && document.activeElement === premier) {
+      const actif = document.activeElement as HTMLElement | null;
+      // Le focus peut être hors de la liste (le titre, focusable par script
+      // seulement) : Maj+Tab irait alors hors de la modale.
+      const dehors = !actif || !pris.includes(actif);
+      if (e.shiftKey && (dehors || actif === premier)) {
         e.preventDefault();
         dernier?.focus();
-      } else if (!e.shiftKey && document.activeElement === dernier) {
+      } else if (!e.shiftKey && (dehors || actif === dernier)) {
         e.preventDefault();
         premier?.focus();
       }
@@ -48,7 +52,7 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
         onKeyDown={clavier}
         className="flex max-h-[90dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
-        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 focus:outline-none ${focus}`}>
+        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none ${focus}`}>
           {titre}
         </h2>
         {children}

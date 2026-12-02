@@ -2725,6 +2725,13 @@ end
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"
+      # v2 : les Sondages des Outils d'équipe, la règle de l'écran v1 (tout membre lit ;
+      # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
+      get "my/sondages", to: "my_sondages#index"
+      get "my/sondages/:id", to: "my_sondages#show", constraints: { id: /\d+/ }
+      post "my/sondages/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
+      post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
+      delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
