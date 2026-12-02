@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../../api/client";
@@ -221,7 +221,7 @@ export const decompte = (aVenir: number, passees: number) =>
 // (jamais la page), et ce cadre se fait défiler au clavier.
 export function Tableau({ nom, testId, entetes, children }: { nom: string; testId: string; entetes: { libelle: ReactNode; droite?: boolean }[]; children: ReactNode }) {
   return (
-    <div role="region" aria-label={nom} tabIndex={0} className={`${carte} relative min-w-0 overflow-x-auto ${focus}`}>
+    <div role="region" aria-label={nom} tabIndex={0} data-pagination-cible className={`${carte} relative min-w-0 overflow-x-auto ${focus}`}>
       <table className="w-full min-w-[40rem] border-collapse text-sm" data-testid={testId}>
         <caption className="sr-only">{nom}</caption>
         <thead>
@@ -250,9 +250,22 @@ export function Vide({ titre, texte }: { titre: string; texte: string }) {
   );
 }
 
-// Précédent · Page 2 / 5 · Suivant, en gardant les filtres.
+// Précédent · Page 2 / 5 · Suivant, en gardant les filtres. Les deux gestes
+// restent en place aux extrémités (inertes, `aria-disabled`) ; après un
+// changement de page, une fois la page lue, le focus va au tableau et
+// « Page N sur M » s'annonce : il ne tombe jamais sur la page.
 export function Pagination({ page, pages }: { page: number; pages: number }) {
   const [params] = useSearchParams();
+  const [demandee, setDemandee] = useState<number | null>(null);
+  const [annonce, setAnnonce] = useState("");
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (demandee === null || page !== demandee) return;
+    setDemandee(null);
+    setAnnonce(`Page ${page} sur ${pages}`);
+    const cible = nav.current?.parentElement?.querySelector<HTMLElement>("[data-pagination-cible]");
+    cible?.focus();
+  }, [demandee, page, pages]);
   if (pages <= 1) return null;
   const vers = (n: number) => {
     const p = new URLSearchParams(params);
@@ -262,21 +275,26 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
     return s ? `?${s}` : "?";
   };
   const lien = `${bouton} border border-loam-900/20 text-loam-900`;
+  const geste = (n: number, libelle: string, rel: string, possible: boolean) =>
+    possible ? (
+      <Link to={vers(n)} rel={rel} className={lien} onClick={() => setDemandee(n)}>
+        {libelle}
+      </Link>
+    ) : (
+      <span aria-disabled="true" className={`${lien} cursor-default opacity-50`}>
+        {libelle}
+      </span>
+    );
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 text-sm">
-      {page > 1 && (
-        <Link to={vers(page - 1)} rel="prev" className={lien}>
-          Précédent
-        </Link>
-      )}
+    <nav ref={nav} aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 text-sm">
+      {geste(page - 1, "Précédent", "prev", page > 1)}
       <span className="text-loam-700">
         Page {page} / {pages}
       </span>
-      {page < pages && (
-        <Link to={vers(page + 1)} rel="next" className={lien}>
-          Suivant
-        </Link>
-      )}
+      {geste(page + 1, "Suivant", "next", page < pages)}
+      <span role="status" className="sr-only" data-testid="pagination-annonce">
+        {annonce}
+      </span>
     </nav>
   );
 }

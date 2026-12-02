@@ -67,7 +67,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
       <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="reseau-compte">
         {pluriel(d.total, "contact", "contacts", "Aucun contact")}
       </p>
-      <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-lichen-700 focus:outline-none empty:hidden" data-testid="reseau-annonce">
+      <p ref={statut} tabIndex={-1} role="status" className={`m-0 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`} data-testid="reseau-annonce">
         {annonce}
       </p>
 

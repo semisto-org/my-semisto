@@ -97,7 +97,7 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
       if (url.includes("/annuaire/participants")) {
         const p = new URL(url, "http://x").searchParams;
         const nombre = (cle: string) => (p.get(cle) ? Number(p.get(cle)) : null);
-        return ok({ academy_annuaire: { ...PARTICIPANTS, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: nombre("type_id"), session_id: nombre("session_id") } } });
+        return ok({ academy_annuaire: { ...PARTICIPANTS, page: nombre("page") ?? 1, filtres: { ...PARTICIPANTS.filtres, q: p.get("q") ?? "", type_id: nombre("type_id"), session_id: nombre("session_id") } } });
       }
       if (url.includes("/annuaire/formateurs")) return ok({ academy_annuaire: FORMATEURS });
       if (url.includes("/annuaire/lieux")) return ok({ academy_annuaire: LIEUX });
@@ -159,6 +159,23 @@ describe("Academy, Annuaire", () => {
     expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute("href", "/academy/annuaire?page=2");
     expect(document.body.textContent).not.toContain("\u2014");
     expect(screen.getByRole("region", { name: "Participant·es" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("la pagination garde ses deux gestes ; changer de page met le focus au tableau et annonce la page", async () => {
+    stub();
+    const router = renderPage("/academy/annuaire");
+    await screen.findAllByTestId("participant");
+    const pagination = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(pagination).getByText("Précédent")).toHaveAttribute("aria-disabled", "true");
+    expect(within(pagination).queryByRole("link", { name: "Précédent" })).toBeNull();
+
+    fireEvent.click(within(pagination).getByRole("link", { name: "Suivant" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("region", { name: "Participant·es" })));
+    expect(screen.getByTestId("pagination-annonce")).toHaveTextContent("Page 2 sur 2");
+    const apres = screen.getByRole("navigation", { name: "Pagination" });
+    expect(within(apres).getByText("Suivant")).toHaveAttribute("aria-disabled", "true");
+    expect(within(apres).getByRole("link", { name: "Précédent" })).toHaveAttribute("href", "/academy/annuaire");
   });
 
   it("le filtre par session se cherche en tapant, se choisit au clavier, et part dans la requête", async () => {
