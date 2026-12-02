@@ -1,0 +1,144 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+import type { Onglet } from "./academy";
+
+// La fiche d'un contact vue depuis l'Academy (GET /my/academy/contacts/:id), son
+// formulaire de création (GET /my/academy/contacts/new, POST /my/academy/contacts)
+// et son fil (POST /my/academy/contacts/:id/comments), réservés à la lentille
+// `academio`. Les types suivent les entrées OpenAPI des mêmes routes ; la fiche
+// porte ce que l'écran v1 `/academio/contacts/:id` montre, rien de plus.
+
+export type Echeance = {
+  id: number;
+  montant_cents: number;
+  echeance: string | null;
+  libelle: string | null;
+  etat: "paid" | "overdue" | "partial" | "upcoming";
+  etat_libelle: string;
+};
+
+export type SessionSuivie = {
+  session: { id: number; nom: string; url: string };
+  du: string | null;
+  au: string | null;
+  statut: string;
+  statut_libelle: string;
+  retours: number;
+  paye_cents: number;
+  reste_cents: number;
+  echeancier: Echeance[] | null;
+  encaisser_url: string | null;
+};
+
+export type CommentaireContact = { id: number; auteur: { id: number; nom: string } | null; cree_le: string; body_html: string | null };
+
+export type FicheContact = {
+  onglets: Onglet[];
+  contact: {
+    id: number;
+    nom: string;
+    initiales: string;
+    organisation: boolean;
+    email: string | null;
+    telephone: string | null;
+    tva: string | null;
+    linkedin: string | null;
+    region: string | null;
+    derniere_visite: { le: string | null; libelle: string } | null;
+    stage: string | null;
+    adhesion_declinee: string | null;
+    etiquettes: string[];
+    liees: { titre: string; contacts: { id: number; nom: string; url: string | null }[] };
+    notes_html: string | null;
+    modifier_url: string;
+  };
+  historique: {
+    suivies: SessionSuivie[];
+    animees: { id: number; nom: string; url: string; du: string | null; au: string | null }[];
+  };
+  commentable: boolean;
+  commentaires: CommentaireContact[];
+  activite: { id: number; acteur: string | null; action: string; le: string }[];
+};
+
+export const ficheContactKey = (id: number) => ["academy", "contact", id] as const;
+
+export function useFicheContact(id: number, enabled = true) {
+  return useQuery<FicheContact>({
+    queryKey: ficheContactKey(id),
+    queryFn: ({ signal }) => api<{ academy_contact: FicheContact }>(`/my/academy/contacts/${id}`, { signal }).then((r) => r.academy_contact),
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+// Commenter : la fiche se recharge (le fil et le journal d'activité), et la
+// promesse d'invalidation garde le geste « en cours » jusque-là.
+export function useCommenterContact(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (html: string) =>
+      api<{ commentaire: CommentaireContact; message: string }>(`/my/academy/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });
+      return client.invalidateQueries({ queryKey: ficheContactKey(id) });
+    },
+  });
+}
+
+export type ValeursContact = {
+  kind: "person" | "organisation";
+  organisation_name: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  tag_list: string;
+};
+
+export type FormulaireContact = {
+  onglets: Onglet[];
+  titre: string;
+  role: "facilitator" | null;
+  aide: string;
+  retour: { libelle: string; url: string };
+  valeurs: ValeursContact;
+  etiquettes_du_hub: string[];
+};
+
+export function useFormulaireContact(params: URLSearchParams, enabled = true) {
+  const requete = params.toString();
+  return useQuery<FormulaireContact>({
+    queryKey: ["academy", "contact-form", requete],
+    queryFn: ({ signal }) =>
+      api<{ academy_contact_form: FormulaireContact }>(`/my/academy/contacts/new${requete ? `?${requete}` : ""}`, { signal }).then(
+        (r) => r.academy_contact_form,
+      ),
+    // Le formulaire ne se relit pas sous les doigts de qui le remplit.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    enabled,
+  });
+}
+
+// Le corps du POST : les champs de la v1 (`ContactAttributesWritable`).
+export type NouveauContact = Partial<ValeursContact> & {
+  vat_number?: string;
+  street?: string;
+  postal_code?: string;
+  city?: string;
+  country?: string;
+  linkedin_url?: string;
+  region?: string;
+  internship_invited?: boolean;
+  send_internship_invitation?: boolean;
+  notes?: string;
+};
+
+export function useCreerContact() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (contact: NouveauContact) =>
+      api<{ contact: { id: number; nom: string; url: string }; message: string }>("/my/academy/contacts", { method: "POST", body: { contact } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
+  });
+}

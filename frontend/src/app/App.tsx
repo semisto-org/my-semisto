@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
+import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
@@ -17,6 +19,8 @@ import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { Experience as AcademyExperience } from "../pages/academy/Experience";
+import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -64,6 +68,8 @@ export const routes = [
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
       { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
       { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
+      { path: "academy/contacts/new", element: <AcademyNouveauContact /> },
+      { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
@@ -72,6 +78,8 @@ export const routes = [
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
+      { path: "academy/experience", element: <AcademyExperience /> },
+      { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

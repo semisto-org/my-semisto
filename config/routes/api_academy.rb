@@ -20,6 +20,11 @@ namespace :academio do
     post "workflow/steps", to: "workflows#create_step"
     patch "workflow/steps/:id", to: "workflows#update_step"
     delete "workflow/steps/:id", to: "workflows#destroy_step"
+    # 2026-12-02 — v2 : monter ou descendre une étape dans sa phase, et qui tient
+    # chaque rôle par défaut (jumeaux de WorkflowStepsController#move et
+    # WorkflowsController#roles).
+    patch "workflow/steps/:id/move", to: "workflows#move_step"
+    patch "workflow/roles", to: "workflows#roles"
     # 2026-11-04 — le modèle de coûts du type (calcul du prix des sessions).
     get "cost_model", to: "cost_models#show"
     patch "cost_model", to: "cost_models#update"

@@ -11,8 +11,9 @@
 # La recherche « hors annuaire » montre en plus l'e-mail ET le téléphone et
 # toutes les étiquettes, comme la v1 (`_hors_annuaire`).
 #
-# Les liens mènent aux écrans v1 tant que leur version React n'existe pas (la
-# fiche d'un contact, sa création, la page d'une session, la fiche d'un lieu).
+# La fiche d'un contact et sa création mènent aux écrans React
+# (`/app/academy/contacts/…`) ; la fiche d'un lieu et son ajout restent en v1
+# tant que leur version React n'existe pas.
 class AcademyAnnuaireResource
   CHEMINS = Rails.application.routes.url_helpers
 
@@ -50,7 +51,7 @@ class AcademyAnnuaireResource
     def formateurs(ctx, sessions:, types:)
       envelopper(ctx) do
         {
-          actions: { ajouter: CHEMINS.new_academio_contact_path(role: "facilitator") },
+          actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
           personnes: ctx.contacts.map do |contact|
             animees = sessions[contact.id] || []
             a_venir, passees = animees.partition { |pr| a_venir?(pr) }
@@ -92,7 +93,7 @@ class AcademyAnnuaireResource
     def reseau(ctx, q:, etiquettes:, etiquette:, ailleurs:)
       envelopper(ctx) do
         {
-          actions: { ajouter: CHEMINS.new_academio_contact_path },
+          actions: { ajouter: "/app/academy/contacts/new" },
           filtres: { q: q, tag_id: etiquette&.id, etiquettes: etiquettes.map { |t| { id: t.id, nom: t.name } } },
           contacts: ctx.contacts.map do |contact|
             {
@@ -115,7 +116,7 @@ class AcademyAnnuaireResource
                 etiquettes: contact.tags.map(&:name).sort
               }
             end,
-            creer_url: CHEMINS.new_academio_contact_path(q: q)
+            creer_url: "/app/academy/contacts/new?#{{ q: q }.to_query}"
           }
         }
       end
@@ -147,7 +148,7 @@ class AcademyAnnuaireResource
         initiales: initiales(contact),
         organisation: contact.organisation?,
         ligne: contact.email.presence || contact.phone.presence,
-        url: CHEMINS.academio_contact_path(contact)
+        url: "/app/academy/contacts/#{contact.id}"
       }
     end
 

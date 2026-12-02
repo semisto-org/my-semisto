@@ -153,7 +153,7 @@ export const euros = (cents: number) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).format(cents / 100);
 
 // La cellule « Contact » : pastille (personne ou organisation), nom qui mène à
-// la fiche (v1), e-mail ou téléphone en dessous.
+// la fiche (v2), e-mail ou téléphone en dessous.
 export function CelluleContact({ contact }: { contact: Identite }) {
   return (
     <td className="px-3 py-2 align-top">
@@ -165,9 +165,9 @@ export function CelluleContact({ contact }: { contact: Identite }) {
           {contact.initiales}
         </span>
         <span className="min-w-0">
-          <a href={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-center break-words font-bold text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-center break-words font-bold text-loam-900 no-underline hover:underline ${focus}`}>
             {contact.nom}
-          </a>
+          </Lien>
           {contact.ligne && <span className="-mt-2 block break-all text-xs text-loam-600">{contact.ligne}</span>}
         </span>
       </div>

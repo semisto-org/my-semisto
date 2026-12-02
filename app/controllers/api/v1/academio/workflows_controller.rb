@@ -43,6 +43,35 @@ module Api
           head :no_content
         end
 
+        # Monter ou descendre d'un cran dans sa phase, comme le panneau v1
+        # (`WorkflowStepsController#move`). En bout de phase, rien ne bouge.
+        def move_step
+          direction = params[:direction].to_s
+          return render_error("invalid_direction", :unprocessable_content) unless %w[up down].include?(direction)
+
+          step = find_step
+          siblings = @type.workflow_steps.where(phase: step.phase).order(:position, :id).to_a
+          index = siblings.index(step)
+          target = direction == "up" ? index - 1 : index + 1
+          if target.between?(0, siblings.size - 1)
+            siblings[index], siblings[target] = siblings[target], siblings[index]
+            WorkflowStep.transaction do
+              siblings.each_with_index { |s, i| s.update_column(:position, i) unless s.position == i }
+            end
+          end
+          render json: { workflow: serialize_workflow }
+        end
+
+        # Qui tient chaque rôle par défaut dans les sessions de ce type
+        # (`WorkflowsController#roles`) : { role => user_id }, nettoyé par
+        # `WorkflowRoles.sanitize` (rôles connus, membres du hub). Un rôle absent
+        # ou vide revient à la règle par défaut.
+        def roles
+          raw = params[:roles].respond_to?(:permit) ? params[:roles].permit(*WorkflowAction::ROLES).to_h : {}
+          @type.update!(workflow_roles: ::Academio::WorkflowRoles.sanitize(Current.hub, raw))
+          render json: { roles: @type.workflow_roles }
+        end
+
         private
 
         def set_type = @type = Current.hub.training_types.find(params[:type_id])
