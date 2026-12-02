@@ -45,7 +45,7 @@ const PAGE: PageReglages = {
   acces_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }, { id: 23, nom: "Zoé EXEMPLE" }],
   gabarit: true,
   checklist_progression: { faits: 0, total: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/projects/11/training/edit#activity-price" },
+  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/app/academy/sessions/3/prix" },
   seances_url: "/app/academy/sessions/3/apercu",
   suppression: { admin: true, inscrits: 0, possible: true, jours: 30 },
 };
@@ -91,7 +91,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     vi.unstubAllGlobals();
   });
 
-  it("l'en-tête marque Réglages, chaque bloc lit la v1, le prix renvoie à la v1", async () => {
+  it("l'en-tête marque Réglages, chaque bloc lit la v1, le prix mène à son écran v2", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "La session" })).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(screen.getByRole("combobox", { name: "Type d'activité" })).toHaveValue("5");
     expect(screen.getByRole("combobox", { name: "Statut" })).toHaveValue("planned");
     expect(within(screen.getByRole("combobox", { name: "Statut" })).getByRole("option", { name: "Publiée" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Régler le prix, les tarifs et les packs" })).toHaveAttribute("href", "/projects/11/training/edit#activity-price");
+    expect(screen.getByRole("link", { name: "Régler le prix, les tarifs et les packs" })).toHaveAttribute("href", "/academy/sessions/3/prix");
     expect(screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "1\u202f450\u00a0€")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
     expect(screen.getByRole("button", { name: "Retirer Fanny EXEMPLE" })).toBeInTheDocument();
