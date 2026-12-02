@@ -84,7 +84,7 @@ describe("Projets", () => {
     renderPage("/projets");
     const epingles = await screen.findByRole("region", { name: "Épinglés" });
     expect(appels.some((a) => a.url.endsWith("/my/projects?vue=miens"))).toBe(true);
-    expect(within(epingles).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/ouvrir/projet/1");
+    expect(within(epingles).getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projets/1");
     expect(within(epingles).getByText("Academy")).toBeInTheDocument();
     const autres = screen.getByRole("region", { name: "Les autres" });
     expect(within(autres).getByRole("link", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();

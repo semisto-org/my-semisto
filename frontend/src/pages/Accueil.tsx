@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
-import { nouvelle, ouvrirMention, ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
+import { nouvelle, ouvrirMention, ouvrirRecording, V1 } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
@@ -268,7 +268,7 @@ function Projets({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
     <Section id="t-projets" eyebrow="Tes projets" titre="Ce qui a bougé" className={carte}>
       {p.a_bouge.length === 0 && <p className="m-0 text-loam-600">Rien de neuf cette semaine dans tes projets.</p>}
       {p.a_bouge.map((projet) => (
-        <a key={projet.id} href={ouvrirProjet(projet.id)} className={ligne}>
+        <Link key={projet.id} to={`/projets/${projet.id}`} className={ligne}>
           <span aria-hidden="true" className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-brand-600 text-[13px] font-black text-white">
             {Array.from(projet.name).slice(0, 2).join("").toUpperCase()}
           </span>
@@ -279,7 +279,7 @@ function Projets({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
             </p>
             {projet.dernier && <p className={discret}>A bougé {ilYa(projet.dernier)}</p>}
           </div>
-        </a>
+        </Link>
       ))}
       <Link to="/projets" className={lienFort}>
         Tous mes projets

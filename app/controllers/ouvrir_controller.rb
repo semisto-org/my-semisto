@@ -43,7 +43,9 @@ class OuvrirController < ApplicationController
     return head :not_found unless hub && Project.openable_by(Current.user, hub).exists?(projet.id)
 
     session[:hub_id] = hub.id
-    redirect_to project_path(projet)
+    # La carte « Rapports » de l'accueil v2 : l'outil n'a pas de racine, il
+    # vit sous le projet (`ProjectsHelper#tool_destination`). Même garde.
+    redirect_to params[:vers] == "rapports" ? project_reporting_path(projet) : project_path(projet)
   end
 
   # « Nouveau message » de l'onglet Messages v2 : l'écran de rédaction v1 du

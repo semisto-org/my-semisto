@@ -117,7 +117,7 @@ describe("Accueil", () => {
   it("les liens vers la v1 passent par la porte qui pose le bon hub", async () => {
     stub(PLEIN);
     renderAccueil();
-    expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/ouvrir/projet/5");
+    expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/projets/5");
     expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
     expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/my/news/50");
     expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");

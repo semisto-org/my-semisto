@@ -194,6 +194,9 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
       </div>
       {donnees && (
         <nav aria-label="Outils du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
+          <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            Accueil du projet
+          </Link>
           {onglets.map((o) => {
             const courant = tableaux.length <= 1 || o.id === tableau?.id;
             return (
