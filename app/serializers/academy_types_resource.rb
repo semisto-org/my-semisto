@@ -43,7 +43,7 @@ class AcademyTypesResource
 
   # Le résumé du gabarit, celui de la liste v1 (`academio_type_template_summary`).
   def self.resume(type)
-    counts = { categories: type.default_categories.size, packs: type.default_packs.size, trainers: type.trainer_ids.size }
+    counts = { categories: type.default_categories.size, packs: type.default_packs.size, trainers: type.trainer_ids_du_hub.size }
     parts = AcademioHelper::TYPE_TEMPLATE_PARTS.filter_map do |cle|
       I18n.t("academio.types.template.#{cle}", count: counts[cle]) if counts[cle].positive?
     end

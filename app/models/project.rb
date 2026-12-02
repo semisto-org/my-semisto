@@ -1149,6 +1149,10 @@ class Project < ApplicationRecord
     self[:facilitator_ids] = Array(v).reject(&:blank?).map(&:to_i).uniq
   end
   def facilitators = hub.contacts.where(id: facilitator_ids).tries_par_nom_affiche
+  # Durcissement : les ids servis à un écran qui les renvoie, sans les contacts
+  # disparus ni étrangers, dans l'ordre de la liste.
+  def facilitator_ids_du_hub = facilitator_ids & hub.contacts.where(id: facilitator_ids).pluck(:id)
+  def access_contact_ids_du_hub = access_contact_ids & hub.contacts.where(id: access_contact_ids).pluck(:id)
 
   # Accès My Semisto ACCORDÉS à CETTE activité en plus des participants (l'organisateur,
   # le formateur… — mandat Michael 2026-07-10, parité legacy `access_contact_ids`). Ids
@@ -1200,8 +1204,8 @@ class Project < ApplicationRecord
     tt = training_type
     changed = false
 
-    if facilitator_ids.empty? && tt.trainer_ids.any?
-      update!(facilitator_ids: tt.trainer_ids)
+    if facilitator_ids.empty? && (du_hub = tt.trainer_ids_du_hub).any?
+      update!(facilitator_ids: du_hub) # durcissement : jamais un id de contact disparu
       changed = true
     end
 
@@ -1583,7 +1587,9 @@ class Project < ApplicationRecord
     %i[facilitator_ids access_contact_ids].each do |champ|
       next unless will_save_change_to_attribute?(champ)
 
-      ids = Array(self[champ]).map(&:to_i)
+      # Seuls les ids AJOUTÉS : un id resté d'un contact supprimé ou fusionné,
+      # renvoyé par l'écran avec le reste, ne bloque pas l'enregistrement.
+      ids = Array(self[champ]).map(&:to_i) - Array(attribute_in_database(champ)).map(&:to_i)
       next if ids.empty?
 
       etrangers = ids - Contact.where(hub_id: hub_id, id: ids).pluck(:id)

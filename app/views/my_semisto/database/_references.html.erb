@@ -8,13 +8,14 @@
   <ul class="divide-y divide-loam-100">
     <% references.sort_by { |r| [ plant_reference_rank(r), r.title.to_s ] }.each do |reference| %>
       <li>
-        <%# Durcissement : seulement une adresse http(s) (lien_web) ; sinon le lien ne mène nulle part. %>
-        <a href="<%= lien_web(reference.url) %>" target="_blank" rel="noopener noreferrer"
-           class="group flex items-baseline gap-2 py-1.5 text-sm" data-testid="db-reference">
+        <%# Durcissement : un lien seulement vers une adresse http(s) (lien_web) ; sinon du texte. %>
+        <% lien = lien_web(reference.url) %>
+        <%= content_tag(lien ? :a : :span, href: lien, target: (lien && "_blank"), rel: (lien && "noopener noreferrer"),
+              class: "group flex items-baseline gap-2 py-1.5 text-sm", data: { testid: "db-reference" }) do %>
           <span class="w-28 flex-none truncate text-xs uppercase tracking-wider text-loam-400"><%= reference.source.presence || reference.reference_type.to_s.humanize %></span>
           <span class="min-w-0 flex-1 truncate text-loam-700 underline decoration-loam-200 underline-offset-2 group-hover:text-[#4b5400] group-hover:decoration-[#6d7a00]"><%= plant_reference_title(reference) %></span>
-          <span class="flex-none text-loam-300 group-hover:text-[#6d7a00]"><%= my_semisto_icon(:external_link, size: 12) %></span>
-        </a>
+          <% if lien %><span class="flex-none text-loam-300 group-hover:text-[#6d7a00]"><%= my_semisto_icon(:external_link, size: 12) %></span><% end %>
+        <% end %>
       </li>
     <% end %>
   </ul>

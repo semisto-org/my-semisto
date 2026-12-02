@@ -42,7 +42,7 @@ module Api
             registration_question: type.registration_question,
             registration_question_required: type.registration_question_required,
             default_categories: type.default_categories, default_packs: type.default_packs,
-            trainer_ids: type.trainer_ids, email_settings: type.email_settings
+            trainer_ids: type.trainer_ids_du_hub, email_settings: type.email_settings
           }
         end
       end

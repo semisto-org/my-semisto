@@ -256,4 +256,65 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     projet.update!(access_contact_ids: [ ici.id ])
     assert_equal [ projet.id ], MySemisto::AccessibleActivities.for(membre).send(:granted_access_project_ids)
   end
+
+  # ── 9. Ids restés d'un contact supprimé : ni blocage, ni recopie ──
+
+  test "9. formateur supprimé : créer une session de son type, appliquer le gabarit" do
+    parti = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
+    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ parti.id, @contact.id ])
+    parti.destroy!
+
+    form = Academio::NewSession.for_type(@hub, type.reload)
+    assert_equal [ @contact.id ], form.facilitator_ids
+    form.days = [ { "date" => "2027-03-15", "starts" => "09:00", "ends" => "17:00" } ]
+    form.start_workflow = false
+    projet = form.save(creator: @user)
+    assert projet, form.errors.full_messages.inspect
+    assert_equal [ @contact.id ], projet.reload.facilitator_ids
+
+    autre = Project.create!(hub: @hub, name: "Stage bis", kind: "academy", creator: @user, training_type: type)
+    autre.apply_template!(creator: @user)
+    assert_equal [ @contact.id ], autre.reload.facilitator_ids
+  end
+
+  test "9. ajouter un formateur à côté d'un id disparu : accepté ; un id étranger ajouté : refusé" do
+    parti = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
+    nouveau = @hub.contacts.create!(kind: "person", first_name: "Nina", last_name: "Nouvelle")
+    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ parti.id ])
+    projet = @session[:projet]
+    projet.update!(facilitator_ids: [ parti.id ], access_contact_ids: [ parti.id ])
+    parti.destroy!
+
+    assert type.reload.update(trainer_ids: [ parti.id, nouveau.id ]), type.errors.full_messages.inspect
+    assert_not type.update(trainer_ids: [ parti.id, nouveau.id, @ailleurs.id ])
+    assert projet.reload.update(facilitator_ids: [ parti.id, nouveau.id ], access_contact_ids: [ parti.id, nouveau.id ])
+    assert_not projet.update(facilitator_ids: [ parti.id, nouveau.id, @ailleurs.id ])
+
+    # Les écrans reçoivent la liste filtrée : ce qu'ils renvoient reste valide.
+    get "/api/v1/my/academy/types/#{type.id}", headers: @auth
+    assert_equal [ nouveau.id ], JSON.parse(response.body).values.first["formateurs"]
+    get "/api/v1/my/academy/sessions/#{@session[:liste].id}/reglages", headers: @auth
+    assert_response :success
+    reglages = JSON.parse(response.body)["academy_session_reglages"]
+    champs = reglages.values.find { |v| v.is_a?(Hash) && v.key?("facilitator_ids") }
+    assert_equal [ nouveau.id ], champs["facilitator_ids"]
+    assert_equal [ nouveau.id ], champs["access_contact_ids"]
+  end
+
+  test "9. séance : un animateur d'un autre hub n'a aucun droit, et ne s'ajoute pas" do
+    schedule = @session[:projet].schedule_root!(creator: @user)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
+                         recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @ailleurs.id ]))
+    end
+
+    seance = Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
+                                recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @contact.id ]))
+    seance.recordable.update_columns(facilitator_ids: [ @ailleurs.id ]) # ligne ancienne
+
+    membre = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
+    @ailleurs.update!(member: membre)
+    assert_not_includes MySemisto::TrainerActivities.for(membre).project_ids, @session[:projet].id
+    assert_not_includes MySemisto::AccessibleActivities.for(membre).send(:project_ids), @session[:projet].id
+  end
 end

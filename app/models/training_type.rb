@@ -56,6 +56,16 @@ class TrainingType < ApplicationRecord
   # animateurs de la formation par `Project#apply_template!`.
   def trainer_ids = Array(self[:trainer_ids]).map(&:to_i)
 
+  # Durcissement : les ids qui désignent encore un contact DU HUB, dans l'ordre.
+  # Un contact supprimé (ou fusionné) laisse son id dans la liste : ce qu'on
+  # recopie (gabarit) et ce qu'on sert à l'écran part de cette liste-ci.
+  def trainer_ids_du_hub
+    ids = trainer_ids
+    return [] if ids.empty? || hub.nil?
+
+    ids & hub.contacts.where(id: ids).pluck(:id)
+  end
+
   def trainer_ids=(value)
     self[:trainer_ids] = Array(value).reject(&:blank?).map(&:to_i).uniq
   end
@@ -163,7 +173,9 @@ class TrainingType < ApplicationRecord
   private
 
   def trainers_of_the_hub
-    ids = trainer_ids
+    # Seuls les ids AJOUTÉS sont contrôlés : un id resté d'un contact supprimé,
+    # renvoyé tel quel par l'écran, ne bloque pas l'enregistrement.
+    ids = trainer_ids - Array(attribute_in_database(:trainer_ids)).map(&:to_i)
     return if ids.empty?
 
     known = hub ? hub.contacts.where(id: ids).pluck(:id) : []

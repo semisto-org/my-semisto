@@ -37,7 +37,7 @@ class AcademyTypeResource
     f.type.default_packs.map { |p| { nom: p[:name].to_s, prix_cents: p[:price_cents], acompte_cents: p[:deposit_cents] } }
   end
 
-  attribute(:formateurs) { |f| f.type.trainer_ids }
+  attribute(:formateurs) { |f| f.type.trainer_ids_du_hub } # durcissement : sans les contacts disparus
   attribute(:formateurs_proposables) { |f| f.proposables.map { |c| { id: c.id, nom: c.display_name } } }
 
   attribute(:emails) do |f|

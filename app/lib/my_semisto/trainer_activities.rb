@@ -76,15 +76,15 @@ module MySemisto
     def session_facilitator_ids
       return [] if contact_ids.empty?
 
-      entry_ids = ScheduleEntry.where(jsonb_clause("schedule_entries.facilitator_ids"), *contact_ids.map(&:to_s)).select(:id)
-      bucket_ids = Recording.active.where(recordable_type: "ScheduleEntry", recordable_id: entry_ids).distinct.pluck(:bucket_id)
-      return [] if bucket_ids.empty?
-
-      academy_projects.where(id: bucket_ids).pluck(:id)
-    end
-
-    def jsonb_clause(column)
-      contact_ids.map { "#{column} @> ?::jsonb" }.join(" OR ")
+      # Durcissement : une séance ne compte que si le contact est du hub de son
+      # projet (paires contact, hub), comme pour les animateur·rices d'activité.
+      paires = Contact.where(id: contact_ids).pluck(:id, :hub_id)
+      paires.group_by(&:last).flat_map do |hub_id, des_contacts|
+        ids = des_contacts.map(&:first)
+        entry_ids = ScheduleEntry.where(ids.map { "schedule_entries.facilitator_ids @> ?::jsonb" }.join(" OR "), *ids.map(&:to_s)).select(:id)
+        bucket_ids = Recording.active.where(recordable_type: "ScheduleEntry", recordable_id: entry_ids).distinct.pluck(:bucket_id)
+        bucket_ids.empty? ? [] : academy_projects.where(id: bucket_ids, hub_id: hub_id).pluck(:id)
+      end.uniq
     end
   end
 end

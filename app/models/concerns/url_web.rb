@@ -23,6 +23,10 @@ module UrlWeb
     "https://#{valeur.delete_prefix('//')}"
   end
 
+  # Pour une reprise de données : l'adresse normalisée si elle est web, sinon
+  # nil (un texte libre ne fait pas échouer toute la ligne importée).
+  def self.importable(valeur) = sure(normaliser(valeur))
+
   # L'adresse si on peut en faire un lien, sinon nil.
   def self.sure(valeur)
     valeur = valeur.to_s.strip
