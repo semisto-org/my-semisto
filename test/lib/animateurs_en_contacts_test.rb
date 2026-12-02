@@ -14,7 +14,9 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
   test "un animateur utilisateur devient son contact du hub, retrouvé par e-mail, et rejoint l'annuaire" do
     animateur = nouvel_utilisateur("malik@example.org")
     existant = @hub.contacts.create!(kind: "person", first_name: "Malik", last_name: "Formateur", email: "Malik@example.org")
-    projet = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: @user, facilitator_ids: [ animateur.id ])
+    # L'état HÉRITÉ (ids d'utilisateurs), posé en base : le modèle le refuse désormais.
+    projet = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: @user)
+    projet.update_columns(facilitator_ids: [ animateur.id ])
 
     AnimateursEnContacts.call
 
