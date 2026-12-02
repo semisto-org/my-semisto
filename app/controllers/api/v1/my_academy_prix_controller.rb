@@ -10,7 +10,10 @@ module Api
     # Qui ne fait que lire la session n'y entre pas, comme en v1. Les écritures
     # passent par les portes existantes : `PATCH /projects/:id/training` (prix de
     # base, acompte, TVA, intitulé), `POST /participant_lists/:id/participant_categories`,
-    # `PATCH` et `DELETE /participant_categories/:id`.
+    # `PATCH` et `DELETE /participant_categories/:id`, et les packs sous
+    # `/participant_lists/:id/training_packs` (créer, corriger, supprimer, sélections),
+    # et le calcul sous `/projects/:id/training/price_estimate` (enregistrer,
+    # appliquer, repartir du modèle).
     class MyAcademyPrixController < TrainingToolController
       def show
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
@@ -20,7 +23,7 @@ module Api
         raise ActiveRecord::RecordNotFound unless accessible_projects.active.where(kind: "academy", is_template: false).exists?(activity.id)
 
         render json: AcademySessionPrixResource.new(
-          { page_session: ::Academio::PageSession.new(list), activity: activity }
+          { page_session: ::Academio::PageSession.new(list), list: list, activity: activity }
         ).serialize
       end
     end

@@ -9,6 +9,17 @@
 # `found: nil`, Recommand non configuré rend `peppol: nil` (« on ne sait pas »).
 # Mis en cache une journée : le même numéro tapé deux fois ne refrappe personne.
 class VatLookup
+  # Le magasin du `rate_limit` de la route API TVA : le cache de l'app (Solid
+  # Cache en production), qu'un test remplace par une mémoire (le cache de
+  # test est un null_store), comme `Messagerie::Ecrit::Cadence`.
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
+
   CACHE_TTL = 1.day
 
   def self.call(vat_number, vies: ViesClient.new, recommand: nil)
