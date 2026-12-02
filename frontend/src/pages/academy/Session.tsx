@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type For
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
-import { EnteteSession, euros } from "./EnteteSession";
+import { EnteteSession, Lien, euros } from "./EnteteSession";
 
 export { dates, euros } from "./EnteteSession";
 
@@ -298,9 +298,9 @@ function Prix({ page }: { page: PageSession }) {
     <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-sm text-loam-600" data-testid="prix">
       <span>{p.base_cents === null ? "Pas encore de prix" : morceaux.join(" · ")}</span>
       {p.modifier && (
-        <a href={p.modifier} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Lien url={p.modifier} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
           {p.base_cents === null ? "Fixer le prix" : "Modifier le prix"}
-        </a>
+        </Lien>
       )}
     </p>
   );

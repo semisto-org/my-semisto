@@ -108,6 +108,20 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal "https://exemple.org/taille", e["website_url"]
   end
 
+  test "une adresse ancienne hors http(s) sur l'activité ne sort pas comme lien de la séance" do
+    memberships(:one_wallonie).update!(role: "member")
+    type = @hub.training_types.create!(name: "Taille", website_url: "https://exemple.org/taille")
+    TrainingType.where(id: type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
+    session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",
+                              creator: @autre, access: "invite_only", training_type: type)
+    session.project_memberships.create!(user: @autre)
+    calendrier = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
+    r = Current.set(user: @autre, hub: @hub) { evenement("Séance 1", projet: session, parent: calendrier) }
+
+    e = lire["evenements"].find { _1["id"] == r.id }
+    assert_nil e["website_url"]
+  end
+
   test "rien d'un hub dont je ne suis pas membre" do
     ailleurs = hubs(:catalunya)
     memberships(:one_catalunya).delete

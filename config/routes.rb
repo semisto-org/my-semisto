@@ -2761,6 +2761,7 @@ end
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
       # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
+      get "my/academy/contacts/tva", to: "my_academy_contacts#tva"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
       get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
@@ -2770,6 +2771,8 @@ end
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
+      # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
+      get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }

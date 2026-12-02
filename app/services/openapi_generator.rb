@@ -1179,6 +1179,12 @@ class OpenapiGenerator
                      "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/contacts/tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \
+                     "vat_lookup {vat_number (normalised), found (true, false, or null when VIES cannot be reached), name, street, postal_code, city, country, " \
+                     "peppol (true, false, or null when unknown), peppol_address}. Public data, cached for a day. 422 invalid_vat_number for a malformed number; 429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
       "/my/academy/contacts/new" => { "get" => {
         "summary" => "What the Academy « Nouveau contact » form opens with, as the v1 /academio/contacts/new screen. Requires academio. " \
                      "onglets, titre, role (facilitator or null), aide (the v1 hint under the title), retour {libelle, url}, valeurs {kind, organisation_name, first_name, last_name, email, phone, " \
@@ -1263,7 +1269,7 @@ class OpenapiGenerator
                      "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
                      "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
                      "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
-                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v1 url, where prices, the price calculator and packs are set)}, seances_url (the v2 « Aperçu » tab), " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (the v2 « Aperçu » tab), " \
                      "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
                      "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1275,6 +1281,20 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Workflow » d'une session Academy.
+      # v2 : le prix d'une session et ses autres tarifs.
+      "/my/academy/sessions/{id}/prix" => { "get" => {
+        "summary" => "The « Prix » of an Academy session, as the « Prix » section of the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording; " \
+                     "same guard as /my/academy/sessions/{id}/reglages; 404 otherwise). id, projet_id, entete {session, onglets, reglages}, " \
+                     "base {id (recording id), libelle, prix_cents, acompte_cents} or null (the base price is the session's first tariff), tva (the session's VAT rate, or null), " \
+                     "libelle_defaut (the label a new base price takes), autres_tarifs [{id, libelle, prix_cents, acompte_cents, quota (null = unlimited), suppression (why it cannot be removed, or null)}], " \
+                     "tarifs_pack [{categorie_id (tariff recordable id, the key of a pack's items), libelle, prix_cents}], " \
+                     "packs [{id (recording id), nom, prix_cents, acompte_cents, economie_cents, au_lieu_de_cents, places, composition [{categorie_id, libelle, quantite}], " \
+                     "ventes, recette_cents, selections [{id (registration pack id), nom}]}] (live registrations only), participants [{id (recording id), nom}], " \
+                     "calcul_url (v1, where the price calculator is still set). Writes go through PATCH /projects/{id}/training " \
+                     "(price_euros, deposit_euros, price_label, vat_rate), POST /participant_lists/{id}/participant_categories, PATCH and DELETE /participant_categories/{id}, " \
+                     "and POST, PATCH, DELETE /participant_lists/{id}/training_packs[/{id}] with POST and DELETE …/selections.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/workflow" => { "get" => {
         "summary" => "The « Workflow » tab of an Academy session, as the v1 /participant_lists/{id}/workflow screen reads it ({id} = the ParticipantList recording; " \
                      "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Like the v1 screen, reading " \

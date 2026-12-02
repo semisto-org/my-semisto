@@ -1,8 +1,8 @@
 # v2 : l'onglet « Réglages » d'une session (`GET /api/v1/my/academy/sessions/:id/reglages`),
 # lu comme l'écran v1 `trainings#edit` : la session (nom, dates), le type et le
 # lieu, les détails (statut, inscription, places, drapeaux, animateur·rices,
-# accès My Semisto, checklist, note, album, bilan), un résumé du prix (qui se
-# règle encore en v1) et « Supprimer la session ». Les listes de choix sortent
+# accès My Semisto, checklist, note, album, bilan), un résumé du prix (réglé sur
+# l'écran v2 « Prix ») et « Supprimer la session ». Les listes de choix sortent
 # avec leurs libellés v1 ; les personnes proposées sont celles de la v1.
 class AcademySessionReglagesResource
   include Alba::Resource
@@ -70,7 +70,7 @@ class AcademySessionReglagesResource
       tva: tva.positive? ? tva.to_f : nil,
       autres_tarifs: [ ps.categories.size - 1, 0 ].max,
       packs: ps.packs,
-      modifier: CHEMINS.edit_project_training_path(r[:activity], anchor: "activity-price")
+      modifier: "/app/academy/sessions/#{ps.list.id}/prix"
     }
   end
 

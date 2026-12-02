@@ -1107,6 +1107,9 @@ class Project < ApplicationRecord
   # sur son tarif — une seule transaction, une seule porte pour l'écran et l'API.
   def update_training!(attributes, creator:)
     attrs = attributes.to_h.symbolize_keys
+    # Un taux de TVA vidé vaut 0 (le défaut de la colonne, NOT NULL) : sans ça,
+    # vider le champ levait une NotNullViolation, un 500 à l'écran comme à l'API.
+    attrs[:vat_rate] = 0 if attrs.key?(:vat_rate) && attrs[:vat_rate].to_s.strip.empty?
     price = attrs.extract!(*ParticipantList::BASE_PRICE_FIELDS)
     transaction do
       update!(attrs)
