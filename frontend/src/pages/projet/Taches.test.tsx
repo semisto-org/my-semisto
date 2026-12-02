@@ -133,6 +133,11 @@ describe("Tâches d'un projet", () => {
     expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
     expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(onglets).getByRole("link", { name: "Tâches" })).toHaveAttribute("aria-current", "page");
+    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
+    const activite = within(onglets).getByRole("link", { name: "Activité" });
+    expect(activite).toHaveAttribute("href", "/projets/7/activite");
+    expect(activite).not.toHaveAttribute("aria-current");
+    expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
   });
 
   it("les listes dans l'ordre, les groupes, les badges ; accomplies et liste terminée repliées", async () => {

@@ -197,6 +197,9 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
           <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
             Accueil du projet
           </Link>
+          <Link to={`/projets/${donnees.projet.id}/activite`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            Activité
+          </Link>
           {onglets.map((o) => {
             const courant = tableaux.length <= 1 || o.id === tableau?.id;
             return (

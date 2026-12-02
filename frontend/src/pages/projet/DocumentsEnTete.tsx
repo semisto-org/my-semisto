@@ -57,6 +57,9 @@ export function DocumentsEnTete({
         <Link to={`/projets/${id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
           Accueil du projet
         </Link>
+        <Link to={`/projets/${id}/activite`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+          Activité
+        </Link>
         {v1.map((o) => (
           <Link key={o.id} to={`/projets/${id}/${o.kind === "todoset" ? "taches" : "messages"}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
             {o.name}

@@ -147,6 +147,11 @@ describe("Documents d'un projet", () => {
     expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/projets/7/messages");
     expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(onglets).getByText("Docs & fichiers")).toHaveAttribute("aria-current", "page");
+    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
+    const activite = within(onglets).getByRole("link", { name: "Activité" });
+    expect(activite).toHaveAttribute("href", "/projets/7/activite");
+    expect(activite).not.toHaveAttribute("aria-current");
+    expect(within(onglets).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
 
     // Un seul dossier lu, sans `recursive`, et tout part avec le hub du projet.
     const contenus = appels.filter((a) => /\/(projects\/7|vaults|recordings|drafts)/.test(a.url));

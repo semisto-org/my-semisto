@@ -261,8 +261,10 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
   return texte ? <span className="max-w-[45%] flex-none truncate text-xs text-loam-500">{texte}</span> : null;
 }
 
-// La barre d'onglets du projet, la même que sur Messages, Tâches et Documents :
-// « Accueil du projet » est la page courante.
+// La barre d'onglets du projet, la même que sur Messages, Tâches, Documents et
+// Activité : « Accueil du projet » est la page courante. « Activité » suit
+// l'accueil : c'est la place de l'onglet « Activité » en v1 (le premier, la
+// page du projet), que la v2 partage entre l'accueil et le fil.
 function Onglets({ donnees }: { donnees: Donnees }) {
   const base = `/projets/${donnees.projet.id}`;
   const a = (kind: string) => donnees.outils.some((o) => o.kind === kind && o.racine !== null);
@@ -271,6 +273,9 @@ function Onglets({ donnees }: { donnees: Donnees }) {
     <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-1 border-b border-loam-900/10">
       <Link to={base} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
         Accueil du projet
+      </Link>
+      <Link to={`${base}/activite`} className={autre}>
+        Activité
       </Link>
       {a("message_board") && (
         <Link to={`${base}/messages`} className={autre}>

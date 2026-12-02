@@ -203,6 +203,9 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
           <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
             Accueil du projet
           </Link>
+          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            Activité
+          </Link>
           {p.outils.messages && (
             <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Messages
