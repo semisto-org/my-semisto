@@ -9,7 +9,10 @@ class Messagerie::PourLApi
   PREMIER_ECRAN = MessagerieController::FIRST_LINES
   PAGE_ANCIENNE = MessagerieController::OLDER_PAGE
   # Ce que lisent les gestes d'un message (réactions, aperçus, corps riche).
-  GESTES = [ :rich_text_rich_body, { boosts: :booster, link_preview: { image_attachment: :blob } } ].freeze
+  GESTES = [ :rich_text_rich_body, { boosts: :booster, mentions: :mentioned_user, link_preview: { image_attachment: :blob } } ].freeze
+  # Ce que l'éditeur v2 sait relire quand on modifie un message (le reste est
+  # retiré, comme le ferait le rendu ActionText).
+  BALISES_EDITION = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].freeze
 
   def initialize(user:, hub:)
     @user = user
@@ -83,6 +86,10 @@ class Messagerie::PourLApi
     {
       id: m.id,
       corps: m.body.to_s,
+      # Le corps tel que la v1 le rend (`chat_rich_body` / `chat_body`) : HTML
+      # assaini par ActionText ou échappé, liens dans un nouvel onglet,
+      # @mentions et @canal surlignés. Le seul HTML que l'écran injecte.
+      corps_html: corps_html(m),
       auteur: auteur && { id: (m.creator_id || auteur.id), name: auteur.is_a?(User) ? auteur.full_name : auteur.name },
       mien: m.creator_id.present? && m.creator_id == @user.id,
       created_at: m.created_at,
@@ -113,9 +120,10 @@ class Messagerie::PourLApi
         { id: b.id, contenu: b.content, auteur: { id: b.booster_id, name: b.booster.full_name }, mien: b.removable_by?(@user) }
       end,
       reponse_a: citation(m),
-      # Le corps riche (écrit dans la v1) ne se corrige pas encore en texte simple :
-      # l'API remplacerait son texte par le miroir du riche, en silence.
-      editable: ecriture && a_moi && !m.rich_body?,
+      editable: ecriture && a_moi,
+      # Ce que l'éditeur recharge pour modifier : le HTML STOCKÉ (pas le rendu,
+      # dont les attributs de lien reviendraient en base), assaini.
+      corps_edition: ecriture && a_moi ? corps_edition(m) : nil,
       destroyable: ligne ? supprimable?(m, a_moi) : a_moi,
       apercus: m.apercus_visibles.map do |a|
         { url: a.url, titre: a.title, site: a.nom_du_site, description: a.description.presence,
@@ -139,6 +147,28 @@ class Messagerie::PourLApi
     auteur = cite.creator || (ligne ? cite.chatbot : nil)
     extrait = ligne ? ApplicationController.helpers.chat_line_excerpt(cite) : cite.body.to_s.truncate(80)
     { id: cite.id, auteur: auteur&.display_name, extrait: extrait }
+  end
+
+  def corps_html(m)
+    if m.rich_body?
+      rendu.chat_rich_body(m).to_s
+    elsif m.body.present?
+      rendu.chat_body(m.body, mention_handles: rendu.recorded_mention_handles(m), mention_people: rendu.recorded_mention_people(m)).to_s
+    end
+  end
+
+  def corps_edition(m)
+    return rendu.chat_edit_prefill(m).to_s unless m.rich_body?
+
+    rendu.sanitize(m.rich_body.body.to_html, tags: BALISES_EDITION, attributes: %w[href]).to_s
+  end
+
+  # Les helpers de la v1 (formatage du chat, fiche d'une personne) hors d'une
+  # requête d'écran : un contexte de vue d'`ApplicationController`.
+  def rendu
+    @rendu ||= ApplicationController.new.tap do |c|
+      c.request = ActionDispatch::Request.new(Rack::MockRequest.env_for("/"))
+    end.view_context
   end
 
   def ecritures = (@ecritures ||= {})

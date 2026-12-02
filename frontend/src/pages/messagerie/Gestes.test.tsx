@@ -24,7 +24,7 @@ const JULIE = { id: 2, name: "Julie Exemple" };
 const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
-  id, corps, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  id, corps, corps_html: corps ? `<p>${corps.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
   reponses: 0, fil_de: null, fil_racine_id: null, pieces: false,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
@@ -64,12 +64,16 @@ function stub(fil: Fenetre = CANAL, { echec = false } = {}) {
         if (geste[2] === "/boost" && method === "POST") m.boosts.push({ id: 99, contenu: body.content, auteur: LEA, mien: true });
         else if (geste[2] === "/boost") m.boosts = m.boosts.filter((b) => b.id !== body.boost_id);
         else if (geste[2] === "/preview") m.apercus = [];
-        else if (method === "PATCH") m.corps = body.body;
+        else if (method === "PATCH") {
+          m.corps = body.rich_body.replace(/<[^>]+>/g, "");
+          m.corps_html = body.rich_body;
+          m.corps_edition = body.rich_body;
+        }
         else etat.donnees.messages = etat.donnees.messages.filter((x) => x.id !== m.id);
         return method === "DELETE" && geste[2] !== "/boost" ? vide() : ok({}, method === "POST" ? 201 : 200);
       }
       if (url.endsWith("/messages") && method === "POST") {
-        const nouveau = msg(20, body.body, { mien: true, auteur: LEA, reponse_a: body.reply_to_id ? { id: body.reply_to_id, auteur: "Julie Exemple", extrait: "…" } : null });
+        const nouveau = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mien: true, auteur: LEA, reponse_a: body.reply_to_id ? { id: body.reply_to_id, auteur: "Julie Exemple", extrait: "…" } : null });
         etat.donnees.messages.push(nouveau);
         return ok({ message: nouveau }, 201);
       }
@@ -87,6 +91,11 @@ function renderPage(entree: string) {
     </QueryClientProvider>,
   );
 }
+
+const taper = (champ: HTMLElement, html: string) => {
+  champ.innerHTML = html;
+  fireEvent.input(champ);
+};
 
 const ligne = async (texte: string) => (await screen.findByText(texte, { selector: "p" })).closest("li") as HTMLElement;
 const ouvrirMenu = async (texte: string) => {
@@ -172,10 +181,10 @@ describe("Messagerie : agir sur un message", () => {
 
     ({ menu } = await ouvrirMenu("On plante samedi ?"));
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Répondre" }));
-    fireEvent.change(champ, { target: { value: "Oui !" } });
+    taper(champ, "<p>Oui !</p>");
     fireEvent.keyDown(champ, { key: "Enter" });
     await screen.findByText("Message envoyé.");
-    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/channels/40/messages"))?.body).toEqual({ body: "Oui !", reply_to_id: 11 });
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/channels/40/messages"))?.body).toEqual({ rich_body: "<p>Oui !</p>", reply_to_id: 11 });
     expect(screen.queryByRole("button", { name: "Annuler la réponse" })).toBeNull();
   });
 
@@ -194,14 +203,66 @@ describe("Messagerie : agir sur un message", () => {
     const { menu, li } = await ouvrirMenu("Oui, à 9 h.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Modifier" }));
     const champ = within(li).getByRole("textbox", { name: "Modifier ton message" });
-    expect(champ).toHaveValue("Oui, à 9 h.");
+    // Un message en texte simple s'ouvre en paragraphes, comme `chat_edit_prefill`.
+    expect(champ.innerHTML).toBe("<p>Oui, à 9 h.</p>");
     expect(document.activeElement).toBe(champ);
-    fireEvent.change(champ, { target: { value: "Oui, à 10 h." } });
+    taper(champ, "<p>Oui, à 10 h.</p>");
     fireEvent.click(within(li).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText("Message modifié.")).toBeInTheDocument();
-    expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/recordings/40/lines/12", body: { body: "Oui, à 10 h." } });
+    expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/recordings/40/lines/12", body: { rich_body: "<p>Oui, à 10 h.</p>" } });
     const recharge = await ligne("Oui, à 10 h.");
     await waitFor(() => expect(document.activeElement).toBe(within(recharge).getByRole("button", { name: "Actions sur ton message" })));
+  });
+
+  it("modifier un message riche garde sa mise en forme ; inchangé, rien ne part", async () => {
+    const riche = structuredClone(CANAL);
+    Object.assign(riche.messages[1]!, {
+      corps: "Rendez-vous 9 h ici",
+      corps_html: '<div class="trix-content"><p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org" target="_blank" rel="noopener noreferrer">ici</a></p></div>',
+      corps_edition: '<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>',
+    });
+    const { appels } = stub(riche);
+    renderPage("/messagerie/canal/40");
+    const li = (await screen.findByText("9 h", { selector: "strong" })).closest("li") as HTMLElement;
+    expect(within(li).getByRole("link", { name: "ici" })).toHaveAttribute("target", "_blank");
+    fireEvent.click(within(li).getByRole("button", { name: /^Actions sur/ }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Modifier" }));
+    const champ = within(li).getByRole("textbox", { name: "Modifier ton message" });
+    expect(champ.innerHTML).toBe('<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>');
+    fireEvent.click(within(li).getByRole("button", { name: "Enregistrer" }));
+    expect(within(li).queryByRole("textbox")).toBeNull();
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.click(within(li).getByRole("button", { name: /^Actions sur/ }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Modifier" }));
+    taper(within(li).getByRole("textbox", { name: "Modifier ton message" }), "<p>Rendez-vous <strong>10 h</strong></p>");
+    fireEvent.click(within(li).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Message modifié.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ rich_body: "<p>Rendez-vous <strong>10 h</strong></p>" });
+    expect(await screen.findByText("10 h", { selector: "strong" })).toBeInTheDocument();
+  });
+
+  it("flèche haut dans le champ vide ouvre la modification de sa dernière ligne", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    const li = await ligne("Oui, à 9 h.");
+    const envoi = screen.getByRole("textbox", { name: "Message à Verger d'Erpent" });
+    fireEvent.keyDown(envoi, { key: "ArrowUp" });
+    const champ = await within(li).findByRole("textbox", { name: "Modifier ton message" });
+    expect(champ.innerHTML).toBe("<p>Oui, à 9 h.</p>");
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+    // Échap ferme : le focus revient au champ d'envoi, pas au menu.
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(within(li).queryByRole("textbox")).toBeNull();
+    expect(document.activeElement).toBe(envoi);
+
+    // Enregistrer aussi.
+    fireEvent.keyDown(envoi, { key: "ArrowUp" });
+    const encore = await within(li).findByRole("textbox", { name: "Modifier ton message" });
+    taper(encore, "<p>Oui, à 10 h.</p>");
+    fireEvent.click(within(li).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Message modifié.")).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })));
   });
 
   it("Échap annule la modification et rend le focus au menu", async () => {

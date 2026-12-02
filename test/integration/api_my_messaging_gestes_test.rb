@@ -156,11 +156,12 @@ class ApiMyMessagingGestesTest < ActionDispatch::IntegrationTest
     assert_includes dans_le_fil(mienne)["corps"], LIEN
   end
 
-  test "un message écrit en texte riche dans la v1 ne s'offre pas à la correction en texte simple" do
+  test "un message écrit en texte riche dans la v1 se modifie, et l'éditeur reçoit son HTML" do
     riche = Current.set(user: @moi, hub: @hub) { @salon.recordable.lines.create!(creator: @moi, rich_body: "<p><strong>Gras</strong></p>") }
     m = dans_le_fil(riche)
-    assert_not m["editable"]
+    assert m["editable"]
     assert m["destroyable"]
+    assert_includes m["corps_edition"], "<strong>Gras</strong>"
   end
 
   test "salon d'un projet archivé : ni réaction, ni retouche, ni masquage ; supprimer le sien reste permis" do

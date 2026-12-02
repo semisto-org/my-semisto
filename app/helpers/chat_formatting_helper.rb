@@ -118,7 +118,15 @@ module ChatFormattingHelper
   # (`include?("<a")`) sort avant Nokogiri. Un fil de cinquante lignes sans lien
   # ne parse donc rien du tout.
   def chat_rich_body(record)
-    rendu = record.rich_body.to_s
+    rendu = begin
+      record.rich_body.to_s
+    rescue StandardError => e
+      # Relecture de #24 : une ligne dont le riche ne se rend pas (une pièce
+      # écrite avant le tri de `PiecesRichesSures`) ne doit pas rendre tout le
+      # salon illisible. On la signale et on retombe sur son texte miroir.
+      Rails.error.report(e, handled: true, context: { record: "#{record.class.name}##{record.id}" })
+      return chat_body(record.body.to_s, mention_handles: recorded_mention_handles(record), mention_people: recorded_mention_people(record))
+    end
     # Les mentions ne sont lues que si le corps porte un « @ » : un fil sans
     # mention ne coûte pas une requête de plus (mesure dure de #1258).
     personnes = rendu.include?("@") ? recorded_mention_people(record) : {}

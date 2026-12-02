@@ -89,7 +89,17 @@ module ChatEditorHelper
   # inoffensif tant qu'il est rendu par `chat_body`, qui échappe — deviendrait du
   # gras à la première correction, et son auteur perdrait ce qu'il avait écrit.
   def chat_edit_prefill(line)
-    return line.rich_body if line.rich_body?
+    if line.rich_body?
+      # Relecture de #24 : Lexxy rend les pièces du riche en ouvrant l'éditeur.
+      # On le fait ici, une fois, pour qu'une pièce qui ne se rend pas (écrite
+      # avant le tri de `PiecesRichesSures`) n'empêche pas la page de s'afficher :
+      # on la signale et l'éditeur s'ouvre sur le texte miroir.
+      begin
+        return respond_to?(:render_custom_attachments_in, true) ? render_custom_attachments_in(line.rich_body).to_s : line.rich_body
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { record: "#{line.class.name}##{line.id}" })
+      end
+    end
 
     safe_join(line.body.to_s.split("\n", -1).map { |ligne| tag.p(ligne) })
   end

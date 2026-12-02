@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { lireAnciens, useEcrire, useFil, useGeste, useMarquerLu, type Geste, type Lieu, type Message } from "../../api/messagerie";
+import { lireAnciens, useEcrire, useFil, useGeste, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
 import { dateLongue, jourDe } from "../../lib/dates";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
+import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
+import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
@@ -49,7 +51,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   const donnees = fil.data;
   const titre = useRef<HTMLHeadingElement>(null);
   const defilement = useRef<HTMLDivElement>(null);
-  const champ = useRef<HTMLTextAreaElement>(null);
+  const champ = useRef<EditeurHandle>(null);
 
   // Ce qu'on a vu de cette conversation (le composant renaît à chaque conversation).
   const vus = useRef(new Map<number, Message>());
@@ -177,8 +179,14 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
 
   // Le brouillon de la v1, par personne et par conversation.
   const cle = cleBrouillon(userId, lieu, id);
-  const [texte, setTexte] = useState(() => lireBrouillon(cle));
-  const texteCourant = useRef(texte);
+  const [initial] = useState(() => lireBrouillon(cle));
+  const [html, setHtml] = useState(initial);
+  const htmlCourant = useRef(html);
+  const vide = !texteDe(html);
+  // Les personnes à citer : chargées au premier « @ » tapé, pas avant.
+  const [veutMentions, setVeutMentions] = useState(false);
+  const mentionnables = useMentionnables(hubId, lieu, id, veutMentions);
+  const chargerMentions = useCallback(() => setVeutMentions(true), []);
   const [echec, setEchec] = useState<string | null>(null);
   const ecrire = useEcrire(hubId);
   const tactile = correspond("(pointer: coarse)");
@@ -189,10 +197,15 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   // Les gestes sur un message. Le focus suit une fois le fil rechargé : le
   // message (ou son menu), le suivant après une suppression.
   const geste = useGeste(hubId);
-  const [focusApres, setFocusApres] = useState<{ id: number | null; menu: boolean } | null>(null);
+  const [focusApres, setFocusApres] = useState<{ id: number | null; menu: boolean; envoi?: boolean } | null>(null);
   useEffect(() => {
     const zone = defilement.current;
     if (!focusApres || !zone) return;
+    if (focusApres.envoi) {
+      champ.current?.focus();
+      setFocusApres(null);
+      return;
+    }
     const li = focusApres.id ? zone.querySelector<HTMLElement>(`[data-message="${focusApres.id}"]`) : null;
     const cible = li && focusApres.menu ? li.querySelector<HTMLElement>("[data-menu-message]") : li;
     (cible ?? zone).focus();
@@ -203,7 +216,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
 
-  const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean }) =>
+  const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean; envoi?: boolean }) =>
     new Promise<boolean>((fini) => {
       if (geste.isPending) return fini(false);
       geste.mutate(
@@ -238,7 +251,11 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
       void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
     },
-    modifier: (corps) => lancer(m, { quoi: "modifier", corps }, "Message modifié.", { id: m.id, menu: true }),
+    modifier: (html) =>
+      lancer(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true, envoi: editeParFleche.current === m.id }).then((ok) => {
+        if (ok && editeParFleche.current === m.id) editeParFleche.current = null;
+        return ok;
+      }),
     supprimer: () => {
       const question = m.mien
         ? "Supprimer ce message pour tout le monde ?"
@@ -264,24 +281,27 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   });
 
   const changer = (valeur: string) => {
-    texteCourant.current = valeur;
-    setTexte(valeur);
+    htmlCourant.current = valeur;
+    setHtml(valeur);
     ecrireBrouillon(cle, valeur);
   };
 
   const envoyer = (e?: FormEvent) => {
     e?.preventDefault();
-    const corps = texte.trim();
-    if (!corps || ecrire.isPending) return;
+    const envoye = champ.current?.html() ?? html;
+    if (!texteDe(envoye) || ecrire.isPending) return;
     setEchec(null);
     setAnnonce("");
     auBas.current = true;
     ecrire.mutate(
-      { lieu, id, corps, reponseA: reponseA?.id ?? null },
+      { lieu, id, html: envoye, reponseA: reponseA?.id ?? null },
       {
         onSuccess: () => {
           // Ce qui a été tapé pendant l'envoi reste dans le champ.
-          if (texteCourant.current.trim() === corps) changer("");
+          if (htmlCourant.current === envoye) {
+            champ.current?.vider();
+            changer("");
+          }
           setReponseA(null);
           setAnnonce("Message envoyé.");
           champ.current?.focus();
@@ -296,17 +316,30 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
     );
   };
 
-  const surTouche = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape" && reponseA) {
-      e.preventDefault();
-      setReponseA(null);
-      return;
-    }
-    // Au doigt, Entrée passe à la ligne : on envoie avec le bouton.
-    if (!tactile && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      envoyer();
-    }
+  // Échap annule la réponse en cours ; au doigt, Entrée passe à la ligne
+  // (l'éditeur le sait) et l'on envoie avec le bouton.
+  // Flèche haut dans un champ vide : modifier sa dernière ligne, comme en v1.
+  // L'édition ainsi ouverte rend, en se fermant, le focus au champ d'envoi.
+  const [aModifier, setAModifier] = useState<number | null>(null);
+  const editeParFleche = useRef<number | null>(null);
+  const flecheHaut = () => {
+    const dernier = [...messages].reverse().find((x) => x.mien && x.editable);
+    if (!dernier) return false;
+    editeParFleche.current = dernier.id;
+    setAModifier(dernier.id);
+    return true;
+  };
+  const rendreLeFocus = (m: Message) => () => {
+    if (editeParFleche.current !== m.id) return false;
+    editeParFleche.current = null;
+    champ.current?.focus();
+    return true;
+  };
+
+  const echap = () => {
+    if (!reponseA) return false;
+    setReponseA(null);
+    return true;
   };
 
   // « Réessayer » rend le focus au titre une fois le nouvel écran rendu.
@@ -445,7 +478,18 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
                       <span aria-hidden="true" className="h-px flex-1 bg-humus-400" />
                     </p>
                   )}
-                  <LigneDuFil m={m} v1={c.v1} ecriture={!c.lecture_seule} occupe={geste.isPending} actions={actionsPour(m, i)} />
+                  <LigneDuFil
+                    m={m}
+                    v1={c.v1}
+                    ecriture={!c.lecture_seule}
+                    occupe={geste.isPending}
+                    actions={actionsPour(m, i)}
+                    mentionnables={mentionnables.data}
+                    chargerMentionnables={chargerMentions}
+                    modifierMaintenant={aModifier === m.id}
+                    surEditionOuverte={() => setAModifier(null)}
+                    rendreLeFocus={rendreLeFocus(m)}
+                  />
                 </li>
               );
             })}
@@ -454,7 +498,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       </div>
 
       <p className="m-0 hidden text-xs text-loam-600 md:block">
-        Ici, les messages s'affichent en texte simple ; la mise en forme et les fichiers restent dans l'ancienne version.
+        Les fichiers et les notes vocales restent dans l'ancienne version.
       </p>
 
       <p role="status" className="sr-only">
@@ -496,25 +540,27 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
             </div>
           )}
           <div className="flex items-end gap-2">
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Message à {c.nom}</span>
-              <textarea
-                ref={champ}
-                rows={2}
-                value={texte}
-                onChange={(e) => changer(e.target.value)}
-                onKeyDown={surTouche}
-                aria-describedby={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
-                placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
-                className="block max-h-48 min-h-11 w-full resize-y rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
-              />
-            </label>
-            <button type="submit" aria-disabled={ecrire.isPending || !texte.trim()} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <EditeurRiche
+              ref={champ}
+              id="message-a-envoyer"
+              label={`Message à ${c.nom}`}
+              initial={initial}
+              onChange={changer}
+              onEntree={() => envoyer()}
+              onEchap={echap}
+              onFlecheHaut={flecheHaut}
+              describedBy={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
+              placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
+              mentionnables={mentionnables.data}
+              chargerMentionnables={chargerMentions}
+            />
+            <button type="submit" aria-disabled={ecrire.isPending || vide} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
               {ecrire.isPending ? "Envoi…" : "Envoyer"}
             </button>
           </div>
           <p id="aide-envoi" className="m-0 text-xs text-loam-600">
-            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
+            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
+            {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}
           </p>
         </form>
       )}

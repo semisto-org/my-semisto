@@ -410,8 +410,8 @@ class OpenapiGenerator
                                  "`also_in_channel` (default true) also shows the reply in the main channel flow." }
       },
       "/recordings/{recording_id}/lines/{id}" => {
-        "patch" => { "summary" => "Edit YOUR OWN line only" },
-        "delete" => { "summary" => "Delete YOUR OWN line only" }
+        "patch" => { "summary" => "Edit YOUR OWN line only: rich_body (HTML, as the v1 editor sends it) or body (plain text)" },
+        "delete" => { "summary" => "Delete YOUR OWN line only (a hub admin may delete anyone's line)" }
       },
       # ISC-811/822 — l'ordre du jour d'un ScheduleEntry, via SON recording.
       # Écriture réservée aux ORGANISATEURS de l'événement (garde au modèle) :
@@ -977,18 +977,22 @@ class OpenapiGenerator
                      "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, pieces, " \
                      "boosts [{id, contenu, auteur, mien (removable by the bearer)}], reponse_a {id, auteur, extrait} or null, " \
                      "editable (own plain text message in a writable conversation), destroyable (own message, or any channel line for a hub admin), " \
-                     "apercus [{url, titre, site, description, image}], apercu_masquable), plus_anciens, frontiere_id " \
+                     "apercus [{url, titre, site, description, image}], apercu_masquable, corps_html (the body as v1 renders it: " \
+                     "rich text sanitized by ActionText or escaped plain text, links opening in a new tab, @mentions and @canal highlighted), " \
+                     "corps_edition (the stored HTML, sanitized, for editing; only on messages the bearer may edit)), plus_anciens, frontiere_id " \
                      "(the first unread message, read before any marking). Without before: the last 30, or more to show frontiere_id. " \
                      "With before (a message id of this channel): the 70 just before it. Reading marks nothing.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/channels/{id}/messages" => { "post" => {
-        "summary" => "Post a plain text line in the channel (body, required; 422 body_required when blank) and mark it read. " \
+        "summary" => "Post a line in the channel and mark it read: rich_body (HTML, as the v1 editor sends it) or body (plain text); " \
+                     "422 body_required when both are blank. @Prénom and @canal are resolved and notified as in v1. " \
                      "reply_to_id quotes a line of THIS channel (an id from elsewhere quotes nothing). " \
                      "403 read_only_project when the project is archived or only readable. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+                          { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/channels/{id}/read" => { "post" => {
@@ -1002,11 +1006,24 @@ class OpenapiGenerator
                           { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/pings/{id}/messages" => { "post" => {
-        "summary" => "Post a plain text message in the direct conversation (body, required; 422 body_required when blank) and mark it read. " \
+        "summary" => "Post a message in the direct conversation and mark it read: rich_body (HTML) or body (plain text); " \
+                     "422 body_required when both are blank. @Prénom is resolved and notified as in v1. " \
                      "reply_to_id quotes a message of THIS conversation. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+                          { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/channels/{id}/mentionables" => { "get" => {
+        "summary" => "Who can be @mentioned in this channel (the v1 typeahead room): @canal first, then the project members " \
+                     "and the hub groups with at least one member here. Each: nom, inserer (the text to insert after @), cherche, " \
+                     "nombre, etiquette, genre (personne, groupe, canal). 404 when the channel is not visible to the bearer.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/mentionables" => { "get" => {
+        "summary" => "Who can be @mentioned in this direct conversation: its participants and the groups with one of them. " \
+                     "Same shape as for a channel, without @canal. 404 when the bearer is not a participant.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/pings/{id}/read" => { "post" => {
         "summary" => "Mark the direct conversation read for the bearer. 204.",

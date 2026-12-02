@@ -32,13 +32,13 @@ class MentionsController < ApplicationController
       @items =
         if params[:campfire_id].present?
           campfire = visible_recordings.of_tool("Campfire").find(params[:campfire_id])
-          [ canal_prompt_item(campfire.bucket.members) ] + chat_room_items(campfire.bucket.members)
+          Mentions::PieceDeChat.new(hub: Current.hub, personnes: campfire.bucket.members, canal: true).items
         elsif params[:ping_id].present?
           conversation = current_hub.ping_conversations
                                     .joins(:ping_participants)
                                     .where(ping_participants: { user_id: Current.user.id })
                                     .find(params[:ping_id])
-          chat_room_items(conversation.participants)
+          Mentions::PieceDeChat.new(hub: Current.hub, personnes: conversation.participants).items
         elsif params[:project_id].present?
           project_room_items(visible_project!(params[:project_id]))
         else
@@ -47,29 +47,6 @@ class MentionsController < ApplicationController
             .sort_by { |i| i[:name].to_s.downcase }
         end
       render :index, layout: false
-    end
-
-    # #798 — la pièce d'un CHAT (salon ou ping) : ses personnes, et les GROUPES du
-    # hub qui y ont au moins un membre. Un groupe cité ne fait entrer personne :
-    # il prévient ceux de ses membres qui étaient déjà là (`MentionScan` applique
-    # exactement la même borne au publish). D'où le compte affiché — celui des
-    # JOIGNABLES ici, pas l'effectif total du groupe : annoncer « (12) » dans un
-    # salon où trois d'entre eux seulement entendront serait un mensonge de neuf
-    # personnes. Un groupe sans personne joignable n'est pas offert : le citer ne
-    # préviendrait personne.
-    #
-    # La personne s'insère par son NOM (ce que `MentionScan` résout), le groupe
-    # par son HANDLE (ce que `MentionParser#group_users` résout) — deux
-    # vocabulaires, parce que ce sont deux résolveurs.
-    def chat_room_items(people)
-      joignables = people.to_a
-      items = joignables.sort_by { |u| u.composed_name.to_s.downcase } # #1063
-                        .map { |u| person_prompt_item(u, insert: chat_handle_for(u)) }
-      items += Current.hub.groups.order(:name).filter_map do |group|
-        dans_la_piece = group.users.to_a & joignables
-        group_prompt_item(group, count: dans_la_piece.size) unless dans_la_piece.empty?
-      end
-      items.sort_by { |i| i[:name].to_s.downcase }
     end
 
     # La pièce du PROJET (bug + décision Michael 2026-08-19, « révélation à la
@@ -107,37 +84,13 @@ class MentionsController < ApplicationController
       people.sort_by { |i| i[:name].to_s.downcase }
     end
 
-    # « @canal » (2026-10-26, façon Slack @channel) — en tête du menu d'un
-    # salon : il prévient tous les membres du canal (`CampfireLine::CANAL`).
-    # Le compte est celui des personnes joignables, hors IA.
-    def canal_prompt_item(members)
-      { name: "@canal", insert: "canal", search: "canal channel #{t('ui.mention_canal')}",
-        count: members.to_a.count { |u| !u.ai? }, tag: t("ui.mention_canal") }
-    end
-
     def person_matches?(user, filter)
       "#{user.display_name} #{user.handle} #{user.email_address}".downcase.include?(filter)
     end
 
-    # Le nom que MentionScan résout. #1063 : le PRÉNOM d'abord — les @mentions
-    # passent au prénom (arbitrage explicite de Michael, non retenu dans les trois
-    # exceptions), et `MentionScan#mention_handles` reconnaît les deux formes. Le
-    # repli descend au nom complet puis à la partie locale de l'email (le filet du
-    # scan pour un invité sans nom — même règle, même ordre qu'avant).
-    def chat_handle_for(user)
-      user.first_name.to_s.strip.presence || user.composed_name || user.email_address.split("@").first
-    end
+    def person_prompt_item(user, insert:) = Mentions::PieceDeChat.personne(user, insert:)
 
-    def person_prompt_item(user, insert:)
-      { name: user.display_name, insert: insert,
-        search: "#{user.display_name} #{user.handle}", user: user }
-    end
-
-    def group_prompt_item(group, count: nil)
-      { name: group.name, insert: group.handle,
-        search: "#{group.name} #{group.handle}",
-        count: count || group.group_memberships.count }
-    end
+    def group_prompt_item(group, count: nil) = Mentions::PieceDeChat.groupe(group, count:)
 
     # Le projet demandé, seulement s'il est OUVRABLE par l'utilisateur courant
     # (la règle d'accès de partout : all_access, membre, ou admin du hub) —

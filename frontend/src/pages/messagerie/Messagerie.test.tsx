@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -28,7 +28,7 @@ const SOMMAIRE: Sommaire = {
 };
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
-  id, corps, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
+  id, corps, corps_html: corps ? `<p>${corps.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
   reponses: 0, fil_de: null, fil_racine_id: null, pieces: false,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
@@ -38,6 +38,25 @@ const FIL: Fenetre = {
   messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { pieces: true })],
   plus_anciens: true,
   frontiere_id: 12,
+};
+
+// L'éditeur est un contentEditable : on y pose du HTML, comme le ferait la frappe.
+const taper = (champ: HTMLElement, html: string) => {
+  champ.innerHTML = html;
+  fireEvent.input(champ);
+};
+
+// Pose le curseur en fin de texte, comme après une frappe, puis signale la saisie.
+const taperAuCurseur = (champ: HTMLElement, html: string) => {
+  champ.innerHTML = html;
+  const texte = champ.querySelector("p")!.firstChild!;
+  const r = document.createRange();
+  r.setStart(texte, texte.textContent!.length);
+  act(() => {
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(r);
+  });
+  fireEvent.input(champ);
 };
 
 const CLE_VERGER = "my-semisto:messaging-draft:1:campfire:40";
@@ -60,8 +79,11 @@ function stub({ fil = FIL, filStatus = 200, lent = false }: { fil?: Fenetre; fil
       if (url.endsWith("/me")) return ok(ME);
       if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(SOMMAIRE) });
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.endsWith("/mentionables"))
+        return ok({ mentionnables: [{ nom: "Julie Exemple", inserer: "Julie", cherche: "julie exemple", nombre: null, etiquette: null, genre: "personne" }] });
       if (url.endsWith("/messages") && method === "POST") {
-        const corps = (JSON.parse(String(init.body)) as { body: string }).body;
+        const riche = (JSON.parse(String(init.body)) as { rich_body: string }).rich_body;
+        const corps = riche.replace(/<[^>]+>/g, "");
         const nouveau = msg(14, corps, { mien: true, auteur: { id: 1, name: "Léa Martin" } });
         etat.donnees.messages.push(nouveau);
         if (!lent) return ok({ message: nouveau }, 201);
@@ -151,23 +173,41 @@ describe("Messagerie", () => {
     const { appels } = stub();
     renderPage("/messagerie/canal/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
-    fireEvent.change(champ, { target: { value: "Je viens aussi." } });
-    expect(JSON.parse(window.localStorage.getItem(CLE_VERGER) ?? "{}").html).toBe("<p>Je viens aussi.</p>");
+    taper(champ, "<p>Je viens <strong>aussi</strong>.</p>");
+    expect(JSON.parse(window.localStorage.getItem(CLE_VERGER) ?? "{}").html).toBe("<p>Je viens <strong>aussi</strong>.</p>");
     fireEvent.keyDown(champ, { key: "Enter" });
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/channels/40/messages"))).toBe(true));
-    expect(appels.find((a) => a.url.endsWith("/channels/40/messages"))?.body).toEqual({ body: "Je viens aussi." });
+    expect(appels.find((a) => a.url.endsWith("/channels/40/messages"))?.body).toEqual({ rich_body: "<p>Je viens <strong>aussi</strong>.</p>" });
     expect(await screen.findByText("Message envoyé.")).toBeInTheDocument();
-    expect(champ).toHaveValue("");
+    expect(champ).toBeEmptyDOMElement();
     expect(window.localStorage.getItem(CLE_VERGER)).toBeNull();
     expect(await screen.findByText("Je viens aussi.")).toBeInTheDocument();
   });
 
+  it("citer quelqu'un : la liste arrive au premier « @ », Entrée cite, Entrée envoie", async () => {
+    const { appels } = stub();
+    renderPage("/messagerie/canal/40");
+    const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
+    await screen.findByText("On plante samedi ?");
+    expect(appels.some((a) => a.url.endsWith("/mentionables"))).toBe(false);
+    taperAuCurseur(champ, "<p>@ju</p>");
+    const option = await screen.findByRole("option", { name: "Julie Exemple" });
+    expect(appels.find((a) => a.url.endsWith("/mentionables"))?.url).toBe("/api/v1/my/messaging/channels/40/mentionables");
+    expect(champ).toHaveAttribute("aria-activedescendant", option.id);
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/messages"))).toBe(false);
+    fireEvent.keyDown(champ, { key: "Enter" });
+    await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/messages"))?.body).toEqual({ rich_body: "<p>@Julie&nbsp;</p>" }));
+  });
+
   it("le brouillon revient à la réouverture ; Maj + Entrée n'envoie pas", async () => {
-    window.localStorage.setItem("my-semisto:messaging-draft:1:ping:9", JSON.stringify({ html: "<p>À demain</p><p>&lt;3</p>", at: Date.now() }));
+    // Le HTML que Lexxy écrit en v1, script compris : il revient, assaini.
+    window.localStorage.setItem("my-semisto:messaging-draft:1:ping:9", JSON.stringify({ html: "<p>À <b>demain</b></p><p>&lt;3</p><script>alert(1)</script><img src=x onerror=alert(2)>", at: Date.now() }));
     const { appels } = stub({ fil: { ...FIL, conversation: { ...FIL.conversation, lieu: "direct", id: 9, nom: "Julie", projet: null, v1: "/ouvrir/ping/9" } } });
     renderPage("/messagerie/direct/9");
     const champ = await screen.findByRole("textbox", { name: "Message à Julie" });
-    expect(champ).toHaveValue("À demain\n<3");
+    expect(champ.innerHTML).toBe("<p>À <b>demain</b></p><p>&lt;3</p>");
     fireEvent.keyDown(champ, { key: "Enter", shiftKey: true });
     expect(appels.some((a) => a.url.endsWith("/messages"))).toBe(false);
   });
@@ -224,13 +264,13 @@ describe("Messagerie", () => {
     const etat = stub({ lent: true });
     renderPage("/messagerie/canal/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
-    fireEvent.change(champ, { target: { value: "Premier" } });
+    taper(champ, "<p>Premier</p>");
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(etat.posterLentement).toBeDefined());
-    fireEvent.change(champ, { target: { value: "Premier et la suite" } });
+    taper(champ, "<p>Premier et la suite</p>");
     etat.posterLentement?.();
     expect(await screen.findByText("Message envoyé.")).toBeInTheDocument();
-    expect(champ).toHaveValue("Premier et la suite");
+    expect(champ.innerHTML).toBe("<p>Premier et la suite</p>");
     expect(document.activeElement).toBe(champ);
   });
 
@@ -238,7 +278,7 @@ describe("Messagerie", () => {
     window.localStorage.setItem(CLE_VERGER, JSON.stringify({ html: "<p>Vieux</p>", at: Date.now() - 31 * 24 * 3600 * 1000 }));
     stub();
     renderPage("/messagerie/canal/40");
-    expect(await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveValue("");
+    expect(await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" })).toBeEmptyDOMElement();
     expect(window.localStorage.getItem(CLE_VERGER)).toBeNull();
   });
 
@@ -247,8 +287,8 @@ describe("Messagerie", () => {
     const { appels } = stub();
     renderPage("/messagerie/canal/40");
     const champ = await screen.findByRole("textbox", { name: "Message à Verger d'Erpent" });
-    expect(champ).toHaveAccessibleDescription("Le bouton Envoyer envoie ton message ; Entrée passe à la ligne.");
-    fireEvent.change(champ, { target: { value: "Bonjour" } });
+    expect(champ).toHaveAccessibleDescription(/^Le bouton Envoyer envoie ton message ; Entrée passe à la ligne\./);
+    taper(champ, "<p>Bonjour</p>");
     fireEvent.keyDown(champ, { key: "Enter" });
     expect(appels.some((a) => a.url.endsWith("/messages"))).toBe(false);
   });
@@ -261,10 +301,13 @@ describe("Messagerie", () => {
     expect(entrees.every((e) => e.getAttribute("aria-current") === "page")).toBe(true);
   });
 
-  it("le texte simple est signalé, discrètement", async () => {
+  it("ce qui reste à l'ancienne version est signalé, discrètement ; l'aide dit « @ »", async () => {
     stub();
     renderPage("/messagerie/canal/40");
-    expect(await screen.findByText(/les messages s'affichent en texte simple/)).toBeInTheDocument();
+    expect(await screen.findByText("Les fichiers et les notes vocales restent dans l'ancienne version.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveAccessibleDescription(
+      "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
+    );
   });
 
   it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {

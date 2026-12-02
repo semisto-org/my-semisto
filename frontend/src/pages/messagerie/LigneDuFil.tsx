@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
+import { texteDe, texteEnHtml } from "./riche";
 import { createPortal } from "react-dom";
-import { REACTIONS, type Message } from "../../api/messagerie";
+import { REACTIONS, type Mentionnable, type Message } from "../../api/messagerie";
 import { FUSEAU, heure } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 
@@ -13,53 +15,79 @@ import { Avatar } from "../../ui/Avatar";
 const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+// Le corps rendu par le serveur (`chat_rich_body` / `chat_body` de la v1, donc
+// assaini) : mise en forme, liens qui s'ouvrent à côté, mentions surlignées.
+const corpsRiche =
+  "min-w-0 text-[15px] leading-relaxed text-loam-900 [overflow-wrap:anywhere] [&_a]:text-brand-700 [&_a]:underline [&_a[data-mention]]:no-underline [&_blockquote]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:m-0 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6";
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 export type Actions = {
   reagir: (contenu: string) => void;
   retirer: (reaction: number, contenu: string) => void;
   repondre: () => void;
-  modifier: (corps: string) => Promise<boolean>;
+  modifier: (html: string) => Promise<boolean>;
   supprimer: () => void;
   masquer: () => void;
   allerA: (id: number) => boolean;
 };
 
-type Props = { m: Message; v1: string; ecriture: boolean; occupe: boolean; actions: Actions };
+type Props = {
+  m: Message;
+  v1: string;
+  ecriture: boolean;
+  occupe: boolean;
+  actions: Actions;
+  mentionnables?: Mentionnable[];
+  chargerMentionnables?: () => void;
+  // Flèche haut dans le champ d'envoi vide : ouvrir la modification de ce message.
+  modifierMaintenant?: boolean;
+  surEditionOuverte?: () => void;
+  // Vrai si le Fil a repris le focus (édition ouverte par flèche haut).
+  rendreLeFocus?: () => boolean;
+};
 
-export function LigneDuFil({ m, v1, ecriture, occupe, actions }: Props) {
+export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
-  const champ = useRef<HTMLTextAreaElement>(null);
+  const champ = useRef<EditeurHandle>(null);
+  // Le HTML tel que l'éditeur l'a ouvert : inchangé, on n'enregistre rien.
+  const depart = useRef<string | null>(null);
   const menu = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (edition !== null) champ.current?.focus();
+    if (edition === null) return;
+    depart.current = champ.current?.html() ?? null;
+    champ.current?.focus();
   }, [edition !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const annuler = () => {
     setEdition(null);
     setEchec(false);
-    menu.current?.focus();
+    if (!rendreLeFocus?.()) menu.current?.focus();
   };
   const enregistrer = (e?: FormEvent) => {
     e?.preventDefault();
-    const corps = (edition ?? "").trim();
-    if (!corps || occupe) return;
-    if (corps === m.corps.trim()) return annuler();
+    const html = champ.current?.html() ?? edition ?? "";
+    if (!texteDe(html) || occupe) return;
+    if (html === depart.current) return annuler();
     setEchec(false);
-    void actions.modifier(corps).then((ok) => {
+    void actions.modifier(html).then((ok) => {
       if (ok) setEdition(null);
       else setEchec(true);
     });
   };
-  const surTouche = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      annuler();
-    }
+  const [videEdition, setVideEdition] = useState(false);
+  const ouvrirEdition = () => {
+    setEchec(false);
+    setVideEdition(false);
+    setEdition(m.corps_edition ?? texteEnHtml(m.corps));
   };
+  useEffect(() => {
+    if (!modifierMaintenant) return;
+    ouvrirEdition();
+    surEditionOuverte?.();
+  }, [modifierMaintenant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <article className="flex gap-3 py-2">
@@ -86,20 +114,22 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions }: Props) {
         )}
         {m.reponse_a && <CitationDuMessage citation={m.reponse_a} allerA={actions.allerA} />}
         {edition === null ? (
-          m.corps && <p className="m-0 whitespace-pre-wrap text-[15px] text-loam-900 [overflow-wrap:anywhere]">{m.corps}</p>
+          m.corps_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: m.corps_html }} />
         ) : (
           <form onSubmit={enregistrer} className="mt-1 flex flex-col gap-2">
-            <label>
-              <span className="sr-only">Modifier ton message</span>
-              <textarea
-                ref={champ}
-                rows={3}
-                value={edition}
-                onChange={(e) => setEdition(e.target.value)}
-                onKeyDown={surTouche}
-                className={`block max-h-48 min-h-11 w-full resize-y rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 ${focus}`}
-              />
-            </label>
+            <EditeurRiche
+              ref={champ}
+              id={`modifier-${m.id}`}
+              label="Modifier ton message"
+              initial={edition}
+              onChange={(html) => setVideEdition(!texteDe(html))}
+              onEchap={() => {
+                annuler();
+                return true;
+              }}
+              mentionnables={mentionnables}
+              chargerMentionnables={chargerMentionnables}
+            />
             {echec && (
               <p role="alert" className="m-0 text-sm font-bold text-humus-700">
                 Ta modification n'est pas enregistrée. Réessaie.
@@ -109,7 +139,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions }: Props) {
               <button type="button" onClick={annuler} className={`${bouton} text-brand-700 underline`}>
                 Annuler
               </button>
-              <button type="submit" aria-disabled={occupe || !edition.trim()} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+              <button type="submit" aria-disabled={occupe || videEdition} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
                 {occupe ? "Enregistrement…" : "Enregistrer"}
               </button>
             </p>
@@ -195,10 +225,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions }: Props) {
         ecriture={ecriture}
         bouton={menu}
         actions={actions}
-        modifier={() => {
-          setEchec(false);
-          setEdition(m.corps);
-        }}
+        modifier={ouvrirEdition}
       />
     </article>
   );

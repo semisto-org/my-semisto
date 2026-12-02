@@ -25,6 +25,7 @@ class PingMessage < ApplicationRecord
   # saved_change_to_body — le miroir le déclenche), l'extrait de push, et le
   # salon de la sidebar. Aucun message déjà écrit ne bouge.
   has_rich_text :rich_body, store_if_blank: false
+  include PiecesRichesSures # relecture de #24 : les pièces d'un corps riche triées à l'écriture
   before_validation :normalize_rich_body
   before_validation :mirror_rich_body_into_body
 

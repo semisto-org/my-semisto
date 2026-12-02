@@ -1,35 +1,15 @@
 import type { Lieu } from "../../api/messagerie";
+import { assainir, texteDe } from "./riche";
 
 // Le brouillon d'une conversation, partagé avec la v1 (chat_composer_controller.js) :
 // même clé que `messaging_draft_key` (par personne et par conversation, sans
-// le hub), même valeur `{ html, at }`, oublié après 30 jours. La v1 écrit du
-// HTML (Lexxy) : on le lit en texte ; on écrit le texte échappé, un <p> par ligne.
+// le hub), même valeur `{ html, at }`, oublié après 30 jours. La v1 écrit le
+// HTML de Lexxy, l'éditeur v2 le sien : chacun relit celui de l'autre, assaini.
 
 const TRENTE_JOURS = 30 * 24 * 3600 * 1000;
 
 export const cleBrouillon = (userId: number, lieu: Lieu, id: number) =>
   `my-semisto:messaging-draft:${userId}:${lieu === "canal" ? "campfire" : "ping"}:${id}`;
-
-export function htmlEnTexte(html: string): string {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const lignes: string[] = [];
-  const blocs = doc.body.querySelectorAll("p, div, li, h1, h2, h3, blockquote, pre");
-  if (blocs.length === 0) return (doc.body.textContent ?? "").trim();
-  blocs.forEach((b) => {
-    if (b.querySelector("p, div, li")) return;
-    b.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
-    lignes.push(b.textContent ?? "");
-  });
-  return lignes.join("\n").trim();
-}
-
-const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-export const texteEnHtml = (texte: string) =>
-  texte
-    .split("\n")
-    .map((l) => `<p>${l ? echapper(l) : "<br>"}</p>`)
-    .join("");
 
 export function lireBrouillon(cle: string, maintenant = Date.now()): string {
   try {
@@ -39,15 +19,15 @@ export function lireBrouillon(cle: string, maintenant = Date.now()): string {
       window.localStorage.removeItem(cle);
       return "";
     }
-    return htmlEnTexte(garde.html);
+    return assainir(garde.html);
   } catch {
     return "";
   }
 }
 
-export function ecrireBrouillon(cle: string, texte: string) {
+export function ecrireBrouillon(cle: string, html: string) {
   try {
-    if (texte.trim()) window.localStorage.setItem(cle, JSON.stringify({ html: texteEnHtml(texte), at: Date.now() }));
+    if (texteDe(html)) window.localStorage.setItem(cle, JSON.stringify({ html, at: Date.now() }));
     else window.localStorage.removeItem(cle);
   } catch {
     // Navigation privée ou stockage plein : le brouillon ne survit pas, rien de plus.
