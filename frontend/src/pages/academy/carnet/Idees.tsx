@@ -147,10 +147,11 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
         </div>
       )}
 
-      <p role="status" aria-busy={chargement} className="m-0 text-sm text-loam-600 empty:hidden" data-testid="idees-compte">
+      {/* Vides, les deux régions restent dans l'arbre d'accessibilité (sr-only, pas hidden) : leur premier message est annoncé. */}
+      <p role="status" aria-busy={chargement} className="m-0 text-sm text-loam-600 empty:sr-only" data-testid="idees-compte">
         {filtre ? compte(d.idees.length, d.total) : ""}
       </p>
-      <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-lichen-700 focus:outline-none empty:hidden" data-testid="idees-annonce">
+      <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-lichen-700 focus:outline-none empty:sr-only" data-testid="idees-annonce">
         {annonce}
       </p>
 
