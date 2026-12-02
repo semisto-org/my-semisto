@@ -1005,14 +1005,125 @@ class OpenapiGenerator
                              "properties" => { "session" => { "type" => "object" } } } } } }
         }
       },
+      # v2 : les « Types d'activité » de l'Academy (lentille academio).
+      "/my/academy/types" => { "get" => {
+        "summary" => "The Academy activity types catalogue in the current hub, as the v1 /academio/types screen lists it (by name). Requires academio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets as /my/academy/activities, " \
+                     "actions {ajouter_type} (v1 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
+                     "prix_base {libelle, prix_cents, acompte_cents} or null (the first default category), etapes (workflow steps), " \
+                     "a_venir (sessions neither done nor cancelled the bearer can open), url, url_workflow (v2), url_activite (v1)}]. " \
+                     "Writes go through POST/PATCH/DELETE /academio/types."
+      } },
+      "/my/academy/types/{id}" => { "get" => {
+        "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
+                     "id, nom, description, notes (HTML), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
+                     "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
+                     "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
+                     "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
+                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts, edition_v1}. " \
+                     "Write with PATCH /academio/types/{id} (default_categories and default_packs as lines « label | price | deposit | spots »).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/types/{id}/workflow" => { "get" => {
+        "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
+                     "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
+                     "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : l'onglet « Annuaire » de l'Academy (lentille academio).
+      "/my/academy/annuaire/participants" => { "get" => {
+        "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \
+                     "(403 insufficient_scope otherwise). onglets, sous_onglets [{cle, libelle, url}], total, page, pages (60 per page), " \
+                     "filtres {q, type_id, session_id, types [{id, nom}], sessions [{id, nom, du}] (latest first)}, " \
+                     "personnes [{contact {id, nom, initiales, organisation, ligne (email, else phone, else null), url (v1 card)}, " \
+                     "activites [{id, nom, url}] (the two latest), activites_en_plus, retours, solde_du_cents, membre_asbl, derniere_visite (date or null)}]: " \
+                     "one line per person registered (not cancelled) in an academy session the bearer can access. Same fields as the v1 screen, nothing more.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "type_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "session_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/academy/annuaire/formateurs" => { "get" => {
+        "summary" => "Academy « Annuaire › Formateur·rices » in the current hub, as the v1 /academio/people/trainers screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, " \
+                     "personnes [{contact (as for participants), prochaine {id, nom, url, du, au} or null, a_venir, passees, types [{id, nom, couleur}]}]: " \
+                     "contacts named facilitator of a session the bearer can access, proposed by an activity type, or tagged academy and formateur·rice.",
+        "parameters" => [ { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/annuaire/lieux" => { "get" => {
+        "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, actions {ajouter (v1 url)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v1)}]; " \
+                     "sessions counted are the academy sessions (active or archived) the bearer can access."
+      } },
+      "/my/academy/annuaire/reseau" => { "get" => {
+        "summary" => "Academy « Annuaire › Réseau Academy » in the current hub, as the v1 /academio/contacts screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, filtres {q, tag_id, etiquettes [{id, nom}]}, " \
+                     "contacts [{contact (as for participants), etiquettes (names, academy left out), membre_asbl, derniere_visite, commentaires}]: the hub's contacts tagged academy. " \
+                     "With q, hors_annuaire {total, contacts [{id, nom, initiales, organisation, email, telephone, etiquettes}] (20 at most), creer_url (v1)}: " \
+                     "the other contacts of the hub matching q; null without q.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "tag_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/academy/annuaire/reseau/{id}/ajouter" => { "post" => {
+        "summary" => "Put a contact of the current hub into the Réseau Academy (tags it academy), as the v1 « Ajouter à Academy » button. Requires academio; " \
+                     "404 for a contact of another hub. Returns contact {id, nom} and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      "/my/academy/sessions/{id}/presences" => { "get" => {
+        "summary" => "The attendance matrix of an Academy session, as the v1 /participant_lists/{id}/attendance screen reads it (id = recording id of the " \
+                     "ParticipantList; scope projecto, the list openable by the bearer, an academy activity, tool enabled in the hub; 404 otherwise; no academio grant). " \
+                     "entete {session, onglets, reglages} (the session header and tabs, as GET /my/academy/sessions/{id} returns them), " \
+                     "session {id, nom, url, presences_url, jour_j_url (v2 screens), bascule_url (POST /participant_lists/{id}/attendance/toggle with " \
+                     "schedule_entry_recording_id and participant_recording_id), lecture (the bearer only reads the session: no toggle)}, " \
+                     "seances [{id (recording id), debut, fin, jour, journee, heure (HH:MM, null for a whole day), lieu}] (dated, active, not cancelled, chronological), " \
+                     "participants [{id (recording id), nom, cases (present|absent|unmarked, one per seance, in order)}] (every active registration, by registration date).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/jour-j" => { "get" => {
+        "summary" => "The day-of check-in of an Academy session, as the v1 /participant_lists/{id}/day_of screen reads it (same guard as /presences). " \
+                     "session and entete (as /presences), seance (the one shown: the seance query parameter when it belongs to the session, else today's, else the next, else the last; null without seances), " \
+                     "seances (as /presences), personnes [{id (recording id), nom, remarques, arrive}] (registered and confirmed only, by name), " \
+                     "arrives (count present at the shown seance), ecrire_au_groupe (their e-mail addresses), formateurs [{id, nom, telephone, email}]. " \
+                     "Arrivals toggle through POST /participant_lists/{id}/attendance/toggle, shared with the matrix.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
+      "/my/academy/reporting/finances" => { "get" => {
+        "summary" => "The Academy Reporting › Finances screen (ex « Argent ») in the current hub, as the v1 /academio/finances screen computes it " \
+                     "(Academio::FinancialReport, the hub's academy activities; amounts in euro cents). Requires academio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets [{cle, libelle, url}] (the lens tabs and the Reporting sub-tabs). " \
+                     "statut {encaisse_cents, attendu_cents (not yet due), en_retard_cents, en_retard_personnes}; " \
+                     "totaux {recettes_cents (paid registrations + attached revenues), inscriptions_cents, depenses_cents, solde_cents, attendu_cents, remises_cents (promo codes), reste_a_encaisser_cents}; " \
+                     "pot_commun {verse_cents, bilans_clotures, estime_cents, bilans_ouverts} (activities under a common pot rule); " \
+                     "reste_a_encaisser [{id, nom, url, attendu_cents, encaisse_cents, reste_cents, en_retard_cents, en_retard_personnes}] (late first); " \
+                     "argent_a_circule (governs both tables), vide (nothing paid, spent nor due); " \
+                     "par_type [{type {id, nom, couleur} or null, activites, recettes_cents, depenses_cents, solde_cents}] and " \
+                     "par_activite [{id, nom, url, type, inscriptions_cents, en_attente_cents, autres_recettes_cents, depenses_cents, solde_cents, pot_commun {cents, cloture} or null}] " \
+                     "(both empty while no money moved); liens {administratif_depenses}."
+      } },
+      "/my/academy/reporting/remplissage" => { "get" => {
+        "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::Remplissage): " \
+                     "academy activities the bearer can access, active, not templates nor demos. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets and sous_onglets [{cle, libelle, url}]; totaux {activites, inscrits (seats taken), remplissage, presence} (weighted rates, 0..n fractions or null); " \
+                     "groupes [{type {id, nom, couleur} or null (without type, last), activites, inscrits, places, remplissage, " \
+                     "lignes [{id, nom, url, du, au, dates (as v1 writes the range) or null, lieu, annulee, inscrits, en_attente_acompte, places (declared seats, else category quotas, else 0), " \
+                     "remplissage, seances, presence (present / (enrolled x evaluable sessions)) or null}]}] by type name then date; liens {finances}."
+      } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {
         "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
                      "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
                      "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
-                     "du, au, lieu, animateurs, annulee, jour_j (url of today's check-in or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
-                     "(the session tabs; only inscrits is a v2 url), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
+                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/jour-j?seance=, or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "(the session tabs; inscrits and attendance are v2 urls), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
                      "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
