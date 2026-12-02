@@ -21,7 +21,7 @@ module AcademyPresencesSupport
     {
       session: AcademySessionResource.session(ps),
       onglets: AcademySessionResource.onglets(ps, lecture),
-      reglages: lecture ? nil : Rails.application.routes.url_helpers.edit_project_training_path(page.activity)
+      reglages: lecture ? nil : "/app/academy/sessions/#{ps.list.id}/reglages"
     }
   end
 

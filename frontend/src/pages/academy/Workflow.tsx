@@ -104,7 +104,9 @@ export function Workflow() {
 function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
   const geste = useGesteWorkflow(page.id, id);
   const [annonce, setAnnonce] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+  // Un refus s'affiche près du bouton qui a agi (sa ligne, ou son bloc) : en
+  // haut de l'onglet, il tomberait hors de l'écran au téléphone.
+  const [erreur, setErreur] = useState<{ cle: string; message: string } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(minuteur.current), []);
@@ -142,7 +144,7 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
         setTour((t) => t + 1);
       },
       onError: (e) => {
-        setErreur(messageEchec(g, e, page));
+        setErreur({ cle: cleRefus(g), message: messageEchec(g, e, page) });
         const actif = document.activeElement;
         if (!actif || actif === document.body || !actif.isConnected) titre.current?.focus();
       },
@@ -151,6 +153,7 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
 
   const lecture = page.lecture;
   const occupe = geste.isPending;
+  const refus = (cle: string) => (erreur?.cle === cle ? erreur.message : null);
 
   return (
     <section aria-labelledby="titre-workflow" className="flex min-w-0 flex-col gap-6">
@@ -178,19 +181,13 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
         {page.lance_le && <p className="m-0 text-sm text-loam-600">Lancé le {jourCourt(page.lance_le)}</p>}
       </div>
 
-      {erreur && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-          {erreur}
-        </p>
-      )}
-
       {!page.lance_le ? (
-        <Lancement page={page} occupe={occupe} onLancer={() => agir({ geste: "start" }, "")} />
+        <Lancement page={page} occupe={occupe} refus={refus("start")} onLancer={() => agir({ geste: "start" }, "")} />
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Publication page={page} occupe={occupe} onPublier={() => agir({ geste: "publish" }, "")} />
-            <Roles page={page} occupe={occupe} onEnregistrer={(roles) => agir({ geste: "roles", roles }, "")} />
+            <Publication page={page} occupe={occupe} refus={refus("publish")} onPublier={() => agir({ geste: "publish" }, "")} />
+            <Roles page={page} occupe={occupe} refus={refus("roles")} onEnregistrer={(roles) => agir({ geste: "roles", roles }, "")} />
           </div>
           {page.phases.map((phase) => (
             <section key={phase.cle} aria-labelledby={`phase-${phase.cle}`} className="flex flex-col gap-2">
@@ -199,7 +196,7 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
               </h3>
               <ol className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`}>
                 {phase.echeances.map((e) => (
-                  <Echeance key={e.id} e={e} lecture={lecture} occupe={occupe} agir={agir} />
+                  <Echeance key={e.id} e={e} lecture={lecture} occupe={occupe} agir={agir} refus={refus(`run-${e.id}`)} />
                 ))}
               </ol>
             </section>
@@ -210,7 +207,19 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
   );
 }
 
-function Lancement({ page, occupe, onLancer }: { page: PageWorkflow; occupe: boolean; onLancer: () => void }) {
+// La clé d'un refus : la ligne de l'échéance, sinon le geste de son bloc.
+const cleRefus = (g: GesteWorkflow) => ("run" in g ? `run-${g.run}` : g.geste);
+
+function Refus({ message, className = "" }: { message: string | null; className?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className={`m-0 text-sm font-semibold text-danger-700 ${className}`}>
+      {message}
+    </p>
+  );
+}
+
+function Lancement({ page, occupe, refus, onLancer }: { page: PageWorkflow; occupe: boolean; refus: string | null; onLancer: () => void }) {
   return (
     <section aria-labelledby="titre-lancer" className={`${carte} flex flex-col gap-3 p-5`}>
       <h3 id="titre-lancer" className="m-0 text-lg font-bold text-encre">
@@ -236,6 +245,7 @@ function Lancement({ page, occupe, onLancer }: { page: PageWorkflow; occupe: boo
               <button type="button" aria-disabled={occupe} onClick={onLancer} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
                 Lancer le workflow
               </button>
+              <Refus message={refus} className="mt-2" />
             </div>
           )}
         </>
@@ -246,7 +256,7 @@ function Lancement({ page, occupe, onLancer }: { page: PageWorkflow; occupe: boo
   );
 }
 
-function Publication({ page, occupe, onPublier }: { page: PageWorkflow; occupe: boolean; onPublier: () => void }) {
+function Publication({ page, occupe, refus, onPublier }: { page: PageWorkflow; occupe: boolean; refus: string | null; onPublier: () => void }) {
   const pret = page.verifications.every((v) => v.ok);
   return (
     <section aria-labelledby="titre-publier" className={`${carte} flex flex-col gap-2 p-5`}>
@@ -287,6 +297,7 @@ function Publication({ page, occupe, onPublier }: { page: PageWorkflow; occupe: 
                   Une session ne se publie que si ses animateur·rices, ses lieux, les dates de ses séances et ses prix sont renseignés.
                 </p>
               )}
+              <Refus message={refus} />
             </div>
           )}
         </>
@@ -295,7 +306,17 @@ function Publication({ page, occupe, onPublier }: { page: PageWorkflow; occupe: 
   );
 }
 
-function Roles({ page, occupe, onEnregistrer }: { page: PageWorkflow; occupe: boolean; onEnregistrer: (roles: Record<string, string>) => void }) {
+function Roles({
+  page,
+  occupe,
+  refus,
+  onEnregistrer,
+}: {
+  page: PageWorkflow;
+  occupe: boolean;
+  refus: string | null;
+  onEnregistrer: (roles: Record<string, string>) => void;
+}) {
   const [choix, setChoix] = useState<Record<string, string>>(() => Object.fromEntries(page.roles.map((r) => [r.cle, r.choisi_id ? String(r.choisi_id) : ""])));
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
@@ -339,6 +360,7 @@ function Roles({ page, occupe, onEnregistrer }: { page: PageWorkflow; occupe: bo
               Enregistrer
             </button>
           </div>
+          <Refus message={refus} className="sm:col-span-2" />
           <p className="m-0 text-xs text-loam-600 sm:col-span-2">
             Les animateur·rices n'ont pas de compte : sans personne choisie, leurs tâches vont à la coordination.
           </p>
@@ -353,11 +375,13 @@ function Echeance({
   lecture,
   occupe,
   agir,
+  refus,
 }: {
   e: EcheanceWorkflow;
   lecture: boolean;
   occupe: boolean;
   agir: (g: GesteWorkflow, nom: string) => void;
+  refus: string | null;
 }) {
   const g = e.gestes;
   const nom = `« ${e.titre} »`;
@@ -434,6 +458,7 @@ function Echeance({
           )}
         </div>
       )}
+      <Refus message={refus} className="basis-full" />
     </li>
   );
 }

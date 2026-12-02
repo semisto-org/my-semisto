@@ -32,7 +32,7 @@ const ENTETE: PagePresences["entete"] = {
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     onglet("attendance", "Présences", "/app/academy/sessions/4/presences"),
   ],
-  reglages: "/projects/11/training/edit",
+  reglages: "/app/academy/sessions/4/reglages",
 };
 
 const seance = (id: number, jour: string, heure: string | null) => ({ id, debut: `${jour}T08:00:00Z`, fin: null, jour, journee: heure === null, heure, lieu: "Les 4 Sources" });

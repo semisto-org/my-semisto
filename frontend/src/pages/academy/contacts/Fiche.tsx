@@ -34,11 +34,16 @@ export function Fiche() {
   const requete = useFicheContact(Number(id), lentille === true);
   const location = useLocation();
   const titre = useRef<HTMLHeadingElement>(null);
-  // Arrivée depuis la création : le message s'annonce, le focus va au titre.
-  const arrivee = (location.state as { message?: string } | null)?.message ?? "";
+  // Arrivée depuis la création : le focus va au titre, une fois. Le message
+  // est lu au montage : le Shell (`MessageDeNavigation`) l'affiche, l'annonce,
+  // puis retire l'état de l'historique dès son premier rendu.
+  const [arrivee] = useState(() => (location.state as { message?: string } | null)?.message ?? "");
+  const focusPose = useRef(false);
   const donnees = requete.data;
   useEffect(() => {
-    if (arrivee && donnees) titre.current?.focus();
+    if (!arrivee || !donnees || focusPose.current) return;
+    focusPose.current = true;
+    titre.current?.focus();
   }, [arrivee, donnees]);
 
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
@@ -47,9 +52,6 @@ export function Fiche() {
   return (
     <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
       <Ariane etapes={[{ libelle: "Annuaire", url: "/app/academy/annuaire" }]} courant={donnees?.contact.nom ?? "Contact"} />
-      <p role="status" className="sr-only">
-        {donnees ? arrivee : ""}
-      </p>
       {refuse ? (
         <AccesReserve />
       ) : introuvable ? (
