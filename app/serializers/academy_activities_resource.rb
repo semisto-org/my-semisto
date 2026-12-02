@@ -12,7 +12,7 @@ class AcademyActivitiesResource
   CHEMINS = Rails.application.routes.url_helpers
 
   # L'onglet de la v2 quand il existe ; sinon l'écran v1.
-  V2 = { activities: "/app/academy" }.freeze
+  V2 = { activities: "/app/academy", experience: "/app/academy/experience" }.freeze
 
   root_key :academy_activities
 
