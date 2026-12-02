@@ -983,6 +983,50 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : l'onglet « Annuaire » de l'Academy (lentille academio).
+      "/my/academy/annuaire/participants" => { "get" => {
+        "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \
+                     "(403 insufficient_scope otherwise). onglets, sous_onglets [{cle, libelle, url}], total, page, pages (60 per page), " \
+                     "filtres {q, type_id, session_id, types [{id, nom}], sessions [{id, nom, du}] (latest first)}, " \
+                     "personnes [{contact {id, nom, initiales, organisation, ligne (email, else phone, else null), url (v1 card)}, " \
+                     "activites [{id, nom, url}] (the two latest), activites_en_plus, retours, solde_du_cents, membre_asbl, derniere_visite (date or null)}]: " \
+                     "one line per person registered (not cancelled) in an academy session the bearer can access. Same fields as the v1 screen, nothing more.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "type_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "session_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/academy/annuaire/formateurs" => { "get" => {
+        "summary" => "Academy « Annuaire › Formateur·rices » in the current hub, as the v1 /academio/people/trainers screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, " \
+                     "personnes [{contact (as for participants), prochaine {id, nom, url, du, au} or null, a_venir, passees, types [{id, nom, couleur}]}]: " \
+                     "contacts named facilitator of a session the bearer can access, proposed by an activity type, or tagged academy and formateur·rice.",
+        "parameters" => [ { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/annuaire/lieux" => { "get" => {
+        "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, actions {ajouter (v1 url)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v1)}]; " \
+                     "sessions counted are the academy sessions (active or archived) the bearer can access."
+      } },
+      "/my/academy/annuaire/reseau" => { "get" => {
+        "summary" => "Academy « Annuaire › Réseau Academy » in the current hub, as the v1 /academio/contacts screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, filtres {q, tag_id, etiquettes [{id, nom}]}, " \
+                     "contacts [{contact (as for participants), etiquettes (names, academy left out), membre_asbl, derniere_visite, commentaires}]: the hub's contacts tagged academy. " \
+                     "With q, hors_annuaire {total, contacts [{id, nom, initiales, organisation, email, telephone, etiquettes}] (20 at most), creer_url (v1)}: " \
+                     "the other contacts of the hub matching q; null without q.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "tag_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/academy/annuaire/reseau/{id}/ajouter" => { "post" => {
+        "summary" => "Put a contact of the current hub into the Réseau Academy (tags it academy), as the v1 « Ajouter à Academy » button. Requires academio; " \
+                     "404 for a contact of another hub. Returns contact {id, nom} and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : les présences d'une session (la matrice) et son Jour J.
       "/my/academy/sessions/{id}/presences" => { "get" => {
         "summary" => "The attendance matrix of an Academy session, as the v1 /participant_lists/{id}/attendance screen reads it (id = recording id of the " \
