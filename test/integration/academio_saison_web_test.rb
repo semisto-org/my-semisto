@@ -90,7 +90,7 @@ class AcademioSaisonWebTest < ActionDispatch::IntegrationTest
     get academio_activities_path
     assert_select "a[data-testid=saison-frise-row-link][href=?]", academio_activity_path(type), text: "Taille et greffe"
     greffe = @greffe.bucket
-    assert_select "a[data-testid=saison-frise-row-link][href=?]", participant_list_overview_path(greffe.training_root), text: "Greffe"
+    assert_select "a[data-testid=saison-frise-row-link][href=?]", "/app/academy/sessions/#{greffe.training_root.id}/apercu", text: "Greffe"
   end
 
   test "l'infobulle d'un congé dit le nom de la période" do

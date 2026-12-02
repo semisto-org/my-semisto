@@ -59,7 +59,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   test "the activity card links to the Formation tool page inside the project" do
     get academio_activities_path
     assert_response :success
-    assert_select "[data-testid=academio-sessions] a[href=?]", participant_list_overview_path(@list)
+    assert_select "[data-testid=academio-sessions] a[href=?]", "/app/academy/sessions/#{@list.id}/apercu"
 
     get academio_activity_path(@activity)
     assert_response :not_found
@@ -197,7 +197,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
          params: { project: { name: "Greffe de printemps", kind: "academy" } }
     cree = Project.order(:id).last
     # Refonte, étape 6 — une session s'ouvre sur son Aperçu.
-    assert_redirected_to participant_list_overview_path(cree.training_root)
+    assert_redirected_to "/app/academy/sessions/#{cree.training_root.id}/apercu"
 
     # La provenance ne détourne QUE ce qui la concerne.
     post projects_path(return_to: "academio"),
@@ -259,7 +259,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=academio-section-heading] h2", text: "Taille"
     assert_select "[data-testid=academio-subtab-types][aria-current=page]"
-    assert_select "[data-testid=activity-row][href=?]", participant_list_overview_path(@list)
+    assert_select "[data-testid=activity-row][href=?]", "/app/academy/sessions/#{@list.id}/apercu"
     # 2026-10-28 — « Organiser une session » ouvre le formulaire d'activité, type choisi.
     assert_select "[data-testid=organize-session][href=?]", new_academio_activity_path(training_type_id: taille.id)
     assert_select "[data-testid=edit-activity][href=?]", edit_academio_type_path(taille, retour: "activite")

@@ -89,8 +89,9 @@ class TrainingToolTest < ApplicationSystemTestCase
     # plus de •••).
     assert_no_selector "[data-testid=activity-details]"
     assert_no_selector "[data-testid=perma-toolbar]"
-    js_click "[data-testid=session-settings-tab]"
-    assert_current_path edit_project_training_path(@activity)
+    # v2 — l'onglet mène aux Réglages de l'app React ; la page v1 reste servie.
+    assert_selector "[data-testid=session-settings-tab][href='/app/academy/sessions/#{@training.id}/reglages']"
+    visit edit_project_training_path(@activity)
     assert_selector "[data-testid=activity-classification]"
     assert_selector "[data-testid=activity-details]"
     screenshot_responsive("formation-reglages-parcours")
