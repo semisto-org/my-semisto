@@ -25,8 +25,8 @@ class TrainingLocation < ApplicationRecord
   # Des coordonnées WGS84 : un nombre décimal signé (la colonne décimale
   # changerait « abc » en 0 et couperait « 50,4 » à 50 ; la validation lit la
   # valeur saisie, avant conversion).
-  validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
-  validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
+  validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true, if: :will_save_change_to_latitude?
+  validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true, if: :will_save_change_to_longitude?
   # Un type ajouté aux types adaptés est un type du hub ; un id resté d'un type
   # supprimé depuis ne bloque pas l'enregistrement.
   validate :types_compatibles_du_hub, if: :will_save_change_to_compatible_training_type_ids?

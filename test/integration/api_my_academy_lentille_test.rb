@@ -321,6 +321,15 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     taille.destroy!
     patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { name: "Verger" }
     assert_response :success
+
+    # Une coordonnée hors bornes déjà en base (la v1 ne bornait pas) ne bloque
+    # pas un enregistrement qui ne la change pas, ni en v2 ni depuis l'écran v1.
+    lieu.update_columns(latitude: 450.5)
+    patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { name: "Verger Q", latitude: "450.5" }
+    assert_response :success
+    assert_equal "Verger Q", lieu.reload.name
+    patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { latitude: "451" }
+    assert_response :unprocessable_content
   end
 
   test "fiche d'un lieu : un lieu d'un autre hub n'existe pas (404), ni à lire ni à écrire ; 403 sans la lentille" do
