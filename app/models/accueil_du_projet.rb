@@ -1,0 +1,163 @@
+# v2 : la page d'accueil d'un projet (`ProjectsController#show` en v1), pour
+# l'app React : son en-tête, ses outils avec un aperçu, « Mis en avant » et les
+# personnes du projet.
+#
+# Aucune règle d'accès n'est réécrite ici :
+#   · le projet se résout dans SON hub, qui doit être l'un des miens, parmi
+#     `Project.openable_by` de ce hub (la porte de l'écran v1) ; ni gabarit,
+#     ni session Academy fermée (`trouver`) ;
+#   · « lecture seule » = `Project#read_only_for?`, la garde que lit l'écran
+#     v1 (son bandeau ambre). Un projet archivé reste écrivable comme en v1 :
+#     `archived` n'est qu'une pastille ;
+#   · les outils sont les onglets de la v1 (`Project#tab_tools`, l'ordre et le
+#     nom réglés dans « Réglages du projet »), plus ce que la v1 sort des
+#     onglets : le calendrier du projet et ses salons de chat, s'ils sont
+#     allumés et offerts par le hub (`Tool.visible`) ;
+#   · « Mis en avant » reprend `SpotlightsHelper#spotlighted_recordings`
+#     (`Recording.visible_to`), sans rien y ajouter.
+# Les aperçus sont lus dans les racines actives des outils, comme les écrans
+# v1 de ces outils : les derniers messages, les listes de tâches pas encore
+# terminées, les derniers éléments du coffre, les colonnes d'un tableau.
+class AccueilDuProjet
+  APERCU = 3
+  HORS_ONGLETS = %w[schedule campfire].freeze
+
+  attr_reader :user, :projet, :hub
+
+  # Le projet `id`, s'il est ouvrable par `user` dans son hub (l'un des siens) ;
+  # sinon nil.
+  def self.trouver(user, id)
+    projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
+    return nil unless projet
+
+    Project.openable_by(user, projet.hub).where(is_template: false).find_by(id: projet.id)
+  end
+
+  def initialize(user, projet)
+    @user = user
+    @projet = projet
+    @hub = projet.hub
+  end
+
+  def read_only
+    @read_only = projet.read_only_for?(user) unless defined?(@read_only)
+    @read_only
+  end
+
+  def as_json(*)
+    {
+      projet: {
+        id: projet.id, name: projet.name, hub_id: projet.hub_id,
+        kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
+        pole: pole(projet.pole),
+        description: projet.description.to_plain_text.to_s.strip.presence,
+        archived: projet.status == "archived",
+        read_only: read_only,
+        access: projet.access
+      },
+      outils: outils.filter_map { |t| outil(t) },
+      mis_en_avant: mis_en_avant,
+      membres: membres
+    }
+  end
+
+  private
+
+  def outils
+    onglets = projet.tab_tools(hub).includes(:root_recording).to_a
+    autres = projet.tools.visible(hub).where(kind: HORS_ONGLETS).tab_ordered.includes(:root_recording).to_a
+    (onglets + autres.sort_by { |t| HORS_ONGLETS.index(t.kind) }).uniq
+  end
+
+  # Un outil sans racine active ni adresse n'a rien à ouvrir (l'onglet v1
+  # disparaît aussi, `ProjectsHelper#tool_destination`).
+  def outil(tool)
+    racine = tool.root_recording if tool.root_recording&.status == "active"
+    url = tool.url.presence if Tool::URL_KINDS.include?(tool.kind)
+    return nil unless racine || url || tool.kind == "reporting"
+
+    {
+      id: tool.id, kind: tool.kind, name: tool.display_name,
+      description: tool.description.presence,
+      racine: racine&.id, url: url,
+      apercu: racine ? apercu(tool.kind, racine) : []
+    }
+  end
+
+  def apercu(kind, racine)
+    case kind
+    when "message_board" then derniers_messages(racine)
+    when "todoset" then listes_ouvertes(racine)
+    when "vault" then derniers_du_coffre(racine)
+    when "card_table" then colonnes(racine)
+    else []
+    end
+  end
+
+  # Les derniers messages du tableau, du plus récent au plus ancien.
+  def derniers_messages(tableau)
+    tableau.children.where(recordable_type: "Message").active.includes(:creator)
+           .order(created_at: :desc, id: :desc).limit(APERCU)
+           .map { |r| { id: r.id, title: r.title, detail: r.creator&.display_name } }
+  end
+
+  # Les premières listes pas encore terminées, dans l'ordre de la v1, avec
+  # « faites sur total » compté comme `TodosetBoard` (tâches des groupes
+  # comprises). Une liste vide n'est pas terminée.
+  def listes_ouvertes(todoset)
+    listes = todoset.children.where(recordable_type: "Todolist").without_loose_todolist
+                    .active.order(:position, :created_at).to_a
+    return [] if listes.empty?
+
+    vers_liste = listes.to_h { |l| [ l.id, l.id ] }
+    Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active.pluck(:id, :parent_id)
+             .each { |groupe, liste| vers_liste[groupe] = liste }
+    totaux = Hash.new(0)
+    faites = Hash.new(0)
+    Recording.active.where(recordable_type: "Todo", parent_id: vers_liste.keys)
+             .joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
+             .pluck(:parent_id, "todos.completed").each do |parent, fait|
+      totaux[vers_liste[parent]] += 1
+      faites[vers_liste[parent]] += 1 if fait
+    end
+
+    listes.reject { |l| totaux[l.id].positive? && faites[l.id] == totaux[l.id] }.first(APERCU).map do |l|
+      { id: l.id, title: l.title, faites: faites[l.id], total: totaux[l.id] }
+    end
+  end
+
+  # Les derniers éléments déposés à la racine du coffre.
+  def derniers_du_coffre(coffre)
+    coffre.children.where(recordable_type: %w[Document Upload CloudLink Vault]).active
+          .order(updated_at: :desc, id: :desc).limit(APERCU)
+          .map { |r| { id: r.id, title: r.title, type: r.recordable_type } }
+  end
+
+  # Les premières colonnes du tableau, avec leur nombre de cartes actives.
+  def colonnes(tableau)
+    cols = tableau.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).limit(APERCU).to_a
+    cartes = Recording.where(recordable_type: "Card", parent_id: cols.map(&:id)).active.group(:parent_id).count
+    cols.map { |c| { id: c.id, title: c.title, total: cartes[c.id].to_i } }
+  end
+
+  def mis_en_avant
+    Recording.visible_to(user, hub).where(bucket_id: projet.id).active.spotlighted.map do |r|
+      type = r.recordable_type
+      { id: r.id, title: r.title.presence, type: I18n.t("search.types.#{type.underscore}", default: type.titleize) }
+    end
+  end
+
+  # Les personnes du projet, par nom, comme la barre v1 ; Nova (membre de
+  # chaque projet) n'est pas une personne.
+  def membres
+    projet.members.par_nom.select(&:human?).map { |u| { id: u.id, name: u.display_name } }
+  end
+
+  # Le pôle, comme la liste des projets (`ProjetsPersonnels`).
+  def pole(pole)
+    return nil unless pole&.enabled?
+
+    { key: pole.canonical_key.presence || "pole-#{pole.id}", label: pole.label,
+      color: ApplicationController.helpers.pole_color_of(pole) }
+  end
+end

@@ -55,6 +55,9 @@ export function DocumentsEnTete({
         {children}
       </div>
       <nav aria-label="Outils du projet" className="-mx-1 flex flex-wrap gap-1 border-b border-loam-900/10">
+        <Link to={`/projets/${id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+          Accueil du projet
+        </Link>
         {v1.map((o) => (
           <Link key={o.id} to={`/projets/${id}/${o.kind === "todoset" ? "taches" : "messages"}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
             {o.name}
