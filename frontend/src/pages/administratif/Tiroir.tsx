@@ -12,10 +12,13 @@ export function Tiroir({ titreId, onFermer, children }: { titreId: string; onFer
   fermer.current = onFermer;
 
   useLayoutEffect(() => {
-    // Ouvert d'un clic dans une cellule sans lien, le focus était sur la page :
-    // il reviendra au lien de la rangée courante.
+    // Ouvert depuis le tableau, le focus revient à ce qui l'a ouvert. Ouvert
+    // d'ailleurs (un clic dans une cellule sans lien laisse le focus sur la
+    // page ou sur le dernier élément touché), il revient au lien de la rangée
+    // courante, s'il y en a une.
     const actif = document.activeElement;
-    ouvreur.current = actif && actif !== document.body ? actif : (document.querySelector('tr[aria-current="true"] [data-ouvre-tiroir]') ?? document.querySelector('tr[aria-current="true"] a'));
+    const rangee = document.querySelector('tr[aria-current="true"] [data-ouvre-tiroir]') ?? document.querySelector('tr[aria-current="true"] a');
+    ouvreur.current = actif?.closest("table") ? actif : (rangee ?? (actif !== document.body ? actif : null));
     const d = ref.current;
     if (!d) return;
     if (typeof d.showModal === "function") {

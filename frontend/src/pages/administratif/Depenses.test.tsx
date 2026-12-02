@@ -230,6 +230,24 @@ describe("Administratif, Dépenses", () => {
     expect(screen.queryByRole("heading", { name: "Colonnes du tableau" })).toBeNull();
   });
 
+  it("le menu Colonnes : un clic sur le libellé d'une colonne la bascule, le menu reste ouvert", async () => {
+    stub();
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    fireEvent.click(screen.getByRole("button", { name: /Colonnes/ }));
+    const panneau = screen.getByRole("heading", { name: "Colonnes du tableau" }).parentElement!;
+    const libelle = within(panneau).getByText("Montant HTVA");
+    // Comme le navigateur : un clic sur un texte donne le focus à son premier
+    // ancêtre focalisable, ou à rien (et le menu se fermerait).
+    const cible = libelle.closest<HTMLElement>("[tabindex]");
+    fireEvent.blur(screen.getByRole("button", { name: /Colonnes/ }), { relatedTarget: cible });
+    cible?.focus();
+    fireEvent.click(libelle);
+    await waitFor(() => expect(entetes()).toContain("Montant HTVA"));
+    expect(screen.getByRole("heading", { name: "Colonnes du tableau" })).toBeInTheDocument();
+    expect(panneau).toHaveAttribute("tabindex", "-1");
+  });
+
   it("le pied nomme sa rangée sans effacer le total de la première colonne", async () => {
     const colonnes = { ...LISTE.colonnes, ordre: ["total_incl_vat", ...LISTE.colonnes.ordre.filter((c) => c !== "total_incl_vat")] };
     stub({ liste: { ...LISTE, colonnes } });

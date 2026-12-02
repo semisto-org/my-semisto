@@ -241,7 +241,13 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
         {annonce}
       </p>
       {ouvert && (
-        <div id={id} className="absolute right-0 top-full z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-loam-200 bg-white p-3 shadow-[var(--shadow-panel)]">
+        // `tabIndex={-1}` : un clic sur un libellé (Safari ne donne pas le focus
+        // aux cases) garde le focus dans le panneau, et le menu reste ouvert.
+        <div
+          id={id}
+          tabIndex={-1}
+          className="absolute right-0 top-full z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-loam-200 bg-white p-3 shadow-[var(--shadow-panel)] focus:outline-none"
+        >
           <h2 className="m-0 px-1 text-sm font-black text-loam-900">Colonnes du tableau</h2>
           <ul className="m-0 mt-2 flex max-h-[60vh] list-none flex-col overflow-y-auto p-0">
             {colonnes.ordre.map((c, i) => {
