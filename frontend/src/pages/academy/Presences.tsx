@@ -42,18 +42,8 @@ export function messageRefus(e: unknown): string {
   return "La présence n'a pas été enregistrée. Réessaie dans un instant.";
 }
 
-// `parent` : la page d'où descend celle-ci (« Réglages » pour le prix), entre la session et elle.
-export function FilSession({
-  id,
-  nom,
-  page,
-  parent,
-}: {
-  id: string | undefined;
-  nom: string | undefined;
-  page: string;
-  parent?: { libelle: string; vers: string };
-}) {
+// `parent` : un onglet entre la session et la page (Aperçu › Nouvelle séance, Réglages › Prix).
+export function FilSession({ id, nom, page, parent }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; vers: string } }) {
   return (
     <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">

@@ -648,6 +648,15 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_equal 5_000, pack.deposit_cents
     assert_equal 2, pack.training_pack_items.sole.quantity
 
+    # Une composition qui n'est pas un objet { tarif => quantité entière } : 422, rien ne bouge.
+    [ "2", [ "2" ], { @category_rec.recordable_id.to_s => "1,5" }, { "abc" => "1" }, { @category_rec.recordable_id.to_s => [ "1" ] } ].each do |items|
+      patch "/api/v1/participant_lists/#{@list.id}/training_packs/#{rec_id}",
+            params: { name: "Cassé", items: items }, headers: @auth, as: :json
+      assert_response :unprocessable_content, items.inspect
+      assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal [ "Duo complice", 2 ], [ pack.reload.name, pack.training_pack_items.sole.quantity ]
+
     patch "/api/v1/participant_lists/#{@list.id}/training_packs/#{rec_id}", params: { name: "Volé" }, headers: @member_auth
     assert_response :not_found
     assert_equal "Duo complice", pack.reload.name

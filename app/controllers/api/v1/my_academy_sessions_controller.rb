@@ -37,9 +37,42 @@ module Api
         render json: AcademySessionApercuResource.new(page).serialize
       end
 
+      # Ajouter une séance (v1 `schedule_entries#new` sur le Calendrier du
+      # projet) : les valeurs par défaut du composer v1, une heure plus tard,
+      # pour une heure. Sans Calendrier, rien à ajouter : 404.
+      def seance_nouvelle
+        list = session_list!
+        calendrier = calendrier!(list.bucket)
+        debut = Time.current.change(min: 0) + 1.hour # v1 `ScheduleEntryComposition#default_start`
+        render_seance(list, calendrier, nil, ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour))
+      end
+
+      # Modifier une séance (v1 `schedule_entries#edit`) : une séance de CETTE
+      # session, que la personne voit (`visible_recordings`, comme la v1), et
+      # pas à la corbeille.
+      def seance
+        list = session_list!
+        recording = visible_recordings.active
+                                      .where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
+                                      .find(params[:seance_id])
+        render_seance(list, recording.parent, recording, recording.recordable)
+      end
+
       private
 
       Apercu = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
+      Seance = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
+
+      def render_seance(list, calendrier, recording, entry)
+        activity = list.bucket
+        page = Seance.new(list, activity, ::Academio::SessionHeader.new(list), calendrier, recording, entry,
+                          !activity.writable_by?(Current.user))
+        render json: AcademySeanceResource.new(page).serialize
+      end
+
+      def calendrier!(activity)
+        activity.tools.find_by(kind: "schedule")&.root_recording || raise(ActiveRecord::RecordNotFound)
+      end
 
       def session_list!
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])

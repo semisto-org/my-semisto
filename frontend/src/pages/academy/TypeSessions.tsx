@@ -115,8 +115,12 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
         </li>
         <li>
           <Lien url={page.liens.modele_couts} className={lien}>
-            Modèle de coûts
-            {prix && <span className="font-normal text-loam-600">{`, ${prix} TVAC`}</span>}
+            {/* Un seul enfant : dans un lien inline-flex, chaque enfant devient
+                un bloc, et le nom accessible gagnait une espace avant la virgule. */}
+            <span>
+              Modèle de coûts
+              {prix && <span className="font-normal text-loam-600">{`, ${prix} TVAC`}</span>}
+            </span>
           </Lien>
         </li>
       </ul>
