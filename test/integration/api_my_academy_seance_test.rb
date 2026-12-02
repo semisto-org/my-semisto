@@ -1,0 +1,151 @@
+require "test_helper"
+
+# v2 : ajouter ou modifier une séance d'une session Academy
+# (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
+# pour l'écran React `/app/academy/sessions/:id/seances/…`. La garde est celle
+# de l'onglet « Aperçu » ; les écritures passent par les portes existantes du
+# composer (`/recordings/:id/schedule_entries`, `/recordings/:id/schedule_entry`)
+# et de l'annulation (`/recordings/:id/cancel`).
+class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:one)
+    @autre = users(:two)
+    @session = session!("Taille d'hiver")
+    @liste = @session.training_root
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+  end
+
+  def session!(nom, hub: @hub, membre: @moi)
+    projet = Project.create!(hub: hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+                             creator: @moi, access: "invite_only", max_participants: 12)
+    projet.project_memberships.create!(user: membre)
+    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
+    projet
+  end
+
+  def calendrier(projet = @session) = projet.tools.find_by(kind: "schedule")&.root_recording ||
+                                      projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+
+  def seance!(titre, debut, projet: @session, **attrs)
+    Recording.compose!(bucket: projet, creator: @moi, parent: calendrier(projet),
+                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 2.hours, **attrs), title: titre)
+  end
+
+  def lire(chemin, headers: {})
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{chemin}", headers: headers
+    assert_response :success
+    JSON.parse(response.body).fetch("academy_seance")
+  end
+
+  test "une nouvelle séance : les défauts du composer v1, une heure plus tard pour une heure" do
+    cal = calendrier
+    travel_to Time.zone.local(2027, 3, 15, 10, 20) do
+      s = lire("new")
+      assert_nil s["id"]
+      assert_equal [ @liste.id, @session.id, cal.id, false ], s.values_at("session_id", "projet_id", "calendrier_id", "lecture")
+      assert_equal [ "", "2027-03-15", "11:00", "2027-03-15", "12:00", false ],
+                   s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_date", "fin_heure", "journee")
+      assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
+      assert_nil s["annulation"]
+      assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
+      assert_equal "/schedules/#{cal.id}/schedule_entries/new", s.dig("liens", "plus_options")
+      assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
+    end
+  end
+
+  test "sans Calendrier : rien à ajouter, 404" do
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/new"
+    assert_response :not_found
+  end
+
+  test "une séance : ses champs, sa logistique et ses animateurs" do
+    contact = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
+    rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0), meeting_point: "8h30 au parking",
+                                                               packing_list: "Sécateur\nGants", facilitator_ids: [ contact.id ])
+    rec.recordable.update!(accommodation_info: "<p>Gîte <strong>sur place</strong></p>")
+    s = lire(rec.id)
+    assert_equal rec.id, s["id"]
+    assert_equal [ "Jour 1", "2027-03-15", "09:00", "2027-03-15", "11:00", false ],
+                 s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_date", "fin_heure", "journee")
+    assert_equal [ "8h30 au parking", "Sécateur\nGants", [ contact.id ] ], s["champs"].values_at("point_rdv", "a_emporter", "animateurs")
+    assert_includes s.dig("champs", "hebergement"), "<strong>sur place</strong>"
+    assert_includes s["animateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
+    assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["annulation"])
+    assert_equal [ false, false ], s.values_at("serie", "regle")
+    assert_equal [ "/schedule_entries/#{rec.id}/edit", "/schedule_entries/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
+  end
+
+  test "la règle d'une série ne s'annule pas ; la portée s'offre" do
+    rec = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
+    s = lire(rec.id)
+    assert_equal [ true, true ], s.values_at("serie", "regle")
+    assert_equal false, s.dig("annulation", "possible")
+  end
+
+  test "une séance d'une autre session, à la corbeille, ou d'un autre hub : 404" do
+    ailleurs = session!("Greffe")
+    autre = seance!("Ailleurs", 2.days.from_now, projet: ailleurs)
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{autre.id}"
+    assert_response :not_found
+
+    jetee = seance!("Jetée", 2.days.from_now)
+    jetee.trash!
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{jetee.id}"
+    assert_response :not_found
+
+    Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
+    loin = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda", hub: hubs(:catalunya)) }
+    get "/api/v1/my/academy/sessions/#{loin.training_root.id}/seances/new"
+    assert_response :not_found
+  end
+
+  test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
+    fermee = session!("Session secrète", membre: @autre)
+    rec = seance!("Séance secrète", 2.days.from_now, projet: fermee)
+    memberships(:one_wallonie).update!(role: "member")
+    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/seances/#{rec.id}"
+    assert_response :not_found
+    assert_not_includes response.body, "secrète"
+  end
+
+  test "un jeton sans le scope projecto : 403" do
+    calendrier
+    delete session_path
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[academio])
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/new", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :forbidden
+  end
+
+  test "l'aller-retour par les portes du composer : ajouter, modifier, annuler, rétablir, supprimer" do
+    cal = calendrier
+    post "/api/v1/recordings/#{cal.id}/schedule_entries", headers: ORIGINE, as: :json,
+                                                          params: { schedule_entry: { title: "Jour 1", starts_at: "2027-03-15T09:00", ends_at: "2027-03-15T17:00",
+                                                                                      all_day: false, meeting_point: "Gare", packing_list: "Bottes\nGants" } }
+    assert_response :created
+    id = JSON.parse(response.body).fetch("recording").fetch("id")
+    s = lire(id)
+    assert_equal [ "Jour 1", "2027-03-15", "09:00", "17:00", "Gare", "Bottes\nGants" ],
+                 s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_heure", "point_rdv", "a_emporter")
+
+    patch "/api/v1/recordings/#{id}/schedule_entry", headers: ORIGINE, as: :json,
+                                                     params: { schedule_entry: { title: "Jour un", starts_at: "2027-03-16T00:00", ends_at: "", all_day: true } }
+    assert_response :success
+    assert_equal [ "Jour un", "2027-03-16", true, "Gare" ], lire(id)["champs"].values_at("titre", "debut_date", "journee", "point_rdv")
+
+    post "/api/v1/recordings/#{id}/cancel", params: { reason: "Météo" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal({ "annulee" => true, "motif" => "Météo", "possible" => false, "retablir" => true }, lire(id)["annulation"])
+    delete "/api/v1/recordings/#{id}/cancel", headers: ORIGINE
+    assert_response :success
+    assert_equal false, lire(id).dig("annulation", "annulee")
+
+    delete "/api/v1/recordings/#{id}/schedule_entry", headers: ORIGINE
+    assert_response :no_content
+    get "/api/v1/my/academy/sessions/#{@liste.id}/seances/#{id}"
+    assert_response :not_found
+  end
+end

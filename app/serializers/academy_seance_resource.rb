@@ -1,0 +1,88 @@
+# v2 : une séance d'une session Academy, à ajouter ou à modifier
+# (`GET /api/v1/my/academy/sessions/:id/seances/new` et `…/seances/:seance_id`),
+# pour l'écran React `/app/academy/sessions/:id/seances/…`.
+#
+# Les champs sont ceux du composer v1 (`schedule_entries/_form`) sur un projet
+# Academy : titre, début, fin, journée entière, et la logistique (point de
+# rendez-vous, hébergement, repas, à emporter, animateurs). La récurrence, le
+# mode et le type de réunion, les organisateurs et les participants restent
+# dans le composer v1 (« Plus d'options »).
+#
+# Les dates sortent en heure locale du serveur, déjà coupées en date et heure :
+# l'écran les renvoie telles quelles (`2027-03-15T09:00`), et le composer de
+# l'API les relit dans le même fuseau (`Time.zone.parse`), comme les champs
+# date + heure du formulaire v1.
+#
+# Les écritures passent par les portes existantes : `POST /recordings/:calendrier_id/schedule_entries`,
+# `PATCH` et `DELETE /recordings/:id/schedule_entry`, `POST` et `DELETE /recordings/:id/cancel`.
+class AcademySeanceResource
+  include Alba::Resource
+
+  CHEMINS = Rails.application.routes.url_helpers
+
+  root_key :academy_seance
+
+  attribute(:id) { |p| p.recording&.id }
+  attribute(:session_id) { |p| p.list.id }
+  attribute(:projet_id) { |p| p.activity.id }
+  attribute(:lecture) { |p| p.lecture }
+  attribute(:calendrier_id) { |p| p.calendrier&.id }
+
+  attribute :entete do |p|
+    { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
+      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+  end
+
+  attribute(:retour) { |p| "/app/academy/sessions/#{p.list.id}/apercu" }
+
+  attribute :liens do |p|
+    if p.recording
+      { plus_options: CHEMINS.edit_schedule_entry_path(p.recording), fiche: CHEMINS.schedule_entry_path(p.recording) }
+    else
+      { plus_options: CHEMINS.new_schedule_schedule_entry_path(p.calendrier), fiche: nil }
+    end
+  end
+
+  attribute :champs do |p|
+    e = p.entry
+    debut = e.starts_at&.in_time_zone
+    fin = e.ends_at&.in_time_zone
+    {
+      titre: p.recording&.title.to_s,
+      debut_date: debut&.strftime("%Y-%m-%d"),
+      debut_heure: debut&.strftime("%H:%M"),
+      fin_date: fin&.strftime("%Y-%m-%d"),
+      fin_heure: fin&.strftime("%H:%M"),
+      journee: e.all_day ? true : false,
+      point_rdv: e.meeting_point.to_s,
+      hebergement: HtmlRiche.assaini(e.accommodation_info),
+      repas: HtmlRiche.assaini(e.meals_info),
+      a_emporter: e.packing_list.join("\n"),
+      animateurs: e.facilitator_ids.map(&:to_i)
+    }
+  end
+
+  # La place de la séance dans une série : `serie` ouvre le choix de la portée
+  # (« Appliquer la modification à »), `regle` dit qu'il s'agit de la règle
+  # elle-même, qu'on n'annule pas (v1 `_cancel_gesture`).
+  attribute(:serie) { |p| p.entry.recurring? ? true : false }
+  attribute(:regle) { |p| p.entry.series? ? true : false }
+
+  attribute :annulation do |p|
+    e = p.entry
+    next nil if p.recording.nil?
+
+    {
+      annulee: e.cancelled? ? true : false,
+      motif: e.cancellation_reason.presence,
+      possible: !p.lecture && !e.series? && !e.cancelled? && !e.meeting_running? && !e.meeting_ended?,
+      retablir: !p.lecture && e.cancelled? ? true : false
+    }
+  end
+
+  attribute :animateurs_proposables do |p|
+    next [] if p.lecture
+
+    Contact.animateurs_proposables(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+  end
+end

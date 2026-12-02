@@ -69,6 +69,7 @@ export function CongesScolaires() {
       <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
         Congés scolaires
       </h1>
+      <p className="m-0 text-loam-700">Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier, et l'Academy les signale quand une séance tombe dessus.</p>
       <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
         {annonce}
       </p>
@@ -158,7 +159,9 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
       au.current?.focus();
       return;
     }
-    if (v.au && (jour(v.au).getTime() - jour(v.du).getTime()) / 86_400_000 + 1 > 366) {
+    // Arrondi : à travers un changement d'heure, l'écart entre deux minuits
+    // locaux n'est pas un nombre entier de jours.
+    if (v.au && Math.round((jour(v.au).getTime() - jour(v.du).getTime()) / 86_400_000) + 1 > 366) {
       setErreur({ champ: "au", message: "Une période ne dépasse pas 366 jours." });
       au.current?.focus();
       return;
@@ -185,6 +188,11 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
   };
 
   const invalide = (k: "du" | "au") => erreur?.champ === k;
+  // Corriger le champ en erreur efface son erreur.
+  const changer = (k: "du" | "au", valeur: string) => {
+    setV({ ...v, [k]: valeur });
+    if (erreur?.champ === k) setErreur(null);
+  };
   return (
     <section aria-labelledby="conges-ajouter" className={`${carte} p-4 sm:p-5`}>
       <h2 id="conges-ajouter" className="m-0 mb-3 text-lg font-bold text-loam-900">
@@ -205,7 +213,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
               aria-invalid={invalide("du") || undefined}
               aria-describedby={invalide("du") ? "conges-du-erreur" : undefined}
               value={v.du}
-              onChange={(e) => setV({ ...v, du: e.target.value })}
+              onChange={(e) => changer("du", e.target.value)}
               className={champ}
             />
             {invalide("du") && (
@@ -225,7 +233,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
               aria-invalid={invalide("au") || undefined}
               aria-describedby={invalide("au") ? "conges-au-erreur conges-au-aide" : "conges-au-aide"}
               value={v.au}
-              onChange={(e) => setV({ ...v, au: e.target.value })}
+              onChange={(e) => changer("au", e.target.value)}
               className={champ}
             />
             <p id="conges-au-aide" className="m-0 text-sm text-loam-600">
