@@ -54,6 +54,8 @@ module Api
 
           render json: {
             transactions: lignes.map { |tx| ligne_json(tx, clotures) },
+            # Les comptes du hub : le filtre, la cellule `cash_account_id` et la saisie.
+            accounts: current_hub.cash_accounts.ordered.map { |a| { id: a.id, name: a.name, kind: a.kind } },
             year: annee, tab: tab, counts_by_tab: counts, count_all: base.count,
             totals: { count: total, credit_cents: scope.credits.sum(:amount_cents), debit_cents: scope.debits.sum(:amount_cents).abs },
             category_labels: current_hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
@@ -121,9 +123,10 @@ module Api
         def update
           sens = @transaction.direction
           @transaction.assign_attributes(transaction_params)
-          # Un montant seul (toujours positif) garde le sens du mouvement : sans
-          # ça, corriger le montant d'une sortie en ferait une entrée.
-          @transaction.direction = sens if params[:direction].blank?
+          # Un montant seul, positif, garde le sens du mouvement : sans ça, corriger
+          # le montant d'une sortie en ferait une entrée. Un `amount_cents` déjà
+          # négatif dit lui-même la sortie.
+          @transaction.direction = sens if params[:direction].blank? && !params[:amount_cents].to_s.strip.start_with?("-")
           if params[:cash_account_id].present?
             @transaction.cash_account = current_hub.cash_accounts.find(params[:cash_account_id])
           end
@@ -231,9 +234,12 @@ module Api
 
         # « cash_piece » : né d'une pièce payée en espèces ; « bank » : venu d'un
         # extrait (règle v1 `mouvement_fige`).
+        # « reconciled » : rapproché d'une pièce, son montant et sa date sont ceux
+        # que la pièce a soldés ; on défait le rapprochement avant de les changer.
         def gel(tx)
           if tx.cash_generated? then "cash_piece"
           elsif tx.bank_ref.present? then "bank"
+          elsif tx.reconciled? then "reconciled"
           end
         end
 

@@ -215,4 +215,47 @@ class ApiAdministratioMouvementsTest < ActionDispatch::IntegrationTest
     assert_match(/movement_frozen/, paths.dig("/administratio/transactions/{id}", "patch", "summary"))
     assert_match(/field_not_editable/, paths.dig("/administratio/transactions/{id}/field", "patch", "summary"))
   end
+
+  test "la liste porte les comptes du hub : filtre, cellule de compte et saisie" do
+    CashAccount.caisse_for(@other_hub)
+    get "/api/v1/administratio/transactions", headers: @auth
+    attendus = @hub.cash_accounts.ordered.map { |a| { "id" => a.id, "name" => a.name, "kind" => a.kind } }
+    assert_equal attendus, body["accounts"]
+    assert_includes body["accounts"], { "id" => @banque.id, "name" => "Compte courant", "kind" => "bank" }
+    assert body["accounts"].none? { _1["id"] == CashAccount.caisse_for(@other_hub).id }, "rien d'un autre hub"
+  end
+
+  test "un mouvement rapproché garde date, montant et compte : on défait le rapprochement d'abord" do
+    tx = mouvement("5", "out")
+    tx.reconcile_with!(depense)
+
+    get "/api/v1/administratio/transactions/#{tx.id}", headers: @auth
+    assert_equal [ "reconciled", %w[counterpart memo category] ], body["transaction"].values_at("frozen", "edit_fields")
+
+    [ { amount_euros: "6" }, { date: "2026-04-01" }, { direction: "in" }, { cash_account_id: @banque.id } ].each do |changement|
+      patch "/api/v1/administratio/transactions/#{tx.id}", params: changement, headers: @auth, as: :json
+      assert_equal [ "movement_frozen", "reconciled" ], [ code, body.dig("error", "reason") ], changement.inspect
+    end
+    %w[date cash_account_id credit debit].each do |figee|
+      cellule(tx, figee, figee == "date" ? "2026-01-01" : "1")
+      assert_equal [ "movement_frozen", [ figee ] ], [ code, body.dig("error", "fields") ], figee
+    end
+    assert_equal [ -500, Date.new(2026, 3, 10), @caisse.id ], tx.reload.values_at(:amount_cents, :date, :cash_account_id)
+    cellule(tx, "memo", "Plants du verger")
+    assert_response :success
+
+    delete "/api/v1/administratio/transactions/#{tx.id}/reconcile", headers: @auth
+    cellule(tx, "debit", "6")
+    assert_response :success
+    assert_equal -600, tx.reload.amount_cents
+  end
+
+  test "un amount_cents négatif sans direction dit lui-même la sortie" do
+    libre = mouvement("4", "in")
+    patch "/api/v1/administratio/transactions/#{libre.id}", params: { amount_cents: -300 }, headers: @auth, as: :json
+    assert_response :success
+    assert_equal -300, libre.reload.amount_cents
+    patch "/api/v1/administratio/transactions/#{libre.id}", params: { amount_cents: 700 }, headers: @auth, as: :json
+    assert_equal -700, libre.reload.amount_cents, "un montant positif garde le sens existant"
+  end
 end
