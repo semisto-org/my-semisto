@@ -70,7 +70,11 @@ end
 resources :participant_lists, only: [] do
   resources :participant_categories, only: %i[create], controller: "participant_lists/participant_categories"
   resources :participants, only: %i[create], controller: "participant_lists/participants"
-  resources :training_packs, only: %i[create update], controller: "participant_lists/training_packs"
+  resources :training_packs, only: %i[create update destroy], controller: "participant_lists/training_packs" do
+    # 2026-12-02, v2 : la sélection d'un pack par un participant (jumeau de l'écran).
+    post :selections, on: :member, action: :add_selection
+    delete "selections/:registration_pack_id", on: :member, action: :remove_selection
+  end
   resources :documents, only: %i[update], controller: "participant_lists/documents"
   # 2026-10-24 — les emails écrits aux participant·es (depuis formations@).
   resources :messages, only: %i[index show create], controller: "participant_lists/messages" do

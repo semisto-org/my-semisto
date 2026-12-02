@@ -3,8 +3,8 @@
 # prix de base (le PREMIER tarif de la formation, `ParticipantList#base_category`),
 # son acompte, la TVA de la session et l'intitulé lu sur le formulaire public,
 # puis les autres tarifs (l'exception : enfant, bourse…), chacun avec ce qui
-# empêcherait de le supprimer. Les packs et le calcul du prix se règlent encore
-# en v1 : leurs liens y mènent.
+# empêcherait de le supprimer, et les packs d'inscription. Le calcul du prix se
+# règle encore en v1 : son lien y mène.
 class AcademySessionPrixResource
   include Alba::Resource
 
@@ -37,8 +37,36 @@ class AcademySessionPrixResource
     end
   end
 
-  attribute(:packs) { |r| r[:page_session].packs }
-  attribute(:packs_url) { |r| CHEMINS.edit_project_training_path(r[:activity], anchor: "activity-packs") }
+  # Les tarifs qu'un pack peut regrouper : `categorie_id` est l'id du TARIF
+  # (recordable), celui des `items` d'un pack.
+  attribute :tarifs_pack do |r|
+    r[:page_session].categories.map { |rec| { categorie_id: rec.recordable_id, libelle: rec.recordable.label, prix_cents: rec.recordable.price_cents.to_i } }
+  end
+
+  # Les packs d'inscription (section « Packs » de l'écran v1) : l'état d'abord
+  # (prix, acompte, économie, composition, ventes et recette, sélections), comme
+  # `participant_lists/training_packs/_pack`. Les sélections ne comptent que les
+  # inscriptions vivantes (#1076).
+  attribute :packs do |r|
+    r[:list].children.where(recordable_type: "TrainingPack").active.includes(:recordable).order(:created_at).map do |rec|
+      pack = rec.recordable
+      {
+        id: rec.id, nom: pack.name, prix_cents: pack.price_cents.to_i, acompte_cents: pack.deposit_cents.to_i,
+        economie_cents: [ pack.savings_cents, 0 ].max, au_lieu_de_cents: pack.individual_total_cents, places: pack.seats,
+        composition: pack.training_pack_items.includes(:participant_category).map do |i|
+          { categorie_id: i.participant_category_id, libelle: i.participant_category.label, quantite: i.quantity }
+        end,
+        ventes: pack.sales_count, recette_cents: pack.revenue_cents.to_i,
+        selections: pack.active_registration_packs.includes(participant: :contact).map { |rp| { id: rp.id, nom: rp.participant.contact.display_name } }
+      }
+    end
+  end
+
+  # Les inscriptions vivantes de la session, à qui ajouter un pack (comme la v1).
+  attribute :participants do |r|
+    r[:list].children.where(recordable_type: "Participant").active.includes(recordable: :contact).order(:created_at)
+            .map { |rec| { id: rec.id, nom: rec.recordable.contact.display_name } }
+  end
   attribute(:calcul_url) { |r| CHEMINS.edit_project_training_path(r[:activity], anchor: "price-calculator") }
 
   def tarif(rec)

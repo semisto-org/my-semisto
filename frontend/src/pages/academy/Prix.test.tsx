@@ -33,8 +33,19 @@ const PAGE: PagePrix = {
     { id: 41, libelle: "Enfant", prix_cents: 12050, acompte_cents: 0, quota: 4, suppression: null },
     { id: 42, libelle: "Bourse", prix_cents: 0, acompte_cents: 0, quota: null, suppression: "Utilisé par 2 inscriptions : impossible à supprimer." },
   ],
-  packs: 1,
-  packs_url: "/projects/11/training/edit#activity-packs",
+  tarifs_pack: [
+    { categorie_id: 140, libelle: "Adulte", prix_cents: 25000 },
+    { categorie_id: 141, libelle: "Enfant", prix_cents: 12050 },
+    { categorie_id: 142, libelle: "Bourse", prix_cents: 0 },
+  ],
+  packs: [
+    {
+      id: 50, nom: "Famille", prix_cents: 55000, acompte_cents: 10000, economie_cents: 7100, au_lieu_de_cents: 62100, places: 4,
+      composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }, { categorie_id: 141, libelle: "Enfant", quantite: 1 }],
+      ventes: 1, recette_cents: 55000, selections: [{ id: 70, nom: "Jeanne EXEMPLE" }],
+    },
+  ],
+  participants: [{ id: 80, nom: "Jeanne EXEMPLE" }, { id: 81, nom: "Noé EXEMPLE" }],
   calcul_url: "/projects/11/training/edit#price-calculator",
 };
 
@@ -79,7 +90,7 @@ describe("Academy, le prix d'une session", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas ; packs et calcul restent en v1", async () => {
+  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas ; le calcul reste en v1", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Prix" })).toBeInTheDocument();
@@ -101,7 +112,6 @@ describe("Academy, le prix d'une session", () => {
     expect(within(bourse).queryByRole("button", { name: "Supprimer" })).toBeNull();
     expect(within(bourse).getByText("Utilisé par 2 inscriptions : impossible à supprimer.")).toBeVisible();
 
-    expect(screen.getByRole("link", { name: "Régler les packs" })).toHaveAttribute("href", "/projects/11/training/edit#activity-packs");
     expect(screen.getByRole("link", { name: "Calculer le prix depuis les coûts" })).toHaveAttribute("href", "/projects/11/training/edit#price-calculator");
     expect(document.body.textContent).not.toContain("—");
   });
@@ -197,5 +207,101 @@ describe("Academy, le prix d'une session", () => {
     expect(await screen.findByText(message)).toHaveAttribute("role", "status");
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Enfant" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Autres tarifs" })));
+  });
+
+  it("les packs : prix, acompte, économie, composition, ventes et sélections se lisent", async () => {
+    stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    const texte = (famille.textContent ?? "").replace(/\s/g, " ");
+    for (const attendu of ["550 €", "· acompte 100 €", "Économie de 71 €", "2 × Adulte · 1 × Enfant", "1 sélection · 550 €"]) expect(texte).toContain(attendu);
+    expect(within(famille).getByRole("button", { name: "Retirer la sélection de Jeanne EXEMPLE" })).toBeInTheDocument();
+  });
+
+  it("un seul tarif : la composition se dit en personnes, au lieu du total ; aucun pack : on le dit", async () => {
+    const seul = { ...PAGE, tarifs_pack: [PAGE.tarifs_pack[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }], places: 2, au_lieu_de_cents: 50000 }] };
+    stub({ page: seul });
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    expect((famille.textContent ?? "").replace(/\s/g, " ")).toContain("2 personnes · au lieu de 500 €");
+    cleanup();
+    stub({ page: { ...PAGE, packs: [] } });
+    renderPage();
+    expect(await screen.findByText("Aucun pack sur cette formation.")).toBeInTheDocument();
+  });
+
+  it("nouveau pack : le nombre de personnes au prix de base, par POST, puis le focus revient au bouton", async () => {
+    const { ecritures } = stub({ reponse: [{ training_pack: { recording_id: 51 } }, 201] });
+    renderPage();
+    const nouveau = await screen.findByRole("button", { name: "Nouveau pack" });
+    fireEvent.click(nouveau);
+    const form = document.getElementById("pack-nouveau")!;
+    expect(within(form).getByLabelText("Nombre de personnes")).toHaveValue(2);
+    fireEvent.change(within(form).getByRole("textbox", { name: "Nom du pack" }), { target: { value: "Duo" } });
+    fireEvent.change(within(form).getByLabelText("Prix groupé (€)"), { target: { value: "450" } });
+    nouveau.focus();
+    fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        { methode: "POST", url: "/participant_lists/3/training_packs", corps: { name: "Duo", price_euros: "450", deposit_euros: "", items: { "140": 2 } } },
+      ]),
+    );
+    expect(await screen.findByText("Pack d'inscription créé.")).toHaveAttribute("role", "status");
+    expect(document.getElementById("pack-nouveau")).toBeNull();
+    expect(document.activeElement).toBe(nouveau);
+  });
+
+  it("modifier un pack : une quantité par tarif, par PATCH", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.click(within(famille).getByRole("button", { name: "Modifier le pack" }));
+    const tarifs = within(famille).getByRole("group", { name: "Tarifs inclus" });
+    expect(within(tarifs).getByLabelText(/^Adulte · 250/)).toHaveValue(2);
+    fireEvent.change(within(tarifs).getByLabelText(/^Enfant · 120,50/), { target: { value: "2" } });
+    fireEvent.click(within(famille).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        { methode: "PATCH", url: "/participant_lists/3/training_packs/50", corps: { name: "Famille", price_euros: "550", deposit_euros: "100", items: { "140": 2, "141": 2, "142": 0 } } },
+      ]),
+    );
+    expect(await within(famille).findByText("Pack d'inscription mis à jour.")).toBeInTheDocument();
+  });
+
+  it("une sélection s'ajoute au bouton, jamais au choix ; elle se retire après confirmation", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.change(within(famille).getByRole("combobox", { name: "Participant" }), { target: { value: "81" } });
+    expect(ecritures).toEqual([]);
+    fireEvent.click(within(famille).getByRole("button", { name: "Ajouter au participant" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs/50/selections", corps: { participant_id: 81 } }]));
+    expect(await within(famille).findByText("Pack ajouté au participant.")).toBeInTheDocument();
+
+    fireEvent.click(within(famille).getByRole("button", { name: "Retirer la sélection de Jeanne EXEMPLE" }));
+    const question = await within(famille).findByText("Retirer ce pack de ce participant ?");
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(famille).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "DELETE", url: "/participant_lists/3/training_packs/50/selections/70", corps: null }));
+    expect(await within(famille).findByText("Sélection de pack retirée.")).toBeInTheDocument();
+  });
+
+  it("supprimer un pack : confirmation, Annuler rend le focus, puis DELETE et focus au titre des packs", async () => {
+    const { ecritures } = stub({ apres: { ...PAGE, packs: [] } });
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.click(within(famille).getByRole("button", { name: "Supprimer" }));
+    const question = await within(famille).findByText("Supprimer ce pack d'inscription ?");
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(famille).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(famille).getByRole("button", { name: "Supprimer" })));
+
+    fireEvent.click(within(famille).getByRole("button", { name: "Supprimer" }));
+    const confirmer = await within(famille).findByRole("button", { name: "Supprimer" });
+    confirmer.focus();
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "DELETE", url: "/participant_lists/3/training_packs/50", corps: null }]));
+    expect(await screen.findByText("Pack d'inscription supprimé.")).toHaveAttribute("role", "status");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Packs d'inscription" })));
   });
 });

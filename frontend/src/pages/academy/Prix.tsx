@@ -1,28 +1,19 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams } from "react-router";
-import { useGestePrix, usePrix, type AutreTarif, type ChampsTarif, type GestePrix, type PagePrix } from "../../api/academyPrix";
+import { useGestePrix, usePrix, type AutreTarif, type ChampsTarif, type PagePrix } from "../../api/academyPrix";
 import { ApiError } from "../../api/client";
 import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
+import { aide, Bloc, bouton, champ, danger, discret, etiquette, Fait, lien, principal, Refus, secondaire, versChamp, type Agir, type Echo } from "./PrixCommun";
+import { BlocPacks } from "./PrixPacks";
 
 // Le « Prix » d'une session Academy, d'après la section « Prix » de l'écran v1
 // `/projects/:id/training/edit` : le prix de base (le premier tarif de la
 // session, celui que facturent l'inscription publique, le dû et les codes
 // promo), son acompte, la TVA et l'intitulé lu sur le formulaire d'inscription,
-// puis les autres tarifs (enfant, bourse…). Chaque formulaire s'enregistre à son
-// bouton. Les packs et le calcul du prix se règlent encore sur l'écran v1.
-
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const principal = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const danger = `${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const discret = `${bouton} text-danger-700 hover:bg-danger-50 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const carte = "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
-const aide = "m-0 text-xs font-normal text-loam-600";
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+// puis les autres tarifs (enfant, bourse…) et les packs d'inscription. Chaque
+// formulaire s'enregistre à son bouton. Le calcul du prix se règle encore sur
+// l'écran v1.
 
 // Ce que la v1 dit après chaque geste (`flash.academio_activities`, `flash.participant_categories`).
 const MIS_A_JOUR = "Activité mise à jour.";
@@ -38,13 +29,11 @@ export function messageEchec(e: unknown): string {
       const messages = erreur?.messages ?? [];
       return messages.length ? `Pas enregistré : ${messages.join(", ")}.` : "Pas enregistré : un champ n'est pas valide.";
     }
-    if (e.status === 404) return "Ce tarif est introuvable, ou tu n'y as pas accès.";
+    if (e.status === 404) return "Ce que tu modifies est introuvable, ou tu n'y as pas accès. Recharge la page.";
   }
   return "Ça n'a pas marché. Réessaie dans un instant.";
 }
 
-// Des centimes au champ : « 250 », « 260.5 » ; rien pour zéro (vide = 0 à l'enregistrement).
-const versChamp = (cents: number) => (cents ? String(cents / 100) : "");
 
 export function Prix() {
   const { id } = useParams();
@@ -78,11 +67,6 @@ export function Prix() {
     </div>
   );
 }
-
-// `cle` : où dire la réponse (un bloc, ou la ligne d'un tarif) ; `retour` : l'id
-// à focaliser si le focus s'est perdu (le bouton du geste a disparu).
-type Agir = (g: GestePrix, succes: string | ((reponse: unknown) => string), cle: string, retour: string, apres?: () => void) => void;
-type Echo = { cle: string; message: string } | null;
 
 function Contenu({ page }: { page: PagePrix }) {
   const geste = useGestePrix(page);
@@ -134,15 +118,8 @@ function Contenu({ page }: { page: PagePrix }) {
     <section aria-label="Prix de la session" className="flex min-w-0 flex-col gap-6">
       <BlocPrix page={page} occupe={occupe} agir={agir} {...echos("prix")} />
       <BlocAutres page={page} occupe={occupe} agir={agir} echos={echos} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Bloc id="prix-packs" titre="Packs d'inscription">
-          <p className="m-0 text-loam-700">{page.packs === 0 ? "Aucun pack" : page.packs === 1 ? "1 pack" : `${page.packs} packs`}</p>
-          <p className="m-0">
-            <Lien url={page.packs_url} className={lien}>
-              Régler les packs
-            </Lien>
-          </p>
-        </Bloc>
+      <BlocPacks page={page} occupe={occupe} agir={agir} echos={echos} />
+      <div>
         <Bloc id="prix-calcul" titre="Calcul du prix">
           <p className="m-0">
             <Lien url={page.calcul_url} className={lien}>
@@ -152,40 +129,6 @@ function Contenu({ page }: { page: PagePrix }) {
         </Bloc>
       </div>
     </section>
-  );
-}
-
-function Bloc({ id, titre, enTete, children }: { id: string; titre: string; enTete?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className={`${carte} flex min-w-0 flex-col gap-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
-          {titre}
-        </h2>
-        {enTete}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-// Le refus d'un geste, près de son bouton.
-function Refus({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-      {message}
-    </p>
-  );
-}
-
-// La réponse d'un geste réussi, près de son bouton. Toujours rendue, vide au repos,
-// pour qu'un lecteur d'écran l'annonce quand elle se remplit.
-function Fait({ message }: { message: string }) {
-  return (
-    <p role="status" className="m-0 text-sm font-semibold text-feuille-700 empty:hidden">
-      {message}
-    </p>
   );
 }
 

@@ -36,14 +36,14 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     ParticipantCategory.add_to!(@list, creator: @moi, attributes: { label: label, price_euros: euros, deposit_euros: deposit, quota: quota })
   end
 
-  test "sans prix : rien, l'intitulé par défaut, et les liens v1 des packs et du calcul" do
+  test "sans prix : rien, l'intitulé par défaut, et le lien v1 du calcul" do
     r = lire
     assert_equal @activity.id, r["projet_id"]
     assert_nil r["base"]
     assert_equal [], r["autres_tarifs"]
     assert_equal "Participation", r["libelle_defaut"]
-    assert_equal 0, r["packs"]
-    assert_match %r{/projects/#{@activity.id}/training/edit#activity-packs\z}, r["packs_url"]
+    assert_equal [], r["packs"]
+    assert_equal [], r["tarifs_pack"]
     assert_match %r{/projects/#{@activity.id}/training/edit#price-calculator\z}, r["calcul_url"]
     assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
   end
@@ -110,7 +110,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     pack = TrainingPack.add_to!(@list, creator: @moi, attributes: { name: "Famille", price_euros: 300 })
     pack.recordable.update_from!({}, items: { enfant.recordable_id.to_s => 1 })
     r = lire
-    assert_equal 1, r["packs"]
+    assert_equal [ "Famille" ], r["packs"].map { |p| p["nom"] }
     assert_equal "Fait partie de 1 pack : retire-le d'abord du pack.", r["autres_tarifs"].first["suppression"]
     delete "/api/v1/participant_categories/#{enfant.id}", headers: ORIGINE
     assert_response :unprocessable_content
@@ -154,5 +154,64 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     @hub.update!(disabled_tools: [ "participant_list" ])
     get "/api/v1/my/academy/sessions/#{@list.id}/prix"
     assert_response :not_found
+  end
+
+  test "les packs : créer avec le nombre de personnes, lire l'économie, corriger, sélectionner, supprimer" do
+    base = tarif!("Participation", 980)
+    post "/api/v1/participant_lists/#{@list.id}/training_packs", headers: ORIGINE, as: :json,
+         params: { name: "Duo", price_euros: "1700", deposit_euros: "300", items: { base.recordable_id.to_s => 2 } }
+    assert_response :created
+    duo = JSON.parse(response.body).dig("training_pack", "recording_id")
+
+    r = lire
+    assert_equal [ { "categorie_id" => base.recordable_id, "libelle" => "Participation", "prix_cents" => 98_000 } ], r["tarifs_pack"]
+    p = r["packs"].sole
+    assert_equal [ duo, "Duo", 170_000, 30_000, 26_000, 196_000, 2, 0, 0, [] ],
+                 p.values_at("id", "nom", "prix_cents", "acompte_cents", "economie_cents", "au_lieu_de_cents", "places", "ventes", "recette_cents", "selections")
+    assert_equal [ { "categorie_id" => base.recordable_id, "libelle" => "Participation", "quantite" => 2 } ], p["composition"]
+
+    patch "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}", headers: ORIGINE, as: :json,
+          params: { name: "Trio", price_euros: "2500", items: { base.recordable_id.to_s => 3 } }
+    assert_response :success
+    assert_equal [ "Trio", 3, 30_000 ], lire["packs"].sole.values_at("nom", "places", "acompte_cents")
+
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Jeanne", last_name: "Exemple", email: "jeanne@exemple.org")
+    inscrit = Recording.compose!(bucket: @activity, creator: @moi, parent: @list,
+                                 recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual"), title: "Jeanne")
+    assert_equal [ { "id" => inscrit.id, "nom" => contact.display_name } ], lire["participants"]
+    post "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}/selections", headers: ORIGINE, as: :json, params: { participant_id: inscrit.id }
+    assert_response :created
+    selection = JSON.parse(response.body).dig("registration_pack", "id")
+    p = lire["packs"].sole
+    assert_equal [ 1, 250_000, [ { "id" => selection, "nom" => contact.display_name } ] ], p.values_at("ventes", "recette_cents", "selections")
+
+    post "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}/selections", headers: ORIGINE, as: :json, params: { participant_id: inscrit.id }
+    assert_response :unprocessable_content
+
+    delete "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}/selections/#{selection}", headers: ORIGINE
+    assert_response :success
+    assert_equal [], lire["packs"].sole["selections"]
+
+    delete "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}", headers: ORIGINE
+    assert_response :success
+    assert_equal "trashed", Recording.find(duo).status
+    assert_equal [], lire["packs"]
+  end
+
+  test "un pack ou un participant d'une autre session : 404" do
+    tarif!("Participation", 100)
+    pack = TrainingPack.add_to!(@list, creator: @moi, attributes: { name: "Duo", price_euros: 150 })
+    autre = Project.create!(hub: @hub, name: "Autre", kind: "academy", academy_status: "planned", registration_mode: "closed",
+                            creator: @moi, access: "invite_only")
+    autre.project_memberships.create!(user: @moi)
+    autre_liste = autre.install_tool!(kind: "participant_list", name: "P", creator: @moi).root_recording
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Noé", last_name: "Exemple", email: "noe@exemple.org")
+    ailleurs = Recording.compose!(bucket: autre, creator: @moi, parent: autre_liste,
+                                  recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual"), title: "Noé")
+    post "/api/v1/participant_lists/#{@list.id}/training_packs/#{pack.id}/selections", headers: ORIGINE, as: :json, params: { participant_id: ailleurs.id }
+    assert_response :not_found
+    delete "/api/v1/participant_lists/#{autre_liste.id}/training_packs/#{pack.id}", headers: ORIGINE
+    assert_response :not_found
+    assert_equal "active", pack.reload.status
   end
 end
