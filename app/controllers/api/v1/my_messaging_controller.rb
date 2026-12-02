@@ -19,6 +19,11 @@ module Api
     class MyMessagingController < BaseController
       before_action -> { require_scope!(:projecto) }
       rescue_from ApiDirectUpload::Refused, with: :piece_refusee
+      # « … écrit » : le client signale au plus toutes les 3 s ; au-delà de 30
+      # signaux par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: %i[ecrit_salon ecrit_ping], store: Messagerie::Ecrit::Cadence, name: "ecrit",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("too_many_requests", :too_many_requests) }
 
       # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
       # borne évite qu'une requête crée des centaines de lignes d'un coup).

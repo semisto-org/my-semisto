@@ -10,6 +10,17 @@
 # (`Messagerie::Diffusion.ecrit!`). Les deux partent ensemble : quelqu'un qui
 # écrit dans la v1 s'annonce dans la v2, et l'inverse.
 module Messagerie::Ecrit
+  # Le magasin du `rate_limit` des routes API « écrit » : le cache de l'app
+  # (Solid Cache en production), qu'un test remplace par une mémoire (le cache
+  # de test est un null_store), comme `LoginCode::Throttle`.
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
+
   module_function
 
   # `lieu` : "canal" (id du recording) ou "direct" (id de la conversation).

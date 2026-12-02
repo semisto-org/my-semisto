@@ -467,7 +467,9 @@ def notify_room_subscribers(reveil: false)
   def diffuser_remplacement
     broadcast_replace_to campfire, target: dom_id, partial: "campfire_lines/line",
                          locals: { line: self, campfire: campfire.recording }
-    Messagerie::Diffusion.message!(self, :modifie) # v2 : le même geste, en signal JSON
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :modifie)
   end
 
   def dom_id = ActionView::RecordIdentifier.dom_id(self)
@@ -484,7 +486,6 @@ def notify_room_subscribers(reveil: false)
   # #1444 — une réponse de fil arrive dans le panneau du fil ; dans le flux
   # principal seulement si elle y est envoyée aussi.
   def diffuser_creation
-    Messagerie::Diffusion.message!(self, :cree) # v2 : le même geste, en signal JSON
     if dans_le_flux?
       broadcast_prepend_to campfire, target: "campfire_lines", partial: "campfire_lines/line",
                            locals: { line: self, campfire: campfire.recording }
@@ -493,17 +494,22 @@ def notify_room_subscribers(reveil: false)
 
     broadcast_append_to [ thread_parent, :fil ], target: "fil_reponses_#{thread_parent_id}", partial: "campfire_lines/line",
                         locals: { line: self, campfire: campfire.recording, en_fil: true }
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :cree)
   end
 
   def diffuser_retrait
     broadcast_remove_to campfire, target: dom_id
-    Messagerie::Diffusion.message!(self, :retire) # v2 : le même geste, en signal JSON
     return unless reponse_de_fil?
 
     broadcast_remove_to [ thread_parent, :fil ], target: "fil_#{dom_id}"
     thread_parent.reload.diffuser_racine
   rescue ActiveRecord::RecordNotFound
     nil
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :retire)
   end
 
   # #1262 (ISC-1324) — voir la note du callback. L'AUTEUR est exclu : sa propre

@@ -123,4 +123,42 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
   ensure
     Rails.cache = avant
   end
+
+  test "« … écrit » par l'API : au plus 30 signaux par minute et par personne, puis 429" do
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    Messagerie::Ecrit::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+    30.times { post "/api/v1/my/messaging/pings/#{conv.id}/typing", headers: ORIGINE }
+    assert_response :no_content
+    post "/api/v1/my/messaging/channels/#{@salon.id}/typing", headers: ORIGINE
+    assert_response :too_many_requests
+    assert_equal "too_many_requests", JSON.parse(response.body).dig("error", "code")
+    travel 61.seconds do
+      post "/api/v1/my/messaging/pings/#{conv.id}/typing", headers: ORIGINE
+      assert_response :no_content
+    end
+  ensure
+    Messagerie::Ecrit::Cadence.backend = nil
+  end
+
+  test "une panne du cable ne casse ni l'écriture ni la v1 : elle est journalisée" do
+    rapports = []
+    abonne = Object.new
+    abonne.define_singleton_method(:report) { |erreur, **| rapports << erreur }
+    Rails.error.subscribe(abonne)
+    d = Messagerie::Diffusion.singleton_class
+    d.alias_method :signaler_message_ok, :signaler_message
+    d.define_method(:signaler_message) { |*| raise "cable injoignable" }
+    ligne = nil
+    assert_turbo_stream_broadcasts(@salon.recordable) { ligne = dire("Malgré la panne") }
+    assert ligne.persisted?
+    assert rapports.any? { _1.message == "cable injoignable" }
+  ensure
+    Rails.error.unsubscribe(abonne) if abonne
+    if d&.method_defined?(:signaler_message_ok)
+      d.alias_method :signaler_message, :signaler_message_ok
+      d.remove_method :signaler_message_ok
+    end
+  end
 end

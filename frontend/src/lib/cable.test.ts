@@ -36,6 +36,13 @@ class FausseWs {
 const ID = { channel: "MessagerieChannel", hub_id: 1, lieu: "canal", id: 40 };
 const IDS = JSON.stringify(ID);
 
+let crees: ConsommateurCable[] = [];
+const nouveau = () => {
+  const c = new ConsommateurCable("ws://exemple.test/cable");
+  crees.push(c);
+  return c;
+};
+
 describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -43,12 +50,14 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
     vi.stubGlobal("WebSocket", FausseWs);
   });
   afterEach(() => {
+    for (const c of crees) c.detruire();
+    crees = [];
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it("s'abonne après « welcome », confirme, transmet les messages, et se réabonne après une coupure", () => {
-    const c = new ConsommateurCable("ws://exemple.test/cable");
+    const c = nouveau();
     const recu = vi.fn();
     const connecte = vi.fn();
     const deconnecte = vi.fn();
@@ -76,7 +85,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   });
 
   it("un serveur muet 10 s est tenu pour mort", () => {
-    const c = new ConsommateurCable("ws://exemple.test/cable");
+    const c = nouveau();
     const deconnecte = vi.fn();
     c.abonner(ID, { recu: () => {}, deconnecte });
     const ws = FausseWs.toutes[0]!;
@@ -91,7 +100,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   });
 
   it("un refus appelle `refuse` et oublie l'abonnement", () => {
-    const c = new ConsommateurCable("ws://exemple.test/cable");
+    const c = nouveau();
     const refuse = vi.fn();
     c.abonner(ID, { recu: () => {}, refuse });
     const ws = FausseWs.toutes[0]!;
@@ -104,7 +113,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   });
 
   it("changer d'abonnement garde la websocket ; la fermer quand plus personne ne l'écoute", () => {
-    const c = new ConsommateurCable("ws://exemple.test/cable");
+    const c = nouveau();
     const a = c.abonner(ID, { recu: () => {} });
     const ws = FausseWs.toutes[0]!;
     ws.serveur({ type: "welcome" });
@@ -117,5 +126,60 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
     vi.advanceTimersByTime(1_000);
     expect(ws.readyState).toBe(FausseWs.CLOSED);
     expect(FausseWs.toutes).toHaveLength(1);
+  });
+
+  it("onglet caché : pas de tentative ; au retour, reconnexion immédiate", () => {
+    let visibilite: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibilite });
+    try {
+      const c = nouveau();
+      c.abonner(ID, { recu: () => {} });
+      const ws = FausseWs.toutes[0]!;
+      ws.serveur({ type: "welcome" });
+      visibilite = "hidden";
+      ws.close();
+      vi.advanceTimersByTime(60_000);
+      expect(FausseWs.toutes).toHaveLength(1);
+      visibilite = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(FausseWs.toutes).toHaveLength(2);
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
+  it("réseau retrouvé : l'attente espacée est abandonnée, on reconnecte tout de suite, depuis la première attente", () => {
+    const c = nouveau();
+    c.abonner(ID, { recu: () => {} });
+    // Cinq échecs : la prochaine tentative est à 30 s.
+    for (let i = 0; i < 5; i++) {
+      FausseWs.toutes.at(-1)!.close();
+      vi.advanceTimersByTime(30_000);
+    }
+    const n = FausseWs.toutes.length;
+    FausseWs.toutes.at(-1)!.close();
+    vi.advanceTimersByTime(5_000);
+    expect(FausseWs.toutes).toHaveLength(n);
+    window.dispatchEvent(new Event("online"));
+    expect(FausseWs.toutes).toHaveLength(n + 1);
+    // `essais` repart de zéro : un nouvel échec attend 1 s, pas 30.
+    FausseWs.toutes.at(-1)!.close();
+    vi.advanceTimersByTime(1_000);
+    expect(FausseWs.toutes).toHaveLength(n + 2);
+  });
+
+  it("au retour, une websocket ouverte mais muette depuis plus de 10 s est remplacée", () => {
+    const c = nouveau();
+    const deconnecte = vi.fn();
+    c.abonner(ID, { recu: () => {}, deconnecte });
+    const ws = FausseWs.toutes[0]!;
+    ws.serveur({ type: "welcome" });
+    ws.serveur({ type: "confirm_subscription", identifier: IDS });
+    // L'ordinateur dormait : l'horloge a avancé, les minuteurs non.
+    vi.setSystemTime(Date.now() + 60_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(deconnecte).toHaveBeenCalledTimes(1);
+    expect(FausseWs.toutes).toHaveLength(2);
+    expect(ws.readyState).toBe(FausseWs.CLOSED);
   });
 });

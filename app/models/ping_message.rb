@@ -177,7 +177,6 @@ class PingMessage < ApplicationRecord
   private
 
   def diffuser_creation
-    Messagerie::Diffusion.message!(self, :cree) # v2 : le même geste, en signal JSON
     # #1444 — une réponse de fil arrive dans le panneau du fil ; dans le flux
     # (et la barre des pings) seulement si elle y est envoyée aussi.
     if reponse_de_fil?
@@ -194,24 +193,31 @@ class PingMessage < ApplicationRecord
     # Cible absente après le premier message = non-événement.
     broadcast_remove_to ping_conversation, target: "ping_empty"
     broadcast_remove_to ping_conversation, target: "sidebar_ping_empty"
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :cree)
   end
 
   def diffuser_edition
-    Messagerie::Diffusion.message!(self, :modifie) # v2 : le même geste, en signal JSON
     broadcast_replace_to ping_conversation, target: dom_id,
                          partial: "ping_messages/message", locals: { message: self }
     broadcast_replace_to ping_conversation, target: sidebar_dom_id,
                          partial: "ping_messages/compact", locals: { message: self }
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :modifie)
   end
 
   def diffuser_retrait
-    Messagerie::Diffusion.message!(self, :retire) # v2 : le même geste, en signal JSON
     broadcast_remove_to ping_conversation, target: dom_id
     broadcast_remove_to ping_conversation, target: sidebar_dom_id
     if reponse_de_fil? && (racine = PingMessage.find_by(id: thread_parent_id))
       broadcast_remove_to [ racine, :fil ], target: "fil_#{dom_id}"
       racine.diffuser_racine
     end
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :retire)
   end
 
   def sidebar_dom_id = "sidebar_ping_message_#{id}"

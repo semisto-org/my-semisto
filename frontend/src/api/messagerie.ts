@@ -135,6 +135,10 @@ export function useEnDirect() {
   );
 }
 const releve = (direct: boolean) => (direct ? false : RAFRAICHIR);
+// La colonne, même en direct, se relit lentement : un canal créé, renommé ou
+// supprimé par quelqu'un d'autre ne produit aucun signal. TanStack Query ne
+// relève pas un onglet caché (`refetchIntervalInBackground` reste faux).
+export const COLONNE_EN_DIRECT = 60_000;
 
 // « … écrit » : un signal au serveur, au plus une fois toutes les trois
 // secondes par conversation (la cadence de la v1, que le serveur tient aussi).
@@ -156,7 +160,7 @@ export function useSommaire(hubId: number | null, enabled = true) {
   return useQuery<Sommaire>({
     queryKey: [...base(hubId), "sommaire"],
     queryFn: ({ signal }) => api<{ messagerie: Sommaire }>("/my/messaging", { signal, hubId }).then((r) => r.messagerie),
-    refetchInterval: releve(direct),
+    refetchInterval: direct ? COLONNE_EN_DIRECT : RAFRAICHIR,
     placeholderData: (precedent) => precedent,
     enabled,
   });

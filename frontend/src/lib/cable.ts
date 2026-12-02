@@ -38,7 +38,41 @@ export class ConsommateurCable implements Consommateur {
   private dernierSigne = 0;
   private extinction: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly url: string = urlParDefaut()) {}
+  constructor(private readonly url: string = urlParDefaut()) {
+    // Retour au premier plan, ou réseau retrouvé : ne pas attendre la fin de
+    // l'attente espacée (jusqu'à 30 s). Une websocket qui se dit ouverte mais
+    // ne dit plus rien depuis 10 s (portable en veille) est fermée d'abord.
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.reveiller);
+    if (typeof window !== "undefined") window.addEventListener("online", this.reveiller);
+  }
+
+  // Pour les tests : retirer les écouteurs et fermer.
+  detruire() {
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.reveiller);
+    if (typeof window !== "undefined") window.removeEventListener("online", this.reveiller);
+    this.entrees.clear();
+    this.fermer();
+  }
+
+  private reveiller = () => {
+    if (ongletCache() || this.entrees.size === 0) return;
+    const ws = this.ws;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      if (Date.now() - this.dernierSigne < MUETTE_APRES) return;
+      this.ws = null;
+      ws.close();
+      for (const e of this.entrees) {
+        if (e.confirme) e.rappels.deconnecte?.();
+        e.confirme = false;
+      }
+    } else if (ws && ws.readyState === WebSocket.CONNECTING) {
+      return;
+    }
+    clearTimeout(this.veille);
+    clearTimeout(this.relance);
+    this.essais = 0;
+    this.ouvrir();
+  };
 
   abonner(identifiant: Record<string, unknown>, rappels: Rappels): Abonnement {
     const entree: Entree = { identifiant: JSON.stringify(identifiant), rappels, confirme: false };
@@ -126,6 +160,9 @@ export class ConsommateurCable implements Consommateur {
   }
 
   private programmerRelance() {
+    clearTimeout(this.relance);
+    // Onglet caché : pas de tentatives dans le vide ; `reveiller` reprend au retour.
+    if (ongletCache()) return;
     const attente = ATTENTES[Math.min(this.essais, ATTENTES.length - 1)]!;
     this.essais += 1;
     clearTimeout(this.relance);
@@ -152,6 +189,8 @@ export class ConsommateurCable implements Consommateur {
     ws?.close();
   }
 }
+
+const ongletCache = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 
 function urlParDefaut() {
   if (typeof window === "undefined") return "/cable";

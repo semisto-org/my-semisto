@@ -630,9 +630,11 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
       <p role="status" className="sr-only" data-testid="annonce-ecrit">
         {annonceEcrit}
       </p>
-      <p aria-hidden="true" className="m-0 min-h-5 text-sm italic text-loam-600" data-testid="ecrit">
-        {phraseEcrit(ecrivent)}
-      </p>
+      {ecrivent.length > 0 && (
+        <p aria-hidden="true" className="m-0 text-sm italic text-loam-600" data-testid="ecrit">
+          {phraseEcrit(ecrivent)}
+        </p>
+      )}
 
       {c.lecture_seule ? (
         <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-loam-800">

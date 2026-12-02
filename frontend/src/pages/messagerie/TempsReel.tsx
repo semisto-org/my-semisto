@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError } from "../../api/client";
 import { cleMessagerie, poserEnDirect, type Lieu } from "../../api/messagerie";
 import { consommateur } from "../../lib/cable";
 
@@ -94,7 +95,10 @@ export function useAnnonceEcrit(lieu: Lieu, id: number): string {
     const neufs = gens.filter((n) => maintenant - (dites.current.get(n) ?? -Infinity) >= REDIRE_APRES);
     if (neufs.length === 0) return;
     for (const n of neufs) dites.current.set(n, maintenant);
-    setAnnonce(neufs.length === 1 ? `${neufs[0]} écrit un message.` : `${neufs.join(" et ")} écrivent un message.`);
+    // Vider puis remplir : la même phrase, 30 s plus tard, se redit.
+    setAnnonce("");
+    const t = window.setTimeout(() => setAnnonce(neufs.length === 1 ? `${neufs[0]} écrit un message.` : `${neufs.join(" et ")} écrivent un message.`), 50);
+    return () => window.clearTimeout(t);
   }, [gens]);
   return annonce;
 }
@@ -104,8 +108,23 @@ export function useAnnonceEcrit(lieu: Lieu, id: number): string {
 // des clés de cache (`null` = le hub de la session).
 export function useTempsReel(hubId: number | null | undefined, hubCle: number | null, ouverte: { lieu: Lieu; id: number } | null) {
   const client = useQueryClient();
-  const lieu = ouverte?.lieu ?? null;
-  const id = ouverte?.id ?? null;
+  // La conversation que le serveur dit introuvable (404 : quittée, archivée,
+  // illisible) : plus d'abonnement à son flux, la colonne seule reste suivie.
+  const [perdue, setPerdue] = useState<string | null>(null);
+  const cleOuverte = ouverte ? `${ouverte.lieu}-${ouverte.id}` : null;
+  useEffect(() => {
+    if (!ouverte) return;
+    const cle = [...cleMessagerie(hubCle), "fil", ouverte.lieu, ouverte.id];
+    const voir = () => {
+      const q = client.getQueryCache().find({ queryKey: cle, exact: true });
+      if (q?.state.error instanceof ApiError && q.state.error.status === 404) setPerdue(cleOuverte);
+    };
+    voir();
+    return client.getQueryCache().subscribe(voir);
+  }, [client, hubCle, cleOuverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suivie = ouverte && perdue !== cleOuverte ? ouverte : null;
+  const lieu = suivie?.lieu ?? null;
+  const id = suivie?.id ?? null;
 
   useEffect(() => {
     const c = consommateur();
@@ -124,13 +143,18 @@ export function useTempsReel(hubId: number | null | undefined, hubCle: number | 
       refuse: () => poserEnDirect(false),
       recu: (donnees) => {
         const s = donnees as Signal;
+        // Onglet caché : marquer à relire sans relire. Le retour au premier
+        // plan relit (TanStack Query, `refetchOnWindowFocus`), et c'est là,
+        // sous les yeux, que le fil annonce les nouveaux messages.
+        const marquer = (cle: readonly unknown[]) =>
+          void client.invalidateQueries({ queryKey: cle, refetchType: document.visibilityState === "hidden" ? "none" : "active" });
         if (s.type === "message" && lieu && id) {
-          void client.invalidateQueries({ queryKey: [...base, "fil", lieu, id] });
-          if (s.racine_id) void client.invalidateQueries({ queryKey: [...base, "fils"] });
-          if (s.quoi !== "cree") void client.invalidateQueries({ queryKey: [...base, "gardes"] });
+          marquer([...base, "fil", lieu, id]);
+          if (s.racine_id) marquer([...base, "fils"]);
+          if (s.quoi !== "cree") marquer([...base, "gardes"]);
         } else if (s.type === "colonne") {
-          void client.invalidateQueries({ queryKey: [...base, "sommaire"] });
-          void client.invalidateQueries({ queryKey: [...base, "fils"] });
+          marquer([...base, "sommaire"]);
+          marquer([...base, "fils"]);
         } else if (s.type === "ecrit") {
           noterEcriture(s.lieu, s.id, s.qui);
         }

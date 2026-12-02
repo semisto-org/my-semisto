@@ -12,6 +12,11 @@
 #   • `conversation(lieu, id)` : un canal (id du recording du salon) ou un
 #     message direct (id de la conversation) ; ceux qui peuvent le lire ;
 #   • `personnel(user, hub)` : la colonne et « … écrit » ; la personne seule.
+#
+# Les modèles l'appellent APRÈS leurs diffusions v1, et une panne ici (cable
+# injoignable, sérialisation) est journalisée (`Rails.error.report`) sans
+# remonter : elle ne doit casser ni l'écriture ni la v1. L'écran v2 garde son
+# relevé de secours.
 module Messagerie::Diffusion
   module_function
 
@@ -20,6 +25,12 @@ module Messagerie::Diffusion
 
   # `quoi` : cree, modifie (texte, réaction, aperçu, résumé de fil) ou retire.
   def message!(message, quoi)
+    sans_casser do
+      signaler_message(message, quoi)
+    end
+  end
+
+  def signaler_message(message, quoi)
     lieu, id =
       case message
       when CampfireLine then [ "canal", message.campfire&.recording&.id ]
@@ -37,13 +48,22 @@ module Messagerie::Diffusion
   def colonne!(user, hub)
     return if user.nil? || hub.nil?
 
-    ActionCable.server.broadcast(personnel(user, hub), { type: "colonne" })
+    sans_casser { ActionCable.server.broadcast(personnel(user, hub), { type: "colonne" }) }
   end
 
   # « … écrit » : un signal que le client éteint seul après quelques secondes.
   def ecrit!(destinataire, hub, lieu:, id:, auteur:)
-    ActionCable.server.broadcast(personnel(destinataire, hub), {
-      type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: auteur.id, name: auteur.display_name }
-    })
+    sans_casser do
+      ActionCable.server.broadcast(personnel(destinataire, hub), {
+        type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: auteur.id, name: auteur.display_name }
+      })
+    end
+  end
+
+  def sans_casser
+    yield
+  rescue StandardError => e
+    Rails.error.report(e, handled: true, context: { source: "messagerie.diffusion" })
+    nil
   end
 end

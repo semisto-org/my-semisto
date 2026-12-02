@@ -1,11 +1,11 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { RAFRAICHIR, type Fenetre, type Message, type Sommaire } from "../../api/messagerie";
+import { COLONNE_EN_DIRECT, RAFRAICHIR, type Fenetre, type Message, type Sommaire } from "../../api/messagerie";
 import { remplacerConsommateur, type Consommateur, type Rappels } from "../../lib/cable";
-import { ECRIT_PENDANT, noterEcriture, oublierEcritures, phraseEcrit, useEcrivent } from "./TempsReel";
+import { ECRIT_PENDANT, noterEcriture, oublierEcritures, phraseEcrit, REDIRE_APRES, useAnnonceEcrit, useEcrivent } from "./TempsReel";
 
 const ME = {
   me: {
@@ -64,7 +64,10 @@ class Faux implements Consommateur {
 
 type Appel = { url: string; method: string };
 
-function stub(fil: Fenetre = FIL) {
+// Ce que le serveur rend de la conversation (un test y ajoute un message).
+const FIL_COURANT: Fenetre = { ...FIL };
+
+function stub(fil: Fenetre = FIL_COURANT, statut = 200) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -76,6 +79,7 @@ function stub(fil: Fenetre = FIL) {
       if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(SOMMAIRE) });
       if (url.endsWith("/read") || url.endsWith("/typing")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/mentionables")) return ok({ mentionnables: [] });
+      if (statut !== 200) return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: statut }));
       return ok(structuredClone(fil));
     }),
   );
@@ -136,7 +140,8 @@ describe("Messagerie : le temps réel", () => {
 
     act(() => faux.courant.rappels.connecte?.());
     await waitFor(() => expect(releve(client, fil)).toBe(false));
-    expect(releve(client, sommaire)).toBe(false);
+    // La colonne garde un relevé lent : canaux créés ou renommés par d'autres.
+    expect(releve(client, sommaire)).toBe(COLONNE_EN_DIRECT);
 
     act(() => faux.courant.rappels.deconnecte?.());
     await waitFor(() => expect(releve(client, fil)).toBe(RAFRAICHIR));
@@ -182,16 +187,17 @@ describe("Messagerie : le temps réel", () => {
 
     // Une autre conversation : rien ici.
     recu({ id: 2, name: "Julie Exemple" }, 41);
-    expect(screen.getByTestId("ecrit")).toHaveTextContent("");
+    // La ligne n'existe que pendant qu'on écrit.
+    expect(screen.queryByTestId("ecrit")).toBeNull();
 
     recu({ id: 2, name: "Julie Exemple" });
     expect(screen.getByTestId("ecrit")).toHaveTextContent("Julie Exemple écrit…");
     expect(screen.getByTestId("ecrit")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByTestId("annonce-ecrit")).toHaveTextContent("Julie Exemple écrit un message.");
+    await waitFor(() => expect(screen.getByTestId("annonce-ecrit")).toHaveTextContent("Julie Exemple écrit un message."));
 
     recu({ id: 3, name: "Malik Exemple" });
     expect(screen.getByTestId("ecrit")).toHaveTextContent("Julie Exemple et Malik Exemple écrivent…");
-    expect(screen.getByTestId("annonce-ecrit")).toHaveTextContent("Malik Exemple écrit un message.");
+    await waitFor(() => expect(screen.getByTestId("annonce-ecrit")).toHaveTextContent("Malik Exemple écrit un message."));
 
     // Julie continue : l'écran le montre, le lecteur d'écran n'est pas relancé.
     recu({ id: 2, name: "Julie Exemple" });
@@ -207,6 +213,57 @@ describe("Messagerie : le temps réel", () => {
     champ.innerHTML = "<p>On y va</p>";
     fireEvent.input(champ);
     await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/messaging/channels/40/typing"))).toHaveLength(1));
+  });
+
+  it("onglet caché : le signal marque la conversation à relire sans la relire ; au retour, elle se relit et annonce", async () => {
+    const appels = stub();
+    let visibilite: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibilite });
+    try {
+      const { client } = renderPage("/messagerie/canal/40");
+      await screen.findByText("On plante samedi ?");
+      await waitFor(() => expect(faux.ouverts).toHaveLength(1));
+      act(() => faux.courant.rappels.connecte?.());
+      await waitFor(() => expect(lus(appels, "/channels/40")).toBeGreaterThanOrEqual(2));
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      const avant = lus(appels, "/channels/40");
+
+      visibilite = "hidden";
+      act(() => faux.courant.rappels.recu({ type: "message", quoi: "cree", id: 12, racine_id: null, dans_le_flux: true }));
+      await new Promise((r) => setTimeout(r, 50));
+      expect(lus(appels, "/channels/40")).toBe(avant);
+      expect(client.getQueryCache().find({ queryKey: ["messagerie", "session", "fil", "canal", 40] })?.state.isInvalidated).toBe(true);
+
+      FIL_COURANT.messages = [...FIL.messages, msg(12, "Je viens aussi.")];
+      visibilite = "visible";
+      act(() => {
+        // TanStack Query écoute `visibilitychange` sur window.
+        window.dispatchEvent(new Event("visibilitychange"));
+      });
+      await waitFor(() => expect(lus(appels, "/channels/40")).toBe(avant + 1));
+      await waitFor(() => expect(screen.getByTestId("annonce-nouveaux")).toHaveTextContent("1 nouveau message de Julie Exemple."));
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      FIL_COURANT.messages = FIL.messages;
+    }
+  });
+
+  it("une conversation introuvable (404) : l'abonnement ne suit plus que la colonne", async () => {
+    stub(FIL, 404);
+    renderPage("/messagerie/canal/40");
+    await waitFor(() => expect(faux.ouverts.length).toBeGreaterThanOrEqual(1));
+    await waitFor(() => expect(faux.courant.identifiant).toEqual({ channel: "MessagerieChannel", hub_id: 1 }));
+  });
+
+  it("la colonne : un point « écrit » sur la ligne de la conversation où l'on écrit", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    await screen.findByText("On plante samedi ?");
+    await waitFor(() => expect(faux.ouverts).toHaveLength(1));
+    const nav = screen.getByRole("navigation", { name: "Conversations" });
+    expect(within(nav).queryByTestId("ecrit-colonne")).toBeNull();
+    act(() => faux.courant.rappels.recu({ type: "ecrit", lieu: "direct", id: 9, qui: { id: 2, name: "Julie Exemple" } }));
+    expect(within(nav).getByRole("link", { name: /Julie.*\(Julie Exemple écrit…\)/ })).toBeInTheDocument();
   });
 });
 
@@ -227,6 +284,24 @@ describe("« … écrit » : l'échéance", () => {
     expect(result.current).toEqual(["Julie Exemple"]);
     act(() => vi.advanceTimersByTime(1_000));
     expect(result.current).toEqual([]);
+  });
+
+  it("l'annonce : la même personne qui écrit encore 30 s plus tard est annoncée de nouveau", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useAnnonceEcrit("direct", 9));
+    act(() => noterEcriture("direct", 9, { id: 2, name: "Julie Exemple" }));
+    act(() => vi.advanceTimersByTime(60));
+    expect(result.current).toBe("Julie Exemple écrit un message.");
+    act(() => vi.advanceTimersByTime(ECRIT_PENDANT + 1_000));
+    act(() => noterEcriture("direct", 9, { id: 2, name: "Julie Exemple" }));
+    act(() => vi.advanceTimersByTime(60));
+    expect(result.current).toBe("Julie Exemple écrit un message.");
+    act(() => vi.advanceTimersByTime(REDIRE_APRES));
+    act(() => noterEcriture("direct", 9, { id: 2, name: "Julie Exemple" }));
+    // Vidée d'abord, puis la même phrase : le lecteur d'écran la redit.
+    expect(result.current).toBe("");
+    act(() => vi.advanceTimersByTime(60));
+    expect(result.current).toBe("Julie Exemple écrit un message.");
   });
 
   it("la phrase visible", () => {

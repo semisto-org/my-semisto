@@ -100,12 +100,13 @@ class Notification < ApplicationRecord
     # agrégats dont `UnreadTally` prend la somme — un seul chemin de mesure, ici
     # comme en requête. Une cible absente du document (toutes les pages sauf
     # l'accueil) est un non-événement pour Turbo.
-    # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, à côté).
-    Messagerie::Diffusion.colonne!(recipient, hub)
     file = ReadingQueue.for(recipient, hub)
     Turbo::StreamsChannel.broadcast_render_to recipient, hub, :notifications,
                                               partial: "shared/unread_broadcast",
                                               locals: file.tally.to_locals.merge(a_lire: file, viewer: recipient)
+  ensure
+    # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, après la v1).
+    Messagerie::Diffusion.colonne!(recipient, hub)
   end
 
   # Michael, 2026-11-16 : les notifications sont PAR HUB. Le compteur suit le
