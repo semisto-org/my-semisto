@@ -65,7 +65,7 @@ export type FicheType = {
   modele_couts: ModeleCouts;
   sessions_rattachees: number;
   etapes: number;
-  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string };
+  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string; edition_v1: string };
 };
 
 export type Genre = "task" | "email" | "event";
@@ -147,7 +147,7 @@ export type EtapeEcrite = { title: string; phase: string; anchor: string; offset
 export type ModificationType = {
   name: string;
   description: string;
-  notes: string;
+  notes?: string;
   website_url: string;
   registration_question: string;
   registration_question_required: boolean;

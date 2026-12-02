@@ -14,6 +14,7 @@ import {
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { assainir } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
 
 // La fiche d'un type d'activité, d'après l'écran v1 `/academio/types/:id/edit`
@@ -30,6 +31,17 @@ const aide = "m-0 text-sm text-loam-600";
 
 type LigneTarif = { cle: number; libelle: string; prix: string; acompte: string; places: string };
 type LignePack = { cle: number; nom: string; prix: string; acompte: string };
+
+// L'éditeur ne sait garder ni pièce jointe, ni image, ni tableau, ni filet :
+// des notes qui en portent (ou que l'assainissement changerait) se lisent ici
+// et se modifient dans l'écran v1, sans repartir dans l'enregistrement.
+const RICHE = /<(action-text-attachment|img|figure|table|hr)\b/i;
+export function notesEditables(html: string): boolean {
+  if (!html.trim()) return true;
+  if (RICHE.test(html)) return false;
+  const lu = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body.innerHTML;
+  return assainir(html) === lu;
+}
 
 let compteur = 0;
 const nouvelleCle = () => ++compteur;
@@ -116,7 +128,7 @@ function Bloc({ titre, indice, children }: { titre: string; indice?: string; chi
   );
 }
 
-function Champ({ label, indice, children, id }: { label: string; indice?: string; children: ReactNode; id: string }) {
+function Champ({ label, indice, children, id }: { label: ReactNode; indice?: string; children: ReactNode; id: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={etiquette}>
@@ -169,7 +181,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
     libelle: base?.libelle || "Participation",
     prix: montantSaisi(base?.prix_cents),
     acompte: montantSaisi(base?.acompte_cents),
-    places: base?.places ? String(base.places) : "",
+    places: String(base?.places ?? ""),
   });
   const [autres, setAutres] = useState<LigneTarif[]>(() =>
     fiche.tarifs.slice(1).map((t) => ({
@@ -177,7 +189,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
       libelle: t.libelle,
       prix: montantSaisi(t.prix_cents),
       acompte: montantSaisi(t.acompte_cents),
-      places: t.places ? String(t.places) : "",
+      places: String(t.places ?? ""),
     })),
   );
   const [packs, setPacks] = useState<LignePack[]>(() =>
@@ -186,6 +198,10 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
   const [formateurs, setFormateurs] = useState<number[]>(fiche.formateurs);
   const [filtre, setFiltre] = useState("");
   const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(fiche.emails.map((e) => [e.cle, e.actif])));
+  const editables = useMemo(() => notesEditables(fiche.notes), [fiche.notes]);
+  const [erreurNom, setErreurNom] = useState(false);
+  const refNom = useRef<HTMLInputElement>(null);
+  const [retrait, setRetrait] = useState("");
   const [annonce, setAnnonce] = useState("");
   const [erreurs, setErreurs] = useState<string[]>([]);
   const modifier = useModifierType(fiche.id);
@@ -210,14 +226,21 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
     if (modifier.isPending) return;
     setAnnonce("");
     setErreurs([]);
-    // Sans prix ni tarif, le gabarit reste sans tarif (pas de « Participation » vide).
-    const avecBase = Boolean(base || prixBase.prix.trim() || prixBase.acompte.trim() || autres.some((a) => a.libelle.trim()));
+    if (!nom.trim()) {
+      setErreurNom(true);
+      refNom.current?.focus();
+      return;
+    }
+    // La ligne de base ne part que si le type en avait une ou si on y a écrit
+    // quelque chose : pas de « Participation | | » fantôme.
+    const libelleSaisi = prixBase.libelle.trim() !== "" && prixBase.libelle.trim() !== "Participation";
+    const avecBase = Boolean(base || libelleSaisi || prixBase.prix.trim() || prixBase.acompte.trim() || prixBase.places.trim());
     const tarifs = avecBase ? [prixBase, ...autres] : autres;
     modifier.mutate(
       {
         name: nom,
         description,
-        notes: notes.current,
+        ...(editables ? { notes: notes.current } : {}),
         website_url: siteWeb,
         registration_question: question,
         registration_question_required: obligatoire,
@@ -244,7 +267,25 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
     <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-3xl flex-col gap-5 p-4 sm:p-6`} aria-label="Gabarit du type d'activité">
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ label="Nom" id="type-nom">
-          <input id="type-nom" required aria-required="true" value={nom} onChange={(e) => setNom(e.target.value)} className={champ} />
+          <input
+            ref={refNom}
+            id="type-nom"
+            required
+            aria-required="true"
+            aria-invalid={erreurNom || undefined}
+            aria-describedby={erreurNom ? "type-nom-erreur" : undefined}
+            value={nom}
+            onChange={(e) => {
+              setNom(e.target.value);
+              if (e.target.value.trim()) setErreurNom(false);
+            }}
+            className={champ}
+          />
+          {erreurNom && (
+            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-brand-700">
+              Le nom est obligatoire.
+            </p>
+          )}
         </Champ>
         <Champ label="Description" id="type-description">
           <input id="type-description" value={description} onChange={(e) => setDescription(e.target.value)} className={champ} />
@@ -255,17 +296,35 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
         <span id="type-notes-label" className={etiquette}>
           Notes
         </span>
-        <div className="rounded-xl border border-loam-900/20 bg-white">
-          <EditeurRiche
-            id="type-notes"
-            label="Notes"
-            initial={fiche.notes}
-            describedBy="type-notes-aide"
-            onChange={(html) => {
-              notes.current = html;
-            }}
-          />
-        </div>
+        {editables ? (
+          <div className="rounded-xl border border-loam-900/20 bg-white">
+            <EditeurRiche
+              id="type-notes"
+              label="Notes"
+              labelledBy="type-notes-label"
+              initial={fiche.notes}
+              describedBy="type-notes-aide"
+              onChange={(html) => {
+                notes.current = html;
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <div
+              aria-labelledby="type-notes-label"
+              role="group"
+              className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+              dangerouslySetInnerHTML={{ __html: assainir(fiche.notes) }}
+            />
+            <p className={aide}>
+              Ces notes portent des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+              <a href={fiche.liens.edition_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                Modifier les notes dans l'ancienne interface
+              </a>
+            </p>
+          </>
+        )}
         <p id="type-notes-aide" className={aide}>
           Notes internes de l'équipe, jamais montrées au public.
         </p>
@@ -324,7 +383,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
       </fieldset>
 
       <Bloc titre="Prix de base" indice="Le prix de base de chaque session de ce type, repris à sa création.">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <Champ label="Intitulé sur le formulaire d'inscription" id="base-libelle">
             <input id="base-libelle" value={prixBase.libelle} onChange={(e) => setPrixBase({ ...prixBase, libelle: e.target.value })} className={champ} />
           </Champ>
@@ -338,6 +397,17 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
               value={prixBase.acompte}
               onChange={(e) => setPrixBase({ ...prixBase, acompte: e.target.value })}
               aria-describedby="base-acompte-aide"
+              className={champ}
+            />
+          </Champ>
+          <Champ label="Places max." id="base-places" indice="Vide : illimité.">
+            <input
+              id="base-places"
+              inputMode="numeric"
+              placeholder="Illimité"
+              value={prixBase.places}
+              onChange={(e) => setPrixBase({ ...prixBase, places: e.target.value })}
+              aria-describedby="base-places-aide"
               className={champ}
             />
           </Champ>
@@ -356,19 +426,20 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
                     <Champ label={`Intitulé du tarif ${n}`} id={`tarif-${t.cle}-libelle`}>
                       <input id={`tarif-${t.cle}-libelle`} placeholder="ex. Tarif réduit" value={t.libelle} onChange={(e) => maj({ libelle: e.target.value })} className={champ} />
                     </Champ>
-                    <Champ label="Prix (€)" id={`tarif-${t.cle}-prix`}>
+                    <Champ label={<>Prix <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.cle}-prix`}>
                       <input id={`tarif-${t.cle}-prix`} inputMode="decimal" value={t.prix} onChange={(e) => maj({ prix: e.target.value })} className={champ} />
                     </Champ>
-                    <Champ label="Acompte (€)" id={`tarif-${t.cle}-acompte`}>
+                    <Champ label={<>Acompte <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.cle}-acompte`}>
                       <input id={`tarif-${t.cle}-acompte`} inputMode="decimal" value={t.acompte} onChange={(e) => maj({ acompte: e.target.value })} className={champ} />
                     </Champ>
-                    <Champ label="Places max." id={`tarif-${t.cle}-places`}>
+                    <Champ label={<>Places max. <span className="sr-only">du tarif {n}</span></>} id={`tarif-${t.cle}-places`}>
                       <input id={`tarif-${t.cle}-places`} inputMode="numeric" placeholder="Illimité" value={t.places} onChange={(e) => maj({ places: e.target.value })} className={champ} />
                     </Champ>
                     <button
                       type="button"
                       onClick={() => {
                         setAutres(autres.filter((x) => x.cle !== t.cle));
+                        setRetrait("Tarif retiré.");
                         refAjoutTarif.current?.focus();
                       }}
                       aria-label={`Retirer le tarif ${t.libelle.trim() || n}`}
@@ -387,6 +458,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
           type="button"
           onClick={() => {
             setAutres([...autres, { cle: nouvelleCle(), libelle: "", prix: "", acompte: "", places: "" }]);
+            setRetrait("");
             focaliserDerniere(refAutres);
           }}
           className={`${bouton} self-start border border-loam-900/20 text-loam-900`}
@@ -407,16 +479,17 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
                     <Champ label={`Nom du pack ${n}`} id={`pack-${p.cle}-nom`}>
                       <input id={`pack-${p.cle}-nom`} placeholder="ex. Duo" value={p.nom} onChange={(e) => maj({ nom: e.target.value })} className={champ} />
                     </Champ>
-                    <Champ label="Prix (€)" id={`pack-${p.cle}-prix`}>
+                    <Champ label={<>Prix <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.cle}-prix`}>
                       <input id={`pack-${p.cle}-prix`} inputMode="decimal" value={p.prix} onChange={(e) => maj({ prix: e.target.value })} className={champ} />
                     </Champ>
-                    <Champ label="Acompte (€)" id={`pack-${p.cle}-acompte`}>
+                    <Champ label={<>Acompte <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.cle}-acompte`}>
                       <input id={`pack-${p.cle}-acompte`} inputMode="decimal" value={p.acompte} onChange={(e) => maj({ acompte: e.target.value })} className={champ} />
                     </Champ>
                     <button
                       type="button"
                       onClick={() => {
                         setPacks(packs.filter((x) => x.cle !== p.cle));
+                        setRetrait("Pack retiré.");
                         refAjoutPack.current?.focus();
                       }}
                       aria-label={`Retirer le pack ${p.nom.trim() || n}`}
@@ -435,6 +508,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
           type="button"
           onClick={() => {
             setPacks([...packs, { cle: nouvelleCle(), nom: "", prix: "", acompte: "" }]);
+            setRetrait("");
             focaliserDerniere(refPacks);
           }}
           className={`${bouton} self-start border border-loam-900/20 text-loam-900`}
@@ -442,6 +516,10 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
           Ajouter un pack
         </button>
       </Bloc>
+
+      <p role="status" className="sr-only">
+        {retrait}
+      </p>
 
       <Bloc titre="Formateurs par défaut">
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">

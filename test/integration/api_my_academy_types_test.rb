@@ -96,6 +96,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal false, f.dig("modele_couts", "renseigne")
     assert_equal 2, f["sessions_rattachees"], "les sessions actives du hub qui portent le type, comme la confirmation v1"
     assert_equal "/academio/types/#{@type.id}/edit#price-calculator", f.dig("liens", "modele_couts")
+    assert_equal "/academio/types/#{@type.id}/edit", f.dig("liens", "edition_v1")
   end
 
   test "le workflow : six phases, les étapes et leurs actions, les emails déjà en place" do

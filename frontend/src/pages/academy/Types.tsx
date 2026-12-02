@@ -48,7 +48,7 @@ export function Types() {
         )}
       </header>
 
-      <p role="status" className="m-0 empty:hidden">
+      <p role="status" className="m-0">
         {dit}
       </p>
 
