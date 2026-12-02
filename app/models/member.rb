@@ -124,6 +124,9 @@ class Member < ApplicationRecord
 
   normalizes :email, with: ->(e) { e.strip.downcase }
   validates :email, presence: true, uniqueness: { case_sensitive: false }
+  # Durcissement : le profil LinkedIn est une adresse http(s), rien d'autre (cf. UrlWeb).
+  include UrlWeb
+  url_web :linkedin_url
   # 2026-10-21 — ses adresses SECONDAIRES (voir `MemberEmail`). La principale
   # reste `email` : c'est là que partent les notifications.
   has_many :secondary_emails, -> { order(:created_at, :id) }, class_name: "MemberEmail", dependent: :destroy

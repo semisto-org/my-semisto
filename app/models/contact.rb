@@ -41,6 +41,9 @@ class Contact < ApplicationRecord
   def purgeable? = participants.none?
 
   validates :kind, inclusion: { in: KINDS }
+  # Durcissement : le profil LinkedIn est une adresse http(s), rien d'autre (cf. UrlWeb).
+  include UrlWeb
+  url_web :linkedin_url
 
   # #1176 (ISC-1099) — LE NOM SE RANGE À L'ÉCRITURE, SANS JAMAIS FORCER LA CASSE.
   #
