@@ -74,7 +74,7 @@ class AcademySessionReglagesResource
     }
   end
 
-  attribute(:seances_url) { |r| CHEMINS.participant_list_overview_path(r[:page_session].list) }
+  attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/apercu" }
 
   attribute :suppression do |r|
     inscrits = r[:activity].academy_participants_count

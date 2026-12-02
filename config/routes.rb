@@ -2755,6 +2755,7 @@ end
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
+      get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.

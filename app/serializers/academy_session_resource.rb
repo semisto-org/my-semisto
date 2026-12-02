@@ -115,12 +115,12 @@ class AcademySessionResource
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
-  # « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
+  # « Aperçu », « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
     o = [
-      onglet(:overview, I18n.t("academio.session.tabs.overview"), CHEMINS.participant_list_overview_path(l)),
+      onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/apercu"),
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),

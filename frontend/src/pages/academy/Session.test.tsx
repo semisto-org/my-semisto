@@ -38,7 +38,7 @@ const PAGE: PageSession = {
     du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
   },
   onglets: [
-    onglet("overview", "Aperçu", "/participant_lists/4/overview"),
+    onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     onglet("tasks", "Tâches", "/participant_lists/4/tasks", 3),
     onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
@@ -144,7 +144,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/apercu");
     expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
     expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
     expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/reglages");
