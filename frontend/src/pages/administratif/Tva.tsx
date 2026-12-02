@@ -594,8 +594,8 @@ function affichage(p: Piece, champ: string): ReactNode {
 }
 
 // Une cellule du tableau : au repos, sa valeur (un bouton si elle se corrige) ;
-// activée, le contrôle à sa place. Un choix, Entrée ou la sortie enregistrent,
-// Échap annule ; le focus revient à la cellule. Les pôles se choisissent dans
+// activée, le contrôle à sa place. Entrée ou la sortie enregistrent (les
+// flèches d'une liste ne font que la parcourir), Échap annule ; le focus revient à la cellule. Les pôles se choisissent dans
 // le tiroir (plusieurs cases), comme les champs qu'une rangée ne montre pas.
 function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Contexte }) {
   const [edition, setEdition] = useState(false);
@@ -678,8 +678,10 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
     if (compact) ref.current?.focus();
   }, [compact]);
 
+  // Annulé par Échap : la sortie qui suit (le contrôle retiré) n'envoie rien.
+  const annule = useRef(false);
   const envoyer = async (valeur: string) => {
-    if (envoi.current) return;
+    if (envoi.current || annule.current) return;
     if (valeur === initial) return onFini?.();
     envoi.current = true;
     await ctx.enregistrer(piece, champ, valeur);
@@ -687,6 +689,7 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
     onFini?.();
   };
   const annuler = () => {
+    annule.current = true;
     setV(initial);
     onFini?.();
   };
@@ -714,12 +717,17 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
         <select
           ref={ref}
           value={v}
-          onChange={(e) => {
-            setV(e.target.value);
-            void envoyer(e.target.value);
+          // Les flèches parcourent la liste sans rien envoyer : le choix part à
+          // Entrée ou à la sortie du champ (Échap annule, dans la cellule).
+          onChange={(e) => setV(e.target.value)}
+          onBlur={() => void envoyer(v)}
+          onKeyDown={(e) => {
+            clavier(e);
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void envoyer(v);
+            }
           }}
-          onBlur={() => compact && !envoi.current && onFini?.()}
-          onKeyDown={clavier}
           className={classe}
         >
           {spec.options.map((o) => (
@@ -1046,7 +1054,13 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               {r.modifiables &&
                 (aRetirer === l.id ? (
                   <span className="flex flex-wrap items-center gap-2">
-                    <button type="button" data-confirmer={l.id} onClick={() => void retirer(l.id)} className={`${bouton} bg-danger-600 text-white`}>
+                    <button
+                      type="button"
+                      data-confirmer={l.id}
+                      onClick={() => void retirer(l.id)}
+                      aria-label={`Confirmer le retrait de la régularisation « ${l.motif} » (${euros(l.montant)}, grille ${l.grille})`}
+                      className={`${bouton} bg-danger-600 text-white`}
+                    >
                       Confirmer le retrait
                     </button>
                     <button type="button" onClick={() => setARetirer(null)} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
@@ -1058,7 +1072,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
                     type="button"
                     data-retirer={l.id}
                     onClick={() => setARetirer(l.id)}
-                    aria-label={`Retirer la régularisation de ${euros(l.montant)} en grille ${l.grille}`}
+                    aria-label={`Retirer la régularisation « ${l.motif} » de ${euros(l.montant)} en grille ${l.grille}`}
                     className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-danger-700 underline ${focus}`}
                   >
                     Retirer

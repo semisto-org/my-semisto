@@ -225,14 +225,19 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(pied).getByText("242,00 €")).toBeInTheDocument();
   });
 
-  it("corriger une cellule : le contrôle prend la place, un choix enregistre, la page suit et le focus revient", async () => {
+  it("corriger une cellule : le contrôle prend la place, parcourir la liste n'envoie rien, Entrée enregistre, la page suit et le focus revient", async () => {
     const appels = stub();
     renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     fireEvent.click(within(rangee("Plants de haie")).getByRole("button", { name: /Taux TVA de « Plants de haie », modifier/ }));
     const select = screen.getByRole("combobox", { name: "Taux TVA de « Plants de haie »" });
     await waitFor(() => expect(select).toHaveFocus());
+    // Les flèches du clavier changent la valeur, une à une : rien ne part.
+    fireEvent.change(select, { target: { value: "0" } });
     fireEvent.change(select, { target: { value: "6" } });
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    expect(select).toBeInTheDocument();
+    fireEvent.keyDown(select, { key: "Enter" });
 
     await waitFor(() => expect(screen.getByText("Enregistré.")).toBeInTheDocument());
     const patch = appels.find((a) => a.method === "PATCH")!;
@@ -255,13 +260,15 @@ describe("Administratif, TVA du trimestre", () => {
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
 
     fireEvent.click(cellule());
-    fireEvent.change(screen.getByRole("combobox", { name: "Taux TVA de « Plants de haie »" }), { target: { value: "6" } });
+    const select = screen.getByRole("combobox", { name: "Taux TVA de « Plants de haie »" });
+    fireEvent.change(select, { target: { value: "6" } });
+    fireEvent.blur(select);
     expect(await screen.findByRole("alert")).toHaveTextContent("Plants de haie, Taux TVA : L'exercice 2026 est clôturé.");
     await waitFor(() => expect(cellule()).toHaveAccessibleDescription("L'exercice 2026 est clôturé."));
   });
 
   it("le tiroir d'une pièce : ses manques et ses champs, chacun labellisé ; Fermer rend le focus au lien", async () => {
-    stub();
+    const appels = stub();
     renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
     const lienPiece = tableau().getByRole("link", { name: "Plants de haie" });
@@ -273,6 +280,12 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(tiroir).getByRole("option", { name: "Aucune" })).toBeInTheDocument();
     expect(within(tiroir).getByRole("combobox", { name: "Fournisseur" })).toHaveValue("Pépinière Exemple");
     expect(within(tiroir).getByRole("checkbox", { name: "Academy" })).not.toBeChecked();
+    // Dans le tiroir aussi, parcourir une liste n'envoie rien ; quitter le champ enregistre.
+    const statut = within(tiroir).getByRole("combobox", { name: "Statut" });
+    fireEvent.change(statut, { target: { value: "planned" } });
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    fireEvent.blur(statut);
+    await waitFor(() => expect(appels.filter((a) => a.method === "PATCH").map((a) => JSON.parse(a.body!).champ)).toEqual(["status"]));
     fireEvent.click(within(tiroir).getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(tableau().getByRole("link", { name: "Plants de haie" })).toHaveFocus());
@@ -305,12 +318,12 @@ describe("Administratif, TVA du trimestre", () => {
     expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, quarter: "2026-T3", grid: "62", amount_cents: 123_450, reason: "Écart du T2 après dépôt" });
     await waitFor(() => expect(within(bloc).getByText("Régularisation ajoutée.")).toBeInTheDocument());
 
-    fireEvent.click(within(bloc).getByRole("button", { name: /Retirer la régularisation de 29,50\s€ en grille 61/ }));
-    await waitFor(() => expect(within(bloc).getByRole("button", { name: "Confirmer le retrait" })).toHaveFocus());
+    fireEvent.click(within(bloc).getByRole("button", { name: /Retirer la régularisation « Écart du T2 » de 29,50\s€ en grille 61/ }));
+    await waitFor(() => expect(within(bloc).getByRole("button", { name: /Confirmer le retrait de la régularisation « Écart du T2 » \(29,50\s€, grille 61\)/ })).toHaveFocus());
     fireEvent.click(within(bloc).getByRole("button", { name: "Garder" }));
     await waitFor(() => expect(within(bloc).getByRole("button", { name: /Retirer la régularisation/ })).toHaveFocus());
     fireEvent.click(within(bloc).getByRole("button", { name: /Retirer la régularisation/ }));
-    fireEvent.click(within(bloc).getByRole("button", { name: "Confirmer le retrait" }));
+    fireEvent.click(within(bloc).getByRole("button", { name: /Confirmer le retrait de la régularisation « Écart du T2 » \(29,50\s€, grille 61\)/ }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/vat-adjustments/7"))).toBe(true));
   });
 
