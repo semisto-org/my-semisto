@@ -971,7 +971,7 @@ class OpenapiGenerator
                      "onglets and sous_onglets [{cle, libelle, url}] (the lens tabs; url is the v2 screen when it exists, the v1 one otherwise), " \
                      "actions {ajouter_activite, ajouter_type} (v1 urls), " \
                      "a_venir (sessions not done nor cancelled, by first day) and passees (done or cancelled, latest first): " \
-                     "[{id, nom, url (the session's training tool), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
+                     "[{id, nom, url (the v2 session page /app/academy/sessions/{list id}, else the v1 project), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
                      "statut, annulee, lieu, inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
                      "workflow {etat (a_lancer|en_cours|termine), phase, phase_libelle, prochaine {titre, echeance} or null, a_traiter} or null}]; " \
                      "only academy projects the bearer can access. cette_semaine {total, echeances [{id, titre, genre, genre_libelle, echeance, en_retard, session, url}] (8 at most)}: " \
@@ -1025,6 +1025,27 @@ class OpenapiGenerator
       "/my/academy/annuaire/reseau/{id}/ajouter" => { "post" => {
         "summary" => "Put a contact of the current hub into the Réseau Academy (tags it academy), as the v1 « Ajouter à Academy » button. Requires academio; " \
                      "404 for a contact of another hub. Returns contact {id, nom} and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : la page d'une session Academy, onglet « Inscrit·es ».
+      "/my/academy/sessions/{id}" => { "get" => {
+        "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \
+                     "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
+                     "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
+                     "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
+                     "du, au, lieu, animateurs, annulee, jour_j (url of today's check-in or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "(the session tabs; only inscrits is a v2 url), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
+                     "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
+                     "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
+                     "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
+                     "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
+                     "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle}], reste_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
+                     "genres_paiement [{cle, libelle}]} or null when lecture. The gestures go through the existing endpoints: " \
+                     "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
+                     "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
@@ -1341,7 +1362,7 @@ class OpenapiGenerator
       # ISC-437 — paiements et échéanciers : « qui n'a pas soldé » sans ouvrir un écran.
       "/payments" => {
         "get" => { "summary" => "Payments of the participants in projects you can open and edit (scope projecto; filters: status, participant_id)" },
-        "post" => { "summary" => "Record a payment (participant_id, amount_cents, kind deposit|balance|full) as pending" }
+        "post" => { "summary" => "Record a payment (participant_id, amount_cents > 0, kind deposit|balance|full), pending by default; status=paid records a payment already received in one step (Payment#mark_paid!, like the v1 « Encaisser » form). 422 invalid_status for another status" }
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
       "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },

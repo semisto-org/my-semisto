@@ -42,6 +42,16 @@ class Payment < ApplicationRecord
   has_secure_token :pay_token
 
   validates :status, inclusion: { in: STATUSES }
+  # Un encaissement d'inscription a un montant et un genre connus : zéro ou un
+  # genre inventé faussaient « reste à payer » et le libellé de la ligne, quel que
+  # soit le chemin (écran v1, écran v2, API). Contrôlé à la CRÉATION et pour les
+  # paiements d'une inscription seulement : les lignes anciennes (reprise legacy)
+  # et les cotisations gardent leurs règles.
+  # Sans genre dit, un encaissement d'inscription est « Total », le défaut de tous
+  # les chemins v1 (formulaire, API, webhook).
+  before_validation(on: :create) { self.kind = "full" if participant_id? && kind.blank? }
+  validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }, on: :create, if: :participant_id?
+  validates :kind, inclusion: { in: KINDS }, on: :create, if: :participant_id?
 
   # Rembourser un paiement qui ne l'est pas (pas encaissé, hors Stripe sans `manual`,
   # refus de Stripe) : l'appelant — écran ou API — dit POURQUOI, jamais un 500 muet.
