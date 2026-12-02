@@ -109,13 +109,47 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     assert_equal [ "depense", "Google Ireland", false ], g.values_at("sorte", "contrepartie", "verrouillee")
     belge = t["pieces"]["lignes"].find { |p| p["id"] == ok.id }
     assert_not_includes belge["champs"], "supply_nature", "la nature ne compte que pour une pièce étrangère"
-    assert_equal 1, belge["justificatifs"]
+    doc = ok.documents.attachments.first
+    assert_equal [ { "id" => doc.id, "nom" => "f.pdf",
+                     "url" => Rails.application.routes.url_helpers.rails_blob_path(doc, disposition: "inline", only_path: true) } ], belge["documents"]
+    assert_equal [ [], true, nil ], g.values_at("documents", "justificatif_requis", "origine_interne")
 
     t = lire(a_corriger: "1")
     assert_equal [ etrangere.id ], t["pieces"]["lignes"].map { |p| p["id"] }
     t = lire(onglet: "shop")
     assert_equal [ "shop", "Caragana" ], t["pieces"]["lignes"].first.values_at("sorte", "libelle")
     assert_equal false, t["gestes"]["deposer"], "un membre corrige, seul un admin inscrit le dépôt"
+  end
+
+  test "la cellule Pièce : une recette interne porte son origine (badge « Interne »), sans justificatif requis" do
+    recette(name: "Inscription", origine_interne: "inscription")
+    connecter(@membre)
+    p = lire(onglet: "recettes")["pieces"]["lignes"].first
+    assert_equal [ [], false, "inscription" ], p.values_at("documents", "justificatif_requis", "origine_interne")
+    assert_equal I18n.t("administratio.liste.justificatif.interne_titre.inscription"), p["origine_interne_libelle"]
+  end
+
+  test "autoliquidation : vide se dit « à vérifier » hors Belgique, « aucune » pour une pièce belge, comme la cellule v1" do
+    connecter(@membre)
+    o = lire["options"]
+    assert_equal [ "", I18n.t("administratio.tva.pieces.autoliquidation_vide") ], o["autoliquidation"].first.values_at("valeur", "libelle")
+    assert_equal [ "", "Aucune" ], o["autoliquidation_belgique"].first.values_at("valeur", "libelle")
+    assert_equal o["autoliquidation"].drop(1), o["autoliquidation_belgique"].drop(1)
+  end
+
+  test "dépôt : les régularisations 61 et 62 du trimestre, avec leurs ids ; modifiables par un admin seulement" do
+    a = @hub.vat_adjustments.create!(structure: @structure, year: 2026, quarter: 3, grid: "61", amount_cents: 2950, reason: "Écart du T2")
+    b = @hub.vat_adjustments.create!(structure: @structure, year: 2026, quarter: 3, grid: "62", amount_cents: 1000, reason: "Trop déclaré")
+    @hub.vat_adjustments.create!(structure: @structure, year: 2026, quarter: 2, grid: "61", amount_cents: 500, reason: "Autre trimestre")
+    connecter(@admin)
+    r = lire["depot"]["regularisations"]
+    assert_equal [ [ a.id, "61", 2950, "Écart du T2" ], [ b.id, "62", 1000, "Trop déclaré" ] ],
+                 r["lignes"].map { |l| l.values_at("id", "grille", "montant", "motif") }
+    assert_equal %w[61 62], r["grilles"].map { |g| g["code"] }
+    assert_equal true, r["modifiables"]
+    assert_equal vat.grid_61, 2950
+    connecter(@membre)
+    assert_equal false, lire["depot"]["regularisations"]["modifiables"]
   end
 
   test "filtres : la structure d'un autre hub ne sélectionne rien, l'exercice borne les trimestres, un trimestre emmène son exercice" do
