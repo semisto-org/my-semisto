@@ -26,14 +26,23 @@ module Api
 
       def create
         participant = hub_participants.find(params.require(:participant_id))
-        payment = Payment.create!(
-          participant: participant,
-          kind: params[:kind].presence || "full",
-          amount_cents: params.require(:amount_cents),
-          reference: params[:reference],
-          status: "pending"
-        )
-        render json: { payment: serialize(payment) }, status: :created
+        # `status: "paid"` enregistre un encaissement déjà reçu, en UN geste,
+        # comme le formulaire « Encaisser » de la v1 (`PaymentsController#create`) :
+        # pas de paiement en attente laissé derrière si le second appel échouait.
+        # La transition passe par `mark_paid!`, comme le webhook Stripe.
+        recu = params[:status].to_s == "paid"
+        return render_error("invalid_status", :unprocessable_content) unless params[:status].blank? || %w[pending paid].include?(params[:status].to_s)
+
+        payment = Payment.transaction do
+          Payment.create!(
+            participant: participant,
+            kind: params[:kind].presence || "full",
+            amount_cents: params.require(:amount_cents),
+            reference: params[:reference],
+            status: "pending"
+          ).tap { |p| p.mark_paid! if recu }
+        end
+        render json: { payment: serialize(payment.reload) }, status: :created
       end
 
       def mark_paid

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -20,7 +20,7 @@ const ME = {
 };
 
 const inscrit = (id: number, nom: string, x: Partial<Inscription> = {}, p: Partial<Inscription["paiement"]> = {}): Inscription => ({
-  id, nom, fiche: `/participants/${id}/edit`, statut: "registered", statut_libelle: "Inscrit",
+  id, participant_id: id + 1000, nom, fiche: `/participants/${id}/edit`, encaisser_v1: `/participant_lists/1?collect=${id}#participant-${id}`, statut: "registered", statut_libelle: "Inscrit",
   email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
   paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, ...p },
   echeancier: null,
@@ -58,8 +58,8 @@ const PAGE: PageSession = {
       102, "Bruno EXEMPLE",
       { promo: { code: "AMIS10", remise_cents: 14500, avant_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
         echeancier: { echeances: [
-          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", etat_libelle: "Payée" },
-          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", etat_libelle: "En retard" },
+          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée" },
+          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard" },
         ], reste_cents: 100500 } },
       { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true },
     ),
@@ -70,19 +70,41 @@ const PAGE: PageSession = {
   jours_a_traiter: 30,
   inscription_publique: { mode: "open", mode_libelle: "Ouverte", lien: "http://exemple.org/inscription/abc", apercu: "/inscription/abc" },
   emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
+  formulaire: {
+    tarifs: [{ id: 31, libelle: "Participation" }, { id: 32, libelle: "Tarif réduit" }],
+    statuts: [
+      { cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" },
+      { cle: "waitlist", libelle: "Liste d'attente" }, { cle: "cancelled", libelle: "Annulé" },
+    ],
+    genres_paiement: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
+  },
 };
+
+type Ecriture = { methode: string; url: string; corps: unknown };
+let ecritures: Ecriture[] = [];
+let reponseEcriture: (e: Ecriture) => [unknown, number] = () => [{}, 200];
 
 function stub(statut = 200, page: PageSession = PAGE) {
   const appels: string[] = [];
+  ecritures = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockImplementation((url: string) => {
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       appels.push(url);
+      const methode = init?.method ?? "GET";
+      if (methode !== "GET") {
+        const e = { methode, url: url.replace(/^.*\/api\/v1/, ""), corps: init?.body ? JSON.parse(String(init.body)) : null };
+        ecritures.push(e);
+        const [corps, s] = reponseEcriture(e);
+        return Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      }
       const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
       if (url.endsWith("/me")) return ok(ME);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: page }) : ok({ error: { code: "not_found" } }, statut);
+      // Après une écriture, la page relue diffère (comme en vrai) : le focus attend cette relecture.
+      const relue = ecritures.length ? { ...page, resume: { ...page.resume, inscriptions: page.resume.inscriptions + ecritures.length } } : page;
+      if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: relue }) : ok({ error: { code: "not_found" } }, statut);
       return ok({});
     }),
   );
@@ -101,6 +123,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    reponseEcriture = () => [{}, 200];
   });
 
   it("l'en-tête, le fil d'Ariane et les onglets : Inscrit·es ici, le reste en v1", async () => {
@@ -122,8 +145,8 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
     expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
-    expect(within(onglets).getByRole("link", { name: /Tâches/ })).toHaveTextContent("3");
-    expect(within(onglets).getByRole("link", { name: /Bilan/ })).toHaveTextContent(euros(125000));
+    expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
+    expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
     expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/projects/11/training/edit");
   });
 
@@ -154,7 +177,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(alice).getByTestId("etat-paiement")).toHaveTextContent("Soldé");
 
     const bruno = lignes[1]!;
-    expect(within(bruno).queryByText("Inscrit")).toBeNull();
+    expect(within(bruno).getByLabelText("Statut de Bruno EXEMPLE")).toHaveValue("registered");
     expect(bruno).toHaveTextContent(`Code AMIS10 · −${euros(14500)}`);
     expect(bruno).toHaveTextContent("« Un verger »");
     expect(bruno).toHaveTextContent("Échéance en retard");
@@ -220,5 +243,222 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(dates(null, null)).toBeNull();
     expect(eurosBrut(145000)).toBe("1\u202f450\u00a0€");
     expect(eurosBrut(1250)).toBe("12,50\u00a0€");
+  });
+
+  // ── A2b : les gestes ────────────────────────────────────────────────────
+
+  it("inscrire quelqu'un : le formulaire v1, envoyé au point existant, puis annoncé", async () => {
+    stub();
+    reponseEcriture = () => [{ participant: { recording_id: 120 } }, 201];
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Inscrire quelqu'un" }));
+    const form = screen.getByRole("form", { name: "Inscrire quelqu'un à la main" });
+    fireEvent.change(within(form).getByLabelText("Prénom"), { target: { value: "Hugo" } });
+    fireEvent.change(within(form).getByLabelText("Nom"), { target: { value: "Exemple" } });
+    fireEvent.change(within(form).getByLabelText("E-mail"), { target: { value: "hugo@exemple.org" } });
+    fireEvent.change(within(form).getByLabelText("Tarif"), { target: { value: "32" } });
+    fireEvent.change(within(form).getByLabelText("Statut"), { target: { value: "confirmed" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Inscrire" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toEqual({
+      methode: "POST",
+      url: "/participant_lists/4/participants",
+      corps: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: 32, status: "confirmed" },
+    });
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull());
+    expect(await screen.findByText("Hugo Exemple est inscrit·e.")).toBeInTheDocument();
+    // La nouvelle ligne n'est pas dans la page relue du test : le focus revient au bouton, jamais au corps.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus());
+  });
+
+  it("« Annuler » referme le formulaire et rend le focus au bouton", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Inscrire quelqu'un" }));
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus());
+    expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull();
+  });
+
+  it("un doublon d'inscription se dit en français, le formulaire reste ouvert", async () => {
+    stub();
+    reponseEcriture = () => [{ error: { code: "participant_already_registered" } }, 422];
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Inscrire quelqu'un" }));
+    const form = screen.getByRole("form", { name: "Inscrire quelqu'un à la main" });
+    fireEvent.change(within(form).getByLabelText("E-mail"), { target: { value: "alice@exemple.org" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Inscrire" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Cette personne est déjà inscrite à la session.");
+  });
+
+  it("changer un statut sur la ligne : choisir n'enregistre rien, « Changer » enregistre", async () => {
+    stub();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Statut de Bruno EXEMPLE"), { target: { value: "waitlist" } });
+    expect(ecritures).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Changer le statut de Bruno EXEMPLE en Liste d'attente" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }]));
+    expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("link", { name: "Bruno EXEMPLE" })).toHaveFocus());
+  });
+
+  it("annuler une inscription demande une confirmation ; « Garder » ne change rien", async () => {
+    stub();
+    renderPage();
+    const statut = await screen.findByLabelText("Statut de Bruno EXEMPLE");
+    fireEvent.change(statut, { target: { value: "cancelled" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ }));
+    expect(ecritures).toHaveLength(0);
+    const groupe = screen.getByRole("group", { name: "Annuler l'inscription de Bruno EXEMPLE" });
+    expect(within(groupe).getByRole("button", { name: "Oui, annuler" })).toHaveFocus();
+    fireEvent.click(within(groupe).getByRole("button", { name: "Garder" }));
+    expect(statut).toHaveFocus();
+    expect(statut).toHaveValue("registered");
+    expect(ecritures).toHaveLength(0);
+
+    fireEvent.change(statut, { target: { value: "cancelled" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ }));
+    const oui = screen.getByRole("button", { name: "Oui, annuler" });
+    oui.focus();
+    fireEvent.click(oui);
+    // Le bouton disparaît : le focus est passé à la liste avant, jamais au corps.
+    expect(statut).toHaveFocus();
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "cancelled" } }]));
+  });
+
+  it("si la personne va ailleurs pendant le geste, le focus ne lui est pas repris", async () => {
+    stub();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Statut de Bruno EXEMPLE"), { target: { value: "waitlist" } });
+    const changer = screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ });
+    changer.focus();
+    fireEvent.click(changer);
+    const ailleurs = screen.getByRole("button", { name: "Inscrire quelqu'un" });
+    ailleurs.focus();
+    expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(ailleurs).toHaveFocus();
+  });
+
+  it("encaisser : le paiement enregistré puis marqué payé quand il est déjà reçu", async () => {
+    stub();
+    reponseEcriture = (e) => (e.url === "/payments" ? [{ payment: { id: 77 } }, 201] : [{ payment: { id: 77, status: "paid" } }, 200]);
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    const panneau = within(bruno).getByTestId("encaisser");
+    expect(within(panneau).getByLabelText("Montant (€)")).toHaveValue("1005");
+    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "250,50" } });
+    fireEvent.change(within(panneau).getByLabelText("Genre"), { target: { value: "deposit" } });
+    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    // Un seul appel : le serveur enregistre et marque payé dans la même transaction.
+    expect(ecritures).toEqual([{ methode: "POST", url: "/payments", corps: { participant_id: 1102, amount_cents: 25050, kind: "deposit", status: "paid" } }]);
+    expect(await screen.findByText(/encaissés pour Bruno EXEMPLE\./)).toBeInTheDocument();
+  });
+
+  it("encaisser : « Déjà reçu » décoché laisse le paiement en attente ; un montant vide est refusé sur place", async () => {
+    stub();
+    reponseEcriture = () => [{ payment: { id: 78 } }, 201];
+    renderPage();
+    const alice = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
+    fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    const panneau = within(alice).getByTestId("encaisser");
+    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "" } });
+    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
+    expect(within(panneau).getByRole("alert")).toHaveTextContent("Indique un montant plus grand que zéro.");
+    const montant = within(panneau).getByLabelText("Montant (€)");
+    expect(montant).toHaveFocus();
+    expect(montant).toHaveAccessibleDescription("Indique un montant plus grand que zéro.");
+    expect(ecritures).toHaveLength(0);
+    fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "40" } });
+    fireEvent.click(within(panneau).getByLabelText("Déjà reçu"));
+    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toMatchObject({ url: "/payments", corps: { status: "pending" } });
+  });
+
+  it("relancer l'acompte : sur une ligne qui l'attend, et le refus du jour se dit", async () => {
+    stub();
+    reponseEcriture = () => [{ sent_to: "carla@exemple.org" }, 200];
+    renderPage();
+    const carla = within(await screen.findByTestId("a-traiter")).getAllByTestId("inscrit")[0]!;
+    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
+    fireEvent.click(within(carla).getByRole("button", { name: "Relancer l'acompte de Carla EXEMPLE" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/103/remind_deposit", corps: null }]));
+    expect(await screen.findByText("Relance envoyée à carla@exemple.org.")).toBeInTheDocument();
+
+    reponseEcriture = () => [{ error: { code: "deposit_reminder_already_today" } }, 409];
+    fireEvent.click(within(carla).getByRole("button", { name: "Relancer l'acompte de Carla EXEMPLE" }));
+    expect(await within(carla).findByRole("alert")).toHaveTextContent("Une relance est déjà partie aujourd'hui pour cette inscription.");
+    expect(within(carla).getByRole("link", { name: "Poser un échéancier" })).toHaveAttribute("href", "/participant_lists/1?collect=103#participant-103");
+
+    const alice = within(screen.getByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
+    fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    expect(within(alice).queryByRole("button", { name: /Relancer l'acompte/ })).toBeNull();
+  });
+
+  it("marquer une échéance payée : seules les échéances non payées se cochent", async () => {
+    stub();
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    const boutons = within(bruno).getAllByRole("button", { name: /^Marquer payée/ });
+    expect(boutons).toHaveLength(1);
+    expect(within(bruno).getByRole("link", { name: "Modifier l'échéancier" })).toBeInTheDocument();
+    fireEvent.click(boutons[0]!);
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", corps: null }]));
+    // Le geste ne laisse pas le focus au corps : la prochaine échéance à cocher, ou le titre.
+    await waitFor(() => expect(document.activeElement?.hasAttribute("data-marquer-payee") || document.activeElement?.hasAttribute("data-titre-echeancier")).toBe(true));
+  });
+
+  it("en lecture seule : aucun geste", async () => {
+    stub(200, { ...PAGE, lecture: true, reglages: null, formulaire: null, prix: { ...PAGE.prix, modifier: null } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: "Inscrire quelqu'un" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Encaisser/ })).toBeNull();
+    expect(screen.queryByLabelText(/Statut de/)).toBeNull();
+    expect(screen.getAllByText("Confirmé").length).toBeGreaterThan(0);
+  });
+
+  it("ce qui ne vivait que dans une infobulle se lit : prix avant code, question et réponse entière, place libérée", async () => {
+    stub();
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    expect(bruno).toHaveTextContent(`(au lieu de ${euros(145000)})`);
+    const reponse = within(bruno).getByTestId("reponse");
+    expect(reponse).not.toHaveAttribute("open");
+    fireEvent.click(within(reponse).getByText("« Un verger »", { selector: "span" }));
+    expect(reponse).toHaveAttribute("open");
+    expect(reponse).toHaveTextContent("Ton jardin ?");
+    expect(within(bruno).getByTestId("echeancier")).toHaveTextContent(`Solde ${euros(100500)}`);
+    expect(screen.getByTestId("a-traiter")).toHaveTextContent("Place libérée (plus de 24 h sans acompte");
+  });
+
+  it("copier le lien d'inscription, et les chiffres des onglets lisibles", async () => {
+    const ecrire = vi.fn().mockResolvedValue(undefined);
+    stub();
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
+    renderPage();
+    const bloc = await screen.findByTestId("inscription-publique");
+    fireEvent.click(within(bloc).getByRole("button", { name: "Copier le lien" }));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith("http://exemple.org/inscription/abc"));
+    expect(await within(bloc).findByRole("button", { name: "Lien copié" })).toBeInTheDocument();
+    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
+    expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toBeInTheDocument();
+    expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toBeInTheDocument();
+  });
+
+  it("le reste : une coche quand tout est soldé, un tiret lu « rien » quand l'activité est annulée", async () => {
+    const solde = { ...PAGE.resume, reste_cents: 0, reste_partiel: 0, reste_sans_paiement: 0 };
+    stub(200, { ...PAGE, resume: solde });
+    renderPage();
+    expect(await screen.findByTestId("resume")).toHaveTextContent("✓Tout le monde a soldé");
+    cleanup();
+    stub(200, { ...PAGE, session: { ...PAGE.session, annulee: true } });
+    renderPage();
+    expect(await screen.findByTestId("resume")).toHaveTextContent("Activité annulée : rien à encaisser");
+    expect(screen.getByTestId("resume")).not.toHaveTextContent("\u2014");
   });
 });
