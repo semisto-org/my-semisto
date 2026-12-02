@@ -90,6 +90,8 @@ namespace :administratio do
       post :approve
       post :reject
       post :mark_paid
+      # A12 — UNE cellule du tableau v1 (période, trajet, kilomètres).
+      patch :field
     end
   end
   # Epic #355 — membres de l'ASBL (`:id` = adhésion) et envois en masse.

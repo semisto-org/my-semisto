@@ -66,8 +66,10 @@ class MileageClaim < ApplicationRecord
   # l'interface et le MCP ») : un admin du hub, toujours ; l'auteur, tant que sa
   # note est à valider. Les kilomètres et le tarif se figent dès qu'une dépense
   # est liée (`amount_locked?`) — la période et le trajet restent corrigeables.
-  def editable_by?(someone)
-    return true if hub_admin?(someone)
+  # `hub_admin:` se passe quand on l'a déjà (une liste : une requête pour
+  # toutes les lignes, pas une par note).
+  def editable_by?(someone, hub_admin: hub_admin?(someone))
+    return true if hub_admin
     withdrawable_by?(someone)
   end
 

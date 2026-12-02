@@ -2114,10 +2114,29 @@ class OpenapiGenerator
       # Administratio — notes de frais kilométriques (#372). Les gestes de
       # décision et de paiement sont décrits dans Paths::Administratio.
       "/administratio/mileage_claims" => {
-        "get" => { "summary" => "List the mileage claims you can see — all of the hub for an admin, your own otherwise (filter by status, limit, offset)" }
+        "get" => {
+          "summary" => "List the mileage claims you can see — all of the hub for an admin, your own otherwise. Filters: status, year " \
+                       "(calendar year of creation, as the Administratif table: a claim's period is free text). WITHOUT year, every year is " \
+                       "returned: the v2 screen must send the fiscal year chosen in its bar (the v1 screen always filters by it). " \
+                       "Each row adds requester_display_name, expense {id, name} (the « Dépense » column), amount_locked and edit_fields " \
+                       "(the cells the token bearer may edit, as PATCH /administratio/mileage_claims/{id}/field). Paginated by limit/offset, " \
+                       "or the whole filter with all=true (up to #{::Api::V1::Administratio::MileageClaimsController::CAP} rows, `capped` says " \
+                       "when there are more). Also returns counts_by_status (for the year, every status) and totals {count, amount_cents, " \
+                       "kilometers} over the whole filter, never over one page.",
+          "parameters" => [
+            { "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => ::MileageClaim::STATUSES } },
+            { "name" => "year", "in" => "query", "schema" => { "type" => "integer" },
+              "description" => "Calendar year of creation. Absent: every year (the v2 screen must send the fiscal year of its bar)" },
+            { "name" => "all", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "limit", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "offset", "in" => "query", "schema" => { "type" => "integer" } }
+          ]
+        }
       },
       "/administratio/mileage_claims/{id}" => {
-        "get" => { "summary" => "Show a mileage claim of the current hub" }
+        "get" => { "summary" => "Show a mileage claim of the current hub, as the side panel: plus decided_by_name, decided_by_system, " \
+                                "amount_locked, expense {id, name, total_incl_vat_cents, status}, and can {edit, decide, pay, delete, " \
+                                "edit_fields} for the token bearer (the screen's guards)." }
       }
     }
   end
