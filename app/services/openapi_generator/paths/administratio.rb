@@ -355,8 +355,19 @@ class OpenapiGenerator
           },
           "/administratio/mileage_claims/{id}/mark_paid" => {
             "post" => {
-              "summary" => "Mark an APPROVED mileage claim paid (hub admin): generates or settles its reimbursement expense (422 not_payable otherwise)",
+              "summary" => "Mark an APPROVED mileage claim paid (hub admin): generates or settles its reimbursement expense (422 not_payable otherwise). " \
+                           "The expense is a piece: 422 fiscal_year_closed when it would be written or paid in a closed fiscal year; the claim stays approved",
               "parameters" => [ param("paid_on", "string", "Defaults to today", format: "date") ]
+            }
+          },
+          "/administratio/mileage_claims/{id}/field" => {
+            "patch" => {
+              "summary" => "Edit ONE cell of the Administratif table: field is #{::Administratio::MileageClaimsController::CHAMPS_EN_LIGNE.join(' | ')} " \
+                           "(422 field_not_editable otherwise). Same guards as the cell: 403 not_editable (hub admin, or the author while submitted), " \
+                           "422 amount_locked (kilometers once an expense is linked), 422 journey_multiline (a multi-line journey is edited with PATCH " \
+                           "/administratio/mileage_claims/{id}). Kilometers read « 95,5 » or 95.5; the amount is recomputed. 422 invalid {field, value, " \
+                           "messages}. Returns the claim as GET /administratio/mileage_claims/{id}.",
+              "parameters" => [ param("field", "string", required: true), param("value", "string") ]
             }
           }
         }

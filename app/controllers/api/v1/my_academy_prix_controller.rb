@@ -11,7 +11,9 @@ module Api
     # passent par les portes existantes : `PATCH /projects/:id/training` (prix de
     # base, acompte, TVA, intitulé), `POST /participant_lists/:id/participant_categories`,
     # `PATCH` et `DELETE /participant_categories/:id`, et les packs sous
-    # `/participant_lists/:id/training_packs` (créer, corriger, supprimer, sélections).
+    # `/participant_lists/:id/training_packs` (créer, corriger, supprimer, sélections),
+    # et le calcul sous `/projects/:id/training/price_estimate` (enregistrer,
+    # appliquer, repartir du modèle).
     class MyAcademyPrixController < TrainingToolController
       def show
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
