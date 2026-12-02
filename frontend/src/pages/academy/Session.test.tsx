@@ -34,7 +34,7 @@ const PAGE: PageSession = {
   lecture: false,
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" },
-    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/academio/activities/2" },
+    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/app/academy/types/2/sessions" },
     du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
   },
   onglets: [
@@ -137,7 +137,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(ariane).getByText("Concevoir sa forêt comestible")).toHaveAttribute("aria-current", "page");
 
     expect(screen.getByTestId("parcours")).toHaveTextContent("Inscriptions ouvertes");
-    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academio/activities/2");
+    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academy/types/2/sessions");
     expect(screen.getByText("9 janvier au 13 juin 2027 · Les 4 Sources · Fanny Exemple, Marc Exemple")).toBeInTheDocument();
     expect(screen.getByTestId("jauges")).toHaveTextContent("Places prises 2 / 20");
 

@@ -6,8 +6,6 @@
 class AcademyTypesResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
   root_key :academy_types
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
@@ -35,9 +33,12 @@ class AcademyTypesResource
       a_venir: a_venir,
       url: "/app/academy/types/#{type.id}",
       url_workflow: "/app/academy/types/#{type.id}/workflow",
-      url_activite: CHEMINS.academio_activity_path(type)
+      url_activite: page(type.id)
     }
   end
+
+  # La page d'une activité du catalogue (v1 `/academio/activities/:id`) : ses sessions.
+  def self.page(id) = "/app/academy/types/#{id}/sessions"
 
   def self.couleur_nom(hex) = AcademioHelper::TRAINING_COLOR_NAMES.fetch(hex.to_s.upcase, hex)
 

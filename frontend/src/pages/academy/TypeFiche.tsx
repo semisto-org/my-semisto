@@ -95,9 +95,9 @@ export function TypeFiche() {
                 </Link>
               </li>
               <li>
-                <a href={fiche.data.liens.activite} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to={fiche.data.liens.activite.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                   Voir les sessions
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#modele-couts" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>

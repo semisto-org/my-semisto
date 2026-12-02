@@ -83,10 +83,10 @@ export function EnteteSession({
               {s.parcours.libelle}
             </span>
             {s.type && (
-              <a href={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-loam-500 no-underline hover:text-brand-700 ${focus}`}>
+              <Lien url={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-loam-500 no-underline hover:text-brand-700 ${focus}`}>
                 <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: s.type.couleur ?? "var(--color-pole-academy)" }} />
                 {s.type.nom}
-              </a>
+              </Lien>
             )}
           </div>
           <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">

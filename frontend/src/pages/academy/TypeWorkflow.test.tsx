@@ -33,7 +33,7 @@ const PHASES = [choix("prepare", "Préparer"), choix("before", "Avant")];
 
 function workflow(etapes: EtapeType[]): WorkflowDuType {
   return {
-    type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", url_activite: "/academio/activities/4" },
+    type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", url_activite: "/app/academy/types/4/sessions" },
     url_v1: "/academio/types/4/workflow",
     copier_depuis: [{ id: 7, nom: "Greffe de fruitiers" }, { id: 8, nom: "Taille douce" }],
     roles: [

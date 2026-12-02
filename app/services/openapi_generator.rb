@@ -1038,6 +1038,14 @@ class OpenapiGenerator
                      "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/types/{id}/sessions" => { "get" => {
+        "summary" => "The page of an activity type, as the v1 /academio/activities/{id} screen shows it. Requires academio; 404 for a type of another hub. " \
+                     "onglets, sous_onglets [{cle, libelle, url}], type {id, nom, couleur, description (no tags), site_web, notes_html, etapes}, " \
+                     "modele_couts {prix_cents} (price incl. VAT of the cost model, null without one), liens {catalogue, fiche, workflow, modele_couts, organiser}, " \
+                     "a_venir and passees: the sessions of this type the person can open, in the shape of GET /my/academy/activities, " \
+                     "prochaines_seances [{id, titre, session, url, debut, journee}] (the next five).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet « Annuaire » de l'Academy (lentille academio).
       "/my/academy/annuaire/participants" => { "get" => {
         "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \

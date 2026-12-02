@@ -61,7 +61,7 @@ const ACCUEIL: AccueilAcademy = {
     phases: [],
     lignes: [
       {
-        nom: "Taille", url: "/academio/activities/1", couleur: "#EF4444",
+        nom: "Taille", url: "/app/academy/types/1/sessions", couleur: "#EF4444",
         seances: [{
           id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", couleur: "#EF4444",
           du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
@@ -173,7 +173,7 @@ describe("Academy, Activités", () => {
     renderPage("/academy");
     expect(await screen.findByRole("heading", { level: 2, name: "Janvier à octobre 2027" })).toBeInTheDocument();
     const ligne = screen.getByTestId("frise-ligne");
-    expect(within(ligne).getByRole("link", { name: "Taille" })).toHaveAttribute("href", "/academio/activities/1");
+    expect(within(ligne).getByRole("link", { name: "Taille" })).toHaveAttribute("href", "/academy/types/1/sessions");
     const seance = within(ligne).getByTestId("frise-seance");
     expect(seance).toHaveAccessibleName(`Taille productive des fruitiers, ${plageCourte("2027-01-15", "2027-01-15")}, en conflit`);
     expect(seance).toHaveAttribute("data-conflit", "true");
