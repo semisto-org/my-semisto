@@ -151,6 +151,20 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
   // Une session neuve a une TVA de 0 : le champ le dit, et n'envoie jamais de vide.
   const [tva, setTva] = useState(String(page.tva ?? 0).replace(".", ","));
   const [libelle, setLibelle] = useState(page.base?.libelle ?? "");
+  // Le prix change ailleurs (« Appliquer ce prix » du calcul) : les champs
+  // reprennent ce que le serveur sait, sinon « Enregistrer le prix » défairait
+  // le prix appliqué. Seul un changement côté serveur les réécrit.
+  const serveur = `${page.base?.prix_cents ?? 0}|${page.base?.acompte_cents ?? 0}|${page.tva ?? 0}|${page.base?.libelle ?? ""}`;
+  const dernier = useRef(serveur);
+  useEffect(() => {
+    if (dernier.current === serveur) return;
+    dernier.current = serveur;
+    setPrix(versChamp(page.base?.prix_cents ?? 0));
+    setAcompte(versChamp(page.base?.acompte_cents ?? 0));
+    setTva(String(page.tva ?? 0).replace(".", ","));
+    setLibelle(page.base?.libelle ?? "");
+    setErreurs({});
+  }, [serveur, page]);
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const envoyer = (e: FormEvent) => {
     e.preventDefault();

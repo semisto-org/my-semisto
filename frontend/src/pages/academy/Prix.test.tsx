@@ -402,13 +402,13 @@ describe("Academy, le prix d'une session", () => {
     const bloc = calcul();
     const session = within(bloc).getByRole("group", { name: "Coûts de la session" });
     expect(within(session).getByRole("textbox", { name: "Poste" })).toHaveValue("Animation");
-    expect(within(session).getByRole("textbox", { name: "Quantité" })).toHaveValue("2");
-    expect(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€)" })).toHaveValue("400,00");
+    expect(within(session).getByRole("textbox", { name: "Quantité, Animation" })).toHaveValue("2");
+    expect(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" })).toHaveValue("400,00");
     expect(within(bloc).getByLabelText("Marge visée (%)")).toHaveValue("20");
     for (const attendu of ["Calcul enregistré pour cette session.", "Prix conseillé165,00 €TVAC", "8 inscrit·es", "Dont pot commun (15 %)", "39,54 €", "19,3 %"]) expect(texte(bloc)).toContain(attendu);
     for (const champ of within(bloc).getAllByRole("textbox")) expect(champ).not.toHaveAttribute("type", "number");
 
-    fireEvent.change(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€)" }), { target: { value: "500,5" } });
+    fireEvent.change(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" }), { target: { value: "500,5" } });
     expect(texte(bloc)).toContain("1 001,00 €");
     fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "20" } });
     expect(texte(bloc)).toContain("20 inscrit·es");
@@ -420,7 +420,7 @@ describe("Academy, le prix d'une session", () => {
     renderPage();
     await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
     const bloc = calcul();
-    const montant = within(within(bloc).getByRole("group", { name: "Coûts de la session" })).getByRole("textbox", { name: "Montant unitaire HTVA (€)" });
+    const montant = within(within(bloc).getByRole("group", { name: "Coûts de la session" })).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" });
     fireEvent.change(montant, { target: { value: "4OO" } });
     fireEvent.change(within(bloc).getByLabelText("Marge visée (%)"), { target: { value: "120" } });
     fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
@@ -463,6 +463,38 @@ describe("Academy, le prix d'une session", () => {
     await waitFor(() => expect(ecritures.map((e) => `${e.methode} ${e.url}`)).toEqual(["PATCH /projects/11/training/price_estimate", "POST /projects/11/training/price_estimate/apply"]));
     const message = await within(calcul()).findByText(/^Prix de la session mis à 165/);
     expect(message).toHaveAttribute("role", "status");
+  });
+
+  it("après « Appliquer ce prix », le bloc Prix montre le prix appliqué et « Enregistrer le prix » ne le défait pas", async () => {
+    const apres = { ...PAGE, base: { ...PAGE.base!, prix_cents: 16500 } };
+    const { ecritures } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200], apres });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("250");
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    await waitFor(() => expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("165"));
+    fireEvent.click(within(region("Prix")).getByRole("button", { name: "Enregistrer le prix" }));
+    await waitFor(() => expect(ecritures.at(-1)?.url).toBe("/projects/11/training"));
+    expect((ecritures.at(-1)?.corps as { price_euros: string }).price_euros).toBe("165");
+  });
+
+  it("le prix conseillé recalculé s'annonce après une pause, dans une région discrète ; un coût unitaire prend 4 décimales", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const statut = within(bloc).getAllByRole("status").find((n) => n.classList.contains("sr-only"))!;
+    expect(statut).toHaveTextContent(/^$/);
+    expect(within(bloc).getByRole("complementary")).not.toHaveAttribute("aria-live");
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "8" } });
+    await waitFor(() => expect(statut).toHaveTextContent(/^Prix conseillé : 195,00\s€ TVAC\.$/), { timeout: 2000 });
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "" } });
+    await waitFor(() => expect(statut).toHaveTextContent("Pas encore de prix."), { timeout: 2000 });
+
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "10" } });
+    fireEvent.change(within(bloc).getByRole("textbox", { name: "Montant unitaire HTVA (€), Repas" }), { target: { value: "0,4269" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect((ecritures[0]?.corps as { lines: { unit_euros: string }[] }).lines[1]?.unit_euros).toBe("0.4269"));
   });
 
   it("Appliquer sans prix calculable : le refus du serveur se lit près du bouton", async () => {

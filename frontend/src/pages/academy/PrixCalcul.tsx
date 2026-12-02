@@ -141,6 +141,20 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
   }, [confirmeRepartir, ids]);
 
   const r = calculer(lignes, participants, marge, pratique, e.vat_rate, c.taux_pot_commun);
+
+  // Le prix conseillé se recalcule en tapant : une région discrète l'annonce
+  // après une pause, et seulement quand il change (l'aside n'est pas live).
+  const conseille = r.conseille?.ttc ?? null;
+  const [annonce, setAnnonce] = useState("");
+  const annonceInitiale = useRef(conseille);
+  useEffect(() => {
+    if (annonceInitiale.current === conseille) return;
+    const t = setTimeout(() => {
+      annonceInitiale.current = conseille;
+      setAnnonce(conseille === null ? "Pas encore de prix." : `Prix conseillé : ${eur(conseille)} TVAC.`);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [conseille]);
   // Corriger un champ en erreur efface son erreur.
   const oublier = (id: string) => {
     if (erreurs[id]) setErreurs(({ [id]: _, ...reste }) => reste);
@@ -170,7 +184,7 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
   // Les champs dans l'ordre de l'écran ; null si l'un n'est pas valide (le
   // premier en erreur prend le focus), sinon ce que l'API lit, avec des points.
   const champs = (): ChampsCalcul | null => {
-    const lues = lignes.map((l) => ({ l, q: lireNombre(l.quantity), u: lireNombre(l.unit) }));
+    const lues = lignes.map((l) => ({ l, q: lireNombre(l.quantity), u: lireNombre(l.unit, 4) }));
     const [m, pp] = [lireNombre(marge), lireNombre(pratique)];
     const trouvees = verifier([
       ...lues.flatMap(({ l, q, u }): [string, string | null][] => [
@@ -303,6 +317,7 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
                           <span className="flex items-center gap-1.5">
                             <input
                               {...etat(`${l.cle}-quantite`, `${ids}-${l.cle}-unite`)}
+                              aria-label={`Quantité, ${nom}`}
                               inputMode="decimal"
                               value={l.quantity}
                               onChange={(ev) => changer(l.cle, "quantity", ev.target.value)}
@@ -317,6 +332,7 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
                           <span className="sm:sr-only">Montant unitaire HTVA (€)</span>
                           <input
                             {...etat(`${l.cle}-montant`)}
+                            aria-label={`Montant unitaire HTVA (€), ${nom}`}
                             inputMode="decimal"
                             value={l.unit}
                             onChange={(ev) => changer(l.cle, "unit", ev.target.value)}
@@ -393,6 +409,9 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
           </div>
         </div>
 
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
         <aside aria-labelledby={`${ids}-resultat`} className="flex h-fit min-w-0 flex-col gap-4 rounded-xl border border-brand-100 bg-brand-50/40 p-4 lg:sticky lg:top-4">
           <div>
             <h3 id={`${ids}-resultat`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-brand-700">
@@ -440,17 +459,15 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
                 <dd className="m-0 font-semibold tabular-nums text-loam-800">{valeur}</dd>
               </div>
             ))}
-            <div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-loam-600">Seuil de rentabilité</dt>
-                <dd className="m-0 text-right font-semibold tabular-nums text-loam-800">{seuilTexte(r.seuil)}</dd>
-              </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
+              <dt className="text-loam-600">Seuil de rentabilité</dt>
+              <dd className="m-0 text-right font-semibold tabular-nums text-loam-800">{seuilTexte(r.seuil)}</dd>
               {r.retenuHtva !== null && (
-                <p className="m-0 mt-0.5 text-xs text-loam-600">
+                <dd className="col-span-2 m-0 mt-0.5 text-xs text-loam-600">
                   {r.pratique
                     ? `Au prix pratiqué de ${eur(r.retenuHtva)} HTVA.`
                     : `Au prix conseillé de ${eur(r.retenuHtva)} HTVA. Ce prix dépend du nombre visé : viser plus d'inscrit·es baisse le prix, il en faut alors davantage pour couvrir les coûts de la session.`}
-                </p>
+                </dd>
               )}
             </div>
             <div className="flex justify-between gap-3">
