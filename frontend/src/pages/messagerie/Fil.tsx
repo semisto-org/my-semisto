@@ -197,10 +197,15 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   // Les gestes sur un message. Le focus suit une fois le fil rechargé : le
   // message (ou son menu), le suivant après une suppression.
   const geste = useGeste(hubId);
-  const [focusApres, setFocusApres] = useState<{ id: number | null; menu: boolean } | null>(null);
+  const [focusApres, setFocusApres] = useState<{ id: number | null; menu: boolean; envoi?: boolean } | null>(null);
   useEffect(() => {
     const zone = defilement.current;
     if (!focusApres || !zone) return;
+    if (focusApres.envoi) {
+      champ.current?.focus();
+      setFocusApres(null);
+      return;
+    }
     const li = focusApres.id ? zone.querySelector<HTMLElement>(`[data-message="${focusApres.id}"]`) : null;
     const cible = li && focusApres.menu ? li.querySelector<HTMLElement>("[data-menu-message]") : li;
     (cible ?? zone).focus();
@@ -211,7 +216,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
 
-  const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean }) =>
+  const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean; envoi?: boolean }) =>
     new Promise<boolean>((fini) => {
       if (geste.isPending) return fini(false);
       geste.mutate(
@@ -246,7 +251,11 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
       void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
     },
-    modifier: (html) => lancer(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true }),
+    modifier: (html) =>
+      lancer(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true, envoi: editeParFleche.current === m.id }).then((ok) => {
+        if (ok && editeParFleche.current === m.id) editeParFleche.current = null;
+        return ok;
+      }),
     supprimer: () => {
       const question = m.mien
         ? "Supprimer ce message pour tout le monde ?"
@@ -310,11 +319,20 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   // Échap annule la réponse en cours ; au doigt, Entrée passe à la ligne
   // (l'éditeur le sait) et l'on envoie avec le bouton.
   // Flèche haut dans un champ vide : modifier sa dernière ligne, comme en v1.
+  // L'édition ainsi ouverte rend, en se fermant, le focus au champ d'envoi.
   const [aModifier, setAModifier] = useState<number | null>(null);
+  const editeParFleche = useRef<number | null>(null);
   const flecheHaut = () => {
     const dernier = [...messages].reverse().find((x) => x.mien && x.editable);
     if (!dernier) return false;
+    editeParFleche.current = dernier.id;
     setAModifier(dernier.id);
+    return true;
+  };
+  const rendreLeFocus = (m: Message) => () => {
+    if (editeParFleche.current !== m.id) return false;
+    editeParFleche.current = null;
+    champ.current?.focus();
     return true;
   };
 
@@ -470,6 +488,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
                     chargerMentionnables={chargerMentions}
                     modifierMaintenant={aModifier === m.id}
                     surEditionOuverte={() => setAModifier(null)}
+                    rendreLeFocus={rendreLeFocus(m)}
                   />
                 </li>
               );
@@ -540,7 +559,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
             </button>
           </div>
           <p id="aide-envoi" className="m-0 text-xs text-loam-600">
-            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}{" "}
+            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
             {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}
           </p>
         </form>

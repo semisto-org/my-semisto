@@ -306,7 +306,7 @@ describe("Messagerie", () => {
     renderPage("/messagerie/canal/40");
     expect(await screen.findByText("Les fichiers et les notes vocales restent dans l'ancienne version.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveAccessibleDescription(
-      "Entrée envoie, Maj + Entrée passe à la ligne. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
+      "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
     );
   });
 

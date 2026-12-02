@@ -9,8 +9,9 @@
 #
 # On garde ce que l'éditeur v1 produit vraiment : une pièce dont le sgid se
 # résout, une image d'adresse web ou du stockage, et les pièces de contenu
-# HTML de Lexxy (filet horizontal), qu'ActionText assainit au rendu. Le reste
-# part, sans bruit : il n'a jamais pu s'afficher.
+# HTML de Lexxy (filet horizontal), qu'ActionText assainit au rendu, pourvu
+# qu'elles ne portent pas elles-mêmes une pièce. Le reste part, sans bruit :
+# il n'a jamais pu s'afficher.
 module PiecesRichesSures
   extend ActiveSupport::Concern
 
@@ -27,7 +28,10 @@ module PiecesRichesSures
     url = noeud["url"].to_s.strip
     return url.match?(ADRESSE_SURE) if url.present?
 
-    noeud["content-type"].to_s.include?("html") && noeud["content"].present?
+    # Une pièce de contenu ne doit pas en cacher une autre : son `content` est
+    # rendu à son tour, et une pièce piégée imbriquée échapperait au tri.
+    contenu = noeud["content"].to_s
+    noeud["content-type"].to_s.include?("html") && contenu.present? && !contenu.match?(/action-text-attachment/i)
   rescue StandardError
     false
   end

@@ -82,6 +82,9 @@ describe("EditeurRiche", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
     monter();
+    // Au montage, des paragraphes `<p>` comme Lexxy.
+    expect(exec).toHaveBeenCalledWith("defaultParagraphSeparator", false, "p");
+    exec.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
     fireEvent.click(screen.getByRole("button", { name: "Gras" }));
     fireEvent.click(screen.getByRole("button", { name: "Citer" }));
@@ -102,6 +105,7 @@ describe("EditeurRiche", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
     const { champ } = monter();
+    exec.mockClear();
     fireEvent.keyDown(champ, { key: "k", ctrlKey: true });
     const adresse = screen.getByRole("textbox", { name: "Adresse du lien" });
     expect(document.activeElement).toBe(adresse);
@@ -196,20 +200,45 @@ describe("EditeurRiche", () => {
     expect(barre).toHaveClass("relative");
   });
 
-  it("clavier ouvert : la liste « @ » tient dans la place visible et suit l'option active", () => {
+  it("clavier ouvert : la liste « @ » tient dans la place visible et suit l'option active, sans faire défiler la page", () => {
     vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetTop: 0, height: 300, width: 320 }));
     const defile = vi.fn();
     Element.prototype.scrollIntoView = defile;
-    const { champ } = monter({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, inserer: `Julie${i}`, cherche: `julie ${i}`, nombre: null, etiquette: null, genre: "personne" as const })) });
-    vi.spyOn(champ, "getBoundingClientRect").mockReturnValue({ top: 150, bottom: 194, left: 16, right: 304, width: 288, height: 44, x: 16, y: 150, toJSON() {} });
-    taperAuCurseur(champ, "<p>@ju</p>");
-    const liste = screen.getByRole("listbox");
-    expect(liste).toHaveClass("bottom-full");
-    expect(liste.style.maxHeight).toBe("142px");
-    fireEvent.keyDown(champ, { key: "ArrowUp" });
-    expect(defile).toHaveBeenLastCalledWith({ block: "nearest" });
-    expect(defile.mock.contexts.at(-1)).toBe(within(liste).getAllByRole("option")[7]);
-    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    // jsdom ne mesure rien : chaque option fait 44 px, la liste en montre 142.
+    const proto = HTMLElement.prototype;
+    const origines = (["offsetTop", "offsetHeight", "clientHeight"] as const).map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)] as const);
+    const rang = (el: HTMLElement) => Number(el.id.match(/-(\d+)$/)?.[1] ?? 0);
+    Object.defineProperty(proto, "offsetTop", { configurable: true, get(this: HTMLElement) { return this.getAttribute("role") === "option" ? rang(this) * 44 : 0; } });
+    Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 44 });
+    Object.defineProperty(proto, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.getAttribute("role") === "listbox" ? 142 : 0; } });
+    try {
+      const { champ } = monter({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, inserer: `Julie${i}`, cherche: `julie ${i}`, nombre: null, etiquette: null, genre: "personne" as const })) });
+      vi.spyOn(champ, "getBoundingClientRect").mockReturnValue({ top: 150, bottom: 194, left: 16, right: 304, width: 288, height: 44, x: 16, y: 150, toJSON() {} });
+      taperAuCurseur(champ, "<p>@ju</p>");
+      const liste = screen.getByRole("listbox");
+      expect(liste).toHaveClass("bottom-full");
+      expect(liste.style.maxHeight).toBe("142px");
+      expect(liste.scrollTop).toBe(0);
+      fireEvent.keyDown(champ, { key: "ArrowUp" });
+      expect(champ).toHaveAttribute("aria-activedescendant", within(liste).getAllByRole("option")[7]!.id);
+      expect(liste.scrollTop).toBe(7 * 44 + 44 - 142);
+      fireEvent.keyDown(champ, { key: "ArrowDown" });
+      expect(liste.scrollTop).toBe(0);
+      expect(defile).not.toHaveBeenCalled();
+    } finally {
+      origines.forEach(([k, d]) => (d ? Object.defineProperty(proto, k, d) : delete (proto as unknown as Record<string, unknown>)[k]));
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it("Alt + Entrée insère une nouvelle ligne", () => {
+    const exec = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    const onEntree = vi.fn();
+    const { champ } = monter({ onEntree });
+    fireEvent.keyDown(champ, { key: "Enter", altKey: true });
+    expect(exec).toHaveBeenCalledWith("insertParagraph", false, undefined);
+    expect(onEntree).not.toHaveBeenCalled();
   });
 
   it("sans place au-dessus, la liste s'ouvre en dessous du champ", () => {

@@ -42,9 +42,11 @@ type Props = {
   // Flèche haut dans le champ d'envoi vide : ouvrir la modification de ce message.
   modifierMaintenant?: boolean;
   surEditionOuverte?: () => void;
+  // Vrai si le Fil a repris le focus (édition ouverte par flèche haut).
+  rendreLeFocus?: () => boolean;
 };
 
-export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte }: Props) {
+export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
@@ -62,7 +64,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
   const annuler = () => {
     setEdition(null);
     setEchec(false);
-    menu.current?.focus();
+    if (!rendreLeFocus?.()) menu.current?.focus();
   };
   const enregistrer = (e?: FormEvent) => {
     e?.preventDefault();

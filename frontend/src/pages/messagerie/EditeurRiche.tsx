@@ -85,6 +85,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
 
   useLayoutEffect(() => {
     if (zone.current) zone.current.innerHTML = assainir(initial);
+    // Des paragraphes `<p>` comme Lexxy, pas les `<div>` par défaut de Chrome.
+    commander("defaultParagraphSeparator", "p");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const signaler = () => {
@@ -164,11 +166,18 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   useLayoutEffect(() => {
     if (!ouverte) return;
     const mesurer = () => {
-      const r = zone.current?.getBoundingClientRect();
-      if (!r) return;
+      const champ = zone.current;
+      if (!champ) return;
       const vv = window.visualViewport;
       const haut = vv?.offsetTop ?? 0;
       const bas = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      let r = champ.getBoundingClientRect();
+      // Le clavier vient de s'ouvrir sur le champ et l'a caché : on le ramène,
+      // comme le navigateur le fait pour un champ qui prend le focus.
+      if (document.activeElement === champ && (r.bottom > bas || r.top < haut)) {
+        window.scrollBy(0, r.bottom > bas ? r.bottom - bas + 8 : r.top - haut - 8);
+        r = champ.getBoundingClientRect();
+      }
       const dessus = r.top - haut - 8;
       const dessous = bas - r.bottom - 8;
       const auDessus = dessus >= dessous || dessus >= 288;
@@ -179,15 +188,25 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     vv?.addEventListener("resize", mesurer);
     vv?.addEventListener("scroll", mesurer);
     window.addEventListener("resize", mesurer);
+    window.addEventListener("scroll", mesurer, true);
     return () => {
       vv?.removeEventListener("resize", mesurer);
       vv?.removeEventListener("scroll", mesurer);
       window.removeEventListener("resize", mesurer);
+      window.removeEventListener("scroll", mesurer, true);
     };
   }, [ouverte]);
+  // L'option active ramenée en vue en faisant défiler la LISTE seule : un
+  // `scrollIntoView` ferait aussi défiler la page, et l'éditeur avec.
   useEffect(() => {
-    if (ouverte) document.getElementById(`${listeId}-${actif}`)?.scrollIntoView?.({ block: "nearest" });
-  }, [ouverte, actif, listeId]);
+    if (!ouverte) return;
+    const liste = document.getElementById(listeId);
+    const option = document.getElementById(`${listeId}-${Math.min(actif, propositions.length - 1)}`);
+    if (!liste || !option) return;
+    if (option.offsetTop < liste.scrollTop) liste.scrollTop = option.offsetTop;
+    else if (option.offsetTop + option.offsetHeight > liste.scrollTop + liste.clientHeight)
+      liste.scrollTop = option.offsetTop + option.offsetHeight - liste.clientHeight;
+  }, [ouverte, actif, listeId, propositions.length, place.hauteur]);
 
   const choisir = (p: Mentionnable) => {
     const sel = document.getSelection();
@@ -244,7 +263,14 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     // Comme `chat_composer_controller.js` : Maj ou Alt + Entrée passent à la
     // ligne, une composition IME garde Entrée ; au doigt, Entrée passe à la
     // ligne ; Ctrl/Cmd + Entrée envoie toujours, partout.
-    if (!onEntree || e.key !== "Enter" || e.shiftKey || e.altKey || e.nativeEvent.isComposing) return;
+    if (e.key === "Enter" && e.altKey && !e.nativeEvent.isComposing) {
+      // Le navigateur ne fait rien d'Alt + Entrée dans un contentEditable.
+      e.preventDefault();
+      commander("insertParagraph");
+      signaler();
+      return;
+    }
+    if (!onEntree || e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     if (e.metaKey || e.ctrlKey || !tactile()) {
       e.preventDefault();
       onEntree();

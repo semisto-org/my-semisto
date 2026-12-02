@@ -185,6 +185,35 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_not_includes PingMessage.where(ping_conversation: conv).order(:id).last.rich_body.body.to_html, "javascript"
   end
 
+  test "une pièce de contenu qui en cache une autre est retirée ; un filet seul reste" do
+    gigogne = '<action-text-attachment content-type="text/html" content="&lt;action-text-attachment url=&quot;javascript:alert(7)&quot; content-type=&quot;image/png&quot;&gt;&lt;/action-text-attachment&gt;"></action-text-attachment>'
+    ecrire(rich_body: "<p>Gigogne</p>#{gigogne}")
+    assert_response :created
+    assert_not_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, "javascript"
+
+    post campfire_campfire_lines_path(@salon), params: { campfire_line: { rich_body: "<p>Gigogne v1</p>#{gigogne}" } }
+    assert_response :redirect
+    assert_not_includes CampfireLine.where(campfire: @salon.recordable).order(:id).last.rich_body.body.to_html, "javascript"
+    get campfire_path(@salon)
+    assert_response :success
+
+    filet = '<action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>'
+    ecrire(rich_body: "<p>Avec un filet</p>#{filet}")
+    assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, 'content="&lt;hr&gt;"'
+  end
+
+  test "une ligne gigogne déjà en base n'empêche ni l'écran v1 ni son formulaire de modification" do
+    ecrire(rich_body: "<p>Ancienne</p>")
+    ligne = CampfireLine.find(json.dig("message", "id"))
+    gigogne = '<action-text-attachment content-type="text/html" content="&lt;action-text-attachment url=&quot;javascript:alert(7)&quot; content-type=&quot;image/png&quot;&gt;&lt;/action-text-attachment&gt;"></action-text-attachment>'
+    ActionText::RichText.where(record: ligne).update_all(body: "<div><p>Ancienne</p>#{gigogne}</div>")
+    get campfire_path(@salon)
+    assert_response :success
+    assert_includes response.body, "Ancienne"
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert_response :success
+  end
+
   test "une image d'adresse web et une pièce dont le sgid se résout restent" do
     image = '<action-text-attachment url="https://exemple.org/pomme.png" content-type="image/png"></action-text-attachment>'
     ecrire(rich_body: "<p>Regarde</p>#{image}")

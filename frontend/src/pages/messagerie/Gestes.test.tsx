@@ -251,6 +251,18 @@ describe("Messagerie : agir sur un message", () => {
     const champ = await within(li).findByRole("textbox", { name: "Modifier ton message" });
     expect(champ.innerHTML).toBe("<p>Oui, à 9 h.</p>");
     await waitFor(() => expect(document.activeElement).toBe(champ));
+    // Échap ferme : le focus revient au champ d'envoi, pas au menu.
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(within(li).queryByRole("textbox")).toBeNull();
+    expect(document.activeElement).toBe(envoi);
+
+    // Enregistrer aussi.
+    fireEvent.keyDown(envoi, { key: "ArrowUp" });
+    const encore = await within(li).findByRole("textbox", { name: "Modifier ton message" });
+    taper(encore, "<p>Oui, à 10 h.</p>");
+    fireEvent.click(within(li).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Message modifié.")).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })));
   });
 
   it("Échap annule la modification et rend le focus au menu", async () => {
