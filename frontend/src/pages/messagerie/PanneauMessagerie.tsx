@@ -24,7 +24,7 @@ import { phraseEcrit, useAnnonceEcritPartout, useEcriventPartout, useTempsReel }
 // le panneau ferait doublon avec la pleine page.
 
 export const ID_PANNEAU = "panneau-messagerie";
-const LARGE = "(min-width: 768px)";
+const LARGE = "(min-width: 1024px)";
 
 type Ouverte = { lieu: Lieu; id: number };
 

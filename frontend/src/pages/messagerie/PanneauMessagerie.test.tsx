@@ -63,7 +63,7 @@ function stub(sommaire: Sommaire = SOMMAIRE) {
   return appels;
 }
 
-// Le téléphone : `(min-width: 768px)` faux. Le bureau : jsdom n'a pas de matchMedia.
+// Le téléphone : `(min-width: 1024px)` faux. Le bureau : jsdom n'a pas de matchMedia.
 function auTelephone() {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-width") || q.includes("coarse"), media: q, addEventListener: () => {}, removeEventListener: () => {} }));
 }
