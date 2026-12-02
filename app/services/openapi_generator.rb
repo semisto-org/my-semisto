@@ -1064,6 +1064,26 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
       } },
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      "/my/academy/sessions/{id}/presences" => { "get" => {
+        "summary" => "The attendance matrix of an Academy session, as the v1 /participant_lists/{id}/attendance screen reads it (id = recording id of the " \
+                     "ParticipantList; scope projecto, the list openable by the bearer, an academy activity, tool enabled in the hub; 404 otherwise; no academio grant). " \
+                     "entete {session, onglets, reglages} (the session header and tabs, as GET /my/academy/sessions/{id} returns them), " \
+                     "session {id, nom, url, presences_url, jour_j_url (v2 screens), bascule_url (POST /participant_lists/{id}/attendance/toggle with " \
+                     "schedule_entry_recording_id and participant_recording_id), lecture (the bearer only reads the session: no toggle)}, " \
+                     "seances [{id (recording id), debut, fin, jour, journee, heure (HH:MM, null for a whole day), lieu}] (dated, active, not cancelled, chronological), " \
+                     "participants [{id (recording id), nom, cases (present|absent|unmarked, one per seance, in order)}] (every active registration, by registration date).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/jour-j" => { "get" => {
+        "summary" => "The day-of check-in of an Academy session, as the v1 /participant_lists/{id}/day_of screen reads it (same guard as /presences). " \
+                     "session and entete (as /presences), seance (the one shown: the seance query parameter when it belongs to the session, else today's, else the next, else the last; null without seances), " \
+                     "seances (as /presences), personnes [{id (recording id), nom, remarques, arrive}] (registered and confirmed only, by name), " \
+                     "arrives (count present at the shown seance), ecrire_au_groupe (their e-mail addresses), formateurs [{id, nom, telephone, email}]. " \
+                     "Arrivals toggle through POST /participant_lists/{id}/attendance/toggle, shared with the matrix.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
       "/my/academy/reporting/finances" => { "get" => {
         "summary" => "The Academy Reporting › Finances screen (ex « Argent ») in the current hub, as the v1 /academio/finances screen computes it " \
@@ -1092,8 +1112,8 @@ class OpenapiGenerator
                      "Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only); " \
                      "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
                      "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
-                     "du, au, lieu, animateurs, annulee, jour_j (url of today's check-in or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
-                     "(the session tabs; only inscrits is a v2 url), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
+                     "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/jour-j?seance=, or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
+                     "(the session tabs; inscrits and attendance are v2 urls), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
                      "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \

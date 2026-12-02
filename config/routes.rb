@@ -29,8 +29,7 @@ Rails.application.routes.draw do
         constraints: { slug: /[a-z0-9][a-z0-9\-]*/ }
   end
 
-  # ===== v2 — l'app React (frontend/) ======================================
-  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
+  # ===== v2 — l'app React (frontend/) ===============================  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
   # React Router lit le chemin. Jamais sur l'hôte dédié du portail membre (le
   # cookie de session de l'équipe n'y arrive pas) : là, son catch-all répond.
   # Un fichier d'/app/assets absent (ancien build) répond 404, jamais le HTML.
@@ -43,8 +42,7 @@ Rails.application.routes.draw do
   # d'authentification, puis répond 404 (PublicRoutesLintTest).
   get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir
 
-  # ===== My Semisto — portail membre (ISC-210.1) ===========================
-  # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
+  # ===== My Semisto — portail membre (ISC-210.1) ====================  # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du
   # host dédié gagne sur les routes internes.
   concern :my_semisto_portal do
@@ -316,8 +314,7 @@ Rails.application.routes.draw do
     get "from-app", to: "my_semisto_bridges#show", as: :bridge
     concerns :my_semisto_portal
   end
-  # =========================================================================
-
+  # ==================================================================
   # Scoped to the actions the controllers actually implement. `resource :session`
   # / `resources :passwords` without `only:` also declared show/edit/update/index/
   # destroy — routes with no matching action → ActionNotFound (404) on GET. Trimming
@@ -2741,6 +2738,9 @@ end
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
       post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
+      get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
