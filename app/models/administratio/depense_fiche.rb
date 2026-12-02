@@ -54,7 +54,7 @@ class Administratio::DepenseFiche
       suppression: {
         possible: mouvements.empty? && !e.fiscal_locked?,
         motif_requis: e.deletion_reason_required?,
-        refus: (if mouvements.any? then I18n.t("activerecord.errors.models.expense.reconciled_cannot_be_deleted", default: nil) || "rapprochee"
+        refus: (if mouvements.any? then "rapprochee"
                 elsif e.fiscal_locked? then "exercice_cloture"
                 end)
       },

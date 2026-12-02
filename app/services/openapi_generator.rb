@@ -1053,7 +1053,7 @@ class OpenapiGenerator
                      "depense {id, numero, statut, fournisseur, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, lignes, date_facture, date_paiement, categorie, " \
                      "poles, structure, ventilation [{projet, montant_cents}], justificatifs [{id, nom, url}], justificatif_requis, " \
                      "mouvements [{id, date, compte, libelle, montant_cents, url}], soldee, comptes [{id, nom, logo, fond, lettres}] (accounts of the reconciled movements), " \
-                     "verrouillee (closed fiscal year), suppression {possible, motif_requis, refus}, journal [{id, action, libelle, quand, qui, source, " \
+                     "verrouillee (closed fiscal year), suppression {possible, motif_requis, refus (rapprochee|exercice_cloture|null)}, journal [{id, action, libelle, quand, qui, source, " \
                      "changements [{champ, avant, apres}], motif, documents [{nom, url}]}], liens {page, modifier, dupliquer}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       },

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
 
 // L'accueil d'Administratif (GET /my/administratif/accueil), réservé à la
 // lentille `administratio` (403 `insufficient_scope` sans elle). Les types
@@ -158,7 +158,40 @@ export type LigneDepense = {
   payment_type: string;
   piece: { etat: "present" | "manquant" | "interne" | "attendu"; nombre: number; url: string | null; titre?: string };
   rapprochements: number;
+  comptes: Compte[];
   total_incl_vat: number;
+  // Les valeurs brutes que les cellules éditables rouvrent.
+  valeurs: {
+    name: string;
+    category: string;
+    invoice_date: string | null;
+    payment_date: string | null;
+    supplier_contact_id: string | null;
+    pole_ids: string[];
+    project_id: string | null;
+    plusieurs_projets: boolean;
+    amount_excl_vat: string;
+    total_incl_vat: string;
+    vat_rate: string;
+    status: string;
+    payment_type: string;
+  };
+};
+
+// Un compte de trésorerie et son logo (v1 `compte_logo`) : une clé connue
+// (stripe, triodos, caisse…) ou des lettres sur un fond.
+export type Compte = { id: number; nom: string; logo: string; fond: string | null; lettres: string | null };
+
+export type EvenementJournal = {
+  id: number;
+  action: string;
+  libelle: string;
+  quand: string;
+  qui: string;
+  source: string;
+  changements: { champ: string; avant: string; apres: string }[];
+  motif: string | null;
+  documents: { nom: string; url: string | null }[];
 };
 
 export type ListeDepenses = Pick<AccueilAdministratif, "contexte" | "barre"> & {
@@ -209,6 +242,10 @@ export type FicheDepense = {
   justificatif_requis: boolean;
   mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; montant_cents: number; url: string }[];
   soldee: boolean;
+  comptes: Compte[];
+  verrouillee: boolean;
+  suppression: { possible: boolean; motif_requis: boolean; refus: string | null };
+  journal: EvenementJournal[];
   liens: { page: string; modifier: string; dupliquer: string };
 };
 
@@ -242,4 +279,107 @@ export function useDepense(id: number | null) {
     queryFn: ({ signal }) => api<{ depense: FicheDepense }>(`/my/administratif/depenses/${id}`, { signal }).then((r) => r.depense),
     enabled: id !== null,
   });
+}
+
+// ── L'édition (cellule, formulaire du tiroir, suppression) ───────────────────
+
+// Une écriture refusée : `fiscal_year_closed` (exercice clôturé) ou `invalid`,
+// avec les messages, et pour une cellule le champ.
+export type Refus = { code: string; messages: string[]; field?: string | null; champs?: Record<string, string[]> };
+
+export function refusDe(e: unknown): Refus {
+  if (e instanceof ApiError) {
+    const corps = (e.details as { error?: Partial<Refus> }).error ?? {};
+    return { code: e.code, messages: corps.messages ?? [], field: corps.field ?? null, champs: corps.champs ?? {} };
+  }
+  return { code: "reseau", messages: [] };
+}
+
+export const EXERCICE_CLOTURE = "Cet exercice est clôturé : la pièce ne se modifie plus. Passe la correction dans l'exercice ouvert.";
+
+export function messageRefus(r: Refus, defaut = "L'enregistrement n'a pas abouti. Réessaie."): string {
+  if (r.code === "fiscal_year_closed") return EXERCICE_CLOTURE;
+  if (r.code === "not_found") return "Cet élément n'existe plus ou n'est pas de ce hub.";
+  return r.messages.length ? r.messages.join(" ") : defaut;
+}
+
+export function enregistrerChamp(id: number, champ: string, valeur: string | string[]) {
+  return api<{ ligne: LigneDepense }>(`/my/administratif/depenses/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+}
+
+export type OptionsDepense = {
+  structures: Option[];
+  statuts: Option[];
+  taux: Option[];
+  zones: Option[];
+  taux_autoliquidation: Option[];
+  natures: Option[];
+  types: Option[];
+  paiements: Option[];
+  categories: string[];
+  poles: (Option & { couleur: string })[];
+  contacts: Option[];
+  projets: Option[];
+};
+
+export type LigneSaisie = { id?: number | null; label: string; amount_euros: string; vat_rate: string; _destroy?: boolean };
+export type VentilationSaisie = { id?: number | null; project_id: string; amount_euros: string; note: string; _destroy?: boolean };
+
+export type ValeursDepense = {
+  id: number | null;
+  name: string;
+  structure_id: string;
+  status: string;
+  supplier: string;
+  supplier_contact_id: string;
+  vat_included: boolean;
+  amount_euros: string;
+  vat_rate: string;
+  billing_zone: string;
+  eu_vat_rate: string;
+  supply_nature: string;
+  expense_type: string;
+  category: string;
+  pole_ids: string[];
+  payment_type: string;
+  invoice_date: string | null;
+  payment_date: string | null;
+  reimbursed: boolean;
+  notes: string;
+  lines: LigneSaisie[];
+  allocations: VentilationSaisie[];
+  justificatifs: { id: number; nom: string }[];
+  verrouillee: boolean;
+};
+
+export type FormulaireDepense = { valeurs: ValeursDepense; options: OptionsDepense };
+
+// `id` : Modifier ; `dupliquer` : la copie ; ni l'un ni l'autre : une pièce neuve
+// (et les listes que les cellules éditables proposent).
+export function useFormulaireDepense({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+  const p = new URLSearchParams();
+  if (id) p.set("id", String(id));
+  if (dupliquer) p.set("dupliquer", String(dupliquer));
+  const q = p.toString();
+  return useQuery<FormulaireDepense>({
+    queryKey: ["administratif", "formulaire-depense", id, dupliquer],
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireDepense }>(`/my/administratif/depenses/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    enabled: actif,
+    staleTime: id ? 0 : 60_000,
+  });
+}
+
+export function enregistrerDepense(id: number | null, corps: Record<string, unknown>) {
+  return api<{ depense: FicheDepense }>(id ? `/my/administratif/depenses/${id}` : "/my/administratif/depenses", {
+    method: id ? "PATCH" : "POST",
+    body: corps,
+  }).then((r) => r.depense);
+}
+
+export function supprimerDepense(id: number, motif: string) {
+  return api<void>(`/my/administratif/depenses/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+}
+
+export function retirerJustificatif(id: number, attachmentId: number) {
+  return api<{ depense: FicheDepense }>(`/my/administratif/depenses/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.depense);
 }

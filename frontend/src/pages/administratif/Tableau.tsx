@@ -32,6 +32,7 @@ export function Tableau<T>({
   piedLibelle,
   onColonnes,
   onOuvrir,
+  ouvrir,
 }: {
   legende: string;
   colonnes: Colonnes;
@@ -44,11 +45,15 @@ export function Tableau<T>({
   // Un clic dans la rangée (hors lien ou bouton) l'ouvre, pour la souris ; au
   // clavier, c'est le lien de la colonne requise.
   onOuvrir?: (ligne: T) => void;
+  // L'icône d'ouverture du tiroir en tête de chaque rangée (v1 `table_open_cell`,
+  // règle de tous les tableaux Administratif).
+  ouvrir?: (ligne: T) => ReactNode;
 }) {
   const visibles = colonnes.ordre.filter((c) => !colonnes.masquees.includes(c) && definitions[c]);
   const fenetre = useFenetre(lignes.length);
   const virtuel = lignes.length > SEUIL_VIRTUEL;
   const [debut, fin] = virtuel ? fenetre.plage : [0, lignes.length];
+  const largeur = visibles.length + (ouvrir ? 1 : 0);
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -61,6 +66,11 @@ export function Tableau<T>({
           <caption className="sr-only">{legende}</caption>
           <thead>
             <tr aria-rowindex={1}>
+              {ouvrir && (
+                <th scope="col" className="sticky top-0 z-[1] w-px border-b border-loam-200 bg-canevas py-2 pl-1 pr-0">
+                  <span className="sr-only">Ouvrir</span>
+                </th>
+              )}
               {visibles.map((c) => (
                 <th
                   key={c}
@@ -75,7 +85,7 @@ export function Tableau<T>({
           <tbody>
             {debut > 0 && (
               <tr aria-hidden="true" style={{ height: debut * HAUTEUR }}>
-                <td colSpan={visibles.length} />
+                <td colSpan={largeur} />
               </tr>
             )}
             {lignes.slice(debut, fin).map((ligne, i) => {
@@ -92,6 +102,7 @@ export function Tableau<T>({
                   className="bg-white hover:bg-loam-50 aria-[current=true]:bg-[var(--color-pole-heroes-teinte)]"
                   style={{ height: HAUTEUR }}
                 >
+                  {ouvrir && <td className="w-px whitespace-nowrap border-b border-loam-100 py-0 pl-1 pr-0 align-middle">{ouvrir(ligne)}</td>}
                   {visibles.map((c) => {
                     const def = definitions[c]!;
                     const contenu = def.rendu(ligne);
@@ -110,12 +121,13 @@ export function Tableau<T>({
             })}
             {fin < lignes.length && (
               <tr aria-hidden="true" style={{ height: (lignes.length - fin) * HAUTEUR }}>
-                <td colSpan={visibles.length} />
+                <td colSpan={largeur} />
               </tr>
             )}
           </tbody>
           <tfoot>
             <tr aria-rowindex={lignes.length + 2} data-testid="pied">
+              {ouvrir && <td className="border-t-2 border-loam-200" />}
               {visibles.map((c, i) => {
                 const def = definitions[c]!;
                 const classes = `whitespace-nowrap border-t-2 border-loam-200 px-3 py-2 font-bold text-loam-900 ${def.droite ? "text-right tabular-nums" : ""}`;

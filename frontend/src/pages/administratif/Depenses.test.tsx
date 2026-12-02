@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { FicheDepense, LigneDepense, ListeDepenses } from "../../api/administratif";
+import type { FicheDepense, FormulaireDepense, LigneDepense, ListeDepenses } from "../../api/administratif";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -25,7 +25,12 @@ const ligne = (id: number, name: string, extra: Partial<LigneDepense> = {}): Lig
   id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" }, especes: false,
   name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false,
   status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
-  piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, total_incl_vat: 10_600, ...extra,
+  piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [], total_incl_vat: 10_600,
+  valeurs: {
+    name, category: "Plants", invoice_date: "2026-11-20", payment_date: null, supplier_contact_id: "3", pole_ids: [], project_id: null, plusieurs_projets: false,
+    amount_excl_vat: "100,00", total_incl_vat: "106,00", vat_rate: "6", status: "ready_for_payment", payment_type: "bank_transfer",
+  },
+  ...extra,
 });
 
 const LISTE: ListeDepenses = {
@@ -71,12 +76,53 @@ const FICHE: FicheDepense = {
   id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" },
   especes: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", lignes: [], date_facture: "2026-11-20", date_paiement: null,
   categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true,
-  mouvements: [], soldee: false, liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?dupliquer=1" },
+  mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: true, motif_requis: true, refus: null },
+  journal: [
+    { id: 7, action: "updated", libelle: "Modifiée", quand: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changements: [{ champ: "Montant HT", avant: "90,00 €", apres: "100,00 €" }], motif: null, documents: [] },
+  ],
+  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?dupliquer=1" },
 };
 
 type Appel = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], liste = LISTE, ficheEnAttente = false }: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean } = {}) {
+const FORMULAIRE: FormulaireDepense = {
+  valeurs: {
+    id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", vat_included: false, amount_euros: "", vat_rate: "21",
+    billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
+    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
+  },
+  options: {
+    structures: [{ cle: "1", libelle: "Semisto ASBL" }],
+    statuts: [
+      { cle: "processing", libelle: "En traitement" },
+      { cle: "ready_for_payment", libelle: "À payer" },
+      { cle: "paid", libelle: "Payée" },
+    ],
+    taux: [
+      { cle: "6", libelle: "6 %" },
+      { cle: "21", libelle: "21 %" },
+    ],
+    zones: [{ cle: "belgium", libelle: "Belgique" }],
+    taux_autoliquidation: [{ cle: "", libelle: "Aucun" }],
+    natures: [{ cle: "goods", libelle: "Biens" }],
+    types: [{ cle: "services_and_goods", libelle: "Services et biens" }],
+    paiements: [{ cle: "bank_transfer", libelle: "Virement" }],
+    categories: ["Plants", "Outils"],
+    poles: [{ cle: "4", libelle: "Pépinière", couleur: "#88aa44" }],
+    contacts: [{ cle: "3", libelle: "Pépinière Exemple" }],
+    projets: [{ cle: "9", libelle: "Forêt comestible d'Erpent" }],
+  },
+};
+
+type Ecriture = (url: string, init: RequestInit) => Promise<Response> | undefined;
+
+function stub({
+  grants = ["administratio"],
+  liste = LISTE,
+  ficheEnAttente = false,
+  fiche = FICHE,
+  ecrire,
+}: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -86,11 +132,19 @@ function stub({ grants = ["administratio"], liste = LISTE, ficheEnAttente = fals
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
+      if (init?.method && init.method !== "GET" && ecrire) {
+        const r = ecrire(url, init);
+        if (r) return r;
+      }
+      if (url.includes("/my/administratif/depenses/formulaire")) {
+        const id = new URL(url, "http://x").searchParams.get("id");
+        return ok({ formulaire: id ? { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00" } } : FORMULAIRE });
+      }
       if (url.includes("/my/administratif/colonnes/")) {
         const corps = init?.body ? JSON.parse(init.body as string) : null;
         return ok({ colonnes: corps ? { ...liste.colonnes, ordre: corps.order, masquees: corps.hidden, defaut: false } : liste.colonnes });
       }
-      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: FICHE });
+      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiche });
       if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: liste });
       return ok({});
     }),
@@ -108,7 +162,12 @@ function renderPage(entree: string) {
   return router;
 }
 
-const entetes = () => within(screen.getByTestId("tableau")).getAllByRole("columnheader").map((h) => h.textContent);
+// Les en-têtes des colonnes choisies (sans celle de l'icône d'ouverture).
+const entetes = () =>
+  within(screen.getByTestId("tableau"))
+    .getAllByRole("columnheader")
+    .map((h) => h.textContent)
+    .filter((t) => t !== "Ouvrir");
 
 describe("Administratif, Dépenses", () => {
   afterEach(() => {
@@ -131,7 +190,7 @@ describe("Administratif, Dépenses", () => {
     const pied = screen.getByTestId("pied");
     expect(pied).toHaveTextContent("Total · 2 dépenses");
     expect(pied.textContent).toMatch(/212,00\s?€/);
-    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administratio/expenses/new");
+    expect(screen.getByRole("link", { name: "Nouvelle dépense" })).toHaveAttribute("href", "/administratif/depenses?piece=nouvelle");
     // La barre : l'entrée Dépenses est l'écran courant.
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Dépenses/ })).toHaveAttribute("aria-current", "page");
   });
@@ -198,7 +257,8 @@ describe("Administratif, Dépenses", () => {
     expect(within(fiche).getByText(/HT 100,00\s?€ · TVA 6,00\s?€ \(6 %\)/)).toBeInTheDocument();
     expect(within(fiche).getByText("Justificatif manquant.")).toBeInTheDocument();
     expect(within(fiche).getByText(/Forêt comestible d'Erpent/)).toBeInTheDocument();
-    expect(within(fiche).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/administratio/expenses/1/edit");
+    expect(within(fiche).getByRole("button", { name: "Modifier" })).toBeInTheDocument();
+    expect(within(within(fiche).getByTestId("journal")).getByText("Modifiée")).toBeInTheDocument();
     expect(screen.getAllByTestId("rangee")[0]).toHaveAttribute("aria-current", "true");
 
     fireEvent.click(within(fiche).getByRole("button", { name: "Fermer" }));
@@ -263,12 +323,172 @@ describe("Administratif, Dépenses", () => {
     const router = renderPage("/administratif/depenses");
     await screen.findByTestId("tableau");
     (document.activeElement as HTMLElement | null)?.blur();
-    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("Plants"));
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("D-2026-1"));
     expect(await screen.findByRole("dialog", { name: "Plants de haie" })).toBeInTheDocument();
     expect(screen.getByText("Chargement…")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Plants de haie" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })));
+  });
+
+  it("chaque rangée s'ouvre par l'icône en tête ; les comptes rapprochés se lisent par leur logo et leur nom", async () => {
+    const stripe = { id: 5, nom: "Stripe", logo: "stripe", fond: "#635bff", lettres: null };
+    const caisse = { id: 6, nom: "Caisse", logo: "caisse", fond: null, lettres: null };
+    stub({ liste: { ...LISTE, lignes: [ligne(1, "Plants de haie", { rapprochements: 2, comptes: [stripe, caisse] })] } });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administratif/depenses?piece=1");
+    const rapprochement = screen.getByTestId("rapprochement");
+    expect(rapprochement).toHaveAccessibleName("Rapprochée de 2 mouvements (Stripe et Caisse)");
+    expect(rapprochement).toHaveAttribute("href", "/administratif/depenses?piece=1");
+    expect(rapprochement.querySelectorAll("svg[data-logo]")).toHaveLength(2);
+  });
+
+  it("une cellule se modifie sur place : rien ne part avant Enregistrer, le focus revient, c'est annoncé", async () => {
+    const champs: { field: string; value: unknown }[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (!url.endsWith("/champ")) return undefined;
+        const corps = JSON.parse(init.body as string);
+        champs.push(corps);
+        return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { category: corps.value, status: { cle: "paid", libelle: "Payée" } }) })));
+      },
+    });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+
+    // Un choix dans une liste n'enregistre rien.
+    fireEvent.click(within(rangee).getByRole("button", { name: /À payer, modifier statut/ }));
+    const statut = await screen.findByRole("combobox", { name: "Statut" });
+    await waitFor(() => expect(document.activeElement).toBe(statut));
+    fireEvent.change(statut, { target: { value: "paid" } });
+    expect(champs).toHaveLength(0);
+    // Échap annule et rend le focus à la cellule.
+    fireEvent.keyDown(statut, { key: "Escape" });
+    expect(screen.queryByTestId("panneau-cellule")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(within(rangee).getByRole("button", { name: /À payer, modifier statut/ })));
+
+    const bouton = within(rangee).getByRole("button", { name: /Plants, modifier catégorie/ });
+    fireEvent.click(bouton);
+    const panneau = screen.getByRole("group", { name: "Modifier catégorie" });
+    const champ = within(panneau).getByRole("combobox", { name: "Catégorie" });
+    fireEvent.change(champ, { target: { value: "Outils" } });
+    fireEvent.submit(panneau);
+    await waitFor(() => expect(champs).toEqual([{ field: "category", value: "Outils" }]));
+    await waitFor(() => expect(screen.queryByTestId("panneau-cellule")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (catégorie) pour « Plants de haie »."));
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier catégorie/ })));
+  });
+
+  it("une cellule refusée garde la saisie et dit pourquoi ; un montant se tape en texte", async () => {
+    let reponse: (r: Response) => void = () => {};
+    stub({
+      ecrire: (url) =>
+        url.endsWith("/champ")
+          ? new Promise<Response>((ok) => {
+              reponse = ok;
+            })
+          : undefined,
+    });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    fireEvent.click(screen.getAllByRole("button", { name: /modifier ttc/ })[0]!);
+    const panneau = screen.getByRole("group", { name: "Modifier ttc" });
+    const montant = within(panneau).getByRole("textbox", { name: "TTC" });
+    expect(montant).toHaveAttribute("type", "text");
+    expect(montant).toHaveAttribute("inputmode", "decimal");
+    fireEvent.change(montant, { target: { value: "12.345,67" } });
+    fireEvent.submit(panneau);
+    expect(within(panneau).getByRole("button", { name: "Enregistrement…" })).toHaveAttribute("aria-disabled", "true");
+    reponse(new Response(JSON.stringify({ error: { code: "fiscal_year_closed", messages: ["Exercice 2025 clôturé"], field: "total_incl_vat" } }), { status: 422 }));
+    expect(await within(panneau).findByRole("alert")).toHaveTextContent("Cet exercice est clôturé");
+    expect(montant).toHaveValue("12.345,67");
+    expect(montant).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("Nouvelle dépense : le formulaire dans le tiroir, le montant avec ses milliers, puis la fiche", async () => {
+    const envois: { url: string; corps: Record<string, unknown> }[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (!/\/my\/administratif\/depenses$/.test(url)) return undefined;
+        envois.push({ url, corps: JSON.parse(init.body as string) });
+        return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
+      },
+    });
+    const router = renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    fireEvent.click(screen.getByRole("link", { name: "Nouvelle dépense" }));
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    expect(screen.getByRole("dialog", { name: "Nouvelle dépense" })).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("textbox", { name: "Objet" })));
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
+    const montant = within(formulaire).getByRole("textbox", { name: "Montant, en euros" });
+    expect(montant).toHaveAttribute("inputmode", "decimal");
+    fireEvent.change(montant, { target: { value: "12.345,67" } });
+    fireEvent.click(within(formulaire).getByRole("radio", { name: "TVA comprise" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    expect(envois[0]!.corps).toMatchObject({ name: "Godets", amount_euros: "12.345,67", vat_included: true, vat_rate: "21" });
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
+    expect(await screen.findByTestId("fiche-depense")).toBeInTheDocument();
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Godets » créée.");
+  });
+
+  it("Modifier : le formulaire s'ouvre sur la pièce ; un refus s'affiche et prend le focus", async () => {
+    stub({
+      ecrire: (url, init) =>
+        init.method === "PATCH" && /depenses\/1$/.test(url)
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Montant ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { amount_euros: ["x"] } } }), { status: 422 }))
+          : undefined,
+    });
+    const router = renderPage("/administratif/depenses?piece=1");
+    const fiche = await screen.findByTestId("fiche-depense");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=1&mode=modifier"));
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    expect(within(formulaire).getByRole("textbox", { name: "Objet" })).toHaveValue("Plants de haie");
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    const alerte = await within(formulaire).findByRole("alert");
+    expect(alerte).toHaveTextContent("ne se lit pas comme un montant");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    expect(within(formulaire).getByRole("textbox", { name: "Montant, en euros" })).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Plants de haie"));
+  });
+
+  it("Supprimer : le motif d'une pièce numérotée est exigé, puis le tiroir se ferme", async () => {
+    const suppressions: string[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (init.method !== "DELETE" || !/depenses\/1$/.test(url)) return undefined;
+        suppressions.push(init.body as string);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    const router = renderPage("/administratif/depenses?piece=1");
+    const fiche = await screen.findByTestId("fiche-depense");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
+    const motif = within(fiche).getByRole("textbox", { name: /Motif de la suppression/ });
+    await waitFor(() => expect(document.activeElement).toBe(motif));
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer définitivement" }));
+    expect(within(fiche).getByRole("alert")).toHaveTextContent("Indique le motif");
+    expect(suppressions).toHaveLength(0);
+    fireEvent.change(motif, { target: { value: "Doublon" } });
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer définitivement" }));
+    await waitFor(() => expect(suppressions).toEqual([JSON.stringify({ reason: "Doublon" })]));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Plants de haie » supprimée.");
+  });
+
+  it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
+    stub({ fiche: { ...FICHE, suppression: { possible: false, motif_requis: true, refus: "rapprochee" } } });
+    renderPage("/administratif/depenses?piece=1");
+    const fiche = await screen.findByTestId("fiche-depense");
+    expect(within(fiche).queryByRole("button", { name: "Supprimer la dépense" })).toBeNull();
+    expect(within(fiche).getByText(/défais d'abord le rapprochement/)).toBeInTheDocument();
   });
 
   it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
