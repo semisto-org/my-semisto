@@ -428,6 +428,9 @@ function FormulaireLigne({
   const [statut, setStatut] = useState(f.statut);
   const [formateurs, setFormateurs] = useState(f.formateurs.map((p) => p.id));
   const [vide, setVide] = useState(false);
+  // « Places » est un champ texte au clavier numérique, et non `type="number"` :
+  // en fr-BE, un nombre tapé « 12,5 » y devient 125 sans rien dire.
+  const [placesInvalides, setPlacesInvalides] = useState(false);
   const premier = useRef<HTMLElement | null>(null);
   const aide = useId();
 
@@ -446,7 +449,7 @@ function FormulaireLigne({
       case "lieu":
         return { geste: "formation", champs: { training_location_id: lieu ? Number(lieu) : null } };
       case "places":
-        return { geste: "formation", champs: { max_participants: Math.max(0, Number(places) || 0) } };
+        return { geste: "formation", champs: { max_participants: Number(places.trim()) } };
       case "inscriptions":
         return { geste: "formation", champs: { registration_mode: mode } };
       case "statut":
@@ -461,6 +464,11 @@ function FormulaireLigne({
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (outils.occupe) return;
+    if (cle === "places" && !/^\d+$/.test(places.trim())) {
+      setPlacesInvalides(true);
+      premier.current?.focus();
+      return;
+    }
     if (cle === "nom" && !nom.trim()) {
       setVide(true);
       premier.current?.focus();
@@ -487,9 +495,10 @@ function FormulaireLigne({
   return (
     <form id={id} onSubmit={envoyer} noValidate className="mt-3 flex flex-col gap-3" aria-label={`Modifier : ${libelle}`}>
       {cle === "nom" && (
-        <label className={etiquette}>
-          Nom
+        <div className={etiquette}>
+          <label htmlFor={`${id}-nom`}>Nom</label>
           <input
+            id={`${id}-nom`}
             ref={(n) => void (premier.current = n)}
             value={nom}
             onChange={(e) => {
@@ -506,7 +515,7 @@ function FormulaireLigne({
               Donne un nom à la session.
             </span>
           )}
-        </label>
+        </div>
       )}
       {cle === "dates" && (
         <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
@@ -523,22 +532,32 @@ function FormulaireLigne({
       {cle === "type" && choix(type, setType, fo.types.map((t) => ({ valeur: String(t.id), libelle: t.nom })), true)}
       {cle === "lieu" && choix(lieu, setLieu, fo.lieux.map((l) => ({ valeur: String(l.id), libelle: l.nom })), true)}
       {cle === "places" && (
-        <label className={etiquette}>
-          Places
+        <div className={etiquette}>
+          <label htmlFor={`${id}-places`}>Places</label>
           <input
+            id={`${id}-places`}
             ref={(n) => void (premier.current = n)}
-            type="number"
-            min={0}
+            type="text"
             inputMode="numeric"
+            autoComplete="off"
             value={places}
-            onChange={(e) => setPlaces(e.target.value)}
-            aria-describedby={aide}
+            onChange={(e) => {
+              setPlaces(e.target.value);
+              setPlacesInvalides(false);
+            }}
+            aria-invalid={placesInvalides || undefined}
+            aria-describedby={placesInvalides ? `${aide} ${id}-places-erreur` : aide}
             className={`${champ} max-w-[8rem]`}
           />
           <span id={aide} className="font-normal text-loam-600">
             0 = sans limite (ou la somme des quotas des tarifs).
           </span>
-        </label>
+          {placesInvalides && (
+            <span id={`${id}-places-erreur`} className="font-semibold text-danger-700">
+              Écris un nombre entier de places, sans virgule.
+            </span>
+          )}
+        </div>
       )}
       {cle === "inscriptions" && choix(mode, setMode, fo.modes.map((m) => ({ valeur: m.cle, libelle: m.libelle })))}
       {cle === "statut" && choix(statut, setStatut, fo.statuts.map((s) => ({ valeur: s.cle, libelle: s.libelle })))}

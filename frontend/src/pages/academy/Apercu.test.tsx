@@ -218,6 +218,26 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(screen.getByRole("form", { name: "Modifier : Places" })).toBeInTheDocument();
   });
 
+  it("les places : « 12,5 » ne devient pas 125, le champ le dit ; un entier part tel quel", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
+    const places = screen.getByRole("textbox", { name: "Places" });
+    expect(places).toHaveAttribute("inputmode", "numeric");
+    fireEvent.change(places, { target: { value: "12,5" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    expect(places).toHaveAttribute("aria-invalid", "true");
+    expect(places).toHaveAccessibleDescription(/Écris un nombre entier de places, sans virgule\./);
+    expect(places).toHaveFocus();
+    expect(ecritures).toEqual([]);
+
+    fireEvent.change(places, { target: { value: " 14 " } });
+    expect(places).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 14 } });
+  });
+
   it("en lecture seule : aucun « Modifier », ni « Ajouter une séance »", async () => {
     stub({ page: { ...PAGE, lecture: true, formulaire: null, ajouter_seance: null, entete: { ...PAGE.entete, reglages: null } } });
     renderPage();
