@@ -152,6 +152,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_empty n["tarifs"]
     assert_empty n["packs"]
     assert_empty n["formateurs"]
+    assert_equal "/academio/activities/:id", n.dig("liens", "activite"), "où la v1 mène après la création"
     assert_equal [ ici.id ], n["formateurs_proposables"].map { |c| c["id"] }, "rien d'un autre hub"
     assert_equal TrainingType::EMAIL_KINDS, n["emails"].map { |e| e["cle"] }
     assert n["emails"].all? { |e| e["actif"] }, "comme en v1, tous les emails sont actifs par défaut"

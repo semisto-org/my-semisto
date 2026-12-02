@@ -7,7 +7,10 @@ import { Formulaire } from "./TypeFiche";
 // « Ajouter un type d'activité », d'après l'écran v1 `/academio/types/new` : le
 // formulaire complet du gabarit (le même que la fiche), vide, la première
 // couleur libre déjà choisie. « Créer le type d'activité » l'enregistre
-// (POST /academio/types) et ouvre sa fiche.
+// (POST /academio/types) puis, comme en v1 (`redirect_to
+// academio_activity_path(type)`), ouvre la page de l'activité du type, d'où
+// l'on organise sa première session. Elle n'existe qu'en v1 : on y va par un
+// rechargement.
 export function TypeNouveau() {
   const me = useMe();
   const lentille = me.data ? me.data.grants.includes("academio") : null;
@@ -35,7 +38,10 @@ export function TypeNouveau() {
       ) : nouveau.isError ? (
         <ErreurChargement quoi="le formulaire" reessayer={() => void nouveau.refetch()} />
       ) : (
-        <Formulaire fiche={{ ...nouveau.data, liens: {} }} />
+        <Formulaire
+          fiche={{ ...nouveau.data, liens: {} }}
+          onCree={(id) => window.location.assign(nouveau.data.liens.activite.replace(":id", String(id)))}
+        />
       )}
     </div>
   );

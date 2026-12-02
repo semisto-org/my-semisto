@@ -1018,7 +1018,8 @@ class OpenapiGenerator
         "summary" => "The « new activity type » form of the current hub, as the v1 /academio/types/new screen fills it. Requires academio " \
                      "(403 insufficient_scope otherwise). nom, description, notes, site_web (empty), question {texte, obligatoire}, experience, " \
                      "couleur (the first colour of the palette no type of the hub uses yet, else the last one), couleurs [{hex, nom}], tarifs [], packs [], " \
-                     "formateurs [], formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], liens {catalogue}. " \
+                     "formateurs [], formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], liens {catalogue, activite (v1 activity page of the " \
+                     "created type, « :id » to replace, where v1 sends you after creation)}. " \
                      "Create with POST /academio/types (same fields as PATCH /academio/types/{id})."
       } },
       "/my/academy/types/{id}" => { "get" => {

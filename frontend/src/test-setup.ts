@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { remplacerConsommateur } from "./lib/cable";
 
 // Pas de websocket dans les tests : un consommateur muet, que les tests du
@@ -16,3 +17,14 @@ globalThis.Request = class extends RequeteNative {
     super(input, reste);
   }
 } as typeof Request;
+
+// Le seuil d'abandon des attentes (`findBy…`, `waitFor`), partagé par toute la
+// suite. Celui de Testing Library par défaut, 1 s, ne suffisait pas au premier
+// test d'un fichier sous la charge de la suite complète : il paie le premier
+// rendu de tout l'arbre des routes et la chaîne de requêtes (/me, puis l'écran),
+// et « Réglages › Lieux > la liste » échouait à 1,16 s sur un `findByRole` qui
+// abandonnait à 1 s. Comme `ATTENTE_SERVEUR` côté Rails : un seuil large ne
+// coûte rien quand tout va bien (une attente sort dès que sa condition est
+// vraie), et on ne réécrit pas de `timeout` en dur dans les tests.
+export const ATTENTE_TESTS = 5000;
+configure({ asyncUtilTimeout: ATTENTE_TESTS });

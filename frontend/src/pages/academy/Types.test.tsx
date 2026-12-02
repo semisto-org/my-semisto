@@ -60,7 +60,7 @@ const NOUVEAU: NouveauType = {
   nom: "", description: "", notes: "", site_web: "", question: { texte: "", obligatoire: false }, experience: false, couleur: "#3B82F6",
   couleurs: FICHE.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: FICHE.formateurs_proposables,
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
-  liens: { catalogue: "/app/academy/types" },
+  liens: { catalogue: "/app/academy/types", activite: "/academio/activities/:id" },
 };
 
 type Appel = { url: string; method: string; body?: unknown };
@@ -251,9 +251,11 @@ describe("Academy, Types d'activité", () => {
     expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Participation | 20 |  | 12" });
   });
 
-  it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, le type créé ouvre sa fiche", async () => {
+  it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, puis la page v1 de l'activité du type", async () => {
     const appels = stub();
-    const router = renderPage("/academy/types");
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    renderPage("/academy/types");
     const [ajouter] = await screen.findAllByRole("link", { name: "Ajouter un type d'activité" });
     fireEvent.click(ajouter!);
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
@@ -278,15 +280,11 @@ describe("Academy, Types d'activité", () => {
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(creer);
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types/4"));
+    // Comme en v1 : la page de l'activité du type créé (v1, par un rechargement).
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/academio/activities/4"));
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/academio/types");
     expect(post.body).toMatchObject({ name: "Taille douce", color: "#EF4444", default_categories: "", default_packs: "", trainer_ids: [8] });
-    const titre = await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" });
-    await waitFor(() => expect(titre).toHaveFocus());
-    expect(await screen.findByText("Type d'activité ajouté.")).toHaveAttribute("role", "status");
-    // L'annonce est lue une fois : elle ne reste pas dans l'historique.
-    expect(router.state.location.state).toBeNull();
   });
 
   it("ajouter un type : un refus du serveur est dit, on reste sur le formulaire", async () => {

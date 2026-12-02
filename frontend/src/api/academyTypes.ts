@@ -77,7 +77,8 @@ export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "ses
 
 // GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
 // `/academio/types/new` (première couleur libre, formateur·rices proposables).
-export type NouveauType = Omit<GabaritType, "id" | "liens"> & { liens: { catalogue: string } };
+// `liens.activite` : la page v1 de l'activité du type, `:id` à remplacer.
+export type NouveauType = Omit<GabaritType, "id" | "liens"> & { liens: { catalogue: string; activite: string } };
 
 export type Genre = "task" | "email" | "event";
 export type ActionWorkflow = {

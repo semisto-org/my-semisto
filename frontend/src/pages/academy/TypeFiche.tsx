@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   euros,
@@ -55,24 +55,6 @@ export function TypeFiche() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const fiche = useFicheType(id, lentille === true && Number.isInteger(id));
   const titre = useRef<HTMLHeadingElement>(null);
-  const location = useLocation();
-  const navigate = useNavigate();
-  // L'annonce d'un type tout juste créé : lue une fois, puis oubliée (un
-  // rechargement ne la redit pas) ; le titre reçoit le focus.
-  // Le texte n'arrive qu'une fois la ligne role=status montée : posé avec
-  // elle, il ne serait pas annoncé.
-  const recue = useRef((location.state as { annonce?: string } | null)?.annonce ?? "");
-  const [annonce, setAnnonce] = useState("");
-  useEffect(() => {
-    if (recue.current) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (recue.current && fiche.data && titre.current) {
-      titre.current.focus();
-      setAnnonce(recue.current);
-      recue.current = "";
-    }
-  });
 
   const refuse = lentille === false || (fiche.error instanceof ApiError && fiche.error.status === 403);
   const absent = !Number.isInteger(id) || (fiche.error instanceof ApiError && fiche.error.status === 404);
@@ -123,9 +105,6 @@ export function TypeFiche() {
                 </a>
               </li>
             </ul>
-            <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
-              {annonce}
-            </p>
           </header>
           <Formulaire key={fiche.data.id} fiche={fiche.data} />
           <ModeleDeCouts modele={fiche.data.modele_couts} lien={fiche.data.liens.modele_couts} />
@@ -191,10 +170,9 @@ function Case({ label, indice, coche, onChange, id }: { label: string; indice?: 
 }
 
 // Le formulaire du gabarit, partagé avec « Ajouter un type d'activité »
-// (`TypeNouveau`) : sans `id`, il crée le type (POST) et ouvre sa fiche.
-export function Formulaire({ fiche }: { fiche: GabaritType }) {
+// (`TypeNouveau`) : sans `id`, il crée le type (POST), puis `onCree` dit où aller.
+export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id: number) => void }) {
   const creation = fiche.id === undefined;
-  const navigate = useNavigate();
   const base = fiche.tarifs[0];
   const [nom, setNom] = useState(fiche.nom);
   const [description, setDescription] = useState(fiche.description);
@@ -283,12 +261,8 @@ export function Formulaire({ fiche }: { fiche: GabaritType }) {
       trainer_ids: formateurs,
       email_settings: emails,
     };
-    // Comme en v1, le type créé ouvre sa page ; l'annonce y est lue.
     if (creation) {
-      creer.mutate(corps, {
-        onSuccess: (r) => navigate(`/academy/types/${r.type.id}`, { state: { annonce: "Type d'activité ajouté." } }),
-        onError: surErreur,
-      });
+      creer.mutate(corps, { onSuccess: (r) => onCree?.(r.type.id), onError: surErreur });
     } else {
       modifier.mutate(corps, { onSuccess: () => setAnnonce("Type d'activité enregistré."), onError: surErreur });
     }
