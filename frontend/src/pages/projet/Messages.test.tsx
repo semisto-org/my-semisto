@@ -73,7 +73,7 @@ describe("Messages d'un projet", () => {
 
   const statut = () => document.querySelector('p.sr-only[role="status"]');
 
-  it("en-tête, onglets vers la v1, épinglés en tête, lignes étirées vers la v1", async () => {
+  it("en-tête, onglets entre écrans v2, épinglés en tête, lignes étirées vers la v1", async () => {
     const appels = stub();
     renderPage("/projets/7/messages");
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
@@ -82,8 +82,8 @@ describe("Messages d'un projet", () => {
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/ouvrir/recording/70");
-    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/ouvrir/recording/71");
+    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(nav).queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/72");
     expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/72");

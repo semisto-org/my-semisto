@@ -1,7 +1,6 @@
 import type { ReactNode, RefObject } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
 import type { OutilProjet } from "../../api/documents";
-import { ouvrirRecording } from "../../lib/v1";
 
 // L'en-tête de l'onglet Documents : retour aux projets, nom du projet, ses
 // pastilles d'état et les onglets du projet. Les onglets prennent le nom de
@@ -31,6 +30,7 @@ export function DocumentsEnTete({
   titre: RefObject<HTMLHeadingElement | null>;
   children?: ReactNode;
 }) {
+  const { id = "" } = useParams();
   const outil = (kind: string) => outils.find((o) => o.kind === kind && o.enabled && o.root_recording_id) ?? null;
   const v1 = [outil("message_board"), outil("todoset")].filter((o): o is OutilProjet => o !== null);
 
@@ -56,9 +56,9 @@ export function DocumentsEnTete({
       </div>
       <nav aria-label="Outils du projet" className="-mx-1 flex flex-wrap gap-1 border-b border-loam-900/10">
         {v1.map((o) => (
-          <a key={o.id} href={ouvrirRecording(o.root_recording_id as number)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+          <Link key={o.id} to={`/projets/${id}/${o.kind === "todoset" ? "taches" : "messages"}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
             {o.name}
-          </a>
+          </Link>
         ))}
         <span aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
           {nomDocuments}

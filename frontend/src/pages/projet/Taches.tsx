@@ -201,17 +201,17 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
       {p && (
         <nav aria-label="Onglets du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
           {p.outils.messages && (
-            <a href={ouvrirRecording(p.outils.messages)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Messages
-            </a>
+            </Link>
           )}
           <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
             Tâches
           </Link>
           {p.outils.documents && (
-            <a href={ouvrirRecording(p.outils.documents)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Documents
-            </a>
+            </Link>
           )}
           <a href={ouvrirProjet(p.id)} className={`${onglet} ml-auto border-transparent text-sm font-normal text-loam-600 underline`}>
             Page du projet

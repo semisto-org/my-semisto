@@ -85,7 +85,7 @@ describe("Mes Semos", () => {
     expect(within(solde).getByText("Prochaine fonte le 1er novembre : environ 37,04 Semos, à ton solde d'aujourd'hui.")).toBeInTheDocument();
     expect(within(solde).queryByText(/gelé/)).toBeNull();
 
-    expect(screen.getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/my/marketplace?filter=semisto");
+    expect(screen.getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/app/marketplace?filter=semisto");
     expect(screen.getByRole("link", { name: "Envoyer des Semos" })).toHaveAttribute("href", "/my/semos/send");
     expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/my/semos/guide");
     expect(screen.getByRole("link", { name: "Relire la charte des Semos" })).toHaveAttribute("href", "/my/semos/charter");
