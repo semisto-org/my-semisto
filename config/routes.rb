@@ -2748,6 +2748,8 @@ end
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
+      get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
+      patch "my/academy/contacts/:id", to: "my_academy_contacts#update", constraints: { id: /\d+/ }
       post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
@@ -2768,7 +2770,10 @@ end
       get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
-      get "my/academy/experience/:id", to: "my_academy_experience#show"
+      get "my/academy/experience/formateurs", to: "my_academy_experience#formateurs"
+      get "my/academy/experience/convention", to: "my_academy_experience#convention"
+      get "my/academy/experience/repartition", to: "my_academy_experience#repartition"
+      get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
