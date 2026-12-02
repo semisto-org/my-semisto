@@ -20,7 +20,9 @@ module EventCursor
   # première page est un fil sans curseur.
   def after_event_cursor(scope, at: params[:cursor_at], id: params[:cursor_id])
     at = parse_cursor_time(at)
-    id = id.presence&.to_i
+    # Un paramètre répété (`cursor_id[]=x`) arrive en tableau : illisible vaut
+    # absent, comme un curseur mal formé, plutôt qu'une erreur 500.
+    id = id.is_a?(String) || id.is_a?(Integer) ? id.to_s.presence&.to_i : nil
     return scope unless at && id
 
     # Comparaison de RANGÉE, pas deux conditions `OR` : Postgres la résout d'un
@@ -74,7 +76,7 @@ module EventCursor
   # curseur serait ironique. Un curseur illisible est donc IGNORÉ (première
   # tranche), pas interprété de travers.
   def parse_cursor_time(raw)
-    return nil if raw.blank?
+    return nil unless raw.is_a?(String) && raw.present?
 
     Time.zone.iso8601(raw.to_s)
   rescue ArgumentError, Date::Error
