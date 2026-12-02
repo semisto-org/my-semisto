@@ -110,7 +110,13 @@ export function Depenses() {
               />
             </>
           )}
-          {piece !== null && <TiroirDepense id={piece} onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })} />}
+          {piece !== null && (
+            <TiroirDepense
+              id={piece}
+              titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
+              onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })}
+            />
+          )}
         </div>
       )}
     </CadreAdministratif>
@@ -311,7 +317,7 @@ function Vide({ liste }: { liste: ListeDepenses }) {
 
 function definitions(liste: ListeDepenses, params: URLSearchParams): Record<string, DefinitionColonne<LigneDepense>> {
   const ouvrir = (d: LigneDepense) => (
-    <Link to={avec(params, { piece: String(d.id) })} className={`font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}>
+    <Link to={avec(params, { piece: String(d.id) })} data-ouvre-tiroir="" className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}>
       {d.name ?? "Sans libellé"}
     </Link>
   );
@@ -324,7 +330,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams): Record<stri
         d.supplier || d.especes ? (
           <span className="flex min-w-0 items-center gap-1.5">
             {d.supplier && (
-              <a href={d.supplier.url} className={`min-w-0 truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+              <a href={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
                 {d.supplier.nom}
               </a>
             )}
@@ -364,7 +370,7 @@ function Justificatif({ ligne }: { ligne: LigneDepense }) {
   return (
     <span className="flex items-center gap-2 text-xs">
       {p.etat === "present" && p.url ? (
-        <a href={p.url} target="_blank" rel="noopener" className={`font-bold text-lichen-700 underline ${focus}`}>
+        <a href={p.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-lichen-700 underline ${focus}`}>
           {p.nombre > 1 ? `${p.nombre} justificatifs` : "Justificatif"}
           <span className="sr-only"> (nouvel onglet)</span>
         </a>
@@ -382,7 +388,8 @@ function Justificatif({ ligne }: { ligne: LigneDepense }) {
 
 // ── Le tiroir ────────────────────────────────────────────────────────────────
 
-function TiroirDepense({ id, onFermer }: { id: number; onFermer: () => void }) {
+// `titre` : le libellé de la rangée, pour nommer le tiroir pendant le chargement.
+function TiroirDepense({ id, titre, onFermer }: { id: number; titre: string | null; onFermer: () => void }) {
   const requete = useDepense(id);
   const titreId = useId();
   return (
@@ -395,7 +402,7 @@ function TiroirDepense({ id, onFermer }: { id: number; onFermer: () => void }) {
             <Fermer onFermer={onFermer} />
           </div>
           <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
-            Dépense
+            {titre ?? "Dépense"}
           </h2>
           {requete.isError ? (
             <p role="alert" className="m-0">
@@ -467,8 +474,8 @@ function Fiche({ fiche, titreId, onFermer }: { fiche: FicheDepense; titreId: str
             <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Lignes</h3>
             <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0 text-sm">
               {fiche.lignes.map((l, i) => (
-                <li key={i} className="flex justify-between gap-3 px-3 py-2">
-                  <span className="min-w-0 truncate">{l.libelle ?? "Sans libellé"}</span>
+                <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
+                  <span className="min-w-0 break-words">{l.libelle ?? "Sans libellé"}</span>
                   <span className="flex-none tabular-nums">
                     {l.taux} · <strong>{euros(l.ht_cents)}</strong>
                   </span>

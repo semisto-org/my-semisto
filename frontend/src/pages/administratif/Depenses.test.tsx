@@ -76,7 +76,7 @@ const FICHE: FicheDepense = {
 
 type Appel = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], liste = LISTE }: { grants?: string[]; liste?: ListeDepenses } = {}) {
+function stub({ grants = ["administratio"], liste = LISTE, ficheEnAttente = false }: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -90,7 +90,7 @@ function stub({ grants = ["administratio"], liste = LISTE }: { grants?: string[]
         const corps = init?.body ? JSON.parse(init.body as string) : null;
         return ok({ colonnes: corps ? { ...liste.colonnes, ordre: corps.order, masquees: corps.hidden, defaut: false } : liste.colonnes });
       }
-      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ok({ depense: FICHE });
+      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: FICHE });
       if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: liste });
       return ok({});
     }),
@@ -204,6 +204,52 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     await waitFor(() => expect(screen.queryByTestId("fiche-depense")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Plants de haie" })));
+  });
+
+  it("le menu Colonnes se ferme par Échap (sans aller plus loin) et quand le focus le quitte", async () => {
+    stub();
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    const bouton = screen.getByRole("button", { name: /Colonnes/ });
+    fireEvent.click(bouton);
+    const surDocument = vi.fn();
+    document.addEventListener("keydown", surDocument);
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "Date" }), { key: "Escape" });
+    document.removeEventListener("keydown", surDocument);
+    expect(screen.queryByRole("heading", { name: "Colonnes du tableau" })).toBeNull();
+    expect(document.activeElement).toBe(bouton);
+    expect(surDocument).not.toHaveBeenCalled();
+
+    fireEvent.click(bouton);
+    const date = screen.getByRole("checkbox", { name: "Date" });
+    // Un déplacement DANS le menu le garde ouvert ; en sortir le ferme.
+    fireEvent.blur(date, { relatedTarget: screen.getByRole("button", { name: "Monter Date" }) });
+    expect(screen.getByRole("heading", { name: "Colonnes du tableau" })).toBeInTheDocument();
+    fireEvent.blur(date, { relatedTarget: screen.getByRole("link", { name: "Plants de haie" }) });
+    expect(screen.queryByRole("heading", { name: "Colonnes du tableau" })).toBeNull();
+  });
+
+  it("le pied nomme sa rangée sans effacer le total de la première colonne", async () => {
+    const colonnes = { ...LISTE.colonnes, ordre: ["total_incl_vat", ...LISTE.colonnes.ordre.filter((c) => c !== "total_incl_vat")] };
+    stub({ liste: { ...LISTE, colonnes } });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    const tete = within(screen.getByTestId("pied")).getByRole("rowheader");
+    expect(tete).toHaveTextContent(/Total · 2 dépenses/);
+    expect(tete).toHaveTextContent(/212,00\s?€/);
+  });
+
+  it("le tiroir porte le libellé de la rangée pendant le chargement ; ouvert d'une cellule, il rend le focus au lien de la rangée", async () => {
+    stub({ ficheEnAttente: true });
+    const router = renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("Plants"));
+    expect(await screen.findByRole("dialog", { name: "Plants de haie" })).toBeInTheDocument();
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Plants de haie" })));
   });
 

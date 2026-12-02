@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { enregistrerColonnes, type Colonnes } from "../../api/administratif";
 import { focus } from "../academy/CadreAcademy";
 
@@ -116,14 +116,26 @@ export function Tableau<T>({
           </tbody>
           <tfoot>
             <tr aria-rowindex={lignes.length + 2} data-testid="pied">
-              {visibles.map((c, i) => (
-                <td
-                  key={c}
-                  className={`whitespace-nowrap border-t-2 border-loam-200 px-3 py-2 font-bold text-loam-900 ${definitions[c]!.droite ? "text-right tabular-nums" : ""}`}
-                >
-                  {i === 0 ? piedLibelle : (definitions[c]!.total ?? "")}
-                </td>
-              ))}
+              {visibles.map((c, i) => {
+                const def = definitions[c]!;
+                const classes = `whitespace-nowrap border-t-2 border-loam-200 px-3 py-2 font-bold text-loam-900 ${def.droite ? "text-right tabular-nums" : ""}`;
+                // La première cellule nomme la rangée ; si sa colonne a un total,
+                // le libellé et le total y vont ensemble (aucun n'efface l'autre).
+                if (i === 0)
+                  return (
+                    <th key={c} scope="row" className={`${classes} text-left`}>
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span>{piedLibelle}</span>
+                        {def.total && <span className="tabular-nums">{def.total}</span>}
+                      </span>
+                    </th>
+                  );
+                return (
+                  <td key={c} className={classes}>
+                    {def.total ?? ""}
+                  </td>
+                );
+              })}
             </tr>
           </tfoot>
         </table>
@@ -196,22 +208,24 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
     changer(ordre, colonnes.masquees);
   };
 
-  useEffect(() => {
-    if (!ouvert) return;
-    const fermer = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOuvert(false);
-        declencheur.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", fermer);
-    return () => document.removeEventListener("keydown", fermer);
-  }, [ouvert]);
-
   const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-40 ${focus}`;
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      // Le focus qui quitte le menu (Tab, clic ailleurs) le referme, sans le reprendre.
+      onBlur={(e) => {
+        if (ouvert && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOuvert(false);
+      }}
+      // Échap referme le menu seul (pas le tiroir ni la page) et rend le focus au bouton.
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && ouvert) {
+          e.stopPropagation();
+          setOuvert(false);
+          declencheur.current?.focus();
+        }
+      }}
+    >
       <button
         ref={declencheur}
         type="button"
