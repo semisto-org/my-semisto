@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
+import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
@@ -54,6 +56,8 @@ export const routes = [
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
       { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
       { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
+      { path: "academy/contacts/new", element: <AcademyNouveauContact /> },
+      { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },

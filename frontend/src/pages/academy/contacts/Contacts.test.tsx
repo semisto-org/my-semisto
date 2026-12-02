@@ -1,0 +1,259 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../../app/App";
+import type { FicheContact, FormulaireContact } from "../../../api/academyContact";
+import { repondreSommaireVide } from "../../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants,
+  },
+});
+
+const ONGLETS = [
+  { cle: "activities", libelle: "Activités", url: "/app/academy" },
+  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/annuaire" },
+];
+
+const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact => ({
+  onglets: ONGLETS,
+  contact: {
+    id: 5, nom: "Alice EXEMPLE", initiales: "AE", organisation: false, email: "alice@exemple.org", telephone: "0470 00 00 00",
+    tva: null, linkedin: null, region: "Namur", derniere_visite: { le: null, libelle: "Jamais" }, stage: null,
+    adhesion_declinee: "A décliné l'adhésion le 3 oct. 2026", etiquettes: ["academy", "Botanique"],
+    liees: { titre: "Organisations liées", contacts: [{ id: 8, nom: "Ferme Exemple", url: null }, { id: 9, nom: "Asbl Exemple", url: "/app/academy/contacts/9" }] },
+    notes_html: "<div>Préfère le <strong>matin</strong></div>", modifier_url: "/academio/contacts/5/edit",
+  },
+  historique: {
+    suivies: [
+      {
+        session: { id: 3, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/30" }, du: "2026-12-12", au: "2026-12-13",
+        statut: "registered", statut_libelle: "inscrit·e", retours: 2, paye_cents: 3000, reste_cents: 6000,
+        echeancier: [
+          { id: 1, montant_cents: 3000, echeance: "2026-11-20", libelle: "Acompte", etat: "paid", etat_libelle: "Payée" },
+          { id: 2, montant_cents: 6000, echeance: "2027-01-10", libelle: "Solde", etat: "upcoming", etat_libelle: "À venir" },
+        ],
+        encaisser_url: "/participant_lists/30?collect=77#participant-77",
+      },
+      {
+        session: { id: 4, nom: "Taille d'hiver", url: "/app/academy/sessions/40" }, du: null, au: null,
+        statut: "confirmed", statut_libelle: "confirmé·e", retours: 0, paye_cents: 0, reste_cents: 4000, echeancier: null,
+        encaisser_url: "/participant_lists/40?collect=78#participant-78",
+      },
+    ],
+    animees: [{ id: 6, nom: "Greffe", url: "/app/academy/sessions/60", du: "2027-02-01", au: null }],
+  },
+  commentable: true,
+  commentaires,
+  activite: [{ id: 1, acteur: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
+});
+
+const FORMULAIRE: FormulaireContact = {
+  onglets: ONGLETS,
+  titre: "Ajouter un·e formateur·rice",
+  role: "facilitator",
+  retour: { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" },
+  valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
+  etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
+};
+
+type Appel = { url: string; method: string; body: unknown };
+
+function stub({ grants = ["academio"], creer = 201, commenter = 201, statut = 200 }: { grants?: string[]; creer?: number; commenter?: number; statut?: number } = {}) {
+  const appels: Appel[] = [];
+  let commentaires: FicheContact["commentaires"] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      appels.push({ url, method, body });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
+      if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
+      if (url.endsWith("/my/academy/contacts") && method === "POST") {
+        if (creer === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
+        return ok({ contact: { id: 12, nom: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
+      }
+      if (url.endsWith("/comments") && method === "POST") {
+        if (commenter !== 201) return ok({ error: { code: "invalid" } }, commenter);
+        commentaires = [{ id: 50, auteur: { id: 1, nom: "Léa Martin" }, cree_le: "2026-12-01T09:00:00Z", body_html: body.body }];
+        return ok({ commentaire: commentaires[0], message: "Commentaire ajouté." }, 201);
+      }
+      const m = url.match(/\/my\/academy\/contacts\/(\d+)$/);
+      if (m) {
+        const f = fiche(commentaires);
+        if (m[1] === "12") return ok({ academy_contact: { ...f, contact: { ...f.contact, id: 12, nom: "Zoé EXEMPLE" } } });
+        return ok({ academy_contact: f });
+      }
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("Academy, fiche d'un contact", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le fil d'Ariane, l'identité, les coordonnées et les liens de la v1", async () => {
+    stub();
+    renderPage("/academy/contacts/5");
+    expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
+    expect(within(ariane).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/academy/annuaire");
+    expect(within(ariane).getByText("Alice EXEMPLE")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("Personne")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
+    expect(screen.getByRole("link", { name: "0470 00 00 00" })).toHaveAttribute("href", "tel:0470000000");
+    expect(screen.getByText("Namur")).toBeInTheDocument();
+    expect(screen.getByTestId("derniere-visite")).toHaveTextContent("Dernière connexion à My SemistoJamais");
+    expect(screen.getByText("A décliné l'adhésion le 3 oct. 2026")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Étiquettes" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["academy", "Botanique"]);
+    expect(screen.getByText("Ferme Exemple").closest("a")).toBeNull();
+    expect(screen.getByRole("link", { name: "Asbl Exemple" })).toHaveAttribute("href", "/academy/contacts/9");
+    expect(screen.getByText("matin").tagName).toBe("STRONG");
+    expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/academio/contacts/5/edit");
+    expect(screen.queryByRole("button", { name: /Supprimer|Fusionner/ })).toBeNull();
+  });
+
+  it("l'historique : sessions suivies (statut, retours, payé, reste, échéancier) et animées", async () => {
+    stub();
+    renderPage("/academy/contacts/5");
+    const suivies = await screen.findAllByTestId("suivie");
+    expect(suivies).toHaveLength(2);
+    const [focus, taille] = suivies as [HTMLElement, HTMLElement];
+    expect(within(focus).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/30");
+    expect(focus).toHaveTextContent("inscrit·e · 2 retours");
+    expect(focus).toHaveTextContent(/Payé 30,00\s€/);
+    expect(focus).toHaveTextContent(/Reste 60,00\s€/);
+    const echeances = within(within(focus).getByTestId("echeancier")).getAllByRole("listitem");
+    expect(echeances[0]).toHaveTextContent(/30,00\s€ · 20 nov\. · Acompte, Payée/);
+    expect(echeances[1]).toHaveTextContent(/À venir/);
+    expect(within(focus).getByRole("link", { name: "Gérer dans la formation" })).toHaveAttribute("href", "/participant_lists/30?collect=77#participant-77");
+    expect(taille).toHaveTextContent("date à fixer · confirmé·e");
+    expect(within(taille).getByRole("link", { name: "Proposer un échéancier" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("animee")).getByRole("link", { name: "Greffe" })).toHaveAttribute("href", "/academy/sessions/60");
+  });
+
+  it("commenter : vide refusé sans appel, puis publié, annoncé, et le focus va au commentaire", async () => {
+    const appels = stub();
+    renderPage("/academy/contacts/5");
+    await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" });
+    expect(screen.getByText("Aucun commentaire.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Rappeler en mars" } });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(screen.getByText("Rappeler en mars")).toBeInTheDocument());
+    const post = appels.find((a) => a.method === "POST");
+    expect(post?.url).toBe("/api/v1/my/academy/contacts/5/comments");
+    expect(post?.body).toEqual({ body: "<p>Rappeler en mars</p>" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Rappeler en mars").closest("li")));
+    expect(screen.getByText("Commentaire ajouté.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("");
+  });
+
+  it("un échec de commentaire garde le texte et le dit", async () => {
+    stub({ commenter: 500 });
+    renderPage("/academy/contacts/5");
+    await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" });
+    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Un mot" } });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
+    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Un mot");
+  });
+
+  it("sans la lentille, ou un contact hors de l'Academy : un message, rien d'autre", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/academy/contacts/5");
+    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
+    expect(appels.some((a) => a.url.includes("/my/academy/contacts"))).toBe(false);
+    cleanup();
+    vi.unstubAllGlobals();
+
+    stub({ statut: 404 });
+    renderPage("/academy/contacts/5");
+    expect(await screen.findByRole("heading", { name: "Contact introuvable" })).toBeInTheDocument();
+  });
+});
+
+describe("Academy, nouveau contact", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("« Ajouter un·e formateur·rice » : le fil, les étiquettes posées, la recherche reprise", async () => {
+    const appels = stub();
+    renderPage("/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple");
+    expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" })).toBeInTheDocument();
+    expect(appels.some((a) => a.url.includes("/my/academy/contacts/new?role=facilitator&q=Zo%C3%A9+Exemple"))).toBe(true);
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("href", "/academy/annuaire/formateurs");
+    expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
+    expect(screen.getByLabelText("Nom")).toHaveValue("Exemple");
+    expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, formateur·rice");
+    expect(screen.queryByLabelText("Organisation")).toBeNull();
+
+    // Changer de type ne part pas au serveur : il montre les champs d'une organisation.
+    fireEvent.change(screen.getByLabelText("Type de contact"), { target: { value: "organisation" } });
+    expect(screen.getByLabelText("Organisation")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Prénom")).toBeNull();
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+  });
+
+  it("créer : le corps de la v1, puis la fiche s'ouvre, annoncée, le focus au titre", async () => {
+    const appels = stub();
+    renderPage("/academy/contacts/new?role=facilitator");
+    await screen.findByRole("heading", { level: 1, name: "Ajouter un·e formateur·rice" });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zoe@exemple.org" } });
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Vue au salon" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Zoé EXEMPLE" })).toBeInTheDocument();
+    const post = appels.find((a) => a.method === "POST");
+    expect(post?.url).toBe("/api/v1/my/academy/contacts");
+    expect(post?.body).toMatchObject({
+      contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org", tag_list: "academy, formateur·rice", notes: "<p>Vue au salon</p>", organisation_name: "" },
+    });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zoé EXEMPLE" })));
+    expect(screen.getByText("Contact créé.")).toBeInTheDocument();
+  });
+
+  it("un refus du serveur : l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
+    stub({ creer: 422 });
+    renderPage("/academy/contacts/new");
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zoe@exemple.org" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
+    expect(await screen.findByText("Le contact n'est pas créé : corrige ce qui est indiqué.")).toBeInTheDocument();
+    const email = screen.getByLabelText("Email");
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription("Email est déjà utilisé");
+    expect(email).toHaveValue("zoe@exemple.org");
+  });
+});

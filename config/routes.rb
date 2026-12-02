@@ -2736,6 +2736,11 @@ end
       get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
       get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
+      get "my/academy/contacts/new", to: "my_academy_contacts#new"
+      post "my/academy/contacts", to: "my_academy_contacts#create"
+      get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
+      post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
