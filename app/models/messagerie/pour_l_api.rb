@@ -116,7 +116,11 @@ class Messagerie::PourLApi
       derniere_reponse_at: m.last_thread_reply_at,
       # « Gardé de côté » : ma marque à traiter sur ce message (pour moi seul).
       garde_id: gardes[[ m.class.name, m.id ]],
-      pieces: pieces?(m),
+      # Les fichiers et la note vocale, comme `shared/chat_file` et
+      # `shared/voice_note` : la même adresse durable que la v1 (un message
+      # ancien chargé par `?before=` n'est jamais relu, son image doit tenir).
+      fichiers: fichiers_de(m).map { |a| fichier(a) },
+      note_vocale: m.voice_note.attached? ? note_vocale(m.voice_note) : nil,
       **gestes(m)
     }
   end
@@ -150,11 +154,11 @@ class Messagerie::PourLApi
 
   def avec_les_gestes(portee)
     if portee.klass == CampfireLine
-      portee.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, *GESTES,
+      portee.includes(:creator, :chatbot, *GESTES, attachment_attachment: :blob, voice_note_attachment: :blob,
                       thread_parent: :creator, thread_replies: :creator, reply_to: %i[creator chatbot],
                       campfire: { recording: :bucket })
     else
-      portee.includes(:creator, :voice_note_attachment, :files_attachments, *GESTES,
+      portee.includes(:creator, *GESTES, voice_note_attachment: :blob, files_attachments: :blob,
                       thread_parent: :creator, thread_replies: :creator, reply_to: :creator)
     end
   end
@@ -279,11 +283,42 @@ class Messagerie::PourLApi
     { messages: lignes.map { |l| message(l) }, plus_anciens: plus, frontiere_id: frontiere }
   end
 
-  def pieces?(m)
-    return true if m.voice_note.attached?
-    return m.attachment.attached? if m.respond_to?(:attachment)
+  # Une ligne de salon porte UN fichier (`attachment`), un message direct
+  # plusieurs (`files`), comme en v1.
+  def fichiers_de(m)
+    if m.respond_to?(:attachment)
+      m.attachment.attached? ? [ m.attachment ] : []
+    else
+      m.files.attachments.to_a
+    end
+  end
 
-    m.respond_to?(:files) && m.files.attached?
+  def fichier(a)
+    type = a.content_type.to_s
+    {
+      id: a.id, nom: a.filename.to_s, type: type, taille: a.byte_size,
+      genre: genre_de(type),
+      url: adresse(a.blob, "inline"),
+      telechargement: adresse(a.blob, "attachment")
+    }
+  end
+
+  def note_vocale(a)
+    { url: adresse(a.blob, "inline"), type: a.content_type.to_s, taille: a.byte_size }
+  end
+
+  def genre_de(type)
+    return "image" if type.start_with?("image/")
+    return "pdf" if type == "application/pdf"
+    return "video" if type.start_with?("video/")
+    return "audio" if type.start_with?("audio/")
+
+    "fichier"
+  end
+
+  # L'adresse d'un fichier, comme `rails_blob_path` des vues v1 : durable.
+  def adresse(blob, disposition)
+    Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: disposition, only_path: true)
   end
 
   def canal(c, court: false)

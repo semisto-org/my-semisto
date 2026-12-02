@@ -7,6 +7,7 @@ import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
+import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -21,8 +22,8 @@ import { LigneDuFil, type Actions } from "./LigneDuFil";
 // geste, le fil se recharge, le focus revient au message (au suivant s'il est
 // supprimé) et la zone role=status le dit. « Répondre dans le fil » et le
 // résumé d'un fil ouvrent son panneau (/messagerie/:lieu/:id/fil/:racine) ;
-// « Garder de côté » pose une marque à soi. Pièces jointes et notes vocales :
-// dans l'ancienne version, par la porte /ouvrir.
+// « Garder de côté » pose une marque à soi. Fichiers (Joindre, glisser-déposer,
+// coller) et note vocale partent avec le message (Pieces.tsx).
 
 const avecHub = (chemin: string, hubId: number | null, extra = "") => {
   const q = [hubId ? `hub=${hubId}` : "", extra].filter(Boolean).join("&");
@@ -254,6 +255,23 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
 
+  // Les fichiers et la note vocale du message à venir.
+  const pj = usePiecesAEnvoyer(hubId, dire);
+  const note = useNoteVocale(hubId, dire);
+  const ecritureOuverte = Boolean(donnees && !donnees.conversation.lecture_seule);
+  const depot = useDepot(pj.ajouter, ecritureOuverte);
+  const tousLesFichiers = useMemo(() => messages.flatMap((m) => m.fichiers), [messages]);
+  const rienAEnvoyer = vide && pj.signedIds.length === 0 && !note.signedId;
+  // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
+  const bloque = pasPret(pj, note);
+  const attente = bloque !== null;
+  // Le motif du blocage, une fois Envoyer pressé, tant qu'il dure.
+  const [blocageDit, setBlocageDit] = useState(false);
+  useEffect(() => {
+    if (!bloque) setBlocageDit(false);
+  }, [bloque]);
+  const alerte = echec ?? (blocageDit ? bloque : null);
+
   const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean; envoi?: boolean }) =>
     new Promise<boolean>((fini) => {
       if (geste.isPending) return fini(false);
@@ -340,14 +358,23 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   const envoyer = (e?: FormEvent) => {
     e?.preventDefault();
     const envoye = champ.current?.html() ?? html;
-    if (!texteDe(envoye) || ecrire.isPending) return;
+    if (ecrire.isPending) return;
+    if (bloque) {
+      setEchec(null);
+      return setBlocageDit(true);
+    }
+    const fichiers = pj.signedIds;
+    const voix = note.signedId;
+    if (!texteDe(envoye) && fichiers.length === 0 && !voix) return;
     setEchec(null);
     setAnnonce("");
     auBas.current = true;
     ecrire.mutate(
-      { lieu, id, html: envoye, reponseA: reponseA?.id ?? null },
+      { lieu, id, html: texteDe(envoye) ? envoye : "", reponseA: reponseA?.id ?? null, fichiers, note: voix },
       {
         onSuccess: () => {
+          pj.vider();
+          note.vider();
           // Ce qui a été tapé pendant l'envoi reste dans le champ.
           if (htmlCourant.current === envoye) {
             champ.current?.vider();
@@ -455,8 +482,11 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   return (
     <section
       aria-labelledby="fil-titre"
-      className="flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"
+      {...depot.props}
+      className="relative flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"
     >
+      <FournisseurVisionneuse fichiers={tousLesFichiers}>
+      {depot.voile}
       {retour}
       <header className="flex flex-col gap-x-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
         <div className="min-w-0">
@@ -531,7 +561,6 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
                   )}
                   <LigneDuFil
                     m={m}
-                    v1={c.v1}
                     ecriture={!c.lecture_seule}
                     occupe={geste.isPending}
                     actions={actionsPour(m, i)}
@@ -548,10 +577,6 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         )}
       </div>
 
-      <p className="m-0 hidden text-xs text-loam-600 md:block">
-        Les fichiers et les notes vocales restent dans l'ancienne version.
-      </p>
-
       <p role="status" className="sr-only">
         {annonce}
       </p>
@@ -567,9 +592,9 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         </p>
       ) : (
         <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
-          {echec && (
+          {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-humus-700">
-              {echec}
+              {alerte}
             </p>
           )}
           {reponseA && (
@@ -590,9 +615,11 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
               </button>
             </div>
           )}
+          <PiecesDuComposer pj={pj} note={note} />
           <div className="flex items-end gap-2">
             <EditeurRiche
               ref={champ}
+              onFichiers={pj.ajouter}
               id="message-a-envoyer"
               label={`Message à ${c.nom}`}
               initial={initial}
@@ -605,16 +632,18 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
               mentionnables={mentionnables.data}
               chargerMentionnables={chargerMentions}
             />
-            <button type="submit" aria-disabled={ecrire.isPending || vide} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={ecrire.isPending || rienAEnvoyer || attente} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
               {ecrire.isPending ? "Envoi…" : "Envoyer"}
             </button>
           </div>
+          <OutilsComposer pj={pj} note={note} editeur={champ} />
           <p id="aide-envoi" className="m-0 text-xs text-loam-600">
             {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
             {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}
           </p>
         </form>
       )}
+      </FournisseurVisionneuse>
     </section>
   );
 }

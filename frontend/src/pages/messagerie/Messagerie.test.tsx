@@ -29,13 +29,13 @@ const SOMMAIRE: Sommaire = {
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
   id, corps, corps_html: corps ? `<p>${corps.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, corps_edition: null, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, pieces: false,
+  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
 
 const FIL: Fenetre = {
   conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, v1: "/ouvrir/salon/40" },
-  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { pieces: true })],
+  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", telechargement: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
   plus_anciens: true,
   frontiere_id: 12,
 };
@@ -147,7 +147,7 @@ describe("Messagerie", () => {
     expect(await screen.findAllByText("Aucune conversation ne correspond à « zzz ».")).not.toHaveLength(0);
   });
 
-  it("ouvrir un canal : les messages, le trait « Nouveaux messages », le fil et la pièce vers la v1, et le canal marqué lu", async () => {
+  it("ouvrir un canal : les messages, le trait « Nouveaux messages », le fil et le fichier joint, et le canal marqué lu", async () => {
     const { appels } = stub();
     renderPage("/messagerie/canal/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
@@ -155,7 +155,8 @@ describe("Messagerie", () => {
     const items = within(region).getAllByRole("listitem");
     expect(items[1]).toHaveTextContent("Nouveaux messages");
     expect(within(region).getByRole("link", { name: /^2 réponses/ })).toHaveAttribute("href", "/messagerie/canal/40/fil/12");
-    expect(within(region).getByRole("link", { name: "à voir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40");
+    expect(within(region).getByRole("link", { name: /plan\.pdf.*télécharger/ })).toHaveAttribute("href", "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment");
+    expect(within(region).getByRole("button", { name: "Aperçu rapide de plan.pdf" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40");
     expect(screen.getByRole("link", { name: /Verger d'Erpent/, current: "page" })).toBeInTheDocument();
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/api/v1/my/messaging/channels/40/read"))).toBe(true));
@@ -302,10 +303,11 @@ describe("Messagerie", () => {
     expect(entrees.every((e) => e.getAttribute("aria-current") === "page")).toBe(true);
   });
 
-  it("ce qui reste à l'ancienne version est signalé, discrètement ; l'aide dit « @ »", async () => {
+  it("plus rien ne renvoie à l'ancienne version pour les fichiers ; l'aide dit « @ »", async () => {
     stub();
     renderPage("/messagerie/canal/40");
-    expect(await screen.findByText("Les fichiers et les notes vocales restent dans l'ancienne version.")).toBeInTheDocument();
+    await screen.findByText("On plante samedi ?");
+    expect(screen.queryByText(/restent dans l'ancienne version/)).toBeNull();
     expect(screen.getByRole("textbox", { name: "Message à Verger d'Erpent" })).toHaveAccessibleDescription(
       "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message. \u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon.",
     );

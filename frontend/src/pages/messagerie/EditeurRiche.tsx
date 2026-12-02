@@ -15,7 +15,13 @@ const MAX_PROPOSITIONS = 8;
 // « @ » en début de mot, puis ce qu'on a tapé du nom (sans espace).
 const ARROBASE = /(?:^|[\s(])@([\p{L}\p{N}._'-]{0,30})$/u;
 
-export type EditeurHandle = { focus: () => void; vider: () => void; html: () => string };
+export type EditeurHandle = {
+  focus: () => void;
+  vider: () => void;
+  html: () => string;
+  // Insérer du texte là où était le curseur (le sélecteur d'emoji).
+  inserer: (texte: string) => void;
+};
 
 type Props = {
   id: string;
@@ -35,6 +41,8 @@ type Props = {
   // Sans le bouton « A » : le composer d'un fil v1 n'a pas de barre (le clavier
   // garde ses raccourcis, Ctrl/Cmd + K compris).
   sansBarre?: boolean;
+  // Des fichiers collés (une capture d'écran) : ils rejoignent les pièces jointes.
+  onFichiers?: (fichiers: File[]) => void;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -72,7 +80,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre },
+  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -106,6 +114,24 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       setRequete(null);
     },
     html: () => zone.current?.innerHTML ?? "",
+    inserer: (texte: string) => {
+      const z = zone.current;
+      if (!z) return;
+      z.focus();
+      const sel = document.getSelection();
+      if (sel && selection.current && z.contains(selection.current.startContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(selection.current);
+      }
+      if (typeof document.execCommand === "function" && document.execCommand("insertText", false, texte)) {
+        signaler();
+        return;
+      }
+      // Sans `execCommand` (tests) : au bout du texte.
+      const fin = z.lastElementChild ?? z;
+      fin.append(document.createTextNode(texte));
+      signaler();
+    },
   }));
 
   // La sélection dans l'éditeur, gardée pour qu'un outil de la barre (ou le
@@ -281,6 +307,12 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   };
 
   const coller = (e: ClipboardEvent<HTMLDivElement>) => {
+    const fichiers = [...(e.clipboardData.files ?? [])];
+    if (fichiers.length > 0 && onFichiers) {
+      e.preventDefault();
+      onFichiers(fichiers);
+      return;
+    }
     const html = e.clipboardData.getData("text/html");
     const texte = e.clipboardData.getData("text/plain");
     e.preventDefault();

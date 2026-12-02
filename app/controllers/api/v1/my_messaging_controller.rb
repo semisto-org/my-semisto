@@ -18,6 +18,15 @@ module Api
     # après que le client a lu le trait « Nouveaux messages ».
     class MyMessagingController < BaseController
       before_action -> { require_scope!(:projecto) }
+      rescue_from ApiDirectUpload::Refused, with: :piece_refusee
+
+      # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
+      # borne évite qu'une requête crée des centaines de lignes d'un coup).
+      FICHIERS_MAX = 20
+      # Et autant d'octets par message, tous fichiers compris ; une note vocale
+      # (quelques minutes d'Opus) reste bien en dessous de sa propre borne.
+      TOTAL_MAX = 200.megabytes
+      NOTE_MAX = 25.megabytes
 
       def index
         render json: { messagerie: vue.sommaire }
@@ -31,9 +40,13 @@ module Api
         render json: vue.ping(conversation_demandee, avant: params[:before].presence)
       end
 
+      # Fichiers et note vocale : des `signed_id` de `POST /direct_uploads`,
+      # réservés par MOI pour CE hub (`ApiDirectUpload.blob_for!`) ; un autre
+      # `signed_id` n'attache rien. Un message part avec ses fichiers seuls.
       def ecrire_salon
         recording = salon_demande
-        return render_error("body_required", :unprocessable_content) if corps_vide?
+        fichiers, note = pieces_demandees
+        return render_error("body_required", :unprocessable_content) if corps_vide? && fichiers.empty? && note.nil?
 
         # Répondre en citant : la ligne citée est cherchée DANS ce salon, comme
         # en v1 (`CampfireLinesController#create`) ; un id d'ailleurs ne cite rien.
@@ -42,7 +55,19 @@ module Api
         # #1444, répondre dans un fil : la racine est cherchée DANS ce salon
         # (un id d'ailleurs est un 404, comme en v1).
         racine = lignes.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
-        ligne = lignes.create!(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
+        # Une ligne ne porte qu'UN fichier, comme en v1 : le premier part avec
+        # le texte et la note, chacun des suivants devient sa propre ligne.
+        ligne = lignes.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
+        ligne.voice_note.attach(note) if note
+        ligne.attachment.attach(fichiers.first) if fichiers.any?
+        CampfireLine.transaction do
+          ligne.save!
+          fichiers.drop(1).each do |blob|
+            suivante = lignes.new(creator: Current.user, **dans_le_fil(racine), suite_d_envoi: true)
+            suivante.attachment.attach(blob)
+            suivante.save!
+          end
+        end
         marquer_salon_lu(recording)
         ThreadRead.marquer!(user: Current.user, root: ligne.racine_du_fil) if racine
         render json: { message: vue.message(ligne) }, status: :created
@@ -50,12 +75,16 @@ module Api
 
       def ecrire_ping
         conversation = conversation_demandee
-        return render_error("body_required", :unprocessable_content) if corps_vide?
+        fichiers, note = pieces_demandees
+        return render_error("body_required", :unprocessable_content) if corps_vide? && fichiers.empty? && note.nil?
 
         messages = conversation.ping_messages
         cite = messages.find_by(id: params[:reply_to_id].presence)
         racine = messages.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
-        message = messages.create!(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
+        message = messages.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
+        message.files.attach(fichiers) if fichiers.any?
+        message.voice_note.attach(note) if note
+        message.save!
         conversation.mark_read_for(Current.user)
         ThreadRead.marquer!(user: Current.user, root: message.racine_du_fil) if racine
         render json: { message: vue.message(message) }, status: :created
@@ -115,8 +144,28 @@ module Api
       # `rich_body` (HTML de l'éditeur, comme le composer v1) ou `body` (texte) :
       # le modèle miroite le riche en texte, que lisent les mentions et Nova.
       def corps
+        return { body: "" } if corps_vide?
+
         riche = params[:rich_body].to_s
         riche.present? ? { rich_body: riche } : { body: params[:body].to_s.strip }
+      end
+
+      # Les `signed_id` reçus, résolus en blobs à moi dans ce hub. Un refus
+      # (autre personne, autre hub, octets jamais arrivés) répond 422 nommé.
+      def pieces_demandees
+        ids = Array(params[:files]).compact_blank
+        raise ApiDirectUpload::Refused, "too_many_files" if ids.size > FICHIERS_MAX
+
+        fichiers = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
+        note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: current_hub)
+        raise ApiDirectUpload::Refused, "voice_note_too_large" if note && note.byte_size > NOTE_MAX
+        raise ApiDirectUpload::Refused, "too_large_total" if fichiers.sum(&:byte_size) > TOTAL_MAX
+        [ fichiers, note ]
+      end
+
+      def piece_refusee(erreur)
+        render_error(erreur.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX,
+                                                                 max_total_bytes: TOTAL_MAX, max_voice_note_bytes: NOTE_MAX)
       end
 
       def corps_vide?
