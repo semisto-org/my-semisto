@@ -267,10 +267,25 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
     return () => window.removeEventListener("resize", caler);
   }, [ouvert, feuille]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Le focus va au premier item une fois le menu VISIBLE : un élément en
+  // `visibility: hidden` ne prend pas le focus, qui resterait sur le bouton.
+  const focusPose = useRef(false);
+  useLayoutEffect(() => {
+    if (!ouvert) {
+      focusPose.current = false;
+      return;
+    }
+    if (focusPose.current || (!feuille && place.visibility === "hidden")) return;
+    focusPose.current = true;
+    items()[0]?.focus({ preventScroll: true });
+  }, [ouvert, feuille, place]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!ouvert) return;
-    items()[0]?.focus({ preventScroll: true });
-    const dehors = (e: MouseEvent | TouchEvent) => {
+    // La feuille se ferme par son fond (ci-dessous) : fermer au toucher du
+    // document démonterait le fond avant le clic, qui tomberait sur la page.
+    const dehors = (e: MouseEvent) => {
+      if (feuille) return;
       const cible = e.target as Node;
       if (!liste.current?.contains(cible) && !bouton.current?.contains(cible)) setOuvert(false);
     };
@@ -279,14 +294,12 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
       if (!feuille && !liste.current?.contains(e.target as Node)) setOuvert(false);
     };
     document.addEventListener("mousedown", dehors);
-    document.addEventListener("touchstart", dehors);
     document.addEventListener("scroll", defile, true);
     return () => {
       document.removeEventListener("mousedown", dehors);
-      document.removeEventListener("touchstart", dehors);
       document.removeEventListener("scroll", defile, true);
     };
-  }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ouvert, feuille]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editable = ecriture && m.editable;
   if (!ecriture && !m.destroyable) return null;
@@ -384,7 +397,22 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
       {ouvert &&
         createPortal(
           <>
-            {feuille && <div aria-hidden="true" className="fixed inset-0 z-40 bg-loam-900/30" />}
+            {feuille && (
+              <div
+                aria-hidden="true"
+                data-fond-menu
+                // Le toucher est retenu ; le fond se ferme au clic, et le clic
+                // ne retombe sur rien dessous.
+                onPointerDown={(e) => e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  fermer();
+                }}
+                className="fixed inset-0 z-40 bg-loam-900/30"
+              />
+            )}
             <div
               ref={liste}
               role="menu"

@@ -257,10 +257,36 @@ describe("Messagerie : agir sur un message", () => {
     expect(document.activeElement).toHaveAccessibleName("Actions sur le message de Julie Exemple");
 
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 639px)", media: q, addEventListener() {}, removeEventListener() {} }));
-    const { menu: feuille } = await ouvrirMenu("J'apporte les tuteurs.");
+    const { menu: feuille, bouton } = await ouvrirMenu("J'apporte les tuteurs.");
     expect(feuille).toHaveAttribute("data-feuille");
     expect(feuille.className).toContain("bottom-0");
+    expect(document.activeElement).toBe(within(feuille).getAllByRole("menuitem")[0]);
     expect(within(feuille).getByRole("menuitem", { name: "Répondre" })).toBeInTheDocument();
+
+    // Toucher le fond ferme la feuille sans que le geste retombe sur la page.
+    const fond = document.querySelector<HTMLElement>("[data-fond-menu]")!;
+    fireEvent.touchStart(fond);
+    fireEvent.pointerDown(fond);
+    fireEvent.mouseDown(fond);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.click(fond);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(bouton);
+    expect(screen.getByRole("region", { name: "Messages de Verger d'Erpent" })).toBeInTheDocument();
+  });
+
+  it("hors feuille, le focus va au premier item une fois le menu visible, et Tab le ferme", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    const { menu, bouton } = await ouvrirMenu("On plante samedi ?");
+    expect(menu).not.toHaveAttribute("data-feuille");
+    expect(menu.style.visibility).not.toBe("hidden");
+    expect(document.activeElement).toBe(within(menu).getAllByRole("menuitem")[0]);
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(within(menu).getAllByRole("menuitem")[1]);
+    fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(bouton);
   });
 
   it("l'admin du hub supprime le message d'autrui : la confirmation dit le prix", async () => {
