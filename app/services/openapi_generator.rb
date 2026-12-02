@@ -1233,9 +1233,11 @@ class OpenapiGenerator
                      "tarifs_pack [{categorie_id (tariff recordable id, the key of a pack's items), libelle, prix_cents}], " \
                      "packs [{id (recording id), nom, prix_cents, acompte_cents, economie_cents, au_lieu_de_cents, places, composition [{categorie_id, libelle, quantite}], " \
                      "ventes, recette_cents, selections [{id (registration pack id), nom}]}] (live registrations only), participants [{id (recording id), nom}], " \
-                     "calcul_url (v1, where the price calculator is still set). Writes go through PATCH /projects/{id}/training " \
+                     "calcul {estimation (PriceEstimate: inputs and results, as GET /projects/{id}/training/price_estimate), source (where it comes from, as the screen says it), " \
+                     "repartir (« Repartir du modèle du type » applies), taux_pot_commun (or null), genres {kind: {libelle, unite}}}. Writes go through PATCH /projects/{id}/training " \
                      "(price_euros, deposit_euros, price_label, vat_rate), POST /participant_lists/{id}/participant_categories, PATCH and DELETE /participant_categories/{id}, " \
-                     "and POST, PATCH, DELETE /participant_lists/{id}/training_packs[/{id}] with POST and DELETE …/selections.",
+                     "POST, PATCH, DELETE /participant_lists/{id}/training_packs[/{id}] with POST and DELETE …/selections, " \
+                     "and PATCH, DELETE /projects/{id}/training/price_estimate with POST …/apply.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/sessions/{id}/workflow" => { "get" => {
