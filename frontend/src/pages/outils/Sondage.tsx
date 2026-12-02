@@ -1,16 +1,16 @@
-import { useRef, useState, type RefObject } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useBasculerSondage, useSondage, useSupprimerSondage, type Choix, type Sondage as DonneesSondage } from "../../api/sondages";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Dialogue } from "../academy/carnet/Dialogue";
-import { Ariane, Etat, lienAriane } from "./Sondages";
+import { Ariane, Etat, lienAriane, versApp } from "./Sondages";
 
 // Outils d'équipe › Sondages › un sondage, d'après l'écran v1
 // `/team-tools/polls/{id}` : son lien ouvert à partager, ses réponses (le
 // tableau Doodle pour des dates, question par question sinon) et ses invités,
 // avec qui a répondu. À qui le gère (l'auteur, un admin du hub, la
-// coordination Academy) : Modifier (le formulaire v1), Clôturer ou Rouvrir,
+// coordination Academy) : Modifier, Clôturer ou Rouvrir,
 // Supprimer après confirmation.
 
 export function Sondage() {
@@ -69,6 +69,13 @@ export function Sondage() {
 
 function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingElement | null> }) {
   const [annonce, setAnnonce] = useState("");
+  // Arrivée depuis le formulaire (« Sondage créé. ») : le bouton qui avait le
+  // focus a disparu ; le titre le reprend, le cadre annonce le message.
+  const location = useLocation();
+  const depuisFormulaire = useRef(typeof (location.state as { message?: unknown } | null)?.message === "string");
+  useEffect(() => {
+    if (depuisFormulaire.current) titre.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const meta = [d.sorte_libelle, d.reponses_libelle, d.echeance].filter(Boolean).join(" · ");
   return (
     <>
@@ -145,9 +152,9 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <a href={d.liens.modifier} className={secondaire} data-testid="sondage-modifier">
+        <Link to={versApp(d.liens.modifier)} className={secondaire} data-testid="sondage-modifier">
           Modifier
-        </a>
+        </Link>
         {/* Un seul bouton dont le libellé change : le focus y reste après le geste. */}
         <button
           type="button"

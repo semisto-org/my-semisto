@@ -16,6 +16,8 @@ const ENTRIES: Entry[] = [
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  // Les Sondages des Outils d'équipe, ouverts à tout membre (v1 : « Outils d'équipe »).
+  { label: "Sondages", icon: "sondages", to: "/outils/sondages" },
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
@@ -38,7 +40,7 @@ export function Shell() {
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
   ];
-  const entrees = [...ENTRIES.slice(0, 6), ...lentilles, ...ENTRIES.slice(6)];
+  const entrees = [...ENTRIES.slice(0, 7), ...lentilles, ...ENTRIES.slice(7)];
 
   return (
     <div className="flex min-h-full">
