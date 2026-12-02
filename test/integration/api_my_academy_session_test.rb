@@ -206,6 +206,72 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal [ "partial", 10_000 ], apres["paiement"].values_at("etat", "paye_cents")
   end
 
+  test "encaisser en un geste : status paid enregistre et marque payé ensemble ; un autre statut est refusé" do
+    rec = inscrire!("Iris", "registered")
+    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec.recordable_id, amount_cents: 12_000, kind: "deposit", status: "paid" }
+    assert_response :created
+    corps = JSON.parse(response.body)["payment"]
+    assert_equal [ "paid", 12_000 ], corps.values_at("status", "amount_cents")
+    assert_not_nil corps["paid_at"]
+    assert_equal 12_000, lire["inscriptions"].find { |l| l["id"] == rec.id }.dig("paiement", "paye_cents")
+
+    assert_no_difference -> { Payment.count } do
+      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec.recordable_id, amount_cents: 100, status: "refunded" }
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_status", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "un paiement d'inscription a un montant positif et un genre connu, par toutes les portes" do
+    rec = inscrire!("Jade", "registered")
+    assert_no_difference -> { Payment.count } do
+      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec.recordable_id, amount_cents: 0, status: "paid" }
+      assert_response :unprocessable_content
+      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec.recordable_id, amount_cents: 500, kind: "cadeau" }
+      assert_response :unprocessable_content
+    end
+    assert_not Payment.new(participant: rec.recordable, amount_cents: -100, kind: "full", status: "paid").valid?
+  end
+
+  test "le tarif d'une inscription est un tarif de SA session, à la création comme à la modification" do
+    autre = session!("Autre session")
+    tarif_ailleurs = tarif!(autre.training_root, "Tarif d'ailleurs", 5_000)
+    post "/api/v1/participant_lists/#{@liste.id}/participants", headers: ORIGINE,
+         params: { first_name: "Lou", last_name: "Exemple", email: "lou@exemple.org", participant_category_id: tarif_ailleurs.id }
+    assert_response :unprocessable_content
+    assert_nil Participant.joins(:contact).find_by(contacts: { email: "lou@exemple.org" })
+
+    rec = inscrire!("Max", "registered")
+    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: tarif_ailleurs.id }
+    assert_response :unprocessable_content
+    assert_equal @base.recordable_id, rec.recordable.reload.participant_category_id
+
+    deuxieme = tarif!(@liste, "Réduit", 20_000)
+    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: deuxieme.id }
+    assert_response :success
+    assert_equal deuxieme.recordable_id, rec.recordable.reload.participant_category_id
+  end
+
+  test "relancer l'acompte depuis la ligne : une fois par jour, et rien quand il n'y a rien à relancer" do
+    rec = inscrire!("Nina", "registered")
+    rec.recordable.payments.create!(amount_cents: 10_000, kind: "deposit", status: "pending")
+    ligne = lire["a_traiter"].find { |l| l["id"] == rec.id } || lire["inscriptions"].find { |l| l["id"] == rec.id }
+    assert_not_nil ligne.dig("paiement", "attente_jours"), "la ligne attend l'acompte : l'écran offre la relance"
+    assert_equal "/participant_lists/#{@liste.id}?collect=#{rec.id}#participant-#{rec.id}", ligne["encaisser_v1"]
+
+    post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
+    assert_response :success
+    assert_equal "nina@exemple.org", JSON.parse(response.body)["sent_to"]
+    post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
+    assert_response :conflict
+    assert_equal "deposit_reminder_already_today", JSON.parse(response.body).dig("error", "code")
+
+    payee = inscrire!("Olga", "confirmed", paye: 30_000)
+    post "/api/v1/participants/#{payee.id}/remind_deposit", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "nothing_to_remind", JSON.parse(response.body).dig("error", "code")
+  end
+
   test "marquer une échéance payée depuis la ligne" do
     rec = inscrire!("Jules", "registered")
     plan = PaymentPlan.create!(participant: rec.recordable)

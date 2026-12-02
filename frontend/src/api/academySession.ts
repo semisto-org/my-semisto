@@ -16,6 +16,7 @@ export type Inscription = {
   participant_id: number;
   nom: string;
   fiche: string;
+  encaisser_v1: string;
   statut: "registered" | "confirmed" | "waitlist" | "cancelled";
   statut_libelle: string;
   email: string | null;
@@ -120,19 +121,31 @@ export function useChangerStatut(listeId: number) {
   });
 }
 
-// « Encaisser » de la v1 : le paiement est enregistré, puis marqué payé par le
-// geste du modèle (`Payment#mark_paid!`) quand l'argent est déjà reçu.
+// « Encaisser » de la v1 : un seul appel. `status: "paid"` fait enregistrer et
+// marquer payé côté serveur (`Payment#mark_paid!`) dans la même transaction :
+// jamais de paiement en attente laissé derrière par un second appel raté.
 export function useEncaisser(listeId: number) {
   const relire = useRelire(listeId);
   return useMutation({
     mutationFn: async (c: { participantId: number; montantCents: number; genre: string; recu: boolean }) => {
       const r = await api<{ payment: { id: number } }>(`/payments`, {
         method: "POST",
-        body: { participant_id: c.participantId, amount_cents: c.montantCents, kind: c.genre },
+        body: { participant_id: c.participantId, amount_cents: c.montantCents, kind: c.genre, status: c.recu ? "paid" : "pending" },
       });
-      if (c.recu) await api(`/payments/${r.payment.id}/mark_paid`, { method: "POST" });
       return r.payment;
     },
+    onSettled: relire,
+  });
+}
+
+// « Relancer l'acompte » de la v1 (#1077) : la relance part tout de suite, une
+// fois par jour et par personne (409 `deposit_reminder_already_today`), et
+// seulement s'il reste un acompte à réclamer (422 `nothing_to_remind`).
+export function useRelancerAcompte(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: (c: { inscriptionId: number }) =>
+      api<{ sent_to: string }>(`/participants/${c.inscriptionId}/remind_deposit`, { method: "POST" }),
     onSettled: relire,
   });
 }

@@ -1,7 +1,7 @@
-import { createContext, useContext, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, type Inscription, type PageSession } from "../../api/academySession";
+import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
 import { plage } from "../../lib/dates";
 
 // La page d'une session Academy, onglet « Inscrit·es », d'après l'écran v1
@@ -10,9 +10,11 @@ import { plage } from "../../lib/dates";
 // onglets, puis le bureau des inscriptions : le vivant, « À traiter », la liste
 // d'attente, les annulées repliées, avec où en est l'argent de chacun·e.
 // Les gestes du quotidien se font sur place (A2b) : inscrire quelqu'un, changer
-// un statut, encaisser un paiement, cocher une échéance. Ils passent par les
-// points d'API existants et ne s'offrent qu'à qui écrit dans la session ; le
-// reste (relancer, poser un échéancier, la fiche) ouvre l'écran v1.
+// un statut, encaisser un paiement, cocher une échéance, relancer l'acompte. Ils
+// passent par les points d'API existants et ne s'offrent qu'à qui écrit dans la
+// session ; poser ou modifier un échéancier et la fiche ouvrent l'écran v1.
+// Après un geste, le focus va là où la ligne se trouve maintenant (elle change
+// de groupe avec son statut), jamais dans le vide.
 // Pas de texte d'intro sur les pages Academy.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -139,14 +141,66 @@ export function Session() {
   );
 }
 
+// Où remettre le focus après un geste : le bouton « Inscrire quelqu'un », ou une
+// ligne (son nom, son bouton d'enregistrement, sa prochaine échéance).
+type Cible = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" };
+
 // Les gestes, pour les lignes : absents (null) pour qui ne fait que lire.
-type Gestes = { listeId: number; formulaire: NonNullable<PageSession["formulaire"]>; annoncer: (message: string) => void };
+// `viser(cible, avant)` pose le focus une fois la page relue (`avant` = la page
+// d'avant le geste) ; sans `avant`, tout de suite.
+type Gestes = {
+  listeId: number;
+  page: PageSession;
+  formulaire: NonNullable<PageSession["formulaire"]>;
+  annoncer: (message: string) => void;
+  viser: (cible: Cible, avant?: PageSession) => void;
+};
 const GestesContexte = createContext<Gestes | null>(null);
+
+function trouverCible(c: Cible): HTMLElement | null {
+  const bouton = document.getElementById("bouton-inscrire");
+  if (c === "inscrire") return bouton;
+  const ligne = document.querySelector<HTMLElement>(`[data-ligne="${c.inscription}"]`);
+  if (!ligne) return bouton;
+  // Un groupe replié (les annulées) : son résumé, pas une ligne cachée.
+  const replie = ligne.closest("details:not([open])");
+  if (replie) return replie.querySelector<HTMLElement>("summary");
+  const nom = ligne.querySelector<HTMLElement>("[data-nom]");
+  if (c.quoi === "encaisser") return ligne.querySelector<HTMLElement>("[data-enregistrer]") ?? nom;
+  if (c.quoi === "echeance") return ligne.querySelector<HTMLElement>("[data-marquer-payee]") ?? ligne.querySelector<HTMLElement>("[data-titre-echeancier]") ?? nom;
+  return nom;
+}
 
 function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHeadingElement | null> }) {
   const [annonce, setAnnonce] = useState("");
   const [inscrire, setInscrire] = useState(false);
-  const gestes: Gestes | null = !page.lecture && page.formulaire ? { listeId: page.id, formulaire: page.formulaire, annoncer: setAnnonce } : null;
+  const [cible, setCible] = useState<{ c: Cible; avant: PageSession | null } | null>(null);
+  const minuteur = useRef<number | undefined>(undefined);
+  // La région se vide avant chaque annonce : la même phrase deux fois se relit.
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(message), 60);
+  };
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  // Le focus attend la page relue (la ligne a pu changer de groupe) ; au plus 2 s.
+  useEffect(() => {
+    if (!cible) return;
+    const appliquer = () => {
+      trouverCible(cible.c)?.focus();
+      setCible(null);
+    };
+    if (cible.avant !== page) {
+      appliquer();
+      return;
+    }
+    const t = window.setTimeout(appliquer, 2000);
+    return () => window.clearTimeout(t);
+  }, [cible, page]);
+  const gestes: Gestes | null =
+    !page.lecture && page.formulaire
+      ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant) => setCible({ c, avant: avant ?? null }) }
+      : null;
   const s = page.session;
   const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
   const total = page.resume.inscriptions;
@@ -248,6 +302,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
           </div>
           {gestes && (
             <button
+              id="bouton-inscrire"
               type="button"
               aria-expanded={inscrire}
               aria-controls="formulaire-inscription"
@@ -258,7 +313,15 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             </button>
           )}
         </div>
-        {gestes && inscrire && <FormulaireInscription gestes={gestes} fermer={() => setInscrire(false)} />}
+        {gestes && inscrire && (
+          <FormulaireInscription
+            gestes={gestes}
+            fermer={(nouvelle) => {
+              setInscrire(false);
+              gestes.viser(nouvelle ? { inscription: nouvelle } : "inscrire", nouvelle ? page : undefined);
+            }}
+          />
+        )}
 
         {total > 0 && <Resume page={page} />}
 
@@ -430,11 +493,11 @@ function Ligne({ l }: { l: Inscription }) {
   const [encaisser, setEncaisser] = useState(false);
   const panneau = useId();
   return (
-    <li className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit">
+    <li className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit" data-ligne={l.id}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <a href={l.fiche} className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <a href={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
               {l.nom}
             </a>
             {l.email && (
@@ -628,6 +691,8 @@ function messageErreur(e: unknown): string {
     if (e.code === "participant_already_registered") return "Cette personne est déjà inscrite à la session.";
     if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
+    if (e.code === "nothing_to_remind") return "Rien à relancer : l'acompte est reçu, ou il n'y a pas d'adresse e-mail.";
+    if (e.code === "deposit_reminder_already_today") return "Une relance est déjà partie aujourd'hui pour cette inscription.";
     if (e.status === 404) return "Cette inscription est introuvable, ou tu n'y as pas accès.";
     const messages = (e.details.error as { messages?: string[] } | undefined)?.messages;
     if (messages?.length) return messages.join(" ");
@@ -641,7 +706,7 @@ const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-l
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
 // (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
 // par son e-mail, ou créée (`Participant.register_manually!`).
-function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: () => void }) {
+function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (nouvelle?: number) => void }) {
   const inscrire = useInscrire(gestes.listeId);
   const tarifs = gestes.formulaire.tarifs;
   const [prenom, setPrenom] = useState("");
@@ -652,12 +717,13 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: () 
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
+    if (inscrire.isPending) return;
     inscrire.mutate(
       { first_name: prenom.trim(), last_name: nom.trim(), email: email.trim(), participant_category_id: tarif ? Number(tarif) : null, status: statut },
       {
-        onSuccess: () => {
+        onSuccess: (r) => {
           gestes.annoncer(`${[prenom.trim(), nom.trim()].filter(Boolean).join(" ") || email.trim()} est inscrit·e.`);
-          fermer();
+          fermer(r.participant.recording_id);
         },
       },
     );
@@ -708,10 +774,10 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: () 
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={inscrire.isPending} className={`${bouton} bg-brand-600 text-white disabled:opacity-60`}>
+        <button type="submit" aria-disabled={inscrire.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {inscrire.isPending ? "Inscription…" : "Inscrire"}
         </button>
-        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={() => fermer()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
           Annuler
         </button>
       </div>
@@ -719,33 +785,94 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: () 
   );
 }
 
-// Le statut se change sur la ligne (la v1 le changeait sur la fiche).
+// Le statut se change sur la ligne (la v1 le changeait sur la fiche). Choisir
+// dans la liste n'enregistre rien : « Changer » enregistre, et « Annulé·e »
+// demande une confirmation (WCAG 3.2.2 : une flèche ne doit rien déclencher).
 function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
   const changer = useChangerStatut(gestes.listeId);
   const id = useId();
+  const [choix, setChoix] = useState<string>(l.statut);
+  const [confirmer, setConfirmer] = useState(false);
+  const liste = useRef<HTMLSelectElement>(null);
+  const oui = useRef<HTMLButtonElement>(null);
+  useEffect(() => setChoix(l.statut), [l.statut]);
+  useEffect(() => {
+    if (confirmer) oui.current?.focus();
+  }, [confirmer]);
+  const libelle = (cle: string) => gestes.formulaire.statuts.find((x) => x.cle === cle)?.libelle ?? cle;
+
+  const appliquer = () => {
+    if (changer.isPending) return;
+    const avant = gestes.page;
+    const statut = choix;
+    setConfirmer(false);
+    changer.mutate(
+      { id: l.id, status: statut },
+      {
+        onSuccess: () => {
+          gestes.annoncer(`${l.nom} : ${libelle(statut)}.`);
+          gestes.viser({ inscription: l.id }, avant);
+        },
+      },
+    );
+  };
+
   return (
-    <span className="inline-flex flex-col items-end">
-      <label htmlFor={id} className="sr-only">
-        Statut de {l.nom}
-      </label>
-      <select
-        id={id}
-        value={changer.isPending ? changer.variables.status : l.statut}
-        disabled={changer.isPending}
-        onChange={(e) => {
-          const statut = e.target.value;
-          const libelle = gestes.formulaire.statuts.find((x) => x.cle === statut)?.libelle ?? statut;
-          changer.mutate({ id: l.id, status: statut }, { onSuccess: () => gestes.annoncer(`${l.nom} : ${libelle}.`) });
-        }}
-        className={`min-h-11 rounded-full border-0 py-0 pl-3 pr-8 text-xs font-semibold ring-1 ring-inset ${STATUT[l.statut] ?? STATUT.registered} ${focus}`}
-        data-testid="statut"
-      >
-        {gestes.formulaire.statuts.map((st) => (
-          <option key={st.cle} value={st.cle}>
-            {st.libelle}
-          </option>
-        ))}
-      </select>
+    <span className="inline-flex flex-col items-end gap-1">
+      <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+        <label htmlFor={id} className="sr-only">
+          Statut de {l.nom}
+        </label>
+        <select
+          id={id}
+          ref={liste}
+          value={choix}
+          aria-disabled={changer.isPending || undefined}
+          onChange={(e) => {
+            if (changer.isPending) return;
+            setChoix(e.target.value);
+            setConfirmer(false);
+          }}
+          className={`min-h-11 rounded-full border-0 py-0 pl-3 pr-8 text-xs font-semibold ring-1 ring-inset ${STATUT[choix] ?? STATUT.registered} ${focus}`}
+          data-testid="statut"
+        >
+          {gestes.formulaire.statuts.map((st) => (
+            <option key={st.cle} value={st.cle}>
+              {st.libelle}
+            </option>
+          ))}
+        </select>
+        {choix !== l.statut && !confirmer && (
+          <button
+            type="button"
+            aria-disabled={changer.isPending || undefined}
+            aria-label={`Changer le statut de ${l.nom} en ${libelle(choix)}`}
+            onClick={() => (choix === "cancelled" ? setConfirmer(true) : appliquer())}
+            className={`${bouton} bg-encre px-3 text-sm text-white aria-disabled:opacity-60`}
+          >
+            {changer.isPending ? "Changement…" : "Changer"}
+          </button>
+        )}
+      </span>
+      {confirmer && (
+        <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-loam-700">
+          <span>Annuler l'inscription de {l.nom} ?</span>
+          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-danger-700 px-3 text-sm text-white`}>
+            Oui, annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmer(false);
+              setChoix(l.statut);
+              liste.current?.focus();
+            }}
+            className={`${bouton} border border-loam-900/15 bg-white px-3 text-sm text-loam-700`}
+          >
+            Garder
+          </button>
+        </span>
+      )}
       {changer.isError && (
         <span role="alert" className="mt-1 text-xs font-semibold text-danger-700">
           {messageErreur(changer.error)}
@@ -760,6 +887,9 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
 function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gestes }) {
   const encaisser = useEncaisser(gestes.listeId);
   const echeance = useEcheancePayee(gestes.listeId);
+  const relancer = useRelancerAcompte(gestes.listeId);
+  const champMontant = useRef<HTMLInputElement>(null);
+  const idErreur = useId();
   const reste = Math.max(l.paiement.du_cents - l.paiement.paye_cents, 0);
   const [montant, setMontant] = useState(reste ? String(reste / 100).replace(".", ",") : "");
   const [genre, setGenre] = useState("full");
@@ -769,15 +899,23 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
+    if (encaisser.isPending) return;
     const cents = Math.round(Number(montant.replace(/\s/g, "").replace(",", ".")) * 100);
     if (!Number.isFinite(cents) || cents <= 0) {
       setErreurMontant(true);
+      champMontant.current?.focus();
       return;
     }
     setErreurMontant(false);
+    const avant = gestes.page;
     encaisser.mutate(
       { participantId: l.participant_id, montantCents: cents, genre, recu },
-      { onSuccess: () => gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.`) },
+      {
+        onSuccess: () => {
+          gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.`);
+          gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant);
+        },
+      },
     );
   };
 
@@ -790,10 +928,12 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
           <label className={`${etiquetteChamp} w-32`}>
             Montant (€)
             <input
+              ref={champMontant}
               inputMode="decimal"
               value={montant}
               onChange={(e) => setMontant(e.target.value)}
               aria-invalid={erreurMontant || undefined}
+              aria-describedby={erreurMontant ? idErreur : undefined}
               className={champ}
             />
           </label>
@@ -813,7 +953,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
           </label>
         </div>
         {erreurMontant && (
-          <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-danger-700">
             Indique un montant plus grand que zéro.
           </p>
         )}
@@ -822,14 +962,41 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
             {messageErreur(encaisser.error)}
           </p>
         )}
-        <button type="submit" disabled={encaisser.isPending} className={`${bouton} self-start bg-brand-600 text-white disabled:opacity-60`}>
+        <button type="submit" data-enregistrer aria-disabled={encaisser.isPending || undefined} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`}>
           {encaisser.isPending ? "Enregistrement…" : "Enregistrer le paiement"}
         </button>
       </form>
 
+      <div className="flex flex-col gap-4">
+        {l.paiement.attente_jours !== null && (
+          <div className="flex flex-col gap-1" data-testid="relance">
+            <p className="m-0 text-sm font-bold text-loam-700">Relancer l'acompte</p>
+            <p className="m-0 text-xs text-loam-600">Envoie tout de suite la relance d'acompte, avec le lien de paiement. Une seule par jour et par personne.</p>
+            <button
+              type="button"
+              aria-disabled={relancer.isPending || undefined}
+              aria-label={`Relancer l'acompte de ${l.nom}`}
+              onClick={() => {
+                if (relancer.isPending) return;
+                relancer.mutate({ inscriptionId: l.id }, { onSuccess: (r) => gestes.annoncer(`Relance envoyée à ${r.sent_to}.`) });
+              }}
+              className={`${bouton} self-start border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
+            >
+              {relancer.isPending ? "Envoi…" : "Relancer l'acompte"}
+            </button>
+            {relancer.isError && (
+              <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+                {messageErreur(relancer.error)}
+              </p>
+            )}
+          </div>
+        )}
+
       {l.echeancier && (
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm font-bold text-loam-700">Échéancier</p>
+          <p data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+            Échéancier
+          </p>
           {aCocher.length === 0 ? (
             <p className="m-0 text-xs text-loam-600">Toutes les échéances sont payées.</p>
           ) : (
@@ -843,15 +1010,23 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
                   </span>
                   <button
                     type="button"
-                    disabled={echeance.isPending}
+                    data-marquer-payee
+                    aria-disabled={echeance.isPending || undefined}
                     aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}`}
-                    onClick={() =>
+                    onClick={() => {
+                      if (echeance.isPending) return;
+                      const avant = gestes.page;
                       echeance.mutate(
                         { inscriptionId: l.id, echeanceId: e.id },
-                        { onSuccess: () => gestes.annoncer(`Échéance de ${euros(e.montant_cents)} marquée payée pour ${l.nom}.`) },
-                      )
-                    }
-                    className={`${bouton} border border-loam-900/15 bg-white text-sm text-brand-700 disabled:opacity-60`}
+                        {
+                          onSuccess: () => {
+                            gestes.annoncer(`Échéance de ${euros(e.montant_cents)} marquée payée pour ${l.nom}.`);
+                            gestes.viser({ inscription: l.id, quoi: "echeance" }, avant);
+                          },
+                        },
+                      );
+                    }}
+                    className={`${bouton} border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
                   >
                     Marquer payée
                   </button>
@@ -866,6 +1041,12 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
           )}
         </div>
       )}
+
+        {/* Poser ou modifier un échéancier reste dans l'écran v1, la ligne dépliée. */}
+        <a href={l.encaisser_v1} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-brand-700 underline ${focus}`}>
+          {l.echeancier ? "Modifier l'échéancier" : "Poser un échéancier"}
+        </a>
+      </div>
     </div>
   );
 }

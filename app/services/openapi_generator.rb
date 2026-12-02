@@ -993,7 +993,7 @@ class OpenapiGenerator
                      "(the session tabs; only inscrits is a v2 url), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
@@ -1318,7 +1318,7 @@ class OpenapiGenerator
       # ISC-437 — paiements et échéanciers : « qui n'a pas soldé » sans ouvrir un écran.
       "/payments" => {
         "get" => { "summary" => "Payments of the participants in projects you can open and edit (scope projecto; filters: status, participant_id)" },
-        "post" => { "summary" => "Record a payment (participant_id, amount_cents, kind deposit|balance|full) as pending" }
+        "post" => { "summary" => "Record a payment (participant_id, amount_cents > 0, kind deposit|balance|full), pending by default; status=paid records a payment already received in one step (Payment#mark_paid!, like the v1 « Encaisser » form). 422 invalid_status for another status" }
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
       "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },

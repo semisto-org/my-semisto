@@ -155,6 +155,8 @@ class AcademySessionResource
       participant_id: pa.id,
       nom: contact.display_name,
       fiche: CHEMINS.edit_participant_path(rec),
+      # La ligne v1 avec « Encaisser » déplié : l'échéancier s'y pose et s'y modifie.
+      encaisser_v1: CHEMINS.participant_list_path(rec.parent_id, collect: rec.id, anchor: "participant-#{rec.id}"),
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
