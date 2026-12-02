@@ -983,6 +983,31 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : les « Types d'activité » de l'Academy (lentille academio).
+      "/my/academy/types" => { "get" => {
+        "summary" => "The Academy activity types catalogue in the current hub, as the v1 /academio/types screen lists it (by name). Requires academio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets as /my/academy/activities, " \
+                     "actions {ajouter_type} (v1 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
+                     "prix_base {libelle, prix_cents, acompte_cents} or null (the first default category), etapes (workflow steps), " \
+                     "a_venir (sessions neither done nor cancelled the bearer can open), url, url_workflow (v2), url_activite (v1)}]. " \
+                     "Writes go through POST/PATCH/DELETE /academio/types."
+      } },
+      "/my/academy/types/{id}" => { "get" => {
+        "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
+                     "id, nom, description, notes (HTML), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
+                     "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
+                     "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
+                     "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
+                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts}. " \
+                     "Write with PATCH /academio/types/{id} (default_categories and default_packs as lines « label | price | deposit | spots »).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/types/{id}/workflow" => { "get" => {
+        "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
+                     "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
+                     "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \

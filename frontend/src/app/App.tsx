@@ -3,6 +3,9 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
+import { Types as AcademyTypes } from "../pages/academy/Types";
+import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -42,6 +45,9 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/types", element: <AcademyTypes /> },
+      { path: "academy/types/:id", element: <AcademyTypeFiche /> },
+      { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

@@ -2729,6 +2729,10 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
+      # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
+      get "my/academy/types", to: "my_academy_types#index"
+      get "my/academy/types/:id", to: "my_academy_types#show"
+      get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
