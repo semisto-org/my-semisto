@@ -4,7 +4,8 @@
     locals : @promo_codes, @uses ({ id => utilisations }), @promo_code, @activities. %>
 <% content_for :title, t("academio.promo_codes.title") %>
 
-<div id="academio-promo-codes-new" data-controller="disclosure">
+<%# v2 (A8a) : `?nouveau=1` arrive déplié : le bouton « Nouveau code » de l'écran React mène ici. %>
+<div id="academio-promo-codes-new" data-controller="disclosure" data-disclosure-open-value="<%= params[:nouveau].present? %>">
 <%= render "academio/header", current: :promo_codes,
       actions: capture {
         button_tag(t("academio.promo_codes.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-promo-codes-new",
