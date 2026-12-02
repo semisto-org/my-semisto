@@ -76,6 +76,13 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_nil t["notes_html"]
   end
 
+  # Le modèle refuse une adresse hors http(s) depuis peu ; une ligne plus
+  # ancienne (reprise, saisie d'avant la règle) ne devient pas un lien.
+  test "un site enregistré hors http(s) n'est pas servi comme lien" do
+    TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
+    assert_nil lire["type"]["site_web"]
+  end
+
   test "le modèle de coûts renseigné : son prix TVAC, celui de la v1" do
     estimation = @type.save_cost_model!("participants" => 12, "margin_percent" => 30,
                                         "lines" => [ { "kind" => "trainer", "per" => "session", "quantity" => "2", "unit_euros" => "300" } ])

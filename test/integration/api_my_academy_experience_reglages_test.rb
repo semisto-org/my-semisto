@@ -78,6 +78,17 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ [ 2, "2026-10-09", nil ], [ 1, "2026-10-07", @moi.display_name ] ], c["versions"].map { |v| [ v["version"], v["date"], v["par"] ] }
   end
 
+  # Durcissement : le texte servi par l'API passe au crible d'ActionText, comme
+  # les notes d'un type : un client autre que l'écran ne reçoit ni script ni
+  # gestionnaire d'événement.
+  test "la convention sert un HTML assaini" do
+    @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script><img src="x" onerror="alert(3)">), published_by: @moi)
+    get "/api/v1/my/academy/experience/convention"
+    html = JSON.parse(response.body).dig("academy_experience_convention", "en_vigueur", "corps_html")
+    assert_includes html, "Article 1"
+    assert_no_match(/<script|onclick|onerror/, html)
+  end
+
   test "la répartition : en vigueur, le modèle du formulaire, les projets du hub, l'historique" do
     get "/api/v1/my/academy/experience/repartition"
     r = JSON.parse(response.body)["academy_experience_repartition"]
