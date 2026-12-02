@@ -1,0 +1,9 @@
+fr:
+  administratif:
+    tva:
+      # v2 : la phrase v1 (`administratio.tva.franchise_hint`) sans son tiret cadratin.
+      franchise_aide: "Pas de déclaration périodique pour cette structure : pas de TVA portée en compte, pas de déduction. Les grilles ne s'appliquent pas, la ventilation reste indicative."
+      erreurs:
+        champ_refuse: "Ce champ ne se corrige pas depuis la page TVA."
+        sorte: "Une pièce de la page TVA est une dépense ou une recette."
+      enregistre: "Enregistré."

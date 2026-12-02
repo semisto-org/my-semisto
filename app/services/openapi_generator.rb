@@ -1332,6 +1332,34 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : les Sondages des Outils d'équipe (la règle de l'écran v1 /team-tools/polls).
+      # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
+      "/my/administratif/tva" => { "get" => {
+        "summary" => "The VAT quarter of Administratif, as the v1 /administratio/vat screen shows and computes it (VatReturn, amounts in cents). " \
+                     "Requires administratio (403 insufficient_scope otherwise). Filters: structure_id (another hub's is ignored: the hub's default structure), " \
+                     "exercice (a year, or tous; default the current year; a trimestre of another year brings its year), trimestre (2026-T3), " \
+                     "onglet (depenses|recettes|shop), a_corriger=1. tva {sous_titre, filtres {structures, structure_id, exercice, exercices [{annee, cloture}], " \
+                     "trimestres [{cle, libelle}], trimestre {cle, libelle, debut, fin, echeance}}, franchise {titre, aide} or null, " \
+                     "verrou {exercice, message} or null (a closed fiscal year covers the quarter), synthese {recettes_ht, recettes_ttc, depenses_ht, " \
+                     "depenses_ttc, resultat_ht, solde, sens (a_payer|a_recuperer), solde_libelle, verdict}, completude {prete, message, controles " \
+                     "[{cle, libelle, nombre, elements, autres}]}, grilles {sorties, entrees, hors_champ, soldes, note} or null (franchise), " \
+                     "ventilation {lignes [{taux, libelle, depenses_ht, depenses_tva, recettes_ht, recettes_tva}] (non_deductible included), total, vide}, " \
+                     "depot {echeance, echeance_passee, declaration, intervat {pret, manques, url}} or null, pieces {onglet, a_corriger, onglets " \
+                     "[{cle, libelle, nombre, a_corriger}], lignes (each with manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells " \
+                     "it may correct), vide}, options (cell choices), gestes {corriger_pieces, deposer (hub admin)}, liens (v1 urls).",
+        "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {
+        "summary" => "Correct ONE field of a piece of the quarter, as a v1 TVA page cell (same whitelist, written by update!: validations, journal, " \
+                     "closed fiscal year lock). sorte depense|recette. Body: champ (expense: invoice_date contrepartie vat_number category pole_ids " \
+                     "expense_type vat_rate billing_zone supply_nature eu_vat_rate status; revenue: date contrepartie vat_number category pole_id " \
+                     "legal_rubric vat_rate status), valeur, and the page filters. Returns piece, tva (the page recomputed) and message. " \
+                     "422 champ_refuse (field outside the whitelist), 422 invalid {champ, message} (refused, closed fiscal year included); " \
+                     "404 for a piece of another hub. Requires administratio.",
+        "parameters" => [
+          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depense recette] } },
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ]
+      } },
       "/my/sondages" => { "get" => {
         "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen lists them. Any member of the hub (scope projecto). " \
                      "compte (sentence), actions {nouveau, outils (v1 urls)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
