@@ -30,11 +30,12 @@ class TrainingAttendanceTest < ApplicationSystemTestCase
   test "a project member marks a participant present on the attendance sub-page" do
     sign_in_as @user
 
-    # Depuis la page de l'outil « Formation » → la porte « Présences » se CLIQUE :
-    # c'est le geste réel, et il prouve que la porte mène bien à la sous-page.
+    # Depuis la page de l'outil « Formation », la porte « Présences » mène aux
+    # Présences de l'app React (v2) ; la sous-page v1 reste servie.
     visit participant_list_path(@list)
     assert_no_selector "[data-testid=attendance-cell]" # ISC-841 : plus de matrice compacte ici
-    find("[data-testid=open-attendance]").click
+    assert_selector "[data-testid=open-attendance][href='/app/academy/sessions/#{@list.id}/presences']"
+    visit participant_list_attendance_path(@list)
 
     assert_selector "[data-testid=attendance-heading]", text: I18n.t("training.attendance.title")
     assert_selector "[data-testid=attendance-legend]"

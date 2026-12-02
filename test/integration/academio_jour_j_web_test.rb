@@ -56,7 +56,7 @@ class AcademioJourJWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=day-of-seance-chip][aria-current=page]", text: I18n.l(1.day.ago.to_date, format: "%-d %b")
 
     get participant_list_attendance_path(@list)
-    assert_select "[data-testid=session-jour-j][href=?]", participant_list_day_of_path(@list, seance: @aujourdhui.id)
+    assert_select "[data-testid=session-jour-j][href=?]", "/app/academy/sessions/#{@list.id}/jour-j?seance=#{@aujourdhui.id}"
   end
 
   test "un projet qui n'est pas une session Academy n'a pas de Jour J" do

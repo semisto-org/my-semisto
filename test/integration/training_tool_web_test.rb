@@ -77,7 +77,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     # « Réglages » de la session.
     assert_select "[data-testid=activity-details]", false
     assert_select "[data-testid=activity-classification]", false
-    assert_select "a[data-testid=session-settings-tab][href=?]", edit_project_training_path(@activity)
+    assert_select "a[data-testid=session-settings-tab][href=?]", "/app/academy/sessions/#{@list.id}/reglages"
   end
 
   test "le nom par défaut de l'outil est « Formation »" do
@@ -105,8 +105,15 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=session-header] [data-testid=session-title]", text: @activity.name
       assert_select "[data-testid=activity-status]"
       assert_select "[data-testid=training-doors] a[aria-current=page]", 1
-      assert_select "[data-testid=tab-overview][href=?]", participant_list_overview_path(@list)
-      assert_select "[data-testid=tab-inscrits][href=?]", participant_list_path(@list)
+      assert_select "[data-testid=tab-overview][href=?]", "/app/academy/sessions/#{@list.id}/apercu"
+      assert_select "[data-testid=tab-inscrits][href=?]", "/app/academy/sessions/#{@list.id}"
+      # v2 — les onglets dont l'écran React existe y mènent ; les autres restent en v1.
+      assert_select "[data-testid=tab-workflow][href=?]", "/app/academy/sessions/#{@list.id}/workflow"
+      assert_select "[data-testid=open-attendance][href=?]", "/app/academy/sessions/#{@list.id}/presences"
+      assert_select "[data-testid=session-settings-tab][href=?]", "/app/academy/sessions/#{@list.id}/reglages"
+      assert_select "[data-testid=tab-tasks][href=?]", participant_list_tasks_path(@list)
+      assert_select "[data-testid=session-activity][href=?]", "/app/academy/types/#{@type.id}/sessions"
+      assert_select "[data-testid=open-documents][href=?]", participant_list_documents_path(@list)
       assert_select "[data-testid=open-finances][href=?]", participant_list_finances_path(@list)
     end
   end
