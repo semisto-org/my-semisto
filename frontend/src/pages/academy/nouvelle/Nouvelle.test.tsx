@@ -195,14 +195,14 @@ describe("Academy, Nouvelle activité", () => {
   });
 
   it("un refus (422) affiche les messages de la v1 et y met le focus ; rien n'est quitté", async () => {
-    const appels = stub({ creation: { status: 422, corps: { error: { code: "invalid", messages: ["Nom doit être rempli(e)", "la journée du 9 janvier 2027 finit avant de commencer"] } } } });
+    const appels = stub({ creation: { status: 422, corps: { error: { code: "invalid", messages: ["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"] } } } });
     const router = renderPage("/academy/nouvelle?type=1");
     await screen.findByTestId("formulaire");
     const creer = screen.getByRole("button", { name: "Créer l'activité" });
     fireEvent.click(creer);
     const erreurs = await screen.findByTestId("erreurs");
     expect(erreurs).toHaveAttribute("role", "alert");
-    expect(within(erreurs).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Nom doit être rempli(e)", "la journée du 9 janvier 2027 finit avant de commencer"]);
+    expect(within(erreurs).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Nom doit être rempli(e)", "La journée du 9 janvier 2027 finit avant de commencer"]);
     await waitFor(() => expect(document.activeElement).toBe(erreurs));
     expect(router.state.location.pathname).toBe("/academy/nouvelle");
     expect(appels.filter((a) => a.methode === "POST")).toHaveLength(1);

@@ -4,9 +4,13 @@
 #
 #   bin/rails runner script/verifier_urls_web.rb
 #
-# Une adresse sans schéma (« www.linkedin.com/in/… ») est récupérable : la
-# ré-enregistrer depuis la fiche la normalise en https://. Une adresse en
-# `javascript:` ou `data:` est à vider à la main, après examen.
+# Une adresse sans schéma (« www.linkedin.com/in/… ») est récupérable, mais
+# pas en ré-enregistrant la fiche telle quelle : une valeur ancienne renvoyée
+# inchangée n'est ni normalisée ni contrôlée (`UrlWeb`, pour ne pas bloquer le
+# reste de la fiche). Il faut la retaper ou la corriger dans le champ : une
+# saisie neuve sans schéma reçoit alors https://. `plant_references.url` n'a
+# pas ce contrôle au modèle (seul l'écran le protège) : à corriger à la main.
+# Une adresse en `javascript:` ou `data:` est à vider à la main, après examen.
 cibles = {
   "contacts.linkedin_url" => Contact.where.not(linkedin_url: [ nil, "" ]),
   "members.linkedin_url" => Member.where.not(linkedin_url: [ nil, "" ]),

@@ -60,7 +60,7 @@ module AcademyExperienceReglagesResource
 
     attribute :en_vigueur do |p|
       a = p.en_vigueur
-      a && { version: a.version, depuis: AcademyExperienceReglagesResource.jour(a.created_at), corps_html: a.body&.to_trix_html.to_s }
+      a && { version: a.version, depuis: AcademyExperienceReglagesResource.jour(a.created_at), corps_html: HtmlRiche.assaini(a.body) } # durcissement : HTML passé au crible
     end
 
     attribute :versions do |p|
