@@ -14,6 +14,12 @@ class AcademyActivitiesResource
   # L'onglet de la v2 quand il existe ; sinon l'écran v1.
   V2 = {
     activities: "/app/academy",
+    tasks: "/app/academy/taches",
+    documents: "/app/academy/documents",
+    settings: "/app/academy/reglages/lieux",
+    locations: "/app/academy/reglages/lieux",
+    ideas: "/app/academy/idees",
+    promo_codes: "/app/academy/reglages/codes-promo",
     experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
     contacts: "/app/academy/annuaire",
@@ -75,6 +81,7 @@ class AcademyActivitiesResource
     when :filling then CHEMINS.academio_reporting_path
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
+    when :promo_codes then CHEMINS.academio_promo_codes_path
     end
   end
 

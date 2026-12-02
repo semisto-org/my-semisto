@@ -2726,6 +2726,9 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
+      # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
+      get "my/academy/idees", to: "my_academy_idees#index"
+      get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
       get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
@@ -2748,6 +2751,7 @@ end
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
+      get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
@@ -2755,6 +2759,11 @@ end
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
+      # v2 : les onglets « Tâches » et « Documents », et Réglages › Lieux, de l'Academy.
+      get "my/academy/tasks", to: "my_academy_tasks#index"
+      post "my/academy/tasks", to: "my_academy_tasks#create"
+      get "my/academy/documents", to: "my_academy_documents#show"
+      get "my/academy/settings/locations", to: "my_academy_locations#index"
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
       get "my/academy/experience/:id", to: "my_academy_experience#show"

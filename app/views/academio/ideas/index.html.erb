@@ -7,7 +7,8 @@
     depuis l'état vide — qui contient enfin son action (cf. controllers/disclosure). %>
 <% content_for :title, t("academio.ideas.title") %>
 
-<div id="academio-ideas-new" data-controller="disclosure">
+<%# v2 (A8a) : `?nouveau=1` arrive déplié : le bouton « Nouvelle idée » de l'écran React mène ici. %>
+<div id="academio-ideas-new" data-controller="disclosure" data-disclosure-open-value="<%= params[:nouveau].present? %>">
   <%= render "academio/header", current: :ideas,
         actions: capture {
           button_tag(t("academio.ideas.new"), type: "button", data: { controller: "disclosure-trigger", disclosure_trigger_disclosure_outlet: "#academio-ideas-new",

@@ -85,7 +85,7 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     assert_equal @session.name, e.dig("session", "nom")
     assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], e["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy/sessions/#{@liste.id}/presences", e["onglets"].find { |o| o["cle"] == "attendance" }["url"]
-    assert_match %r{/edit\z}, e["reglages"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/reglages", e["reglages"]
   end
 
   test "le bouton du jour mène au Jour J v2, sur la séance du jour" do

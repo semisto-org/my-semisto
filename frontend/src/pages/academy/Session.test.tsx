@@ -43,7 +43,7 @@ const PAGE: PageSession = {
     onglet("tasks", "Tâches", "/participant_lists/4/tasks", 3),
     onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
   ],
-  reglages: "/projects/11/training/edit",
+  reglages: "/app/academy/sessions/4/reglages",
   places: { prises: 2, capacite: 20, libres: 18, en_attente_acompte: 1 },
   prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/projects/11/training/edit#activity-price" },
   resume: { inscriptions: 5, confirmees: 1, a_confirmer: 2, liste_attente: 1, encaisse_cents: 175000, attendu_cents: 435000, reste_cents: 260000, reste_partiel: 1, reste_sans_paiement: 1 },
@@ -147,7 +147,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
     expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
     expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
-    expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/projects/11/training/edit");
+    expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/reglages");
   });
 
   it("les places, le prix et le bandeau d'argent comme la v1", async () => {

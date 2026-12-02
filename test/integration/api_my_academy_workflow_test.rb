@@ -68,6 +68,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "/academio/types/#{@type.id}/workflow", w.dig("type", "workflow_url")
     onglet = w.dig("entete", "onglets").find { |o| o["cle"] == "workflow" }
     assert_equal "/app/academy/sessions/#{@list.id}/workflow", onglet["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/reglages", w.dig("entete", "reglages"), "Réglages est en v2 (#48)"
     assert_equal %w[coordination trainers communication administration], w["roles"].map { |r| r["cle"] }
     assert_includes w["personnes"].map { |p| p["id"] }, @moi.id
     assert(w["verifications"].all? { |v| v.key?("libelle") && [ true, false ].include?(v["ok"]) })

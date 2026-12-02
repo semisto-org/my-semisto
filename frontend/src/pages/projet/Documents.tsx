@@ -89,9 +89,19 @@ function lienSur(url: string | null): URL | null {
 
 const elements = (n: number) => (n === 0 ? "Aucun élément." : `${n} élément${n > 1 ? "s" : ""}.`);
 
-export function Documents() {
+// L'onglet se monte aussi ailleurs (Academy › Documents) : le projet, le chemin
+// des dossiers, l'en-tête et un avis propre à un dossier se passent alors en
+// props ; sans elles, c'est l'onglet Documents du projet de l'URL.
+export type DocumentsProps = {
+  projetId?: number;
+  base?: string;
+  enTete?: ReactNode;
+  avis?: (dossierId: number) => ReactNode;
+};
+
+export function Documents({ projetId: projetImpose, base, enTete, avis }: DocumentsProps = {}) {
   const { id, dossierId } = useParams();
-  const projetId = Number(id);
+  const projetId = projetImpose ?? Number(id);
   const demande = dossierId ? Number(dossierId) : null;
   const [params, setParams] = useSearchParams();
   const triDemande = params.get("tri");
@@ -99,6 +109,7 @@ export function Documents() {
   const [filtre, setFiltre] = useState("");
   const [aFiltre, setAFiltre] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
   const titreDossier = useRef<HTMLHeadingElement>(null);
 
   const projets = useMesProjets("tous");
@@ -186,11 +197,15 @@ export function Documents() {
   const requetes = [projets, fiche, dossier, fil];
   const enEchec = requetes.filter((q) => q.isError);
   const introuvable = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 403);
-  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => titre.current?.focus());
+  // Le focus revient au titre de l'onglet ; monté sans en-tête (Academy ›
+  // Documents, `enTete={null}`), il n'y a pas de titre ici : la page elle-même
+  // le reçoit, jamais le document entier.
+  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => (titre.current ?? cadre.current)?.focus());
 
   const suffixe = params.toString() ? `?${params}` : "";
-  const lienDocuments = `/projets/${projetId}/documents${suffixe}`;
-  const lienDossier = (d: { id: number }) => (d.id === defaut ? lienDocuments : `/projets/${projetId}/documents/${d.id}${suffixe}`);
+  const racineDesLiens = base ?? `/projets/${projetId}/documents`;
+  const lienDocuments = `${racineDesLiens}${suffixe}`;
+  const lienDossier = (d: { id: number }) => (d.id === defaut ? lienDocuments : `${racineDesLiens}/${d.id}${suffixe}`);
 
   let contenu: ReactNode;
   if (enChargement) {
@@ -276,6 +291,8 @@ export function Documents() {
           {ecrivable && <MenuNouveau dossierId={courant.id} />}
         </div>
 
+        {avis?.(courant.id)}
+
         {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} />}
 
         <div className="flex flex-wrap items-center gap-3">
@@ -344,15 +361,19 @@ export function Documents() {
   }
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
-      <DocumentsEnTete
-        nom={fiche.data?.name ?? ligne?.name ?? null}
-        outils={fiche.data?.tools ?? []}
-        nomDocuments={outil?.name ?? coffres.find((t) => t.enabled)?.name ?? "Documents"}
-        lectureSeule={lectureSeule}
-        archive={archive}
-        titre={titre}
-      />
+    <div ref={cadre} tabIndex={-1} className="flex max-w-[1280px] flex-col gap-5 pb-10 focus:outline-none">
+      {enTete !== undefined ? (
+        enTete
+      ) : (
+        <DocumentsEnTete
+          nom={fiche.data?.name ?? ligne?.name ?? null}
+          outils={fiche.data?.tools ?? []}
+          nomDocuments={outil?.name ?? coffres.find((t) => t.enabled)?.name ?? "Documents"}
+          lectureSeule={lectureSeule}
+          archive={archive}
+          titre={titre}
+        />
+      )}
       <p role="status" className="sr-only">
         {annonce}
       </p>
