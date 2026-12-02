@@ -3,6 +3,8 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
+import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -42,6 +44,8 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

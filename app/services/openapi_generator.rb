@@ -983,6 +983,25 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      "/my/academy/sessions/{id}/presences" => { "get" => {
+        "summary" => "The attendance matrix of an Academy session, as the v1 /participant_lists/{id}/attendance screen reads it (id = recording id of the " \
+                     "ParticipantList; scope projecto, the list openable by the bearer, an academy activity, tool enabled in the hub; 404 otherwise; no academio grant). " \
+                     "session {id, nom, url, presences_url, jour_j_url (v2 screens), bascule_url (POST /participant_lists/{id}/attendance/toggle with " \
+                     "schedule_entry_recording_id and participant_recording_id), lecture (the bearer only reads the session: no toggle)}, " \
+                     "seances [{id (recording id), debut, fin, jour, journee, heure (HH:MM, null for a whole day), lieu}] (dated, active, not cancelled, chronological), " \
+                     "participants [{id (recording id), nom, cases (present|absent|unmarked, one per seance, in order)}] (every active registration, by registration date).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/jour-j" => { "get" => {
+        "summary" => "The day-of check-in of an Academy session, as the v1 /participant_lists/{id}/day_of screen reads it (same guard as /presences). " \
+                     "session (as /presences), seance (the one shown: the seance query parameter when it belongs to the session, else today's, else the next, else the last; null without seances), " \
+                     "seances (as /presences), personnes [{id (recording id), nom, remarques, arrive}] (registered and confirmed only, by name), " \
+                     "arrives (count present at the shown seance), ecrire_au_groupe (their e-mail addresses), formateurs [{id, nom, telephone, email}]. " \
+                     "Arrivals toggle through POST /participant_lists/{id}/attendance/toggle, shared with the matrix.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \

@@ -2729,6 +2729,9 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
+      get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
