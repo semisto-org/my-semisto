@@ -14,8 +14,8 @@ class AdministratifTvaResource
   APERCU_CONTROLE = 20
 
   # `filtres` : { structures:, structure:, exercice:, exercices:, trimestres:, trimestre: }
-  def initialize(vat:, filtres:, onglet:, a_corriger:, admin:)
-    @vat, @filtres, @onglet, @a_corriger, @admin = vat, filtres, onglet, a_corriger, admin
+  def initialize(vat:, filtres:, onglet:, a_corriger:, admin:, colonnes: nil)
+    @vat, @filtres, @onglet, @a_corriger, @admin, @colonnes = vat, filtres, onglet, a_corriger, admin, colonnes
   end
 
   def serialize
@@ -33,9 +33,14 @@ class AdministratifTvaResource
       options: options_json,
       gestes: { corriger_pieces: true, deposer: @admin },
       liens: {
-        depenses: "/administratio/expenses?quarter=#{quarter.key}",
+        # Les dépenses ont leur écran v2 ; le reste ouvre la v1, au même trimestre.
+        depenses: "/app/administratif/depenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
         recettes: "/administratio/revenues?quarter=#{quarter.key}",
-        listing: "/administratio/vat/listing?structure_id=#{structure&.id}"
+        listing: "/administratio/vat/listing?structure_id=#{structure&.id}",
+        # Le fichier Intervat et l'inscription du dépôt restent des gestes de la v1.
+        intervat: "/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}",
+        depot: "/administratio/vat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}#depot",
+        structures: "/administratio/structures"
       }
     }
   end
@@ -188,7 +193,7 @@ class AdministratifTvaResource
     lignes = listes.fetch(@onglet)
     lignes = lignes.select { |p| @vat.piece_issue?(p) } if @a_corriger
     {
-      onglet: @onglet, a_corriger: @a_corriger,
+      onglet: @onglet, a_corriger: @a_corriger, colonnes: @colonnes,
       onglets: listes.map do |cle, liste|
         { cle: cle, libelle: tr("administratio.tva.pieces.onglets.#{cle}"), nombre: liste.size, a_corriger: liste.count { |p| @vat.piece_issue?(p) } }
       end,
