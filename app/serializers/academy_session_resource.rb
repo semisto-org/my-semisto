@@ -110,12 +110,12 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && CHEMINS.participant_list_day_of_path(page.list, seance: today.id)
+      jour_j: today && "/app/academy/sessions/#{page.list.id}/jour-j?seance=#{today.id}"
     }
   end
 
-  # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre. Seul
-  # « Inscrit·es » est en React ; les autres ouvrent l'écran v1.
+  # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
+  # « Inscrit·es » et « Présences » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
@@ -124,7 +124,7 @@ class AcademySessionResource
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), CHEMINS.participant_list_workflow_path(l)),
-      onglet(:attendance, I18n.t("training.attendance.link"), CHEMINS.participant_list_attendance_path(l)),
+      onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
       onglet(:emails, I18n.t("training.emails.link"), CHEMINS.participant_list_emails_path(l), compte: h.emails_count)

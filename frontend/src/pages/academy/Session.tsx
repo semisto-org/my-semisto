@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
-import { plage } from "../../lib/dates";
+import { EnteteSession, euros } from "./EnteteSession";
+
+export { dates, euros } from "./EnteteSession";
 
 // La page d'une session Academy, onglet « Inscrit·es », d'après l'écran v1
 // `/participant_lists/:id` et la maquette v2 « AcademyParticipants » : l'en-tête
@@ -22,40 +24,9 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
-// Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
-function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
-  if (url.startsWith("/app/")) {
-    return (
-      <Link to={url.slice(4) || "/"} className={className} {...reste}>
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <a href={url} className={className} {...reste}>
-      {children}
-    </a>
-  );
-}
 
-const MILLIERS = " ";
-// « 1 450 € », « 12,50 € » : les montants comme la v1 (`eur_cents`), sans décimales inutiles.
-export function euros(cents: number): string {
-  const absolu = Math.abs(Math.round(cents));
-  const entier = Math.floor(absolu / 100)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, MILLIERS);
-  const reste = absolu % 100;
-  return `${cents < 0 ? "−" : ""}${entier}${reste ? `,${String(reste).padStart(2, "0")}` : ""} €`;
-}
-
-const jourLong = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-export function dates(du: string | null, au: string | null): string | null {
-  if (!du) return null;
-  return !au || au === du ? jourLong(du) : plage(du, au);
-}
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
@@ -82,15 +53,6 @@ const ECHEANCE: Record<string, string> = {
   upcoming: "bg-loam-50 text-loam-600 ring-loam-200",
 };
 
-const PARCOURS: Record<string, string> = {
-  preparing: "bg-loam-100 text-loam-600 ring-loam-200",
-  done: "bg-loam-100 text-loam-500 ring-loam-200",
-  closed: "bg-loam-100 text-loam-500 ring-loam-200",
-  open: "bg-brand-50 text-brand-600 ring-brand-200",
-  confirmed: "bg-success-50 text-success-700 ring-success-100",
-  running: "bg-humus-50 text-humus-600 ring-humus-200",
-  cancelled: "bg-danger-50 text-danger-700 ring-danger-100",
-};
 
 export function Session() {
   const { id } = useParams();
@@ -205,8 +167,6 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
     !page.lecture && page.formulaire
       ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant, depuis) => setCible({ c, avant: avant ?? null, depuis: depuis === undefined ? document.activeElement : depuis }) }
       : null;
-  const s = page.session;
-  const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
   const total = page.resume.inscriptions;
 
   return (
@@ -214,31 +174,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="session-entete">
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className={`${pastille} ${PARCOURS[s.parcours.cle] ?? PARCOURS.preparing}`} data-testid="parcours">
-              {s.parcours.libelle}
-            </span>
-            {s.type && (
-              <a href={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-loam-500 no-underline hover:text-brand-700 ${focus}`}>
-                <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: s.type.couleur ?? "var(--color-pole-academy)" }} />
-                {s.type.nom}
-              </a>
-            )}
-          </div>
-          <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
-            {s.nom}
-          </h1>
-          {meta.length > 0 && <p className="m-0 mt-1 text-loam-600">{meta.join(" · ")}</p>}
-        </div>
-
-        {s.jour_j && (
-          <a href={s.jour_j} className={`${bouton} w-full bg-brand-600 text-white sm:w-auto`}>
-            C'est aujourd'hui : ouvrir le Jour J
-          </a>
-        )}
-
+      <EnteteSession entete={page} actif="inscrits" titre={titre}>
         <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
           <Jauge
             libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
@@ -251,47 +187,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             couleur="bg-success-500"
           />
         </div>
-      </header>
-
-      {/* Sous md, les onglets défilent, avec un fondu au bord droit pour le dire ; à partir de md, ils passent à la ligne. */}
-      <nav aria-label="Pages de la session" className="relative -mt-2 border-b border-loam-200">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-8 bg-gradient-to-l from-[var(--color-canevas)] to-transparent md:hidden" />
-        <div className="flex items-end gap-x-5 overflow-x-auto pr-8 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-0">
-          {page.onglets.map((o) => {
-            const actif = o.cle === "inscrits";
-            return (
-              <Lien
-                key={o.cle}
-                url={o.url}
-                aria-current={actif ? "page" : undefined}
-                // Le chiffre de l'onglet se lit séparé du libellé : « Tâches (3) », « Bilan, solde 1 250 € ».
-                aria-label={o.solde_cents !== null ? `${o.libelle}, solde ${euros(o.solde_cents)}` : o.compte !== null ? `${o.libelle} (${o.compte})` : undefined}
-                className={`-mb-px inline-flex min-h-11 flex-none items-center gap-1.5 border-b-2 text-[15px] no-underline ${focus} ${
-                  actif ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
-                }`}
-              >
-                {o.libelle}
-                {o.solde_cents !== null ? (
-                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-danger-700" : o.solde_cents > 0 ? "text-feuille-600" : "text-loam-400"}`}>
-                    {euros(o.solde_cents)}
-                  </span>
-                ) : (
-                  o.compte !== null && (
-                    <span className="rounded-full bg-loam-100 px-1.5 text-xs font-semibold tabular-nums text-loam-600">
-                      {o.compte}
-                    </span>
-                  )
-                )}
-              </Lien>
-            );
-          })}
-          {page.reglages && (
-            <a href={page.reglages} className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 border-transparent text-[15px] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
-              Réglages
-            </a>
-          )}
-        </div>
-      </nav>
+      </EnteteSession>
 
       <section aria-labelledby="titre-inscrits" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
