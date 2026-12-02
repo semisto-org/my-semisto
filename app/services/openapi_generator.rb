@@ -1355,9 +1355,12 @@ class OpenapiGenerator
                      "depenses_ttc, resultat_ht, solde, sens (a_payer|a_recuperer), solde_libelle, verdict}, completude {prete, message, controles " \
                      "[{cle, libelle, nombre, elements, autres}]}, grilles {sorties, entrees, hors_champ, soldes, note} or null (franchise), " \
                      "ventilation {lignes [{taux, libelle, depenses_ht, depenses_tva, recettes_ht, recettes_tva}] (non_deductible included), total, vide}, " \
-                     "depot {echeance, echeance_passee, declaration, intervat {pret, manques, url}} or null, pieces {onglet, a_corriger, onglets " \
-                     "[{cle, libelle, nombre, a_corriger}], lignes (each with manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells " \
-                     "it may correct), vide}, options (cell choices), gestes {corriger_pieces, deposer (hub admin)}, liens (v1 urls).",
+                     "depot {echeance, echeance_passee, regularisations {lignes [{id, grille (61|62), libelle, montant, motif}], grilles [{code, libelle}], " \
+                     "modifiables (hub admin; write through /administratio/vat-adjustments)}, declaration, intervat {pret, manques, url}} or null, " \
+                     "pieces {onglet, a_corriger, onglets [{cle, libelle, nombre, a_corriger}], lignes (each with documents [{id, nom, url}] (the first " \
+                     "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
+                     "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
+                     "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, liens (v1 urls).",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {

@@ -157,6 +157,7 @@ class AdministratifTvaResource
     {
       echeance: quarter.due_on.iso8601,
       echeance_passee: quarter.due_on < Date.current,
+      regularisations: regularisations_json,
       declaration: (if declaration
                       VatDeclarationResource.new(declaration).serializable_hash.merge(
                         "en_retard" => declaration.late?, "a_payer" => declaration.to_pay?, "payee" => declaration.paid?,
@@ -166,6 +167,19 @@ class AdministratifTvaResource
       intervat: { pret: export.ready?,
                   manques: export.missing.map { |k| tr("administratio.tva.intervat_missing.#{k}", structure: structure&.name) },
                   url: "/api/v1/administratio/vat/intervat?quarter=#{quarter.key}&structure_id=#{structure&.id}" }
+    }
+  end
+
+  # Les régularisations du trimestre (grilles 61 et 62), comme la v1 les liste
+  # sous les grilles ; elles entrent dans le solde et le fichier Intervat. Les
+  # ajouter ou les retirer est réservé aux admins du hub (`vat-adjustments`).
+  def regularisations_json
+    {
+      lignes: @vat.adjustments.map do |a|
+        { id: a.id, grille: a.grid, libelle: tr("administratio.tva.grids.g#{a.grid}"), montant: a.amount_cents, motif: a.reason }
+      end,
+      grilles: VatAdjustment::GRIDS.map { |g| { code: g, libelle: tr("administratio.tva.grids.g#{g}") } },
+      modifiables: @admin
     }
   end
 
@@ -217,7 +231,7 @@ class AdministratifTvaResource
       autoliquidation: e.eu_vat_rate.presence, type: e.expense_type, type_libelle: tr("administratio.expenses.type_label.#{e.expense_type}"),
       categorie: e.category.presence, poles: e.poles.map { |p| { id: p.id, libelle: p.label } },
       statut: e.status, statut_libelle: h.expense_status_badge(e.status).last,
-      justificatifs: e.documents.size, justificatif_requis: e.justificatif_requis?,
+      **justificatif(e),
       ht: e.amount_excl_vat_cents, tva: e.vat_cents, tva_autoliquidee: e.eu_vat_cents.to_i, ttc: e.total_incl_vat_cents,
       numero: (e.piece_reference if e.numbered?),
       manques: manques(e), verrouillee: e.fiscal_locked?, champs: champs(e, "expense"),
@@ -233,13 +247,31 @@ class AdministratifTvaResource
       rubrique_libelle: tr("administratio.fiscal_years.pdf.rubrics.#{r.legal_rubric}", default: r.legal_rubric.to_s.humanize),
       categorie: r.category.presence, pole: (r.pole && { id: r.pole.id, libelle: r.pole.label }),
       statut: r.status, statut_libelle: h.revenue_status_badge(r.status).last,
-      justificatifs: r.documents.size, justificatif_requis: r.justificatif_requis?,
+      **justificatif(r),
       ht: r.amount_excl_vat_cents, tva: r.vat_cents, ttc: r.total_incl_vat_cents,
       numero: (r.piece_reference if r.numbered?),
       manques: manques(r), verrouillee: r.fiscal_locked?, champs: champs(r, "revenue"),
       url: "/administratio/revenues/#{r.id}"
     }
   end
+
+  # La cellule « Pièce » de la v1 (`administratio/_cellule_justificatif`) : les
+  # justificatifs joints (la forme de la fiche d'A2, le premier s'ouvre), s'il en
+  # faut un, et l'origine interne (comptoir, inscription, cotisation) qui fait le
+  # badge « Interne » : l'app est elle-même la pièce.
+  def justificatif(p)
+    origine = p.try(:origine_interne).presence
+    {
+      documents: p.documents.attachments.map do |a|
+        { id: a.id, nom: a.filename.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
+      end,
+      justificatif_requis: p.justificatif_requis?,
+      origine_interne: origine,
+      origine_interne_libelle: (tr("administratio.liste.justificatif.interne_titre.#{origine}") if origine)
+    }
+  end
+
+  CHEMINS = Rails.application.routes.url_helpers
 
   # Les choix des cellules, comme les listes de la v1.
   def options_json
@@ -250,7 +282,11 @@ class AdministratifTvaResource
       taux_recette: hub.vat_rate_options.map { |r| option.(r, h.vat_rate_label(r)) },
       zones: Expense::BILLING_ZONES.map { |z| option.(z, tr("administratio.expenses.zone_label.#{z}")) },
       natures: Expense::SUPPLY_NATURES.map { |n| option.(n, tr("administratio.expenses.supply_nature_label.#{n}")) },
+      # Hors Belgique, l'autoliquidation vide est un manque ; en Belgique (le
+      # cocontractant), elle est simplement « aucune », comme la cellule v1
+      # (dont le libellé, `administratio.expenses.none`, est un tiret cadratin).
       autoliquidation: [ option.("", tr("administratio.tva.pieces.autoliquidation_vide")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
+      autoliquidation_belgique: [ option.("", tr("administratif.tva.autoliquidation_aucune")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
       types: Expense::EXPENSE_TYPES.map { |k| option.(k, tr("administratio.expenses.type_label.#{k}")) },
       statuts_depense: Expense::STATUSES.map { |s| option.(s, h.expense_status_badge(s).last) },
       statuts_recette: Revenue::STATUSES.map { |s| option.(s, h.revenue_status_badge(s).last) },
