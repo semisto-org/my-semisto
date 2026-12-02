@@ -970,10 +970,10 @@ class OpenapiGenerator
                                                    "favoris, qg {titre, canaux} or null, sections [{cle, titre (null: other channels), couleur, canaux}], " \
                                                    "directs (read ones), aucun_canal, aucun_direct, gardes_a_traiter, fils_non_lus (null without threads). " \
                                                    "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine; " \
-                                                   "a direct line: lieu direct, id, nom, groupe, participants, non_lus, sourdine. Requires projecto." } },
+                                                   "a direct line: lieu direct, id, nom, groupe, participants, couverture (or null), non_lus, sourdine. Requires projecto." } },
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
-                     "conversation {lieu, id, nom, projet, archive, lecture_seule, v1 (the /ouvrir gate that sets the hub, then the v1 screen)}, messages in the main flow, oldest first " \
+                     "conversation {lieu, id, nom, projet, archive, lecture_seule; for a direct conversation also groupe, nom_du_groupe, participants, couverture (the group's cover image, 96 px, or null)}, messages in the main flow, oldest first " \
                      "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, " \
                      "derniers_repondants [{id, name}] (the last thread repliers, under a thread root), derniere_reponse_at, " \
                      "garde_id (the bearer's open « Gardé de côté » mark on this message, or null), " \
@@ -1126,6 +1126,11 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "de", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/files" => { "get" => {
+        "summary" => "« Voir tous les fichiers » of one of the bearer's direct conversations (404 otherwise): conversation, and " \
+                     "fichiers [{id, nom, type, taille, genre, url, telechargement, created_at, message_id, fil_racine_id, dans_le_flux, auteur {id, name}}], newest first.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/pings/{id}/search" => { "get" => {
         "summary" => "Search one of the bearer's direct conversations, same shape as a channel search.",

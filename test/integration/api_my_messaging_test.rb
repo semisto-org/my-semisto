@@ -256,14 +256,14 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "un salon s'ouvre dans la v1 par la porte qui pose son hub" do
+  test "une réponse de fil envoyée aussi dans le canal y garde sa racine ; plus de lien vers la v1" do
     verger = salon(projet("Verger"))
     racine = dire(verger, "Racine")
     Current.set(user: @autre, hub: @hub) do
       verger.recordable.lines.create!(creator: @autre, body: "Aussi dans le canal", thread_parent: racine, also_in_channel: true)
     end
     get "/api/v1/my/messaging/channels/#{verger.id}"
-    assert_equal "/ouvrir/salon/#{verger.id}", json.dig("conversation", "v1")
+    assert_not json["conversation"].key?("v1")
     assert_equal racine.id, json["messages"].last["fil_racine_id"]
   end
 end

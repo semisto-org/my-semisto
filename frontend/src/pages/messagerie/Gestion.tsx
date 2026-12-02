@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import {
+  useArchiverDirect,
   useCreerCanal,
   useGererCanal,
   useGererDirect,
@@ -12,14 +13,16 @@ import {
   useSourdine,
   type Conversation,
 } from "../../api/messagerie";
+import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 
 // Gérer ses conversations, comme la v1 :
 // - « Nouveau message direct » (le sélecteur `pings/_composer`) : choisir une
 //   ou plusieurs personnes parmi celles à qui l'on peut écrire, et la
 //   conversation qui les réunit déjà se rouvre ;
 // - le menu ··· d'une conversation (`messagerie/_entete`, `pings/show`) :
-//   mettre en sourdine ou réactiver ; pour un message direct, renommer le
-//   groupe, ajouter quelqu'un, quitter ;
+//   mettre en sourdine ou réactiver ; pour un message direct, voir tous ses
+//   fichiers, renommer le groupe et poser son image, ajouter quelqu'un,
+//   quitter, archiver pour tout le monde ;
 // - la pastille « En ligne » d'une personne ;
 // - les canaux (`messaging_channels`, `campfires#destroy`, `tools#update`) :
 //   créer dans un projet dont on est membre, renommer, supprimer.
@@ -666,7 +669,8 @@ export function OptionsConversation({
   const direct = c.lieu === "direct";
   const gerer = useGererDirect(hubId, c.id);
   const canal = useGererCanal(hubId, c.id);
-  const [dialogue, setDialogue] = useState<"renommer" | "ajouter" | "renommer-canal" | null>(null);
+  const archiver = useArchiverDirect(hubId, c.id);
+  const [dialogue, setDialogue] = useState<"renommer" | "ajouter" | "renommer-canal" | "couverture" | "fichiers" | null>(null);
 
   const items: Item[] = [];
   // Comme la v1 : pas de sourdine sur le canal d'un projet archivé (on n'y écrit plus).
@@ -685,7 +689,10 @@ export function OptionsConversation({
     });
   }
   if (direct) {
+    items.push({ cle: "fichiers", libelle: "Voir tous les fichiers", agir: () => setDialogue("fichiers") });
     if (c.groupe) items.push({ cle: "renommer", libelle: "Renommer", agir: () => setDialogue("renommer") });
+    // v1 (ISC-71) : seul un groupe a une image ; à deux, c'est la personne.
+    if (c.groupe) items.push({ cle: "couverture", libelle: "Image de couverture", agir: () => setDialogue("couverture") });
     items.push({ cle: "ajouter", libelle: "Ajouter quelqu'un", agir: () => setDialogue("ajouter") });
   }
   // Comme la v1 (`pings/show`, `if group?`) : on ne quitte qu'un groupe ; une
@@ -706,6 +713,22 @@ export function OptionsConversation({
             onError: () => dire("Tu n'as pas pu quitter la conversation. Réessaie."),
           },
         );
+      },
+    });
+  }
+  // Archiver (`pings/show`, ISC-73) : pour tout le monde, sans retour ; la
+  // confirmation est celle de la v1 (`ui.ping_archive_confirm`).
+  if (direct) {
+    items.push({
+      cle: "archiver",
+      libelle: "Archiver",
+      danger: true,
+      agir: () => {
+        if (archiver.isPending || !window.confirm("Archiver cette conversation ? Elle sera retirée pour tout le monde et c'est irréversible.")) return;
+        archiver.mutate(undefined, {
+          onSuccess: () => partir("Conversation archivée."),
+          onError: () => dire("La conversation n'a pas pu être archivée. Réessaie."),
+        });
       },
     });
   }
@@ -738,6 +761,8 @@ export function OptionsConversation({
       {dialogue === "renommer" && <DialogueRenommer hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
       {dialogue === "ajouter" && <DialogueAjouter hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
       {dialogue === "renommer-canal" && <DialogueRenommerCanal hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
+      {dialogue === "couverture" && <DialogueCouverture hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
+      {dialogue === "fichiers" && <DialogueFichiers hubId={hubId} c={c} fermer={() => setDialogue(null)} />}
     </>
   );
 }

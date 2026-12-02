@@ -2756,6 +2756,7 @@ end
       delete "my/messaging/channels/:id", to: "my_messaging#supprimer_salon"
       get "my/messaging/channels/:id/search", to: "my_messaging#chercher_salon"
       get "my/messaging/pings/:id/search", to: "my_messaging#chercher_ping"
+      get "my/messaging/pings/:id/files", to: "my_messaging#fichiers_ping"
       post "my/messaging/pings/:id/threads/:fil/read", to: "my_messaging#lire_fil_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.

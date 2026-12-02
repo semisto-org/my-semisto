@@ -356,9 +356,13 @@ function LienConversation({
   return (
     <li>
       <Link to={lienMessagerie(l.lieu, l.id, hubId)} data-conversation={`${l.lieu}-${l.id}`} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
-        <span aria-hidden="true" className="w-4 flex-none text-center opacity-70">
-          {l.lieu === "canal" ? "#" : "@"}
-        </span>
+        {l.lieu === "direct" && l.couverture ? (
+          <img src={l.couverture} alt="" className="h-5 w-5 flex-none rounded-full object-cover" />
+        ) : (
+          <span aria-hidden="true" className="w-4 flex-none text-center opacity-70">
+            {l.lieu === "canal" ? "#" : "@"}
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate">{l.nom}</span>
           <PastilleEnLigne enLigne={enLigne} />

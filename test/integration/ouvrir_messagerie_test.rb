@@ -1,11 +1,9 @@
 require "test_helper"
 
-# v2, la porte /ouvrir vers la Messagerie v1 (salon, ping, vues). Ce que ce banc gèle :
-# - le hub de l'objet passe dans la session, puis la Messagerie v1 l'ouvre ;
-# - un salon à la corbeille, d'un hub qui n'est pas le mien, ou dont le hub a
-#   éteint le Chat : 404 ; un salon d'un projet sur invitation se lit, comme en v1 ;
-# - le ping d'autrui : 404 ; `fil` mène au fil ;
-# - « Gardés de côté », « Fils » et la liste, dans un de mes hubs seulement.
+# v2, les portes /ouvrir vers la Messagerie v1 sont toutes retirées : les vues
+# (« Gardés de côté », « Fils », la liste) d'abord, puis un salon et un ping
+# (le lien « Ancienne version » d'une conversation), quand la v2 a eu tous
+# leurs gestes. Ce banc gèle leur absence.
 class OuvrirMessagerieTest < ActionDispatch::IntegrationTest
   setup do
     @moi = users(:one)
@@ -25,57 +23,11 @@ class OuvrirMessagerieTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "un salon d'un autre de mes hubs : son hub passe dans la session, puis le salon s'ouvre, fil compris" do
-    assert @moi.memberships.exists?(hub: @ailleurs)
-    s = salon(@ailleurs)
-    ligne = Current.set(user: @autre, hub: @ailleurs) { s.recordable.lines.create!(creator: @autre, body: "Racine") }
-
-    get "/ouvrir/salon/#{s.id}"
-    assert_redirected_to "/messaging/channels/#{s.id}"
-    assert_equal @ailleurs.id, session[:hub_id]
-    follow_redirect!
-    assert_response :success
-
-    get "/ouvrir/salon/#{s.id}?fil=#{ligne.id}"
-    assert_redirected_to "/messaging/channels/#{s.id}/threads/#{ligne.id}"
-  end
-
-  test "un salon d'un projet sur invitation où je ne suis pas s'ouvre, comme en v1" do
-    s = salon(@hub, membre: false)
-    get "/ouvrir/salon/#{s.id}"
-    assert_redirected_to "/messaging/channels/#{s.id}"
-  end
-
-  test "un salon à la corbeille, d'un hub qui n'est pas le mien, ou au Chat éteint : 404" do
-    jete = salon(@hub)
-    jete.update_columns(status: "trashed")
-    get "/ouvrir/salon/#{jete.id}"
+  test "les portes d'un salon et d'un ping sont retirées : la v2 a tous leurs gestes" do
+    get "/ouvrir/salon/#{salon(@ailleurs).id}"
     assert_response :not_found
-
-    eteint = salon(@hub)
-    @hub.update!(disabled_tools: [ "campfire" ])
-    get "/ouvrir/salon/#{eteint.id}"
-    assert_response :not_found
-    @hub.update!(disabled_tools: [])
-
-    etranger = salon(@ailleurs)
-    memberships(:one_catalunya).delete
-    get "/ouvrir/salon/#{etranger.id}"
-    assert_response :not_found
-    assert_not_equal @ailleurs.id, session[:hub_id], "le hub étranger n'entre pas dans la session"
-  end
-
-  test "un de mes pings s'ouvre dans son hub ; celui des autres, 404" do
-    Membership.find_or_create_by!(user: @autre, hub: @ailleurs) { |m| m.role = "member" }
-    mien = PingConversation.one_on_one(hub: @ailleurs, users: [ @moi, @autre ])
+    mien = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     get "/ouvrir/ping/#{mien.id}?fil=12"
-    assert_redirected_to "/messaging/pings/#{mien.id}/threads/12"
-    assert_equal @ailleurs.id, session[:hub_id]
-
-    tiers = User.create!(email_address: "tiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    autre = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
-    get "/ouvrir/ping/#{autre.id}"
     assert_response :not_found
   end
 

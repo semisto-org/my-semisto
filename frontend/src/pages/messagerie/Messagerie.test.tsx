@@ -34,7 +34,7 @@ const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message =
 });
 
 const FIL: Fenetre = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false, v1: "/ouvrir/salon/40" },
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
   messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", telechargement: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
   plus_anciens: true,
   frontiere_id: 12,
@@ -157,7 +157,7 @@ describe("Messagerie", () => {
     expect(within(region).getByRole("link", { name: /^2 réponses/ })).toHaveAttribute("href", "/messagerie/canal/40/fil/12");
     expect(within(region).getByRole("link", { name: /plan\.pdf.*télécharger/ })).toHaveAttribute("href", "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment");
     expect(within(region).getByRole("button", { name: "Aperçu rapide de plan.pdf" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Verger d'Erpent/, current: "page" })).toBeInTheDocument();
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/api/v1/my/messaging/channels/40/read"))).toBe(true));
   });
@@ -206,7 +206,7 @@ describe("Messagerie", () => {
   it("le brouillon revient à la réouverture ; Maj + Entrée n'envoie pas", async () => {
     // Le HTML que Lexxy écrit en v1, script compris : il revient, assaini.
     window.localStorage.setItem("my-semisto:messaging-draft:1:ping:9", JSON.stringify({ html: "<p>À <b>demain</b></p><p>&lt;3</p><script>alert(1)</script><img src=x onerror=alert(2)>", at: Date.now() }));
-    const { appels } = stub({ fil: { ...FIL, conversation: { ...FIL.conversation, lieu: "direct", id: 9, nom: "Julie", projet: null, v1: "/ouvrir/ping/9" } } });
+    const { appels } = stub({ fil: { ...FIL, conversation: { ...FIL.conversation, lieu: "direct", id: 9, nom: "Julie", projet: null} } });
     renderPage("/messagerie/direct/9");
     const champ = await screen.findByRole("textbox", { name: "Message à Julie" });
     expect(champ.innerHTML).toBe("<p>À <b>demain</b></p><p>&lt;3</p>");

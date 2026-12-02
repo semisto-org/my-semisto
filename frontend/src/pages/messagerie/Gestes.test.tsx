@@ -30,7 +30,7 @@ const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message =
 });
 
 const CANAL: Fenetre = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false, v1: "/ouvrir/salon/40" },
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
   messages: [
     msg(11, "On plante samedi ?", { boosts: [{ id: 70, contenu: "👍", auteur: JULIE, mien: false }] }),
     msg(12, "Oui, à 9 h.", { auteur: LEA, mien: true, editable: true, destroyable: true }),
@@ -387,7 +387,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("un message direct passe par /pings/:id/messages/:id", async () => {
     const fil = structuredClone(CANAL);
-    fil.conversation = { lieu: "direct", id: 9, nom: "Julie", projet: null, archive: false, lecture_seule: false, sourdine: false, v1: "/ouvrir/ping/9" };
+    fil.conversation = { lieu: "direct", id: 9, nom: "Julie", projet: null, archive: false, lecture_seule: false, sourdine: false};
     const { appels } = stub(fil);
     renderPage("/messagerie/direct/9");
     const { menu } = await ouvrirMenu("On plante samedi ?");

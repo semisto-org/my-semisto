@@ -50,6 +50,22 @@ class Messagerie::PourLApi
     { conversation: entete_salon(recording), **fenetre(lignes, avec_les_gestes(lignes.dans_le_flux), avant, seuil) }
   end
 
+  # « Voir tous les fichiers » (`pings/files`) : les fichiers des messages de
+  # la conversation, réponses de fil comprises, le plus récent d'abord ; chacun
+  # dit d'où il vient, pour y mener.
+  def fichiers_ping(conversation)
+    pieces = ActiveStorage::Attachment.where(record_type: "PingMessage", name: "files", record_id: conversation.ping_messages.select(:id))
+                                      .includes(:blob, record: :creator).order(created_at: :desc, id: :desc)
+    {
+      conversation: entete_ping(conversation),
+      fichiers: pieces.map do |a|
+        m = a.record
+        fichier(a).merge(created_at: a.created_at, message_id: m.id, fil_racine_id: m.thread_parent_id,
+                         dans_le_flux: m.dans_le_flux?, auteur: m.creator && { id: m.creator.id, name: m.creator.full_name })
+      end
+    }
+  end
+
   def ping(conversation, avant: nil)
     messages = conversation.ping_messages
     seuil = avant ? nil : conversation.last_read_at_for(@user)
@@ -187,9 +203,7 @@ class Messagerie::PourLApi
       # Le nom du salon seul (sans le projet), et ce que je peux en faire.
       nom_du_canal: recording.title.to_s,
       renommable: canal_renommable?(recording),
-      supprimable: canal_supprimable?(recording),
-      # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
-      v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
+      supprimable: canal_supprimable?(recording)
     }
   end
 
@@ -202,8 +216,15 @@ class Messagerie::PourLApi
       # Le nom posé (vide : la conversation s'appelle par ses participants).
       nom_du_groupe: conversation.name.to_s,
       participants: (conversation.participants - [ @user ]).map { |u| personne(u) },
-      v1: Rails.application.routes.url_helpers.ouvrir_path("ping", conversation.id)
+      # L'image du groupe (ISC-71), réduite comme le visage de la v1.
+      couverture: couverture(conversation)
     }
+  end
+
+  def couverture(conversation)
+    return nil unless conversation.cover.attached? && conversation.cover.variable?
+
+    Rails.application.routes.url_helpers.rails_representation_path(conversation.cover.variant(resize_to_fill: [ 96, 96 ]), only_path: true)
   end
 
   def avec_les_gestes(portee)
@@ -384,7 +405,7 @@ class Messagerie::PourLApi
     conv = d.conversation
     { lieu: "direct", id: conv.id, nom: conv.title_for(@user), groupe: conv.group?,
       participants: (conv.participants - [ @user ]).map { |u| personne(u) },
-      non_lus: d.unread, sourdine: d.sourdine }
+      couverture: couverture(conv), non_lus: d.unread, sourdine: d.sourdine }
   end
 
   # Une personne d'un message direct, avec sa pastille « en ligne » (v1 :
