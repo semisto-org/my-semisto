@@ -236,7 +236,7 @@ function Historique({ h }: { h: FicheContact["historique"] }) {
           <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`}>
             {h.animees.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 text-sm" data-testid="animee">
-                <Lien url={s.url} className={`inline-flex min-h-11 min-w-0 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
+                <Lien url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
                   {s.nom}
                 </Lien>
                 <span className="text-xs text-loam-600">{plageCourte(s.du, s.au) ?? "date à fixer"}</span>
@@ -263,7 +263,7 @@ function Suivie({ s }: { s: SessionSuivie }) {
     <li className="px-4 py-2 text-sm" data-testid="suivie">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="min-w-0">
-          <Lien url={s.session.url} className={`inline-flex min-h-11 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien url={s.session.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
             {s.session.nom}
           </Lien>
           <span className="-mt-2 block text-xs text-loam-600">{details.join(" · ")}</span>
@@ -310,6 +310,7 @@ function Commentaires({ d }: { d: FicheContact }) {
   const [annonce, setAnnonce] = useState("");
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
 
   // Le commentaire publié, une fois la fiche relue : le focus va sur lui.
   useEffect(() => {
@@ -325,6 +326,7 @@ function Commentaires({ d }: { d: FicheContact }) {
     if (commenter.isPending) return;
     if (!texte.trim()) {
       setErreur("Écris ton commentaire avant de le publier.");
+      champ.current?.focus();
       return;
     }
     setErreur(null);
@@ -373,6 +375,7 @@ function Commentaires({ d }: { d: FicheContact }) {
         </label>
         <textarea
           id="nouveau-commentaire"
+          ref={champ}
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
           readOnly={commenter.isPending}

@@ -33,8 +33,10 @@ module Api
         formateur = params[:role] == "facilitator"
         contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
         preremplir(contact, params[:q].to_s.strip)
-        etiquettes = [ Contact::ACADEMY_TAG ]
-        etiquettes << Contact::FACILITATOR_TAG if formateur
+        # Les étiquettes telles que le hub les écrit (« Academy », « Formateur·rice »…),
+        # trouvées sans tenir compte de la casse comme `academy_tag` en v1.
+        etiquettes = [ nom_d_etiquette(Contact::ACADEMY_TAG) ]
+        etiquettes << nom_d_etiquette(Contact::FACILITATOR_TAG) if formateur
         render json: AcademyContactResource.formulaire(contact, formateur: formateur, etiquettes: etiquettes,
                                                                 etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
       end
@@ -42,14 +44,22 @@ module Api
       # POST /my/academy/contacts : `Academio::ContactsController#create`.
       def create
         @contact = current_hub.contacts.new(contact_params)
-        unless @contact.save
+        aligner_les_etiquettes!
+        # La fiche, ses étiquettes et « academy » : tout ou rien. Une étiquette
+        # refusée ne laisse pas derrière elle un contact hors de l'annuaire.
+        cree = Contact.transaction do
+          raise ActiveRecord::Rollback unless @contact.save
+
+          sync_associations!(@contact)
+          @contact.ranger_dans_academy!
+          true
+        end
+        unless cree
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
                               champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
-        sync_associations!(@contact)
-        @contact.ranger_dans_academy!
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
                        message: I18n.t("flash.contacts.created") }, status: :created
       end
@@ -75,6 +85,21 @@ module Api
         current_hub.contacts.where(id: current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).select(:id))
                    .or(current_hub.contacts.where(id: academy_participants.select(:contact_id)))
                    .or(current_hub.contacts.where(id: people_history.facilitations.keys))
+      end
+
+      def nom_d_etiquette(nom)
+        current_hub.tags.where("LOWER(name) = ?", nom.downcase).pick(:name) || nom
+      end
+
+      # Le champ « Étiquettes » nomme une étiquette existante dans une autre casse
+      # (« academy » pour « Academy ») : on reprend le nom du hub, sinon
+      # `sync_associations!` tenterait d'en créer une seconde, que l'unicité refuse.
+      def aligner_les_etiquettes!
+        return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
+
+        noms = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
+        existants = current_hub.tags.where("LOWER(name) IN (?)", noms.map(&:downcase)).pluck(:name).index_by(&:downcase)
+        params[:contact][:tag_list] = noms.map { |n| existants[n.downcase] || n }.uniq.join(", ")
       end
 
       # `Academio::ContactsController#preremplir` : un e-mail, un numéro, ou un

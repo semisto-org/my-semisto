@@ -57,6 +57,7 @@ const FORMULAIRE: FormulaireContact = {
   onglets: ONGLETS,
   titre: "Ajouter un·e formateur·rice",
   role: "facilitator",
+  aide: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
   retour: { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" },
   valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
   etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
@@ -80,6 +81,7 @@ function stub({ grants = ["academio"], creer = 201, commenter = 201, statut = 20
       if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
       if (url.endsWith("/my/academy/contacts") && method === "POST") {
+        if (creer === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], champs: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
         if (creer === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
         return ok({ contact: { id: 12, nom: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
       }
@@ -164,6 +166,7 @@ describe("Academy, fiche d'un contact", () => {
     expect(screen.getByText("Aucun commentaire.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Ajouter un commentaire"));
     expect(appels.some((a) => a.method === "POST")).toBe(false);
 
     fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Rappeler en mars" } });
@@ -217,6 +220,7 @@ describe("Academy, nouveau contact", () => {
     expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
     expect(screen.getByLabelText("Nom")).toHaveValue("Exemple");
     expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, formateur·rice");
+    expect(screen.getByText(/elle apparaît tout de suite parmi les Formateur·rices/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Organisation")).toBeNull();
 
     // Changer de type ne part pas au serveur : il montre les champs d'une organisation.
@@ -255,5 +259,16 @@ describe("Academy, nouveau contact", () => {
     expect(email).toHaveAttribute("aria-invalid", "true");
     expect(email).toHaveAccessibleDescription("Email est déjà utilisé");
     expect(email).toHaveValue("zoe@exemple.org");
+  });
+
+  it("une erreur sur un champ que l'écran ne montre pas se lit dans le résumé, qui prend le focus", async () => {
+    stub({ creer: 4220 });
+    renderPage("/academy/contacts/new");
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
+    const resume = await screen.findByRole("alert");
+    expect(resume).toHaveTextContent("Organisation doit être rempli(e)");
+    await waitFor(() => expect(document.activeElement).toBe(resume));
+    expect(screen.queryByLabelText("Organisation")).toBeNull();
   });
 });

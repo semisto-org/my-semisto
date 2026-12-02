@@ -1043,7 +1043,7 @@ class OpenapiGenerator
       } },
       "/my/academy/contacts/new" => { "get" => {
         "summary" => "What the Academy « Nouveau contact » form opens with, as the v1 /academio/contacts/new screen. Requires academio. " \
-                     "onglets, titre, role (facilitator or null), retour {libelle, url}, valeurs {kind, organisation_name, first_name, last_name, email, phone, " \
+                     "onglets, titre, role (facilitator or null), aide (the v1 hint under the title), retour {libelle, url}, valeurs {kind, organisation_name, first_name, last_name, email, phone, " \
                      "tag_list (academy, plus formateur·rice with role=facilitator)}, etiquettes_du_hub (names). q pre-fills the email, the phone, or first and last name.",
         "parameters" => [
           { "name" => "role", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => [ "facilitator" ] } },

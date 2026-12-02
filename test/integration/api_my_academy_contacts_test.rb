@@ -178,6 +178,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body).fetch("academy_contact_form")
     assert_equal "Ajouter un·e formateur·rice", f["titre"]
     assert_equal "facilitator", f["role"]
+    assert_includes f["aide"], "formateur·rice"
     assert_equal "/app/academy/annuaire/formateurs", f["retour"]["url"]
     assert_equal "academy, formateur·rice", f["valeurs"]["tag_list"]
     assert_equal [ "Marie", "Exemple Durand" ], f["valeurs"].values_at("first_name", "last_name")
@@ -214,5 +215,37 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     erreur = JSON.parse(response.body)["error"]
     assert_equal "invalid", erreur["code"]
     assert erreur["champs"].key?("email"), erreur.inspect
+  end
+
+  test "les étiquettes du hub dans leur casse : « Academy » et « Formateur·rice » reprises, aucune en double" do
+    @academy.update!(name: "Academy")
+    formateur = @hub.tags.create!(name: "Formateur·rice")
+
+    get "/api/v1/my/academy/contacts/new", params: { role: "facilitator" }
+    assert_equal "Academy, Formateur·rice", JSON.parse(response.body).dig("academy_contact_form", "valeurs", "tag_list")
+
+    assert_no_difference -> { @hub.tags.count } do
+      post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Zoé", tag_list: "academy, formateur·rice" } },
+                                          as: :json, headers: MEME_ORIGINE
+    end
+    assert_response :created
+    zoe = @hub.contacts.find(JSON.parse(response.body).dig("contact", "id"))
+    assert_equal [ @academy.id, formateur.id ].sort, zoe.tags.map(&:id).sort
+  end
+
+  test "une étiquette refusée ne laisse aucun contact orphelin" do
+    @academy.update!(name: "Academy")
+    original = Contact.instance_method(:ranger_dans_academy!)
+    Contact.define_method(:ranger_dans_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
+    begin
+      assert_no_difference -> { Contact.count } do
+        post "/api/v1/my/academy/contacts", params: { contact: { kind: "person", first_name: "Orpheline", tag_list: "Botanique" } },
+                                            as: :json, headers: MEME_ORIGINE
+      end
+    ensure
+      Contact.define_method(:ranger_dans_academy!, original)
+    end
+    assert_response :unprocessable_content
+    refute @hub.tags.exists?(name: "Botanique")
   end
 end

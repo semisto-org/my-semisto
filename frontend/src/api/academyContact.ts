@@ -99,6 +99,7 @@ export type FormulaireContact = {
   onglets: Onglet[];
   titre: string;
   role: "facilitator" | null;
+  aide: string;
   retour: { libelle: string; url: string };
   valeurs: ValeursContact;
   etiquettes_du_hub: string[];

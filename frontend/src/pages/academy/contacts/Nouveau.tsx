@@ -56,6 +56,10 @@ const ORDRE: (keyof Champs)[] = [
   "notes",
 ];
 
+// Les champs qu'un seul type de contact affiche.
+const CHAMPS_ORGANISATION = ["organisation_name"];
+const CHAMPS_PERSONNE = ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation"];
+
 export function Nouveau() {
   const lentille = useLentille();
   const [params] = useSearchParams();
@@ -85,9 +89,12 @@ export function Nouveau() {
       ) : d ? (
         <>
           <OngletsAcademy onglets={d.onglets} />
-          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
-            {d.titre}
-          </h1>
+          <div>
+            <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
+              {d.titre}
+            </h1>
+            <p className="m-0 mt-1.5 max-w-xl text-sm text-loam-700">{d.aide}</p>
+          </div>
           <Formulaire d={d} />
         </>
       ) : null}
@@ -131,9 +138,12 @@ function Formulaire({ d }: { d: FormulaireContact }) {
         const details = err instanceof ApiError ? (err.details as { error?: { messages?: string[]; champs?: Record<string, string[]> } }).error : undefined;
         if (err instanceof ApiError && err.status === 422 && details) {
           const champs = details.champs ?? {};
-          const connus = Object.fromEntries(Object.entries(champs).filter(([c]) => (ORDRE as string[]).includes(c)));
+          // Une erreur sur un champ absent de l'écran (celui de l'autre type de
+          // contact, ou un champ sans case ici) se lit dans le résumé.
+          const affiche = (c: string) => (ORDRE as string[]).includes(c) && !(personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).includes(c);
+          const connus = Object.fromEntries(Object.entries(champs).filter(([c]) => affiche(c)));
           const autres = Object.entries(champs)
-            .filter(([c]) => !(ORDRE as string[]).includes(c))
+            .filter(([c]) => !affiche(c))
             .flatMap(([, m]) => m);
           setErreurs(connus);
           setGeneral(Object.keys(connus).length || autres.length ? autres : (details.messages ?? []));
