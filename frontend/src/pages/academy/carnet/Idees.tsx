@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { usePromouvoirIdee, useIdees, useSupprimerIdee, type Idee, type Idees as DonneesIdees } from "../../../api/academyIdees";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
@@ -302,10 +302,12 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
 }
 
 // v1 (2026-10-05) : la promotion passe par une modale qui confirme et laisse
-// corriger le nom ; l'activité créée s'ouvre ensuite sur sa page (v1).
+// corriger le nom ; l'activité créée s'ouvre ensuite sur sa page (v2), avec
+// l'annonce du flash v1.
 function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string; onFermer: () => void }) {
   const [nom, setNom] = useState(idee.titre);
   const promouvoir = usePromouvoirIdee();
+  const navigate = useNavigate();
   const [vide, setVide] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
   const envoyer = () => {
@@ -317,7 +319,12 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
     }
     promouvoir.mutate(
       { id: idee.id, nom: nom.trim() },
-      { onSuccess: (r) => window.location.assign(activite.replace("{id}", String(r.activity_type.id))) },
+      {
+        onSuccess: (r) =>
+          navigate(activite.replace("{id}", String(r.activity_type.id)).replace(/^\/app/, ""), {
+            state: { annonce: `« ${r.activity_type.name} » est entrée au catalogue. Organise sa première session quand tu veux.` },
+          }),
+      },
     );
   };
   return (

@@ -15,6 +15,7 @@ import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { TypeSessions as AcademyTypeSessions } from "../pages/academy/TypeSessions";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
@@ -82,6 +83,7 @@ export const routes = [
       { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/types/:id/sessions", element: <AcademyTypeSessions /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
       { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },

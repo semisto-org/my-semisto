@@ -1,10 +1,12 @@
 module Api
   module V1
     # v2 : les « Types d'activité » de l'Academy en React (`/app/academy/types`),
-    # dans le hub courant : le catalogue, la fiche d'un type et son workflow.
+    # dans le hub courant : le catalogue, la fiche d'un type, son workflow et
+    # sa page (ses sessions).
     #
-    # Les lectures des écrans v1 `Academio::TypesController` (index, edit) et
-    # `Academio::WorkflowsController#show`, avec leur garde : le scope `academio`
+    # Les lectures des écrans v1 `Academio::TypesController` (index, edit),
+    # `Academio::WorkflowsController#show` et `Academio::ActivitiesController#show`,
+    # avec leur garde : le scope `academio`
     # (`Academio::BaseController`), soit le jeton ∩ le grant réel de la personne
     # DANS ce hub, relu à chaque requête ; sans lui, 403 `insufficient_scope`.
     # Un type d'un autre hub n'existe pas : 404 (`Current.hub.training_types`).
@@ -33,6 +35,14 @@ module Api
         render json: AcademyTypeWorkflowResource.new(find_type).serialize
       end
 
+      # La page de l'activité (v1 `Academio::ActivitiesController#show`) : ses
+      # sessions que la personne peut ouvrir, ses prochaines séances.
+      def sessions
+        type = find_type
+        accueil = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, type: type)
+        render json: AcademyTypeSessionsResource.new(PageSessions.new(type, accueil, type.workflow_steps.count)).serialize
+      end
+
       private
 
       def find_type = Current.hub.training_types.find(params[:id])
@@ -40,6 +50,7 @@ module Api
       Catalogue = Data.define(:types, :a_venir, :etapes)
       Nouveau = Data.define(:type, :proposables)
       Fiche = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
+      PageSessions = Data.define(:type, :accueil, :etapes)
 
       # « À venir » : les sessions ni faites ni annulées que la personne peut
       # ouvrir (la définition de l'accueil v1), comptées par type.

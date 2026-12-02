@@ -9,8 +9,6 @@
 class AcademyTypeNouveauResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
   root_key :academy_type_nouveau
 
   attribute(:nom) { |_| "" }
@@ -33,7 +31,8 @@ class AcademyTypeNouveauResource
     end
   end
   # `activite` : où mène la création, comme en v1 (`redirect_to
-  # academio_activity_path(type)`), la page v1 de l'activité du type, d'où l'on
-  # organise sa première session ; `:id` y est remplacé par celui du type créé.
-  attribute(:liens) { |_| { catalogue: "/app/academy/types", activite: CHEMINS.academio_activity_path(":id") } }
+  # academio_activity_path(type)`), la page de l'activité du type (sa version
+  # v2), d'où l'on organise sa première session ; `:id` y est remplacé par
+  # celui du type créé.
+  attribute(:liens) { |_| { catalogue: "/app/academy/types", activite: AcademyTypesResource.page(":id") } }
 end

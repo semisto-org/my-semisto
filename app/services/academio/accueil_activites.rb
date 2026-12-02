@@ -13,6 +13,10 @@ module Academio
   #     actives du hub que la personne peut voir (`Recording.visible_to`), hors
   #     sessions et séances annulées, les congés et les conflits.
   # Lecture seule : rien n'est recalculé ni écrit.
+  #
+  # Avec `type:`, les sessions de ce seul type d'activité : la page v1 d'une
+  # activité du catalogue (`Academio::ActivitiesController#show`), qui ajoute
+  # ses prochaines séances (`prochaines_seances`).
   class AccueilActivites
     FRISE_MOIS = 10
     INSCRITS = %w[registered confirmed].freeze
@@ -20,19 +24,42 @@ module Academio
     Frise = Data.define(:debut, :fin, :mois, :lignes, :conges)
     Ligne = Data.define(:proprietaire, :seances)
 
-    attr_reader :hub, :user, :debut
+    attr_reader :hub, :user, :debut, :type
 
-    def initialize(user:, hub:, debut: nil)
+    def initialize(user:, hub:, debut: nil, type: nil)
       @user = user
       @hub = hub
       @debut = (debut || Date.current).beginning_of_month
+      @type = type
     end
 
     def sessions
-      @sessions ||= Project.preload_academy_session_bounds(
-        Project.accessible_to(user, hub).active.where(kind: "academy", is_template: false)
-               .includes(:training_type, :training_location, tools: :root_recording).to_a
-      )
+      @sessions ||= begin
+        scope = Project.accessible_to(user, hub).active.where(kind: "academy", is_template: false)
+        scope = scope.where(training_type_id: type.id) if type
+        Project.preload_academy_session_bounds(
+          scope.includes(:training_type, :training_location, tools: :root_recording).to_a
+        )
+      end
+    end
+
+    # Les prochaines séances des sessions de la liste, celles que la personne
+    # peut voir, qui ne sont pas finies (v1 `upcoming_sessions`) : hors
+    # sessions annulées, par date de début.
+    def prochaines_seances(limite = 5)
+      ids = sessions.map(&:id)
+      return [] if ids.empty?
+
+      Recording.visible_to(user, hub).active
+               .not_in_cancelled_activity
+               .where(recordable_type: "ScheduleEntry", bucket_id: ids)
+               .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
+               .where("se.starts_at IS NOT NULL")
+               .where("COALESCE(se.ends_at, se.starts_at) >= ?", Time.current.beginning_of_day)
+               .order(Arel.sql("se.starts_at ASC"))
+               .limit(limite)
+               .preload(:recordable, bucket: { tools: :root_recording })
+               .to_a
     end
 
     def a_venir = zones.first

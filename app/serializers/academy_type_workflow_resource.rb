@@ -18,7 +18,7 @@ class AcademyTypeWorkflowResource
   root_key :academy_workflow
 
   attribute(:type) do |t|
-    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: CHEMINS.academio_activity_path(t) }
+    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: AcademyTypesResource.page(t.id) }
   end
 
   attribute(:url_v1) { |t| CHEMINS.academio_type_workflow_path(t) }
