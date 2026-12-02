@@ -97,7 +97,7 @@ export function Introuvable({ retour }: { retour: string }) {
       <h2 className="m-0 text-xl font-black text-brand-800">Type d'activité introuvable</h2>
       <p className="mb-0 mt-2 text-loam-700">
         Il a peut-être été supprimé, ou il appartient à un autre hub.{" "}
-        <Link to={retour} className={`font-bold text-brand-700 underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
           Revenir aux types d'activité
         </Link>
       </p>
