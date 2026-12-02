@@ -11,6 +11,20 @@ class TrainingLocationTest < ActiveSupport::TestCase
     assert_includes location.errors.attribute_names, :hub
   end
 
+  test "le site web : http(s) seulement, https:// ajouté à une saisie sans schéma" do
+    lieu = @hub.training_locations.create!(name: "Grange", website_url: "  exemple.org/grange ")
+    assert_equal "https://exemple.org/grange", lieu.website_url
+    assert_not lieu.update(website_url: "javascript:alert(1)")
+    assert lieu.update(website_url: "")
+  end
+
+  test "une adresse ancienne hors http(s) ne bloque pas l'enregistrement du reste" do
+    lieu = @hub.training_locations.create!(name: "Grange")
+    TrainingLocation.where(id: lieu.id).update_all([ "website_url = ?", "ferme des 4 sources" ])
+    lieu.reload
+    assert lieu.update(name: "Grange du bas", website_url: lieu.website_url)
+  end
+
   test "exige un nom" do
     assert_not @hub.training_locations.new(name: "").valid?
   end

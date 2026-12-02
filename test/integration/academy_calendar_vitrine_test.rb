@@ -122,6 +122,26 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
   end
 
+  # Durcissement : une adresse enregistrée avant la règle (reprise, ancienne
+  # saisie) qui n'est pas http(s) ne devient un lien ni dans la bulle du
+  # calendrier, ni sur la page v1 de l'activité.
+  test "une adresse ancienne hors http(s) n'est un lien ni dans la bulle ni sur la page de l'activité" do
+    TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
+    sign_in_as @lecteur
+    post switch_hub_path(@hub)
+    get calendar_path(view: "calendar", month: "2026-10")
+    assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
+    assert_no_match(/javascript:alert/, response.body)
+
+    InterfaceGrant.create!(user: @patron, interface: "academio", hub: @hub)
+    sign_in_as @patron
+    post switch_hub_path(@hub)
+    get academio_activity_path(@type)
+    assert_response :success
+    assert_select "a[href^='javascript']", 0
+    assert_select "a", text: I18n.t("academio.catalogue.website"), count: 0
+  end
+
   test "la page web se règle sur l'activité, et seule une adresse http(s) est acceptée" do
     InterfaceGrant.create!(user: @patron, interface: "academio", hub: @hub)
     sign_in_as @patron

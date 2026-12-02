@@ -151,9 +151,21 @@ module AcademioHelper
   # Refonte, étape 6 (2026-10-17) — une session s'ouvre sur son onglet
   # « Aperçu » (design « Périmètre de Terranova », écran 2), plus sur la liste
   # des inscrit·es, qui reste à un onglet.
+  #
+  # v2 (2026-12) — l'Aperçu vit dans l'app React : on y mène.
   def training_path(activity)
     root = activity.training_root
-    root ? participant_list_overview_path(root) : project_path(activity)
+    root ? academy_session_v2_path(root, "apercu") : project_path(activity)
+  end
+
+  # v2 : l'adresse d'un écran React d'une session (`/app/academy/sessions/:id/…`,
+  # `:id` = le recording de la ParticipantList). `onglet` nil = « Inscrit·es ».
+  # Ces écrans portent la même garde que leurs pages v1 (l'outil Formation).
+  def academy_session_v2_path(list, onglet = nil, **query)
+    chemin = +"/app/academy/sessions/#{list.id}"
+    chemin << "/#{onglet}" if onglet
+    chemin << "?#{query.to_query}" if query.any?
+    chemin
   end
 
   # Les inscrit·es d'une session : là où mène un geste qui porte sur les

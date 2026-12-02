@@ -23,8 +23,9 @@
     <p class="mt-1.5 max-w-2xl text-loam-600"><%= description %></p>
   <% end %>
   <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-    <% if @type.website_url.present? %>
-      <%= link_to t("academio.catalogue.website"), @type.website_url, target: "_blank", rel: "noopener",
+    <%# Durcissement : un lien seulement vers une adresse http(s) (lien_web). %>
+    <% if (site = lien_web(@type.website_url)) %>
+      <%= link_to t("academio.catalogue.website"), site, target: "_blank", rel: "noopener",
             class: "font-semibold text-brand-600 transition hover:text-brand-700" %>
     <% end %>
     <%= link_to t("academio.catalogue.edit"), edit_academio_type_path(@type, retour: "activite"),
