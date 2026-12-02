@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
+import { Session as AcademySession } from "../pages/academy/Session";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { Types as AcademyTypes } from "../pages/academy/Types";
@@ -44,6 +45,7 @@ export const routes = [
       { path: "semos", element: <MesSemos /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
+      { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/types", element: <AcademyTypes /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
