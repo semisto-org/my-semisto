@@ -8,6 +8,8 @@
 class Messagerie::PourLApi
   PREMIER_ECRAN = MessagerieController::FIRST_LINES
   PAGE_ANCIENNE = MessagerieController::OLDER_PAGE
+  # Ce que lisent les gestes d'un message (réactions, aperçus, corps riche).
+  GESTES = [ :rich_text_rich_body, { boosts: :booster, link_preview: { image_attachment: :blob } } ].freeze
 
   def initialize(user:, hub:)
     @user = user
@@ -39,8 +41,12 @@ class Messagerie::PourLApi
   def salon(recording, avant: nil)
     projet = recording.bucket
     lignes = recording.recordable.lines
-    portee = lignes.dans_le_flux.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, thread_parent: :creator)
+    portee = lignes.dans_le_flux.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, *GESTES,
+                                          thread_parent: :creator, reply_to: %i[creator chatbot],
+                                          campfire: { recording: :bucket })
     seuil = avant ? nil : CampfireRead.read_at_for(user: @user, campfire: recording.recordable)
+    ecriture = !projet.archived? && ProjectWriteGuarded.writable?(projet, @user)
+    ecritures[recording.recordable_id] = ecriture
     noms = Recording.where(recordable_type: "Campfire", bucket_id: projet.id, status: "active").count > 1
     {
       conversation: {
@@ -48,7 +54,7 @@ class Messagerie::PourLApi
         nom: noms ? "#{projet.name} · #{recording.title}" : projet.name,
         projet: { id: projet.id, name: projet.name },
         archive: projet.archived?,
-        lecture_seule: projet.archived? || !ProjectWriteGuarded.writable?(projet, @user),
+        lecture_seule: !ecriture,
         # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
         v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
       },
@@ -58,7 +64,8 @@ class Messagerie::PourLApi
 
   def ping(conversation, avant: nil)
     messages = conversation.ping_messages
-    portee = messages.dans_le_flux.includes(:creator, :voice_note_attachment, :files_attachments, thread_parent: :creator)
+    portee = messages.dans_le_flux.includes(:creator, :voice_note_attachment, :files_attachments, *GESTES,
+                                            thread_parent: :creator, reply_to: :creator)
     seuil = avant ? nil : conversation.last_read_at_for(@user)
     {
       conversation: {
@@ -83,11 +90,68 @@ class Messagerie::PourLApi
       # Une réponse de fil « envoyée aussi dans le canal » : l'auteur de la racine.
       fil_de: m.thread_parent && (m.thread_parent.creator&.full_name),
       fil_racine_id: m.thread_parent_id,
-      pieces: pieces?(m)
+      pieces: pieces?(m),
+      **gestes(m)
     }
   end
 
   private
+
+  # Ce qu'on peut faire d'un message, et ce qui s'y est déjà fait. Aucun droit
+  # n'est écrit ici : chacun est le prédicat que lisent le menu ··· de la v1 et
+  # ses contrôleurs (`CampfireLine#editable_by?` / `#destroyable_by?`,
+  # `PingMessage#owned_by?`, `Boost#removable_by?`), borné par l'écriture dans
+  # la conversation (salon d'un projet archivé, ou qu'on ne fait que lire).
+  # Supprimer reste permis dans un salon archivé, comme en v1 : la garde du
+  # modèle ne refuse que l'écriture, et seul un non-membre n'y supprime rien.
+  def gestes(m)
+    ligne = m.is_a?(CampfireLine)
+    ecriture = ligne ? ecriture?(m) : true
+    a_moi = ligne ? m.editable_by?(@user) : m.owned_by?(@user)
+    {
+      boosts: m.boosts.map do |b|
+        { id: b.id, contenu: b.content, auteur: { id: b.booster_id, name: b.booster.full_name }, mien: b.removable_by?(@user) }
+      end,
+      reponse_a: m.reply_to && citation(m.reply_to),
+      # Le corps riche (écrit dans la v1) ne se corrige pas encore en texte simple :
+      # l'API remplacerait son texte par le miroir du riche, en silence.
+      editable: ecriture && a_moi && !m.rich_body?,
+      destroyable: ligne ? supprimable?(m, a_moi) : a_moi,
+      apercus: m.apercus_visibles.map do |a|
+        { url: a.url, titre: a.title, site: a.nom_du_site, description: a.description.presence,
+          image: a.image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(a.image, disposition: "inline", only_path: true) : nil }
+      end,
+      apercu_masquable: ecriture && a_moi
+    }
+  end
+
+  # La citation d'une réponse, comme `_reply_quote` (ping) et `_line` (salon) :
+  # l'auteur et quatre-vingts signes.
+  def citation(cite)
+    auteur = cite.creator || (cite.respond_to?(:chatbot) ? cite.chatbot : nil)
+    extrait = cite.is_a?(CampfireLine) ? ApplicationController.helpers.chat_line_excerpt(cite) : cite.body.to_s.truncate(80)
+    { id: cite.id, auteur: auteur && (auteur.is_a?(User) ? auteur.full_name : auteur.name), extrait: extrait }
+  end
+
+  def ecritures = (@ecritures ||= {})
+
+  def ecriture?(ligne)
+    ecritures.fetch(ligne.campfire_id) do
+      projet = ligne.campfire.bucket
+      ecritures[ligne.campfire_id] = !projet.archived? && ProjectWriteGuarded.writable?(projet, @user)
+    end
+  end
+
+  # `destroyable_by?` d'un message d'autrui ne dépend que du lecteur et du hub
+  # du salon : sa réponse vaut pour toutes les lignes d'autrui du même salon.
+  def supprimable?(ligne, a_moi)
+    projet = ligne.campfire.bucket
+    return false unless ProjectWriteGuarded.writable?(projet, @user)
+    return ligne.destroyable_by?(@user) if a_moi
+
+    @supprimer_autrui ||= {}
+    @supprimer_autrui.fetch(ligne.campfire_id) { @supprimer_autrui[ligne.campfire_id] = ligne.destroyable_by?(@user) }
+  end
 
   # Sans `avant` : le premier écran. Avec : la page juste avant ce message,
   # cherché DANS ce canal (un id d'ailleurs est un 404).
@@ -100,6 +164,7 @@ class Messagerie::PourLApi
                      .order(ordre).limit(PAGE_ANCIENNE + 1).to_a.reverse
       plus = lignes.size > PAGE_ANCIENNE
       lignes = lignes.last(PAGE_ANCIENNE)
+      ApercuDeLien.precharger!(lignes)
       return { messages: lignes.map { |l| message(l) }, plus_anciens: plus, frontiere_id: nil }
     end
 
@@ -109,7 +174,10 @@ class Messagerie::PourLApi
     if frontiere && (index = lignes.index { |l| l.id == frontiere })
       garder = [ garder, lignes.size - index + 5 ].max
     end
-    { messages: lignes.last(garder).map { |l| message(l) }, plus_anciens: lignes.size > garder, frontiere_id: frontiere }
+    plus = lignes.size > garder
+    lignes = lignes.last(garder)
+    ApercuDeLien.precharger!(lignes)
+    { messages: lignes.map { |l| message(l) }, plus_anciens: plus, frontiere_id: frontiere }
   end
 
   def pieces?(m)

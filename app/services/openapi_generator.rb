@@ -974,7 +974,10 @@ class OpenapiGenerator
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
                      "conversation {lieu, id, nom, projet, archive, lecture_seule, v1 (the /ouvrir gate that sets the hub, then the v1 screen)}, messages in the main flow, oldest first " \
-                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, pieces), plus_anciens, frontiere_id " \
+                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, pieces, " \
+                     "boosts [{id, contenu, auteur, mien (removable by the bearer)}], reponse_a {id, auteur, extrait} or null, " \
+                     "editable (own plain text message in a writable conversation), destroyable (own message, or any channel line for a hub admin), " \
+                     "apercus [{url, titre, site, description, image}], apercu_masquable), plus_anciens, frontiere_id " \
                      "(the first unread message, read before any marking). Without before: the last 30, or more to show frontiere_id. " \
                      "With before (a message id of this channel): the 70 just before it. Reading marks nothing.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -982,9 +985,11 @@ class OpenapiGenerator
       } },
       "/my/messaging/channels/{id}/messages" => { "post" => {
         "summary" => "Post a plain text line in the channel (body, required; 422 body_required when blank) and mark it read. " \
+                     "reply_to_id quotes a line of THIS channel (an id from elsewhere quotes nothing). " \
                      "403 read_only_project when the project is archived or only readable. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/channels/{id}/read" => { "post" => {
         "summary" => "Mark the channel read for the bearer (as opening it in v1). 204.",
@@ -997,9 +1002,11 @@ class OpenapiGenerator
                           { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/pings/{id}/messages" => { "post" => {
-        "summary" => "Post a plain text message in the direct conversation (body, required; 422 body_required when blank) and mark it read. 201 + message.",
+        "summary" => "Post a plain text message in the direct conversation (body, required; 422 body_required when blank) and mark it read. " \
+                     "reply_to_id quotes a message of THIS conversation. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
+                          { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/pings/{id}/read" => { "post" => {
         "summary" => "Mark the direct conversation read for the bearer. 204.",

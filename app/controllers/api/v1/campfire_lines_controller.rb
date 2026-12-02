@@ -54,19 +54,36 @@ module Api
       # SON boost. Les mêmes méthodes que l'écran (`CampfireLine#boost!` notifie
       # l'auteur et rediffuse la ligne, `#remove_boost!` rediffuse), la même
       # garde (`Boost#removable_by?`).
+      # v2 : un salon de projet ARCHIVÉ se lit, on n'y réagit plus. L'écran v1
+      # ne pose pas la grille de réaction en lecture seule (`_menu`, `ecriture`) ;
+      # la garde du modèle se tait pour une annexe hors spine, alors la porte le dit.
       def boost
+        return render_read_only_project if campfire_recording.bucket&.archived?
+
         line = campfire_recording.recordable.lines.find(params[:id])
         line.boost!(booster: Current.user, content: params[:content].to_s.strip.presence || "🙌")
         render json: { line: serialize(line.reload) }, status: :created
       end
 
       def unboost
+        return render_read_only_project if campfire_recording.bucket&.archived?
+
         line = campfire_recording.recordable.lines.find(params[:id])
         boost = line.boosts.find(params.require(:boost_id))
         return render_error("forbidden", :forbidden) unless boost.removable_by?(Current.user)
 
         line.remove_boost!(boost)
         render json: { line: serialize(line.reload) }
+      end
+
+      # #1445 : l'auteur retire l'aperçu de son lien (`campfire_lines#masquer_apercu`,
+      # même prédicat). Dans un salon archivé, la garde du modèle refuse.
+      def hide_preview
+        line = campfire_recording.recordable.lines.find(params[:id])
+        return render_error("forbidden", :forbidden) unless line.editable_by?(Current.user)
+
+        line.masquer_apercu!
+        head :no_content
       end
 
       private

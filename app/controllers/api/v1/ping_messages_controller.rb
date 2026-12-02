@@ -40,6 +40,15 @@ module Api
         render json: { message: serialize(message.reload) }
       end
 
+      # #1445 : l'auteur retire l'aperçu de son lien (`ping_messages#masquer_apercu`).
+      def hide_preview
+        message = find_message
+        return render_error("forbidden", :forbidden) unless message.owned_by?(Current.user)
+
+        message.masquer_apercu!
+        head :no_content
+      end
+
       private
 
       def find_message

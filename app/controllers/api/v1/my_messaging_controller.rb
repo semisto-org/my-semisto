@@ -11,6 +11,9 @@ module Api
     #   • ouvrir un message direct : `PingConversation.for_participant` ;
     #   • écrire : la garde du MODÈLE (`ProjectWriteGuarded`, salon d'un projet
     #     archivé) répond `read_only_project`.
+    # Les gestes sur un message déjà parti (modifier, supprimer, réagir, masquer
+    # l'aperçu) passent par les portes qui existaient avant la v2 :
+    # `/recordings/:salon/lines/:id…` et `/pings/:ping/messages/:id…`.
     # Lire ne marque rien : `POST …/read` le fait, comme l'ouverture du panneau v1,
     # après que le client a lu le trait « Nouveaux messages ».
     class MyMessagingController < BaseController
@@ -33,7 +36,10 @@ module Api
         corps = params[:body].to_s.strip
         return render_error("body_required", :unprocessable_content) if corps.blank?
 
-        ligne = recording.recordable.lines.create!(creator: Current.user, body: corps)
+        # Répondre en citant : la ligne citée est cherchée DANS ce salon, comme
+        # en v1 (`CampfireLinesController#create`) ; un id d'ailleurs ne cite rien.
+        cite = recording.recordable.lines.find_by(id: params[:reply_to_id].presence)
+        ligne = recording.recordable.lines.create!(creator: Current.user, body: corps, reply_to: cite)
         marquer_salon_lu(recording)
         render json: { message: vue.message(ligne) }, status: :created
       end
@@ -43,7 +49,8 @@ module Api
         corps = params[:body].to_s.strip
         return render_error("body_required", :unprocessable_content) if corps.blank?
 
-        message = conversation.ping_messages.create!(creator: Current.user, body: corps)
+        cite = conversation.ping_messages.find_by(id: params[:reply_to_id].presence)
+        message = conversation.ping_messages.create!(creator: Current.user, body: corps, reply_to: cite)
         conversation.mark_read_for(Current.user)
         render json: { message: vue.message(message) }, status: :created
       end
