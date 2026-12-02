@@ -9,15 +9,14 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      @types = experience_types
-      @year = (params[:year].presence || default_year).to_i
-      @slots = current_hub.experience_slots.in_year(@year).chronological
-                          .includes(:training_location, :training_type, :project).to_a
-      @proposal_counts = current_hub.experience_proposals.where(status: "submitted", experience_slot_id: @slots.map(&:id))
-                                    .group(:experience_slot_id).count
-      @years = slot_years
-      @slot = new_slot
-      @locations = locations
+      calendrier = ::Academio::ExperienceCalendrier.new(hub: current_hub, annee: params[:year])
+      @types = calendrier.types
+      @year = calendrier.annee
+      @slots = calendrier.dates
+      @proposal_counts = calendrier.propositions
+      @years = calendrier.annees
+      @slot = calendrier.modele
+      @locations = calendrier.lieux
     end
 
     def create
@@ -72,41 +71,7 @@ module Academio
     def experience_types = current_hub.training_types.where(experience: true).order(:name)
     def locations = current_hub.training_locations.order(:name)
 
-    # L'année montrée d'office : celle de la prochaine date ouverte, sinon l'année en cours.
-    def default_year
-      current_hub.experience_slots.upcoming.minimum(:date)&.year || Date.current.year
-    end
-
-    def slot_years
-      years = current_hub.experience_slots.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM date)::int"))
-      (years + [ Date.current.year, Date.current.year + 1, @year ]).uniq.sort
-    end
-
-    # Le formulaire de création reprend le lieu, les heures et le type de la
-    # dernière date ouverte : on ouvre souvent douze dates d'affilée au même endroit.
-    # Le lieu d'office est les Jardins d'ici, et la date proposée le prochain
-    # deuxième samedi libre (test du 2026-10-12).
-    def new_slot
-      last = current_hub.experience_slots.order(:created_at).last
-      current_hub.experience_slots.new(
-        training_type_id: last&.training_type_id || experience_types.first&.id,
-        training_location_id: ExperienceSlot.default_location(current_hub)&.id || last&.training_location_id,
-        start_time: last&.start_time || "09:30", end_time: last&.end_time || "15:30",
-        date: next_free_second_saturday
-      )
-    end
-
-    def next_free_second_saturday
-      taken = current_hub.experience_slots.upcoming.pluck(:date).to_set
-      month = Date.current.beginning_of_month
-      24.times do
-        date = ExperienceSlot.second_saturday(month.year, month.month)
-        return date if ExperienceSlot.openable?(date) && !taken.include?(date)
-
-        month = month.next_month
-      end
-      nil
-    end
+    def new_slot = ::Academio::ExperienceCalendrier.new(hub: current_hub).modele
 
     def slot_params
       params.require(:experience_slot).permit(*ExperienceSlot::EDITABLE_ATTRIBUTES)

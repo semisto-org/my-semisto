@@ -2740,14 +2740,24 @@ end
       get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
       get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
+      get "my/academy/contacts/new", to: "my_academy_contacts#new"
+      post "my/academy/contacts", to: "my_academy_contacts#create"
+      get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
+      post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
+      # v2 : l'onglet « Workflow » d'une session Academy.
+      get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
+      # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
+      get "my/academy/experience", to: "my_academy_experience#index"
+      get "my/academy/experience/:id", to: "my_academy_experience#show"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
