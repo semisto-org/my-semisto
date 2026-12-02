@@ -2731,6 +2731,9 @@ end
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
+      # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
+      get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
+      post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

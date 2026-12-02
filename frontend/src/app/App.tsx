@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -44,6 +45,7 @@ export const routes = [
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

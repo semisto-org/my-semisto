@@ -1001,6 +1001,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : « Ajouter une activité » de l'Academy (lentille academio).
+      "/my/academy/nouvelle" => {
+        "get" => {
+          "summary" => "The Academy « Ajouter une activité » form in the current hub, as the v1 /academio/activities/new screen builds it. Requires academio " \
+                       "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). types [{id, nom, couleur, description, etapes (workflow steps)}]; " \
+                       "with type (a training type of this hub): formulaire {type_id, nom, journees [{date, debut, fin}], lieu_id, animateur_ids, prix, acompte, tva, places, " \
+                       "inscription, hebergement, lancer_workflow, etapes_workflow} prefilled from the type's template (Academio::NewSession.for_type), " \
+                       "lieux [{id, nom, compatible}] (compatible with the type first) and animateurs [{id, nom}] (the Academy directory plus the template's trainers); " \
+                       "formulaire null and both lists empty otherwise. modes_inscription [{cle, libelle}], liens {nouveau_type}.",
+          "parameters" => [ { "name" => "type", "in" => "query", "required" => false, "description" => "Training type id; unknown ids give the type picker only.",
+                              "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Create an Academy session the way the v1 form does (Academio::NewSession): academy project, default tools, training list and prices " \
+                       "from the type, one Calendar session per dated day, base price, and the type's workflow started when start_workflow and the type has steps. " \
+                       "Requires academio. Body session {training_type_id, name, training_location_id, price_euros, deposit_euros, vat_rate, max_participants, " \
+                       "registration_mode (open|invite|closed), requires_accommodation, start_workflow, facilitator_ids (contacts of this hub), days [{date (YYYY-MM-DD), starts, ends (HH:MM)}]}. " \
+                       "201 session {id (project), session_id (training list recording), url (the v2 session page)}; 422 invalid {messages}.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "session" ],
+                             "properties" => { "session" => { "type" => "object" } } } } } }
+        }
+      },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \

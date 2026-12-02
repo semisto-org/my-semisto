@@ -29,7 +29,7 @@ const ACCUEIL: AccueilAcademy = {
     onglet("settings", "Réglages", "/academio/locations"),
   ],
   sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/academio/types"), onglet("experience", "Experience", "/academio/experience")],
-  actions: { ajouter_activite: "/academio/activities/new", ajouter_type: "/academio/types/new" },
+  actions: { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/academio/types/new" },
   a_venir: [
     {
       id: 10, nom: "Taille productive des fruitiers", url: "/participant_lists/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
@@ -125,7 +125,7 @@ describe("Academy, Activités", () => {
     expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Activités", "Types d'activité", "Experience"]);
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
 
-    expect(screen.getByRole("link", { name: "Ajouter une activité" })).toHaveAttribute("href", "/academio/activities/new");
+    expect(screen.getByRole("link", { name: "Ajouter une activité" })).toHaveAttribute("href", "/academy/nouvelle");
     expect(screen.getByRole("link", { name: "Ajouter un type d'activité" })).toHaveAttribute("href", "/academio/types/new");
     // Pas de texte d'intro sous le titre (v1, 2026-10-28).
     expect(screen.queryByText(/Bienvenue|Retrouve ici/)).toBeNull();
