@@ -73,7 +73,7 @@ class AcademyAnnuaireResource
         academy_annuaire: {
           onglets: AcademyActivitiesResource.onglets,
           sous_onglets: sous_onglets,
-          actions: { ajouter: CHEMINS.academio_locations_path(new: 1) },
+          actions: { ajouter: "/app/academy/reglages/lieux?new=1" },
           lieux: lieux.map do |lieu|
             liste = (sessions[lieu.id] || []).sort_by { |pr| [ pr.academy_first_day || Date.new(9999), pr.name ] }
             a_venir, passees = liste.partition { |pr| a_venir?(pr) }
@@ -83,7 +83,7 @@ class AcademyAnnuaireResource
               prochaine: session_courte(a_venir.first),
               a_venir: a_venir.size,
               passees: passees.size,
-              fiche_url: CHEMINS.edit_academio_location_path(lieu)
+              fiche_url: "/app/academy/reglages/lieux/#{lieu.id}"
             }
           end
         }

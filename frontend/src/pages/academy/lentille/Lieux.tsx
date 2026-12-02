@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAjouterLieu, useLieuxAcademy, type LieuAcademy, type LieuxAcademy } from "../../../api/academyLentille";
 import { ApiError } from "../../../api/client";
-import { bouton, carte, ChromeLentille, focus, Maillon } from "./Chrome";
+import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
 
 // Academy › Réglages › Lieux, d'après l'écran v1 `/academio/locations` : la liste
 // calme des lieux de formation du hub (nom, adresse et notes, type, places,
 // hébergement), et « Ajouter un lieu » qui se déplie en tête de liste (nom,
 // adresse, notes). `?new=1` l'ouvre à l'arrivée, comme en v1 (Annuaire › Lieux
-// y mène). La fiche complète d'un lieu (édition, suppression) reste l'écran v1.
+// y mène). Le nom d'un lieu ouvre sa fiche (`LieuFiche`, édition et
+// suppression), qui revient ici avec son annonce.
 
 const pluriel = (n: number) => `${n} lieu${n > 1 ? "x" : ""}`;
 
@@ -16,7 +17,27 @@ export function Lieux() {
   const [params] = useSearchParams();
   const [ouvert, setOuvert] = useState(params.has("new"));
   const declencheur = useRef<HTMLButtonElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
   const [annonce, setAnnonce] = useState("");
+  // Retour de la fiche d'un lieu : l'annonce (« mis à jour », « supprimé »)
+  // et le focus, sur la ligne du lieu enregistré, sinon sur le titre.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const retour = useRef((location.state as { annonce?: string; lieu?: number } | null) ?? null);
+  // À part : la liste en cache peut s'afficher, et lire l'annonce, avant cet effet.
+  const aEffacer = useRef(retour.current !== null);
+  useEffect(() => {
+    if (aEffacer.current) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const arrivee = () => {
+    const r = retour.current;
+    if (!r?.annonce) return;
+    retour.current = null;
+    // Posée après coup dans une zone déjà là : les lecteurs d'écran l'annoncent.
+    setAnnonce(r.annonce);
+    const ligne = r.lieu ? document.getElementById(`lieu-${r.lieu}`) : null;
+    (ligne ?? titre.current)?.focus();
+  };
 
   const fermer = (rendreFocus: boolean) => {
     setOuvert(false);
@@ -34,6 +55,7 @@ export function Lieux() {
         </>
       }
       requete={useLieuxAcademy}
+      titre={titre}
       charger="Chargement des lieux…"
       echec="Impossible de charger les lieux."
       actions={() => (
@@ -51,6 +73,7 @@ export function Lieux() {
     >
       {(d) => (
         <>
+          <Arrivee faire={arrivee} />
           <p role="status" className="sr-only">
             {annonce}
           </p>
@@ -91,14 +114,26 @@ export function Lieux() {
   );
 }
 
+// Une fois la liste montée (ses lignes et sa zone d'annonce présentes).
+function Arrivee({ faire }: { faire: () => void }) {
+  useEffect(() => {
+    faire();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 function Ligne({ lieu: l }: { lieu: LieuAcademy }) {
   const secondaire = [l.adresse, l.description].filter(Boolean).join(" · ");
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-900/10 px-5 py-3 last:border-0">
       <div className="min-w-0 flex-1 basis-48">
-        <a href={l.url} className={`inline-flex min-h-11 items-center font-bold text-loam-900 no-underline [overflow-wrap:anywhere] hover:text-brand-700 hover:underline ${focus}`}>
+        <Lien
+          url={l.url}
+          id={`lieu-${l.id}`}
+          className={`inline-flex min-h-11 items-center font-bold text-loam-900 no-underline [overflow-wrap:anywhere] hover:text-brand-700 hover:underline ${focus}`}
+        >
           {l.nom}
-        </a>
+        </Lien>
         {secondaire && <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">{secondaire}</p>}
       </div>
       {(l.type || l.capacite !== null || l.hebergement) && (

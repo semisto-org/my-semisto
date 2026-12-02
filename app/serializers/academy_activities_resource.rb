@@ -1,8 +1,7 @@
 # v2 : l'accueil « Activités » de l'Academy (`GET /api/v1/my/academy/activities`),
-# sérialisé depuis `Academio::AccueilActivites`. La page d'une session mène à
-# sa version React ; les autres liens mènent aux écrans v1 tant que leur
-# version React n'existe pas (un type d'activité, le workflow, les autres
-# onglets de la lentille).
+# sérialisé depuis `Academio::AccueilActivites`. La page d'une session et celle
+# d'un type d'activité mènent à leur version React ; les autres liens mènent
+# aux écrans v1 tant que leur version React n'existe pas.
 #
 # Les libellés qui viennent de la v1 (phases du workflow, conflits, genres
 # d'échéance) sortent déjà traduits : l'écran ne réinvente pas le vocabulaire.
@@ -167,7 +166,7 @@ class AcademyActivitiesResource
     type = prop.is_a?(TrainingType)
     {
       nom: prop.name,
-      url: type ? CHEMINS.academio_activity_path(prop) : lien_session(prop),
+      url: type ? AcademyTypesResource.page(prop.id) : lien_session(prop),
       couleur: type ? prop.color.presence : nil,
       seances: ligne.seances.map { |rec, conflits| seance(accueil, rec, conflits, type ? prop.color.presence : nil) }
     }

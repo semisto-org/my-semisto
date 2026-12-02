@@ -70,6 +70,8 @@ namespace :hub_settings do
     end
   end
   resources :todolist_templates, only: %i[index create update destroy]
+  # v2 : les Congés scolaires du hub, en périodes (comme `/hub_settings/school_holidays`).
+  resources :school_holidays, only: %i[index create destroy]
 
   get  "email_deliveries",           to: "email_deliveries#index"
   get  "trash/projects",             to: "trash#projects"

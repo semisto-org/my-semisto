@@ -21,7 +21,7 @@ class AcademyIdeesResource
   attribute :actions do |_|
     # « Nouvelle idée » ouvre le formulaire v1 déjà déplié ; l'activité née
     # d'une idée s'ouvre sur sa page v1 (`{id}` à remplacer).
-    { nouvelle: CHEMINS.academio_ideas_path(nouveau: 1), activite: "#{CHEMINS.academio_activities_path}/{id}" }
+    { nouvelle: CHEMINS.academio_ideas_path(nouveau: 1), activite: AcademyTypesResource.page("{id}") }
   end
   attribute :idees do |p|
     p.idees.map do |idee|

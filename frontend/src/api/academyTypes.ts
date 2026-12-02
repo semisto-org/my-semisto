@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Onglet } from "./academy";
+import type { Onglet, SessionAcademy } from "./academy";
 
 // Les « Types d'activité » de l'Academy : le catalogue (GET /my/academy/types),
 // la fiche d'un type (GET /my/academy/types/:id) et son workflow en lecture
@@ -77,8 +77,22 @@ export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "ses
 
 // GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
 // `/academio/types/new` (première couleur libre, formateur·rices proposables).
-// `liens.activite` : la page v1 de l'activité du type, `:id` à remplacer.
+// `liens.activite` : la page de l'activité du type (v2), `:id` à remplacer.
 export type NouveauType = Omit<GabaritType, "id" | "liens"> & { liens: { catalogue: string; activite: string } };
+
+// GET /my/academy/types/:id/sessions : la page d'une activité du catalogue
+// (v1 `/academio/activities/:id`), ses sessions et ses prochaines séances.
+export type ProchaineSeance = { id: number; titre: string; session: string; url: string; debut: string; journee: boolean };
+export type PageType = {
+  onglets: Onglet[];
+  sous_onglets: Onglet[];
+  type: { id: number; nom: string; couleur: string; description: string; site_web: string | null; notes_html: string | null; etapes: number };
+  modele_couts: { prix_cents: number | null };
+  liens: { catalogue: string; fiche: string; workflow: string; modele_couts: string; organiser: string };
+  a_venir: SessionAcademy[];
+  passees: SessionAcademy[];
+  prochaines_seances: ProchaineSeance[];
+};
 
 export type Genre = "task" | "email" | "event";
 export type ActionWorkflow = {
@@ -175,6 +189,7 @@ export const cleCatalogue = ["academy", "types"] as const;
 export const cleNouveau = ["academy", "types", "new"] as const;
 export const cleFiche = (id: number) => ["academy", "types", id] as const;
 export const cleWorkflow = (id: number) => ["academy", "types", id, "workflow"] as const;
+export const clePage = (id: number) => ["academy", "types", id, "sessions"] as const;
 
 export function useCatalogue(enabled = true) {
   return useQuery({
@@ -196,6 +211,14 @@ export function useFicheType(id: number, enabled = true) {
   return useQuery({
     queryKey: cleFiche(id),
     queryFn: ({ signal }) => api<{ academy_type: FicheType }>(`/my/academy/types/${id}`, { signal }).then((r) => r.academy_type),
+    enabled,
+  });
+}
+
+export function usePageType(id: number, enabled = true) {
+  return useQuery({
+    queryKey: clePage(id),
+    queryFn: ({ signal }) => api<{ academy_type_sessions: PageType }>(`/my/academy/types/${id}/sessions`, { signal }).then((r) => r.academy_type_sessions),
     enabled,
   });
 }

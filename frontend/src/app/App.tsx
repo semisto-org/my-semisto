@@ -5,6 +5,7 @@ import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
+import { LieuFiche as AcademyLieuFiche } from "../pages/academy/lentille/LieuFiche";
 import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
 import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle";
 import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
@@ -14,6 +15,7 @@ import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { TypeSessions as AcademyTypeSessions } from "../pages/academy/TypeSessions";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
@@ -33,6 +35,9 @@ import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/Experi
 import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
+import { CongesScolaires } from "../pages/CongesScolaires";
+import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
+import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -77,6 +82,7 @@ export const routes = [
       { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/types/:id/sessions", element: <AcademyTypeSessions /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
       { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
@@ -97,13 +103,17 @@ export const routes = [
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
       { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
+      { path: "academy/reglages/lieux/:id", element: <AcademyLieuFiche /> },
       { path: "academy/idees", element: <AcademyIdees /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
       { path: "academy/experience", element: <AcademyExperience /> },
       { path: "academy/experience/formateurs", element: <AcademyExperienceFormateurs /> },
       { path: "academy/experience/convention", element: <AcademyExperienceConvention /> },
       { path: "academy/experience/repartition", element: <AcademyExperienceRepartition /> },
+      { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
+      { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

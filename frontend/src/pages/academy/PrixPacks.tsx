@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { ChampsPack, Pack, PagePrix } from "../../api/academyPrix";
 import { euros } from "./EnteteSession";
-import { aide, Bloc, bouton, champ, danger, discret, etiquette, Fait, focus, principal, Refus, secondaire, versChamp, type Agir } from "./PrixCommun";
+import { aide, Bloc, bouton, Champ, champ, danger, discret, ERREUR_MONTANT, etiquette, Fait, focus, lireNombre, principal, Refus, secondaire, verifier, versChamp, type Agir, type Erreurs } from "./PrixCommun";
 
 // Les packs d'inscription d'une session, d'après la section « Packs » de l'écran
 // v1 `trainings#edit` (`participant_lists/training_packs/_pack`) : un lot de
@@ -15,6 +15,10 @@ const A_JOUR = "Pack d'inscription mis à jour.";
 const SUPPRIME = "Pack d'inscription supprimé.";
 const SELECTION_AJOUTEE = "Pack ajouté au participant.";
 const SELECTION_RETIREE = "Sélection de pack retirée.";
+
+const ERREUR_NOM = "Indique le nom du pack.";
+const ERREUR_PERSONNES = "Indique un nombre entier de personnes, au moins 1.";
+const ERREUR_QUANTITE = "Indique un nombre entier, 0 pour ne pas inclure ce tarif.";
 
 const personnes = (n: number) => (n > 1 ? `${n} personnes` : `${n} personne`);
 const selections = (n: number) => (n === 0 ? "Aucune sélection" : n === 1 ? "1 sélection" : `${n} sélections`);
@@ -102,58 +106,63 @@ function FormPack({
   const [quantites, setQuantites] = useState<Record<number, string>>(() =>
     Object.fromEntries(tarifs.map((t, i) => [t.categorie_id, String(pack ? quantiteInitiale(t.categorie_id) : i === 0 ? 2 : 0)])),
   );
+  const [erreurs, setErreurs] = useState<Erreurs>({});
+  const id = (nom: string) => `${ids}-${nom}`;
+  const envoyes = parPersonnes ? tarifs.slice(0, 1) : tarifs;
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (occupe) return;
-    const envoyes = parPersonnes ? tarifs.slice(0, 1) : tarifs;
-    const items = Object.fromEntries(envoyes.map((t) => [String(t.categorie_id), Number(quantites[t.categorie_id] || 0)]));
-    onEnvoyer({ name: nom.trim(), price_euros: prix, deposit_euros: acompte, ...(envoyes.length ? { items } : {}) });
+    const [p, a] = [lireNombre(prix), lireNombre(acompte)];
+    const minimum = pack ? 0 : 1;
+    const quantiteValide = (t: string) => /^\d+$/.test(t.trim()) && Number(t) >= minimum;
+    const trouvees = verifier([
+      [id("nom"), nom.trim() ? null : ERREUR_NOM],
+      [id("prix"), p === null ? ERREUR_MONTANT : null],
+      [id("acompte"), a === null ? ERREUR_MONTANT : null],
+      ...envoyes.map((t): [string, string | null] => [
+        id(`q-${t.categorie_id}`),
+        quantiteValide(quantites[t.categorie_id] ?? "") ? null : parPersonnes && !pack ? ERREUR_PERSONNES : ERREUR_QUANTITE,
+      ]),
+    ]);
+    setErreurs(trouvees);
+    if (Object.keys(trouvees).length || p === null || a === null) return;
+    const items = Object.fromEntries(envoyes.map((t) => [String(t.categorie_id), Number(quantites[t.categorie_id])]));
+    onEnvoyer({ name: nom.trim(), price_euros: p, deposit_euros: a, ...(envoyes.length ? { items } : {}) });
   };
+  const corriger = (cle: string, set: (v: string) => void) => (v: string) => {
+    set(v);
+    if (erreurs[cle]) setErreurs(({ [cle]: _, ...reste }) => reste);
+  };
+  const quantite = (categorie: number) => corriger(id(`q-${categorie}`), (v) => setQuantites((q) => ({ ...q, [categorie]: v })));
   return (
-    <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-      <label className={etiquette}>
-        Nom du pack
-        <input value={nom} onChange={(e) => setNom(e.target.value)} required placeholder={pack ? undefined : "Pack famille"} className={champ} />
-      </label>
-      <label className={etiquette}>
-        Prix groupé (€)
-        <input type="number" inputMode="decimal" step="0.01" min="0" value={prix} onChange={(e) => setPrix(e.target.value)} className={champ} />
-      </label>
-      <label className={etiquette}>
-        Acompte (€)
-        <input type="number" inputMode="decimal" step="0.01" min="0" value={acompte} onChange={(e) => setAcompte(e.target.value)} className={champ} />
-      </label>
+    <form onSubmit={envoyer} noValidate aria-label={pack ? `Modifier le pack ${pack.nom}` : "Nouveau pack"} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+      <Champ id={id("nom")} libelle="Nom du pack" valeur={nom} onChange={corriger(id("nom"), setNom)} erreur={erreurs[id("nom")]} placeholder={pack ? undefined : "Pack famille"} />
+      <Champ id={id("prix")} libelle="Prix groupé (€)" inputMode="decimal" valeur={prix} onChange={corriger(id("prix"), setPrix)} erreur={erreurs[id("prix")]} />
+      <Champ id={id("acompte")} libelle="Acompte (€)" inputMode="decimal" valeur={acompte} onChange={corriger(id("acompte"), setAcompte)} erreur={erreurs[id("acompte")]} />
       {parPersonnes && premier && (
-        <label className={etiquette}>
-          Nombre de personnes
-          <input
-            type="number"
-            inputMode="numeric"
-            min={pack ? 0 : 1}
-            step="1"
-            value={quantites[premier.categorie_id] ?? ""}
-            onChange={(e) => setQuantites((q) => ({ ...q, [premier.categorie_id]: e.target.value }))}
-            className={champ}
-          />
-        </label>
+        <Champ
+          id={id(`q-${premier.categorie_id}`)}
+          libelle="Nombre de personnes"
+          inputMode="numeric"
+          valeur={quantites[premier.categorie_id] ?? ""}
+          onChange={quantite(premier.categorie_id)}
+          erreur={erreurs[id(`q-${premier.categorie_id}`)]}
+        />
       )}
       {!parPersonnes && tarifs.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 sm:col-span-4" aria-describedby={`${ids}-aide`}>
           <legend className="mb-1 p-0 text-xs font-bold text-loam-600">Tarifs inclus</legend>
           <div className="grid gap-3 sm:grid-cols-3">
             {tarifs.map((t) => (
-              <label key={t.categorie_id} className={etiquette}>
-                {t.libelle} · {euros(t.prix_cents)}
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  step="1"
-                  value={quantites[t.categorie_id] ?? ""}
-                  onChange={(e) => setQuantites((q) => ({ ...q, [t.categorie_id]: e.target.value }))}
-                  className={champ}
-                />
-              </label>
+              <Champ
+                key={t.categorie_id}
+                id={id(`q-${t.categorie_id}`)}
+                libelle={`${t.libelle} · ${euros(t.prix_cents)}`}
+                inputMode="numeric"
+                valeur={quantites[t.categorie_id] ?? ""}
+                onChange={quantite(t.categorie_id)}
+                erreur={erreurs[id(`q-${t.categorie_id}`)]}
+              />
             ))}
           </div>
           <p id={`${ids}-aide`} className={aide}>

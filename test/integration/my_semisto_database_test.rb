@@ -293,6 +293,19 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     assert_no_match(/—\s*<\/p>/, response.body)
   end
 
+  # Durcissement : une référence dont l'adresse n'est pas http(s) s'écrit en
+  # texte, sans href (ni `javascript:`, ni un href vide).
+  test "a reference whose address is not http(s) is plain text" do
+    Plant::Reference.create!(target: @amelanchier, reference_type: "website", source: "Ailleurs",
+                             title: "Lien piégé", url: "javascript:alert(document.cookie)")
+    sign_in_portal
+    get my_semisto_database_species_path(@amelanchier)
+    assert_response :success
+    assert_select "span[data-testid=db-reference]", text: /Lien piégé/
+    assert_select "a[data-testid=db-reference]", 0
+    assert_select "a[href^='javascript']", 0
+  end
+
   test "the sheet shows photos, links and other common names" do
     Plant::Photo.create!(target: @amelanchier, url: "https://example.org/fleur.jpg", role: "flower",
                          caption: "En fleur", license: "CC BY-SA 4.0", attribution_author: "Jane Doe")

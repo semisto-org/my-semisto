@@ -1449,6 +1449,25 @@ class ScheduleEntry < ApplicationRecord
     self[:facilitator_ids] = Array(value).reject(&:blank?).map(&:to_i).uniq
   end
 
+  # Durcissement : les animateur·rices d'une séance sont des contacts du hub de
+  # son projet. Seuls les ids AJOUTÉS sont contrôlés (un id resté d'un contact
+  # supprimé ne bloque rien). À la création, la séance n'a pas encore de
+  # recording : `Recording.compose!` pose le projet visé ici.
+  attr_writer :activity_for_validation
+  validate :facilitators_of_the_hub, if: :will_save_change_to_facilitator_ids?
+
+  def facilitators_of_the_hub
+    ajoutes = facilitator_ids - Array(attribute_in_database(:facilitator_ids)).map(&:to_i)
+    return if ajoutes.empty?
+
+    hub_id = recording&.bucket&.hub_id || (@activity_for_validation && Project.where(id: @activity_for_validation).pick(:hub_id))
+    return if hub_id.nil?
+    return if (ajoutes - Contact.where(hub_id: hub_id, id: ajoutes).pluck(:id)).empty?
+
+    errors.add(:facilitator_ids, :other_hub, message: I18n.t("errors.schedule_entry.facilitators_other_hub", default: "ne sont pas des contacts de ce hub"))
+  end
+  private :facilitators_of_the_hub
+
   def facilitators
     hub = recording&.bucket&.hub || Current.hub
     hub ? hub.contacts.where(id: facilitator_ids).tries_par_nom_affiche : Contact.none

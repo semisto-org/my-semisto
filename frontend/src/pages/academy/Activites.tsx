@@ -10,8 +10,8 @@ import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte 
 // les workflows attendent cette semaine, puis toutes les sessions, à venir puis
 // passées (repliées), chacune avec où en est son workflow.
 // Pas de texte d'intro (v1, 2026-10-28) : les onglets disent où l'on est.
-// Ce qui n'est pas encore en React (la page d'une session, d'un type, les autres
-// onglets, « Ajouter une activité ») reste un lien vers l'écran v1.
+// Les liens mènent à l'écran v2 quand il existe (une session, un type
+// d'activité), sinon à l'écran v1.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -510,7 +510,7 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
   );
 }
 
-function ListeSessions({ sessions }: { sessions: SessionAcademy[] }) {
+export function ListeSessions({ sessions }: { sessions: SessionAcademy[] }) {
   return (
     <div className={`${carte} overflow-hidden`}>
       <div aria-hidden="true" className={`hidden gap-x-4 border-b border-loam-200 bg-loam-50/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-loam-600 lg:grid ${GRILLE}`}>

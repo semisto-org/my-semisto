@@ -257,6 +257,16 @@ class OpenapiGenerator
             "patch" => { "summary" => "Update name/description; `items` (text, one task per line) REPLACES the tasks. #{ADMIN}" },
             "delete" => { "summary" => "Delete a to-do list template (lists already dropped into projects stay). #{ADMIN}" }
           },
+          "/hub_settings/school_holidays" => {
+            "get" => { "summary" => "The school holidays of the hub, as the /hub_settings/school_holidays screen reads them, in PERIODS (consecutive " \
+                                    "days sharing a label): a_venir [{id (its first day, to delete it), du, au, libelle (or null), jours, jours_libelle}] " \
+                                    "nearest first, passees (same shape) latest first, resume (« 3 périodes · 29 jours », or null), liens {parametres}. #{ADMIN}" },
+            "post" => { "summary" => "Add a period: {starts_on, ends_on (blank: one day), label}; one row per day, days already set are kept. " \
+                                     "201 {created_count}; 422 invalid_range (no start, or end before start). #{ADMIN}" }
+          },
+          "/hub_settings/school_holidays/{id}" => {
+            "delete" => { "summary" => "Delete the WHOLE period that day belongs to. {deleted_count}. #{ADMIN}" }
+          },
           "/hub_settings/email_deliveries" => {
             "get" => { "summary" => "Log of e-mails sent to people of the hub (members, accounts, contacts), newest first, " \
                                     "#{EmailDelivery::PER_PAGE} per page (`page`, `more`): recipient, kind (Mailer#action) " \

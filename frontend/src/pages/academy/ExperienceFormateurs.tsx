@@ -311,7 +311,7 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
           onFocus={(e) => e.currentTarget.select()}
           className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-loam-200 bg-white px-3 font-mono text-xs ${focus}`}
         />
-        <button type="button" onClick={() => void copier()} aria-label={`Copier le lien de ${f.nom}`} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <button type="button" onClick={() => void copier()} aria-label={copie === "ok" ? undefined : `Copier le lien de ${f.nom}`} className={`${bouton} border border-loam-900/20 text-loam-900`}>
           {copie === "ok" ? "Lien copié" : "Copier le lien"}
         </button>
         {f.email && (

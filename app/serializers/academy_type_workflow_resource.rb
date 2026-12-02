@@ -18,7 +18,7 @@ class AcademyTypeWorkflowResource
   root_key :academy_workflow
 
   attribute(:type) do |t|
-    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: CHEMINS.academio_activity_path(t) }
+    { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: AcademyTypesResource.page(t.id) }
   end
 
   attribute(:url_v1) { |t| CHEMINS.academio_type_workflow_path(t) }
@@ -92,7 +92,7 @@ class AcademyTypeWorkflowResource
       actions: step.actions.map do |a|
         { id: a.id, genre: a.kind, genre_libelle: I18n.t("academio.workflow.kinds.#{a.kind}"), titre: a.title,
           role: a.assignee_role.presence, echeance_jours: a.due_offset_days, verification: a.auto_check.presence,
-          destinataires: a.recipients, objet: a.subject.to_s, message: a.body&.body&.to_html.to_s, envoi: a.send_mode,
+          destinataires: a.recipients, objet: a.subject.to_s, message: HtmlRiche.assaini(a.body), envoi: a.send_mode,
           rattrapage: a.catch_up, duree_minutes: a.duration_minutes, variables_inconnues: a.unknown_variables }
       end
     }
