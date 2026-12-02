@@ -10,10 +10,19 @@ module Api
     # Un type d'un autre hub n'existe pas : 404 (`Current.hub.training_types`).
     #
     # Les écritures passent par les routes qui existaient déjà
-    # (`PATCH`/`DELETE /academio/types/:id`) : rien n'est rouvert ici.
+    # (`POST /academio/types`, `PATCH`/`DELETE /academio/types/:id`) : rien
+    # n'est rouvert ici.
     class MyAcademyTypesController < Academio::BaseController
       def index
         render json: AcademyTypesResource.new(catalogue).serialize
+      end
+
+      # Le formulaire de création, pré-rempli comme l'écran v1 `new` : la
+      # première couleur que le hub n'a pas encore prise, sinon la dernière.
+      def new
+        prises = Current.hub.training_types.pluck(:color)
+        type = Current.hub.training_types.new(color: (TrainingType::COLORS - prises).first || TrainingType::COLORS.last)
+        render json: AcademyTypeNouveauResource.new(Nouveau.new(type, Contact.animateurs_proposables(Current.hub, []).to_a)).serialize
       end
 
       def show
@@ -29,6 +38,7 @@ module Api
       def find_type = Current.hub.training_types.find(params[:id])
 
       Catalogue = Data.define(:types, :a_venir, :etapes)
+      Nouveau = Data.define(:type, :proposables)
       Fiche = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
 
       # « À venir » : les sessions ni faites ni annulées que la personne peut
