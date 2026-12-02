@@ -72,7 +72,7 @@ class AgendaPersonnel
     e = recording.recordable
     projet = recording.bucket
     ouvrable = coordination.include?(projet.id) || !projet.academy?
-    site = (projet.training_type&.website_url.presence if projet.academy?)
+    site = (UrlWeb.sure(projet.training_type&.website_url) if projet.academy?) # un lien seulement vers une adresse http(s)
     organisateurs = e.organizers.to_a
     {
       id: recording.id, title: recording.title,

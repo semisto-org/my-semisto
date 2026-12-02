@@ -81,6 +81,15 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
   # Durcissement : le texte servi par l'API passe au crible d'ActionText, comme
   # les notes d'un type : un client autre que l'écran ne reçoit ni script ni
   # gestionnaire d'événement.
+  test "l'API de la lentille sert aussi la convention assainie" do
+    @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script>), published_by: @moi)
+    get "/api/v1/academio/experience_agreements"
+    assert_response :success
+    corps = JSON.parse(response.body)["experience_agreements"].first["body"]
+    assert_includes corps, "Article 1"
+    assert_no_match(/<script|onclick/, corps)
+  end
+
   test "la convention sert un HTML assaini" do
     @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script><img src="x" onerror="alert(3)">), published_by: @moi)
     get "/api/v1/my/academy/experience/convention"
