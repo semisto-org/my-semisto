@@ -2734,6 +2734,7 @@ end
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
       # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
       get "my/academy/types", to: "my_academy_types#index"
+      get "my/academy/types/new", to: "my_academy_types#new"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :

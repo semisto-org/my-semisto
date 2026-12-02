@@ -3,13 +3,13 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { euros, useCatalogue, type TypeDuCatalogue } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, OngletsAcademy } from "./Entete";
+import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Lien, OngletsAcademy } from "./Entete";
 
 // Le catalogue des types d'activité de l'Academy, d'après l'écran v1
 // `/academio/types` et la maquette v2 « AcademyCatalogue » : une ligne par type
 // (pastille, nom, description), son prix de base et son acompte, son workflow,
 // ses sessions à venir. Le nom ouvre la fiche du type (v2), le workflow sa
-// page (v2) ; « Ajouter un type d'activité » reste l'écran v1.
+// page (v2), « Ajouter un type d'activité » son formulaire (v2).
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
@@ -42,9 +42,9 @@ export function Types() {
           Academy
         </h1>
         {catalogue.data && (
-          <a href={catalogue.data.actions.ajouter_type} className={`${bouton} bg-encre text-white`}>
+          <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-encre text-white`}>
             Ajouter un type d'activité
-          </a>
+          </Lien>
         )}
       </header>
 
@@ -74,9 +74,9 @@ export function Types() {
               <div className="mt-4">
                 <h3 className="m-0 text-lg font-bold text-loam-900">Aucun type d'activité</h3>
                 <p className="mb-3 mt-1 text-loam-700">Ajoute les types d'activité pour classer et colorer tes formations.</p>
-                <a href={catalogue.data.actions.ajouter_type} className={`${bouton} bg-brand-600 text-white`}>
+                <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-brand-600 text-white`}>
                   Ajouter un type d'activité
-                </a>
+                </Lien>
               </div>
             ) : (
               <>

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Catalogue, FicheType } from "../../api/academyTypes";
+import type { Catalogue, FicheType, NouveauType } from "../../api/academyTypes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -20,7 +20,7 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 const CATALOGUE: Catalogue = {
   onglets: [onglet("activities", "Activités", "/app/academy"), onglet("tasks", "Tâches", "/academio/tasks")],
   sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types"), onglet("experience", "Experience", "/academio/experience")],
-  actions: { ajouter_type: "/academio/types/new" },
+  actions: { ajouter_type: "/app/academy/types/new" },
   types: [
     {
       id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", couleur_nom: "Vert", description: "Formation longue", resume: "2 tarifs · 1 pack",
@@ -56,6 +56,13 @@ const FICHE: FicheType = {
   liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/academio/activities/4", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
 };
 
+const NOUVEAU: NouveauType = {
+  nom: "", description: "", notes: "", site_web: "", question: { texte: "", obligatoire: false }, experience: false, couleur: "#3B82F6",
+  couleurs: FICHE.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: FICHE.formateurs_proposables,
+  emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
+  liens: { catalogue: "/app/academy/types" },
+};
+
 type Appel = { url: string; method: string; body?: unknown };
 
 function stub({
@@ -64,7 +71,8 @@ function stub({
   patch = 200,
   suppression = 204,
   fiche = FICHE,
-}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: FicheType } = {}) {
+  creation = 201,
+}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: FicheType; creation?: number } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -80,6 +88,9 @@ function stub({
         return patch === 200 ? ok({ type: {} }) : ok({ error: { code: "invalid", messages: ["Nom doit être rempli(e)"] } }, patch);
       if (url.endsWith("/academio/types/4") && method === "DELETE")
         return suppression === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, suppression);
+      if (url.endsWith("/academio/types") && method === "POST")
+        return creation === 201 ? ok({ type: { id: 4 } }, 201) : ok({ error: { code: "invalid", messages: ["Nom est déjà utilisé"] } }, creation);
+      if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_nouveau: NOUVEAU });
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
       if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
       return ok({});
@@ -117,7 +128,7 @@ describe("Academy, Types d'activité", () => {
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
     expect(screen.getByText("2 types")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Ajouter un type d'activité" })[0]).toHaveAttribute("href", "/academio/types/new");
+    expect(screen.getAllByRole("link", { name: "Ajouter un type d'activité" })[0]).toHaveAttribute("href", "/academy/types/new");
 
     const foret = lignes[0]!;
     expect(within(foret).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/types/4");
@@ -238,6 +249,61 @@ describe("Academy, Types d'activité", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
     expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Participation | 20 |  | 12" });
+  });
+
+  it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, le type créé ouvre sa fiche", async () => {
+    const appels = stub();
+    const router = renderPage("/academy/types");
+    const [ajouter] = await screen.findAllByRole("link", { name: "Ajouter un type d'activité" });
+    fireEvent.click(ajouter!);
+    expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
+    const formulaire = await screen.findByRole("form", { name: "Ajouter un type d'activité" });
+    expect(within(formulaire).getByLabelText("Nom")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "Bleu" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Fanny Exemple" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Demande de retour après la séance" })).toBeChecked();
+
+    // Le nom manque : dit, focalisé, rien ne part.
+    const creer = screen.getByRole("button", { name: "Créer le type d'activité" });
+    fireEvent.click(creer);
+    expect(screen.getByLabelText("Nom")).toHaveFocus();
+    expect(screen.getByLabelText("Nom")).toHaveAttribute("aria-invalid", "true");
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Nom"), { target: { value: "Taille douce" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Rouge" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hugo Exemple" }));
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    fireEvent.click(creer);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types/4"));
+    const post = appels.find((a) => a.method === "POST")!;
+    expect(post.url).toBe("/api/v1/academio/types");
+    expect(post.body).toMatchObject({ name: "Taille douce", color: "#EF4444", default_categories: "", default_packs: "", trainer_ids: [8] });
+    const titre = await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" });
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(await screen.findByText("Type d'activité ajouté.")).toHaveAttribute("role", "status");
+    // L'annonce est lue une fois : elle ne reste pas dans l'historique.
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it("ajouter un type : un refus du serveur est dit, on reste sur le formulaire", async () => {
+    stub({ creation: 422 });
+    renderPage("/academy/types/new");
+    fireEvent.change(await screen.findByLabelText("Nom"), { target: { value: "Greffe de fruitiers" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le type d'activité" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nom est déjà utilisé");
+    expect(screen.getByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
+  });
+
+  it("ajouter un type sans la lentille : ni requête ni formulaire", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/academy/types/new");
+    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(appels.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
   });
 
   it("la fiche : une erreur du serveur est dite, le bouton reste là", async () => {

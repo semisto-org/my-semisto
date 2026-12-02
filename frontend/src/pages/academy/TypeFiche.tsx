@@ -1,15 +1,17 @@
-import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   euros,
   lignesPacks,
   lignesTarifs,
   montantSaisi,
+  useCreerType,
   useFicheType,
   useModifierType,
   useSupprimerType,
   type FicheType,
+  type GabaritType,
   type ModeleCouts,
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
@@ -53,6 +55,24 @@ export function TypeFiche() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const fiche = useFicheType(id, lentille === true && Number.isInteger(id));
   const titre = useRef<HTMLHeadingElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // L'annonce d'un type tout juste créé : lue une fois, puis oubliée (un
+  // rechargement ne la redit pas) ; le titre reçoit le focus.
+  // Le texte n'arrive qu'une fois la ligne role=status montée : posé avec
+  // elle, il ne serait pas annoncé.
+  const recue = useRef((location.state as { annonce?: string } | null)?.annonce ?? "");
+  const [annonce, setAnnonce] = useState("");
+  useEffect(() => {
+    if (recue.current) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (recue.current && fiche.data && titre.current) {
+      titre.current.focus();
+      setAnnonce(recue.current);
+      recue.current = "";
+    }
+  });
 
   const refuse = lentille === false || (fiche.error instanceof ApiError && fiche.error.status === 403);
   const absent = !Number.isInteger(id) || (fiche.error instanceof ApiError && fiche.error.status === 404);
@@ -103,6 +123,9 @@ export function TypeFiche() {
                 </a>
               </li>
             </ul>
+            <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+              {annonce}
+            </p>
           </header>
           <Formulaire key={fiche.data.id} fiche={fiche.data} />
           <ModeleDeCouts modele={fiche.data.modele_couts} lien={fiche.data.liens.modele_couts} />
@@ -167,7 +190,11 @@ function Case({ label, indice, coche, onChange, id }: { label: string; indice?: 
   );
 }
 
-function Formulaire({ fiche }: { fiche: FicheType }) {
+// Le formulaire du gabarit, partagé avec « Ajouter un type d'activité »
+// (`TypeNouveau`) : sans `id`, il crée le type (POST) et ouvre sa fiche.
+export function Formulaire({ fiche }: { fiche: GabaritType }) {
+  const creation = fiche.id === undefined;
+  const navigate = useNavigate();
   const base = fiche.tarifs[0];
   const [nom, setNom] = useState(fiche.nom);
   const [description, setDescription] = useState(fiche.description);
@@ -204,7 +231,9 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
   const [retrait, setRetrait] = useState("");
   const [annonce, setAnnonce] = useState("");
   const [erreurs, setErreurs] = useState<string[]>([]);
-  const modifier = useModifierType(fiche.id);
+  const modifier = useModifierType(fiche.id ?? 0);
+  const creer = useCreerType();
+  const enCours = creation ? creer.isPending : modifier.isPending;
   const refAutres = useRef<HTMLDivElement>(null);
   const refPacks = useRef<HTMLDivElement>(null);
   const refAjoutTarif = useRef<HTMLButtonElement>(null);
@@ -223,7 +252,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    if (modifier.isPending) return;
+    if (enCours) return;
     setAnnonce("");
     setErreurs([]);
     if (!nom.trim()) {
@@ -236,35 +265,39 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
     const libelleSaisi = prixBase.libelle.trim() !== "" && prixBase.libelle.trim() !== "Participation";
     const avecBase = Boolean(base || libelleSaisi || prixBase.prix.trim() || prixBase.acompte.trim() || prixBase.places.trim());
     const tarifs = avecBase ? [prixBase, ...autres] : autres;
-    modifier.mutate(
-      {
-        name: nom,
-        description,
-        ...(editables ? { notes: notes.current } : {}),
-        website_url: siteWeb,
-        registration_question: question,
-        registration_question_required: obligatoire,
-        experience,
-        color: couleur,
-        default_categories: lignesTarifs(tarifs),
-        default_packs: lignesPacks(packs),
-        trainer_ids: formateurs,
-        email_settings: emails,
-      },
-      {
-        onSuccess: () => setAnnonce("Type d'activité enregistré."),
-        onError: (erreur) => {
-          const messages = erreur instanceof ApiError ? (erreur.details as { error?: { messages?: string[] } }).error?.messages : undefined;
-          setErreurs(messages?.length ? messages : ["L'enregistrement n'a pas abouti. Réessaie."]);
-        },
-      },
-    );
+    const surErreur = (erreur: Error) => {
+      const messages = erreur instanceof ApiError ? (erreur.details as { error?: { messages?: string[] } }).error?.messages : undefined;
+      setErreurs(messages?.length ? messages : ["L'enregistrement n'a pas abouti. Réessaie."]);
+    };
+    const corps = {
+      name: nom,
+      description,
+      ...(editables ? { notes: notes.current } : {}),
+      website_url: siteWeb,
+      registration_question: question,
+      registration_question_required: obligatoire,
+      experience,
+      color: couleur,
+      default_categories: lignesTarifs(tarifs),
+      default_packs: lignesPacks(packs),
+      trainer_ids: formateurs,
+      email_settings: emails,
+    };
+    // Comme en v1, le type créé ouvre sa page ; l'annonce y est lue.
+    if (creation) {
+      creer.mutate(corps, {
+        onSuccess: (r) => navigate(`/academy/types/${r.type.id}`, { state: { annonce: "Type d'activité ajouté." } }),
+        onError: surErreur,
+      });
+    } else {
+      modifier.mutate(corps, { onSuccess: () => setAnnonce("Type d'activité enregistré."), onError: surErreur });
+    }
   };
 
   const cellules = "grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end";
 
   return (
-    <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-3xl flex-col gap-5 p-4 sm:p-6`} aria-label="Gabarit du type d'activité">
+    <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-3xl flex-col gap-5 p-4 sm:p-6`} aria-label={creation ? "Ajouter un type d'activité" : "Gabarit du type d'activité"}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ label="Nom" id="type-nom">
           <input
@@ -319,7 +352,7 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
             />
             <p className={aide}>
               Ces notes portent des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
-              <a href={fiche.liens.edition_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <a href={fiche.liens.edition_v1 ?? ""} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                 Modifier les notes dans l'ancienne interface
               </a>
             </p>
@@ -571,8 +604,8 @@ function Formulaire({ fiche }: { fiche: FicheType }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-4">
-        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
-          {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          {enCours ? "Enregistrement…" : creation ? "Créer le type d'activité" : "Enregistrer"}
         </button>
         <Link to="/academy/types" className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
           Annuler
