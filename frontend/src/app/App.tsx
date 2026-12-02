@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
+import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
@@ -122,6 +123,7 @@ export const routes = [
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "administratif", element: <AdministratifAccueil /> },
+      { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

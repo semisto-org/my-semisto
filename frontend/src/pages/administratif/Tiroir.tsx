@@ -1,0 +1,68 @@
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+
+// Le tiroir d'Administratif (v1 `document_modal`, le panneau latéral d'une
+// pièce) : un `<dialog>` modal, qui garde le focus en lui, se ferme par Échap
+// ou par « Fermer », et rend le focus à ce qui l'avait ouvert. Il glisse de
+// la droite sur grand écran et prend toute la largeur sur téléphone.
+
+export function Tiroir({ titreId, onFermer, children }: { titreId: string; onFermer: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const ouvreur = useRef<Element | null>(null);
+  const fermer = useRef(onFermer);
+  fermer.current = onFermer;
+
+  useLayoutEffect(() => {
+    ouvreur.current = document.activeElement;
+    const d = ref.current;
+    if (!d) return;
+    if (typeof d.showModal === "function") {
+      if (!d.open) d.showModal();
+    } else {
+      d.setAttribute("open", "");
+    }
+    d.focus();
+    return () => {
+      if (d.open && typeof d.close === "function") d.close();
+      const avant = ouvreur.current;
+      // Le focus revient à l'ouvreur s'il est encore là, sinon au titre de l'écran.
+      requestAnimationFrame(() => {
+        if (avant instanceof HTMLElement && avant.isConnected && avant !== document.body) avant.focus();
+        else document.querySelector<HTMLElement>("main h1")?.focus();
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    // Échap : le navigateur annule le dialogue ; on ferme par l'adresse.
+    const annuler = (e: Event) => {
+      e.preventDefault();
+      fermer.current();
+    };
+    d.addEventListener("cancel", annuler);
+    return () => d.removeEventListener("cancel", annuler);
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titreId}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        // Sans `showModal` (environnements anciens), Échap ferme quand même.
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer.current();
+        }
+      }}
+      onClick={(e) => {
+        // Un clic sur le voile (hors du panneau) ferme.
+        if (e.target === ref.current) fermer.current();
+      }}
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[34rem] overflow-y-auto bg-white p-0 shadow-[var(--shadow-modal)] backdrop:bg-loam-900/30 focus:outline-none"
+    >
+      {children}
+    </dialog>
+  );
+}

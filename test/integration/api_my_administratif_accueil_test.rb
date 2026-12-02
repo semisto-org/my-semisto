@@ -79,7 +79,9 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     premiere = payer["pieces"].first
     assert_equal "Facture ancienne", premiere["libelle"]
     assert_equal 10, premiere["jours_de_retard"]
-    assert_equal "/administratio/expenses/#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
+    # Les dépenses ont leur écran v2 : la pièce s'ouvre dans son tiroir.
+    assert_equal "/app/administratif/depenses?exercice=#{Date.current.year}&piece=#{@hub.expenses.find_by!(name: "Facture ancienne").id}", premiere["url"]
+    assert_match %r{\A/app/administratif/depenses\?}, a.dig("barre", "groupes", 1, "entrees").find { |e| e["cle"] == "expenses" }["url"]
     assert_equal "Paiements à faire", payer["titre"]
     assert_match "status=ready_for_payment", payer["url"]
     assert_equal 50_000, a.dig("en_suspens", "a_encaisser", "total_cents")
@@ -95,7 +97,9 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     a = lire
     ligne = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "depenses_sans_justificatif" }
     assert_equal [ "Dépenses sans justificatif", "a_faire", 1, 4_000 ], ligne.values_at("libelle", "ton", "nombre", "montant_cents")
-    assert_match %r{\A/administratio/expenses\?}, ligne["url"]
+    # Les montants sortent en cents entiers, jamais en chaîne décimale.
+    a.dig("a_traiter", "lignes").each { |l| assert_kind_of Integer, l["montant_cents"] if l["montant_cents"] }
+    assert_match %r{\A/app/administratif/depenses\?}, ligne["url"]
     assert_match "justificatif=manquant", ligne["url"]
     tva = a["echeances"].find { |e| e["cle"] == "tva" }
     assert_match(/\ADéclaration TVA T\d \d{4}\z/, tva["titre"])

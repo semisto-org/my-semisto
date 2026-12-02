@@ -207,6 +207,10 @@ function Deroulant({
     <div
       className="relative"
       data-testid={testid}
+      // Le focus qui quitte la liste (Tab, clic ailleurs) la referme, sans le reprendre.
+      onBlur={(e) => {
+        if (ouvert && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOuvert(false);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Escape" && ouvert) {
           e.stopPropagation();

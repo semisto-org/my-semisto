@@ -186,6 +186,12 @@ describe("Administratif, accueil", () => {
     fireEvent.keyDown(choix, { key: "Escape" });
     expect(exercice).toHaveAttribute("aria-expanded", "false");
     expect(document.activeElement).toBe(exercice);
+
+    // Tab hors de la liste la referme.
+    fireEvent.click(exercice);
+    const dernier = within(screen.getByTestId("exercice")).getByRole("link", { name: "Tous les exercices" });
+    fireEvent.blur(dernier, { relatedTarget: screen.getByRole("heading", { level: 1 }) });
+    expect(exercice).toHaveAttribute("aria-expanded", "false");
   });
 
   it("la période : Ce trimestre ou l'exercice, en liens", async () => {

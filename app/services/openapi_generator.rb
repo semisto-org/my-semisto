@@ -1005,6 +1005,41 @@ class OpenapiGenerator
             "schema" => { "type" => "string" } }
         ]
       } },
+      # v2 : les Dépenses d'Administratif (lentille administratio).
+      "/my/administratif/depenses" => { "get" => {
+        "summary" => "The Administratif expenses list in the current hub, filtered like the v1 /administratio/expenses screen (same parameter names). " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_depenses {contexte, barre (as /my/administratif/accueil), " \
+                     "filtres {status, q, quarter, pole_id, project_id, montant_min, montant_max (cents), justificatif, sans_justificatif (count), actifs, " \
+                     "options {trimestres, poles (with « aucun »), projets}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
+                     "colonnes {table, ordre, masquees, requises, defaut, libelles} (the person's choice), " \
+                     "lignes [{id, date, number, allocation, supplier {nom, url} or null, especes, name, category, poles [{id, nom, couleur}], project [names], " \
+                     "amount_excl_vat, vat_rate (label), multi_taux, status {cle, libelle}, payment_date, payment_type, piece {etat (present|manquant|interne|attendu), nombre, url}, " \
+                     "rapprochements, total_incl_vat}] (newest first, at most plafond), total, plafond, tronque, totaux {amount_excl_vat, total_incl_vat} (whole filter), " \
+                     "aucune, peppol_a_traiter, liens}.",
+        "parameters" => %w[structure_id exercice status q quarter pole_id project_id montant_min montant_max justificatif].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
+      "/my/administratif/depenses/{id}" => { "get" => {
+        "summary" => "One expense of the current hub for the list drawer (v1 administratio/expenses/_detail). Requires administratio; 404 for another hub. " \
+                     "depense {id, numero, statut, fournisseur, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, lignes, date_facture, date_paiement, categorie, " \
+                     "poles, structure, ventilation [{projet, montant_cents}], justificatifs [{id, nom, url}], justificatif_requis, " \
+                     "mouvements [{id, date, compte, libelle, montant_cents, url}], soldee, liens {page, modifier, dupliquer}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/colonnes/{table}" => {
+        "patch" => {
+          "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \
+                       "Unknown columns are ignored, required ones cannot be hidden. Requires administratio. colonnes {table, ordre, masquees, requises, defaut, libelles}; 404 unknown table.",
+          "parameters" => [ { "name" => "table", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                             "properties" => { "order" => { "type" => "array", "items" => { "type" => "string" } }, "hidden" => { "type" => "array", "items" => { "type" => "string" } } } } } } }
+        },
+        "delete" => {
+          "summary" => "Back to the default columns of an Administratif table. Requires administratio. colonnes {…}; 404 unknown table.",
+          "parameters" => [ { "name" => "table", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 : « Ajouter une activité » de l'Academy (lentille academio).
       "/my/academy/nouvelle" => {
         "get" => {
