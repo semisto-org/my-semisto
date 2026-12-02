@@ -56,13 +56,14 @@ module Api
             visibles = visibles.where(created_at: Date.new(annee).all_year.then { |r| r.first.beginning_of_day..r.last.end_of_day })
           end
           scope = visibles.with_status(params[:status])
-          lignes = scope.recent.includes(:user)
+          lignes = scope.recent.includes(:user, :expense)
           tout = ActiveModel::Type::Boolean.new.cast(params[:all])
           lignes = tout ? lignes.limit(plafond) : lignes.offset(offset).limit(limit)
           total = scope.count
+          admin = admin? # une fois par requête, pas une fois par ligne
 
           render json: {
-            mileage_claims: MileageClaimResource.new(lignes).to_h,
+            mileage_claims: lignes.map { |claim| ligne_json(claim, admin) },
             year: annee, counts_by_status: MileageClaim::STATUSES.index_with(0).merge(visibles.group(:status).count),
             totals: { count: total, amount_cents: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
             cap: (plafond if tout), capped: (total > plafond if tout)
@@ -159,19 +160,40 @@ module Api
           d.frac.zero? ? d.to_i : d.to_f
         end
 
+        def admin? = current_hub.memberships.exists?(user_id: Current.user.id, role: "admin")
+
+        # Une ligne du tableau v1 (`_rangee.html.erb`) : la note, son demandeur
+        # tel que la cellule l'affiche, sa dépense (colonne « Dépense ») et les
+        # cellules que le porteur du jeton peut modifier.
+        def ligne_json(claim, admin)
+          MileageClaimResource.new(claim).to_h.merge(
+            requester_display_name: claim.requester_display_name,
+            expense: claim.expense && { id: claim.expense.id, name: claim.expense.name },
+            amount_locked: claim.amount_locked?,
+            edit_fields: cellules(claim, admin)
+          )
+        end
+
+        def cellules(claim, admin)
+          return [] unless claim.editable_by?(Current.user, hub_admin: admin)
+
+          FIELDS.reject { |f| cellule_refusee(claim, f) }
+        end
+
         def fiche_json(claim)
           moi = Current.user
-          admin = current_hub.memberships.exists?(user_id: moi.id, role: "admin")
+          admin = admin?
           {
             mileage_claim: MileageClaimResource.new(claim).to_h.merge(
+              requester_display_name: claim.requester_display_name,
               decided_by_name: claim.decided_by&.display_name,
               decided_by_system: claim.decided_at.present? && claim.decided_by_id.nil?,
               amount_locked: claim.amount_locked?,
               expense: claim.expense && { id: claim.expense.id, name: claim.expense.name,
                                           total_incl_vat_cents: claim.expense.total_incl_vat_cents, status: claim.expense.status },
-              can: { edit: claim.editable_by?(moi), decide: claim.decidable_by?(moi),
+              can: { edit: claim.editable_by?(moi, hub_admin: admin), decide: claim.decidable_by?(moi),
                      pay: admin && claim.approved?, delete: claim.deletable_by?(moi),
-                     edit_fields: claim.editable_by?(moi) ? FIELDS.reject { |f| cellule_refusee(claim, f) } : [] }
+                     edit_fields: cellules(claim, admin) }
             )
           }
         end

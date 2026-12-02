@@ -153,6 +153,54 @@ class ApiAdministratioMileageClaimsTableauTest < ActionDispatch::IntegrationTest
     assert claim.reload.paid?
   end
 
+  test "les lignes portent les colonnes v1 : demandeur affiché, dépense, montant figé, cellules modifiables" do
+    libre = note(km: 10, journey: "Yvoir → Namur")
+    multi = note(km: 20, journey: "Lundi : Yvoir\nMardi : Namur")
+    payee = note(km: 30)
+    payee.approve!(by: @admin)
+    payee.mark_paid!(on: Date.new(2026, 4, 2))
+
+    get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: @auth
+    lignes = corps["mileage_claims"].index_by { _1["id"] }
+    assert_equal @member.display_name, lignes[libre.id]["requester_display_name"]
+    assert_nil lignes[libre.id]["expense"]
+    assert_equal [ false, %w[period journey kilometers] ], lignes[libre.id].values_at("amount_locked", "edit_fields")
+    assert_equal %w[period kilometers], lignes[multi.id]["edit_fields"]
+    payee.reload
+    assert_equal({ "id" => payee.expense_id, "name" => payee.expense.name }, lignes[payee.id]["expense"])
+    assert_equal [ true, %w[period journey] ], lignes[payee.id].values_at("amount_locked", "edit_fields")
+
+    # L'auteur : sa note à valider se modifie, sa note décidée plus du tout.
+    grant!(@member, :administratio, hub: @hub)
+    get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: bearer(@member)
+    lignes = corps["mileage_claims"].index_by { _1["id"] }
+    assert_equal %w[period journey kilometers], lignes[libre.id]["edit_fields"]
+    assert_equal [], lignes[payee.id]["edit_fields"]
+  end
+
+  test "une note sans compte affiche le nom repris de Notion" do
+    externe = @hub.mileage_claims.create!(external_requester_name: "Camille Exemple", kilometers: 5, period: "2026")
+    get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: @auth
+    ligne = corps["mileage_claims"].find { _1["id"] == externe.id }
+    assert_equal "Camille Exemple", ligne["requester_display_name"]
+  end
+
+  test "le statut admin se lit une fois par requête, quel que soit le nombre de lignes" do
+    requetes = lambda do
+      n = 0
+      compteur = ->(*, payload) { n += 1 if payload[:sql].include?("memberships") }
+      ActiveSupport::Notifications.subscribed(compteur, "sql.active_record") do
+        get "/api/v1/administratio/mileage_claims", params: { all: true }, headers: @auth
+      end
+      assert_response :success
+      n
+    end
+    note(km: 1)
+    avec_une = requetes.call
+    6.times { note(km: 1) }
+    assert_equal avec_une, requetes.call
+  end
+
   test "le schéma OpenAPI publie la cellule et les nouveaux paramètres" do
     get "/api/v1/openapi.json", headers: @auth
     paths = corps["paths"]
