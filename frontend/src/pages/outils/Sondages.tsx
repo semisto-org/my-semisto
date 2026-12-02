@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useSondages, type SondageResume } from "../../api/sondages";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 
@@ -44,11 +44,20 @@ export function Sondages() {
   const requete = useSondages();
   const titre = useRef<HTMLHeadingElement>(null);
   const location = useLocation();
-  // Après une suppression, la fiche revient ici avec son message.
-  const annonce = (location.state as { annonce?: string } | null)?.annonce ?? "";
+  const navigate = useNavigate();
+  // Après une suppression, la fiche revient ici avec son message. Il est
+  // posé après coup dans la zone déjà là (les lecteurs d'écran l'annoncent),
+  // puis retiré de l'historique : un rechargement ne le rejoue pas.
+  const [annonce, setAnnonce] = useState("");
+  const retour = useRef((location.state as { annonce?: string } | null)?.annonce ?? "");
   useEffect(() => {
-    if (annonce) titre.current?.focus();
-  }, [annonce]);
+    if (!retour.current) return;
+    const message = retour.current;
+    retour.current = "";
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    setAnnonce(message);
+    titre.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const d = requete.data;
 
   return (

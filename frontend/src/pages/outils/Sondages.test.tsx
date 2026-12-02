@@ -221,6 +221,28 @@ describe("Outils d'équipe, Sondages", () => {
     expect(await screen.findByTestId("sondages-annonce")).toHaveTextContent("Sondage « Journée de greffe » supprimé.");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Sondages" })));
     expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/my/sondages/7")).toBe(true);
+    // L'annonce quitte l'historique : un rechargement ne la rejoue pas.
+    expect(router.state.location.state).toBeNull();
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it("la modale garde le focus : Tab et Maj+Tab depuis le titre restent dedans", async () => {
+    stub();
+    renderPage("/outils/sondages/7");
+    fireEvent.click(await screen.findByTestId("sondage-supprimer"));
+    const dialogue = screen.getByRole("dialog");
+    const titre = within(dialogue).getByRole("heading", { name: "Supprimer « Journée de greffe » ?" });
+    expect(document.activeElement).toBe(titre);
+    const boutons = within(dialogue).getAllByRole("button");
+    fireEvent.keyDown(titre, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(boutons[boutons.length - 1]);
+    titre.focus();
+    fireEvent.keyDown(titre, { key: "Tab" });
+    expect(document.activeElement).toBe(boutons[0]);
+    fireEvent.keyDown(boutons[0]!, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(boutons[boutons.length - 1]);
+    fireEvent.keyDown(boutons[boutons.length - 1]!, { key: "Tab" });
+    expect(document.activeElement).toBe(boutons[0]);
   });
 
   it("un sondage introuvable (autre hub, supprimé) le dit", async () => {
