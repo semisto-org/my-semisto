@@ -73,6 +73,7 @@ describe("Congés scolaires du hub", () => {
     renderPage();
     const aVenir = await screen.findByRole("region", { name: "À venir" });
     expect(screen.getByRole("heading", { level: 1, name: "Congés scolaires" })).toBeInTheDocument();
+    expect(screen.getByText(/^Les vacances et congés scolaires du hub\. Ils s'affichent sur le calendrier/)).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Paramètres du hub" })).toHaveAttribute("href", "/hub_settings");
     expect(within(aVenir).getByText("3 périodes · 27 jours")).toBeInTheDocument();
     const lignes = within(aVenir).getAllByRole("listitem");
@@ -95,12 +96,18 @@ describe("Congés scolaires du hub", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     expect(within(form).getByLabelText("Du")).toHaveFocus();
     expect(within(form).getByText("Du : à remplir.")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Du")).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(within(form).getByLabelText("Du"), { target: { value: "2027-04-10" } });
+    expect(within(form).queryByText("Du : à remplir.")).toBeNull();
+    expect(within(form).getByLabelText("Du")).not.toHaveAttribute("aria-invalid");
     fireEvent.change(within(form).getByLabelText("Au"), { target: { value: "2027-04-05" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     expect(within(form).getByLabelText("Au")).toHaveFocus();
     expect(within(form).getByText("La date de fin doit suivre la date de début.")).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "x" } });
+    expect(within(form).getByText("La date de fin doit suivre la date de début.")).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Au"), { target: { value: "2028-04-11" } });
+    expect(within(form).queryByText("La date de fin doit suivre la date de début.")).toBeNull();
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     expect(within(form).getByText("Une période ne dépasse pas 366 jours.")).toBeInTheDocument();
     expect(within(form).getByLabelText("Au")).toHaveFocus();

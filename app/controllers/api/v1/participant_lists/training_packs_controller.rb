@@ -13,12 +13,18 @@ module Api
       # la garde de l'outil comme à l'écran. `/academio/registration_packs`
       # demande la lentille `academio`, que l'écran ne demande pas (ISC-838).
       class TrainingPacksController < TrainingToolController
+        ItemsInvalid = Class.new(StandardError)
+        rescue_from(ItemsInvalid) { render_error("items_invalid", :unprocessable_content) }
+
         before_action { @list = find_list!(params[:participant_list_id], academy_only: true) }
 
+        # `items` se lit AVANT de poser le pack : une composition refusée (422
+        # items_invalid) ne laisse aucun pack derrière elle.
         def create
+          items = items_param
           recording = TrainingPack.transaction do
             TrainingPack.add_to!(@list, creator: Current.user, attributes: pack_params).tap do |rec|
-              rec.recordable.sync_items!(items_param)
+              rec.recordable.sync_items!(items)
             end
           end
           render json: { training_pack: serialize(recording.reload) }, status: :created
@@ -60,10 +66,21 @@ module Api
 
         def pack_params = params.permit(*TrainingPack::EDITABLE_FIELDS)
 
+        # `items` absent : la composition ne bouge pas. Présent, c'est un objet
+        # { "<id du tarif>" => quantité entière >= 0 } ; toute autre forme (liste,
+        # texte, quantité non entière) est refusée en 422 `items_invalid`, au lieu
+        # de casser plus loin en 500.
         def items_param
+          return nil unless params.key?(:items)
+
           raw = params[:items]
-          raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
+          raw = raw.to_unsafe_h if raw.respond_to?(:to_unsafe_h)
+          raise ItemsInvalid unless raw.is_a?(Hash) && raw.all? { |id, qte| entier?(id) && entier?(qte) }
+
+          raw
         end
+
+        def entier?(valeur) = valeur.is_a?(Integer) ? valeur >= 0 : valeur.is_a?(String) && valeur.match?(/\A\d+\z/)
 
         def serialize(recording)
           pack = recording.recordable
