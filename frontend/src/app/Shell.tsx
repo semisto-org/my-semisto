@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe } from "../api/me";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
@@ -72,6 +73,7 @@ export function Shell() {
       </nav>
 
       <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
+        <MessageDeNavigation />
         <Outlet />
       </main>
 
@@ -105,5 +107,35 @@ export function Shell() {
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
     </div>
+  );
+}
+
+// Le message qu'un geste laisse à la page où il mène (`navigate(url, { state:
+// { message } })`), comme le flash de la v1 : affiché et annoncé à l'arrivée,
+// retiré de l'historique (un rechargement ne le redit pas), et effacé à la
+// navigation suivante.
+export function MessageDeNavigation() {
+  const location = useLocation();
+  const naviguer = useNavigate();
+  const recu = (location.state as { message?: unknown } | null)?.message;
+  const [message, setMessage] = useState<{ texte: string; chemin: string } | null>(null);
+  useEffect(() => {
+    if (typeof recu === "string" && recu) {
+      // La région existe déjà (vide) : la remplir suffit à l'annoncer.
+      setMessage({ texte: recu, chemin: location.pathname });
+      naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+    }
+  }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
+  useEffect(() => {
+    setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
+  }, [location.pathname]);
+  const visible = message && message.chemin === location.pathname ? message.texte : "";
+  return (
+    // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
+    // où elle ne doit pas se confondre avec les annonces propres à chaque écran.
+    <p aria-live="polite" aria-atomic="true" data-testid="message-navigation" className={visible ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"}>
+      {visible}
+    </p>
   );
 }

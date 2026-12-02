@@ -21,7 +21,7 @@ class AcademySessionWorkflowResource
     {
       session: AcademySessionResource.session(ps),
       onglets: AcademySessionResource.onglets(ps, h[:lecture]),
-      reglages: h[:lecture] ? nil : CHEMINS.edit_project_training_path(h[:activity])
+      reglages: h[:lecture] ? nil : "/app/academy/sessions/#{h[:list].id}/reglages"
     }
   end
 

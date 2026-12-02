@@ -244,7 +244,9 @@ describe("Academy, nouveau contact", () => {
       contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org", tag_list: "academy, formateur·rice", notes: "<p>Vue au salon</p>", organisation_name: "" },
     });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zoé EXEMPLE" })));
-    expect(screen.getByText("Contact créé.")).toBeInTheDocument();
+    // Le Shell dit le message de la v1, une seule fois, et l'historique ne le garde pas.
+    expect(screen.getByTestId("message-navigation")).toHaveTextContent("Contact créé.");
+    expect(screen.getAllByText("Contact créé.")).toHaveLength(1);
   });
 
   it("un refus du serveur : l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {

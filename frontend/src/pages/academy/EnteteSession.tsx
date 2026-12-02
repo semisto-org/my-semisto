@@ -137,9 +137,15 @@ export function EnteteSession({
             );
           })}
           {entete.reglages && (
-            <a href={entete.reglages} className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 border-transparent text-[15px] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
+            <Lien
+              url={entete.reglages}
+              aria-current={actif === "reglages" ? "page" : undefined}
+              className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 text-[15px] no-underline ${focus} ${
+                actif === "reglages" ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
+              }`}
+            >
               Réglages
-            </a>
+            </Lien>
           )}
         </div>
       </nav>
