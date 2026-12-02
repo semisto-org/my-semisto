@@ -2772,6 +2772,9 @@ end
       get "my/academy/experience/formateurs", to: "my_academy_experience#formateurs"
       get "my/academy/experience/convention", to: "my_academy_experience#convention"
       get "my/academy/experience/repartition", to: "my_academy_experience#repartition"
+      get "my/academy/experience/messages", to: "my_academy_experience#messages"
+      get "my/academy/experience/messages/:id", to: "my_academy_experience#fil", constraints: { id: /\d+/ }
+      post "my/academy/experience/messages/:id/reponses", to: "my_academy_experience#repondre", constraints: { id: /\d+/ }
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
