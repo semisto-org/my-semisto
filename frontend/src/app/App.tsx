@@ -10,6 +10,7 @@ import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle"
 import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
 import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
+import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
@@ -68,6 +69,7 @@ export const routes = [
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
+      { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
