@@ -26,7 +26,8 @@ const DONNEES: MessageDuProjet = {
     epingle: false, note_vocale: false,
   },
   commentaires: [
-    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal" },
+    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: false },
+    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: true },
   ],
   commentaires_clos: false,
   boosts: [{ id: 5, content: "👏", auteur: JULIE }],
@@ -36,7 +37,14 @@ const DONNEES: MessageDuProjet = {
 
 type Appel = { url: string; method: string; body?: string; hub?: string };
 
-function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null as null | { status: number; code: string } } = {}) {
+type Options = {
+  refusEcriture?: { status: number; code: string } | null;
+  // Ce que le serveur sait après le refus (projet passé en lecture seule…).
+  apresRefus?: (etat: MessageDuProjet) => void;
+};
+
+function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null, apresRefus }: Options = {}) {
+  const controle = { getEchoue: false };
   const appels: Appel[] = [];
   const etat = typeof depart === "number" ? null : structuredClone(depart);
   vi.stubGlobal(
@@ -48,10 +56,14 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
       const json = (corps: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status }));
       if (url.endsWith("/me")) return json(ME);
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
-      if (method !== "GET" && refusEcriture) return json({ error: { code: refusEcriture.code } }, refusEcriture.status);
+      if (method !== "GET" && refusEcriture) {
+        if (etat && apresRefus) apresRefus(etat);
+        return json({ error: { code: refusEcriture.code } }, refusEcriture.status);
+      }
+      if (method === "GET" && controle.getEchoue && url.includes("/my/projects/")) return json({ error: { code: "boom" } }, 500);
       if (url.endsWith("/comments") && etat) {
         const texte = JSON.parse(init.body as string).body as string;
-        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal" });
+        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal", note_vocale: false });
         return json({ id: 300 }, 201);
       }
       if (url.endsWith("/subscription") && etat) {
@@ -63,7 +75,7 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
       return json({ project_message: structuredClone(etat) });
     }),
   );
-  return appels;
+  return Object.assign(appels, { controle });
 }
 
 function renderPage(entree: string) {
@@ -96,7 +108,7 @@ describe("Page d'un message", () => {
     expect(within(article).getByRole("link", { name: "Le plan" })).toHaveAttribute("href", "https://exemple.org/plan");
     expect(within(within(article).getByRole("list", { name: "Boosts" })).getByText("👏")).toBeInTheDocument();
     expect(within(article).getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
-    expect(within(article).getByRole("button", { name: "Suivre" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
     expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
@@ -121,8 +133,8 @@ describe("Page d'un message", () => {
     expect(envoi.hub).toBe("3");
     expect(JSON.parse(envoi.body!).body).toBe('<p>Je viens &lt;b&gt;aussi&lt;/b&gt;.</p><p>Voir <a href="https://exemple.org/x">https://exemple.org/x</a>.</p>');
     const fil = screen.getByRole("region", { name: "Commentaires" });
-    await waitFor(() => expect(within(fil).getAllByRole("listitem")).toHaveLength(2));
-    await waitFor(() => expect(document.activeElement).toBe(within(fil).getAllByRole("listitem")[1]));
+    await waitFor(() => expect(within(fil).getAllByRole("listitem")).toHaveLength(3));
+    await waitFor(() => expect(document.activeElement).toBe(within(fil).getAllByRole("listitem")[2]));
     expect(champ).toHaveValue("");
   });
 
@@ -151,16 +163,16 @@ describe("Page d'un message", () => {
   it("suivre puis ne plus suivre, dans le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/messages/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Suivre" }));
-    const suivi = await screen.findByRole("button", { name: "Suivi" });
-    expect(suivi).toHaveAttribute("aria-pressed", "true");
-    expect(statut()).toHaveTextContent("Tu suis ce message.");
+    const suivi = await screen.findByRole("button", { name: "Suivre ce message" });
+    fireEvent.click(suivi);
+    await waitFor(() => expect(suivi).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu suis ce message."));
     expect(screen.getByText("2 personnes seront prévenues quand quelqu'un commentera.")).toBeInTheDocument();
     expect(appels.find((a) => a.url.endsWith("/subscription"))).toMatchObject({ method: "POST", hub: "3" });
 
     fireEvent.click(suivi);
-    await screen.findByRole("button", { name: "Suivre" });
-    expect(statut()).toHaveTextContent("Tu ne suis plus ce message.");
+    await waitFor(() => expect(suivi).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu ne suis plus ce message."));
     expect(appels.filter((a) => a.url.endsWith("/subscription")).map((a) => a.method)).toEqual(["POST", "DELETE"]);
   });
 
@@ -169,7 +181,7 @@ describe("Page d'un message", () => {
     renderPage("/projets/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Suivre|Suivi/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Suivre ce message" })).toBeNull();
     expect(screen.getByText("bêches")).toBeInTheDocument();
   });
 
@@ -192,6 +204,60 @@ describe("Page d'un message", () => {
     expect(await screen.findByText(/Ce message est introuvable/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projets/7/messages");
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+  });
+
+  it("refus pendant la saisie, projet passé en lecture seule : annoncé, focus sur le titre du fil", async () => {
+    stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" }, apresRefus: (e) => { e.projet.writable = false; } });
+    renderPage("/projets/7/messages/101");
+    fireEvent.change(await screen.findByLabelText("Ajouter un commentaire"), { target: { value: "Bonjour" } });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Commentaires" })));
+    expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
+  });
+
+  it("fil clos pendant la saisie : focus sur « Les commentaires sont clos. »", async () => {
+    stub(DONNEES, { refusEcriture: { status: 422, code: "invalid" }, apresRefus: (e) => { e.commentaires_clos = true; } });
+    renderPage("/projets/7/messages/101");
+    fireEvent.change(await screen.findByLabelText("Ajouter un commentaire"), { target: { value: "Bonjour" } });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Les commentaires sont clos."));
+    await waitFor(() => expect(statut()).toHaveTextContent("Les commentaires sont clos."));
+  });
+
+  it("Suivre refusé, projet passé en lecture seule : annoncé, focus sur la phrase des abonnés", async () => {
+    stub(DONNEES, { refusEcriture: { status: 403, code: "read_only_project" }, apresRefus: (e) => { e.projet.writable = false; } });
+    renderPage("/projets/7/messages/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Suivre ce message" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("1 personne sera prévenue quand quelqu'un commentera."));
+    expect(screen.queryByRole("button", { name: "Suivre ce message" })).toBeNull();
+  });
+
+  it("un rechargement raté garde la page et le texte en cours", { timeout: 10000 }, async () => {
+    const appels = stub();
+    renderPage("/projets/7/messages/101");
+    const champ = await screen.findByLabelText("Ajouter un commentaire");
+    fireEvent.change(champ, { target: { value: "Brouillon" } });
+    appels.controle.getEchoue = true;
+    fireEvent.click(screen.getByRole("button", { name: "Suivre ce message" }));
+    await waitFor(() => expect(appels.filter((a) => a.url.endsWith("/messages/101")).length).toBeGreaterThan(1));
+    // Le rechargement échoue après ses deux reprises (environ 3 s).
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu suis ce message."), { timeout: 6000 });
+    expect(screen.queryByText("Impossible de charger le message.")).toBeNull();
+    expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Brouillon");
+  });
+
+  it("note vocale d'un commentaire : signalée", async () => {
+    stub();
+    renderPage("/projets/7/messages/101");
+    expect(await screen.findByText("Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.")).toBeInTheDocument();
+  });
+
+  it("404 avec des ids valides : lien vers l'ancienne version", async () => {
+    stub(404);
+    renderPage("/projets/7/messages/999");
+    expect(await screen.findByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
   });
 });
 

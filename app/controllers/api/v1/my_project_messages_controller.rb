@@ -24,11 +24,20 @@ module Api
       def show
         dans_le_hub_du_projet do |projet, hub|
           vue = MessageDuProjet.new(Current.user, projet, hub, params[:id])
+          noter_la_visite(vue.message)
           render json: { project_message: vue.as_json }
         end
       end
 
       private
+
+      # Comme `messages#show` (`note_visit`) : ouvrir le message compte comme une
+      # visite. Une trace de confort n'échoue jamais la lecture.
+      def noter_la_visite(message)
+        RecordingVisit.touch_visit(user: Current.user, recording: message)
+      rescue StandardError
+        nil
+      end
 
       def dans_le_hub_du_projet
         projet = Project.find(params[:project_id])

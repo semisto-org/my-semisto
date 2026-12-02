@@ -9,6 +9,15 @@ module Api
       # v2 — l'app React s'authentifie par le cookie de session de l'écran.
       include ActionController::Cookies
 
+      # v2 : les corps riches rendus par ActionText (`body_html`) passent par
+      # le renderer de l'écran, posé sur CETTE requête. Sans lui, un
+      # `ActionController::API` retombe sur le renderer par défaut d'ActionText,
+      # dont l'hôte est `example.org` : les images et pièces jointes du corps
+      # pointaient ailleurs que sur l'app.
+      around_action do |controller, action|
+        ActionText::Content.with_renderer(ApplicationController.renderer.new(controller.request.env), &action)
+      end
+
       before_action :authenticate_api_token!
       before_action :set_api_hub
       before_action :confine_service_token!

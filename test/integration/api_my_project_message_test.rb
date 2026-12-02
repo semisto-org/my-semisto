@@ -192,4 +192,56 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{p.id}/messages/#{m.id}"
     assert_response :unauthorized
   end
+  test "une image jointe pointe vers l'hôte de la requête, jamais vers example.org" do
+    p = projet("Verger")
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
+    m = poster(p, "Le plan", corps: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    html = lire(p, m).dig("message", "body_html")
+    assert_includes html, "<img"
+    assert_not_includes html, "example.org"
+    srcs = Nokogiri::HTML5.fragment(html).css("img").map { _1["src"] }
+    assert srcs.all? { |src| src.start_with?("/") || src.start_with?("http://www.example.com/") }, srcs.inspect
+  end
+
+  test "ouvrir le message note la visite" do
+    p = projet("Verger")
+    m = poster(p, "Visité")
+    lire(p, m)
+    assert RecordingVisit.exists?(user: @moi, recording: m)
+  end
+
+  test "les titres du texte riche descendent sous ceux de la page" do
+    p = projet("Verger")
+    m = poster(p, "Titres", corps: "<h1>Grand</h1><p>texte</p>")
+    commenter(m, "<h1>Un</h1><h2>Deux</h2>")
+    corps = lire(p, m)
+    assert_includes corps.dig("message", "body_html"), "<h2>Grand</h2>"
+    assert_not_includes corps.dig("message", "body_html"), "<h1"
+    html = corps["commentaires"].first["body_html"]
+    assert_includes html, "<h3>Un</h3>"
+    assert_includes html, "<h3>Deux</h3>"
+  end
+
+  test "un commentaire avec note vocale le dit" do
+    p = projet("Verger")
+    m = poster(p, "Vocal")
+    c = commenter(m)
+    Current.set(user: @autre, hub: @hub) do
+      c.recordable.voice_note.attach(io: file_fixture("voice-note.webm").open, filename: "note.webm", content_type: "audio/webm")
+    end
+    corps = lire(p, m)
+    assert corps["commentaires"].first["note_vocale"]
+    assert_not corps.dig("message", "note_vocale")
+  end
+
+  test "un @identifiant posté comme le fait l'écran crée la mention et la notification" do
+    p = projet("Verger")
+    m = poster(p, "Mentions")
+    entetes = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
+    post "/api/v1/recordings/#{m.id}/comments", params: { body: "<p>@#{@autre.handle} tu viens ?</p>" }, headers: entetes, as: :json
+    assert_response :created
+    commentaire = Recording.find(response.parsed_body.dig("recording", "id"))
+    assert Mention.exists?(mentionable: commentaire, mentioned_user: @autre, mentioner: @moi)
+    assert Notification.exists?(recipient: @autre, kind: "mention")
+  end
 end

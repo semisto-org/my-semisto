@@ -63,27 +63,36 @@ class MessageDuProjet
       category: libelle && { id: m.message_category&.id, label: libelle },
       auteur: personne(message.creator),
       created_at: message.created_at.iso8601,
-      body_html: html(m.body),
+      body_html: html(m.body, "h1" => "h2"),
       epingle: m.pinned?,
       note_vocale: m.respond_to?(:voice_note) && m.voice_note.attached?
     }
   end
 
   def commentaires
-    message.comments.includes(:creator, recordable: :rich_text_body).map do |c|
+    message.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
       commentaire = c.recordable
       {
         id: c.id,
         auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
         created_at: c.created_at.iso8601,
-        body_html: html(commentaire.body),
-        nature: commentaire.kind
+        body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
+        nature: commentaire.kind,
+        note_vocale: commentaire.voice_note.attached?
       }
     end
   end
 
   def personne(u) = u && { id: u.id, name: u.display_name }
 
-  # Le rendu d'ActionText : pièces jointes comprises, et assaini.
-  def html(rich_text) = rich_text&.body.present? ? rich_text.to_s : nil
+  # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
+  # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),
+  # pour que le plan de la page reste juste au lecteur d'écran.
+  def html(rich_text, titres = {})
+    return nil if rich_text&.body.blank?
+
+    fragment = Nokogiri::HTML5.fragment(rich_text.to_s)
+    titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
+    fragment.to_html
+  end
 end

@@ -16,15 +16,18 @@ import { Avatar } from "../../ui/Avatar";
 // La page d'un message, d'après la v1 (messages/show) : la catégorie, le titre,
 // l'auteur et la date, le corps riche (pièces jointes comprises), les boosts,
 // les abonnés et le fil de commentaires. Ici on lit, on commente et on suit ;
-// modifier, épingler, archiver, déplacer, booster et la note vocale restent
+// modifier, épingler, archiver, déplacer, booster et les notes vocales restent
 // dans l'ancienne version.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+const lienDiscret =
+  "inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
-// Le HTML rendu par ActionText, à la typographie de l'app.
+// Le HTML rendu par ActionText, à la typographie de l'app. Ses titres arrivent
+// déjà abaissés sous ceux de la page (h2 dans le corps, h3 dans un commentaire).
 const corpsRiche =
-  "min-w-0 text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 // « 19 juil. 2026 à 14:05 », à Bruxelles comme le reste de l'app.
 const dateEtHeure = (iso: string) => {
@@ -39,12 +42,18 @@ const prevenus = (n: number) =>
     ? "Personne ne sera prévenu quand quelqu'un commentera."
     : `${n} personne${n > 1 ? "s seront prévenues" : " sera prévenue"} quand quelqu'un commentera.`;
 
+// Un refus du serveur (projet passé en lecture seule, fil clos entre-temps) :
+// la page rechargée ne propose plus le geste.
+const estUnRefus = (e: unknown) => e instanceof ApiError && (e.code === "read_only_project" || e.status === 422);
+
 const refus = (e: unknown, defaut: string) =>
   e instanceof ApiError && e.code === "read_only_project"
     ? "Tu lis ce projet sans pouvoir y écrire."
     : e instanceof ApiError && e.status === 422
       ? "Les commentaires sont clos."
       : defaut;
+
+type Annoncer = (t: string) => void;
 
 export function Message() {
   const { id, messageId } = useParams();
@@ -55,6 +64,17 @@ export function Message() {
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const [annonce, setAnnonce] = useState("");
+  // Le commentaire en cours vit ici : un rechargement raté ne l'efface pas.
+  const [texte, setTexte] = useState("");
+
+  // Vider avant de reposer : la même phrase deux fois de suite est relue.
+  const minuteur = useRef<number | undefined>(undefined);
+  const annoncer: Annoncer = (t) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(t), 50);
+  };
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
 
   // Ouvrir le message le marque lu, une fois par message affiché.
   const marquerLu = useMarquerLu(projetId);
@@ -65,7 +85,8 @@ export function Message() {
     marquerLu.mutate({ id: donnees.message.id, hubId: donnees.projet.hub_id });
   }, [donnees, marquerLu]);
 
-  const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // Des données déjà là restent affichées si un rechargement échoue.
+  const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
   const retour = donnees && !donnees.tableau.premier ? `/projets/${projetId}/messages?tableau=${donnees.tableau.id}` : `/projets/${projetId}/messages`;
 
   return (
@@ -89,16 +110,24 @@ export function Message() {
           </h1>
           <p className="m-0 text-loam-700">
             Ce message est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/messages` : "/projets"} className="font-bold text-brand-700 underline">
+            <Link
+              to={valide ? `/projets/${projetId}/messages` : "/projets"}
+              className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
               {valide ? "Voir les messages du projet" : "Voir les projets"}
             </Link>
           </p>
+          {valide && (
+            <p className="m-0">
+              <a href={ouvrirRecording(msgId)} className={lienDiscret}>
+                Ouvrir dans l'ancienne version
+              </a>
+            </p>
+          )}
         </>
-      ) : requete.isPending ? (
-        <p role="status" className="text-loam-500">
-          Chargement du message…
-        </p>
-      ) : requete.isError || !donnees ? (
+      ) : donnees ? (
+        <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+      ) : requete.isError ? (
         <>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
             Message
@@ -111,16 +140,25 @@ export function Message() {
           </div>
         </>
       ) : (
-        <Page donnees={donnees} titre={titre} annoncer={setAnnonce} />
+        <p role="status" className="text-loam-500">
+          Chargement du message…
+        </p>
       )}
     </div>
   );
 }
 
-function Page({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
-  const { message, projet } = donnees;
+type PropsPage = {
+  donnees: MessageDuProjet;
+  titre: React.RefObject<HTMLHeadingElement | null>;
+  annoncer: Annoncer;
+  texte: string;
+  setTexte: (t: string) => void;
+};
+
+function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
+  const { message } = donnees;
   const auteur = message.auteur?.name ?? "Quelqu'un";
-  const ecrire = projet.writable;
   return (
     <>
       <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
@@ -148,11 +186,7 @@ function Page({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre: R
         ) : (
           <p className="m-0 mt-4 italic text-loam-500">Ce message n'a pas de texte.</p>
         )}
-        {message.note_vocale && (
-          <p className="m-0 mt-3 text-sm text-loam-700">
-            Ce message porte une note vocale : écoute-la dans l'ancienne version.
-          </p>
-        )}
+        {message.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce message porte une note vocale : écoute-la dans l'ancienne version.</p>}
 
         {donnees.boosts.length > 0 && (
           <ul aria-label="Boosts" className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0">
@@ -169,19 +203,20 @@ function Page({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre: R
       </article>
 
       <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(message.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+        <a href={ouvrirRecording(message.id)} className={lienDiscret}>
           Ouvrir dans l'ancienne version
         </a>
       </p>
 
-      <Commentaires donnees={donnees} ecrire={ecrire} annoncer={annoncer} />
+      <Commentaires donnees={donnees} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
   );
 }
 
-function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: (t: string) => void }) {
+function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: Annoncer }) {
   const suivre = useSuivre(donnees.projet.id, donnees.message.id);
   const [erreur, setErreur] = useState<string | null>(null);
+  const phrase = useRef<HTMLParagraphElement>(null);
   const basculer = () => {
     if (suivre.isPending) return;
     setErreur(null);
@@ -190,7 +225,15 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: (t
       { hubId: donnees.projet.hub_id, suivre: voulu },
       {
         onSuccess: () => annoncer(voulu ? "Tu suis ce message." : "Tu ne suis plus ce message."),
-        onError: (e) => setErreur(refus(e, "Le changement n'a pas pu être enregistré.")),
+        onError: (e) => {
+          const texte = refus(e, "Le changement n'a pas pu être enregistré.");
+          setErreur(texte);
+          annoncer(texte);
+          // La page rechargée n'a plus le bouton : le focus va à la phrase voisine.
+          if (estUnRefus(e)) window.setTimeout(() => {
+            if (!document.querySelector("[data-suivre]")) phrase.current?.focus();
+          });
+        },
       },
     );
   };
@@ -200,15 +243,19 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: (t
         {donnees.projet.writable && (
           <button
             type="button"
+            data-suivre
             aria-pressed={donnees.abonne}
             aria-disabled={suivre.isPending || undefined}
             onClick={basculer}
-            className={`${bouton} ${donnees.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
+            className={`${bouton} gap-2 ${donnees.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
           >
-            {donnees.abonne ? "Suivi" : "Suivre"}
+            {donnees.abonne && <span aria-hidden="true">✓</span>}
+            Suivre ce message
           </button>
         )}
-        <p className="m-0 text-sm text-loam-700">{prevenus(donnees.abonnes.length)}</p>
+        <p ref={phrase} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">
+          {prevenus(donnees.abonnes.length)}
+        </p>
       </div>
       {donnees.abonnes.length > 0 && (
         <details className="text-sm">
@@ -224,7 +271,7 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: (t
           </ul>
         </details>
       )}
-      {erreur && (
+      {erreur && donnees.projet.writable && (
         <p role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}
         </p>
@@ -233,12 +280,16 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: (t
   );
 }
 
-function Commentaires({ donnees, ecrire, annoncer }: { donnees: MessageDuProjet; ecrire: boolean; annoncer: (t: string) => void }) {
+type PropsCommentaires = { donnees: MessageDuProjet; annoncer: Annoncer; texte: string; setTexte: (t: string) => void };
+
+function Commentaires({ donnees, annoncer, texte, setTexte }: PropsCommentaires) {
   const commenter = useCommenter(donnees.projet.id, donnees.message.id);
-  const [texte, setTexte] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const clos = useRef<HTMLParagraphElement>(null);
+  const ecrire = donnees.projet.writable;
 
   // Le commentaire publié, une fois la page rechargée : le focus va sur lui.
   useEffect(() => {
@@ -263,14 +314,24 @@ function Commentaires({ donnees, ecrire, annoncer }: { donnees: MessageDuProjet;
           annoncer("Commentaire publié.");
           setFocusDernier(true);
         },
-        onError: (err) => setErreur(refus(err, "Le commentaire n'a pas pu être publié. Ton texte est gardé.")),
+        onError: (err) => {
+          const phrase = refus(err, "Le commentaire n'a pas pu être publié. Ton texte est gardé.");
+          setErreur(phrase);
+          annoncer(phrase);
+          // La page est déjà rechargée : si le formulaire a disparu, le focus
+          // va à la phrase « clos » ou au titre du fil ; sinon il reste en place.
+          if (estUnRefus(err)) window.setTimeout(() => {
+            if (document.getElementById("nouveau-commentaire")) return;
+            (clos.current ?? titre.current)?.focus();
+          });
+        },
       },
     );
   };
 
   return (
     <section aria-labelledby="t-commentaires" className="flex flex-col gap-3">
-      <h2 id="t-commentaires" className="m-0 text-lg font-bold text-loam-900">
+      <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
         Commentaires
       </h2>
       {donnees.commentaires.length === 0 ? (
@@ -284,7 +345,9 @@ function Commentaires({ donnees, ecrire, annoncer }: { donnees: MessageDuProjet;
       )}
 
       {!ecrire ? null : donnees.commentaires_clos ? (
-        <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700">Les commentaires sont clos.</p>
+        <p ref={clos} tabIndex={-1} className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+          Les commentaires sont clos.
+        </p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-2" noValidate>
           <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-loam-800">
@@ -294,16 +357,18 @@ function Commentaires({ donnees, ecrire, annoncer }: { donnees: MessageDuProjet;
             id="nouveau-commentaire"
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
+            readOnly={commenter.isPending}
             rows={4}
-            aria-describedby="aide-commentaire"
+            aria-describedby={erreur ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
             aria-invalid={erreur ? true : undefined}
-            className="w-full rounded-lg border border-loam-300 bg-white p-3 text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="w-full rounded-lg border border-loam-300 bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
           />
           <p id="aide-commentaire" className="m-0 text-xs text-loam-600">
-            Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens.
+            Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début
+            de son e-mail, avant le @), ou cite-le depuis l'ancienne version.
           </p>
           {erreur && (
-            <p role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
               {erreur}
             </p>
           )}
@@ -332,6 +397,7 @@ function Commentaire({ c }: { c: CommentaireDuMessage }) {
           {c.nature === "reply" && <span className="ml-2 rounded bg-humus-100 px-1.5 py-0.5 font-bold text-humus-700">Envoyé par e-mail</span>}
         </p>
         {c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
+        {c.note_vocale && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
       </div>
     </li>
   );

@@ -15,6 +15,7 @@ export type CommentaireDuMessage = {
   created_at: string;
   body_html: string | null;
   nature: "internal" | "reply" | "inbound";
+  note_vocale: boolean;
 };
 
 export type MessageDuProjet = {
