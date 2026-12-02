@@ -2764,6 +2764,7 @@ end
       post "my/academy/tasks", to: "my_academy_tasks#create"
       get "my/academy/documents", to: "my_academy_documents#show"
       get "my/academy/settings/locations", to: "my_academy_locations#index"
+      get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
       get "my/academy/experience/:id", to: "my_academy_experience#show"

@@ -42,6 +42,7 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
   echec,
   actions,
   titre: titreExterne,
+  introuvable,
   children,
 }: {
   onglet: string;
@@ -52,6 +53,8 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
   echec: string;
   actions?: (donnees: T) => ReactNode;
   titre?: RefObject<HTMLHeadingElement | null>;
+  // Une page d'un seul objet : ce qu'elle dit quand l'API répond 404.
+  introuvable?: string;
   children: (donnees: T) => ReactNode;
 }) {
   const me = useMe();
@@ -60,6 +63,7 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
   const titreInterne = useRef<HTMLHeadingElement>(null);
   const titre = titreExterne ?? titreInterne;
   const refuse = lentille === false || (etat.error instanceof ApiError && etat.error.status === 403);
+  const absent = introuvable !== undefined && etat.error instanceof ApiError && etat.error.status === 404;
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6 pb-10">
@@ -85,6 +89,11 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
         <div role="alert" className={`${carte} p-6`}>
           <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
           <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+        </div>
+      ) : absent ? (
+        <div role="alert" className={`${carte} p-6`}>
+          <h2 className="m-0 text-xl font-black text-brand-800">Introuvable</h2>
+          <p className="mb-0 mt-2 text-loam-700">{introuvable}</p>
         </div>
       ) : etat.data ? (
         <>

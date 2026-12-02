@@ -1,11 +1,9 @@
 # v2 : Réglages › Lieux de l'Academy (`GET /api/v1/my/academy/settings/locations`),
 # la liste de `::Academio::LocationsController#index`. L'ajout passe par la porte
-# existante `POST /api/v1/academio/locations` ; la fiche complète (édition,
-# suppression) reste l'écran v1.
+# existante `POST /api/v1/academio/locations` ; la fiche d'un lieu (édition,
+# suppression) est l'écran v2 `/app/academy/reglages/lieux/:id`.
 class AcademyLieuxResource
   include Alba::Resource
-
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_locations
 
@@ -23,7 +21,7 @@ class AcademyLieuxResource
       type: l.location_type.presence,
       capacite: l.capacity,
       hebergement: l.has_accommodation ? true : false,
-      url: CHEMINS.edit_academio_location_path(l)
+      url: "/app/academy/reglages/lieux/#{l.id}"
     }
   end
 end

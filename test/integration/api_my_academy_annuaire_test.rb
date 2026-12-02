@@ -111,12 +111,14 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/contacts/new?role=facilitator", a["actions"]["ajouter"]
   end
 
-  test "lieux : sessions à venir et passées, fiche du lieu en v1" do
-    lieu = lire(:lieux)["lieux"].sole
+  test "lieux : sessions à venir et passées, fiche du lieu et ajout dans Réglages › Lieux (v2)" do
+    a = lire(:lieux)
+    lieu = a["lieux"].sole
     assert_equal "Ferme d'Ahinvaux", lieu["nom"]
     assert_equal "Focus forêt comestible", lieu["prochaine"]["nom"]
     assert_equal [ 1, 1 ], [ lieu["a_venir"], lieu["passees"] ]
-    assert_equal "/academio/locations/#{@lieu.id}/edit", lieu["fiche_url"]
+    assert_equal "/app/academy/reglages/lieux/#{@lieu.id}", lieu["fiche_url"]
+    assert_equal "/app/academy/reglages/lieux?new=1", a["actions"]["ajouter"]
   end
 
   test "réseau : les contacts étiquetés academy, filtre par étiquette, et la recherche hors annuaire" do

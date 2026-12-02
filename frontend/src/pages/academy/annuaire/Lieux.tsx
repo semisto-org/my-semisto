@@ -1,9 +1,10 @@
 import { useAnnuaire } from "../../../api/academyAnnuaire";
-import { bouton, Cadre, CelluleProchaine, decompte, focus, ligneTableau, Tableau, useLentille, Vide } from "./Cadre";
+import { bouton, Cadre, CelluleProchaine, decompte, focus, Lien, ligneTableau, Tableau, useLentille, Vide } from "./Cadre";
 
 // Annuaire › Lieux, d'après l'écran v1 `/academio/people/venues` : chaque lieu
 // de formation avec sa prochaine session et son historique. Le lieu se règle
-// dans Réglages › Lieux (v1), « Fiche du lieu » y mène.
+// dans Réglages › Lieux (v2) : « Fiche du lieu » mène à sa fiche, « Ajouter un
+// lieu » au formulaire d'ajout déplié.
 export function Lieux() {
   const lentille = useLentille();
   const requete = useAnnuaire("lieux", new URLSearchParams(), lentille === true);
@@ -14,9 +15,9 @@ export function Lieux() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <a href={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
           Ajouter un lieu
-        </a>
+        </Lien>
       )}
     >
       {(d) =>
@@ -34,9 +35,9 @@ export function Lieux() {
                   {decompte(l.a_venir, l.passees)}
                 </td>
                 <td className="px-3 py-2 text-right align-top text-xs">
-                  <a href={l.fiche_url} className={`inline-flex min-h-11 items-center text-loam-700 underline-offset-2 hover:underline ${focus}`}>
+                  <Lien url={l.fiche_url} className={`inline-flex min-h-11 items-center text-loam-700 underline-offset-2 hover:underline ${focus}`}>
                     Fiche du lieu<span className="sr-only"> {l.nom}</span>
-                  </a>
+                  </Lien>
                 </td>
               </tr>
             ))}

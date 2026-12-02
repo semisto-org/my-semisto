@@ -1054,7 +1054,7 @@ class OpenapiGenerator
       } },
       "/my/academy/annuaire/lieux" => { "get" => {
         "summary" => "Academy « Annuaire › Lieux » in the current hub, as the v1 /academio/people/venues screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, actions {ajouter (v1 url)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v1)}]; " \
+                     "onglets, sous_onglets, actions {ajouter (v2 url, the Réglages › Lieux form)}, lieux [{id, nom, prochaine {id, nom, url, du, au} or null, a_venir, passees, fiche_url (v2)}]; " \
                      "sessions counted are the academy sessions (active or archived) the bearer can access."
       } },
       "/my/academy/annuaire/reseau" => { "get" => {
@@ -1244,8 +1244,16 @@ class OpenapiGenerator
       # v2 : Réglages › Lieux de l'Academy.
       "/my/academy/settings/locations" => { "get" => {
         "summary" => "The Academy « Réglages › Lieux » list in the current hub, as the v1 /academio/locations screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, lieux [{id, nom, adresse, description (plain text), type, capacite, hebergement, url (the v1 full form)}], by name. " \
+                     "onglets, sous_onglets, lieux [{id, nom, adresse, description (plain text), type, capacite, hebergement, url (the v2 card)}], by name. " \
                      "Adding goes through POST /academio/locations."
+      } },
+      "/my/academy/settings/locations/{id}" => { "get" => {
+        "summary" => "One training location of the current hub, as the v1 /academio/locations/{id}/edit form fills it. Requires academio " \
+                     "(403 insufficient_scope otherwise); 404 for a location of another hub. onglets, sous_onglets, lieu {id, nom, type, adresse, capacite, " \
+                     "pays, hebergement, latitude, longitude (strings or null), site_web, description, galerie (urls), types_compatibles (ids of the hub's types)}, " \
+                     "types [{id, nom, couleur}] (the hub's activity types, by name), sessions_rattachees (active sessions held there, detached on delete). " \
+                     "Write with PATCH /academio/locations/{id} (photo_gallery as one url per line), delete with DELETE /academio/locations/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
       "/my/academy/idees" => { "get" => {
