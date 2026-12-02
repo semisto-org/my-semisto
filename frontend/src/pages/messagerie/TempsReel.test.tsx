@@ -36,7 +36,7 @@ const msg = (id: number, corps: string): Message => ({
 });
 
 const FIL: Fenetre = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false, v1: "/ouvrir/salon/40" },
+  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, lecture_seule: false, sourdine: false},
   messages: [msg(11, "On plante samedi ?")],
   plus_anciens: false,
   frontiere_id: null,

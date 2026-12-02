@@ -277,6 +277,12 @@ module Api
         render json: vue.recherche(salon_demande.recordable.lines, mots: params[:q], de: params[:de])
       end
 
+      # « Voir tous les fichiers » (`PingsController#files`, ISC-70) : les
+      # fichiers postés dans la conversation, le plus récent d'abord.
+      def fichiers_ping
+        render json: vue.fichiers_ping(conversation_demandee)
+      end
+
       def chercher_ping
         render json: vue.recherche(conversation_demandee.ping_messages, mots: params[:q], de: params[:de])
       end

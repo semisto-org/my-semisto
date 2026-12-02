@@ -522,9 +522,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
             title={c.nom}
             className="m-0 line-clamp-2 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none md:line-clamp-none md:text-2xl"
           >
-            <span aria-hidden="true" className="mr-1 opacity-60">
-              {c.lieu === "canal" ? "#" : "@"}
-            </span>
+            {c.couverture ? (
+              <img src={c.couverture} alt="" className="mr-2 inline-block h-8 w-8 rounded-full object-cover align-middle" />
+            ) : (
+              <span aria-hidden="true" className="mr-1 opacity-60">
+                {c.lieu === "canal" ? "#" : "@"}
+              </span>
+            )}
             {c.nom}
             {!c.groupe && c.participants?.length === 1 && (
               <span className="ml-2 inline-flex align-middle">
@@ -555,10 +559,6 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
               <span className="hidden md:inline">Ouvrir le projet</span>
             </Link>
           )}
-          <a href={c.v1} aria-label="Ouvrir dans l'ancienne version" className={`inline-flex min-h-11 items-center whitespace-nowrap ${lien}`}>
-            <span className="md:hidden">Ancienne version</span>
-            <span className="hidden md:inline">Ouvrir dans l'ancienne version</span>
-          </a>
           <RechercheConversation hubId={hubId} c={c} />
           <OptionsConversation hubId={hubId} c={c} dire={dire} partir={(annonce) => naviguer(lienMessagerie(null, null, hubId), { state: { annonce } })} />
         </div>

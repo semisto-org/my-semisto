@@ -22,8 +22,6 @@ class OuvrirController < ApplicationController
     when "notification" then ouvrir_notification
     when "nouveau_message" then ouvrir_nouveau_message
     when "brouillon" then ouvrir_brouillon
-    when "salon" then ouvrir_salon
-    when "ping" then ouvrir_ping
     else head :not_found
     end
   end
@@ -78,36 +76,10 @@ class OuvrirController < ApplicationController
     redirect_to edit_draft_path(brouillon)
   end
 
-  # La Messagerie v2 choisit son hub (`?hub=`) ; la Messagerie v1 lit celui de
-  # la session. Un salon, avec en option le fil d'une de ses lignes (`fil`) :
-  # mêmes gardes que `MessagerieController#salon` (`openable_by`, pas à la
-  # corbeille, Chat non éteint par le hub). La ligne du fil est cherchée par
-  # l'écran v1 DANS ce salon : un id d'ailleurs y est un 404.
-  def ouvrir_salon
-    salon = Recording.find_by(id: params[:id], recordable_type: "Campfire")
-    hub = salon && hub_membre(salon.bucket&.hub_id)
-    ouvrable = hub && Recording.openable_by(Current.user, hub).where.not(status: "trashed").exists?(salon.id) &&
-               Tool.disabled_kinds_for(hub).exclude?(salon.tool_kind)
-    return head :not_found unless ouvrable
-
-    session[:hub_id] = hub.id
-    fil = params[:fil].to_s[/\A\d+\z/]
-    redirect_to fil ? messagerie_salon_fil_path(salon, fil) : messagerie_salon_path(salon)
-  end
-
-  # Une de MES conversations actives (`PingConversation.for_participant`).
-  def ouvrir_ping
-    conversation = PingConversation.find_by(id: params[:id])
-    hub = conversation && hub_membre(conversation.hub_id)
-    return head :not_found unless hub && PingConversation.for_participant(Current.user, hub).exists?(conversation.id)
-
-    session[:hub_id] = hub.id
-    fil = params[:fil].to_s[/\A\d+\z/]
-    redirect_to fil ? messagerie_ping_fil_path(conversation, fil) : messagerie_ping_path(conversation)
-  end
-
-  # La porte `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
-  # et « Nouveau message direct » de la v1) est retirée : la v2 les a toutes.
+  # Les portes `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
+  # « Nouveau message direct »), puis `/ouvrir/salon` et `/ouvrir/ping` (le lien
+  # « Ancienne version » d'une conversation) sont retirées : la v2 a tous ces
+  # gestes, et aucun e-mail ni aucune notification ne les emprunte.
 
   # Une mention : comme `notifications#open` en v1, la suivre la marque lue
   # (jamais sur un préchargement), puis mène à ce dont elle parle.

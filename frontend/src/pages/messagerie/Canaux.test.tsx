@@ -41,7 +41,7 @@ const msg = (id: number, corps: string): Message => ({
 const canal = (id: number, extra: Partial<Fenetre["conversation"]> = {}): Fenetre => ({
   conversation: {
     lieu: "canal", id, nom: id === 41 ? "Ancienne pépinière" : "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" },
-    archive: id === 41, lecture_seule: id === 41, sourdine: false, nom_du_canal: "Chat", renommable: id !== 41, supprimable: id === 40, v1: `/ouvrir/salon/${id}`, ...extra,
+    archive: id === 41, lecture_seule: id === 41, sourdine: false, nom_du_canal: "Chat", renommable: id !== 41, supprimable: id === 40, ...extra,
   },
   messages: [msg(11, "On plante samedi ?"), msg(12, "La récolte des pommes est prévue samedi"), msg(13, "Rien à voir")],
   plus_anciens: false,

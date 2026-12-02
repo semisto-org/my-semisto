@@ -277,6 +277,12 @@ class OpenapiGenerator
           "/pings/{id}/membership" => {
             "delete" => { "summary" => "Leave the conversation. 204.", "parameters" => [ id ] }
           },
+          "/pings/{id}/cover" => {
+            "patch" => { "summary" => "Set or replace the cover image of one of MY group conversations: cover = signed_id from " \
+                                      "POST /direct_uploads, an image (422 not_an_image, not_a_group, invalid_signed_id)",
+                         "parameters" => [ id, body("cover") ] },
+            "delete" => { "summary" => "Remove the cover image of one of MY group conversations (422 not_a_group)", "parameters" => [ id ] }
+          },
           "/pings/{ping_id}/messages/{id}" => {
             "patch" => { "summary" => "Edit MY message (403 forbidden otherwise): rich_body (HTML) or body (plain text)",
                          "parameters" => [ ping, id, body("body"), body("rich_body") ] },

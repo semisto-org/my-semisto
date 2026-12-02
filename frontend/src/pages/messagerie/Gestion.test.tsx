@@ -40,7 +40,7 @@ const PERSONNES = [
 const conversation = (lieu: "canal" | "direct", id: number, extra: Partial<Fenetre["conversation"]> = {}): Fenetre => ({
   conversation: {
     lieu, id, nom: lieu === "canal" ? "Verger d'Erpent" : "Équipe verger", projet: lieu === "canal" ? { id: 4, name: "Verger d'Erpent" } : null,
-    archive: false, lecture_seule: false, sourdine: false, v1: `/ouvrir/${lieu === "canal" ? "salon" : "ping"}/${id}`, ...extra,
+    archive: false, lecture_seule: false, sourdine: false, ...extra,
   },
   messages: [],
   plus_anciens: false,
@@ -197,7 +197,15 @@ describe("Messagerie : gérer ses conversations", () => {
     await screen.findByRole("heading", { level: 2, name: /Équipe verger/ });
     expect(screen.getByText("En sourdine")).toBeInTheDocument();
     let m = await menu();
-    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Réactiver les notifications", "Renommer", "Ajouter quelqu'un", "Quitter la conversation"]);
+    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Réactiver les notifications",
+      "Voir tous les fichiers",
+      "Renommer",
+      "Image de couverture",
+      "Ajouter quelqu'un",
+      "Quitter la conversation",
+      "Archiver",
+    ]);
     expect(within(m).getAllByRole("menuitem")[0]).toHaveFocus();
     fireEvent.click(within(m).getByRole("menuitem", { name: "Réactiver les notifications" }));
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/my/messaging/pings/10/mute"))?.method).toBe("DELETE"));
@@ -261,7 +269,7 @@ describe("Messagerie : gérer ses conversations", () => {
     renderPage("/messagerie/direct/9");
     await screen.findByRole("heading", { level: 2, name: /Julie Exemple/ });
     let m = await menu();
-    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Mettre en sourdine", "Ajouter quelqu'un"]);
+    expect(within(m).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Mettre en sourdine", "Voir tous les fichiers", "Ajouter quelqu'un", "Archiver"]);
     expect(within(m).queryByRole("menuitem", { name: "Quitter la conversation" })).toBeNull();
     fireEvent.keyDown(m, { key: "Escape" });
     cleanup();

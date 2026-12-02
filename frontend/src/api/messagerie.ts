@@ -18,6 +18,8 @@ export type LigneDirect = {
   nom: string;
   groupe: boolean;
   participants: Personne[];
+  // L'image d'un groupe (96 px), ou rien.
+  couverture?: string | null;
   non_lus: number;
   sourdine: boolean;
 };
@@ -105,7 +107,8 @@ export type Conversation = {
   nom_du_canal?: string;
   renommable?: boolean;
   supprimable?: boolean;
-  v1: string;
+  // Un groupe : son image de couverture (96 px), ou rien.
+  couverture?: string | null;
 };
 
 export type Fenetre = { conversation: Conversation; messages: Message[]; plus_anciens: boolean; frontiere_id: number | null };
@@ -464,6 +467,42 @@ export function useGererDirect(hubId: number | null, id: number) {
       g.quoi === "quitter"
         ? client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "direct", id] }))
         : sommaireEtFil(client, hubId, "direct", id),
+  });
+}
+
+// Archiver un message direct (`PingsController#archive`) : pour tout le monde,
+// sans retour. La conversation quitte la colonne de chacun.
+export function useArchiverDirect(hubId: number | null, id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(`/pings/${id}/archive`, { method: "POST", hubId }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "direct", id] })),
+  });
+}
+
+// L'image de couverture d'un groupe : un `signed_id` d'envoi direct la pose
+// ou la remplace ; `null` la retire.
+export function useCouverture(hubId: number | null, id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (signedId: string | null) =>
+      signedId ? api(`/pings/${id}/cover`, { method: "PATCH", hubId, body: { cover: signedId } }) : api(`/pings/${id}/cover`, { method: "DELETE", hubId }),
+    onSuccess: () => sommaireEtFil(client, hubId, "direct", id),
+  });
+}
+
+// « Voir tous les fichiers » d'un message direct (`pings/files`).
+export type FichierDeConversation = Fichier & {
+  created_at: string;
+  message_id: number;
+  fil_racine_id: number | null;
+  dans_le_flux: boolean;
+  auteur: { id: number; name: string } | null;
+};
+export function useFichiersDirect(hubId: number | null, id: number) {
+  return useQuery<{ conversation: Conversation; fichiers: FichierDeConversation[] }>({
+    queryKey: [...base(hubId), "fichiers", "direct", id],
+    queryFn: ({ signal }) => api(`/my/messaging/pings/${id}/files`, { signal, hubId }),
   });
 }
 

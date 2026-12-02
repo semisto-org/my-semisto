@@ -71,7 +71,7 @@ module Api
       end
 
       # Parité interface ↔ API — RENOMMER une conversation (`PingsController#update`,
-      # le nom seul : la couverture est un fichier, hors périmètre).
+      # le nom seul ; la couverture a sa propre route, `cover`).
       def rename
         conversation = my_conversations.find(params[:id])
         conversation.update!(name: params.require(:name).to_s)
@@ -96,6 +96,32 @@ module Api
         head :no_content
       end
 
+      # Parité interface ↔ API : l'IMAGE DE COUVERTURE d'un groupe (`PingsController#update`,
+      # ISC-71) : PATCH pose ou remplace, DELETE retire. L'image arrive par
+      # l'envoi direct (`POST /direct_uploads`, son `signed_id` dans `cover`).
+      # Comme à l'écran, seul un groupe en a une : une conversation à deux
+      # s'identifie par la personne. Une image que la v1 sait réduire, rien d'autre.
+      def cover
+        conversation = my_conversations.find(params[:id])
+        return render_error("not_a_group", :unprocessable_content) unless conversation.group?
+
+        blob = ApiDirectUpload.blob_for!(params.require(:cover), user: Current.user, hub: Current.hub)
+        return render_error("not_an_image", :unprocessable_content) unless blob.image? && blob.variable?
+
+        conversation.cover.attach(blob)
+        render json: { ping: serialize(conversation.reload) }
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content)
+      end
+
+      def remove_cover
+        conversation = my_conversations.find(params[:id])
+        return render_error("not_a_group", :unprocessable_content) unless conversation.group?
+
+        conversation.cover.purge_later if conversation.cover.attached?
+        render json: { ping: serialize(conversation.reload) }
+      end
+
       private
 
       # Une conversation archivée l'est pour tout le monde (ISC-73) : on n'y
@@ -110,6 +136,7 @@ module Api
           id: conversation.id,
           name: conversation.name,
           archived: conversation.archived_at.present?,
+          cover: conversation.cover.attached?,
           participants: conversation.participants.map { |u| { id: u.id, name: u.full_name } }
         }
       end
