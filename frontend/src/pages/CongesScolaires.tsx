@@ -158,6 +158,11 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
       au.current?.focus();
       return;
     }
+    if (v.au && (jour(v.au).getTime() - jour(v.du).getTime()) / 86_400_000 + 1 > 366) {
+      setErreur({ champ: "au", message: "Une période ne dépasse pas 366 jours." });
+      au.current?.focus();
+      return;
+    }
     setErreur(null);
     poser.mutate(
       { starts_on: v.du, ends_on: v.au, label: v.libelle.trim() },
@@ -172,7 +177,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
             champ: null,
             message:
               x instanceof ApiError && x.code === "invalid_range"
-                ? "Pas ajoutée : la date de fin doit suivre la date de début."
+                ? "Pas ajoutée : la date de fin doit suivre la date de début, et une période ne dépasse pas 366 jours."
                 : "Pas ajoutée : la période n'a pas pu être posée. Réessaie.",
           }),
       },

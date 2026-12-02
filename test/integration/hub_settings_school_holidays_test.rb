@@ -20,7 +20,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     @hub.training_holidays.create!(date: Date.current + 5, label: "Vacances de Pâques")
 
     get hub_settings_root_path
-    assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", hub_settings_school_holidays_path
+    assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", "/app/conges-scolaires"
 
     get hub_settings_school_holidays_path
     assert_response :success
@@ -75,6 +75,14 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_equal [ "" ], @hub.training_holidays.distinct.pluck(:label)
   end
 
+  test "une période de plus de 366 jours est refusée, avec le message de l'écran" do
+    assert_no_difference -> { @hub.training_holidays.count } do
+      post hub_settings_school_holidays_path, params: { training_holiday: { starts_on: "2027-01-01", ends_on: "2099-12-31" } }
+    end
+    assert_redirected_to hub_settings_school_holidays_path
+    assert_equal I18n.t("school_holidays.invalid_range"), flash[:alert]
+  end
+
   test "un membre non admin est refusé" do
     connecter users(:two)
     get hub_settings_school_holidays_path
@@ -95,9 +103,9 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert TrainingHoliday.exists?(other.id)
   end
 
-  test "l'ancienne adresse d'Academy mène aux Paramètres du hub, et l'onglet a disparu" do
+  test "l'ancienne adresse d'Academy mène à l'écran v2 des congés scolaires, et l'onglet a disparu" do
     get "/academio/holidays"
-    assert_redirected_to "/hub_settings/school_holidays"
+    assert_redirected_to "/app/conges-scolaires"
 
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_locations_path

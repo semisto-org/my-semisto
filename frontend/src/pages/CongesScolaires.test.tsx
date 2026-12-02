@@ -100,6 +100,10 @@ describe("Congés scolaires du hub", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     expect(within(form).getByLabelText("Au")).toHaveFocus();
     expect(within(form).getByText("La date de fin doit suivre la date de début.")).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Au"), { target: { value: "2028-04-11" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
+    expect(within(form).getByText("Une période ne dépasse pas 366 jours.")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Au")).toHaveFocus();
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.change(within(form).getByLabelText("Du"), { target: { value: "2027-04-05" } });
     fireEvent.change(within(form).getByLabelText("Au"), { target: { value: "2027-04-10" } });
@@ -127,7 +131,7 @@ describe("Congés scolaires du hub", () => {
     form = await screen.findByRole("form", { name: "Ajouter une période" });
     fireEvent.change(within(form).getByLabelText("Du"), { target: { value: "2026-12-24" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent("Pas ajoutée : la date de fin doit suivre la date de début.");
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Pas ajoutée : la date de fin doit suivre la date de début, et une période ne dépasse pas 366 jours.");
   });
 
   it("supprimer une période se confirme avec son coût ; Annuler rend le focus ; après, le focus va au titre", async () => {

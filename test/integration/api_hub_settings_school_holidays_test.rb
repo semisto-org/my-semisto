@@ -66,6 +66,17 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_range", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "une période ne dépasse pas 366 jours" do
+    assert_no_difference -> { TrainingHoliday.count } do
+      post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-02" }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_range", JSON.parse(response.body).dig("error", "code")
+    post "/api/v1/hub_settings/school_holidays", params: { starts_on: "2027-01-01", ends_on: "2028-01-01" }, headers: ORIGINE, as: :json
+    assert_response :created
+    assert_equal 366, JSON.parse(response.body)["created_count"], "366 jours, la limite, passent"
+  end
+
   test "retirer une période entière depuis son premier jour" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: Date.new(2027, 4, 5), ends_on: Date.new(2027, 4, 10), label: "Printemps")
     garde = @hub.training_holidays.create!(date: Date.new(2027, 4, 11), label: "Autre")

@@ -27,6 +27,8 @@ class TrainingHoliday < ApplicationRecord
   # dit en alerte, l'API en 422 — la règle, elle, n'existe qu'ici.
   class InvalidPeriod < StandardError; end
 
+  MAX_DAYS = 366
+
   # Compresse des congés en plages de jours consécutifs partageant le même
   # libellé — « 6 juil. – 23 août » plutôt que 49 pastilles. Rend des tableaux
   # [premier_jour, dernier_jour, libellé]. Source unique de la PÉRIODE : le
@@ -46,6 +48,9 @@ class TrainingHoliday < ApplicationRecord
 
     ends_on = starts_on if ends_on.blank?
     raise InvalidPeriod if ends_on < starts_on
+    # Une période ne dépasse pas une année : sans plafond, une date de fin
+    # lointaine insérerait des centaines de milliers de lignes d'un coup.
+    raise InvalidPeriod if (ends_on - starts_on).to_i + 1 > MAX_DAYS
 
     existing = hub.training_holidays.where(date: starts_on..ends_on).pluck(:date).to_set
     # Sans libellé : "" et non nil. `insert_all` passe outre la valeur par défaut
