@@ -157,8 +157,12 @@ class Messagerie::PourLApi
       end
     {
       auteurs: auteurs.map { |u| { id: u.id, name: u.full_name } },
+      # Les mots cherchés, que le client surligne dans `extrait` (v1 : <mark>).
+      mots: mots,
       resultats: trouves.map do |m|
-        { id: m.id, corps: m.body.to_s.truncate(300), created_at: m.created_at, fil_racine_id: m.thread_parent_id,
+        { id: m.id, extrait: Messagerie::Extrait.fenetre(m.body, mots), created_at: m.created_at, fil_racine_id: m.thread_parent_id,
+          # Une réponse de fil envoyée aussi dans le canal s'ouvre dans le canal, au message (v1).
+          dans_le_flux: m.dans_le_flux?,
           auteur: m.creator && { id: m.creator_id, name: m.creator.full_name } }
       end,
       plafond: trouves.size >= RECHERCHE_MAX

@@ -11,18 +11,10 @@ module MessagerieHelper
   end
 
   # L'extrait d'un résultat de la recherche dans un canal (#1446) : une fenêtre
-  # du message centrée sur le premier mot trouvé, les mots surlignés. Le repérage
-  # se fait sur le texte replié (accents et casse ignorés), comme la requête.
-  def messagerie_extrait(texte, mots, longueur: 220)
-    texte = texte.to_s.squish
-    if texte.length > longueur
-      replie = I18n.transliterate(texte).downcase
-      debut = mots.filter_map { |mot| replie.index(I18n.transliterate(mot).downcase) }.min.to_i
-      debut = [ debut - longueur / 3, 0 ].max
-      morceau = texte[debut, longueur]
-      texte = (debut.positive? ? "…#{morceau}" : morceau) + (debut + longueur < texte.length ? "…" : "")
-    end
-    highlight_unaccented(texte, mots)
+  # du message centrée sur le premier mot trouvé (`Messagerie::Extrait`, que
+  # l'API v2 partage), les mots surlignés.
+  def messagerie_extrait(texte, mots, longueur: Messagerie::Extrait::LONGUEUR)
+    highlight_unaccented(Messagerie::Extrait.fenetre(texte, mots, longueur:), mots)
   end
 
   # « Garder de côté » (2026-11-04) — les marques À TRAITER du lecteur, lues une

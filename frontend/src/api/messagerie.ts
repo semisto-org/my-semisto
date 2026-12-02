@@ -469,8 +469,18 @@ export function useGererCanal(hubId: number | null, id: number) {
 }
 
 // Chercher dans une conversation (`MessagerieController#recherche`).
-export type Resultat = { id: number; corps: string; created_at: string; fil_racine_id: number | null; auteur: { id: number; name: string } | null };
-export type Recherche = { auteurs: { id: number; name: string }[]; resultats: Resultat[]; plafond: boolean };
+// `extrait` : la fenêtre du message centrée sur le premier mot trouvé
+// (`Messagerie::Extrait`, comme la v1) ; `mots` : ce que l'écran y surligne.
+export type Resultat = {
+  id: number;
+  extrait: string;
+  created_at: string;
+  fil_racine_id: number | null;
+  // Une racine, ou une réponse envoyée aussi dans le canal : elle s'ouvre dans le canal.
+  dans_le_flux: boolean;
+  auteur: { id: number; name: string } | null;
+};
+export type Recherche = { auteurs: { id: number; name: string }[]; mots: string[]; resultats: Resultat[]; plafond: boolean };
 export function useRecherche(hubId: number | null, lieu: Lieu, id: number, q: string, de: number | null) {
   const mots = q.trim();
   return useQuery<Recherche>({

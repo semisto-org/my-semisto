@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useRecherche, type Conversation } from "../../api/messagerie";
+import { FUSEAU } from "../../lib/dates";
 import { lienFil, lienVersMessage } from "./Fil";
 import { champ, Dialogue, focus } from "./Gestion";
 
@@ -10,7 +11,57 @@ import { champ, Dialogue, focus } from "./Gestion";
 // autour du message (ou son fil), le focus posé sur lui.
 
 const ATTENTE_FRAPPE = 300;
-const quand = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const quand = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { timeZone: FUSEAU, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+// Surligner les mots cherchés, accents et casse ignorés, en gardant le texte
+// tel qu'il est écrit (`highlight_unaccented` en v1). Chaque caractère est
+// replié seul et garde son index : « œ » ou un accent ne décalent rien.
+// Comme `I18n.transliterate` au serveur : « œ » et « æ » valent « oe » et « ae ».
+const plier = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae");
+export function surligner(texte: string, mots: string[]): ReactNode[] {
+  const aiguilles = mots.map((m) => plier(m.trim())).filter(Boolean);
+  if (aiguilles.length === 0) return [texte];
+  const car = [...texte];
+  let replie = "";
+  const origine: number[] = [];
+  car.forEach((c, i) => {
+    const p = plier(c) || c.toLowerCase();
+    for (const _ of p) origine.push(i);
+    replie += p;
+  });
+  // Les plages trouvées, dans le texte d'origine, fusionnées si elles se touchent.
+  const plages: [number, number][] = [];
+  for (const a of aiguilles) {
+    for (let at = replie.indexOf(a); at !== -1; at = replie.indexOf(a, at + a.length)) plages.push([origine[at]!, origine[at + a.length - 1]! + 1]);
+  }
+  plages.sort((x, y) => x[0] - y[0]);
+  const fusion: [number, number][] = [];
+  for (const [d, f] of plages) {
+    const der = fusion[fusion.length - 1];
+    if (der && d <= der[1]) der[1] = Math.max(der[1], f);
+    else fusion.push([d, f]);
+  }
+  const sortie: ReactNode[] = [];
+  let curseur = 0;
+  fusion.forEach(([d, f], k) => {
+    if (d > curseur) sortie.push(car.slice(curseur, d).join(""));
+    sortie.push(
+      <mark key={k} className="rounded bg-humus-100 px-0.5 text-loam-800">
+        {car.slice(d, f).join("")}
+      </mark>,
+    );
+    curseur = f;
+  });
+  if (curseur < car.length) sortie.push(car.slice(curseur).join(""));
+  return sortie;
+}
 
 export function RechercheConversation({ hubId, c }: { hubId: number | null; c: Conversation }) {
   const [ouvert, setOuvert] = useState(false);
@@ -69,7 +120,9 @@ function DialogueRecherche({
   const ouvrir = (r: (typeof resultats)[number]) => {
     sansRetour.current = true;
     fermer();
-    naviguer(r.fil_racine_id ? lienFil(c.lieu, c.id, r.fil_racine_id, hubId, `message=${r.id}`) : lienVersMessage(c.lieu, c.id, r.id, hubId));
+    // Une réponse restée dans son fil ouvre le fil ; une racine, ou une réponse
+    // envoyée aussi dans le canal, s'ouvre dans la conversation, au message (v1).
+    naviguer(r.fil_racine_id && !r.dans_le_flux ? lienFil(c.lieu, c.id, r.fil_racine_id, hubId, `message=${r.id}`) : lienVersMessage(c.lieu, c.id, r.id, hubId));
   };
 
   return (
@@ -127,9 +180,9 @@ function DialogueRecherche({
                   >
                     <span className="text-sm text-loam-600">
                       <span className="font-bold text-loam-800">{r.auteur?.name ?? "Quelqu'un"}</span>, {quand(r.created_at)}
-                      {r.fil_racine_id ? ", dans un fil" : ""}
+                      {r.fil_racine_id && !r.dans_le_flux ? ", dans un fil" : ""}
                     </span>
-                    <span className="line-clamp-3 text-[15px] text-loam-900 [overflow-wrap:anywhere]">{r.corps}</span>
+                    <span className="line-clamp-3 text-[15px] text-loam-900 [overflow-wrap:anywhere]">{surligner(r.extrait, recherche.data?.mots ?? [])}</span>
                   </button>
                 </li>
               ))}

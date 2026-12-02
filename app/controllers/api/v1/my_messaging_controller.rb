@@ -232,7 +232,9 @@ module Api
         nom = params[:name].to_s.strip
         return render_error("name_required", :unprocessable_content) if nom.blank?
 
-        recording.tool_instance.update_instance({ name: nom.first(80) })
+        outil = recording.tool_instance
+        return render_invalid(ActiveRecord::RecordInvalid.new(outil)) unless outil.update_instance({ name: nom.first(80) })
+
         head :no_content
       end
 

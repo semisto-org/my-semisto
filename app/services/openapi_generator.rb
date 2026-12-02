@@ -1113,14 +1113,16 @@ class OpenapiGenerator
       } },
       "/my/messaging/channels/{id}/name" => { "patch" => {
         "summary" => "Rename the channel (tools#update): a project member or a hub admin, not on an archived project " \
-                     "(403 forbidden); 422 name_required. 204.",
+                     "(403 forbidden); 422 name_required, or invalid when the model refuses. 204.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       "/my/messaging/channels/{id}/search" => { "get" => {
         "summary" => "Search the channel (MessagerieController#recherche): messages holding every word of q (accents and case ignored, " \
                      "at most 8 words), optionally by de (an author id among auteurs), the 50 most recent. " \
-                     "auteurs [{id, name}] (who wrote here), resultats [{id, corps, created_at, fil_racine_id, auteur}], plafond.",
+                     "auteurs [{id, name}] (who wrote here), mots (the words searched, to highlight), resultats [{id, extrait (a 220-character window " \
+                     "starting about a third before the first word found, with « … » at the cuts, as in v1), created_at, fil_racine_id, " \
+                     "dans_le_flux (a root, or a thread reply also sent to the channel: it opens in the channel), auteur}], plafond.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "de", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]

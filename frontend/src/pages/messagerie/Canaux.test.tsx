@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, Message, Sommaire } from "../../api/messagerie";
+import { surligner } from "./Recherche";
 
 // Les canaux (créer, renommer, supprimer, les archives de la colonne) et la
 // recherche dans une conversation.
@@ -23,7 +24,10 @@ const SOMMAIRE: Sommaire = {
   qg: null,
   sections: [{ cle: "x", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 40, nom: "Verger d'Erpent", projet_id: 4, non_lus: 0, sourdine: false }] }],
   directs: [],
-  archives: [{ lieu: "canal", id: 41, nom: "Ancienne pépinière", projet_id: 5, non_lus: 0, sourdine: false }],
+  archives: [
+    { lieu: "canal", id: 41, nom: "Ancienne pépinière", projet_id: 5, non_lus: 0, sourdine: false },
+    { lieu: "canal", id: 42, nom: "Vieux potager", projet_id: 7, non_lus: 0, sourdine: false },
+  ],
   aucun_canal: false,
   aucun_direct: false,
   gardes_a_traiter: 0,
@@ -67,12 +71,15 @@ function stub({ projets = [{ id: 4, name: "Verger d'Erpent" }, { id: 6, name: "F
         const q = p.get("q") ?? "";
         const resultats = q.includes("pommes")
           ? [
-              { id: 12, corps: "La récolte des pommes est prévue samedi", created_at: "2026-12-01T10:12:00Z", fil_racine_id: null, auteur: { id: 2, name: "Julie Exemple" } },
-              { id: 99, corps: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", fil_racine_id: 11, auteur: { id: 3, name: "Marc Exemple" } },
+              { id: 12, extrait: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", fil_racine_id: null, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
+              { id: 99, extrait: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", fil_racine_id: 11, dans_le_flux: false, auteur: { id: 3, name: "Marc Exemple" } },
+              { id: 13, extrait: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", fil_racine_id: 11, dans_le_flux: true, auteur: { id: 2, name: "Julie Exemple" } },
             ].filter((r) => !p.get("de") || String(r.auteur.id) === p.get("de"))
           : [];
-        return ok({ auteurs: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], resultats, plafond: false });
+        return ok({ auteurs: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], mots: q.split(" "), resultats, plafond: false });
       }
+      if (url.includes("/threads/11"))
+        return ok({ conversation: canal(40).conversation, racine: msg(11, "On plante samedi ?"), reponses: [msg(99, "Des pommes dans le fil")], suivi: true, concerne: true });
       if (url.includes("/my/messaging/channels/41")) return ok(canal(41));
       return ok(canal(40));
     }),
@@ -173,6 +180,9 @@ describe("Messagerie : les canaux et la recherche", () => {
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     await within(nav).findByRole("link", { name: /Verger d'Erpent/ });
     expect(within(nav).queryByRole("heading", { name: "Projets archivés" })).toBeNull();
+    fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "e" } });
+    // Pendant une recherche, tous les canaux archivés qui correspondent.
+    expect(within(nav).getByRole("link", { name: /Vieux potager/ })).toBeInTheDocument();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "pepiniere" } });
     expect(within(nav).getByRole("heading", { name: "Projets archivés" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: /Ancienne pépinière.*archivé/ })).toBeInTheDocument();
@@ -181,6 +191,8 @@ describe("Messagerie : les canaux et la recherche", () => {
     renderPage("/messagerie/canal/41");
     const nav2 = await screen.findByRole("navigation", { name: "Conversations" });
     expect(await within(nav2).findByRole("link", { name: /Ancienne pépinière/ })).toHaveAttribute("aria-current", "page");
+    // Hors recherche, seulement celui qui est ouvert (v1).
+    expect(within(nav2).queryByRole("link", { name: /Vieux potager/ })).toBeNull();
     await screen.findByRole("heading", { level: 2, name: /Ancienne pépinière/ });
     // Archivé : ni sourdine, ni renommer, ni supprimer ; la recherche reste.
     expect(screen.queryByRole("button", { name: "Options de la conversation" })).toBeNull();
@@ -196,16 +208,20 @@ describe("Messagerie : les canaux et la recherche", () => {
     expect(within(boite).getByText("Tape un ou plusieurs mots. Les accents et les majuscules ne comptent pas.")).toBeInTheDocument();
     fireEvent.change(within(boite).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     const liste = await within(boite).findByRole("list", { name: "Résultats" });
-    expect(within(liste).getAllByRole("button")).toHaveLength(2);
-    await waitFor(() => expect(within(boite).getByRole("status")).toHaveTextContent("2 messages."));
+    expect(within(liste).getAllByRole("button")).toHaveLength(3);
+    await waitFor(() => expect(within(boite).getByRole("status")).toHaveTextContent("3 messages."));
+    // L'extrait du serveur, les mots trouvés surlignés comme en v1 (casse gardée).
+    expect([...liste.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["Pommes", "pommes", "pommes"]);
+    expect(within(liste).getByRole("button", { name: /Des pommes dans le fil/ })).toHaveTextContent("dans un fil");
+    expect(within(liste).getByRole("button", { name: /Des pommes aussi au canal/ })).not.toHaveTextContent("dans un fil");
     expect(appels.some((a) => a.url.endsWith("/my/messaging/channels/40/search?q=pommes"))).toBe(true);
 
     fireEvent.change(within(boite).getByRole("combobox", { name: "Auteur" }), { target: { value: "3" } });
     await waitFor(() => expect(within(within(boite).getByRole("list", { name: "Résultats" })).getAllByRole("button")).toHaveLength(1));
     fireEvent.change(within(boite).getByRole("combobox", { name: "Auteur" }), { target: { value: "" } });
-    await waitFor(() => expect(within(within(boite).getByRole("list", { name: "Résultats" })).getAllByRole("button")).toHaveLength(2));
+    await waitFor(() => expect(within(within(boite).getByRole("list", { name: "Résultats" })).getAllByRole("button")).toHaveLength(3));
 
-    fireEvent.click(within(boite).getByRole("button", { name: /La récolte des pommes/ }));
+    fireEvent.click(within(boite).getByRole("button", { name: /récolte des Pommes/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(router.state.location.search).toBe("?message=12"));
     await waitFor(() => expect(document.querySelector('[data-message="12"]')).toHaveFocus());
@@ -217,5 +233,27 @@ describe("Messagerie : les canaux et la recherche", () => {
     fireEvent.click(await within(encore).findByRole("button", { name: /Des pommes dans le fil/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40/fil/11"));
     expect(router.state.location.search).toBe("?message=99");
+
+    // Une réponse envoyée aussi dans le canal s'ouvre dans le canal, au message.
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher dans ce canal" }));
+    const aussi = await screen.findByRole("dialog", { name: "Rechercher dans ce canal" });
+    fireEvent.change(within(aussi).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
+    fireEvent.click(await within(aussi).findByRole("button", { name: /Des pommes aussi au canal/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));
+    expect(router.state.location.search).toBe("?message=13");
+  });
+
+  it("surligner : accents et casse ignorés, le texte gardé tel qu'il est écrit", () => {
+    const rendu = (texte: string, mots: string[]) => {
+      const { container } = render(<p>{surligner(texte, mots)}</p>);
+      const marks = [...container.querySelectorAll("mark")].map((m) => m.textContent);
+      const tout = container.textContent;
+      cleanup();
+      return { marks, tout };
+    };
+    expect(rendu("Voyage en Grèce, GRECE", ["grece"])).toEqual({ marks: ["Grèce", "GRECE"], tout: "Voyage en Grèce, GRECE" });
+    expect(rendu("Œufs et pépinière", ["pepiniere", "oeufs"]).marks).toEqual(["Œufs", "pépinière"]);
+    expect(rendu("Rien", []).marks).toEqual([]);
+    expect(rendu("<b>pas du HTML</b> pommes", ["pommes"])).toEqual({ marks: ["pommes"], tout: "<b>pas du HTML</b> pommes" });
   });
 });

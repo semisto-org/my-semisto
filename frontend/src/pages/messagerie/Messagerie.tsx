@@ -202,11 +202,10 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
 
   const visibles = groupes.map((g) => ({ ...g, lignes: garde(g.lignes) })).filter((g) => g.lignes.length > 0);
   const directs = garde(s.directs);
-  // Les canaux des projets archivés : seulement pendant une recherche, ou
-  // quand l'un d'eux est ouvert (v1, `_sommaire`, « Projets archivés »).
+  // Les canaux des projets archivés : tous pendant une recherche ; sinon,
+  // seulement celui qui est ouvert (v1, `_sommaire`, « Projets archivés »).
   const archives = s.archives ?? [];
-  const archiveOuverte = ouverte?.lieu === "canal" && archives.some((a) => a.id === ouverte.id);
-  const archivesVisibles = motif ? garde(archives) : archiveOuverte ? archives : [];
+  const archivesVisibles = motif ? garde(archives) : archives.filter((a) => ouverte?.lieu === "canal" && a.id === ouverte.id);
   // La pastille « En ligne », pour un message direct à deux seulement (v1 :
   // un groupe n'a pas « une » personne en ligne) ; le battement la tient à jour.
   const seul = (l: Ligne) => (l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null);

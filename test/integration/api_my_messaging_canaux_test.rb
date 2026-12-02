@@ -99,6 +99,14 @@ class ApiMyMessagingCanauxTest < ActionDispatch::IntegrationTest
     ecrire(:patch, "/api/v1/my/messaging/channels/#{ouvert.id}/name", name: "Par l'admin")
     assert_response :no_content
 
+    # Le modèle refuse (ici, un outil devenu invalide) : 422 nommé, rien ne change.
+    mien.tool_instance.update_column(:kind, "inconnu")
+    ecrire(:patch, "/api/v1/my/messaging/channels/#{mien.id}/name", name: "Refusé")
+    assert_response :unprocessable_content
+    assert_equal "invalid", json.dig("error", "code")
+    assert_equal "Organisation", mien.reload.title
+    mien.tool_instance.update_column(:kind, "campfire")
+
     mien.bucket.update_column(:status, "archived")
     ecrire(:patch, "/api/v1/my/messaging/channels/#{mien.id}/name", name: "Trop tard")
     assert_response :forbidden
@@ -162,14 +170,33 @@ class ApiMyMessagingCanauxTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "RECOLTE pommes" }
     assert_response :success
-    assert_equal [ "La récolte des pommes est prévue samedi" ], json["resultats"].map { _1["corps"] }
+    assert_equal [ "La récolte des pommes est prévue samedi" ], json["resultats"].map { _1["extrait"] }
+    assert_equal %w[RECOLTE pommes], json["mots"]
+    assert json["resultats"].first["dans_le_flux"]
     assert_equal "Autre Exemple", json["resultats"].first.dig("auteur", "name")
     assert_equal [ @moi.id, @autre.id ].sort, json["auteurs"].map { _1["id"] }.sort
 
     get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "pommes", de: @moi.id }
-    assert_equal [ "Pommes et poires au marché" ], json["resultats"].map { _1["corps"] }
+    assert_equal [ "Pommes et poires au marché" ], json["resultats"].map { _1["extrait"] }
     get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "" }
     assert_empty json["resultats"]
+
+    # Un long message : l'extrait se centre sur le mot trouvé, « … » aux coupures.
+    long = dire(verger, "#{"Avant le sujet. " * 30}Les GRÊLONS ont abîmé la serre. #{"Et après encore. " * 30}")
+    get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "grelons" }
+    extrait = json["resultats"].find { _1["id"] == long.id }["extrait"]
+    assert extrait.start_with?("…") && extrait.end_with?("…")
+    assert_includes extrait, "GRÊLONS"
+    assert_operator extrait.index("GRÊLONS"), :>, 40, "le mot n'est pas au bord : environ un tiers de la fenêtre le précède"
+
+    # Une réponse de fil : restée dans le fil, ou envoyée aussi dans le canal.
+    racine = dire(verger, "Une question sur les haies")
+    fil = Current.set(user: @autre, hub: @hub) { verger.recordable.lines.create!(creator: @autre, body: "haie de charmes dans le fil", thread_parent: racine, also_in_channel: false) }
+    aussi = Current.set(user: @autre, hub: @hub) { verger.recordable.lines.create!(creator: @autre, body: "haie de charmes aussi au canal", thread_parent: racine, also_in_channel: true) }
+    get "/api/v1/my/messaging/channels/#{verger.id}/search", params: { q: "charmes" }
+    par_id = json["resultats"].index_by { _1["id"] }
+    assert_equal [ racine.id, false ], par_id[fil.id].values_at("fil_racine_id", "dans_le_flux")
+    assert_equal [ racine.id, true ], par_id[aussi.id].values_at("fil_racine_id", "dans_le_flux")
 
     # La portée est celle de LIRE le canal (`visible_recording!` en v1) : un
     # canal à la corbeille ou d'un autre hub ne se cherche pas.
