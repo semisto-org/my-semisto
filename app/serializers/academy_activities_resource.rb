@@ -11,7 +11,12 @@ class AcademyActivitiesResource
   CHEMINS = Rails.application.routes.url_helpers
 
   # L'onglet de la v2 quand il existe ; sinon l'écran v1.
-  V2 = { activities: "/app/academy" }.freeze
+  V2 = {
+    activities: "/app/academy",
+    reporting: "/app/academy/reporting/finances",
+    finances: "/app/academy/reporting/finances",
+    filling: "/app/academy/reporting/remplissage"
+  }.freeze
 
   root_key :academy_activities
 
@@ -36,8 +41,8 @@ class AcademyActivitiesResource
     AcademioHelper::ACADEMIO_TABS.keys.map { |cle| onglet(cle, I18n.t("academio.tabs.#{cle}")) }
   end
 
-  def self.sous_onglets
-    AcademioHelper::ACADEMIO_TABS.dig(:activities, :subs).map { |cle| onglet(cle, I18n.t("academio.subtabs.#{cle}")) }
+  def self.sous_onglets(onglet = :activities)
+    AcademioHelper::ACADEMIO_TABS.dig(onglet, :subs).map { |cle| onglet(cle, I18n.t("academio.subtabs.#{cle}")) }
   end
 
   def self.onglet(cle, libelle)
@@ -55,6 +60,7 @@ class AcademyActivitiesResource
     when :participants then CHEMINS.academio_participants_path
     when :ideas then CHEMINS.academio_ideas_path
     when :finances then CHEMINS.academio_finances_path
+    when :filling then CHEMINS.academio_reporting_path
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
     end
