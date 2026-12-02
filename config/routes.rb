@@ -2729,6 +2729,8 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
+      # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
+      get "my/academy/activities", to: "my_academy#activities"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
