@@ -101,7 +101,7 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
   test "the Formation tool page links to the attendance sub-page" do
     get participant_list_path(@list)
     assert_response :success
-    assert_select "a[data-testid=open-attendance][href=?]", participant_list_attendance_path(@list)
+    assert_select "a[data-testid=open-attendance][href=?]", "/app/academy/sessions/#{@list.id}/presences"
   end
 
   # ISC-841 — IL N'EN RESTE QU'UNE. La matrice compacte de la page de l'outil a

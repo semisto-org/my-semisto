@@ -34,8 +34,8 @@ fr:
       no_workflow_hint: "« %{type} » n'a pas encore de workflow. Tu pourras le lancer plus tard depuis l'onglet Workflow de la session."
       submit: "Créer l'activité"
       errors:
-        end_before_start: "la journée du %{date} finit avant de commencer"
-        bad_date: "une date n'est pas lisible"
+        end_before_start: "La journée du %{date} finit avant de commencer"
+        bad_date: "Une date n'est pas lisible"
         too_many_days: "Une session compte au plus %{max} journées"
         bad_vat_rate: "Le taux de TVA est un nombre entre 0 et 100"
   flash:

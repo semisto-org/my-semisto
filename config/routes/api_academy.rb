@@ -92,7 +92,8 @@ resources :participant_lists, only: [] do
   end
 end
 
-resources :participant_categories, only: %i[update]
+# 2026-12-02, v2 : supprimer un autre tarif, avec la raison du refus (jumeau de l'écran).
+resources :participant_categories, only: %i[update destroy]
 
 resources :participants, only: %i[update] do
   resource :contact, only: %i[update], controller: "participants/contact"

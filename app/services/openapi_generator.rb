@@ -1170,12 +1170,32 @@ class OpenapiGenerator
         "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
                      "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
-                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (v1 event page)}] (the seances the person sees, " \
-                     "cancelled ones included, by start), ajouter_seance (v1 composer url, null when read only or without a calendar), " \
+                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (the v2 seance page; the v1 event page when read only)}] " \
+                     "(the seances the person sees, cancelled ones included, by start), ajouter_seance (the v2 seance page, null when read only or without a calendar), " \
                      "fiche {nom, du, au, type {id, nom, couleur}, lieu {id, nom}, places (0 = unlimited), mode, mode_libelle, statut, statut_libelle, formateurs [{id, nom}]}, " \
                      "formulaire {types, lieux [{id, nom}], statuts, modes [{cle, libelle}], formateurs_proposables [{id, nom}]} (null when read only). " \
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
+      "/my/academy/sessions/{id}/seances/new" => { "get" => {
+        "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
+                     "Same guard as the « Aperçu » tab; 404 without a calendar. Same shape as GET /my/academy/sessions/{id}/seances/{seance_id}, with id null, " \
+                     "a start one hour from now and an end one hour later.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/seances/{seance_id}" => { "get" => {
+        "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
+                     "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
+                     "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
+                     "liens {plus_options (the v1 composer: recurrence, meeting mode and type, organisers and participants), fiche (the v1 event page)}, " \
+                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
+                     "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
+                     "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
+                     "Writes go through POST /recordings/{calendrier_id}/schedule_entries, PATCH and DELETE /recordings/{id}/schedule_entry, " \
+                     "POST and DELETE /recordings/{id}/cancel.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "seance_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Réglages » d'une session, et son geste « Supprimer la session ».
       "/my/academy/sessions/{id}/reglages" => { "get" => {
@@ -1186,7 +1206,7 @@ class OpenapiGenerator
                      "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
                      "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
                      "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
-                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v1 url, where prices, the price calculator and packs are set)}, seances_url (the v2 « Aperçu » tab), " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (the v2 « Aperçu » tab), " \
                      "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
                      "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1198,6 +1218,16 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Workflow » d'une session Academy.
+      # v2 : le prix d'une session et ses autres tarifs.
+      "/my/academy/sessions/{id}/prix" => { "get" => {
+        "summary" => "The « Prix » of an Academy session, as the « Prix » section of the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording; " \
+                     "same guard as /my/academy/sessions/{id}/reglages; 404 otherwise). id, projet_id, entete {session, onglets, reglages}, " \
+                     "base {id (recording id), libelle, prix_cents, acompte_cents} or null (the base price is the session's first tariff), tva (the session's VAT rate, or null), " \
+                     "libelle_defaut (the label a new base price takes), autres_tarifs [{id, libelle, prix_cents, acompte_cents, quota (null = unlimited), suppression (why it cannot be removed, or null)}], " \
+                     "packs (count), packs_url and calcul_url (v1, where packs and the price calculator are still set). Writes go through PATCH /projects/{id}/training " \
+                     "(price_euros, deposit_euros, price_label, vat_rate), POST /participant_lists/{id}/participant_categories, PATCH and DELETE /participant_categories/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/workflow" => { "get" => {
         "summary" => "The « Workflow » tab of an Academy session, as the v1 /participant_lists/{id}/workflow screen reads it ({id} = the ParticipantList recording; " \
                      "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Like the v1 screen, reading " \
@@ -1332,7 +1362,7 @@ class OpenapiGenerator
           "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
                        "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
                        "lien_public (the open answer link), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
-                       "liens {modifier, outils (v1 urls)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
+                       "liens {modifier (v2), outils (v1 url)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
                        "lignes [{id, nom, choix (yes|maybe|no per column)}]} or null, questions [{id, libelle, reponses [{id, nom, texte}]}] or null, " \
                        "invites [{id, nom, a_repondu}]}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

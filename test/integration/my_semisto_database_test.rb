@@ -304,6 +304,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
     assert_select "span[data-testid=db-reference]", text: /Lien piégé/
     assert_select "a[data-testid=db-reference]", 0
     assert_select "a[href^='javascript']", 0
+    assert_select "span[data-testid=db-reference] span.underline", 0, "un texte sans lien ne se souligne pas"
   end
 
   test "the sheet shows photos, links and other common names" do

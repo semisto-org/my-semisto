@@ -69,9 +69,9 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_equal [ true, false ], [ s[0]["annulee"], s[0]["logistique"] ], "une séance annulée ne porte pas le badge Logistique (v1)"
     assert_equal [ "Jour 1", "8h30 au parking", true, true ], s[1].values_at("titre", "point_rdv", "logistique", "journee")
     assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistique", "journee")
-    assert_equal "/schedule_entries/#{tard.id}", s[2]["url"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/seances/#{tard.id}", s[2]["url"]
     assert_equal tard.recordable.starts_at.iso8601, s[2]["debut"]
-    assert_equal "/schedules/#{calendrier.id}/schedule_entries/new", lire["ajouter_seance"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/seances/new", lire["ajouter_seance"]
   end
 
   test "sans Calendrier : pas de séance, ni « Ajouter une séance »" do
@@ -101,14 +101,15 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_includes fo["formateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
   end
 
-  test "en lecture seule : ni listes de choix, ni « Ajouter une séance », ni Réglages" do
-    calendrier
-    page = Api::V1::MyAcademySessionsController::Apercu.new(@liste, @session, Academio::SessionHeader.new(@liste), [], calendrier, true)
+  test "en lecture seule : ni listes de choix, ni « Ajouter une séance », ni Réglages ; une séance s'ouvre en v1" do
+    s = seance!("Jour 1", 2.days.from_now.change(hour: 9))
+    page = Api::V1::MyAcademySessionsController::Apercu.new(@liste, @session, Academio::SessionHeader.new(@liste), [ s ], calendrier, true)
     a = JSON.parse(AcademySessionApercuResource.new(page).serialize).fetch("academy_session_apercu")
     assert a["lecture"]
     assert_nil a["formulaire"]
     assert_nil a["ajouter_seance"]
     assert_nil a.dig("entete", "reglages")
+    assert_equal "/schedule_entries/#{s.id}", a.dig("seances", 0, "url")
   end
 
   test "la fiche s'écrit par les portes existantes : la note, le statut, puis le nom et les dates" do

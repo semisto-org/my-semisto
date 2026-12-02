@@ -64,7 +64,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_equal 1, t["etapes"]
     assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
                    "workflow" => "/app/academy/types/#{@type.id}/workflow",
-                   "modele_couts" => "/academio/types/#{@type.id}/edit#price-calculator",
+                   "modele_couts" => "/academio/types/#{@type.id}/edit?retour=activite#price-calculator",
                    "organiser" => "/app/academy/nouvelle?type=#{@type.id}" }, p["liens"])
     assert_nil p.dig("modele_couts", "prix_cents"), "sans modèle de coûts, pas de prix (v1)"
     assert_equal "/app/academy/types", p["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
@@ -74,6 +74,13 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     t = lire["type"]
     assert_nil t["site_web"]
     assert_nil t["notes_html"]
+  end
+
+  # Le modèle refuse une adresse hors http(s) depuis peu ; une ligne plus
+  # ancienne (reprise, saisie d'avant la règle) ne devient pas un lien.
+  test "un site enregistré hors http(s) n'est pas servi comme lien" do
+    TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
+    assert_nil lire["type"]["site_web"]
   end
 
   test "le modèle de coûts renseigné : son prix TVAC, celui de la v1" do

@@ -41,11 +41,12 @@ class AcademioActivitiesTest < ApplicationSystemTestCase
     assert_text "Formation taille douce"
     screenshot_responsive("academio-activites")
 
-    # Un clic sur l'activité SORT de la lentille et entre dans le projet, sur la
-    # page de l'outil « Formation », sur son Aperçu (refonte, étape 6).
+    # Un clic sur l'activité SORT de la lentille et entre dans la session, sur
+    # son Aperçu (refonte, étape 6) — depuis la v2, l'Aperçu de l'app React.
     visit academio_activities_path
-    find("[data-testid=activity-row]", text: "Formation taille douce").click
-    assert_current_path participant_list_overview_path(@training)
+    ligne = find("[data-testid=activity-row]", text: "Formation taille douce")
+    assert_equal "/app/academy/sessions/#{@training.id}/apercu", URI(ligne[:href]).path
+    visit participant_list_overview_path(@training)
     # Refonte, étape 6 — le h1 de la page Formation est le nom de la session.
     assert_selector "h1", text: @activity.name
     # 2026-10-28 — aucune barre ne ramène au projet : la session reste dans Academy.

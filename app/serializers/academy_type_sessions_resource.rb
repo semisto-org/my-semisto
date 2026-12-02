@@ -25,7 +25,7 @@ class AcademyTypeSessionsResource
       couleur: t.color,
       # Des descriptions importées de l'ancienne app contiennent du HTML (v1 : strip_tags).
       description: ActionController::Base.helpers.strip_tags(t.description.to_s).squish,
-      site_web: t.website_url.presence,
+      site_web: UrlWeb.sure(t.website_url), # un lien seulement vers une adresse http(s)
       notes_html: self.class.notes(t.notes),
       etapes: p.etapes
     }
@@ -43,7 +43,7 @@ class AcademyTypeSessionsResource
       fiche: "/app/academy/types/#{t.id}",
       workflow: "/app/academy/types/#{t.id}/workflow",
       # Le calculateur du modèle de coûts reste un écran v1 (comme sur la fiche).
-      modele_couts: CHEMINS.edit_academio_type_path(t, anchor: "price-calculator"),
+      modele_couts: CHEMINS.edit_academio_type_path(t, retour: "activite", anchor: "price-calculator"),
       organiser: "/app/academy/nouvelle?type=#{t.id}"
     }
   end

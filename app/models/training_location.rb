@@ -20,6 +20,11 @@ class TrainingLocation < ApplicationRecord
     { compatible_training_type_ids: [] }
   ].freeze
 
+  # Durcissement : le site du lieu est une adresse http(s) (cf. UrlWeb) ; une
+  # saisie sans schéma reçoit https://, une ligne ancienne ne bloque rien.
+  include UrlWeb
+  url_web :website_url
+
   validates :name, presence: true, uniqueness: { scope: :hub_id, case_sensitive: false }
   validates :capacity, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   # Des coordonnées WGS84 : un nombre décimal signé (la colonne décimale

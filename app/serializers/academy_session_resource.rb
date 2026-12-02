@@ -38,7 +38,7 @@ class AcademySessionResource
       tva: tva.positive? ? tva.to_f : nil,
       autres_tarifs: [ p.categories.size - 1, 0 ].max,
       packs: p.packs,
-      modifier: params[:lecture] ? nil : CHEMINS.edit_project_training_path(p.activity, anchor: "activity-price")
+      modifier: params[:lecture] ? nil : "/app/academy/sessions/#{p.list.id}/prix"
     }
   end
 
