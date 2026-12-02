@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../../api/client";
-import { useCreerContact, useFormulaireContact, type FormulaireContact, type NouveauContact } from "../../../api/academyContact";
+import { useCreerContact, useFormulaireContact, useModifierContact, type FormulaireContact, type NouveauContact } from "../../../api/academyContact";
 import { texteEnHtml } from "../../../api/projectMessage";
+import { EditeurRiche } from "../../messagerie/EditeurRiche";
+import { assainir } from "../../messagerie/riche";
+import { notesEditables } from "../TypeFiche";
 import { bouton, carte, focus, useLentille } from "../annuaire/Cadre";
 import { AccesReserve, ACCENT, Ariane, OngletsAcademy } from "./Commun";
 
@@ -11,9 +14,13 @@ import { AccesReserve, ACCENT, Ariane, OngletsAcademy } from "./Commun";
 // « academy » posée d'office (et « formateur·rice » depuis les Formateur·rices),
 // la recherche restée sans résultat reprise dans le champ qui lui correspond.
 // Pas encore ici : la recherche du n° de TVA dans VIES (le n° est contrôlé à
-// l'enregistrement) ; les organisations liées se posent en v1 (« Modifier »).
+// l'enregistrement) ; les organisations liées se posent à la modification.
+//
+// Le même formulaire sert « Modifier le contact » (`Modifier`, écran v1
+// `/academio/contacts/:id/edit`) : tous les champs pré-remplis, les notes dans
+// l'éditeur riche, et pour une personne ses organisations liées.
 
-type Champs = Required<Omit<NouveauContact, "notes">> & { notes: string };
+type Champs = Required<Omit<NouveauContact, "notes" | "organisation_ids" | "new_organisation_names">> & { notes: string };
 
 const VIDE: Champs = {
   kind: "person",
@@ -36,7 +43,7 @@ const VIDE: Champs = {
 };
 
 // L'ordre des champs à l'écran : la première erreur dans cet ordre prend le focus.
-const ORDRE: (keyof Champs)[] = [
+const ORDRE: (keyof Champs | "new_organisation_names")[] = [
   "kind",
   "organisation_name",
   "first_name",
@@ -53,12 +60,13 @@ const ORDRE: (keyof Champs)[] = [
   "internship_invited",
   "send_internship_invitation",
   "tag_list",
+  "new_organisation_names",
   "notes",
 ];
 
 // Les champs qu'un seul type de contact affiche.
 const CHAMPS_ORGANISATION = ["organisation_name"];
-const CHAMPS_PERSONNE = ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation"];
+const CHAMPS_PERSONNE = ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "new_organisation_names"];
 
 export function Nouveau() {
   const lentille = useLentille();
@@ -102,12 +110,20 @@ export function Nouveau() {
   );
 }
 
-function Formulaire({ d }: { d: FormulaireContact }) {
+export function Formulaire({ d }: { d: FormulaireContact }) {
+  const edition = d.contact_id !== undefined;
   const [v, setV] = useState<Champs>({ ...VIDE, ...d.valeurs });
+  const notesHtml = useRef(d.notes_html ?? "");
+  const riches = useMemo(() => notesEditables(d.notes_html ?? ""), [d.notes_html]);
+  const [liees, setLiees] = useState<number[]>(d.organisations_liees ?? []);
+  const [nouvelles, setNouvelles] = useState("");
+  const [filtre, setFiltre] = useState("");
   const [erreurs, setErreurs] = useState<Record<string, string[]>>({});
   const [general, setGeneral] = useState<string[]>([]);
   const [aFocaliser, setAFocaliser] = useState(false);
   const creer = useCreerContact();
+  const modifier = useModifierContact(d.contact_id ?? 0);
+  const enCours = edition ? modifier.isPending : creer.isPending;
   const navigate = useNavigate();
   const resume = useRef<HTMLDivElement>(null);
   const personne = v.kind === "person";
@@ -125,14 +141,20 @@ function Formulaire({ d }: { d: FormulaireContact }) {
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    if (creer.isPending) return;
+    if (enCours) return;
     setErreurs({});
     setGeneral([]);
     const corps: NouveauContact = { ...v, notes: v.notes.trim() ? texteEnHtml(v.notes) : "" };
+    if (edition) {
+      // Des notes que l'éditeur ne sait pas garder ne repartent pas.
+      if (riches) corps.notes = notesHtml.current;
+      else delete corps.notes;
+      if (personne) Object.assign(corps, { organisation_ids: liees, new_organisation_names: nouvelles });
+    }
     // Les champs d'une personne ne partent pas pour une organisation, et inversement.
     if (personne) corps.organisation_name = "";
     else Object.assign(corps, { first_name: "", last_name: "", linkedin_url: "", region: "", internship_invited: false, send_internship_invitation: false });
-    creer.mutate(corps, {
+    (edition ? modifier : creer).mutate(corps, {
       onSuccess: (r) => navigate(r.contact.url.replace(/^\/app/, ""), { state: { message: r.message } }),
       onError: (err) => {
         const details = err instanceof ApiError ? (err.details as { error?: { messages?: string[]; champs?: Record<string, string[]> } }).error : undefined;
@@ -148,7 +170,7 @@ function Formulaire({ d }: { d: FormulaireContact }) {
           setErreurs(connus);
           setGeneral(Object.keys(connus).length || autres.length ? autres : (details.messages ?? []));
         } else {
-          setGeneral(["Le contact n'a pas pu être créé. Ce que tu as saisi est gardé."]);
+          setGeneral([edition ? "Le contact n'a pas pu être enregistré. Ce que tu as saisi est gardé." : "Le contact n'a pas pu être créé. Ce que tu as saisi est gardé."]);
         }
         setAFocaliser(true);
       },
@@ -161,7 +183,7 @@ function Formulaire({ d }: { d: FormulaireContact }) {
     <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-2xl flex-col gap-4 p-5 sm:p-6`} aria-label={d.titre}>
       {nbErreurs > 0 && (
         <div ref={resume} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
-          <p className="m-0 font-bold">Le contact n'est pas créé : corrige ce qui est indiqué.</p>
+          <p className="m-0 font-bold">{edition ? "Le contact n'est pas enregistré" : "Le contact n'est pas créé"} : corrige ce qui est indiqué.</p>
           {general.length > 0 && (
             <ul className="m-0 mt-1 pl-5">
               {general.map((m) => (
@@ -241,19 +263,169 @@ function Formulaire({ d }: { d: FormulaireContact }) {
         ))}
       </datalist>
 
-      <Champ id="notes" libelle="Notes" erreurs={erreurs} aide="Une ligne vide sépare les paragraphes.">
-        {(aria) => <textarea id="contact-notes" rows={4} value={v.notes} onChange={(e) => poser("notes", e.target.value)} className={entree} {...aria} />}
-      </Champ>
+      {edition && personne && d.organisations && (
+        <Organisations
+          organisations={d.organisations}
+          liees={liees}
+          setLiees={setLiees}
+          filtre={filtre}
+          setFiltre={setFiltre}
+          nouvelles={nouvelles}
+          setNouvelles={setNouvelles}
+          erreurs={erreurs}
+        />
+      )}
+
+      {edition ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <span id="contact-notes-libelle" className="text-sm font-bold text-loam-800">
+            Notes
+          </span>
+          {riches ? (
+            <div className="rounded-lg border border-loam-300 bg-white">
+              <EditeurRiche
+                id="contact-notes"
+                label="Notes"
+                labelledBy="contact-notes-libelle"
+                initial={d.notes_html ?? ""}
+                onChange={(html) => {
+                  notesHtml.current = html;
+                }}
+              />
+            </div>
+          ) : (
+            <>
+              <div
+                role="group"
+                aria-labelledby="contact-notes-libelle"
+                className="break-words rounded-lg border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+                dangerouslySetInnerHTML={{ __html: assainir(d.notes_html ?? "") }}
+              />
+              <p className="m-0 text-xs text-loam-600">
+                Ces notes portent des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+                <a href={d.edition_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  Modifier les notes dans l'ancienne interface
+                </a>
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <Champ id="notes" libelle="Notes" erreurs={erreurs} aide="Une ligne vide sépare les paragraphes.">
+          {(aria) => <textarea id="contact-notes" rows={4} value={v.notes} onChange={(e) => poser("notes", e.target.value)} className={entree} {...aria} />}
+        </Champ>
+      )}
 
       <div>
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
-          {creer.isPending ? "Création…" : "Créer le contact"}
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          {edition ? (enCours ? "Enregistrement…" : "Enregistrer") : enCours ? "Création…" : "Créer le contact"}
         </button>
         <p role="status" className="sr-only">
-          {creer.isPending ? "Création du contact…" : ""}
+          {enCours ? (edition ? "Enregistrement du contact…" : "Création du contact…") : ""}
         </p>
       </div>
     </form>
+  );
+}
+
+// Les organisations liées d'une personne (`contacts/_form`, à la modification) :
+// des cases à cocher, filtrables quand elles sont nombreuses (les cochées
+// restent visibles), et les noms des organisations à créer.
+//
+// « Les cochées » sont celles du moment où le filtre a changé, pas celles de
+// l'instant : décocher une organisation qui ne correspond pas au filtre ne la
+// fait pas disparaître sous le focus (qui tomberait sur le body). Elle s'en va
+// au prochain changement du filtre.
+function Organisations({
+  organisations,
+  liees,
+  setLiees,
+  filtre,
+  setFiltre,
+  nouvelles,
+  setNouvelles,
+  erreurs,
+}: {
+  organisations: { id: number; nom: string }[];
+  liees: number[];
+  setLiees: (ids: number[]) => void;
+  filtre: string;
+  setFiltre: (s: string) => void;
+  nouvelles: string;
+  setNouvelles: (s: string) => void;
+  erreurs: Record<string, string[]>;
+}) {
+  const [gardees, setGardees] = useState<number[]>(liees);
+  const q = filtre.trim().toLowerCase();
+  const visibles = q ? organisations.filter((o) => o.nom.toLowerCase().includes(q) || gardees.includes(o.id)) : organisations;
+  const fautes = [...(erreurs.organisation_ids ?? []), ...(erreurs.new_organisation_names ?? [])];
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby="organisations-compte">
+      <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Organisations liées</legend>
+      <p id="organisations-compte" className="m-0 text-xs text-loam-600" aria-live="polite">
+        {liees.length === 0 ? "Aucune organisation liée." : liees.length === 1 ? "1 organisation liée." : `${liees.length} organisations liées.`}
+      </p>
+      {organisations.length > 8 && (
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor="contact-filtre-organisations" className="text-sm font-bold text-loam-800">
+            Filtrer les organisations
+          </label>
+          <input
+            id="contact-filtre-organisations"
+            type="search"
+            value={filtre}
+            onChange={(e) => {
+              setFiltre(e.target.value);
+              setGardees(liees);
+            }}
+            className={entree}
+          />
+        </div>
+      )}
+      {organisations.length === 0 ? (
+        <p className="m-0 text-sm text-loam-600">Aucune organisation dans le hub pour l'instant.</p>
+      ) : visibles.length === 0 ? (
+        <p className="m-0 text-sm text-loam-600">Aucune organisation ne correspond.</p>
+      ) : (
+        <ul className="m-0 grid max-h-72 list-none grid-cols-1 gap-x-4 overflow-y-auto p-0 sm:grid-cols-2">
+          {visibles.map((o) => (
+            <li key={o.id}>
+              <label htmlFor={`organisation-${o.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+                <input
+                  id={`organisation-${o.id}`}
+                  type="checkbox"
+                  checked={liees.includes(o.id)}
+                  onChange={(e) => setLiees(e.target.checked ? [...liees, o.id] : liees.filter((x) => x !== o.id))}
+                  className={`h-5 w-5 flex-none ${focus}`}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{o.nom}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        <label htmlFor="contact-new_organisation_names" className="text-sm font-bold text-loam-800">
+          Nouvelles organisations
+        </label>
+        <input
+          id="contact-new_organisation_names"
+          value={nouvelles}
+          onChange={(e) => setNouvelles(e.target.value)}
+          aria-describedby={["aide-new_organisation_names", fautes.length > 0 && "erreur-new_organisation_names"].filter(Boolean).join(" ")}
+          aria-invalid={fautes.length > 0 ? true : undefined}
+          className={entree}
+        />
+        <p id="aide-new_organisation_names" className="m-0 text-xs text-loam-600">
+          Noms séparés par des virgules : chacune est créée dans le hub et liée à la personne.
+        </p>
+        {fautes.length > 0 && (
+          <p id="erreur-new_organisation_names" className="m-0 text-sm font-bold text-red-700">
+            {fautes.join(" ")}
+          </p>
+        )}
+      </div>
+    </fieldset>
   );
 }
 

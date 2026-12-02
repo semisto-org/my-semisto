@@ -46,7 +46,7 @@ class AcademyContactResource
               contacts: liees.map { |c| { id: c.id, nom: c.display_name, url: ouvrables.include?(c.id) ? "/app/academy/contacts/#{c.id}" : nil } }
             },
             notes_html: html(contact.notes, "h1" => "h3", "h2" => "h3"),
-            modifier_url: CHEMINS.edit_academio_contact_path(contact)
+            modifier_url: "/app/academy/contacts/#{contact.id}/edit"
           },
           historique: {
             suivies: participations.map { |pa| participation(pa) },
@@ -81,6 +81,46 @@ class AcademyContactResource
             tag_list: etiquettes.join(", ")
           },
           etiquettes_du_hub: etiquettes_du_hub
+        }
+      }
+    end
+
+    # `Academio::ContactsController#edit` (`contacts/_form`) : tous les champs
+    # pré-remplis, les étiquettes du contact, ses organisations liées et celles
+    # qu'on peut lier (une personne seulement), les notes en HTML.
+    def formulaire_edition(contact, organisations:, etiquettes_du_hub:)
+      personne = contact.person?
+      {
+        academy_contact_form: {
+          onglets: AcademyActivitiesResource.onglets,
+          titre: I18n.t("ui.modifier_le_contact"),
+          role: nil,
+          aide: "",
+          retour: { libelle: contact.display_name, url: "/app/academy/contacts/#{contact.id}" },
+          contact_id: contact.id,
+          valeurs: {
+            kind: contact.kind,
+            organisation_name: contact.organisation_name.to_s,
+            first_name: contact.first_name.to_s,
+            last_name: contact.last_name.to_s,
+            email: contact.email.to_s,
+            phone: contact.phone.to_s,
+            tag_list: contact.tags.map(&:name).join(", "),
+            vat_number: contact.vat_number.to_s,
+            street: contact.street.to_s,
+            postal_code: contact.postal_code.to_s,
+            city: contact.city.to_s,
+            country: contact.country.to_s,
+            linkedin_url: contact.linkedin_url.to_s,
+            region: contact.region.to_s,
+            internship_invited: contact.internship_invited?,
+            send_internship_invitation: false
+          },
+          notes_html: contact.notes&.body&.to_html.to_s,
+          organisations: personne ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
+          organisations_liees: personne ? contact.linked_organisations.pluck(:id) : [],
+          etiquettes_du_hub: etiquettes_du_hub,
+          edition_v1: CHEMINS.edit_academio_contact_path(contact)
         }
       }
     end

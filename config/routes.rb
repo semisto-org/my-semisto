@@ -2748,6 +2748,8 @@ end
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
+      get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
+      patch "my/academy/contacts/:id", to: "my_academy_contacts#update", constraints: { id: /\d+/ }
       post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
