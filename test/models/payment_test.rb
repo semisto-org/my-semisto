@@ -15,7 +15,10 @@ class PaymentTest < ActiveSupport::TestCase
 
   test "payable? = en attente avec un montant positif" do
     assert @participant.payments.create!(amount_cents: 5000, status: "pending").payable?
-    assert_not @participant.payments.create!(amount_cents: 0, status: "pending").payable?
+    # Un paiement d'inscription à zéro ne s'enregistre plus ; s'il en reste un
+    # d'avant, il ne se paie pas en ligne.
+    assert_not @participant.payments.build(amount_cents: 0, status: "pending").payable?
+    assert_raises(ActiveRecord::RecordInvalid) { @participant.payments.create!(amount_cents: 0, status: "pending") }
     assert_not @participant.payments.create!(amount_cents: 5000, status: "paid").payable?
   end
 

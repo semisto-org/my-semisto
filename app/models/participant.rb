@@ -146,6 +146,7 @@ class Participant < ApplicationRecord
   validates :carpooling, inclusion: { in: CARPOOLINGS }, allow_blank: true
   validates :discount_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :companion_link_is_sound
+  validate :category_of_the_same_activity
 
   # #1076 — INVARIANT MODÈLE : être accompagnant·e, c'est avoir sa place dans un
   # pack. Le drapeau n'est donc jamais à poser à la main en plus du lien — un
@@ -201,18 +202,20 @@ class Participant < ApplicationRecord
   # nom et prénom sont ceux saisis. Rend le Recording du participant. Lève
   # RecordInvalid sur l'invariant de spine (#704 — doublon d'inscription).
   def self.register_manually!(list:, creator:, first_name:, last_name:, email:, category: nil, status: nil)
-    contact = person_for_registration(list.bucket.hub, email)
-    contact.assign_attributes(kind: "person", first_name: first_name, last_name: last_name)
-    contact.save!
+    transaction do
+      contact = person_for_registration(list.bucket.hub, email)
+      contact.assign_attributes(kind: "person", first_name: first_name, last_name: last_name)
+      contact.save!
 
-    recording = Recording.compose!(
-      bucket: list.bucket, creator: creator, parent: list,
-      recordable: new(contact: contact, participant_category: category,
-                      status: status.presence || "registered", source: "manual"),
-      title: contact.display_name
-    )
-    recording.record_event!(actor: creator, action: "registered")
-    recording
+      recording = Recording.compose!(
+        bucket: list.bucket, creator: creator, parent: list,
+        recordable: new(contact: contact, participant_category: category,
+                        status: status.presence || "registered", source: "manual").tap { |pa| pa.activity_for_validation = list.bucket_id },
+        title: contact.display_name
+      )
+      recording.record_event!(actor: creator, action: "registered")
+      recording
+    end
   end
 
   # #1016 — retrouver la personne du hub par e-mail, SANS tenir compte de la casse.
@@ -279,7 +282,28 @@ class Participant < ApplicationRecord
     true
   end
 
+  # À la création, l'inscription n'a pas encore de recording : la validation du
+  # tarif lit l'activité visée ici (`register_manually!` la pose).
+  attr_writer :activity_for_validation
+
   private
+
+  # Le tarif d'une inscription est un tarif de SA session : un id de tarif d'une
+  # autre formation (même ouvrable par la personne) ferait payer le prix d'une
+  # autre session et afficherait son libellé ici. Gardé au MODÈLE, pour l'écran
+  # v1, l'écran v2 et l'API ensemble ; contrôlé seulement quand le tarif change,
+  # pour ne pas bloquer la mise à jour d'une inscription ancienne.
+  def category_of_the_same_activity
+    return if participant_category.nil?
+    return if persisted? && !will_save_change_to_participant_category_id?
+
+    mine = recording&.bucket_id || @activity_for_validation
+    theirs = participant_category.recording&.bucket_id
+    return if mine.blank? || theirs.blank? || mine == theirs
+
+    errors.add(:participant_category, :other_activity,
+      message: I18n.t("errors.participant.category_other_activity", default: "n'est pas un tarif de cette session"))
+  end
 
   # #1076 — le lien accompagnant·e ne peut pointer ni sur soi-même, ni sur une
   # inscription d'une AUTRE activité : ce serait une place payée par un pack qui
