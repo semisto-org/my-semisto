@@ -286,10 +286,22 @@ class OpenapiGenerator
                         "parameters" => [ ping, id, body("content") ] },
             "delete" => { "summary" => "Remove MY boost (boost_id) from a message", "parameters" => [ ping, id, body("boost_id", "integer") ] }
           },
+          "/pings/{ping_id}/messages/{id}/preview" => {
+            "delete" => { "summary" => "Hide the link previews of MY message, for everyone (403 forbidden otherwise). " \
+                                       "The link stays in the message and an edit does not bring the preview back. 204.",
+                          "parameters" => [ ping, id ] }
+          },
           "/recordings/{recording_id}/lines/{id}/boost" => {
-            "post" => { "summary" => "Boost a Campfire line (content, default 🙌); its author is notified",
+            "post" => { "summary" => "Boost a Campfire line (content, default 🙌); its author is notified. " \
+                                     "403 read_only_project when the project is archived.",
                         "parameters" => [ rec, id, body("content") ] },
-            "delete" => { "summary" => "Remove MY boost (boost_id) from a Campfire line", "parameters" => [ rec, id, body("boost_id", "integer") ] }
+            "delete" => { "summary" => "Remove MY boost (boost_id) from a Campfire line. 403 read_only_project when the project is archived.",
+                          "parameters" => [ rec, id, body("boost_id", "integer") ] }
+          },
+          "/recordings/{recording_id}/lines/{id}/preview" => {
+            "delete" => { "summary" => "Hide the link previews of MY Campfire line, for everyone (403 forbidden otherwise; " \
+                                       "403 read_only_project when the project is archived). 204.",
+                          "parameters" => [ rec, id ] }
           },
           "/recordings/{recording_id}/chatbots" => {
             "get" => { "summary" => "The chatbots of a Campfire (no secrets)", "parameters" => [ rec ] },

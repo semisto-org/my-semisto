@@ -29,7 +29,8 @@ const SOMMAIRE: Sommaire = {
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
   id, corps, auteur: { id: 2, name: "Julie Exemple" }, mien: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, pieces: false, ...extra,
+  reponses: 0, fil_de: null, fil_racine_id: null, pieces: false,
+  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
 
 const FIL: Fenetre = {

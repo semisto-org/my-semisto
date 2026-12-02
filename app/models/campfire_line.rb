@@ -94,6 +94,10 @@ class CampfireLine < ApplicationRecord
   # Une image se montre dans le fil ; le reste se télécharge.
   def attachment_image? = attachment.attached? && attachment.content_type.to_s.start_with?("image/")
   validate :exactly_one_author
+  # Une citation ne sort pas de son salon : citer une ligne d'un autre salon
+  # ferait lire son texte à qui n'y a pas accès. Vérifié quand la citation
+  # change seulement, pour ne pas bloquer une retouche d'une ligne ancienne.
+  validate :citation_dans_le_salon, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
   # Real-time via Solid Cable + Turbo Streams — PREPEND, pas append.
   #
@@ -309,6 +313,10 @@ class CampfireLine < ApplicationRecord
   end
 
   # Exactly one author: a User or a Chatbot, never both, never none.
+  def citation_dans_le_salon
+    errors.add(:reply_to, :invalid) unless reply_to && reply_to.campfire_id == campfire_id
+  end
+
   def exactly_one_author
     return if creator.present? ^ chatbot.present?
 

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { lireAnciens, useEcrire, useFil, useMarquerLu, type Lieu, type Message } from "../../api/messagerie";
-import { FUSEAU, dateLongue, heure, jourDe } from "../../lib/dates";
-import { Avatar } from "../../ui/Avatar";
+import { lireAnciens, useEcrire, useFil, useGeste, useMarquerLu, type Geste, type Lieu, type Message } from "../../api/messagerie";
+import { dateLongue, jourDe } from "../../lib/dates";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
+import { LigneDuFil, type Actions } from "./LigneDuFil";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -14,8 +14,11 @@ import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 // Les messages déjà vus s'ACCUMULENT : chaque relecture rapporte les derniers,
 // qui se fusionnent avec ce qu'on a (rien ne disparaît quand la fenêtre glisse),
 // et l'historique repart du plus ancien qu'on ait.
-// Le brouillon est celui de la v1 (même clé, même format). Fils, réactions,
-// pièces jointes, édition : dans l'ancienne version, par la porte /ouvrir.
+// Le brouillon est celui de la v1 (même clé, même format). Chaque message porte
+// son menu ··· (réagir, répondre en citant, modifier, supprimer) ; après un
+// geste, le fil se recharge, le focus revient au message (au suivant s'il est
+// supprimé) et la zone role=status le dit. Fils, pièces jointes, mise en
+// forme : dans l'ancienne version, par la porte /ouvrir.
 
 export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
   `/messagerie${lieu && id ? `/${lieu}/${id}` : ""}${hubId ? `?hub=${hubId}` : ""}`;
@@ -180,6 +183,86 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   const ecrire = useEcrire(hubId);
   const tactile = correspond("(pointer: coarse)");
 
+  // Répondre en citant : le message cité, jusqu'à l'envoi.
+  const [reponseA, setReponseA] = useState<Message | null>(null);
+
+  // Les gestes sur un message. Le focus suit une fois le fil rechargé : le
+  // message (ou son menu), le suivant après une suppression.
+  const geste = useGeste(hubId);
+  const [focusApres, setFocusApres] = useState<{ id: number | null; menu: boolean } | null>(null);
+  useEffect(() => {
+    const zone = defilement.current;
+    if (!focusApres || !zone) return;
+    const li = focusApres.id ? zone.querySelector<HTMLElement>(`[data-message="${focusApres.id}"]`) : null;
+    const cible = li && focusApres.menu ? li.querySelector<HTMLElement>("[data-menu-message]") : li;
+    (cible ?? zone).focus();
+    setFocusApres(null);
+  }, [focusApres, version]);
+
+  // Une phrase identique à la précédente reçoit une espace insécable de plus :
+  // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
+  const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
+
+  const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean }) =>
+    new Promise<boolean>((fini) => {
+      if (geste.isPending) return fini(false);
+      geste.mutate(
+        { cible: { lieu, conversation: id, message: m.id }, geste: g },
+        {
+          onSuccess: () => {
+            if (g.quoi === "supprimer") {
+              vus.current.delete(m.id);
+              if (reponseA?.id === m.id) setReponseA(null);
+              setVersion((v) => v + 1);
+            }
+            dire(reussite);
+            setFocusApres(apres);
+            fini(true);
+          },
+          onError: (erreur) => {
+            dire(
+              erreur instanceof ApiError && erreur.code === "read_only_project"
+                ? "Ce canal est en lecture seule : rien n'a changé."
+                : "Ça n'a pas marché. Réessaie.",
+            );
+            fini(false);
+          },
+        },
+      );
+    });
+
+  const actionsPour = (m: Message, i: number): Actions => ({
+    reagir: (contenu) => void lancer(m, { quoi: "reagir", contenu }, `Réaction ${contenu} ajoutée.`, { id: m.id, menu: true }),
+    retirer: (reaction, contenu) => void lancer(m, { quoi: "retirer", reaction }, `Réaction ${contenu} retirée.`, { id: m.id, menu: true }),
+    masquer: () => {
+      if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
+      void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
+    },
+    modifier: (corps) => lancer(m, { quoi: "modifier", corps }, "Message modifié.", { id: m.id, menu: true }),
+    supprimer: () => {
+      const question = m.mien
+        ? "Supprimer ce message pour tout le monde ?"
+        : `Supprimer définitivement le message de ${m.auteur?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
+      if (!window.confirm(question)) return;
+      const voisin = messages[i + 1] ?? messages[i - 1] ?? null;
+      void lancer(m, { quoi: "supprimer" }, "Message supprimé.", { id: voisin?.id ?? null, menu: false });
+    },
+    repondre: () => {
+      setReponseA(m);
+      champ.current?.focus();
+    },
+    allerA: (cite) => {
+      const li = defilement.current?.querySelector<HTMLElement>(`[data-message="${cite}"]`);
+      if (li) {
+        li.scrollIntoView?.({ block: "center" });
+        li.focus({ preventScroll: true });
+        return true;
+      }
+      dire("Le message cité est plus ancien : affiche les messages plus anciens pour le retrouver.");
+      return false;
+    },
+  });
+
   const changer = (valeur: string) => {
     texteCourant.current = valeur;
     setTexte(valeur);
@@ -194,11 +277,12 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
     setAnnonce("");
     auBas.current = true;
     ecrire.mutate(
-      { lieu, id, corps },
+      { lieu, id, corps, reponseA: reponseA?.id ?? null },
       {
         onSuccess: () => {
           // Ce qui a été tapé pendant l'envoi reste dans le champ.
           if (texteCourant.current.trim() === corps) changer("");
+          setReponseA(null);
           setAnnonce("Message envoyé.");
           champ.current?.focus();
         },
@@ -213,6 +297,11 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   };
 
   const surTouche = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Escape" && reponseA) {
+      e.preventDefault();
+      setReponseA(null);
+      return;
+    }
     // Au doigt, Entrée passe à la ligne : on envoie avec le bouton.
     if (!tactile && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -347,7 +436,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
               const precedent = messages[i - 1];
               const nouveauJour = !precedent || jourDe(precedent.created_at) !== jourDe(m.created_at);
               return (
-                <li key={m.id} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-brand-600">
+                <li key={m.id} id={`message-${m.id}`} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-brand-600">
                   {nouveauJour && <p className="m-0 mt-3 text-center text-xs font-bold text-loam-600">{dateLongue(jourDe(m.created_at))}</p>}
                   {premier?.frontiere === m.id && (
                     <p className="m-0 my-2 flex items-center gap-2 text-xs font-bold text-humus-700">
@@ -356,7 +445,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
                       <span aria-hidden="true" className="h-px flex-1 bg-humus-400" />
                     </p>
                   )}
-                  <LigneDuFil m={m} v1={c.v1} />
+                  <LigneDuFil m={m} v1={c.v1} ecriture={!c.lecture_seule} occupe={geste.isPending} actions={actionsPour(m, i)} />
                 </li>
               );
             })}
@@ -365,7 +454,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       </div>
 
       <p className="m-0 hidden text-xs text-loam-600 md:block">
-        Ici, les messages s'affichent en texte simple ; la mise en forme, les réactions et les fichiers restent dans l'ancienne version.
+        Ici, les messages s'affichent en texte simple ; la mise en forme et les fichiers restent dans l'ancienne version.
       </p>
 
       <p role="status" className="sr-only">
@@ -388,6 +477,24 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
               {echec}
             </p>
           )}
+          {reponseA && (
+            <div className="flex items-center gap-2 rounded-lg border-l-4 border-brand-400 bg-loam-900/5 py-1 pl-3">
+              <p className="m-0 min-w-0 flex-1 text-sm text-loam-800 [overflow-wrap:anywhere]" id="reponse-a">
+                En réponse à <span className="font-bold">{reponseA.mien ? "toi" : (reponseA.auteur?.name ?? "quelqu'un")}</span> :{" "}
+                {reponseA.corps.length > 80 ? `${reponseA.corps.slice(0, 79)}…` : reponseA.corps}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setReponseA(null);
+                  champ.current?.focus();
+                }}
+                className={`${bouton} text-brand-700 underline`}
+              >
+                Annuler la réponse
+              </button>
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <label className="min-w-0 flex-1">
               <span className="sr-only">Message à {c.nom}</span>
@@ -397,7 +504,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
                 value={texte}
                 onChange={(e) => changer(e.target.value)}
                 onKeyDown={surTouche}
-                aria-describedby="aide-envoi"
+                aria-describedby={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
                 placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
                 className="block max-h-48 min-h-11 w-full resize-y rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
               />
@@ -412,49 +519,5 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
         </form>
       )}
     </section>
-  );
-}
-
-function LigneDuFil({ m, v1 }: { m: Message; v1: string }) {
-  const nom = m.auteur?.name ?? "Quelqu'un";
-  return (
-    <article className="flex gap-3 py-2">
-      <span className="flex-none pt-0.5">
-        <Avatar name={nom} size={32} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-bold text-loam-900">{m.mien ? "Toi" : nom}</span>
-          <time
-            dateTime={m.created_at}
-            className="text-xs text-loam-600"
-            title={new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeStyle: "short", timeZone: FUSEAU }).format(new Date(m.created_at))}
-          >
-            {heure(m.created_at)}
-          </time>
-        </p>
-        {m.fil_de && m.fil_racine_id && (
-          <p className="m-0 text-xs text-loam-600">
-            <a href={`${v1}?fil=${m.fil_racine_id}`} className={lien}>
-              A répondu dans le fil de {m.fil_de}
-            </a>
-          </p>
-        )}
-        {m.corps && <p className="m-0 whitespace-pre-wrap text-[15px] text-loam-900 [overflow-wrap:anywhere]">{m.corps}</p>}
-        {m.pieces && (
-          <p className="m-0 text-sm text-loam-700">
-            Pièce jointe ou note vocale :{" "}
-            <a href={v1} className={lien}>
-              à voir dans l'ancienne version
-            </a>
-          </p>
-        )}
-        {m.reponses > 0 && (
-          <a href={`${v1}?fil=${m.id}`} className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
-            {pluriel(m.reponses, "réponse", "réponses")} dans le fil
-          </a>
-        )}
-      </div>
-    </article>
   );
 }

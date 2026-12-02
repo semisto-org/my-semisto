@@ -58,7 +58,10 @@
             chemin: messagerie_salon_fil_path(salon_du_fil, line.thread_parent_id) %>
     <% end %>
 
-    <% if line.reply_to %>
+    <%# La citation ne se rend que si la ligne citée est dans le MÊME salon :
+        une citation stockée d'ailleurs ferait lire un salon fermé (même garde
+        que `ping_messages/_reply_quote`). %>
+    <% if line.reply_to && line.reply_to.campfire_id == line.campfire_id %>
       <%= link_to "##{dom_id(line.reply_to)}",
             class: "mb-1 mt-0.5 block border-l-2 border-loam-200 pl-2 text-xs text-loam-400 hover:border-brand-300 hover:text-loam-600",
             data: { testid: "campfire-reply-quote" } do %>

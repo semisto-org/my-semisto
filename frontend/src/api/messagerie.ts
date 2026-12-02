@@ -34,6 +34,12 @@ export type Sommaire = {
   fils_non_lus: number | null;
 };
 
+// Une réaction (un « boost » de la v1) : l'emoji, qui l'a posée, et si c'est la
+// mienne (je peux la retirer).
+export type Reaction = { id: number; contenu: string; auteur: Personne; mien: boolean };
+export type Citation = { id: number; auteur: string | null; extrait: string };
+export type Apercu = { url: string; titre: string | null; site: string; description: string | null; image: string | null };
+
 export type Message = {
   id: number;
   corps: string;
@@ -44,6 +50,13 @@ export type Message = {
   fil_de: string | null;
   fil_racine_id: number | null;
   pieces: boolean;
+  boosts: Reaction[];
+  reponse_a: Citation | null;
+  // Les droits viennent du serveur (les prédicats de la v1), jamais d'ici.
+  editable: boolean;
+  destroyable: boolean;
+  apercus: Apercu[];
+  apercu_masquable: boolean;
 };
 
 export type Conversation = {
@@ -101,12 +114,61 @@ export function useMarquerLu(hubId: number | null) {
 export function useEcrire(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Lieu; id: number; corps: string }) =>
-      api<{ message: Message }>(`${chemin(c.lieu, c.id)}/messages`, { method: "POST", hubId, body: { body: c.corps } }),
+    mutationFn: (c: { lieu: Lieu; id: number; corps: string; reponseA?: number | null }) =>
+      api<{ message: Message }>(`${chemin(c.lieu, c.id)}/messages`, {
+        method: "POST",
+        hubId,
+        body: c.reponseA ? { body: c.corps, reply_to_id: c.reponseA } : { body: c.corps },
+      }),
     // Rendre la promesse garde l'envoi « en cours » jusqu'au fil rechargé.
     onSettled: (_r, _e, c) =>
       Promise.all([
         client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.lieu, c.id] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
+      ]),
+  });
+}
+
+// Les gestes sur un message déjà parti passent par les portes d'avant la v2 :
+// /recordings/:salon/lines/:id (salon) et /pings/:ping/messages/:id (direct).
+export type Geste =
+  | { quoi: "modifier"; corps: string }
+  | { quoi: "supprimer" }
+  | { quoi: "reagir"; contenu: string }
+  | { quoi: "retirer"; reaction: number }
+  | { quoi: "masquer" };
+export type Cible = { lieu: Lieu; conversation: number; message: number };
+
+// La grille de réaction du menu ··· de la v1 (`Boost::QUICK_MENU`).
+export const REACTIONS = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"] as const;
+
+const cheminMessage = (c: Cible) =>
+  c.lieu === "canal" ? `/recordings/${c.conversation}/lines/${c.message}` : `/pings/${c.conversation}/messages/${c.message}`;
+
+export function agir(hubId: number | null, cible: Cible, geste: Geste): Promise<unknown> {
+  const url = cheminMessage(cible);
+  switch (geste.quoi) {
+    case "modifier":
+      return api(url, { method: "PATCH", hubId, body: { body: geste.corps } });
+    case "supprimer":
+      return api(url, { method: "DELETE", hubId });
+    case "reagir":
+      return api(`${url}/boost`, { method: "POST", hubId, body: { content: geste.contenu } });
+    case "retirer":
+      return api(`${url}/boost`, { method: "DELETE", hubId, body: { boost_id: geste.reaction } });
+    case "masquer":
+      return api(`${url}/preview`, { method: "DELETE", hubId });
+  }
+}
+
+export function useGeste(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { cible: Cible; geste: Geste }) => agir(hubId, v.cible, v.geste),
+    // Rendre la promesse : le geste reste « en cours » jusqu'au fil rechargé.
+    onSettled: (_r, _e, v) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: [...base(hubId), "fil", v.cible.lieu, v.cible.conversation] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
       ]),
   });
