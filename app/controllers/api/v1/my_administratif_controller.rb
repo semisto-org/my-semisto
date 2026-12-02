@@ -72,8 +72,7 @@ module Api
         expense.destroy!
         head :no_content
       rescue ActiveRecord::RecordNotDestroyed => e
-        code = fiscal_year_closed?(e.record) ? "fiscal_year_closed" : "undeletable"
-        render_error(code, :unprocessable_content, messages: e.record.errors.full_messages)
+        render_undeletable(e.record)
       end
 
       # Retirer UN justificatif : il quitte la pièce, le fichier reste conservé
@@ -150,7 +149,8 @@ module Api
       # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
       # `invalid` ; les messages, et pour une cellule le champ et son message.
       def refus_piece(record, field: nil)
-        code = fiscal_year_closed?(record) ? "fiscal_year_closed" : "invalid"
+        verrou = (record.errors.details[:base].map { |d| d[:error] } & VERROUS_EXERCICE).any?
+        code = verrou ? "fiscal_year_closed" : "invalid"
         messages = field ? [ ::Administratio::ChampDePiece.message(record, field) ] : record.errors.full_messages
         render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
       end

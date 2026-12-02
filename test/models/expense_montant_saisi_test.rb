@@ -14,6 +14,22 @@ class ExpenseMontantSaisiTest < ActiveSupport::TestCase
     [ "douze", "12,3,4", "1.2,3.4", "12,", "€" ].each { |saisie| assert_nil MontantSaisi.cents(saisie), saisie }
   end
 
+  # Relecture compta #79 : « 1.234 » n'est pas 1,23 € arrondi (la cellule v1 le
+  # refusait). Plus de deux décimales ne se lit pas, au clavier comme en JSON.
+  test "MontantSaisi refuse plus de deux décimales, en texte comme en nombre" do
+    [ "1.234", "12,345", "0,001", "1 234,567", "12.345,678" ].each { |saisie| assert_nil MontantSaisi.cents(saisie), saisie }
+    [ 1.234, 0.005, BigDecimal("12.345"), Float::NAN, Float::INFINITY ].each { |nombre| assert_nil MontantSaisi.cents(nombre), nombre.inspect }
+    assert_equal 1234, MontantSaisi.cents(12.34)
+    assert_equal 1230, MontantSaisi.cents(BigDecimal("12.30"))
+    assert_equal 123_400, MontantSaisi.cents("1.234.00".sub(/\.00\z/, ",00"))
+  end
+
+  test "le HT saisi avec trois décimales refuse la pièce au lieu de l'arrondir" do
+    piece = @hub.expenses.build(name: "Godets", status: "paid", vat_rate: "21", amount_excl_vat_euros: "1.234")
+    assert_not piece.valid?
+    assert piece.errors.added?(:amount_excl_vat_euros, :montant_illisible)
+  end
+
   test "le HT saisi avec un séparateur de milliers n'est plus lu 0" do
     piece = @hub.expenses.create!(name: "Godets", status: "paid", vat_rate: "21", amount_excl_vat_euros: "12.345,67")
     assert_equal 1_234_567, piece.amount_excl_vat_cents
@@ -37,7 +53,11 @@ class ExpenseMontantSaisiTest < ActiveSupport::TestCase
     assert_not piece.valid?
     assert piece.errors.added?(:amount_euros, :montant_illisible)
 
+    # Chaque champ garde son erreur tant qu'il n'est pas corrigé lui-même.
     piece.amount_euros = "12,34"
+    assert_not piece.valid?
+    assert_not piece.errors.added?(:amount_euros, :montant_illisible)
+    piece.amount_excl_vat_euros = "12,34"
     assert piece.valid?, piece.errors.full_messages.to_sentence
   end
 end
