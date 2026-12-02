@@ -53,7 +53,7 @@ const FICHE: FicheType = {
   },
   sessions_rattachees: 2,
   etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/academio/activities/4", modele_couts: "/academio/types/4/edit#price-calculator" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/academio/activities/4", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
 };
 
 const WORKFLOW: WorkflowDuType = {
@@ -78,7 +78,13 @@ const WORKFLOW: WorkflowDuType = {
 
 type Appel = { url: string; method: string; body?: unknown };
 
-function stub({ grants = ["academio"], statut = 200, patch = 200, suppression = 204 }: { grants?: string[]; statut?: number; patch?: number; suppression?: number } = {}) {
+function stub({
+  grants = ["academio"],
+  statut = 200,
+  patch = 200,
+  suppression = 204,
+  fiche = FICHE,
+}: { grants?: string[]; statut?: number; patch?: number; suppression?: number; fiche?: FicheType } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -96,7 +102,7 @@ function stub({ grants = ["academio"], statut = 200, patch = 200, suppression = 
         return suppression === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, suppression);
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
       if (url.endsWith("/my/academy/types/4/workflow")) return ok({ academy_workflow: WORKFLOW });
-      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: FICHE });
+      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
       return ok({});
     }),
   );
@@ -192,6 +198,67 @@ describe("Academy, Types d'activité", () => {
       trainer_ids: [7, 8],
       email_settings: { confirmation: true, feedback: true },
     });
+  });
+
+  it("la fiche : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
+    const notes = '<div>Plan du site</div><action-text-attachment sgid="x" content-type="image/png" filename="plan.png"></action-text-attachment>';
+    const appels = stub({ fiche: { ...FICHE, notes } });
+    renderPage("/academy/types/4");
+    expect(await screen.findByRole("group", { name: "Notes" })).toHaveTextContent("Plan du site");
+    expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/types/4/edit");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Type d'activité enregistré.");
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.body).not.toHaveProperty("notes");
+    expect(patch.body).toHaveProperty("name", "Concevoir sa forêt comestible");
+  });
+
+  it("la fiche : des notes simples restent éditables, nommées par leur libellé", async () => {
+    stub();
+    renderPage("/academy/types/4");
+    expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
+  });
+
+  it("la fiche sans tarif : pas de ligne de base fantôme, 0 place reste 0, le nom vide est dit et reçoit le focus", async () => {
+    const appels = stub({ fiche: { ...FICHE, tarifs: [], packs: [] } });
+    renderPage("/academy/types/4");
+    expect(await screen.findByLabelText("Places max.", { selector: "#base-places" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un tarif" }));
+    await waitFor(() => expect(screen.getByLabelText("Intitulé du tarif 1")).toHaveFocus());
+    fireEvent.change(screen.getByLabelText("Intitulé du tarif 1"), { target: { value: "Bourse" } });
+    fireEvent.change(screen.getByLabelText("Prix du tarif 1 (€)"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Places max. du tarif 1"), { target: { value: "0" } });
+
+    const nom = screen.getByLabelText("Nom");
+    fireEvent.change(nom, { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(nom).toHaveFocus());
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveAccessibleDescription("Le nom est obligatoire.");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.change(nom, { target: { value: "Greffe" } });
+    expect(nom).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Type d'activité enregistré.");
+    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Bourse | 0 |  | 0" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le tarif Bourse" }));
+    expect(await screen.findByText("Tarif retiré.")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("button", { name: "Ajouter un tarif" })).toHaveFocus();
+  });
+
+  it("la fiche : les places du prix de base partent dans sa ligne, et 0 place se relit 0", async () => {
+    const appels = stub({ fiche: { ...FICHE, tarifs: [{ libelle: "Participation", prix_cents: 2000, acompte_cents: null, places: 0 }], packs: [] } });
+    renderPage("/academy/types/4");
+    const places = await screen.findByLabelText("Places max.", { selector: "#base-places" });
+    expect(places).toHaveValue("0");
+    fireEvent.change(places, { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Type d'activité enregistré.");
+    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ default_categories: "Participation | 20 |  | 12" });
   });
 
   it("la fiche : une erreur du serveur est dite, le bouton reste là", async () => {
