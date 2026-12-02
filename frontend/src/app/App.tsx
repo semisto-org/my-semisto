@@ -3,6 +3,9 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
+import { Types as AcademyTypes } from "../pages/academy/Types";
+import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
@@ -52,6 +55,9 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/types", element: <AcademyTypes /> },
+      { path: "academy/types/:id", element: <AcademyTypeFiche /> },
+      { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
       { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },

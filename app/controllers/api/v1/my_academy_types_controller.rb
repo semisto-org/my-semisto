@@ -1,0 +1,55 @@
+module Api
+  module V1
+    # v2 : les « Types d'activité » de l'Academy en React (`/app/academy/types`),
+    # dans le hub courant : le catalogue, la fiche d'un type et son workflow.
+    #
+    # Les lectures des écrans v1 `Academio::TypesController` (index, edit) et
+    # `Academio::WorkflowsController#show`, avec leur garde : le scope `academio`
+    # (`Academio::BaseController`), soit le jeton ∩ le grant réel de la personne
+    # DANS ce hub, relu à chaque requête ; sans lui, 403 `insufficient_scope`.
+    # Un type d'un autre hub n'existe pas : 404 (`Current.hub.training_types`).
+    #
+    # Les écritures passent par les routes qui existaient déjà
+    # (`PATCH`/`DELETE /academio/types/:id`) : rien n'est rouvert ici.
+    class MyAcademyTypesController < Academio::BaseController
+      def index
+        render json: AcademyTypesResource.new(catalogue).serialize
+      end
+
+      def show
+        render json: AcademyTypeResource.new(fiche(find_type)).serialize
+      end
+
+      def workflow
+        render json: AcademyTypeWorkflowResource.new(find_type).serialize
+      end
+
+      private
+
+      def find_type = Current.hub.training_types.find(params[:id])
+
+      Catalogue = Data.define(:types, :a_venir, :etapes)
+      Fiche = Data.define(:type, :sessions_rattachees, :proposables, :etapes)
+
+      # « À venir » : les sessions ni faites ni annulées que la personne peut
+      # ouvrir (la définition de l'accueil v1), comptées par type.
+      def catalogue
+        types = Current.hub.training_types.order(:name).to_a
+        a_venir = hub_academy_projects.where.not(academy_status: %w[done cancelled])
+                                      .where(training_type_id: types.map(&:id))
+                                      .group(:training_type_id).count
+        etapes = WorkflowStep.where(training_type_id: types.map(&:id)).group(:training_type_id).count
+        Catalogue.new(types, a_venir, etapes)
+      end
+
+      # Le décompte de la confirmation de suppression est celui de l'écran v1 :
+      # les sessions actives du hub qui portent ce type (elles le perdront).
+      def fiche(type)
+        rattachees = Current.hub.projects.active
+                            .where(kind: "academy", is_template: false, training_type_id: type.id).count
+        Fiche.new(type, rattachees, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
+                  type.workflow_steps.count)
+      end
+    end
+  end
+end
