@@ -91,7 +91,7 @@
           <%= t("training.price.none") %>
         <% end %>
         <% unless lecture %>
-          · <%= link_to (base ? t("training.price.edit") : t("training.price.set")), edit_project_training_path(@activity, anchor: "activity-price"),
+          · <%= link_to (base ? t("training.price.edit") : t("training.price.set")), "/app/academy/sessions/#{@list.id}/prix",
                 class: "font-medium text-brand-700 hover:underline", data: { testid: "edit-training-price" } %>
         <% end %>
       </p>

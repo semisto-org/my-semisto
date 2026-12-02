@@ -17,6 +17,12 @@ module Api
       include ::Academio::ContactsDirectory
       include ContactAttributesWritable
 
+      # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
+      # recherches par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: :tva, store: VatLookup::Cadence, name: "tva",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
       # GET /my/academy/contacts/:id : `Academio::ContactsController#show`.
       def show
         contact = academy_contacts.includes(:tags, :member).find(params[:id])
@@ -26,6 +32,18 @@ module Api
           facilitations: people_history.facilitations([ contact.id ])[contact.id] || [],
           dans_le_perimetre: ->(ids) { academy_contacts.where(id: ids).pluck(:id).to_set }
         )
+      end
+
+      # GET /my/academy/contacts/tva?numero=… : `VatLookupsController#show`, ce
+      # qu'un n° de TVA dit d'une entreprise (VIES : nom et adresse du siège ;
+      # Recommand : Peppol), pour remplir la fiche pendant la saisie. Données
+      # publiques, en lecture seule, mises en cache une journée (`VatLookup`).
+      # Un numéro mal formé est un 422 `invalid_vat_number`, comme en v1.
+      def tva
+        data = VatLookup.call(params[:numero])
+        return render_error("invalid_vat_number", :unprocessable_content) unless data
+
+        render json: { vat_lookup: data }
       end
 
       # GET /my/academy/contacts/new : `Academio::ContactsController#new`, ce que

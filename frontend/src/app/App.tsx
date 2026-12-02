@@ -22,6 +22,7 @@ import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
+import { Prix as AcademyPrix } from "../pages/academy/Prix";
 import { Reglages as AcademyReglages } from "../pages/academy/Reglages";
 import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Seance as AcademySeance } from "../pages/academy/Seance";
@@ -100,6 +101,7 @@ export const routes = [
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
+      { path: "academy/sessions/:id/prix", element: <AcademyPrix /> },
       { path: "academy/sessions/:id/apercu", element: <AcademyApercu /> },
       { path: "academy/sessions/:id/seances/new", element: <AcademySeance /> },
       { path: "academy/sessions/:id/seances/:seanceId", element: <AcademySeance /> },

@@ -284,7 +284,11 @@ class OpenapiGenerator
           },
           "/participant_categories/{id}" => {
             "patch" => { "summary" => "Correct a tariff. Only the keys sent are written: fixing the label never wipes the deposit (#975). A key sent empty clears it (price/deposit → 0, quota → unlimited).",
-                         "parameters" => [ id_param("id", RECORDING_ID) ] + tariff }
+                         "parameters" => [ id_param("id", RECORDING_ID) ] + tariff },
+            "delete" => { "summary" => "Remove an « other tariff »: it goes to the project's trash (restorable), like the screen. " \
+                                       "422 tariff_not_removable {reason (base|registrations|packs), count, message} when it is the base price, " \
+                                       "or still carries registrations or an active pack. Returns {trashed, recording_id, message}.",
+                          "parameters" => [ id_param("id", RECORDING_ID) ] }
           },
           "/participant_lists/{participant_list_id}/participants" => {
             "post" => { "summary" => "Register someone by hand: the person is found in the hub by email (case-insensitive) or created, then registered and traced « registered » — Participant.register_manually!. 422 participant_already_registered on a duplicate.",
@@ -314,13 +318,25 @@ class OpenapiGenerator
                         "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/training_packs" => {
-            "post" => { "summary" => "Add a pack (price and deposit in euros) to a training — TrainingPack.add_to!. Removing one is DELETE /recordings/{id}; selecting it for a participant is /academio/registration_packs.",
-                        "parameters" => [ list ] + pack }
+            "post" => { "summary" => "Add a pack (price and deposit in euros) to a training (TrainingPack.add_to!), with its composition when `items` is sent (a Duo = { base tariff id => 2 }). 422 items_invalid when `items` is not such an object, and no pack is created.",
+                        "parameters" => [ list ] + pack +
+                                        [ param("items", type: "object", description: "{ \"<participant_category_id>\": quantity }") ] }
           },
           "/participant_lists/{participant_list_id}/training_packs/{id}" => {
             "patch" => { "summary" => "Correct a pack and its composition: TrainingPack#update_from!. Only the keys sent are written. `items` = { participant_category_id => quantity } (tariff recordable id; whole quantity, 0 removes it). 422 items_invalid when `items` is not such an object.",
                          "parameters" => [ list, id_param("id", RECORDING_ID) ] + pack +
-                                         [ param("items", type: "object", description: "{ \"<participant_category_id>\": quantity }") ] }
+                                         [ param("items", type: "object", description: "{ \"<participant_category_id>\": quantity }") ] },
+            "delete" => { "summary" => "Remove a pack: it goes to the project's trash, like the screen. Returns {trashed, recording_id}.",
+                          "parameters" => [ list, id_param("id", RECORDING_ID) ] }
+          },
+          "/participant_lists/{participant_list_id}/training_packs/{id}/selections" => {
+            "post" => { "summary" => "A participant takes the pack (the screen's « Ajouter au participant »): a registration pack at the pack's price. " \
+                                     "participant_id = recording id of a live registration of this session (404 otherwise). 422 invalid when already taken.",
+                        "parameters" => [ list, id_param("id", RECORDING_ID), param("participant_id", type: "integer", required: true, description: "Participant recording id.") ] }
+          },
+          "/participant_lists/{participant_list_id}/training_packs/{id}/selections/{registration_pack_id}" => {
+            "delete" => { "summary" => "Remove a participant's selection of the pack. Returns {removed}.",
+                          "parameters" => [ list, id_param("id", RECORDING_ID), id_param("registration_pack_id", "Registration pack id.") ] }
           },
           "/participant_lists/{participant_list_id}/documents/{id}" => {
             "patch" => { "summary" => "Rename a training document: its name (read by the My Semisto portal) AND its recording title move together — TrainingDocument#rename!. 422 name_required. Uploading files is not part of the JSON API; removing is DELETE /recordings/{id}.",

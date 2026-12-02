@@ -25,7 +25,7 @@ class AcademyTypeSessionsResource
       couleur: t.color,
       # Des descriptions importées de l'ancienne app contiennent du HTML (v1 : strip_tags).
       description: ActionController::Base.helpers.strip_tags(t.description.to_s).squish,
-      site_web: t.website_url.presence,
+      site_web: UrlWeb.sure(t.website_url), # un lien seulement vers une adresse http(s)
       notes_html: self.class.notes(t.notes),
       etapes: p.etapes
     }

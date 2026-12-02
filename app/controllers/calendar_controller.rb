@@ -497,7 +497,7 @@ class CalendarController < ApplicationController
       # Retour terrain du 2026-10-05 — une séance Academy renvoie tout le hub
       # vers la page publique de son ACTIVITÉ (le type), pas vers la
       # coordination. `training_type` est préchargé par `event_recordings`.
-      site = (recording.bucket.training_type&.website_url.presence if recording.bucket.academy?)
+      site = (UrlWeb.sure(recording.bucket.training_type&.website_url) if recording.bucket.academy?) # un lien seulement vers une adresse http(s)
       {
         recording: recording, entry: e, project: recording.bucket,
         # #1382 (ISC-1478) — l'en-tête de bulle dit le VRAI pôle : « Academy ·

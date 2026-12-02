@@ -139,9 +139,10 @@ export function EnteteSession({
           {entete.reglages && (
             <Lien
               url={entete.reglages}
-              aria-current={actif === "reglages" ? "page" : undefined}
+              // Une sous-page des réglages (« Prix ») garde l'onglet marqué, sans se dire la page même.
+              aria-current={actif === "reglages" ? "page" : actif.startsWith("reglages/") ? "true" : undefined}
               className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 text-[15px] no-underline ${focus} ${
-                actif === "reglages" ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
+                actif === "reglages" || actif.startsWith("reglages/") ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
               }`}
             >
               Réglages
