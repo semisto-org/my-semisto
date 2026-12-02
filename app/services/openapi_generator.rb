@@ -1189,6 +1189,25 @@ class OpenapiGenerator
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
+      "/my/academy/idees" => { "get" => {
+        "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets [{cle, libelle, url}], total (all ideas of the hub), filtres {q, categorie, tag, categories, tags} (values in use), mots (the searched words, " \
+                     "highlighted by the screen), actions {nouvelle, activite (v1 urls; activite has an {id} placeholder for the promoted activity)}, " \
+                     "idees [{id, titre, categorie, tags, apercu (plain text of the notes), modifier (v1 url)}], latest updated first. " \
+                     "Gestures go through DELETE /academio/ideas/{id} and POST /academio/ideas/{id}/promote.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "category", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "tag", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        ]
+      } },
+      "/my/academy/codes-promo" => { "get" => {
+        "summary" => "The Academy promo codes in the current hub, as the v1 /academio/promo_codes screen reads them. Requires academio. " \
+                     "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (v1 url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
+                     "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (v1 url)}], " \
+                     "active first, then latest created."
+      } },
       # v2 : Semisto Experience de l'Academy, lentille `academio`.
       "/my/academy/experience" => { "get" => {
         "summary" => "The Semisto Experience calendar of the current hub, as the v1 /academio/experience screen reads it. Same guard: the academio lens " \
