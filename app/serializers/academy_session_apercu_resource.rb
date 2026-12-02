@@ -7,8 +7,9 @@
 #     formateur·rices, chaque ligne modifiable sur place.
 #
 # Les écritures passent par les portes existantes : `PATCH /projects/:id`
-# (nom, dates) et `PATCH /projects/:id/training` (le reste). Une séance s'ouvre,
-# et s'ajoute, dans le Calendrier du projet (v1), comme à l'écran v1.
+# (nom, dates) et `PATCH /projects/:id/training` (le reste). Une séance s'ajoute
+# et se modifie dans l'écran v2 `/app/academy/sessions/:id/seances/…` ; qui ne
+# fait que lire l'ouvre dans le Calendrier du projet (v1).
 #
 # `lecture` : la personne ne fait que LIRE la session ; ni « Modifier », ni
 # « Ajouter une séance », ni listes de choix, comme la v1.
@@ -51,12 +52,12 @@ class AcademySessionApercuResource
         logistique: !s.cancelled? && s.logistics? ? true : false,
         debut: s.starts_at.iso8601,
         journee: s.all_day ? true : false,
-        url: CHEMINS.schedule_entry_path(rec)
+        url: p.lecture ? CHEMINS.schedule_entry_path(rec) : "/app/academy/sessions/#{p.list.id}/seances/#{rec.id}"
       }
     end
   end
 
-  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? CHEMINS.new_schedule_schedule_entry_path(p.calendrier) : nil }
+  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? "/app/academy/sessions/#{p.list.id}/seances/new" : nil }
 
   attribute :fiche do |p|
     a = p.activity

@@ -1,10 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useApercu, type PageApercu, type SeanceApercu } from "../../api/academyApercu";
 import { useGesteReglages, type GesteReglages } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
 import { FUSEAU } from "../../lib/dates";
-import { dates, EnteteSession } from "./EnteteSession";
+import { dates, EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes, messageEchec } from "./Reglages";
 
@@ -12,8 +12,9 @@ import { ChoixPersonnes, messageEchec } from "./Reglages";
 // ce qui partira tout seul, la note du coordinateur, les séances (annulées
 // barrées) et la fiche de la session, chaque ligne modifiable sur place. Les
 // écritures passent par les portes des Réglages : PATCH /projects/:id (nom,
-// dates) et PATCH /projects/:id/training (le reste). Une séance s'ouvre et
-// s'ajoute dans le Calendrier du projet (v1), comme à l'écran v1.
+// dates) et PATCH /projects/:id/training (le reste). Une séance s'ajoute et
+// se modifie dans l'écran v2 des séances (`/academy/sessions/:id/seances/…`),
+// d'où l'on revient ici avec une annonce ; qui ne fait que lire l'ouvre en v1.
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 // Pas de texte d'intro sur les pages Academy.
 
@@ -73,6 +74,20 @@ function Contenu({ page }: { page: PageApercu }) {
   const [erreur, setErreur] = useState<{ cle: string; message: string } | null>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(minuteur.current), []);
+  // De retour d'une séance (ajoutée, modifiée, supprimée) : l'annonce est dite,
+  // et le focus va au titre « Séances », jamais au corps de la page.
+  // L'annonce se lit UNE fois puis s'efface de l'historique : un rechargement
+  // ou un retour arrière ne la redit pas.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const retour = (location.state as { annonce?: string } | null)?.annonce;
+  const titreSeances = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!retour) return;
+    setAnnonce(retour);
+    titreSeances.current?.focus();
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [retour, navigate, location.pathname, location.search]);
 
   const agir: Agir = (cle, g, apres) => {
     if (geste.isPending) return;
@@ -99,7 +114,7 @@ function Contenu({ page }: { page: PageApercu }) {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <Note page={page} outils={outils} />
-          <Seances page={page} />
+          <Seances page={page} titre={titreSeances} />
         </div>
         <Fiche page={page} outils={outils} />
       </div>
@@ -240,17 +255,17 @@ const dateSeance = (iso: string) => {
 };
 const heure = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU }).format(new Date(iso));
 
-function Seances({ page }: { page: PageApercu }) {
+function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadingElement | null> }) {
   return (
     <section aria-labelledby="seances-titre" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="seances-titre" className={titreSection}>
+        <h2 ref={titre} tabIndex={-1} id="seances-titre" className={`${titreSection} outline-none`}>
           Séances <span className="text-sm font-bold text-loam-500">{page.seances.length}</span>
         </h2>
         {page.ajouter_seance && (
-          <a href={page.ajouter_seance} className={secondaire}>
+          <Lien url={page.ajouter_seance} className={secondaire}>
             Ajouter une séance
-          </a>
+          </Lien>
         )}
       </div>
       {page.seances.length === 0 ? (
@@ -270,7 +285,7 @@ function Seances({ page }: { page: PageApercu }) {
 
 function LigneSeance({ s }: { s: SeanceApercu }) {
   return (
-    <a href={s.url} data-testid="seance" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
+    <Lien url={s.url} data-testid="seance" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
       <span className="min-w-0">
         <span className={`block font-bold [overflow-wrap:anywhere] ${s.annulee ? "text-loam-500 line-through" : ""}`}>{s.titre}</span>
         {s.lieu && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{s.lieu}</span>}
@@ -285,7 +300,7 @@ function LigneSeance({ s }: { s: SeanceApercu }) {
         <span className="block text-xs font-bold text-brand-700">{dateSeance(s.debut)}</span>
         {!s.journee && <span className="block text-xs text-loam-600">{heure(s.debut)}</span>}
       </span>
-    </a>
+    </Lien>
   );
 }
 

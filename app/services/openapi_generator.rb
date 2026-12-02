@@ -1170,12 +1170,32 @@ class OpenapiGenerator
         "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
                      "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
-                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (v1 event page)}] (the seances the person sees, " \
-                     "cancelled ones included, by start), ajouter_seance (v1 composer url, null when read only or without a calendar), " \
+                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (the v2 seance page; the v1 event page when read only)}] " \
+                     "(the seances the person sees, cancelled ones included, by start), ajouter_seance (the v2 seance page, null when read only or without a calendar), " \
                      "fiche {nom, du, au, type {id, nom, couleur}, lieu {id, nom}, places (0 = unlimited), mode, mode_libelle, statut, statut_libelle, formateurs [{id, nom}]}, " \
                      "formulaire {types, lieux [{id, nom}], statuts, modes [{cle, libelle}], formateurs_proposables [{id, nom}]} (null when read only). " \
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
+      "/my/academy/sessions/{id}/seances/new" => { "get" => {
+        "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
+                     "Same guard as the « Aperçu » tab; 404 without a calendar. Same shape as GET /my/academy/sessions/{id}/seances/{seance_id}, with id null, " \
+                     "a start one hour from now and an end one hour later.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/seances/{seance_id}" => { "get" => {
+        "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
+                     "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
+                     "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
+                     "liens {plus_options (the v1 composer: recurrence, meeting mode and type, organisers and participants), fiche (the v1 event page)}, " \
+                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
+                     "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
+                     "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
+                     "Writes go through POST /recordings/{calendrier_id}/schedule_entries, PATCH and DELETE /recordings/{id}/schedule_entry, " \
+                     "POST and DELETE /recordings/{id}/cancel.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "seance_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Réglages » d'une session, et son geste « Supprimer la session ».
       "/my/academy/sessions/{id}/reglages" => { "get" => {
