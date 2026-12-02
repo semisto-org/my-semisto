@@ -104,7 +104,7 @@ class AcademySessionResource
       projet_id: a.id,
       nom: a.name,
       parcours: { cle: h.stage.to_s, libelle: I18n.t("academio.stage.#{h.stage}") },
-      type: type && { id: type.id, nom: type.name, couleur: type.color.presence, url: CHEMINS.academio_activity_path(type) },
+      type: type && { id: type.id, nom: type.name, couleur: type.color.presence, url: AcademyTypesResource.page(type.id) },
       du: a.starts_on&.iso8601,
       au: (a.ends_on || a.starts_on)&.iso8601,
       lieu: a.training_location&.name,

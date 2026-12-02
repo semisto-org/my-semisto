@@ -652,7 +652,14 @@ class Recording < ApplicationRecord
   # `bucket`, `parent`, `title`, et les validations qui s'en servent — voit nil.
   # On recolle l'association en mémoire plutôt que de laisser le piège armé pour
   # le prochain appelant qui composera dans une transaction.
+  #
+  # Durcissement Academy : un recordable qui valide contre SA session avant
+  # d'avoir son recording (le tarif d'une inscription) reçoit ici le bucket
+  # visé. Tous les chemins de création (API spine, inscription par l'API,
+  # formulaire public, ajout manuel) composent par ici : la règle tient pour
+  # tous, sans que chaque appelant ait à y penser.
   def self.compose!(bucket:, creator:, recordable:, parent: nil, title: nil, position: nil)
+    recordable.activity_for_validation = bucket&.id if recordable.respond_to?(:activity_for_validation=) && recordable.new_record?
     recordable.validate! if recordable&.new_record?
     create!(bucket:, creator:, parent:, recordable:, title:, position:).tap do |recording|
       recording.recordable&.association(:recording)&.target = recording

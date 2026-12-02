@@ -28,10 +28,12 @@
         </span>
       </div>
     </div>
-    <%= link_to link.url, target: "_blank", rel: "noopener noreferrer",
-          class: "btn btn-primary btn-sm inline-flex items-center gap-1.5 print:hidden print-hide",
-          data: { testid: "cloud-link-open" } do %>
-      <%= nav_icon("external_link", size: 15) %><%= t("ui.ouvrir_le_lien") %>
+    <% if (lien = lien_web(link.url)) %>
+      <%= link_to lien, target: "_blank", rel: "noopener noreferrer",
+            class: "btn btn-primary btn-sm inline-flex items-center gap-1.5 print:hidden print-hide",
+            data: { testid: "cloud-link-open" } do %>
+        <%= nav_icon("external_link", size: 15) %><%= t("ui.ouvrir_le_lien") %>
+      <% end %>
     <% end %>
   </div>
 
@@ -50,7 +52,11 @@
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-loam-100 py-1.5">
       <dt class="text-loam-400"><%= t("ui.lien_cloud") %></dt>
       <dd class="min-w-0 truncate font-medium text-brand-600">
-        <%= link_to link.url, link.url, target: "_blank", rel: "noopener noreferrer", class: "hover:underline", data: { testid: "cloud-link-url" } %>
+        <% if (lien = lien_web(link.url)) %>
+          <%= link_to lien, lien, target: "_blank", rel: "noopener noreferrer", class: "hover:underline", data: { testid: "cloud-link-url" } %>
+        <% else %>
+          <span data-testid="cloud-link-url"><%= link.url %></span>
+        <% end %>
       </dd>
     </div>
     <% if link.notes.present? %>

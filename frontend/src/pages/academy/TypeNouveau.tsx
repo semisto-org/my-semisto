@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useNouveauType } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
@@ -8,13 +9,13 @@ import { Formulaire } from "./TypeFiche";
 // formulaire complet du gabarit (le même que la fiche), vide, la première
 // couleur libre déjà choisie. « Créer le type d'activité » l'enregistre
 // (POST /academio/types) puis, comme en v1 (`redirect_to
-// academio_activity_path(type)`), ouvre la page de l'activité du type, d'où
-// l'on organise sa première session. Elle n'existe qu'en v1 : on y va par un
-// rechargement.
+// academio_activity_path(type)`, flash « Type d'activité ajouté. »), ouvre la
+// page de l'activité du type, d'où l'on organise sa première session.
 export function TypeNouveau() {
   const me = useMe();
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const nouveau = useNouveauType(lentille === true);
+  const navigate = useNavigate();
   const refuse = lentille === false || (nouveau.error instanceof ApiError && nouveau.error.status === 403);
 
   return (
@@ -40,7 +41,9 @@ export function TypeNouveau() {
       ) : (
         <Formulaire
           fiche={{ ...nouveau.data, liens: {} }}
-          onCree={(id) => window.location.assign(nouveau.data.liens.activite.replace(":id", String(id)))}
+          onCree={(id) =>
+            navigate(nouveau.data.liens.activite.replace(":id", String(id)).replace(/^\/app/, ""), { state: { annonce: "Type d'activité ajouté." } })
+          }
         />
       )}
     </div>

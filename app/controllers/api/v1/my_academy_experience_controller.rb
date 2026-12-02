@@ -50,7 +50,44 @@ module Api
         render json: AcademyExperienceReglagesResource::RepartitionResource.new(page).serialize
       end
 
+      # Les fils relais, le plus récent d'abord, comme `/academio/experience/messages`.
+      def messages
+        derniers = Current.hub.experience_messages.group(:experience_relay_id).order(Arel.sql("MAX(experience_messages.id) DESC"))
+                          .limit(200).pluck(:experience_relay_id, Arel.sql("MAX(experience_messages.id)"), Arel.sql("COUNT(*)"))
+        relais = Current.hub.experience_relays.includes(:project, participant: :contact).where(id: derniers.map(&:first)).index_by(&:id)
+        messages = ExperienceMessage.where(id: derniers.map(&:second)).index_by(&:id)
+        lignes = derniers.filter_map do |relais_id, dernier_id, nombre|
+          { relais: relais[relais_id], dernier: messages[dernier_id], nombre: nombre } if relais[relais_id]
+        end
+        render json: AcademyExperienceMessagesResource::FilsResource.new(AcademyExperienceMessagesResource::Fils.new(lignes)).serialize
+      end
+
+      # Un fil, comme `/academio/experience/messages/:id`.
+      def fil
+        relais = trouver_relais
+        page = AcademyExperienceMessagesResource::Fil.new(relais, relais.experience_messages.chronological.includes(:author).last(200))
+        render json: AcademyExperienceMessagesResource::FilResource.new(page).serialize
+      end
+
+      # Répondre à l'inscrit à la place du formateur, comme
+      # `Academio::ExperienceConversationsController#reply` : le formateur en
+      # reçoit une copie cachée.
+      def repondre
+        relais = trouver_relais
+        return render_error("participant_without_email", :unprocessable_content) if relais.participant_email.blank?
+        return render_error("relay_closed", :unprocessable_content) unless relais.open?
+
+        message = relais.experience_messages.create!(hub: relais.hub, direction: "to_participant", author: Current.user,
+                                                     subject: params[:subject], body: params[:body].to_s.strip)
+        ExperienceMailer.relay(message).deliver_later
+        render json: { experience_message: { id: message.id }, annonce: I18n.t("my_semisto.experience.messages.sent", name: relais.participant_name) },
+               status: :created
+      end
+
       private
+
+      def trouver_relais = Current.hub.experience_relays.includes(:project, participant: :contact).find(params[:id])
+
 
       def annee_demandee
         params[:year].to_s.match?(/\A\d{4}\z/) ? params[:year].to_i : nil

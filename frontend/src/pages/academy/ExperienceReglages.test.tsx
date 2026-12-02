@@ -25,7 +25,7 @@ const VOLETS = {
     o("trainers", "Formateur·rices", "/app/academy/experience/formateurs"),
     o("agreement", "Convention", "/app/academy/experience/convention"),
     o("shares", "Répartition", "/app/academy/experience/repartition"),
-    o("conversations", "Messages", "/academio/experience/messages"),
+    o("conversations", "Messages", "/app/academy/experience/messages"),
   ],
 };
 
@@ -126,7 +126,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     const volets = await screen.findByRole("navigation", { name: "Semisto Experience" });
     expect(within(volets).getByRole("link", { name: "Formateur·rices" })).toHaveAttribute("aria-current", "page");
     expect(within(volets).getByRole("link", { name: "Dates" })).toHaveAttribute("href", "/academy/experience");
-    expect(within(volets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/academio/experience/messages");
+    expect(within(volets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/academy/experience/messages");
     const liste = screen.getByRole("list", { name: "Formateur·rices invité·es" });
     const lignes = within(liste).getAllByRole("listitem");
     expect(lignes.map((l) => within(l).getByRole("heading").textContent)).toEqual(["Alix EXEMPLE", "Zoé EXEMPLE"]);
@@ -146,6 +146,9 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Copier le lien de Zoé EXEMPLE" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith("https://exemple.org/experience/jeton-6"));
     expect(await screen.findByText("Lien de Zoé EXEMPLE copié.")).toHaveAttribute("role", "status");
+    // Le nom accessible suit le libellé visible (« Lien copié »), sans aria-label.
+    const ligne = screen.getByRole("heading", { name: "Zoé EXEMPLE" }).closest("li")!;
+    expect(within(ligne).getByRole("button", { name: "Lien copié" })).not.toHaveAttribute("aria-label");
   });
 
   it("inviter depuis l'annuaire : le panneau prend le focus, le choix ne part qu'au bouton, puis annonce et focus sur la ligne", async () => {

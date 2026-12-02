@@ -2299,7 +2299,8 @@ end
     end
     # 2026-10-28 — les congés sont devenus les « Congés scolaires » du HUB
     # (`/hub_settings/school_holidays`) : ils s'affichent sur le calendrier global.
-    get "holidays", to: redirect("/hub_settings/school_holidays"), as: nil
+    # Leur écran est en React (v2) : l'ancienne adresse y mène.
+    get "holidays", to: redirect("/app/conges-scolaires"), as: nil
     resources :promo_codes, only: %i[index create edit update destroy] # 2026-10-07 — codes promo des inscriptions
     # 2026-10-27 — les SONDAGES ont quitté l'Academy pour toute l'équipe
     # (`/team-tools/polls` depuis le 2026-10-28) : les anciens liens y mènent toujours.
@@ -2737,6 +2738,7 @@ end
       get "my/academy/types/new", to: "my_academy_types#new"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
+      get "my/academy/types/:id/sessions", to: "my_academy_types#sessions"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
@@ -2769,11 +2771,15 @@ end
       post "my/academy/tasks", to: "my_academy_tasks#create"
       get "my/academy/documents", to: "my_academy_documents#show"
       get "my/academy/settings/locations", to: "my_academy_locations#index"
+      get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
       get "my/academy/experience/formateurs", to: "my_academy_experience#formateurs"
       get "my/academy/experience/convention", to: "my_academy_experience#convention"
       get "my/academy/experience/repartition", to: "my_academy_experience#repartition"
+      get "my/academy/experience/messages", to: "my_academy_experience#messages"
+      get "my/academy/experience/messages/:id", to: "my_academy_experience#fil", constraints: { id: /\d+/ }
+      post "my/academy/experience/messages/:id/reponses", to: "my_academy_experience#repondre", constraints: { id: /\d+/ }
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"

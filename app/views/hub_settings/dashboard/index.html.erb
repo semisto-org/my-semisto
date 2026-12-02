@@ -93,8 +93,9 @@
       </span>
     </div>
   <% end %>
-  <%# 2026-10-28 — les congés scolaires du hub, affichés sur le calendrier global. %>
-  <%= link_to hub_settings_school_holidays_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-school-holidays-link" } do %>
+  <%# 2026-10-28 : les congés scolaires du hub, affichés sur le calendrier global.
+      Leur écran est en React (v2) : la tuile y mène. %>
+  <%= link_to "/app/conges-scolaires", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-school-holidays-link" } do %>
     <div class="text-loam-700"><%= nav_icon("calendar", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("school_holidays.tile") %></div>
   <% end %>

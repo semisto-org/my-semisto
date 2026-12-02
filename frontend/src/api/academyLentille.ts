@@ -111,3 +111,73 @@ export function useAjouterLieu() {
     onSettled: () => client.invalidateQueries({ queryKey: academyLieuxKey }),
   });
 }
+
+// La fiche d'un lieu (GET /my/academy/settings/locations/:id), l'écran v1
+// `/academio/locations/:id/edit`. Les écritures passent par PATCH et DELETE
+// /academio/locations/:id.
+export type FicheLieu = {
+  onglets: Onglet[];
+  sous_onglets: Onglet[];
+  lieu: {
+    id: number;
+    nom: string;
+    type: string;
+    adresse: string;
+    capacite: number | null;
+    pays: string;
+    hebergement: boolean;
+    latitude: string | null;
+    longitude: string | null;
+    site_web: string;
+    description: string;
+    galerie: string[];
+    types_compatibles: number[];
+  };
+  types: { id: number; nom: string; couleur: string }[];
+  sessions_rattachees: number;
+};
+
+// Ce que PATCH /academio/locations/:id accepte (TrainingLocation::EDITABLE_ATTRIBUTES).
+export type ModificationLieu = {
+  name: string;
+  location_type: string;
+  address: string;
+  capacity: number | null;
+  country: string;
+  has_accommodation: boolean;
+  latitude: string;
+  longitude: string;
+  website_url: string;
+  description: string;
+  photo_gallery: string;
+  compatible_training_type_ids: number[];
+};
+
+export const ficheLieuKey = (id: number) => ["academy", "lieux", id] as const;
+
+export function useFicheLieu(id: number, enabled = true) {
+  return useQuery({
+    queryKey: ficheLieuKey(id),
+    queryFn: ({ signal }) => api<{ academy_location: FicheLieu }>(`/my/academy/settings/locations/${id}`, { signal }).then((r) => r.academy_location),
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+export function useModifierLieu(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: ModificationLieu) => api(`/academio/locations/${id}`, { method: "PATCH", body: corps }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
+  });
+}
+
+export function useSupprimerLieu(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api(`/academio/locations/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ficheLieuKey(id) });
+      return client.invalidateQueries({ queryKey: ["academy"] });
+    },
+  });
+}

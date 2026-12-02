@@ -111,7 +111,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     seance = f["lignes"].first["seances"].first
     assert_equal dedans.id, seance["session_id"]
     assert_equal (debut + 14).iso8601, seance["du"]
-    assert_equal "/academio/activities/#{@type.id}", f["lignes"].first["url"]
+    assert_equal "/app/academy/types/#{@type.id}/sessions", f["lignes"].first["url"]
     assert_not(f["lignes"].flat_map { |l| l["seances"] }.any? { |s| s["session"] == "Hors frise" })
     assert_equal [ { "du" => (debut + 1).iso8601, "au" => (debut + 1).iso8601, "libelle" => "Congé d'hiver" } ], f["conges"]
     assert_equal %w[prepare publish before during after close], f["phases"].map { |p| p["cle"] }

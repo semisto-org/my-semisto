@@ -56,7 +56,9 @@ module Legacy
         email: row[:email].presence,
         phone: row[:phone].presence,
         region: row[:region].presence,
-        linkedin_url: row[:linkedin_url].presence,
+        # Durcissement (UrlWeb) : un LinkedIn en texte libre est laissé de côté,
+        # la ligne s'importe quand même.
+        linkedin_url: UrlWeb.importable(row[:linkedin_url]),
         notes: rich_body(row[:notes].presence)
       }
 
