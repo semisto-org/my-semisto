@@ -238,6 +238,28 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 14 } });
   });
 
+  it("les places : vide vaut 0, sans limite, comme en v1", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Places" }), { target: { value: "  " } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 0 } });
+  });
+
+  it("la fiche est une liste de définitions valide : chaque groupe ne porte que dt et dd, le bouton vit dans le dd", async () => {
+    stub();
+    renderPage();
+    const fiche = await screen.findByTestId("fiche");
+    const groupes = Array.from(fiche.querySelectorAll("dl > div"));
+    expect(groupes).toHaveLength(8);
+    for (const g of groupes) expect(Array.from(g.children).map((c) => c.tagName)).toEqual(["DT", "DD"]);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier : Places" }));
+    expect(screen.getByRole("form", { name: "Modifier : Places" }).closest("dd")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Modifier : Places" }).closest("dd")).not.toBeNull();
+  });
+
   it("en lecture seule : aucun « Modifier », ni « Ajouter une séance »", async () => {
     stub({ page: { ...PAGE, lecture: true, formulaire: null, ajouter_seance: null, entete: { ...PAGE.entete, reglages: null } } });
     renderPage();
