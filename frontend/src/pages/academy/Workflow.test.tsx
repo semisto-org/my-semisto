@@ -157,7 +157,19 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     stub({ page: { ...LANCE, verifications: LANCE.verifications.map((v) => ({ ...v, ok: true })) }, reponse: [{ error: { code: "prerequisites_missing", missing: ["prices"] } }, 422] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Publier la session" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Pas encore. À compléter d'abord : Prix.");
+    const bloc = screen.getByRole("region", { name: "Publier" });
+    expect(await within(bloc).findByRole("alert")).toHaveTextContent("Pas encore. À compléter d'abord : Prix.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("le refus d'une échéance se dit sur sa ligne, près du bouton", async () => {
+    stub({ page: LANCE, reponse: [{ error: { code: "refused" } }, 422] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("L'email n'est pas parti. Le détail est sur la ligne.");
+    const ligne = alerte.closest("li")!;
+    expect(within(ligne).getByRole("button", { name: "Envoyer « Détails pour l'équipe »" })).toBeInTheDocument();
   });
 
   it("en lecture : tout se lit, aucun geste", async () => {
