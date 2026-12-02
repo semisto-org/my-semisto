@@ -19,6 +19,8 @@ import {
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { notesEditables } from "./TypeFiche";
+import { assainir } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
 
 // Le workflow d'un type d'activité, d'après la toile de l'écran v1
@@ -131,7 +133,7 @@ export function TypeWorkflow() {
             <p className="m-0 text-loam-700">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>
           </header>
 
-          <p role="status" className="m-0 font-bold text-loam-800 empty:hidden">
+          <p role="status" className="m-0 font-bold text-loam-800">
             {annonce}
           </p>
 
@@ -341,9 +343,10 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
             ref={cible(`ajouter-${phase.cle}`)}
             type="button"
             onClick={() => ouvrir({ phase: phase.cle })}
+            aria-label={`Ajouter une étape à la phase ${phase.libelle}`}
             className={`${petitBouton} mt-2 w-full border-dashed text-loam-700`}
           >
-            + Ajouter une étape<span className="sr-only">{` à la phase ${phase.libelle}`}</span>
+            + Ajouter une étape
           </button>
         )}
       </section>
@@ -466,6 +469,8 @@ type ActionSaisie = {
   destinataires: string[];
   objet: string;
   message: string;
+  // Un message avec pièce jointe, image ou tableau : lu ici, modifié en v1.
+  messageFige: boolean;
   envoi: string;
   rattrapage: boolean;
   duree: string;
@@ -485,6 +490,7 @@ const actionVide = (genre: Genre): ActionSaisie => ({
   destinataires: genre === "email" ? ["participants"] : [],
   objet: "",
   message: "",
+  messageFige: false,
   envoi: "auto",
   rattrapage: false,
   duree: genre === "event" ? "60" : "",
@@ -502,6 +508,7 @@ const depuisApi = (a: ActionWorkflow): ActionSaisie => ({
   destinataires: a.destinataires,
   objet: a.objet,
   message: a.message,
+  messageFige: !notesEditables(a.message),
   envoi: a.envoi || "auto",
   rattrapage: a.rattrapage,
   duree: a.duree_minutes === null ? "" : String(a.duree_minutes),
@@ -513,7 +520,8 @@ function versApi(a: ActionSaisie, position: number): ActionEcrite {
   if (a.retiree) return { id: a.id, _destroy: true, kind: a.genre, position, title: a.titre };
   const commun = { ...(a.id ? { id: a.id } : {}), kind: a.genre, position, title: a.titre };
   if (a.genre === "task") return { ...commun, assignee_role: a.role, due_offset_days: nombre(a.echeance), auto_check: a.verification };
-  if (a.genre === "email") return { ...commun, recipients: a.destinataires, subject: a.objet, body: a.message, send_mode: a.envoi, catch_up: a.rattrapage };
+  if (a.genre === "email")
+    return { ...commun, recipients: a.destinataires, subject: a.objet, ...(a.messageFige ? {} : { body: a.message }), send_mode: a.envoi, catch_up: a.rattrapage };
   return { ...commun, duration_minutes: nombre(a.duree) };
 }
 
@@ -536,6 +544,8 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
   const [heure, setHeure] = useState(etape?.heure ?? "09:00");
   const [actions, setActions] = useState<ActionSaisie[]>(() => (etape ? etape.actions.map(depuisApi) : [actionVide("task")]));
   const [erreurs, setErreurs] = useState<string[]>([]);
+  const [erreurTitre, setErreurTitre] = useState(false);
+  const [retrait, setRetrait] = useState("");
   const [confirmer, setConfirmer] = useState(false);
   const enregistrer = useEnregistrerEtape(typeId);
   const supprimer = useSupprimerEtape(typeId);
@@ -556,6 +566,11 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
     ev.preventDefault();
     if (enregistrer.isPending) return;
     setErreurs([]);
+    if (!titre.trim()) {
+      setErreurTitre(true);
+      champTitre.current?.focus();
+      return;
+    }
     const decalage = (sens === "before" ? -1 : 1) * Math.abs(Number(jours) || 0);
     const ecrites = actions.filter((a) => a.id || !a.retiree).map((a, i) => versApi(a, i));
     enregistrer.mutate(
@@ -601,7 +616,26 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
     >
       <h3 className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">{etape ? "Étape" : "Nouvelle étape"}</h3>
       <Champ id={`${prefixe}-titre`} label="Nom de l'étape">
-        <input ref={champTitre} id={`${prefixe}-titre`} required aria-required="true" maxLength={120} value={titre} onChange={(e) => setTitre(e.target.value)} className={champ} />
+        <input
+          ref={champTitre}
+          id={`${prefixe}-titre`}
+          required
+          aria-required="true"
+          aria-invalid={erreurTitre || undefined}
+          aria-describedby={erreurTitre ? `${prefixe}-titre-erreur` : undefined}
+          maxLength={120}
+          value={titre}
+          onChange={(e) => {
+            setTitre(e.target.value);
+            if (e.target.value.trim()) setErreurTitre(false);
+          }}
+          className={champ}
+        />
+        {erreurTitre && (
+          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-brand-700">
+            Le nom de l'étape est obligatoire.
+          </p>
+        )}
       </Champ>
       <Champ id={`${prefixe}-phase`} label="Phase">
         <select id={`${prefixe}-phase`} value={phase} onChange={(e) => setPhase(e.target.value)} className={champ}>
@@ -660,14 +694,25 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
               retirer={() => {
                 if (a.id) maj(a.cle, { retiree: true });
                 else setActions((liste) => liste.filter((x) => x.cle !== a.cle));
+                setRetrait(a.genre === "task" ? "Tâche retirée." : a.genre === "email" ? "Email retiré." : "Événement retiré.");
                 ajoutTache.current?.focus();
               }}
             />
           ))}
         </div>
+        <p role="status" className="sr-only">
+          {retrait}
+        </p>
         <div className="flex flex-wrap gap-2">
           {o.genres.map((g) => (
-            <button key={g.cle} ref={g.cle === "task" ? ajoutTache : undefined} type="button" onClick={() => ajouter(g.cle as Genre)} className={`${petitBouton} border-dashed`}>
+            <button
+              key={g.cle}
+              ref={g.cle === "task" ? ajoutTache : undefined}
+              type="button"
+              onClick={() => {
+                setRetrait("");
+                ajouter(g.cle as Genre);
+              }} className={`${petitBouton} border-dashed`}>
               + {g.libelle}
             </button>
           ))}
@@ -850,15 +895,41 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
             <input id={`${prefixe}-objet`} value={a.objet} onChange={(e) => maj({ objet: e.target.value })} className={champ} />
           </Champ>
           <div className="flex flex-col gap-1">
-            <span className={etiquette}>Message</span>
-            <div className="rounded-xl border border-loam-900/20 bg-white">
-              <EditeurRiche id={`${prefixe}-message`} label="Message" initial={a.message} describedBy={`${prefixe}-variables`} onChange={(html) => maj({ message: html })} />
-            </div>
+            <span id={`${prefixe}-message-label`} className={etiquette}>
+              Message
+            </span>
+            {a.messageFige ? (
+              <>
+                <div
+                  role="group"
+                  aria-labelledby={`${prefixe}-message-label`}
+                  className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+                  dangerouslySetInnerHTML={{ __html: assainir(a.message) }}
+                />
+                <p className={aide}>
+                  Ce message porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+                  <a href={workflow.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                    Modifier le message dans l'ancienne interface
+                  </a>
+                </p>
+              </>
+            ) : (
+              <div className="rounded-xl border border-loam-900/20 bg-white">
+                <EditeurRiche
+                  id={`${prefixe}-message`}
+                  label="Message"
+                  labelledBy={`${prefixe}-message-label`}
+                  initial={a.message}
+                  describedBy={`${prefixe}-variables`}
+                  onChange={(html) => maj({ message: html })}
+                />
+              </div>
+            )}
             <p id={`${prefixe}-variables`} className={aide}>
               Variables : {o.variables.map((v) => `{${v}}`).join(" ")}
             </p>
           </div>
-          <p aria-live="polite" className="m-0 text-sm font-bold text-brand-800 empty:hidden">
+          <p aria-live="polite" className="m-0 text-sm font-bold text-brand-800">
             {inconnues.length > 0 ? `Variable inconnue : ${inconnues.map((v) => `{${v}}`).join(", ")}. Elle partirait telle quelle dans l'email.` : ""}
           </p>
           <Champ id={`${prefixe}-envoi`} label="Envoi">

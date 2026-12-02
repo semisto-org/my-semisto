@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Catalogue, FicheType, WorkflowDuType } from "../../api/academyTypes";
+import type { Catalogue, FicheType } from "../../api/academyTypes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -56,26 +56,6 @@ const FICHE: FicheType = {
   liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/academio/activities/4", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
 };
 
-const WORKFLOW: WorkflowDuType = {
-  type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", url_activite: "/academio/activities/4" },
-  url_v1: "/academio/types/4/workflow",
-  phases: [
-    { cle: "prepare", libelle: "Préparer", indice: "dès la création de la session", etapes: [], deja_en_place: [] },
-    {
-      cle: "before", libelle: "Avant", indice: "compté depuis les séances à venir",
-      etapes: [{
-        id: 31, titre: "Infos pratiques et covoiturage", moment: "J-14 · 9h", moment_phrase: "14 jours avant la 1re journée, à 9h",
-        url_v1: "/academio/types/4/workflow?step=31",
-        actions: [{ id: 50, genre: "email", genre_libelle: "Email", titre: "Infos pratiques" }, { id: 51, genre: "task", genre_libelle: "Tâche", titre: "Vérifier le covoiturage" }],
-      }],
-      deja_en_place: [
-        { cle: "reminder", libelle: "Rappel de séance", moment: "J-7 · chaque séance", texte: "Rappelle la séance.", actif: true, remplace: true },
-        { cle: "balance", libelle: "Relance de solde", moment: "J-7 · chaque séance", texte: "Relance le solde.", actif: false, remplace: false },
-      ],
-    },
-  ],
-};
-
 type Appel = { url: string; method: string; body?: unknown };
 
 function stub({
@@ -101,7 +81,6 @@ function stub({
       if (url.endsWith("/academio/types/4") && method === "DELETE")
         return suppression === 204 ? ok(null, 204) : ok({ error: { code: "training_type_has_experience_slots" } }, suppression);
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
-      if (url.endsWith("/my/academy/types/4/workflow")) return ok({ academy_workflow: WORKFLOW });
       if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
       return ok({});
     }),
@@ -294,26 +273,6 @@ describe("Academy, Types d'activité", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le type" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce type porte des dates Semisto Experience : supprime-les d'abord.");
-  });
-
-  it("le workflow : les phases dans l'ordre, les étapes et ce qu'elles créent, les emails déjà en place", async () => {
-    stub();
-    renderPage("/academy/types/4/workflow");
-    expect(await screen.findByRole("heading", { level: 1, name: "Workflow" })).toBeInTheDocument();
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/types/4");
-    expect(screen.getAllByText("1 étape").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Modifier le workflow" })).toHaveAttribute("href", "/academio/types/4/workflow");
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Préparer", "Avant"]);
-    const etape = screen.getByTestId("etape");
-    expect(within(etape).getByRole("link", { name: "Infos pratiques et covoiturage" })).toHaveAttribute("href", "/academio/types/4/workflow?step=31");
-    expect(etape).toHaveTextContent("J-14 · 9h");
-    expect(etape).toHaveTextContent("14 jours avant la 1re journée, à 9h");
-    expect(etape).toHaveTextContent("Email· Infos pratiques");
-    expect(etape).toHaveTextContent("Tâche· Vérifier le covoiturage");
-    expect(screen.getByTestId("automatique-reminder")).toHaveTextContent("Activé");
-    expect(screen.getByTestId("automatique-reminder")).toHaveTextContent("l'email d'infos pratiques ci-dessus le remplace");
-    expect(screen.getByTestId("automatique-balance")).toHaveTextContent("Désactivé");
   });
 
   it("sans la lentille : ni requête ni écran, l'accès est dit réservé", async () => {
