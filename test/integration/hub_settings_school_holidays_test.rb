@@ -67,6 +67,14 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert @hub.training_holidays.exists?(id: keep.id)
   end
 
+  test "une période sans libellé se pose (le libellé vide, pas nul)" do
+    assert_difference -> { @hub.training_holidays.count }, 2 do
+      post hub_settings_school_holidays_path, params: { training_holiday: { starts_on: "2027-05-13", ends_on: "2027-05-14", label: "" } }
+    end
+    assert_redirected_to hub_settings_school_holidays_path
+    assert_equal [ "" ], @hub.training_holidays.distinct.pluck(:label)
+  end
+
   test "un membre non admin est refusé" do
     connecter users(:two)
     get hub_settings_school_holidays_path
