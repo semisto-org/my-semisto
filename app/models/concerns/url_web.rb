@@ -37,6 +37,18 @@ module UrlWeb
     def url_web(*attributs)
       attributs.each do |attribut|
         normalizes attribut, with: ->(valeur) { UrlWeb.normaliser(valeur) }
+        # Un formulaire renvoie la valeur ancienne telle quelle : la
+        # normalisation la ferait passer pour une saisie neuve, et une ligne
+        # ancienne en texte libre bloquerait l'enregistrement de toute la fiche.
+        # Renvoyée telle quelle, elle reste telle quelle, et n'est pas contrôlée.
+        before_validation do
+          if will_save_change_to_attribute?(attribut)
+            ancienne = attribute_in_database(attribut)
+            # (Réassigner l'ancienne valeur la renormaliserait : on marque
+            # seulement le champ inchangé, il n'est ni écrit ni contrôlé.)
+            clear_attribute_change(attribut) if ancienne.present? && UrlWeb.normaliser(ancienne) == self[attribut]
+          end
+        end
         validates attribut, format: { with: FORMAT }, allow_blank: true, if: :"will_save_change_to_#{attribut}?"
       end
     end

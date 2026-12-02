@@ -255,6 +255,21 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/academy/contacts/#{contact.id}", params: { contact: attrs }, as: :json, headers: MEME_ORIGINE
   end
 
+  # Durcissement (revue de #54) : le formulaire renvoie le LinkedIn tel quel.
+  # Une ligne ancienne en texte libre ne bloque pas le reste ; une saisie
+  # neuve qui n'est pas une adresse web est refusée.
+  test "modifier : un LinkedIn ancien renvoyé tel quel ne bloque pas, un neuf javascript: est refusé" do
+    @lea.tags = [ @academy ]
+    Contact.where(id: @lea.id).update_all([ "linkedin_url = ?", "voir son profil" ])
+    modifier!(@lea, { region: "Namur", linkedin_url: "voir son profil" })
+    assert_response :success
+    assert_equal [ "Namur", "voir son profil" ], @lea.reload.values_at(:region, :linkedin_url)
+
+    modifier!(@lea, { region: "Liège", linkedin_url: "javascript:alert(1)" })
+    assert_response :unprocessable_content
+    assert_equal "Namur", @lea.reload.region
+  end
+
   test "le formulaire de modification : tous les champs, les étiquettes, les organisations liables et liées, les notes" do
     @lea.tags = [ @academy, @hub.tags.find_or_create_by!(name: "Botanique") ]
     ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")

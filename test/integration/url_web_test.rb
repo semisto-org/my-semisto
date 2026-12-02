@@ -104,4 +104,25 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     projet.update_columns(photo_album_url: PIEGE)
     assert projet.reload.update(name: "Taille douce, printemps")
   end
+
+  # Revue de #54 : les formulaires (v1 Contacto, v2 « Modifier le contact »)
+  # renvoient le LinkedIn tel qu'il est. Une ligne ancienne en texte libre ne
+  # doit pas bloquer l'enregistrement du reste de la fiche, ni être réécrite.
+  test "formulaires : un LinkedIn ancien renvoyé tel quel ne bloque pas la fiche" do
+    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
+    InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
+    contact = personne!
+    Contact.where(id: contact.id).update_all([ "linkedin_url = ?", "voir son profil" ]) # brut, comme une ligne ancienne
+
+    patch contacto_contact_path(contact), params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple",
+                                                               linkedin_url: "voir son profil", region: "Namur" } }
+    contact.reload
+    assert_equal "Namur", contact.region
+    assert_equal "voir son profil", contact.linkedin_url
+
+    # Une saisie neuve, elle, est contrôlée.
+    patch contacto_contact_path(contact), params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple",
+                                                               linkedin_url: "javascript:alert(1)", region: "Liège" } }
+    assert_equal "Namur", contact.reload.region
+  end
 end
