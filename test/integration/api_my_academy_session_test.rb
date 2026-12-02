@@ -119,6 +119,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], cles
     assert_equal "/app/academy/sessions/#{@liste.id}", s["onglets"][1]["url"]
     assert_equal "/participant_lists/#{@liste.id}/overview", s["onglets"][0]["url"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/presences", s["onglets"][4]["url"], "Présences est en v2 (A3)"
     assert_match %r{/edit\z}, s["reglages"]
     assert_nil s.dig("inscription_publique", "lien"), "inscriptions fermées : pas de lien public"
   end
