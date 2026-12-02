@@ -272,8 +272,8 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
     const router = renderPage("/academy/reglages/lieux/2");
     const latitude = await screen.findByLabelText("Latitude");
     const longitude = screen.getByLabelText("Longitude");
-    expect(latitude).toHaveAttribute("inputmode", "decimal");
-    expect(longitude).toHaveAttribute("inputmode", "decimal");
+    expect(latitude).not.toHaveAttribute("inputmode");
+    expect(longitude).not.toHaveAttribute("inputmode");
 
     fireEvent.change(latitude, { target: { value: "abc" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));

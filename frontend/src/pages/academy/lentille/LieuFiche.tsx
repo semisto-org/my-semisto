@@ -237,7 +237,6 @@ function Formulaire({ d }: { d: FicheLieu }) {
           <input
             ref={refLatitude}
             id="lieu-latitude"
-            inputMode="decimal"
             value={latitude}
             onChange={(e) => {
               setLatitude(e.target.value);
@@ -253,7 +252,6 @@ function Formulaire({ d }: { d: FicheLieu }) {
           <input
             ref={refLongitude}
             id="lieu-longitude"
-            inputMode="decimal"
             value={longitude}
             onChange={(e) => {
               setLongitude(e.target.value);
