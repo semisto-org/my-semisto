@@ -57,6 +57,16 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     assert_equal [ @proche.id ], json["personnes"].map { _1["id"] } - [ User.nova.id ]
   end
 
+  test "la recherche de personnes se fait au serveur, accents et casse ignorés, et ne sort pas de ce que je peux voir" do
+    @proche.update_columns(first_name: "Élodie")
+    get "/api/v1/my/messaging/people", params: { q: "ELODIE" }
+    assert_equal [ @proche.id ], json["personnes"].map { _1["id"] }
+    get "/api/v1/my/messaging/people", params: { q: "inconnu" }
+    assert_empty json["personnes"], "le filtre ne rouvre pas la porte à quelqu'un hors de mes projets"
+    get "/api/v1/my/messaging/people", params: { q: "%" }
+    assert_empty json["personnes"], "un % se cherche tel quel"
+  end
+
   test "ouvrir un message direct : la conversation existante se rouvre ; personne de non pingable, 403 ; personne, 422" do
     ecrire(:post, "/api/v1/my/messaging/pings", user_ids: [ @proche.id ])
     assert_response :created
@@ -169,5 +179,18 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging"
     direct = json.dig("messagerie", "directs").find { _1["id"] == conv.id } || json.dig("messagerie", "non_lus").find { _1["id"] == conv.id }
     assert direct["participants"].first["en_ligne"]
+  end
+
+  test "une conversation archivée ne se renomme plus, ne s'agrandit plus" do
+    archivee = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    archivee.archive!
+    autre = personne("autre")
+    @projet.project_memberships.create!(user: autre)
+    ecrire(:patch, "/api/v1/pings/#{archivee.id}/name", name: "Ressuscitée")
+    assert_response :not_found
+    ecrire(:post, "/api/v1/pings/#{archivee.id}/members", user_id: autre.id)
+    assert_response :not_found
+    assert_nil archivee.reload.name
+    assert_equal 2, archivee.participants.count
   end
 end

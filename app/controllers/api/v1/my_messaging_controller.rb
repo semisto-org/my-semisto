@@ -118,7 +118,8 @@ module Api
       def personnes
         portee = User.pingable_by(Current.user, Current.hub)
         if params[:q].present?
-          portee = portee.where("#{User::NOM_COMPLET_SQL} ILIKE ?", "%#{User.sanitize_sql_like(params[:q].to_s.strip)}%")
+          # Accents et casse ignorés, comme le filtre de l'écran : « elodie » trouve Élodie.
+          portee = portee.where(*Recording.ilike_unaccent(User::NOM_COMPLET_SQL, params[:q]))
         end
         render json: { personnes: portee.limit(PERSONNES_MAX).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
       end

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
 import { NouveauDirect, PastilleEnLigne } from "./Gestion";
@@ -36,12 +36,22 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   const sommaire = useSommaire(hubId, !hubParam || Boolean(me.data));
   const titre = useRef<HTMLHeadingElement>(null);
   const [refocus, setRefocus] = useState(false);
-  // Après « Quitter la conversation » : la Messagerie le dit, et le focus va au titre.
+  // Après « Quitter la conversation » : la Messagerie le dit, et le focus va
+  // au titre, et y reste (l'effet « au téléphone » ci-dessous s'efface).
+  // L'annonce est gardée ici, puis retirée de l'historique pour qu'un retour
+  // arrière ne la rejoue pas (`?hub=` est conservé).
   const location = useLocation();
+  const naviguer = useNavigate();
   const annonceRecue = (location.state as { annonce?: string } | null)?.annonce ?? "";
+  const [annonce, setAnnonce] = useState("");
   useEffect(() => {
-    if (annonceRecue) titre.current?.focus({ preventScroll: true });
-  }, [annonceRecue, location.key]);
+    if (!annonceRecue) return;
+    // Vider puis remplir : la même phrase deux fois de suite se redit.
+    setAnnonce("");
+    window.setTimeout(() => setAnnonce(annonceRecue), 50);
+    titre.current?.focus({ preventScroll: true });
+    naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+  }, [annonceRecue, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lieu: Lieu | null = lieuBrut === "canal" || lieuBrut === "direct" ? lieuBrut : null;
   const id = Number(idBrut);
@@ -73,8 +83,10 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   useEffect(() => {
     const quittee = precedente.current;
     precedente.current = cleOuverte;
-    if (quittee && !cleOuverte && auTelephone()) document.querySelector<HTMLElement>(`[data-conversation="${quittee}"]`)?.focus();
-  }, [cleOuverte]);
+    // Une annonce reçue ne survit pas à la navigation suivante.
+    if (!annonceRecue) setAnnonce("");
+    if (quittee && !cleOuverte && auTelephone() && !annonceRecue) document.querySelector<HTMLElement>(`[data-conversation="${quittee}"]`)?.focus();
+  }, [cleOuverte]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // « Réessayer » rend le focus au titre une fois la colonne rendue.
   useEffect(() => {
@@ -93,7 +105,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
         Messagerie
       </h1>
       <p role="status" className="sr-only">
-        {annonceRecue}
+        {annonce}
       </p>
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
         <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>

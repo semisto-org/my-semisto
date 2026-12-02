@@ -364,12 +364,18 @@ export function useMentionnables(hubId: number | null, lieu: Lieu, id: number, e
 // un message direct (la conversation existante se rouvre), le renommer, y
 // ajouter quelqu'un, le quitter, la sourdine, la présence « en ligne ».
 
-export function usePersonnes(hubId: number | null, enabled: boolean) {
+// La liste est plafonnée au serveur (200) : la recherche part donc au serveur
+// (`q`, accents et casse ignorés), pour qu'un admin d'un grand hub trouve
+// tout le monde. Pendant la frappe, la liste précédente reste affichée.
+export function usePersonnes(hubId: number | null, q: string, enabled: boolean) {
+  const motif = q.trim();
   return useQuery<Personne[]>({
-    queryKey: [...base(hubId), "personnes"],
-    queryFn: ({ signal }) => api<{ personnes: Personne[] }>("/my/messaging/people", { signal, hubId }).then((r) => r.personnes),
+    queryKey: [...base(hubId), "personnes", motif],
+    queryFn: ({ signal }) =>
+      api<{ personnes: Personne[] }>(`/my/messaging/people${motif ? `?q=${encodeURIComponent(motif)}` : ""}`, { signal, hubId }).then((r) => r.personnes),
     enabled,
     staleTime: 60_000,
+    placeholderData: (precedent) => precedent,
   });
 }
 

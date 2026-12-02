@@ -98,8 +98,10 @@ module Api
 
       private
 
+      # Une conversation archivée l'est pour tout le monde (ISC-73) : on n'y
+      # renomme, n'ajoute ni ne quitte plus rien, comme à l'écran (`active`).
       def my_conversations
-        PingConversation.where(hub: Current.hub)
+        PingConversation.active.where(hub: Current.hub)
           .where(id: PingParticipant.where(user: Current.user).select(:ping_conversation_id))
       end
 

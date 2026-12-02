@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { lireAnciens, usePresence, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
 import { dateLongue, jourDe } from "../../lib/dates";
@@ -141,10 +141,21 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
     return () => document.removeEventListener("visibilitychange", marquerSiVisible);
   }, [marquerSiVisible, premier]);
 
-  // Au téléphone, la colonne est masquée : le focus va au titre de la conversation.
+  // Au téléphone, la colonne est masquée : le focus va au titre de la
+  // conversation. Ailleurs aussi quand on arrive d'un geste qui le demande
+  // (« Écrire » du nouveau message direct) ; l'historique l'oublie ensuite,
+  // pour qu'un retour arrière ne le rejoue pas.
+  const location = useLocation();
+  const naviguerIci = useNavigate();
+  const focusDemande = useRef(Boolean((location.state as { focusTitre?: boolean } | null)?.focusTitre));
   useEffect(() => {
-    if (premier && auTelephone()) titre.current?.focus();
-  }, [premier]);
+    if (!premier) return;
+    if (auTelephone() || focusDemande.current) titre.current?.focus();
+    if (focusDemande.current) {
+      focusDemande.current = false;
+      naviguerIci({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+    }
+  }, [premier]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Défilement : coller au bas à l'ouverture et quand on y était ; garder sous
   // les yeux le message qu'on lisait quand l'historique s'ajoute au-dessus.
@@ -509,7 +520,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
             {c.nom}
             {!c.groupe && c.participants?.length === 1 && (
               <span className="ml-2 inline-flex align-middle">
-                <PastilleEnLigne enLigne={enLigne(c.participants[0]!)} />
+                <PastilleEnLigne enLigne={enLigne(c.participants[0]!)} visible />
               </span>
             )}
           </h2>

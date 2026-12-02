@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { useGererDirect, useOuvrirDirect, usePersonnes, useSourdine, type Conversation, type Personne } from "../../api/messagerie";
+import { useGererDirect, useOuvrirDirect, usePersonnes, useSourdine, type Conversation } from "../../api/messagerie";
 
 // Gérer ses conversations, comme la v1 :
 // - « Nouveau message direct » (le sélecteur `pings/_composer`) : choisir une
@@ -19,13 +19,28 @@ const champ = `min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const PETIT_ECRAN = "(max-width: 639px)";
 const petitEcran = () => typeof window.matchMedia === "function" && window.matchMedia(PETIT_ECRAN).matches;
+// Un écran tactile : y poser le focus dans un champ ouvre le clavier, qui
+// cache la moitié de la feuille avant qu'on ait rien lu.
+const tactile = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+// Attendre que la frappe se pose avant de demander au serveur.
+const ATTENTE_FRAPPE = 250;
 
 // ── La pastille « En ligne » ────────────────────────────────────────────────
-export function PastilleEnLigne({ enLigne }: { enLigne: boolean }) {
+// `visible` écrit « en ligne » à côté (en-tête d'une conversation à deux) :
+// la couleur seule ne dit rien à qui ne la distingue pas.
+export function PastilleEnLigne({ enLigne, visible = false }: { enLigne: boolean; visible?: boolean }) {
   if (!enLigne) return null;
+  const point = <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 flex-none rounded-full bg-feuille-500" />;
+  if (visible)
+    return (
+      <span className="inline-flex flex-none items-center gap-1 text-sm font-bold text-feuille-700">
+        {point}
+        {" en ligne"}
+      </span>
+    );
   return (
     <span className="inline-flex flex-none items-center">
-      <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 rounded-full bg-green-600" />
+      {point}
       <span className="sr-only"> (en ligne)</span>
     </span>
   );
@@ -33,27 +48,64 @@ export function PastilleEnLigne({ enLigne }: { enLigne: boolean }) {
 
 // ── Une fenêtre de dialogue ─────────────────────────────────────────────────
 // Modale en portail (feuille posée en bas sur un petit écran), titre, focus
-// au premier champ, Tab piégé, Échap et le fond la ferment, et le focus
-// revient à ce qui l'a ouverte.
-export function Dialogue({ titre, fermer, retour, children }: { titre: string; fermer: () => void; retour?: RefObject<HTMLElement | null>; children: ReactNode }) {
+// au premier champ (au titre sur un écran tactile), Tab piégé, Échap et le
+// fond la ferment, et le focus revient à ce qui l'a ouverte, sauf si
+// `sansRetour` est levé : celui qui ferme pose alors le focus ailleurs.
+export function Dialogue({
+  titre,
+  fermer,
+  retour,
+  sansRetour,
+  children,
+}: {
+  titre: string;
+  fermer: () => void;
+  retour?: RefObject<HTMLElement | null>;
+  sansRetour?: RefObject<boolean>;
+  children: ReactNode;
+}) {
   const boite = useRef<HTMLDivElement>(null);
+  const entete = useRef<HTMLHeadingElement>(null);
   const idTitre = useId();
   const [feuille] = useState(petitEcran);
   const ouvreur = useRef<HTMLElement | null>(null);
+  const [cadre, setCadre] = useState<CSSProperties | undefined>(undefined);
 
   useEffect(() => {
     ouvreur.current = retour?.current ?? (document.activeElement as HTMLElement | null);
-    // Le premier champ, sinon le premier bouton (« Fermer » est en tête).
-    const premier = boite.current?.querySelector<HTMLElement>("input, textarea, select") ?? boite.current?.querySelector<HTMLElement>("button");
+    // Le premier champ, sinon le premier bouton (« Fermer » est en tête) ;
+    // au doigt, le titre, pour ne pas ouvrir le clavier d'emblée.
+    const premier = tactile()
+      ? entete.current
+      : (boite.current?.querySelector<HTMLElement>("input, textarea, select") ?? boite.current?.querySelector<HTMLElement>("button"));
     premier?.focus({ preventScroll: true });
     const garde = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = garde;
       const o = ouvreur.current;
-      if (o?.isConnected) o.focus({ preventScroll: true });
+      if (!sansRetour?.current && o?.isConnected) o.focus({ preventScroll: true });
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // La feuille reste dans la partie visible de l'écran quand le clavier
+  // s'ouvre : bornée par `visualViewport`, elle remonte au-dessus de lui.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!feuille || !vv) return;
+    const caler = () =>
+      setCadre({
+        maxHeight: Math.round(vv.height * 0.9),
+        marginBottom: Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)),
+      });
+    caler();
+    vv.addEventListener("resize", caler);
+    vv.addEventListener("scroll", caler);
+    return () => {
+      vv.removeEventListener("resize", caler);
+      vv.removeEventListener("scroll", caler);
+    };
+  }, [feuille]);
 
   const clavier = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") {
@@ -90,10 +142,11 @@ export function Dialogue({ titre, fermer, retour, children }: { titre: string; f
         aria-labelledby={idTitre}
         onKeyDown={clavier}
         data-feuille={feuille || undefined}
+        style={cadre}
         className={`flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto bg-white p-4 shadow-2xl ${feuille ? "rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]" : "max-w-md rounded-2xl"}`}
       >
         <div className="flex items-center gap-2">
-          <h2 id={idTitre} className="m-0 min-w-0 flex-1 text-lg font-black text-brand-800">
+          <h2 id={idTitre} ref={entete} tabIndex={-1} className="m-0 min-w-0 flex-1 text-lg font-black text-brand-800 focus:outline-none">
             {titre}
           </h2>
           <button type="button" onClick={fermer} aria-label="Fermer" title="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-600 hover:bg-loam-900/5 ${focus}`}>
@@ -108,40 +161,87 @@ export function Dialogue({ titre, fermer, retour, children }: { titre: string; f
 }
 
 // ── Le sélecteur de personnes ──────────────────────────────────────────────
-// Un nom filtre la liste à la frappe (accents et casse ignorés), chaque
+// Un nom filtre la liste à la frappe (accents et casse ignorés) : tout de
+// suite sur ce qu'on a, puis au serveur une fois la frappe posée, car la
+// liste est plafonnée et un grand hub n'y tient pas en entier. Chaque
 // personne est une case à cocher ; les choisies restent en tête, en jetons
-// qu'un ✕ retire.
+// qu'un ✕ retire, et le focus passe alors au jeton voisin.
 export function ChoixDePersonnes({
-  personnes,
-  chargement,
+  hubId,
+  exclure,
   choisies,
   basculer,
   unSeul = false,
 }: {
-  personnes: Personne[];
-  chargement: boolean;
+  hubId: number | null;
+  exclure?: ReadonlySet<number>;
   choisies: number[];
-  basculer: (id: number) => void;
+  basculer: (id: number, nom: string) => void;
   unSeul?: boolean;
 }) {
   const [filtre, setFiltre] = useState("");
+  const [demande, setDemande] = useState("");
+  useEffect(() => {
+    // Vider le champ ramène toute la liste sans attendre.
+    const t = window.setTimeout(() => setDemande(filtre.trim()), filtre.trim() ? ATTENTE_FRAPPE : 0);
+    return () => window.clearTimeout(t);
+  }, [filtre]);
+  const requete = usePersonnes(hubId, demande, true);
+  const personnes = useMemo(() => (requete.data ?? []).filter((p) => !exclure?.has(p.id)), [requete.data, exclure]);
+  // Les noms des choisies survivent à une recherche qui ne les ramène plus.
+  const connus = useRef(new Map<number, string>());
+  for (const p of personnes) connus.current.set(p.id, p.name);
+  const nomDe = (id: number) => connus.current.get(id) ?? "";
+
   const idListe = useId();
   const motif = plat(filtre.trim());
   const visibles = motif ? personnes.filter((p) => plat(p.name).includes(motif)) : personnes;
-  const nomDe = (id: number) => personnes.find((p) => p.id === id)?.name ?? "";
+  const chargement = requete.isPending;
+  const enRoute = requete.isFetching || demande !== filtre.trim();
+
+  const recherche = useRef<HTMLInputElement>(null);
+  const jetons = useRef<HTMLUListElement>(null);
+  const [annonce, setAnnonce] = useState("");
+  // undefined : rien à poser ; null : le champ de recherche ; un id : ce jeton.
+  const suivant = useRef<number | null | undefined>(undefined);
+  const retirer = (id: number, i: number) => {
+    const reste = choisies.filter((x) => x !== id);
+    // Le jeton suivant, sinon le précédent, sinon le champ de recherche.
+    suivant.current = reste[i] ?? reste[i - 1] ?? null;
+    setAnnonce(`${nomDe(id)} retiré.`);
+    basculer(id, nomDe(id));
+  };
+  useLayoutEffect(() => {
+    if (suivant.current === undefined) return;
+    const cible = suivant.current;
+    suivant.current = undefined;
+    if (cible === null) recherche.current?.focus({ preventScroll: true });
+    else jetons.current?.querySelector<HTMLElement>(`[data-jeton="${cible}"]`)?.focus({ preventScroll: true });
+  }, [choisies]);
+
   return (
     <div className="flex flex-col gap-2">
       <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
         Chercher une personne
-        <input type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} placeholder="Un nom…" aria-controls={idListe} autoComplete="off" className={`${champ} font-normal`} />
+        <input
+          ref={recherche}
+          type="search"
+          value={filtre}
+          onChange={(e) => setFiltre(e.target.value)}
+          placeholder="Un nom…"
+          aria-controls={idListe}
+          autoComplete="off"
+          className={`${champ} font-normal`}
+        />
       </label>
       {!unSeul && choisies.length > 0 && (
-        <ul aria-label="Personnes choisies" className="m-0 flex list-none flex-wrap gap-1 p-0">
-          {choisies.map((id) => (
+        <ul ref={jetons} aria-label="Personnes choisies" className="m-0 flex list-none flex-wrap gap-1 p-0">
+          {choisies.map((id, i) => (
             <li key={id}>
               <button
                 type="button"
-                onClick={() => basculer(id)}
+                data-jeton={id}
+                onClick={() => retirer(id, i)}
                 aria-label={`Retirer ${nomDe(id)}`}
                 className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-100 px-3 text-sm font-bold text-brand-800 hover:bg-brand-200 ${focus}`}
               >
@@ -153,14 +253,24 @@ export function ChoixDePersonnes({
         </ul>
       )}
       <p role="status" className="sr-only">
-        {chargement ? "" : motif ? `${visibles.length} personne${visibles.length > 1 ? "s" : ""} trouvée${visibles.length > 1 ? "s" : ""}.` : ""}
+        {annonce}
       </p>
+      <p role="status" className="sr-only">
+        {chargement || enRoute ? "" : motif ? `${visibles.length} personne${visibles.length > 1 ? "s" : ""} trouvée${visibles.length > 1 ? "s" : ""}.` : ""}
+      </p>
+      {requete.isError && (
+        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          Impossible de charger les personnes.
+        </p>
+      )}
       {chargement ? (
         <p className="m-0 text-sm text-loam-600">Chargement des personnes…</p>
       ) : visibles.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">{personnes.length === 0 ? "Personne à qui écrire pour l'instant." : `Personne ne correspond à « ${filtre.trim()} ».`}</p>
+        <p className="m-0 text-sm text-loam-600">
+          {enRoute ? "Recherche…" : !motif ? "Personne à qui écrire pour l'instant." : `Personne ne correspond à « ${filtre.trim()} ».`}
+        </p>
       ) : (
-        <ul id={idListe} aria-label="Personnes" className="m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-loam-900/10 p-1">
+        <ul id={idListe} aria-label="Personnes" aria-busy={enRoute || undefined} className="m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-loam-900/10 p-1">
           {visibles.map((p) => (
             <li key={p.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-loam-800 hover:bg-loam-50 has-[:checked]:bg-brand-50 has-[:checked]:font-bold">
@@ -168,7 +278,7 @@ export function ChoixDePersonnes({
                   type={unSeul ? "radio" : "checkbox"}
                   name={unSeul ? idListe : undefined}
                   checked={choisies.includes(p.id)}
-                  onChange={() => basculer(p.id)}
+                  onChange={() => basculer(p.id, p.name)}
                   className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
                 />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
@@ -206,7 +316,7 @@ export function NouveauDirect({ hubId, lien }: { hubId: number | null; lien: (id
 }
 
 function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number | null; lien: (id: number) => string; fermer: () => void; retour: RefObject<HTMLElement | null> }) {
-  const personnes = usePersonnes(hubId, true);
+  const sansRetour = useRef(false);
   const ouvrir = useOuvrirDirect(hubId);
   const naviguer = useNavigate();
   const [choisies, setChoisies] = useState<number[]>([]);
@@ -224,9 +334,11 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
       { personnes: choisies, nom: choisies.length > 1 ? nom.trim() : "" },
       {
         onSuccess: (c) => {
+          // Le focus ne revient pas au bouton : la conversation ouverte le
+          // prend sur son titre (#fil-titre), une fois chargée.
+          sansRetour.current = true;
           fermer();
-          naviguer(lien(c.id));
-          // La conversation prend le focus sur son titre (Fil le pose à l'ouverture).
+          naviguer(lien(c.id), { state: { focusTitre: true } });
         },
         onError: (err) =>
           setErreur(err instanceof ApiError && err.code === "users_not_pingable" ? "Tu ne peux pas écrire à l'une de ces personnes." : "La conversation n'a pas pu s'ouvrir. Réessaie."),
@@ -234,10 +346,9 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
     );
   };
   return (
-    <Dialogue titre="Nouveau message direct" fermer={fermer} retour={retour}>
+    <Dialogue titre="Nouveau message direct" fermer={fermer} retour={retour} sansRetour={sansRetour}>
       <form onSubmit={envoyer} className="flex flex-col gap-3">
-        <ChoixDePersonnes personnes={personnes.data ?? []} chargement={personnes.isPending} choisies={choisies} basculer={basculer} />
-        {personnes.isError && <p className="m-0 text-sm font-bold text-humus-700">Impossible de charger les personnes.</p>}
+        <ChoixDePersonnes hubId={hubId} choisies={choisies} basculer={basculer} />
         {choisies.length > 1 && (
           <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
             Nom du groupe (facultatif)
@@ -426,6 +537,10 @@ export function OptionsConversation({
   if (direct) {
     if (c.groupe) items.push({ cle: "renommer", libelle: "Renommer", agir: () => setDialogue("renommer") });
     items.push({ cle: "ajouter", libelle: "Ajouter quelqu'un", agir: () => setDialogue("ajouter") });
+  }
+  // Comme la v1 (`pings/show`, `if group?`) : on ne quitte qu'un groupe ; une
+  // conversation à deux reste à deux.
+  if (direct && c.groupe) {
     items.push({
       cle: "quitter",
       libelle: "Quitter la conversation",
@@ -435,10 +550,9 @@ export function OptionsConversation({
         gerer.mutate(
           { quoi: "quitter" },
           {
-            onSuccess: () => {
-              dire("Tu as quitté cette conversation.");
-              quitter();
-            },
+            // L'annonce, c'est la Messagerie qui la fait (`quitter` la lui
+            // passe) : dite ici, elle partirait avec la conversation démontée.
+            onSuccess: quitter,
             onError: () => dire("Tu n'as pas pu quitter la conversation. Réessaie."),
           },
         );
@@ -501,17 +615,16 @@ function DialogueRenommer({ hubId, c, dire, fermer }: { hubId: number | null; c:
 }
 
 function DialogueAjouter({ hubId, c, dire, fermer }: { hubId: number | null; c: Conversation; dire: (p: string) => void; fermer: () => void }) {
-  const personnes = usePersonnes(hubId, true);
   const gerer = useGererDirect(hubId, c.id);
   const deja = useMemo(() => new Set((c.participants ?? []).map((p) => p.id)), [c.participants]);
-  const proposables = (personnes.data ?? []).filter((p) => !deja.has(p.id));
+  const nomChoisi = useRef("");
   const [choisie, setChoisie] = useState<number | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (gerer.isPending) return;
     if (choisie === null) return setErreur("Choisis la personne à ajouter.");
-    const nom = proposables.find((p) => p.id === choisie)?.name ?? "";
+    const nom = nomChoisi.current;
     gerer.mutate(
       { quoi: "ajouter", personne: choisie },
       {
@@ -527,11 +640,12 @@ function DialogueAjouter({ hubId, c, dire, fermer }: { hubId: number | null; c: 
     <Dialogue titre="Ajouter quelqu'un" fermer={fermer}>
       <form onSubmit={envoyer} className="flex flex-col gap-3">
         <ChoixDePersonnes
-          personnes={proposables}
-          chargement={personnes.isPending}
+          hubId={hubId}
+          exclure={deja}
           choisies={choisie === null ? [] : [choisie]}
-          basculer={(id) => {
+          basculer={(id, nom) => {
             setErreur(null);
+            nomChoisi.current = nom;
             setChoisie(id);
           }}
           unSeul
