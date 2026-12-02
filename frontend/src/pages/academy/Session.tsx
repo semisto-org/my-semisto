@@ -1,16 +1,22 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { usePageSession, type Inscription, type PageSession } from "../../api/academySession";
-import { plage } from "../../lib/dates";
+import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
+import { EnteteSession, euros } from "./EnteteSession";
+
+export { dates, euros } from "./EnteteSession";
 
 // La page d'une session Academy, onglet « Inscrit·es », d'après l'écran v1
 // `/participant_lists/:id` et la maquette v2 « AcademyParticipants » : l'en-tête
 // de la session (parcours, type, dates, lieu, animateur·rices, jauges) et ses
 // onglets, puis le bureau des inscriptions : le vivant, « À traiter », la liste
 // d'attente, les annulées repliées, avec où en est l'argent de chacun·e.
-// Lecture seule dans ce lot : les gestes (inscrire, encaisser, changer de
-// statut) restent dans l'écran v1, ouvert par la fiche de chaque personne.
+// Les gestes du quotidien se font sur place (A2b) : inscrire quelqu'un, changer
+// un statut, encaisser un paiement, cocher une échéance, relancer l'acompte. Ils
+// passent par les points d'API existants et ne s'offrent qu'à qui écrit dans la
+// session ; poser ou modifier un échéancier et la fiche ouvrent l'écran v1.
+// Après un geste, le focus va là où la ligne se trouve maintenant (elle change
+// de groupe avec son statut), jamais dans le vide.
 // Pas de texte d'intro sur les pages Academy.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -18,40 +24,9 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
-// Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
-function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
-  if (url.startsWith("/app/")) {
-    return (
-      <Link to={url.slice(4) || "/"} className={className} {...reste}>
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <a href={url} className={className} {...reste}>
-      {children}
-    </a>
-  );
-}
 
-const MILLIERS = " ";
-// « 1 450 € », « 12,50 € » : les montants comme la v1 (`eur_cents`), sans décimales inutiles.
-export function euros(cents: number): string {
-  const absolu = Math.abs(Math.round(cents));
-  const entier = Math.floor(absolu / 100)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, MILLIERS);
-  const reste = absolu % 100;
-  return `${cents < 0 ? "−" : ""}${entier}${reste ? `,${String(reste).padStart(2, "0")}` : ""} €`;
-}
-
-const jourLong = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-export function dates(du: string | null, au: string | null): string | null {
-  if (!du) return null;
-  return !au || au === du ? jourLong(du) : plage(du, au);
-}
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
@@ -78,13 +53,6 @@ const ECHEANCE: Record<string, string> = {
   upcoming: "bg-loam-50 text-loam-600 ring-loam-200",
 };
 
-const PARCOURS: Record<string, string> = {
-  preparing: "bg-loam-100 text-loam-600 ring-loam-200",
-  open: "bg-brand-50 text-brand-600 ring-brand-200",
-  confirmed: "bg-success-50 text-success-700 ring-success-100",
-  running: "bg-humus-50 text-humus-600 ring-humus-200",
-  cancelled: "bg-danger-50 text-danger-700 ring-danger-100",
-};
 
 export function Session() {
   const { id } = useParams();
@@ -135,38 +103,78 @@ export function Session() {
   );
 }
 
+// Où remettre le focus après un geste : le bouton « Inscrire quelqu'un », ou une
+// ligne (son nom, son bouton d'enregistrement, sa prochaine échéance).
+type Cible = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" };
+
+// Les gestes, pour les lignes : absents (null) pour qui ne fait que lire.
+// `viser(cible, avant)` pose le focus une fois la page relue (`avant` = la page
+// d'avant le geste) ; sans `avant`, tout de suite.
+type Gestes = {
+  listeId: number;
+  page: PageSession;
+  formulaire: NonNullable<PageSession["formulaire"]>;
+  annoncer: (message: string) => void;
+  viser: (cible: Cible, avant?: PageSession, depuis?: Element | null) => void;
+};
+const GestesContexte = createContext<Gestes | null>(null);
+
+function trouverCible(c: Cible): HTMLElement | null {
+  const bouton = document.getElementById("bouton-inscrire");
+  if (c === "inscrire") return bouton;
+  const ligne = document.querySelector<HTMLElement>(`[data-ligne="${c.inscription}"]`);
+  if (!ligne) return bouton;
+  // Un groupe replié (les annulées) : son résumé, pas une ligne cachée.
+  const replie = ligne.closest("details:not([open])");
+  if (replie) return replie.querySelector<HTMLElement>("summary");
+  const nom = ligne.querySelector<HTMLElement>("[data-nom]");
+  if (c.quoi === "encaisser") return ligne.querySelector<HTMLElement>("[data-enregistrer]") ?? nom;
+  if (c.quoi === "echeance") return ligne.querySelector<HTMLElement>("[data-marquer-payee]") ?? ligne.querySelector<HTMLElement>("[data-titre-echeancier]") ?? nom;
+  return nom;
+}
+
 function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHeadingElement | null> }) {
-  const s = page.session;
-  const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
+  const [annonce, setAnnonce] = useState("");
+  const [inscrire, setInscrire] = useState(false);
+  const [cible, setCible] = useState<{ c: Cible; avant: PageSession | null; depuis: Element | null } | null>(null);
+  const minuteur = useRef<number | undefined>(undefined);
+  // La région se vide avant chaque annonce : la même phrase deux fois se relit.
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(message), 60);
+  };
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  // Le focus attend la page relue (la ligne a pu changer de groupe). Si la
+  // personne va ailleurs entre-temps, on ne le lui reprend pas : la cible tombe.
+  useEffect(() => {
+    if (!cible) return;
+    if (cible.avant !== page) {
+      setCible(null);
+      const ici = document.activeElement;
+      // On ne déplace le focus que s'il est resté sur le geste, ou s'il est tombé
+      // (élément retiré) : jamais s'il est parti ailleurs.
+      if (ici === cible.depuis || ici === null || ici === document.body || !cible.depuis?.isConnected) trouverCible(cible.c)?.focus();
+      return;
+    }
+    const ailleurs = (e: FocusEvent) => {
+      if (e.target !== cible.depuis) setCible(null);
+    };
+    document.addEventListener("focusin", ailleurs);
+    return () => document.removeEventListener("focusin", ailleurs);
+  }, [cible, page]);
+  const gestes: Gestes | null =
+    !page.lecture && page.formulaire
+      ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant, depuis) => setCible({ c, avant: avant ?? null, depuis: depuis === undefined ? document.activeElement : depuis }) }
+      : null;
   const total = page.resume.inscriptions;
 
   return (
-    <>
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="session-entete">
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className={`${pastille} ${PARCOURS[s.parcours.cle] ?? PARCOURS.preparing}`} data-testid="parcours">
-              {s.parcours.libelle}
-            </span>
-            {s.type && (
-              <a href={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-loam-500 no-underline hover:text-brand-700 ${focus}`}>
-                <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: s.type.couleur ?? "var(--color-pole-academy)" }} />
-                {s.type.nom}
-              </a>
-            )}
-          </div>
-          <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
-            {s.nom}
-          </h1>
-          {meta.length > 0 && <p className="m-0 mt-1 text-loam-600">{meta.join(" · ")}</p>}
-        </div>
-
-        {s.jour_j && (
-          <a href={s.jour_j} className={`${bouton} w-full bg-brand-600 text-white sm:w-auto`}>
-            Jour J : l'accueil de la séance
-          </a>
-        )}
-
+    <GestesContexte.Provider value={gestes}>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      <EnteteSession entete={page} actif="inscrits" titre={titre}>
         <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
           <Jauge
             libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
@@ -179,50 +187,41 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             couleur="bg-success-500"
           />
         </div>
-      </header>
-
-      <nav aria-label="Pages de la session" className="-mt-2 border-b border-loam-200">
-        <div className="flex items-end gap-5 overflow-x-auto [scrollbar-width:none]">
-          {page.onglets.map((o) => {
-            const actif = o.cle === "inscrits";
-            return (
-              <Lien
-                key={o.cle}
-                url={o.url}
-                aria-current={actif ? "page" : undefined}
-                className={`-mb-px inline-flex min-h-11 flex-none items-center gap-1.5 border-b-2 text-[15px] no-underline ${focus} ${
-                  actif ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
-                }`}
-              >
-                {o.libelle}
-                {o.solde_cents !== null ? (
-                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-danger-700" : o.solde_cents > 0 ? "text-feuille-600" : "text-loam-400"}`}>
-                    {euros(o.solde_cents)}
-                  </span>
-                ) : (
-                  o.compte !== null && <span className="rounded-full bg-loam-100 px-1.5 text-xs font-semibold tabular-nums text-loam-600">{o.compte}</span>
-                )}
-              </Lien>
-            );
-          })}
-          {page.reglages && (
-            <a href={page.reglages} className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 border-transparent text-[15px] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
-              Réglages
-            </a>
-          )}
-        </div>
-      </nav>
+      </EnteteSession>
 
       <section aria-labelledby="titre-inscrits" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`}>
-        <div>
-          <h2 id="titre-inscrits" className="m-0 text-xl font-extrabold text-encre">
-            Inscrit·es
-          </h2>
-          <p className="m-0 mt-1 text-sm text-loam-600" data-testid="places">
-            {sousTitre(page)}
-          </p>
-          <Prix page={page} />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="titre-inscrits" className="m-0 text-xl font-extrabold text-encre">
+              Inscrit·es
+            </h2>
+            <p className="m-0 mt-1 text-sm text-loam-600" data-testid="places">
+              {sousTitre(page)}
+            </p>
+            <Prix page={page} />
+          </div>
+          {gestes && (
+            <button
+              id="bouton-inscrire"
+              type="button"
+              aria-expanded={inscrire}
+              aria-controls="formulaire-inscription"
+              onClick={() => setInscrire((x) => !x)}
+              className={`${bouton} bg-encre text-white`}
+            >
+              Inscrire quelqu'un
+            </button>
+          )}
         </div>
+        {gestes && inscrire && (
+          <FormulaireInscription
+            gestes={gestes}
+            fermer={(nouvelle, depuis) => {
+              setInscrire(false);
+              gestes.viser(nouvelle ? { inscription: nouvelle } : "inscrire", nouvelle ? page : undefined, depuis);
+            }}
+          />
+        )}
 
         {total > 0 && <Resume page={page} />}
 
@@ -256,7 +255,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       {page.annulees.length > 0 && <Annulees lignes={page.annulees} />}
 
       <EmailsAuto page={page} />
-    </>
+    </GestesContexte.Provider>
   );
 }
 
@@ -321,7 +320,7 @@ function Resume({ page }: { page: PageSession }) {
   return (
     <div className="grid gap-px overflow-hidden rounded-2xl border border-loam-200/70 bg-loam-200/60 sm:grid-cols-3" data-testid="resume">
       <div className={cellule}>
-        <span className={etiquette}>Confirmés</span>
+        <span className={etiquette}>Confirmé·es</span>
         <span className="flex flex-wrap items-baseline gap-2">
           <span className="text-2xl font-bold tabular-nums text-encre">{r.confirmees}</span>
           {r.a_confirmer > 0 && <span className="text-sm text-loam-500">+ {r.a_confirmer} à confirmer</span>}
@@ -339,7 +338,11 @@ function Resume({ page }: { page: PageSession }) {
         <span className={etiquette}>Reste à encaisser</span>
         {page.session.annulee ? (
           <>
-            <span className="text-2xl font-bold text-loam-400">0</span>
+            {/* La v1 met un tiret cadratin ; pas de tiret cadratin en v2 : un tiret demi-cadratin, tu le lis « rien ». */}
+            <span className="text-2xl font-bold text-loam-400">
+              <span aria-hidden="true">–</span>
+              <span className="sr-only">Rien</span>
+            </span>
             <span className="text-xs text-loam-600">Activité annulée : rien à encaisser</span>
           </>
         ) : reste ? (
@@ -349,7 +352,9 @@ function Resume({ page }: { page: PageSession }) {
           </>
         ) : (
           <>
-            <span className="text-2xl font-bold text-success-700">{euros(0)}</span>
+            <span className="text-2xl font-bold text-success-700" aria-hidden="true">
+              ✓
+            </span>
             <span className="text-xs text-loam-600">Tout le monde a soldé</span>
           </>
         )}
@@ -384,12 +389,15 @@ const iconeLien = `inline-flex h-11 w-11 flex-none items-center justify-center r
 // Une ligne du bureau des inscriptions v1 : QUI, OÙ EN EST L'INSCRIPTION, OÙ EN EST L'ARGENT.
 function Ligne({ l }: { l: Inscription }) {
   const p = l.paiement;
+  const gestes = useContext(GestesContexte);
+  const [encaisser, setEncaisser] = useState(false);
+  const panneau = useId();
   return (
-    <li className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit">
+    <li className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit" data-ligne={l.id}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <a href={l.fiche} className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <a href={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
               {l.nom}
             </a>
             {l.email && (
@@ -411,8 +419,8 @@ function Ligne({ l }: { l: Inscription }) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-loam-500">
               {l.tarif && <span>{l.tarif}</span>}
               {l.promo && (
-                <span className="font-semibold text-humus-700" title={`Code promo, prix de départ ${euros(l.promo.avant_cents)}`}>
-                  Code {l.promo.code} · −{euros(l.promo.remise_cents)}
+                <span className="font-semibold text-humus-700">
+                  Code {l.promo.code} · −{euros(l.promo.remise_cents)} <span className="font-normal text-loam-500">(au lieu de {euros(l.promo.avant_cents)})</span>
                 </span>
               )}
               {l.covoiturage && <span>Covoiturage : {l.covoiturage.libelle.toLowerCase()}{l.covoiturage.depart ? ` (${l.covoiturage.depart})` : ""}</span>}
@@ -420,14 +428,25 @@ function Ligne({ l }: { l: Inscription }) {
             </div>
           )}
           {l.reponse && (
-            <p className="m-0 mt-0.5 line-clamp-2 text-xs italic text-loam-600" title={l.question ?? undefined}>
-              « {l.reponse} »
-            </p>
+            // La réponse se lit en entier en ouvrant, avec la question posée.
+            <details className="group/rep mt-0.5 text-xs text-loam-600" data-testid="reponse">
+              <summary className={`flex min-h-11 cursor-pointer list-none items-center italic [&::-webkit-details-marker]:hidden ${focus}`}>
+                <span className="line-clamp-2 group-open/rep:hidden">« {l.reponse} »</span>
+                <span className="hidden not-italic font-semibold text-brand-700 underline group-open/rep:inline">Replier la réponse</span>
+                <span className="sr-only group-open/rep:hidden"> (ouvrir pour lire la réponse entière)</span>
+              </summary>
+              {l.question && <p className="m-0 font-semibold not-italic text-loam-700">{l.question}</p>}
+              <p className="m-0 italic">« {l.reponse} »</p>
+            </details>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {l.statut !== "registered" && <span className={`${pastille} ${STATUT[l.statut] ?? STATUT.registered}`}>{l.statut_libelle}</span>}
+          {gestes ? (
+            <ChoixStatut l={l} gestes={gestes} />
+          ) : (
+            l.statut !== "registered" && <span className={`${pastille} ${STATUT[l.statut] ?? STATUT.registered}`}>{l.statut_libelle}</span>
+          )}
           {p.echeance_en_retard && <span className={`${pastille} ${PAIEMENT.unpaid}`}>Échéance en retard</span>}
           {p.libelle && (
             <span className={`${pastille} ${PAIEMENT[p.etat] ?? PAIEMENT.unpaid}`} data-testid="etat-paiement">
@@ -436,13 +455,11 @@ function Ligne({ l }: { l: Inscription }) {
             </span>
           )}
           {p.place_liberee && (
-            <span className="text-xs text-loam-500" title="Sans acompte depuis plus de 24 h, cette inscription ne retient plus sa place : le formulaire public la propose à quelqu'un d'autre.">
-              Place libérée
-            </span>
+            <span className="text-xs text-loam-500">Place libérée (plus de 24 h sans acompte : le formulaire public la propose à quelqu'un d'autre)</span>
           )}
         </div>
 
-        <div className="w-32 flex-none text-right text-sm tabular-nums" data-testid="montants">
+        <div className="w-full flex-none text-left text-sm tabular-nums sm:w-32 sm:text-right" data-testid="montants">
           {(p.du_cents > 0 || p.paye_cents > 0) && (
             <>
               <span className={`font-bold ${p.etat === "settled" ? "text-success-700" : "text-encre"}`}>{euros(p.paye_cents)}</span>
@@ -450,17 +467,31 @@ function Ligne({ l }: { l: Inscription }) {
             </>
           )}
         </div>
+        {gestes && (
+          <button
+            type="button"
+            aria-expanded={encaisser}
+            aria-controls={panneau}
+            onClick={() => setEncaisser((x) => !x)}
+            aria-label={`Encaisser pour ${l.nom}`}
+            className={`${bouton} flex-none border border-loam-900/15 bg-white text-sm text-brand-700`}
+          >
+            Encaisser
+          </button>
+        )}
       </div>
 
       {l.echeancier && (
         <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs text-loam-500" data-testid="echeancier">
           <span>Échéancier</span>
           {l.echeancier.echeances.map((e) => (
-            <span key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${ECHEANCE[e.etat] ?? ECHEANCE.upcoming}`} title={[e.libelle, e.etat_libelle].filter(Boolean).join(" : ")}>
-              {e.etat === "paid" ? "✓ " : ""}
+            <span key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${ECHEANCE[e.etat] ?? ECHEANCE.upcoming}`}>
+              {e.etat === "paid" && <span aria-hidden="true">✓ </span>}
+              {e.libelle ? `${e.libelle} ` : ""}
               {euros(e.montant_cents)}
               {e.echeance ? ` · ${jourCourt(e.echeance)}` : ""}
-              <span className="sr-only"> ({e.etat_libelle})</span>
+              {/* L'état se lit en toutes lettres, pas seulement à la couleur ; « payée » reste porté par la coche. */}
+              {e.etat === "paid" ? <span className="sr-only"> ({e.etat_libelle})</span> : e.etat !== "upcoming" ? <span className="font-semibold"> ({e.etat_libelle})</span> : <span className="sr-only"> ({e.etat_libelle})</span>}
             </span>
           ))}
           {l.echeancier.reste_cents > 0 && (
@@ -470,6 +501,7 @@ function Ligne({ l }: { l: Inscription }) {
           )}
         </div>
       )}
+      {gestes && encaisser && <Encaisser id={panneau} l={l} gestes={gestes} />}
     </li>
   );
 }
@@ -478,6 +510,15 @@ const attente = (jours: number) => (jours === 0 ? "depuis aujourd'hui" : jours =
 
 function InscriptionPublique({ page }: { page: PageSession }) {
   const i = page.inscription_publique;
+  const [copie, setCopie] = useState<"" | "ok" | "echec">("");
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(i.lien ?? "");
+      setCopie("ok");
+    } catch {
+      setCopie("echec");
+    }
+  };
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-loam-50 px-4 py-3" data-testid="inscription-publique">
       <div className="flex flex-wrap items-center gap-2">
@@ -490,9 +531,15 @@ function InscriptionPublique({ page }: { page: PageSession }) {
             Lien d'inscription publique
           </label>
           <input id="lien-inscription" type="text" readOnly value={i.lien} onFocus={(e) => e.currentTarget.select()} className={`min-h-11 min-w-0 grow rounded-xl border border-loam-200 bg-white px-3 font-mono text-xs ${focus}`} />
+          <button type="button" onClick={() => void copier()} className={`${bouton} bg-encre text-white`}>
+            {copie === "ok" ? "Lien copié" : "Copier le lien"}
+          </button>
           <a href={i.apercu} target="_blank" rel="noopener" className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
             Aperçu
           </a>
+          <p role="status" className={copie === "echec" ? "m-0 basis-full text-xs font-semibold text-danger-700" : "sr-only"}>
+            {copie === "ok" ? "Lien copié." : copie === "echec" ? "Le lien n'a pas pu être copié : sélectionne-le dans le champ." : ""}
+          </p>
         </div>
       ) : (
         <p className="m-0 text-xs text-loam-600">Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public.</p>
@@ -534,6 +581,378 @@ function EmailsAuto({ page }: { page: PageSession }) {
       <a href={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
         Voir les e-mails
       </a>
+    </div>
+  );
+}
+
+// Le message d'un refus de l'API, en français. Les codes nommés d'abord.
+function messageErreur(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.code === "participant_already_registered") return "Cette personne est déjà inscrite à la session.";
+    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
+    if (e.code === "already_paid") return "Cette échéance est déjà payée.";
+    if (e.code === "nothing_to_remind") return "Rien à relancer : l'acompte est reçu, ou il n'y a pas d'adresse e-mail.";
+    if (e.code === "deposit_reminder_already_today") return "Une relance est déjà partie aujourd'hui pour cette inscription.";
+    if (e.status === 404) return "Cette inscription est introuvable, ou tu n'y as pas accès.";
+    const messages = (e.details.error as { messages?: string[] } | undefined)?.messages;
+    if (messages?.length) return messages.join(" ");
+  }
+  return "Le geste n'a pas abouti. Réessaie dans un instant.";
+}
+
+const champ = `min-h-11 w-full rounded-xl border border-loam-300 bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-loam-700";
+
+// « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
+// (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
+// par son e-mail, ou créée (`Participant.register_manually!`).
+function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (nouvelle?: number, depuis?: Element | null) => void }) {
+  const inscrire = useInscrire(gestes.listeId);
+  const tarifs = gestes.formulaire.tarifs;
+  const [prenom, setPrenom] = useState("");
+  const [nom, setNom] = useState("");
+  const [email, setEmail] = useState("");
+  const [tarif, setTarif] = useState<string>(tarifs[0] ? String(tarifs[0].id) : "");
+  const [statut, setStatut] = useState("registered");
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (inscrire.isPending) return;
+    const depuis = document.activeElement;
+    inscrire.mutate(
+      { first_name: prenom.trim(), last_name: nom.trim(), email: email.trim(), participant_category_id: tarif ? Number(tarif) : null, status: statut },
+      {
+        onSuccess: (r) => {
+          gestes.annoncer(`${[prenom.trim(), nom.trim()].filter(Boolean).join(" ") || email.trim()} est inscrit·e.`);
+          fermer(r.participant.recording_id, depuis);
+        },
+      },
+    );
+  };
+
+  return (
+    <form id="formulaire-inscription" onSubmit={envoyer} className="flex flex-col gap-3 rounded-2xl border border-loam-200/70 bg-loam-50 p-4" aria-label="Inscrire quelqu'un à la main">
+      <p className="m-0 text-sm text-loam-600">L'inscription en ligne passe par le lien public, plus bas.</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <label className={etiquetteChamp}>
+          Prénom
+          <input value={prenom} onChange={(e) => setPrenom(e.target.value)} className={champ} autoComplete="off" />
+        </label>
+        <label className={etiquetteChamp}>
+          Nom
+          <input value={nom} onChange={(e) => setNom(e.target.value)} className={champ} autoComplete="off" />
+        </label>
+        <label className={etiquetteChamp}>
+          E-mail
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={champ} autoComplete="off" />
+        </label>
+        {tarifs.length > 1 && (
+          <label className={etiquetteChamp}>
+            Tarif
+            <select value={tarif} onChange={(e) => setTarif(e.target.value)} className={champ}>
+              {tarifs.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className={etiquetteChamp}>
+          Statut
+          <select value={statut} onChange={(e) => setStatut(e.target.value)} className={champ}>
+            {gestes.formulaire.statuts.map((st) => (
+              <option key={st.cle} value={st.cle}>
+                {st.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {inscrire.isError && (
+        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {messageErreur(inscrire.error)}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={inscrire.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          {inscrire.isPending ? "Inscription…" : "Inscrire"}
+        </button>
+        <button type="button" onClick={() => fermer()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// Le statut se change sur la ligne (la v1 le changeait sur la fiche). Choisir
+// dans la liste n'enregistre rien : « Changer » enregistre, et « Annulé·e »
+// demande une confirmation (WCAG 3.2.2 : une flèche ne doit rien déclencher).
+function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
+  const changer = useChangerStatut(gestes.listeId);
+  const id = useId();
+  const [choix, setChoix] = useState<string>(l.statut);
+  const [confirmer, setConfirmer] = useState(false);
+  const liste = useRef<HTMLSelectElement>(null);
+  const oui = useRef<HTMLButtonElement>(null);
+  useEffect(() => setChoix(l.statut), [l.statut]);
+  useEffect(() => {
+    if (confirmer) oui.current?.focus();
+  }, [confirmer]);
+  const libelle = (cle: string) => gestes.formulaire.statuts.find((x) => x.cle === cle)?.libelle ?? cle;
+
+  const appliquer = () => {
+    if (changer.isPending) return;
+    const avant = gestes.page;
+    const statut = choix;
+    // « Oui, annuler » va disparaître : le focus passe d'abord à la liste.
+    if (confirmer) liste.current?.focus();
+    const depuis = document.activeElement;
+    setConfirmer(false);
+    changer.mutate(
+      { id: l.id, status: statut },
+      {
+        onSuccess: () => {
+          gestes.annoncer(`${l.nom} : ${libelle(statut)}.`);
+          gestes.viser({ inscription: l.id }, avant, depuis);
+        },
+      },
+    );
+  };
+
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+        <label htmlFor={id} className="sr-only">
+          Statut de {l.nom}
+        </label>
+        <select
+          id={id}
+          ref={liste}
+          value={choix}
+          aria-disabled={changer.isPending || undefined}
+          onChange={(e) => {
+            if (changer.isPending) return;
+            setChoix(e.target.value);
+            setConfirmer(false);
+          }}
+          className={`min-h-11 rounded-full border-0 py-0 pl-3 pr-8 text-xs font-semibold ring-1 ring-inset ${STATUT[choix] ?? STATUT.registered} ${focus}`}
+          data-testid="statut"
+        >
+          {gestes.formulaire.statuts.map((st) => (
+            <option key={st.cle} value={st.cle}>
+              {st.libelle}
+            </option>
+          ))}
+        </select>
+        {choix !== l.statut && !confirmer && (
+          <button
+            type="button"
+            aria-disabled={changer.isPending || undefined}
+            aria-label={`Changer le statut de ${l.nom} en ${libelle(choix)}`}
+            onClick={() => (choix === "cancelled" ? setConfirmer(true) : appliquer())}
+            className={`${bouton} bg-encre px-3 text-sm text-white aria-disabled:opacity-60`}
+          >
+            {changer.isPending ? "Changement…" : "Changer"}
+          </button>
+        )}
+      </span>
+      {confirmer && (
+        <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-loam-700">
+          <span>Annuler l'inscription de {l.nom} ?</span>
+          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-danger-700 px-3 text-sm text-white`}>
+            Oui, annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmer(false);
+              setChoix(l.statut);
+              liste.current?.focus();
+            }}
+            className={`${bouton} border border-loam-900/15 bg-white px-3 text-sm text-loam-700`}
+          >
+            Garder
+          </button>
+        </span>
+      )}
+      {changer.isError && (
+        <span role="alert" className="mt-1 text-xs font-semibold text-danger-700">
+          {messageErreur(changer.error)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// « Encaisser » de la v1 : un paiement déjà reçu (virement, liquide), ou en
+// attente ; et les échéances de l'échéancier à cocher une à une.
+function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gestes }) {
+  const encaisser = useEncaisser(gestes.listeId);
+  const echeance = useEcheancePayee(gestes.listeId);
+  const relancer = useRelancerAcompte(gestes.listeId);
+  const champMontant = useRef<HTMLInputElement>(null);
+  const idErreur = useId();
+  const reste = Math.max(l.paiement.du_cents - l.paiement.paye_cents, 0);
+  const [montant, setMontant] = useState(reste ? String(reste / 100).replace(".", ",") : "");
+  const [genre, setGenre] = useState("full");
+  const [recu, setRecu] = useState(true);
+  const [erreurMontant, setErreurMontant] = useState(false);
+  const aCocher = l.echeancier?.echeances.filter((e) => !e.payee) ?? [];
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (encaisser.isPending) return;
+    const cents = Math.round(Number(montant.replace(/\s/g, "").replace(",", ".")) * 100);
+    if (!Number.isFinite(cents) || cents <= 0) {
+      setErreurMontant(true);
+      champMontant.current?.focus();
+      return;
+    }
+    setErreurMontant(false);
+    const avant = gestes.page;
+    const depuis = document.activeElement;
+    encaisser.mutate(
+      { participantId: l.participant_id, montantCents: cents, genre, recu },
+      {
+        onSuccess: () => {
+          gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.`);
+          gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant, depuis);
+        },
+      },
+    );
+  };
+
+  return (
+    <div id={id} className="mb-2 grid gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
+      <form onSubmit={envoyer} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.nom}`}>
+        <p className="m-0 text-sm font-bold text-loam-700">Encoder un paiement reçu</p>
+        <p className="m-0 text-xs text-loam-600">Un paiement déjà reçu (virement, liquide). Pour faire payer en ligne, passe par la fiche.</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className={`${etiquetteChamp} w-32`}>
+            Montant (€)
+            <input
+              ref={champMontant}
+              inputMode="decimal"
+              value={montant}
+              onChange={(e) => setMontant(e.target.value)}
+              aria-invalid={erreurMontant || undefined}
+              aria-describedby={erreurMontant ? idErreur : undefined}
+              className={champ}
+            />
+          </label>
+          <label className={`${etiquetteChamp} w-36`}>
+            Genre
+            <select value={genre} onChange={(e) => setGenre(e.target.value)} className={champ}>
+              {gestes.formulaire.genres_paiement.map((g) => (
+                <option key={g.cle} value={g.cle}>
+                  {g.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-700">
+            <input type="checkbox" checked={recu} onChange={(e) => setRecu(e.target.checked)} className="h-5 w-5" />
+            Déjà reçu
+          </label>
+        </div>
+        {erreurMontant && (
+          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+            Indique un montant plus grand que zéro.
+          </p>
+        )}
+        {encaisser.isError && (
+          <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+            {messageErreur(encaisser.error)}
+          </p>
+        )}
+        <button type="submit" data-enregistrer aria-disabled={encaisser.isPending || undefined} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`}>
+          {encaisser.isPending ? "Enregistrement…" : "Enregistrer le paiement"}
+        </button>
+      </form>
+
+      <div className="flex flex-col gap-4">
+        {l.paiement.attente_jours !== null && (
+          <div className="flex flex-col gap-1" data-testid="relance">
+            <p className="m-0 text-sm font-bold text-loam-700">Relancer l'acompte</p>
+            <p className="m-0 text-xs text-loam-600">Envoie tout de suite la relance d'acompte, avec le lien de paiement. Une seule par jour et par personne.</p>
+            <button
+              type="button"
+              aria-disabled={relancer.isPending || undefined}
+              aria-label={`Relancer l'acompte de ${l.nom}`}
+              onClick={() => {
+                if (relancer.isPending) return;
+                relancer.mutate({ inscriptionId: l.id }, { onSuccess: (r) => gestes.annoncer(`Relance envoyée à ${r.sent_to}.`) });
+              }}
+              className={`${bouton} self-start border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
+            >
+              {relancer.isPending ? "Envoi…" : "Relancer l'acompte"}
+            </button>
+            {relancer.isError && (
+              <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+                {messageErreur(relancer.error)}
+              </p>
+            )}
+          </div>
+        )}
+
+      {l.echeancier && (
+        <div className="flex flex-col gap-2">
+          <p data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+            Échéancier
+          </p>
+          {aCocher.length === 0 ? (
+            <p className="m-0 text-xs text-loam-600">Toutes les échéances sont payées.</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {aCocher.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="tabular-nums">
+                    {e.libelle ? `${e.libelle} · ` : ""}
+                    {euros(e.montant_cents)}
+                    {e.echeance ? ` · ${jourCourt(e.echeance)}` : ""} <span className="text-loam-500">({e.etat_libelle})</span>
+                  </span>
+                  <button
+                    type="button"
+                    data-marquer-payee
+                    aria-disabled={echeance.isPending || undefined}
+                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}`}
+                    onClick={() => {
+                      if (echeance.isPending) return;
+                      const avant = gestes.page;
+                      const depuis = document.activeElement;
+                      echeance.mutate(
+                        { inscriptionId: l.id, echeanceId: e.id },
+                        {
+                          onSuccess: () => {
+                            gestes.annoncer(`Échéance de ${euros(e.montant_cents)} marquée payée pour ${l.nom}.`);
+                            gestes.viser({ inscription: l.id, quoi: "echeance" }, avant, depuis);
+                          },
+                        },
+                      );
+                    }}
+                    className={`${bouton} border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
+                  >
+                    Marquer payée
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {echeance.isError && (
+            <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+              {messageErreur(echeance.error)}
+            </p>
+          )}
+        </div>
+      )}
+
+        {/* Poser ou modifier un échéancier reste dans l'écran v1, la ligne dépliée. */}
+        <a href={l.encaisser_v1} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-brand-700 underline ${focus}`}>
+          {l.echeancier ? "Modifier l'échéancier" : "Poser un échéancier"}
+        </a>
+      </div>
     </div>
   );
 }

@@ -62,6 +62,19 @@ class AcademySessionResource
   attribute(:annulees) { |p| self.class.lignes(p, p.annulees) }
   attribute(:jours_a_traiter) { |_| Participant::STALE_DEPOSIT_DAYS }
 
+  # Ce que les gestes de la page proposent (A2b), avec les libellés de la v1 :
+  # les tarifs (id de RECORDING, comme le formulaire v1), les statuts d'une
+  # inscription et les genres de paiement. Rien pour qui ne fait que lire.
+  attribute :formulaire do |p|
+    next nil if params[:lecture]
+
+    {
+      tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
+      statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
+      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } }
+    }
+  end
+
   attribute :inscription_publique do |p|
     mode = p.activity.registration_mode.to_s
     jeton = mode == "open" ? p.liste_inscription&.registration_token.presence : nil
@@ -97,12 +110,12 @@ class AcademySessionResource
       lieu: a.training_location&.name,
       animateurs: h.facilitators.map(&:display_name),
       annulee: a.academy_cancelled?,
-      jour_j: today && CHEMINS.participant_list_day_of_path(page.list, seance: today.id)
+      jour_j: today && "/app/academy/sessions/#{page.list.id}/jour-j?seance=#{today.id}"
     }
   end
 
-  # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre. Seul
-  # « Inscrit·es » est en React ; les autres ouvrent l'écran v1.
+  # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
+  # « Inscrit·es » et « Présences » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
@@ -111,7 +124,7 @@ class AcademySessionResource
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), CHEMINS.participant_list_workflow_path(l)),
-      onglet(:attendance, I18n.t("training.attendance.link"), CHEMINS.participant_list_attendance_path(l)),
+      onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
       onglet(:emails, I18n.t("training.emails.link"), CHEMINS.participant_list_emails_path(l), compte: h.emails_count)
@@ -139,8 +152,11 @@ class AcademySessionResource
     etat = etat_paiement(pa)
     {
       id: rec.id,
+      participant_id: pa.id,
       nom: contact.display_name,
       fiche: CHEMINS.edit_participant_path(rec),
+      # La ligne v1 avec « Encaisser » déplié : l'échéancier s'y pose et s'y modifie.
+      encaisser_v1: CHEMINS.participant_list_path(rec.parent_id, collect: rec.id, anchor: "participant-#{rec.id}"),
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
@@ -196,6 +212,7 @@ class AcademySessionResource
           libelle: inst.label.presence,
           montant_cents: inst.amount_cents,
           echeance: inst.due_on&.iso8601,
+          payee: inst.paid?,
           etat: etat.to_s,
           etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}")
         }

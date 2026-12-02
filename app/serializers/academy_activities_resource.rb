@@ -1,7 +1,8 @@
 # v2 : l'accueil « Activités » de l'Academy (`GET /api/v1/my/academy/activities`),
-# sérialisé depuis `Academio::AccueilActivites`. Les liens mènent aux écrans
-# v1 tant que leur version React n'existe pas (la page d'une session, d'un
-# type d'activité, le workflow, les autres onglets de la lentille).
+# sérialisé depuis `Academio::AccueilActivites`. La page d'une session mène à
+# sa version React ; les autres liens mènent aux écrans v1 tant que leur
+# version React n'existe pas (un type d'activité, le workflow, les autres
+# onglets de la lentille).
 #
 # Les libellés qui viennent de la v1 (phases du workflow, conflits, genres
 # d'échéance) sortent déjà traduits : l'écran ne réinvente pas le vocabulaire.
@@ -11,7 +12,19 @@ class AcademyActivitiesResource
   CHEMINS = Rails.application.routes.url_helpers
 
   # L'onglet de la v2 quand il existe ; sinon l'écran v1.
-  V2 = { activities: "/app/academy", types: "/app/academy/types" }.freeze
+  V2 = {
+    activities: "/app/academy",
+    # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
+    contacts: "/app/academy/annuaire",
+    participants: "/app/academy/annuaire",
+    facilitators: "/app/academy/annuaire/formateurs",
+    venues: "/app/academy/annuaire/lieux",
+    directory: "/app/academy/annuaire/reseau",
+    reporting: "/app/academy/reporting/finances",
+    finances: "/app/academy/reporting/finances",
+    filling: "/app/academy/reporting/remplissage",
+    types: "/app/academy/types"
+  }.freeze
 
   root_key :academy_activities
 
@@ -36,8 +49,8 @@ class AcademyActivitiesResource
     AcademioHelper::ACADEMIO_TABS.keys.map { |cle| onglet(cle, I18n.t("academio.tabs.#{cle}")) }
   end
 
-  def self.sous_onglets
-    AcademioHelper::ACADEMIO_TABS.dig(:activities, :subs).map { |cle| onglet(cle, I18n.t("academio.subtabs.#{cle}")) }
+  def self.sous_onglets(section = :activities)
+    AcademioHelper::ACADEMIO_TABS.dig(section, :subs).map { |cle| onglet(cle, I18n.t("academio.subtabs.#{cle}")) }
   end
 
   def self.onglet(cle, libelle)
@@ -53,8 +66,12 @@ class AcademyActivitiesResource
     when :experience then CHEMINS.academio_experience_slots_path
     when :tasks then CHEMINS.academio_tasks_path
     when :participants then CHEMINS.academio_participants_path
+    when :facilitators then CHEMINS.academio_facilitators_path
+    when :venues then CHEMINS.academio_venues_path
+    when :directory then CHEMINS.academio_contacts_path
     when :ideas then CHEMINS.academio_ideas_path
     when :finances then CHEMINS.academio_finances_path
+    when :filling then CHEMINS.academio_reporting_path
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
     end
@@ -62,10 +79,11 @@ class AcademyActivitiesResource
 
   def self.couleur(projet) = projet.training_type&.color.presence || ApplicationHelper::POLE_HEX[projet.kind.to_s] || "#5b5781"
 
-  # La page d'une session : l'outil « Formation » du projet (v1).
+  # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
+  # « Formation » du projet) ; sans outil Formation, le projet en v1.
   def self.lien_session(projet)
     racine = projet.training_root
-    racine ? CHEMINS.participant_list_overview_path(racine) : CHEMINS.project_path(projet)
+    racine ? "/app/academy/sessions/#{racine.id}" : CHEMINS.project_path(projet)
   end
 
   def self.session(accueil, projet)
