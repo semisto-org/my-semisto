@@ -374,29 +374,30 @@ function LigneFiche({
   };
 
   return (
+    // dl > div ne porte que dt et dd : le bouton et le formulaire vivent dans le dd.
     <div className="border-b border-loam-100 py-3 last:border-0" data-testid={`fiche-${ligne.cle}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{ligne.libelle}</dt>
-          <dd className="m-0 mt-0.5 text-sm text-loam-900 [overflow-wrap:anywhere]">{ligne.valeur}</dd>
+      <dt className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{ligne.libelle}</dt>
+      <dd className="m-0 mt-0.5">
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0 text-sm text-loam-900 [overflow-wrap:anywhere]">{ligne.valeur}</span>
+          {!page.lecture && page.formulaire && (
+            <button
+              ref={bascule}
+              type="button"
+              aria-expanded={ouverte}
+              aria-controls={idForm}
+              onClick={() => (ouverte ? rendreFocus() : ouvrir())}
+              className={`${modifier} -my-2.5`}
+            >
+              Modifier{" "}
+              <span className="sr-only">{`: ${ligne.libelle}`}</span>
+            </button>
+          )}
         </div>
-        {!page.lecture && page.formulaire && (
-          <button
-            ref={bascule}
-            type="button"
-            aria-expanded={ouverte}
-            aria-controls={idForm}
-            onClick={() => (ouverte ? rendreFocus() : ouvrir())}
-            className={modifier}
-          >
-            Modifier{" "}
-            <span className="sr-only">{`: ${ligne.libelle}`}</span>
-          </button>
+        {ouverte && page.formulaire && (
+          <FormulaireLigne id={idForm} cle={ligne.cle} libelle={ligne.libelle} page={page} outils={outils} annuler={rendreFocus} />
         )}
-      </div>
-      {ouverte && page.formulaire && (
-        <FormulaireLigne id={idForm} cle={ligne.cle} libelle={ligne.libelle} page={page} outils={outils} annuler={rendreFocus} />
-      )}
+      </dd>
     </div>
   );
 }
@@ -449,7 +450,7 @@ function FormulaireLigne({
       case "lieu":
         return { geste: "formation", champs: { training_location_id: lieu ? Number(lieu) : null } };
       case "places":
-        return { geste: "formation", champs: { max_participants: Number(places.trim()) } };
+        return { geste: "formation", champs: { max_participants: Number(places.trim() || 0) } };
       case "inscriptions":
         return { geste: "formation", champs: { registration_mode: mode } };
       case "statut":
@@ -464,7 +465,8 @@ function FormulaireLigne({
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (outils.occupe) return;
-    if (cle === "places" && !/^\d+$/.test(places.trim())) {
+    // Vide vaut 0 (sans limite), comme en v1 ; seul un nombre non entier est refusé.
+    if (cle === "places" && !/^\d*$/.test(places.trim())) {
       setPlacesInvalides(true);
       premier.current?.focus();
       return;
