@@ -51,6 +51,8 @@ import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
+import { Sondage } from "../pages/outils/Sondage";
+import { Sondages } from "../pages/outils/Sondages";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -73,6 +75,8 @@ export const routes = [
       { path: "semos", element: <MesSemos /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
+      { path: "outils/sondages", element: <Sondages /> },
+      { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },

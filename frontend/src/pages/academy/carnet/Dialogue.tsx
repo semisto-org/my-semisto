@@ -48,7 +48,7 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
         onKeyDown={clavier}
         className="flex max-h-[90dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
-        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 focus:outline-none ${focus}`}>
+        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none ${focus}`}>
           {titre}
         </h2>
         {children}
