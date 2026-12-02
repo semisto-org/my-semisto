@@ -24,7 +24,8 @@
     <div class="mb-2 flex flex-wrap items-center gap-2" data-testid="training-header">
       <span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= badge %>" data-testid="activity-status"><%= stage_label %></span>
       <% if activity.training_type %>
-        <%= link_to academio_activity_path(activity.training_type),
+        <%# v2 : la page du type d'activité est dans l'app React. %>
+        <%= link_to "/app/academy/types/#{activity.training_type.id}/sessions",
               class: "inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em] text-loam-400 hover:text-brand-700",
               data: { testid: "session-activity" } do %>
           <span class="h-2 w-2 shrink-0 rounded-full" style="background: <%= activity.training_type.color %>"></span>
@@ -45,7 +46,7 @@
 
   <% if (today = header.seance_today) %>
     <%# Refonte, étape 6 — le jour d'une séance, l'accueil est à un pouce. %>
-    <%= link_to participant_list_day_of_path(list, seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
+    <%= link_to academy_session_v2_path(list, "jour-j", seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
           data: { testid: "session-jour-j" } do %>
       <%= dash_icon("check-square", size: 16) %><%= t("academio.jour_j.today") %>
     <% end %>
@@ -74,12 +75,15 @@
 </div>
 
 <%# Les onglets. Seuls les onglets défilent sur téléphone ; « Réglages », un
-    lien simple, reste au bout de la rangée. %>
-<% tabs = [ [ :overview,   participant_list_overview_path(list), t("academio.session.tabs.overview"), nil, "tab-overview" ],
-            [ :inscrits,   participant_list_path(list), t("academio.session.tabs.inscrits"), nil, "tab-inscrits" ],
+    lien simple, reste au bout de la rangée.
+    v2 (2026-12) — un onglet dont l'écran existe dans l'app React y mène
+    (Aperçu, Inscrit·es, Workflow, Présences, Réglages, Jour J) ; les autres
+    restent en v1 jusqu'à leur écran React, comme `AcademySessionResource.onglets`. %>
+<% tabs = [ [ :overview,   academy_session_v2_path(list, "apercu"), t("academio.session.tabs.overview"), nil, "tab-overview" ],
+            [ :inscrits,   academy_session_v2_path(list), t("academio.session.tabs.inscrits"), nil, "tab-inscrits" ],
             [ :tasks,      participant_list_tasks_path(list), t("academio.session.tabs.tasks"), header.open_tasks_count, "tab-tasks" ],
-            [ :workflow,   participant_list_workflow_path(list), t("academio.workflow.session.tab"), nil, "tab-workflow" ],
-            [ :attendance, participant_list_attendance_path(list), t("training.attendance.link"), nil, "open-attendance" ],
+            [ :workflow,   academy_session_v2_path(list, "workflow"), t("academio.workflow.session.tab"), nil, "tab-workflow" ],
+            [ :attendance, academy_session_v2_path(list, "presences"), t("training.attendance.link"), nil, "open-attendance" ],
             [ :feedbacks,  participant_list_session_feedbacks_path(list), t("training.feedbacks.link"), nil, "open-feedbacks" ],
             [ :documents,  participant_list_documents_path(list), t("training.documents.link"), header.documents_count, "open-documents" ],
             [ :emails,     participant_list_emails_path(list), t("training.emails.link"), header.emails_count, "open-emails" ] ] %>
@@ -102,7 +106,7 @@
     <% end %>
   </div>
   <% unless lecture %>
-    <%= link_to t("academio.session.tabs.settings"), edit_project_training_path(activity),
+    <%= link_to t("academio.session.tabs.settings"), academy_session_v2_path(list, "reglages"),
           class: "link-plain -mb-px flex-none border-b-2 border-transparent pb-2.5 text-sm text-loam-500 hover:text-brand-700",
           data: { testid: "session-settings-tab" } %>
   <% end %>

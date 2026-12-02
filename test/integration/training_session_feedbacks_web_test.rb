@@ -38,7 +38,7 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     # La sous-page rend dans le shell Projecto : elle porte le retour vers la
     # page de l'outil, comme ses sœurs Bilan / Documents / Emails.
     # Refonte, étape 6 — le retour à la formation est l'onglet « Inscrit·es ».
-    assert_select "a[data-testid=tab-inscrits][href=?]", participant_list_path(@training)
+    assert_select "a[data-testid=tab-inscrits][href=?]", "/app/academy/sessions/#{@training.id}"
   end
 
   test "creating a feedback composes a project-scoped SessionFeedback parented to the session" do

@@ -108,7 +108,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     erreur = JSON.parse(response.body)["error"]
     assert_equal "invalid", erreur["code"]
-    assert(erreur["messages"].any? { |m| m.include?("finit avant de commencer") })
+    assert(erreur["messages"].any? { |m| m.start_with?("La journée du ") && m.include?("finit avant de commencer") }, "le message commence par une majuscule")
   end
 
   test "isolation : type, lieu et animateur·rice d'un autre hub refusés ou ignorés" do
