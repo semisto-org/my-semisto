@@ -1,0 +1,277 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { PageApercu } from "../../api/academyApercu";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
+
+const PAGE: PageApercu = {
+  id: 3,
+  projet_id: 11,
+  lecture: false,
+  entete: {
+    session: {
+      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
+      du: "2027-03-15", au: "2027-03-17", lieu: null, animateurs: [], annulee: false, jour_j: null,
+    },
+    onglets: [onglet("overview", "Aperçu", "/app/academy/sessions/3/apercu"), onglet("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
+    reglages: "/app/academy/sessions/3/reglages",
+  },
+  emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
+  note: "Prévoir les bottes",
+  seances: [
+    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", journee: false, url: "/schedule_entries/41" },
+    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", journee: false, url: "/schedule_entries/42" },
+    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", journee: true, url: "/schedule_entries/43" },
+  ],
+  ajouter_seance: "/schedules/9/schedule_entries/new",
+  fiche: {
+    nom: "Concevoir sa forêt comestible", du: "2027-03-15", au: "2027-03-17",
+    type: { id: 5, nom: "Forêt comestible", couleur: "#22C55E" }, lieu: null, places: 0,
+    mode: "closed", mode_libelle: "Fermée", statut: "planned", statut_libelle: "Planifiée",
+    formateurs: [{ id: 21, nom: "Fanny EXEMPLE" }],
+  },
+  formulaire: {
+    types: [{ id: 5, nom: "Forêt comestible" }, { id: 6, nom: "Taille" }],
+    lieux: [{ id: 7, nom: "Les 4 Sources" }],
+    statuts: [{ cle: "planned", libelle: "Planifiée" }, { cle: "confirmed", libelle: "Confirmée" }, { cle: "cancelled", libelle: "Annulée" }],
+    modes: [{ cle: "open", libelle: "Ouverte" }, { cle: "closed", libelle: "Fermée" }],
+    formateurs_proposables: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
+  },
+};
+
+type Ecriture = { methode: string; url: string; corps: unknown };
+
+function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = undefined as PageApercu | undefined } = {}) {
+  const ecritures: Ecriture[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (init?.method && init.method !== "GET") {
+        ecritures.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        if (apres && reponse[1] < 300) page = apres;
+        return ok(reponse[0], reponse[1]);
+      }
+      if (url.includes("/my/academy/sessions/3/apercu")) return ok({ academy_session_apercu: page });
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return { ecritures };
+}
+
+function renderPage(entree = "/academy/sessions/3/apercu") {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("Academy, l'onglet Aperçu d'une session", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("l'en-tête marque Aperçu ; ce qui partira tout seul ; la note", async () => {
+    stub();
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 2, name: "Note du coordinateur" })).toBeInTheDocument();
+    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("aria-current", "page");
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByText("Aperçu")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("emails-auto")).toHaveTextContent("Rappel · 8 mars");
+    expect(screen.getByRole("link", { name: "Voir les e-mails" })).toHaveAttribute("href", "/participant_lists/3/emails");
+    expect(screen.getByTestId("note")).toHaveTextContent("Prévoir les bottes");
+  });
+
+  it("les séances : par date, l'annulée barrée et dite, logistique, heure sauf journée entière, liens v1", async () => {
+    stub();
+    renderPage();
+    const seances = await screen.findByRole("region", { name: /Séances/ });
+    expect(within(seances).getByRole("heading", { level: 2 })).toHaveTextContent("Séances 3");
+    const [annulee, jour1, jour2] = within(seances).getAllByTestId("seance");
+    expect(annulee).toHaveTextContent("Annulée");
+    expect(within(annulee!).getByText("Jour 0")).toHaveClass("line-through");
+    expect(annulee).not.toHaveTextContent("Logistique");
+    expect(jour1).toHaveAttribute("href", "/schedule_entries/42");
+    expect(jour1).toHaveTextContent("Verger du haut");
+    expect(jour1).toHaveTextContent("8h30 au parking");
+    expect(jour1).toHaveTextContent("Logistique");
+    expect(jour1).toHaveTextContent("15 mars 2027");
+    expect(jour1).toHaveTextContent("09:30");
+    expect(jour2!.textContent).not.toMatch(/\d\d:\d\d/);
+    expect(within(seances).getByRole("link", { name: "Ajouter une séance" })).toHaveAttribute("href", "/schedules/9/schedule_entries/new");
+  });
+
+  it("sans séance : l'état vide de la v1", async () => {
+    stub({ page: { ...PAGE, seances: [], ajouter_seance: null } });
+    renderPage();
+    expect(await screen.findByText("Aucune séance pour l'instant. Une séance est une date du Calendrier du projet.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ajouter une séance" })).not.toBeInTheDocument();
+  });
+
+  it("la fiche se lit ligne à ligne, et renvoie aux Réglages pour le reste", async () => {
+    stub();
+    renderPage();
+    const fiche = await screen.findByTestId("fiche");
+    expect(within(fiche).getByTestId("fiche-dates")).toHaveTextContent(/15.*17 mars 2027/);
+    expect(within(fiche).getByTestId("fiche-type")).toHaveTextContent("Forêt comestible");
+    expect(within(fiche).getByTestId("fiche-lieu")).toHaveTextContent("Non renseigné");
+    expect(within(fiche).getByTestId("fiche-places")).toHaveTextContent("Sans limite");
+    expect(within(fiche).getByTestId("fiche-formateurs")).toHaveTextContent("Fanny EXEMPLE");
+    expect(within(fiche).getByRole("link", { name: "Prix, packs, accès et checklist : dans les Réglages." })).toHaveAttribute("href", "/academy/sessions/3/reglages");
+  });
+
+  it("modifier la note : rien ne part avant « Enregistrer », puis l'annonce et le focus rendu au bouton", async () => {
+    const apres = { ...PAGE, note: "Prévoir les bottes et les gants" };
+    const { ecritures } = stub({ apres });
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Modifier la note" });
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    const zone = screen.getByRole("textbox", { name: "Note du coordinateur" });
+    expect(zone).toHaveFocus();
+    fireEvent.change(zone, { target: { value: "Prévoir les bottes et les gants" } });
+    expect(ecritures).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByText("Activité mise à jour.")).toHaveAttribute("role", "status"));
+    expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { coordinator_note: "Prévoir les bottes et les gants" } }]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier la note" })).toHaveFocus());
+    expect(screen.getByTestId("note")).toHaveTextContent("Prévoir les bottes et les gants");
+  });
+
+  it("modifier une ligne de la fiche : changer le choix n'enregistre pas, « Enregistrer » le fait", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Statut" }));
+    const choix = screen.getByRole("combobox", { name: "Statut" });
+    expect(choix).toHaveFocus();
+    fireEvent.change(choix, { target: { value: "confirmed" } });
+    expect(ecritures).toHaveLength(0);
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Statut" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { academy_status: "confirmed" } }]));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier : Statut" })).toHaveFocus());
+  });
+
+  it("le nom et les dates passent par la porte du projet ; un nom vide est refusé sur place", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Nom" }));
+    const nom = screen.getByRole("textbox", { name: "Nom" });
+    fireEvent.change(nom, { target: { value: "  " } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Nom" })).getByRole("button", { name: "Enregistrer" }));
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveFocus();
+    expect(ecritures).toHaveLength(0);
+    fireEvent.change(nom, { target: { value: "Forêt comestible, printemps" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Nom" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11", corps: { name: "Forêt comestible, printemps" } }]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Modifier : Dates" }));
+    fireEvent.change(screen.getByLabelText("Fin"), { target: { value: "2027-03-18" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Dates" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures[1]).toEqual({ methode: "PATCH", url: "/projects/11", corps: { starts_on: "2027-03-15", ends_on: "2027-03-18" } }));
+  });
+
+  it("le type peut redevenir « Aucun » ; les formateur·rices se choisissent par la recherche", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Activité" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Activité" }), { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Activité" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures[0]?.corps).toEqual({ training_type_id: null }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier : Formateur·rices" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Modifier : Formateur·rices" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /Ajouter quelqu'un/ }), { target: { value: "noe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Noé EXEMPLE" }));
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Formateur·rices" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures[1]?.corps).toEqual({ facilitator_ids: [21, 22] }));
+  });
+
+  it("un refus du serveur est dit dans la ligne, le formulaire reste ouvert", async () => {
+    stub({ reponse: [{ error: { code: "invalid", messages: ["Places doit être supérieur ou égal à 0"] } }, 422] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Pas enregistré : Places doit être supérieur ou égal à 0.");
+    expect(screen.getByRole("form", { name: "Modifier : Places" })).toBeInTheDocument();
+  });
+
+  it("les places : « 12,5 » ne devient pas 125, le champ le dit ; un entier part tel quel", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
+    const places = screen.getByRole("textbox", { name: "Places" });
+    expect(places).toHaveAttribute("inputmode", "numeric");
+    fireEvent.change(places, { target: { value: "12,5" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    expect(places).toHaveAttribute("aria-invalid", "true");
+    expect(places).toHaveAccessibleDescription(/Écris un nombre entier de places, sans virgule\./);
+    expect(places).toHaveFocus();
+    expect(ecritures).toEqual([]);
+
+    fireEvent.change(places, { target: { value: " 14 " } });
+    expect(places).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 14 } });
+  });
+
+  it("les places : vide vaut 0, sans limite, comme en v1", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Places" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Places" }), { target: { value: "  " } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Places" })).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toMatchObject({ methode: "PATCH", url: "/projects/11/training", corps: { max_participants: 0 } });
+  });
+
+  it("la fiche est une liste de définitions valide : chaque groupe ne porte que dt et dd, le bouton vit dans le dd", async () => {
+    stub();
+    renderPage();
+    const fiche = await screen.findByTestId("fiche");
+    const groupes = Array.from(fiche.querySelectorAll("dl > div"));
+    expect(groupes).toHaveLength(8);
+    for (const g of groupes) expect(Array.from(g.children).map((c) => c.tagName)).toEqual(["DT", "DD"]);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier : Places" }));
+    expect(screen.getByRole("form", { name: "Modifier : Places" }).closest("dd")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Modifier : Places" }).closest("dd")).not.toBeNull();
+  });
+
+  it("en lecture seule : aucun « Modifier », ni « Ajouter une séance »", async () => {
+    stub({ page: { ...PAGE, lecture: true, formulaire: null, ajouter_seance: null, entete: { ...PAGE.entete, reglages: null } } });
+    renderPage();
+    await screen.findByTestId("fiche");
+    expect(screen.queryByRole("button", { name: /Modifier/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ajouter une séance" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /dans les Réglages/ })).not.toBeInTheDocument();
+  });
+
+  it("une session introuvable le dit", async () => {
+    stub();
+    renderPage("/academy/sessions/99/apercu");
+    expect(await screen.findByText("Cette session est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
+  });
+});

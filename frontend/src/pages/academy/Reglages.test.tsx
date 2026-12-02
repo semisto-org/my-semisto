@@ -46,7 +46,7 @@ const PAGE: PageReglages = {
   gabarit: true,
   checklist_progression: { faits: 0, total: 1 },
   prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 1, packs: 0, modifier: "/projects/11/training/edit#activity-price" },
-  seances_url: "/participant_lists/3/overview",
+  seances_url: "/app/academy/sessions/3/apercu",
   suppression: { admin: true, inscrits: 0, possible: true, jours: 30 },
 };
 
@@ -103,7 +103,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(within(screen.getByRole("combobox", { name: "Statut" })).getByRole("option", { name: "Publiée" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Régler le prix, les tarifs et les packs" })).toHaveAttribute("href", "/projects/11/training/edit#activity-price");
     expect(screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "1\u202f450\u00a0€")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/participant_lists/3/overview");
+    expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
     expect(screen.getByRole("button", { name: "Retirer Fanny EXEMPLE" })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("\u2014");
   });

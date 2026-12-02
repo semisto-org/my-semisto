@@ -22,6 +22,7 @@ import { Participants as AcademyParticipants } from "../pages/academy/annuaire/P
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
 import { Reglages as AcademyReglages } from "../pages/academy/Reglages";
+import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
@@ -93,6 +94,7 @@ export const routes = [
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
+      { path: "academy/sessions/:id/apercu", element: <AcademyApercu /> },
       { path: "academy/sessions/:id/workflow", element: <AcademyWorkflow /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
