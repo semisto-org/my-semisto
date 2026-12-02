@@ -153,6 +153,75 @@ describe("EditeurRiche", () => {
     expect(onEntree).toHaveBeenCalledTimes(1);
   });
 
+  it("Entrée comme la v1 : Alt + Entrée passe à la ligne ; au doigt, Ctrl/Cmd + Entrée envoie quand même", () => {
+    const onEntree = vi.fn();
+    const { champ } = monter({ onEntree });
+    fireEvent.keyDown(champ, { key: "Enter", altKey: true });
+    expect(onEntree).not.toHaveBeenCalled();
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(onEntree).not.toHaveBeenCalled();
+    fireEvent.keyDown(champ, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(champ, { key: "Enter", metaKey: true });
+    expect(onEntree).toHaveBeenCalledTimes(2);
+  });
+
+  it("flèche haut ne sert qu'un champ vide", () => {
+    const onFlecheHaut = vi.fn().mockReturnValue(true);
+    const { champ } = monter({ onFlecheHaut });
+    taperAuCurseur(champ, "<p>Deux</p><p>lignes</p>");
+    fireEvent.keyDown(champ, { key: "ArrowUp" });
+    expect(onFlecheHaut).not.toHaveBeenCalled();
+    champ.innerHTML = "<p><br></p>";
+    fireEvent.input(champ);
+    fireEvent.keyDown(champ, { key: "ArrowUp", altKey: true });
+    expect(onFlecheHaut).not.toHaveBeenCalled();
+    fireEvent.keyDown(champ, { key: "ArrowUp" });
+    expect(onFlecheHaut).toHaveBeenCalledTimes(1);
+  });
+
+  it("les panneaux Titres et Lien se calent sur la barre, jamais plus larges qu'elle", () => {
+    monter();
+    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
+    const barre = screen.getByRole("toolbar");
+    fireEvent.click(screen.getByRole("button", { name: /Titres/ }));
+    const menu = screen.getByRole("menu");
+    expect(menu.offsetParent ?? menu.parentElement?.parentElement).toBe(barre);
+    expect(menu.className).toMatch(/\bw-full\b.*\bmax-w-56\b/);
+    expect(menu.parentElement).not.toHaveClass("relative");
+    fireEvent.click(screen.getByRole("button", { name: "Lien" }));
+    const dialogue = screen.getByRole("dialog", { name: "Lien" });
+    expect(dialogue.className).toMatch(/\bw-full\b.*\bmax-w-72\b/);
+    expect(dialogue.parentElement).not.toHaveClass("relative");
+    expect(barre).toHaveClass("relative");
+  });
+
+  it("clavier ouvert : la liste « @ » tient dans la place visible et suit l'option active", () => {
+    vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetTop: 0, height: 300, width: 320 }));
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    const { champ } = monter({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, inserer: `Julie${i}`, cherche: `julie ${i}`, nombre: null, etiquette: null, genre: "personne" as const })) });
+    vi.spyOn(champ, "getBoundingClientRect").mockReturnValue({ top: 150, bottom: 194, left: 16, right: 304, width: 288, height: 44, x: 16, y: 150, toJSON() {} });
+    taperAuCurseur(champ, "<p>@ju</p>");
+    const liste = screen.getByRole("listbox");
+    expect(liste).toHaveClass("bottom-full");
+    expect(liste.style.maxHeight).toBe("142px");
+    fireEvent.keyDown(champ, { key: "ArrowUp" });
+    expect(defile).toHaveBeenLastCalledWith({ block: "nearest" });
+    expect(defile.mock.contexts.at(-1)).toBe(within(liste).getAllByRole("option")[7]);
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it("sans place au-dessus, la liste s'ouvre en dessous du champ", () => {
+    vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetTop: 0, height: 600, width: 320 }));
+    const { champ } = monter();
+    vi.spyOn(champ, "getBoundingClientRect").mockReturnValue({ top: 40, bottom: 84, left: 16, right: 304, width: 288, height: 44, x: 16, y: 40, toJSON() {} });
+    taperAuCurseur(champ, "<p>@ju</p>");
+    const liste = screen.getByRole("listbox");
+    expect(liste).toHaveClass("top-full");
+    expect(liste.style.maxHeight).toBe("288px");
+  });
+
   it("un collage est assaini avant d'entrer", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });

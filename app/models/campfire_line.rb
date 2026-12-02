@@ -3,6 +3,7 @@ class CampfireLine < ApplicationRecord
   # Cette annexe hors-spine vit dans un projet comme le reste : elle passe donc
   # par la même garde, et un lecteur non membre s'y voit refuser au MODÈLE.
   include ProjectWriteGuarded
+  include PiecesRichesSures # relecture de #24 : les pièces d'un corps riche triées à l'écriture
 
   # Michael, 2026-10-07 — le salon d'un projet ARCHIVÉ se lit, on n'y écrit
   # plus (ni ligne nouvelle, ni retouche) tant que le projet n'est pas

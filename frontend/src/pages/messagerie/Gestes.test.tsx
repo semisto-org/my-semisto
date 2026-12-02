@@ -242,6 +242,17 @@ describe("Messagerie : agir sur un message", () => {
     expect(await screen.findByText("10 h", { selector: "strong" })).toBeInTheDocument();
   });
 
+  it("flèche haut dans le champ vide ouvre la modification de sa dernière ligne", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    const li = await ligne("Oui, à 9 h.");
+    const envoi = screen.getByRole("textbox", { name: "Message à Verger d'Erpent" });
+    fireEvent.keyDown(envoi, { key: "ArrowUp" });
+    const champ = await within(li).findByRole("textbox", { name: "Modifier ton message" });
+    expect(champ.innerHTML).toBe("<p>Oui, à 9 h.</p>");
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+  });
+
   it("Échap annule la modification et rend le focus au menu", async () => {
     const { appels } = stub();
     renderPage("/messagerie/canal/40");

@@ -39,9 +39,12 @@ type Props = {
   actions: Actions;
   mentionnables?: Mentionnable[];
   chargerMentionnables?: () => void;
+  // Flèche haut dans le champ d'envoi vide : ouvrir la modification de ce message.
+  modifierMaintenant?: boolean;
+  surEditionOuverte?: () => void;
 };
 
-export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables }: Props) {
+export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
@@ -73,6 +76,16 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
     });
   };
   const [videEdition, setVideEdition] = useState(false);
+  const ouvrirEdition = () => {
+    setEchec(false);
+    setVideEdition(false);
+    setEdition(m.corps_edition ?? texteEnHtml(m.corps));
+  };
+  useEffect(() => {
+    if (!modifierMaintenant) return;
+    ouvrirEdition();
+    surEditionOuverte?.();
+  }, [modifierMaintenant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <article className="flex gap-3 py-2">
@@ -210,11 +223,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
         ecriture={ecriture}
         bouton={menu}
         actions={actions}
-        modifier={() => {
-          setEchec(false);
-          setVideEdition(false);
-          setEdition(m.corps_edition ?? texteEnHtml(m.corps));
-        }}
+        modifier={ouvrirEdition}
       />
     </article>
   );

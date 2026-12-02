@@ -28,6 +28,8 @@ type Props = {
   onEntree?: () => void;
   // Échap quand aucune liste n'est ouverte ; renvoie vrai s'il a servi.
   onEchap?: () => boolean;
+  // Flèche haut dans un champ vide (modifier sa dernière ligne) ; vrai s'il a servi.
+  onFlecheHaut?: () => boolean;
   mentionnables?: Mentionnable[];
   chargerMentionnables?: () => void;
 };
@@ -67,7 +69,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, mentionnables, chargerMentionnables },
+  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -155,6 +157,38 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       : (mentionnables ?? []).filter((p) => plier(`${p.cherche} ${p.nom}`).includes(plier(requete))).slice(0, MAX_PROPOSITIONS);
   const ouverte = requete !== null && propositions.length > 0;
 
+  // La liste s'ouvre là où il y a de la place, bornée à ce que l'écran visible
+  // (clavier ouvert compris, d'où `visualViewport`) laisse au-dessus ou
+  // au-dessous du champ ; l'option active reste toujours à l'écran.
+  const [place, setPlace] = useState<{ dessus: boolean; hauteur: number }>({ dessus: true, hauteur: 288 });
+  useLayoutEffect(() => {
+    if (!ouverte) return;
+    const mesurer = () => {
+      const r = zone.current?.getBoundingClientRect();
+      if (!r) return;
+      const vv = window.visualViewport;
+      const haut = vv?.offsetTop ?? 0;
+      const bas = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const dessus = r.top - haut - 8;
+      const dessous = bas - r.bottom - 8;
+      const auDessus = dessus >= dessous || dessus >= 288;
+      setPlace({ dessus: auDessus, hauteur: Math.max(44, Math.min(288, auDessus ? dessus : dessous)) });
+    };
+    mesurer();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", mesurer);
+    vv?.addEventListener("scroll", mesurer);
+    window.addEventListener("resize", mesurer);
+    return () => {
+      vv?.removeEventListener("resize", mesurer);
+      vv?.removeEventListener("scroll", mesurer);
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [ouverte]);
+  useEffect(() => {
+    if (ouverte) document.getElementById(`${listeId}-${actif}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [ouverte, actif, listeId]);
+
   const choisir = (p: Mentionnable) => {
     const sel = document.getSelection();
     if (!sel || sel.rangeCount === 0) return;
@@ -182,7 +216,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         setActif((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
         return;
       }
-      if (e.key === "Enter" || e.key === "Tab") {
+      if ((e.key === "Enter" && !e.metaKey && !e.ctrlKey) || e.key === "Tab") {
         e.preventDefault();
         choisir(propositions[Math.min(actif, propositions.length - 1)]!);
         return;
@@ -203,7 +237,15 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       e.preventDefault();
       return;
     }
-    if (onEntree && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !tactile()) {
+    if (e.key === "ArrowUp" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !texteDe(zone.current?.innerHTML ?? "") && onFlecheHaut?.()) {
+      e.preventDefault();
+      return;
+    }
+    // Comme `chat_composer_controller.js` : Maj ou Alt + Entrée passent à la
+    // ligne, une composition IME garde Entrée ; au doigt, Entrée passe à la
+    // ligne ; Ctrl/Cmd + Entrée envoie toujours, partout.
+    if (!onEntree || e.key !== "Enter" || e.shiftKey || e.altKey || e.nativeEvent.isComposing) return;
+    if (e.metaKey || e.ctrlKey || !tactile()) {
       e.preventDefault();
       onEntree();
     }
@@ -291,7 +333,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           className="relative flex flex-wrap items-center gap-0.5 border-b border-loam-200 pb-1"
         >
           {STYLES.map((c, i) => bouton(c, i === 0))}
-          <span className="relative">
+          <span>
             <button
               type="button"
               data-outil
@@ -325,7 +367,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                 ref={(el) => {
                   if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus();
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-56 flex-col rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-56 flex-col rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
               >
                 {TITRES.map((c) => (
                   <button
@@ -345,7 +387,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               </span>
             )}
           </span>
-          <span className="relative">
+          <span>
             <button
               ref={boutonLien}
               type="button"
@@ -373,7 +415,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     fermerLien();
                   }
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3 shadow-lg"
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-72 flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3 shadow-lg"
               >
                 <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
                   Adresse du lien
@@ -455,14 +497,15 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             onClick={analyser}
             onBlur={() => window.setTimeout(() => setRequete(null), 150)}
             onPaste={coller}
-            className={`block max-h-48 min-h-11 w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
+            className={`block max-h-48 min-h-11 w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
           />
           {ouverte && (
             <ul
               id={listeId}
               role="listbox"
               aria-label="Personnes à citer"
-              className="absolute bottom-full left-0 z-30 mb-1 max-h-72 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-loam-200 bg-white p-1 shadow-lg"
+              style={{ maxHeight: place.hauteur }}
+              className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-loam-200 bg-white p-1 shadow-lg ${place.dessus ? "bottom-full mb-1" : "top-full mt-1"}`}
             >
               {propositions.map((p, i) => (
                 <li

@@ -309,6 +309,15 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
 
   // Échap annule la réponse en cours ; au doigt, Entrée passe à la ligne
   // (l'éditeur le sait) et l'on envoie avec le bouton.
+  // Flèche haut dans un champ vide : modifier sa dernière ligne, comme en v1.
+  const [aModifier, setAModifier] = useState<number | null>(null);
+  const flecheHaut = () => {
+    const dernier = [...messages].reverse().find((x) => x.mien && x.editable);
+    if (!dernier) return false;
+    setAModifier(dernier.id);
+    return true;
+  };
+
   const echap = () => {
     if (!reponseA) return false;
     setReponseA(null);
@@ -459,6 +468,8 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
                     actions={actionsPour(m, i)}
                     mentionnables={mentionnables.data}
                     chargerMentionnables={chargerMentions}
+                    modifierMaintenant={aModifier === m.id}
+                    surEditionOuverte={() => setAModifier(null)}
                   />
                 </li>
               );
@@ -518,6 +529,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
               onChange={changer}
               onEntree={() => envoyer()}
               onEchap={echap}
+              onFlecheHaut={flecheHaut}
               describedBy={reponseA ? "reponse-a aide-envoi" : "aide-envoi"}
               placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
               mentionnables={mentionnables.data}

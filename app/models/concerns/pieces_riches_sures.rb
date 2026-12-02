@@ -1,0 +1,51 @@
+# Les pièces d'un corps riche de la Messagerie (CampfireLine, PingMessage),
+# triées à l'ÉCRITURE, quelle que soit la porte : écran v1, API v1, API v2.
+#
+# Une balise `<action-text-attachment>` sans sgid devient, au rendu, une
+# « image distante » dont ActionText passe l'`url` à `image_tag`. Une adresse
+# qui n'est ni web ni un fichier du stockage (`javascript:…`, un nom nu) part
+# alors chercher un asset qui n'existe pas, et le rendu lève : une seule ligne
+# rendait tout le salon illisible, pour tout le monde (relecture sécurité de #24).
+#
+# On garde ce que l'éditeur v1 produit vraiment : une pièce dont le sgid se
+# résout, une image d'adresse web ou du stockage, et les pièces de contenu
+# HTML de Lexxy (filet horizontal), qu'ActionText assainit au rendu. Le reste
+# part, sans bruit : il n'a jamais pu s'afficher.
+module PiecesRichesSures
+  extend ActiveSupport::Concern
+
+  ADRESSE_SURE = %r{\A(?:https?://|/rails/active_storage/)}i
+
+  included do
+    before_validation :ecarter_les_pieces_douteuses, prepend: true
+  end
+
+  def self.piece_sure?(noeud)
+    sgid = noeud["sgid"].to_s
+    return true if sgid.present? && GlobalID::Locator.locate_signed(sgid, for: ActionText::Attachable::LOCATOR_NAME)
+
+    url = noeud["url"].to_s.strip
+    return url.match?(ADRESSE_SURE) if url.present?
+
+    noeud["content-type"].to_s.include?("html") && noeud["content"].present?
+  rescue StandardError
+    false
+  end
+
+  private
+
+  def ecarter_les_pieces_douteuses
+    riche = association(:rich_text_rich_body).target
+    return unless riche.is_a?(ActionText::RichText) && riche.will_save_change_to_body?
+
+    html = riche.body.to_html
+    return unless html.include?("action-text-attachment")
+
+    fragment = Nokogiri::HTML5.fragment(html)
+    douteuses = fragment.css("action-text-attachment").reject { PiecesRichesSures.piece_sure?(_1) }
+    return if douteuses.empty?
+
+    douteuses.each(&:remove)
+    riche.body = fragment.to_html
+  end
+end

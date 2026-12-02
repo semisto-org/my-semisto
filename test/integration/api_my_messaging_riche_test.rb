@@ -156,4 +156,65 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "@Julie"
     assert_not_includes response.body, "Hors Projet"
   end
+
+  # Relecture sécurité de #24 : une pièce sans sgid dont l'adresse n'est ni web
+  # ni du stockage faisait lever le rendu, et tout le salon tombait en 500.
+  PIEGE = '<action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>'
+
+  test "une pièce douteuse est retirée à l'écriture, par toutes les portes" do
+    ecrire(rich_body: "<p>Avant</p>#{PIEGE}<p>après</p>")
+    assert_response :created
+    id = json.dig("message", "id")
+    assert_not_includes CampfireLine.find(id).rich_body.body.to_html, "javascript"
+    assert_includes json.dig("message", "corps_html"), "après"
+
+    patch "/api/v1/recordings/#{@salon.id}/lines/#{id}", params: { rich_body: "<p>Encore</p>#{PIEGE}" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_not_includes CampfireLine.find(id).rich_body.body.to_html, "javascript"
+
+    post campfire_campfire_lines_path(@salon), params: { campfire_line: { rich_body: "<p>Par la v1</p>#{PIEGE}" } }
+    ligne = CampfireLine.where(campfire: @salon.recordable).order(:id).last
+    assert_equal "Par la v1", ligne.body
+    assert_not_includes ligne.rich_body.body.to_html, "javascript"
+
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>En direct</p>#{PIEGE}" }, headers: ORIGINE, as: :json
+    assert_response :created
+    assert_not_includes PingMessage.find(json.dig("message", "id")).rich_body.body.to_html, "javascript"
+    post ping_ping_messages_path(conv), params: { ping_message: { rich_body: "<p>Ping v1</p>#{PIEGE}" } }
+    assert_not_includes PingMessage.where(ping_conversation: conv).order(:id).last.rich_body.body.to_html, "javascript"
+  end
+
+  test "une image d'adresse web et une pièce dont le sgid se résout restent" do
+    image = '<action-text-attachment url="https://exemple.org/pomme.png" content-type="image/png"></action-text-attachment>'
+    ecrire(rich_body: "<p>Regarde</p>#{image}")
+    assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, "https://exemple.org/pomme.png"
+
+    sgid = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("pommes"), filename: "pommes.txt", content_type: "text/plain").attachable_sgid
+    ecrire(rich_body: "<p>Avec</p><action-text-attachment sgid=\"#{sgid}\"></action-text-attachment>")
+    assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, sgid
+  end
+
+  test "une ligne déjà piégée en base ne rend pas le salon illisible, ni l'API ni l'écran v1" do
+    ecrire(rich_body: "<p>Piégée</p>")
+    ligne = CampfireLine.find(json.dig("message", "id"))
+    ActionText::RichText.where(record: ligne).update_all(body: "<div class=\"trix-content\"><p>Piégée</p>#{PIEGE}</div>")
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Ping piégé</p>" }, headers: ORIGINE, as: :json
+    message = PingMessage.find(json.dig("message", "id"))
+    ActionText::RichText.where(record: message).update_all(body: "<div><p>Ping piégé</p>#{PIEGE}</div>")
+
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert_response :success
+    assert(json["messages"].any? { _1["corps_html"].to_s.include?("Piégée") })
+    get campfire_path(@salon)
+    assert_response :success
+    assert_includes response.body, "Piégée"
+
+    get "/api/v1/my/messaging/pings/#{conv.id}"
+    assert_response :success
+    get ping_path(conv)
+    assert_response :success
+    assert_includes response.body, "Ping piégé"
+  end
 end
