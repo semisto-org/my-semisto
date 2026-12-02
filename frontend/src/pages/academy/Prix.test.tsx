@@ -87,15 +87,15 @@ describe("Academy, le prix d'une session", () => {
     expect(within(fil).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/3/reglages");
     expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Réglages" })).toHaveAttribute("aria-current", "true");
     const prix = region("Prix");
-    expect(within(prix).getByLabelText("Prix (€)")).toHaveValue(250);
-    expect(within(prix).getByLabelText("Acompte (€)")).toHaveValue(50);
-    expect(within(prix).getByLabelText("Taux de TVA (%)")).toHaveValue(21);
+    expect(within(prix).getByLabelText("Prix (€)")).toHaveValue("250");
+    expect(within(prix).getByLabelText("Acompte (€)")).toHaveValue("50");
+    expect(within(prix).getByLabelText("Taux de TVA (%)")).toHaveValue("21");
     expect(within(prix).getByRole("textbox", { name: "Intitulé sur le formulaire d'inscription" })).toHaveValue("Adulte");
 
     const enfant = screen.getByRole("listitem", { name: "Enfant" });
-    expect(within(enfant).getByLabelText("Prix (€)")).toHaveValue(120.5);
-    expect(within(enfant).getByLabelText("Acompte (€)")).toHaveValue(null);
-    expect(within(enfant).getByLabelText("Places max.")).toHaveValue(4);
+    expect(within(enfant).getByLabelText("Prix (€)")).toHaveValue("120,5");
+    expect(within(enfant).getByLabelText("Acompte (€)")).toHaveValue("");
+    expect(within(enfant).getByLabelText("Places max.")).toHaveValue("4");
     expect(within(enfant).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
     const bourse = screen.getByRole("listitem", { name: "Bourse" });
     expect(within(bourse).queryByRole("button", { name: "Supprimer" })).toBeNull();
@@ -110,7 +110,7 @@ describe("Academy, le prix d'une session", () => {
     const { ecritures } = stub();
     renderPage();
     const prix = await screen.findByRole("region", { name: "Prix" });
-    fireEvent.change(within(prix).getByLabelText("Prix (€)"), { target: { value: "260.5" } });
+    fireEvent.change(within(prix).getByLabelText("Prix (€)"), { target: { value: "260,5" } });
     fireEvent.change(within(prix).getByLabelText("Acompte (€)"), { target: { value: "" } });
     expect(ecritures).toEqual([]);
     fireEvent.click(within(prix).getByRole("button", { name: "Enregistrer le prix" }));
@@ -197,5 +197,53 @@ describe("Academy, le prix d'une session", () => {
     expect(await screen.findByText(message)).toHaveAttribute("role", "status");
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Enfant" })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Autres tarifs" })));
+  });
+
+  it("un montant qui n'est pas un nombre est refusé sur place : aria-invalid, erreur liée, focus, rien ne part ; corriger l'efface", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const prix = await screen.findByRole("region", { name: "Prix" });
+    const acompte = within(prix).getByLabelText("Acompte (€)");
+    fireEvent.change(acompte, { target: { value: "50 euros" } });
+    fireEvent.click(within(prix).getByRole("button", { name: "Enregistrer le prix" }));
+    expect(acompte).toHaveAttribute("aria-invalid", "true");
+    expect(acompte).toHaveAccessibleDescription(/Vide = paiement intégral.*Indique un montant en euros, par exemple 260,50\./);
+    expect(document.activeElement).toBe(acompte);
+    expect(ecritures).toEqual([]);
+    fireEvent.change(acompte, { target: { value: "50" } });
+    expect(acompte).not.toHaveAttribute("aria-invalid");
+    expect(within(prix).queryByText("Indique un montant en euros, par exemple 260,50.")).toBeNull();
+  });
+
+  it("une TVA à 0 se lit 0 et part « 0 » ; vidée, elle part « 0 » aussi", async () => {
+    const { ecritures } = stub({ page: { ...PAGE, tva: 0 } });
+    renderPage();
+    const prix = await screen.findByRole("region", { name: "Prix" });
+    const tva = within(prix).getByLabelText("Taux de TVA (%)");
+    expect(tva).toHaveValue("0");
+    fireEvent.change(tva, { target: { value: "" } });
+    fireEvent.click(within(prix).getByRole("button", { name: "Enregistrer le prix" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { price_euros: "250", deposit_euros: "50", vat_rate: "0", price_label: "Adulte" } }]));
+  });
+
+  it("un tarif : la virgule devient un point, l'intitulé vide et un quota non entier sont refusés sur place", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const enfant = await screen.findByRole("form", { name: "Tarif Enfant" });
+    const intitule = within(enfant).getByLabelText("Intitulé");
+    fireEvent.change(intitule, { target: { value: " " } });
+    fireEvent.change(within(enfant).getByLabelText("Places max."), { target: { value: "2,5" } });
+    fireEvent.click(within(enfant).getByRole("button", { name: "Enregistrer" }));
+    expect(intitule).toHaveAttribute("aria-invalid", "true");
+    expect(within(enfant).getByLabelText("Places max.")).toHaveAttribute("aria-invalid", "true");
+    expect(document.activeElement).toBe(intitule);
+    expect(ecritures).toEqual([]);
+    fireEvent.change(intitule, { target: { value: "Enfant" } });
+    fireEvent.change(within(enfant).getByLabelText("Places max."), { target: { value: "3" } });
+    fireEvent.change(within(enfant).getByLabelText("Acompte (€)"), { target: { value: "30,5" } });
+    fireEvent.click(within(enfant).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([{ methode: "PATCH", url: "/participant_categories/41", corps: { label: "Enfant", price_euros: "120.5", deposit_euros: "30.5", quota: "3" } }]),
+    );
   });
 });
