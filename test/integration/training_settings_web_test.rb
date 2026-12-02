@@ -83,7 +83,9 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
   test "un contact d'un autre hub n'est jamais résolu comme animateur" do
     ailleurs = Contact.create!(hub: Hub.where.not(id: @hub.id).first, kind: "person", first_name: "Autre", last_name: "Hub")
-    @activity.update!(facilitator_ids: [ ailleurs.id, @formatrice.id ])
+    # Une ligne ANCIENNE : le modèle refuse désormais l'id étranger à l'écriture
+    # (durcissement), on le pose donc en base pour vérifier la lecture.
+    @activity.update_columns(facilitator_ids: [ ailleurs.id, @formatrice.id ])
     assert_equal [ @formatrice ], @activity.facilitators.to_a
   end
 

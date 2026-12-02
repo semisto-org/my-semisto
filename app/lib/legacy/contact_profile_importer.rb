@@ -105,6 +105,8 @@ module Legacy
       changes = {}
       allowed_columns.each do |col|
         val = row[col]
+        # Durcissement (UrlWeb) : un LinkedIn en texte libre est laissé de côté.
+        val = UrlWeb.importable(val) if col == :linkedin_url
         next if val.blank?
         current = member&.public_send(col)
         changes[col] = val if frank || current.blank?

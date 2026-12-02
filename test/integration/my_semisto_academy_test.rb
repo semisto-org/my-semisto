@@ -332,6 +332,18 @@ class MySemistoAcademyTest < ActionDispatch::IntegrationTest
                   text: /#{I18n.t("my_semisto.academy.activity_album")}/
   end
 
+  # Durcissement : une adresse `javascript:` restée en base ne devient pas un lien.
+  test "the fiche omits an activity album whose stored address is not http(s)" do
+    activity = create_activity(name: "Album piégé")
+    activity.update_columns(photo_album_url: "javascript:alert(document.cookie)")
+    enroll(activity, member: @member)
+    sign_in_portal
+    get "/my/academy/#{activity.id}"
+    assert_response :success
+    assert_select "[data-testid=activity-album]", count: 0
+    assert_select "a[href^='javascript']", count: 0
+  end
+
   test "the fiche omits the activity album link when absent" do
     activity = create_activity(name: "Sans album")
     enroll(activity, member: @member)

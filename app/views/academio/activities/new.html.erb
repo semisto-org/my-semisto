@@ -49,7 +49,7 @@
   <%= form_with model: @form, scope: :session, url: academio_activities_path, method: :post,
         class: "mt-8 max-w-3xl space-y-6", data: { testid: "new-session-form" } do |f| %>
     <% if @form.errors.any? %>
-      <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700" data-testid="new-session-errors"><%= @form.errors.full_messages.to_sentence %></div>
+      <div role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700" data-testid="new-session-errors"><%= @form.errors.full_messages.to_sentence %></div>
     <% end %>
     <%= f.hidden_field :training_type_id %>
 

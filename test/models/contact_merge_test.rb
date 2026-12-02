@@ -19,6 +19,25 @@ class ContactMergeTest < ActiveSupport::TestCase
     Current.hub = nil
   end
 
+  # Durcissement (UrlWeb) : un LinkedIn ancien du perdant qui n'est pas une
+  # adresse web ne fait plus échouer la fusion ; il part aux notes du gagnant.
+  test "merge keeps a free-text LinkedIn of the loser in the notes instead of failing" do
+    Contact.where(id: @loser.id).update_all([ "linkedin_url = ?", "voir son profil, Léa M." ]) # brut, comme une ligne ancienne (le hash passerait par la normalisation)
+    @loser.reload
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_not Contact.exists?(@loser.id)
+    assert_nil @winner.reload.linkedin_url
+    assert_includes @winner.notes.to_plain_text, "LinkedIn (fiche fusionnée) : voir son profil, Léa M."
+  end
+
+  test "merge takes over a web LinkedIn of the loser, normalised" do
+    Contact.where(id: @loser.id).update_all([ "linkedin_url = ?", "www.linkedin.com/in/lea" ])
+    @loser.reload
+    @winner.merge_into!(@loser, actor: @actor)
+    assert_equal "https://www.linkedin.com/in/lea", @winner.reload.linkedin_url
+  end
+
   test "merge reassigns the loser's participants to the winner and removes the loser" do
     p1 = Participant.create!(contact: @loser)
     p2 = Participant.create!(contact: @loser)

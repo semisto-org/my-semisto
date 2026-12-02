@@ -62,7 +62,7 @@ module Api
             checklist: a.checklist, coordinator_note: a.coordinator_note,
             activity_feedback: a.activity_feedback, photo_album_url: a.photo_album_url,
             documents_sent: a.documents_sent, expenses_received: a.expenses_received,
-            facilitator_ids: a.facilitator_ids, access_contact_ids: a.access_contact_ids
+            facilitator_ids: a.facilitator_ids_du_hub, access_contact_ids: a.access_contact_ids_du_hub
           }
         end
       end
