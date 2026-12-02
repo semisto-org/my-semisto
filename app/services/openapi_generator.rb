@@ -913,6 +913,16 @@ class OpenapiGenerator
                           { "name" => "tableau", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
                             "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
       } },
+      "/my/projects/{project_id}/messages/{id}" => { "get" => {
+        "summary" => "One message of a project's message board (the v1 message page), resolved like the board tab (404 when the " \
+                     "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
+                     "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
+                     "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
+                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
+                     "(the bearer). Gestures stay on POST /recordings/{id}/comments, /read and /subscription, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {
