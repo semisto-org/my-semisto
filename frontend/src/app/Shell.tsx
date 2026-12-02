@@ -126,6 +126,10 @@ export function MessageDeNavigation() {
       naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
     }
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
+  useEffect(() => {
+    setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
+  }, [location.pathname]);
   const visible = message && message.chemin === location.pathname ? message.texte : "";
   return (
     // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
