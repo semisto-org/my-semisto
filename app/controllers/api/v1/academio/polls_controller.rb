@@ -8,6 +8,11 @@ module Api
       # avec ses réponses, une ligne gardée porte son `id`. `member_ids` remplace
       # les invités. `GET /{id}` rend le tableau des réponses et le décompte.
       class PollsController < BaseController
+        LignesInvalides = Class.new(StandardError)
+        rescue_from LignesInvalides do
+          render_error("items_invalid", :unprocessable_content)
+        end
+
         def index
           polls = Current.hub.polls.recent_first.includes(:items)
           counts = PollResponse.where(poll_id: polls.map(&:id)).group(:poll_id).count
@@ -56,10 +61,15 @@ module Api
         def poll_params = params.permit(*Poll::EDITABLE_ATTRIBUTES)
 
         # `items` absent : les lignes restent telles quelles.
+        # Une ligne qui n'est pas un objet (`items` envoyé en texte, une liste de
+        # nombres) est refusée en 422 `items_invalid`, et non en 500.
         def item_rows
           return nil unless params.key?(:items)
 
-          Array(params[:items]).map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
+          rows = Array(params[:items])
+          raise LignesInvalides unless rows.all?(ActionController::Parameters)
+
+          rows.map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
         end
 
         def member_ids = params.key?(:member_ids) ? Array(params[:member_ids]) : nil
