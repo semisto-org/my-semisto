@@ -23,6 +23,10 @@ module Api
       # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
       # borne évite qu'une requête crée des centaines de lignes d'un coup).
       FICHIERS_MAX = 20
+      # Et autant d'octets par message, tous fichiers compris ; une note vocale
+      # (quelques minutes d'Opus) reste bien en dessous de sa propre borne.
+      TOTAL_MAX = 200.megabytes
+      NOTE_MAX = 25.megabytes
 
       def index
         render json: { messagerie: vue.sommaire }
@@ -59,7 +63,7 @@ module Api
         CampfireLine.transaction do
           ligne.save!
           fichiers.drop(1).each do |blob|
-            suivante = lignes.new(creator: Current.user, **dans_le_fil(racine))
+            suivante = lignes.new(creator: Current.user, **dans_le_fil(racine), suite_d_envoi: true)
             suivante.attachment.attach(blob)
             suivante.save!
           end
@@ -154,11 +158,14 @@ module Api
 
         fichiers = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
         note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: current_hub)
+        raise ApiDirectUpload::Refused, "voice_note_too_large" if note && note.byte_size > NOTE_MAX
+        raise ApiDirectUpload::Refused, "too_large_total" if fichiers.sum(&:byte_size) > TOTAL_MAX
         [ fichiers, note ]
       end
 
       def piece_refusee(erreur)
-        render_error(erreur.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX)
+        render_error(erreur.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX,
+                                                                 max_total_bytes: TOTAL_MAX, max_voice_note_bytes: NOTE_MAX)
       end
 
       def corps_vide?

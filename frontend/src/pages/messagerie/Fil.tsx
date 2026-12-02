@@ -7,7 +7,7 @@ import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
-import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer } from "./Pieces";
+import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
@@ -262,7 +262,15 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   const depot = useDepot(pj.ajouter, ecritureOuverte);
   const tousLesFichiers = useMemo(() => messages.flatMap((m) => m.fichiers), [messages]);
   const rienAEnvoyer = vide && pj.signedIds.length === 0 && !note.signedId;
-  const attente = pj.enCours || note.etat === "enregistre" || note.etat === "envoi";
+  // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
+  const bloque = pasPret(pj, note);
+  const attente = bloque !== null;
+  // Le motif du blocage, une fois Envoyer pressé, tant qu'il dure.
+  const [blocageDit, setBlocageDit] = useState(false);
+  useEffect(() => {
+    if (!bloque) setBlocageDit(false);
+  }, [bloque]);
+  const alerte = echec ?? (blocageDit ? bloque : null);
 
   const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean; envoi?: boolean }) =>
     new Promise<boolean>((fini) => {
@@ -351,7 +359,10 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
     e?.preventDefault();
     const envoye = champ.current?.html() ?? html;
     if (ecrire.isPending) return;
-    if (attente) return dire(note.etat === "enregistre" ? "Arrête d'abord l'enregistrement." : "Attends la fin de l'envoi des fichiers.");
+    if (bloque) {
+      setEchec(null);
+      return setBlocageDit(true);
+    }
     const fichiers = pj.signedIds;
     const voix = note.signedId;
     if (!texteDe(envoye) && fichiers.length === 0 && !voix) return;
@@ -581,9 +592,9 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         </p>
       ) : (
         <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
-          {echec && (
+          {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-humus-700">
-              {echec}
+              {alerte}
             </p>
           )}
           {reponseA && (

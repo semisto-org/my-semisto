@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, FilDeDiscussion, Fichier, Message } from "../../api/messagerie";
+import { sonderDuree } from "./Pieces";
 
 // Fichiers et notes vocales de la Messagerie : joindre (bouton, glisser-déposer,
 // coller), la progression, annuler et retirer ; enregistrer une note ; la
@@ -220,22 +221,66 @@ describe("Messagerie : fichiers et notes vocales", () => {
     Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
     renderPage("/messagerie/canal/40");
     await screen.findByText("Les photos du verger");
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    // À chaque étape, le bouton qui disparaît passe le focus au suivant.
+    const micro = screen.getByRole("button", { name: "Enregistrer une note vocale" });
+    micro.focus();
+    fireEvent.click(micro);
+    const arreter = await screen.findByRole("button", { name: "Arrêter l'enregistrement" });
+    await waitFor(() => expect(arreter).toHaveFocus());
+    fireEvent.click(arreter);
     expect(pistes.stop).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer la note" })).toHaveFocus());
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
     expect(appels.find((a) => a.url.endsWith("/direct_uploads"))?.body).toMatchObject({ filename: "voice-note.webm", content_type: "audio/webm;codecs=opus" });
     act(() => FauxXHR.tous[0]!.terminer());
     expect(await screen.findByText("Note vocale prête à partir.")).toBeInTheDocument();
     expect(screen.getByLabelText("Ta note vocale")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retirer la note" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/messages"))?.body).toEqual({ rich_body: "", voice_note: "signe-1" }));
 
     getUserMedia.mockRejectedValueOnce(new Error("refus"));
     await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
-    expect(await screen.findByText("Accès au micro refusé.")).toBeInTheDocument();
+    expect(await screen.findByText("Accès au micro refusé. Autorise-le dans les réglages de ton navigateur.")).toBeInTheDocument();
+
+    // Annuler un enregistrement, ou retirer la note, rend le focus au 🎙.
+    // (un vrai clic donne le focus au bouton : on le pose comme lui)
+    const cliquer = (el: HTMLElement) => {
+      el.focus();
+      fireEvent.click(el);
+    };
+    cliquer(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    cliquer(await screen.findByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toHaveFocus());
+    cliquer(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    cliquer(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    cliquer(await screen.findByRole("button", { name: "Retirer la note" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toHaveFocus());
+    expect(await screen.findByText("Note vocale retirée du message.")).toBeInTheDocument();
     Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true });
+  });
+
+  it("sans MediaRecorder, le 🎙 ne s'affiche pas ; la durée d'une note WebM se sonde avant lecture", async () => {
+    stub();
+    vi.stubGlobal("MediaRecorder", undefined);
+    renderPage("/messagerie/canal/40");
+    await screen.findByText("Les photos du verger");
+    expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enregistrer une note vocale" })).toBeNull();
+
+    // `duration` vaut Infinity : on cherche loin, puis on revient à 0 dès que
+    // la vraie durée est connue.
+    const audio = document.createElement("audio");
+    let duree = Infinity;
+    Object.defineProperty(audio, "duration", { get: () => duree });
+    let curseur = 0;
+    Object.defineProperty(audio, "currentTime", { get: () => curseur, set: (v: number) => (curseur = v) });
+    sonderDuree(audio);
+    expect(curseur).toBe(Number.MAX_SAFE_INTEGER);
+    duree = 12.4;
+    audio.dispatchEvent(new Event("durationchange"));
+    expect(curseur).toBe(0);
   });
 
   it("l'affichage : la note vocale se lit, le PDF et les fichiers se téléchargent avec leur taille", async () => {
@@ -257,12 +302,15 @@ describe("Messagerie : fichiers et notes vocales", () => {
     const boite = await screen.findByRole("dialog", { name: "pommier.jpg" });
     expect(boite).toHaveAttribute("aria-modal", "true");
     expect(within(boite).getByRole("button", { name: "Fermer" })).toHaveFocus();
-    expect(within(boite).getByText("1 / 3")).toBeInTheDocument();
+    // Les flèches ne passent que par les images (comme la galerie v1), et le
+    // changement s'annonce.
+    expect(within(boite).getByText("1 / 2")).toBeInTheDocument();
     fireEvent.keyDown(boite, { key: "ArrowRight" });
     expect(screen.getByRole("dialog", { name: "poirier.jpg" })).toBeInTheDocument();
+    expect(within(boite).getByRole("status")).toHaveTextContent("2 sur 2 : poirier.jpg");
     fireEvent.keyDown(boite, { key: "ArrowRight" });
-    expect(screen.getByRole("dialog", { name: "plan.pdf" })).toBeInTheDocument();
-    expect(within(boite).getByRole("link", { name: "Télécharger" })).toHaveAttribute("href", "/rails/active_storage/blobs/3/plan.pdf?disposition=attachment");
+    expect(screen.getByRole("dialog", { name: "pommier.jpg" })).toBeInTheDocument();
+    expect(within(boite).getByRole("link", { name: "Télécharger" })).toHaveAttribute("href", "/rails/active_storage/blobs/1/pommier.jpg?disposition=attachment");
     // Tab depuis le dernier élément revient au premier.
     const suivant = within(boite).getByRole("button", { name: "Aperçu suivant" });
     suivant.focus();
@@ -271,6 +319,12 @@ describe("Messagerie : fichiers et notes vocales", () => {
     fireEvent.keyDown(boite, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(vignette).toHaveFocus();
+
+    // Un PDF s'ouvre seul : pas de flèches.
+    fireEvent.click(screen.getByRole("button", { name: "Aperçu rapide de plan.pdf" }));
+    const pdf = await screen.findByRole("dialog", { name: "plan.pdf" });
+    expect(within(pdf).queryByRole("button", { name: "Aperçu suivant" })).toBeNull();
+    fireEvent.keyDown(pdf, { key: "Escape" });
   });
 
   it("le sélecteur d'emoji insère dans le message ; Échap le ferme et rend le focus", async () => {
@@ -287,6 +341,61 @@ describe("Messagerie : fichiers et notes vocales", () => {
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Choisir un emoji" }), { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Choisir un emoji" })).toBeNull();
     expect(bouton).toHaveFocus();
+
+    // Tab dans la grille (en portail) ne file pas en haut de la page : il
+    // referme, et le focus revient sur « Emoji ».
+    fireEvent.click(bouton);
+    const tab = fireEvent.keyDown(within(screen.getByRole("dialog", { name: "Choisir un emoji" })).getAllByRole("button")[3]!, { key: "Tab" });
+    expect(tab).toBe(false);
+    expect(screen.queryByRole("dialog", { name: "Choisir un emoji" })).toBeNull();
+    expect(bouton).toHaveFocus();
+  });
+
+  it("retirer un fichier : le focus va au suivant, au précédent, puis à Joindre ; et c'est annoncé", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    await screen.findByText("Les photos du verger");
+    joindre([new File(["a"], "a.txt"), new File(["b"], "b.txt"), new File(["c"], "c.txt")]);
+    await waitFor(() => expect(FauxXHR.tous).toHaveLength(3));
+    act(() => FauxXHR.tous.forEach((x) => x.terminer()));
+    expect(await screen.findByText("Fichiers prêts à partir.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retirer b.txt" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer c.txt" })).toHaveFocus());
+    expect(await screen.findByText("b.txt retiré du message.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer c.txt" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer a.txt" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Retirer a.txt" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Joindre un fichier" })).toHaveFocus());
+
+    joindre([new File(["d"], "d.txt")]);
+    await waitFor(() => expect(FauxXHR.tous).toHaveLength(4));
+    fireEvent.click(screen.getByRole("button", { name: "Annuler l'envoi de d.txt" }));
+    expect(await screen.findByText("Envoi de d.txt annulé.")).toBeInTheDocument();
+  });
+
+  it("un fichier en échec bloque l'envoi et le dit ; le message ne dépasse pas 200 Mo", async () => {
+    const appels = stub();
+    renderPage("/messagerie/canal/40");
+    await screen.findByText("Les photos du verger");
+    joindre([new File(["a"], "a.png", { type: "image/png" })]);
+    await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
+    act(() => FauxXHR.tous[0]!.onerror?.());
+    expect(await screen.findByText("L'envoi a échoué. Retire-le et réessaie.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("a.png n'est pas parti. Retire-le ou réessaie.");
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/messages"))).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Retirer a.png" }));
+    await waitFor(() => expect(screen.queryByText("a.png n'est pas parti. Retire-le ou réessaie.")).toBeNull());
+
+    const gros = (nom: string) => {
+      const f = new File(["x"], nom);
+      Object.defineProperty(f, "size", { value: 90 * 1024 * 1024 });
+      return f;
+    };
+    joindre([gros("un.zip"), gros("deux.zip"), gros("trois.zip")]);
+    expect(await screen.findByText("Le message dépasserait 200 Mo.")).toBeInTheDocument();
+    await waitFor(() => expect(appels.filter((a) => a.url.endsWith("/direct_uploads"))).toHaveLength(3));
   });
 
   it("dans le panneau d'un fil : joindre un fichier, et la réponse part dans le fil avec lui", async () => {

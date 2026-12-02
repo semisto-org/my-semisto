@@ -8,7 +8,8 @@ require "test_helper"
 # - dans un salon, une ligne porte un fichier (les suivants font chacun leur
 #   ligne, comme en v1) ; un message direct les porte tous ;
 # - une note vocale doit être de l'audio ;
-# - le message rend chaque fichier avec une adresse signée qui expire, et une
+# - le message rend chaque fichier avec l'adresse durable de la v1 (un message
+#   ancien chargé par `?before=` garde des images qui s'affichent), et une
 #   conversation que je ne lis pas ne rend rien (404).
 class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
@@ -122,7 +123,7 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     assert_equal "too_many_files", json.dig("error", "code")
   end
 
-  test "un fichier d'une conversation que je ne lis pas : 404, et son adresse expire" do
+  test "un fichier d'une conversation que je ne lis pas : 404" do
     ecrire_ping(files: [ envoi("a.pdf") ])
     url = json.dig("message", "fichiers", 0, "url")
     get url
@@ -140,10 +141,63 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     @salon.update_columns(status: "trashed")
     get "/api/v1/my/messaging/channels/#{@salon.id}"
     assert_response :not_found
+  end
 
-    travel 41.minutes do
-      get url
-      assert_response :not_found
+  test "un message ancien, chargé par before : son adresse ne porte pas d'échéance et tient des jours" do
+    ecrire_salon(files: [ envoi("haie.png", "PNG octets", type: "image/png") ])
+    ancien = json.dig("message", "id")
+    blob = ActiveStorage::Blob.find_by!(filename: "haie.png")
+    30.times { |i| ecrire_salon(rich_body: "<p>Ligne #{i}</p>") }
+
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert_not_includes json["messages"].map { _1["id"] }, ancien
+    get "/api/v1/my/messaging/channels/#{@salon.id}?before=#{json["messages"].first["id"]}"
+    fichier = json["messages"].find { _1["id"] == ancien }["fichiers"].first
+    helpers = Rails.application.routes.url_helpers
+    assert_equal helpers.rails_blob_path(blob, disposition: "inline", only_path: true), fichier["url"]
+    assert_equal helpers.rails_blob_path(blob, disposition: "attachment", only_path: true), fichier["telechargement"]
+
+    travel 3.days do
+      get fichier["url"]
+      assert_response :redirect
     end
+  end
+
+  test "dans un salon, seule la première ligne d'un envoi notifie ; les fichiers suivants ne préviennent pas une 2e fois" do
+    @salon.subscriptions.find_or_create_by!(user: @autre)
+    Notification.where(recipient: @autre).delete_all
+    @salon.recordable.update_columns(last_activity_at: nil)
+
+    ecrire_salon(files: [ envoi("a.pdf"), envoi("b.pdf"), envoi("c.pdf") ])
+    assert_response :created
+    assert_equal 1, Notification.where(recipient: @autre, recording: @salon).count
+
+    # La garde elle-même, sans la coalescence : une ligne de suite seule, salon
+    # endormi, n'écrit rien ; la même sans le drapeau prévient.
+    Notification.where(recipient: @autre).delete_all
+    @salon.recordable.update_columns(last_activity_at: nil)
+    Current.set(user: @moi, hub: @hub) do
+      ligne = @salon.recordable.lines.new(creator: @moi, suite_d_envoi: true)
+      ligne.attachment.attach(ActiveStorage::Blob.find_by!(filename: "b.pdf"))
+      ligne.save!
+    end
+    assert_equal 0, Notification.where(recipient: @autre).count
+    Current.set(user: @moi, hub: @hub) { @salon.recordable.lines.create!(creator: @moi, body: "Coucou") }
+    assert_equal 1, Notification.where(recipient: @autre).count
+  end
+
+  test "bornes : 200 Mo par message, 25 Mo pour une note vocale" do
+    gros = ->(nom, taille, type = "application/pdf") { envoi(nom, type: type).tap { ActiveStorage::Blob.find_signed!(_1).update_columns(byte_size: taille) } }
+    ecrire_ping(files: [ gros.("a.pdf", 120.megabytes), gros.("b.pdf", 90.megabytes) ])
+    assert_response :unprocessable_content
+    assert_equal "too_large_total", json.dig("error", "code")
+
+    ecrire_ping(voice_note: gros.("voice-note.webm", 26.megabytes, "audio/webm"))
+    assert_response :unprocessable_content
+    assert_equal "voice_note_too_large", json.dig("error", "code")
+    assert_equal 0, PingMessage.where(creator: @moi).count
+
+    ecrire_ping(files: [ gros.("c.pdf", 100.megabytes), gros.("d.pdf", 100.megabytes) ])
+    assert_response :created
   end
 end

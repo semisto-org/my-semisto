@@ -34,6 +34,10 @@ const outil = `inline-flex h-11 min-w-11 items-center justify-center gap-1 round
 const lien = `font-bold text-brand-700 underline ${focus}`;
 // Au plus autant de fichiers par message (la borne du serveur, `FICHIERS_MAX`).
 export const FICHIERS_MAX = 20;
+// Et autant d'octets, tous fichiers compris (`TOTAL_MAX`), et pour une note
+// vocale (`NOTE_MAX`) : les bornes du serveur, dites avant tout envoi.
+export const TOTAL_MAX = 200 * 1024 * 1024;
+export const NOTE_MAX = 25 * 1024 * 1024;
 
 // ── Les fichiers à envoyer ─────────────────────────────────────────────────
 export type PieceAEnvoyer = {
@@ -53,8 +57,9 @@ const apercuDe = (f: File) => (f.type.startsWith("image/") && typeof URL.createO
 const liberer = (url: string | null) => {
   if (url && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
 };
+const TROP_LOURD = "Trop lourd : 100 Mo au plus.";
 const motifDeRefus = (e: unknown) =>
-  e instanceof ApiError && e.code === "too_large" ? "Trop lourd : 100 Mo au plus." : "L'envoi a échoué. Retire-le et réessaie.";
+  e instanceof ApiError && e.code === "too_large" ? TROP_LOURD : "L'envoi a échoué. Retire-le et réessaie.";
 
 export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) => void) {
   const [pieces, setPieces] = useState<PieceAEnvoyer[]>([]);
@@ -69,23 +74,30 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
       if (fichiers.length > place) dire(`${FICHIERS_MAX} fichiers au plus par message : ${fichiers.length - Math.max(0, place)} n'ont pas été ajoutés.`);
       const pris = fichiers.slice(0, Math.max(0, place));
       if (pris.length === 0) return;
-      const nouvelles = pris.map((f) => ({ f, cle: nouvelleCle() }));
+      // Le total du message : ce qui attend déjà (hors refusés), puis chaque
+      // nouveau fichier ; celui qui ferait passer la borne est refusé.
+      let total = courantes.current.filter((p) => p.etat !== "erreur").reduce((n, p) => n + p.taille, 0);
+      const nouvelles = pris.map((f) => {
+        const refus = f.size > TAILLE_MAX ? TROP_LOURD : total + f.size > TOTAL_MAX ? "Le message dépasserait 200 Mo." : null;
+        if (!refus) total += f.size;
+        return { f, cle: nouvelleCle(), refus };
+      });
       setPieces((ps) => [
         ...ps,
-        ...nouvelles.map(({ f, cle }) => ({
+        ...nouvelles.map(({ f, cle, refus }) => ({
           cle,
           nom: f.name,
           taille: f.size,
           progres: 0,
-          etat: f.size > TAILLE_MAX ? ("erreur" as const) : ("envoi" as const),
+          etat: refus ? ("erreur" as const) : ("envoi" as const),
           signedId: null,
-          erreur: f.size > TAILLE_MAX ? "Trop lourd : 100 Mo au plus." : null,
+          erreur: refus,
           apercu: apercuDe(f),
         })),
       ]);
       dire(pris.length > 1 ? `${pris.length} fichiers ajoutés au message.` : `${pris[0]!.name} ajouté au message.`);
-      for (const { f, cle } of nouvelles) {
-        if (f.size > TAILLE_MAX) continue;
+      for (const { f, cle, refus } of nouvelles) {
+        if (refus) continue;
         const controle = new AbortController();
         controles.current.set(cle, controle);
         envoyerFichier(f, { hubId, signal: controle.signal, progres: (x) => maj(cle, { progres: x }) })
@@ -102,13 +114,15 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
   );
 
   const retirer = useCallback((cle: string) => {
+    const p = courantes.current.find((x) => x.cle === cle);
+    if (p) dire(p.etat === "envoi" ? `Envoi de ${p.nom} annulé.` : `${p.nom} retiré du message.`);
     controles.current.get(cle)?.abort();
     controles.current.delete(cle);
     setPieces((ps) => {
       liberer(ps.find((p) => p.cle === cle)?.apercu ?? null);
       return ps.filter((p) => p.cle !== cle);
     });
-  }, []);
+  }, [dire]);
 
   const vider = useCallback(() => {
     setPieces((ps) => {
@@ -116,6 +130,17 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
       return [];
     });
   }, []);
+
+  // Quand plus rien n'est en cours, et que quelque chose attend : on le dit.
+  const enCours = pieces.some((p) => p.etat === "envoi");
+  const etaitEnCours = useRef(false);
+  useEffect(() => {
+    if (etaitEnCours.current && !enCours && courantes.current.some((p) => p.etat === "pret")) dire("Fichiers prêts à partir.");
+    etaitEnCours.current = enCours;
+  }, [enCours, dire]);
+
+  // Où rendre le focus quand le dernier fichier est retiré.
+  const joindre = useRef<HTMLButtonElement>(null);
 
   useEffect(
     () => () => {
@@ -130,7 +155,8 @@ export function usePiecesAEnvoyer(hubId: number | null, dire: (phrase: string) =
     ajouter,
     retirer,
     vider,
-    enCours: pieces.some((p) => p.etat === "envoi"),
+    joindre,
+    enCours,
     enErreur: pieces.some((p) => p.etat === "erreur"),
     signedIds: pieces.filter((p) => p.etat === "pret").map((p) => p.signedId!),
   };
@@ -152,6 +178,24 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
   const annule = useRef(false);
   const minuterie = useRef<number | null>(null);
   const controle = useRef<AbortController | null>(null);
+  // Le navigateur sait-il enregistrer ? Sinon le 🎙 ne s'affiche pas.
+  const possible = typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
+  // Les boutons qui reçoivent le focus à chaque étape (le précédent disparaît).
+  const micro = useRef<HTMLButtonElement>(null);
+  const boutonArreter = useRef<HTMLButtonElement>(null);
+  const boutonRetirer = useRef<HTMLButtonElement>(null);
+  const precedent = useRef<EtatNote>("repos");
+  useEffect(() => {
+    const avant = precedent.current;
+    precedent.current = etat;
+    if (avant === etat) return;
+    // On ne reprend le focus que s'il s'est perdu avec le bouton qui l'avait
+    // (après l'envoi du message, il reste dans l'éditeur).
+    const perdu = !document.activeElement || document.activeElement === document.body;
+    if (!perdu) return;
+    const cible = etat === "enregistre" ? boutonArreter : etat === "repos" ? micro : boutonRetirer;
+    cible.current?.focus({ preventScroll: true });
+  }, [etat]);
 
   const couper = () => {
     if (minuterie.current) window.clearInterval(minuterie.current);
@@ -170,7 +214,7 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     try {
       flux.current = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setMessage("Accès au micro refusé.");
+      setMessage("Accès au micro refusé. Autorise-le dans les réglages de ton navigateur.");
       return;
     }
     morceaux.current = [];
@@ -201,6 +245,11 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     const blob = new Blob(morceaux.current, { type });
     const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
     const fichier = new File([blob], `voice-note.${ext}`, { type });
+    if (blob.size > NOTE_MAX) {
+      setEtat("erreur");
+      setMessage("Note trop longue : 25 Mo au plus. Retire-la et enregistre plus court.");
+      return;
+    }
     setUrl(typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : null);
     setEtat("envoi");
     controle.current = new AbortController();
@@ -235,6 +284,7 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     setSignedId(null);
     setMessage(null);
     setEtat("repos");
+    dire("Note vocale retirée du message.");
   };
 
   const vider = () => {
@@ -254,22 +304,62 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     [],
   );
 
-  return { etat, secondes, url, signedId: etat === "prete" ? signedId : null, message, demarrer, arreter, annuler, retirer, vider };
+  return {
+    etat,
+    secondes,
+    url,
+    signedId: etat === "prete" ? signedId : null,
+    message,
+    possible,
+    refs: { micro, arreter: boutonArreter, retirer: boutonRetirer },
+    demarrer,
+    arreter,
+    annuler,
+    retirer,
+    vider,
+  };
 }
 export type Note = ReturnType<typeof useNoteVocale>;
+
+// Ce qui empêche le message de partir, dit en clair (rien ne se perd en silence).
+export function pasPret(pj: Pieces, note: Note): string | null {
+  if (note.etat === "enregistre") return "Arrête d'abord l'enregistrement.";
+  const rate = pj.pieces.find((p) => p.etat === "erreur");
+  if (rate) return `${rate.nom} n'est pas parti. Retire-le ou réessaie.`;
+  if (note.etat === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
+  if (pj.enCours) return "Attends la fin de l'envoi des fichiers.";
+  if (note.etat === "envoi") return "Attends la fin de l'envoi de la note vocale.";
+  return null;
+}
 
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 // Ce qui attend dans le message : les fichiers (barre de progression, annuler
 // ou retirer) et la note vocale (le chrono, puis la réécoute).
 export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
+  const liste = useRef<HTMLUListElement>(null);
+  // Après un retrait, le focus va au ✕ du fichier suivant, sinon du précédent,
+  // sinon à « Joindre un fichier » : jamais sur le corps de la page.
+  const aFocaliser = useRef<string | null>(null);
+  useEffect(() => {
+    const cle = aFocaliser.current;
+    if (cle === null) return;
+    aFocaliser.current = null;
+    const bouton = cle ? liste.current?.querySelector<HTMLElement>(`[data-cle="${cle}"] button`) : null;
+    (bouton ?? pj.joindre.current)?.focus({ preventScroll: true });
+  }, [pj.pieces, pj.joindre]);
+  const retirer = (i: number) => {
+    const voisine = pj.pieces[i + 1] ?? pj.pieces[i - 1];
+    aFocaliser.current = voisine?.cle ?? "";
+    pj.retirer(pj.pieces[i]!.cle);
+  };
   if (pj.pieces.length === 0 && note.etat === "repos" && !note.message) return null;
   return (
     <div className="flex flex-col gap-2">
       {pj.pieces.length > 0 && (
-        <ul aria-label="Fichiers joints" className="m-0 flex list-none flex-wrap gap-2 p-0">
-          {pj.pieces.map((p) => (
-            <li key={p.cle} data-piece={p.nom} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-loam-900/15 bg-white py-1 pl-2 sm:w-64">
+        <ul ref={liste} aria-label="Fichiers joints" className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {pj.pieces.map((p, i) => (
+            <li key={p.cle} data-piece={p.nom} data-cle={p.cle} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-loam-900/15 bg-white py-1 pl-2 sm:w-64">
               {p.apercu ? (
                 <img src={p.apercu} alt="" className="h-9 w-9 flex-none rounded object-cover" />
               ) : (
@@ -298,7 +388,7 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
               </span>
               <button
                 type="button"
-                onClick={() => pj.retirer(p.cle)}
+                onClick={() => retirer(i)}
                 aria-label={p.etat === "envoi" ? `Annuler l'envoi de ${p.nom}` : `Retirer ${p.nom}`}
                 title={p.etat === "envoi" ? "Annuler l'envoi" : "Retirer ce fichier"}
                 className={`${outil} flex-none text-loam-600`}
@@ -315,7 +405,7 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
             <span aria-hidden="true">● </span>
             {duree(note.secondes)}
           </span>
-          <button type="button" onClick={note.arreter} className={`${outil} font-bold text-brand-700`}>
+          <button ref={note.refs.arreter} type="button" onClick={note.arreter} className={`${outil} font-bold text-brand-700`}>
             Arrêter l'enregistrement
           </button>
           <button type="button" onClick={note.annuler} className={`${outil} underline`}>
@@ -327,8 +417,8 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
         <div className="flex flex-wrap items-center gap-2">
           {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
           {note.etat === "envoi" && <span className="text-sm text-loam-600">Envoi de la note…</span>}
-          <button type="button" onClick={note.retirer} className={`${outil} underline`}>
-            Retirer la note vocale
+          <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${outil} underline`}>
+            Retirer la note
           </button>
         </div>
       )}
@@ -358,11 +448,11 @@ export function OutilsComposer({ pj, note, editeur }: { pj: Pieces; note: Note; 
           e.target.value = "";
         }}
       />
-      <button type="button" onClick={() => champ.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier" className={outil}>
+      <button ref={pj.joindre} type="button" onClick={() => champ.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier" className={outil}>
         <span aria-hidden="true">📎</span>
       </button>
-      {note.etat === "repos" && (
-        <button type="button" onClick={() => void note.demarrer()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={outil}>
+      {note.possible && note.etat === "repos" && (
+        <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} aria-label="Enregistrer une note vocale" title="Enregistrer une note vocale" className={outil}>
           <span aria-hidden="true">🎙</span>
         </button>
       )}
@@ -435,7 +525,12 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
     else if (e.key === "ArrowLeft") (e.preventDefault(), aller(i - 1));
     else if (e.key === "ArrowDown") (e.preventDefault(), aller(i + colonnes));
     else if (e.key === "ArrowUp") (e.preventDefault(), aller(i - colonnes));
-    else if (e.key === "Tab") setOuvert(false);
+    else if (e.key === "Tab") {
+      // Le Tab ne s'échappe pas en haut de la page (la grille est en portail) :
+      // il referme, et le focus revient sur « Emoji ».
+      e.preventDefault();
+      fermer();
+    }
   };
 
   return (
@@ -602,9 +697,33 @@ export function FichiersDuMessage({ fichiers }: { fichiers: Fichier[] }) {
   );
 }
 
+// La durée d'une note WebM avant la lecture, comme `audio_duration_controller`
+// en v1 : MediaRecorder n'écrit pas la durée dans l'en-tête (`duration` vaut
+// Infinity). Chercher loin après la fin fait lire le fichier jusqu'au bout ; le
+// navigateur apprend la vraie durée, et le curseur revient à 0 sans un son.
+export function sonderDuree(audio: HTMLAudioElement) {
+  if (Number.isFinite(audio.duration) || audio.dataset.sonde) return;
+  audio.dataset.sonde = "1";
+  const apres = () => {
+    if (!Number.isFinite(audio.duration)) return;
+    audio.removeEventListener("durationchange", apres);
+    audio.currentTime = 0;
+    delete audio.dataset.sonde;
+  };
+  audio.addEventListener("durationchange", apres);
+  audio.currentTime = Number.MAX_SAFE_INTEGER;
+}
+
 export function LecteurNoteVocale({ note }: { note: NoteVocale }) {
   return (
-    <audio controls preload="metadata" src={note.url} aria-label="Note vocale" className="mt-1 h-11 w-full max-w-xs">
+    <audio
+      controls
+      preload="metadata"
+      src={note.url}
+      aria-label="Note vocale"
+      onLoadedMetadata={(e) => sonderDuree(e.currentTarget)}
+      className="mt-1 h-11 w-full max-w-xs"
+    >
       L'enregistrement vocal n'est pas pris en charge par ce navigateur.
     </audio>
   );
@@ -615,21 +734,24 @@ export function LecteurNoteVocale({ note }: { note: NoteVocale }) {
 // compteur, téléchargement ; Échap ferme, le focus reste dedans et revient au
 // déclencheur. Hors des zones qui défilent (portail).
 export function FournisseurVisionneuse({ fichiers, children }: { fichiers: Fichier[]; children: ReactNode }) {
-  const elements = useMemo(() => fichiers.filter((f) => f.genre === "image" || f.genre === "pdf"), [fichiers]);
+  // Les flèches ne passent que par les images, comme la galerie v1 ; un PDF
+  // s'ouvre seul.
+  const ouvrables = useMemo(() => fichiers.filter((f) => f.genre === "image" || f.genre === "pdf"), [fichiers]);
+  const images = useMemo(() => fichiers.filter((f) => f.genre === "image"), [fichiers]);
   const [ouvert, setOuvert] = useState<{ courant: Fichier; declencheur: HTMLElement } | null>(null);
   const ouvrir = useCallback<Ouvrir>(
     (id, declencheur) => {
-      const f = elements.find((x) => x.id === id);
+      const f = ouvrables.find((x) => x.id === id);
       if (f) setOuvert({ courant: f, declencheur });
     },
-    [elements],
+    [ouvrables],
   );
   return (
     <VisionneuseCtx.Provider value={ouvrir}>
       {children}
       {ouvert && (
         <Visionneuse
-          elements={elements}
+          elements={ouvert.courant.genre === "image" ? images : [ouvert.courant]}
           courant={ouvert.courant}
           changer={(courant) => setOuvert((o) => (o ? { ...o, courant } : o))}
           fermer={() => {
@@ -648,7 +770,14 @@ function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier
   const boutonFermer = useRef<HTMLButtonElement>(null);
   const i = elements.findIndex((f) => f.id === courant.id);
   const plusieurs = elements.length > 1 && i >= 0;
-  const aller = (pas: number) => plusieurs && changer(elements[(i + pas + elements.length) % elements.length]!);
+  const [annonce, setAnnonce] = useState("");
+  const aller = (pas: number) => {
+    if (!plusieurs) return;
+    const j = (i + pas + elements.length) % elements.length;
+    const f = elements[j]!;
+    changer(f);
+    setAnnonce(`${j + 1} sur ${elements.length} : ${f.nom}`);
+  };
 
   useEffect(() => {
     boutonFermer.current?.focus();
@@ -702,6 +831,9 @@ function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier
         onKeyDown={clavier}
         className="flex w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:max-h-full sm:rounded-2xl"
       >
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
         <div className="flex items-center gap-2 border-b border-loam-200 py-1 pl-4 pr-1">
           <h2 id="visionneuse-titre" className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-loam-800">
             {courant.nom}

@@ -13,11 +13,6 @@ class Messagerie::PourLApi
   # Ce que l'éditeur v2 sait relire quand on modifie un message (le reste est
   # retiré, comme le ferait le rendu ActionText).
   BALISES_EDITION = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].freeze
-  # L'adresse signée d'un fichier expire. Son échéance est arrondie à la tranche
-  # de dix minutes : la relecture des 10 s rend alors la MÊME adresse, et une
-  # image ne se recharge pas à chaque fois. Elle vit entre 30 et 40 min.
-  TRANCHE = 10.minutes
-  VALIDITE = 30.minutes
 
   def initialize(user:, hub:)
     @user = user
@@ -122,8 +117,8 @@ class Messagerie::PourLApi
       # « Gardé de côté » : ma marque à traiter sur ce message (pour moi seul).
       garde_id: gardes[[ m.class.name, m.id ]],
       # Les fichiers et la note vocale, comme `shared/chat_file` et
-      # `shared/voice_note` : chaque adresse est signée et expire (le message
-      # n'arrive ici qu'à qui lit la conversation, l'adresse ne survit pas).
+      # `shared/voice_note` : la même adresse durable que la v1 (un message
+      # ancien chargé par `?before=` n'est jamais relu, son image doit tenir).
       fichiers: fichiers_de(m).map { |a| fichier(a) },
       note_vocale: m.voice_note.attached? ? note_vocale(m.voice_note) : nil,
       **gestes(m)
@@ -321,10 +316,9 @@ class Messagerie::PourLApi
     "fichier"
   end
 
-  # L'adresse signée d'un fichier (voir TRANCHE).
+  # L'adresse d'un fichier, comme `rails_blob_path` des vues v1 : durable.
   def adresse(blob, disposition)
-    @echeance ||= Time.zone.at((Time.current.to_i / TRANCHE.to_i) * TRANCHE.to_i) + TRANCHE + VALIDITE
-    Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: disposition, expires_at: @echeance, only_path: true)
+    Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: disposition, only_path: true)
   end
 
   def canal(c, court: false)

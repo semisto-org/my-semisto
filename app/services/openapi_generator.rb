@@ -995,9 +995,9 @@ class OpenapiGenerator
                      "reply_to_id quotes a line of THIS channel (an id from elsewhere quotes nothing). " \
                      "thread_parent_id answers in the thread of a line of THIS channel (404 otherwise; a reply's id answers its root), " \
                      "also_in_channel (default true) also shows the reply in the channel, as in v1. " \
-                     "files (array of signed_id from POST /direct_uploads, reserved by the bearer for this hub; at most 20) and voice_note " \
-                     "(one signed_id, audio): a channel line carries ONE file, so each further file becomes its own line, as in v1. " \
-                     "A message may carry files or a voice note without text. 422 invalid_signed_id, upload_incomplete or too_many_files. " \
+                     "files (array of signed_id from POST /direct_uploads, reserved by the bearer for this hub; at most 20, 200 MB in all) and voice_note " \
+                     "(one signed_id, audio, 25 MB at most): a channel line carries ONE file, so each further file becomes its own line, as in v1. " \
+                     "A message may carry files or a voice note without text. 422 invalid_signed_id, upload_incomplete, too_many_files, too_large_total or voice_note_too_large. " \
                      "403 read_only_project when the project is archived or only readable. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },

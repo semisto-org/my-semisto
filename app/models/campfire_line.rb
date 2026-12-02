@@ -122,6 +122,8 @@ class CampfireLine < ApplicationRecord
   # sont prévenus qu'il s'y passe quelque chose. L'abonnement EST l'opt-in : qui
   # ne suit pas le salon ne reçoit rien, exactement comme chez eux.
   after_create_commit :fan_out_notifications
+  # Une ligne qui ne porte que l'un des fichiers suivants d'un envoi (API v2).
+  attr_accessor :suite_d_envoi
   after_update_commit :sync_mentions
 
   # #1262 (ISC-1324) — LE COMPTEUR DES MEMBRES DU PROJET, EN DIRECT.
@@ -334,6 +336,10 @@ class CampfireLine < ApplicationRecord
 # (le scan écrit les lignes), les dirigées partent ensuite, et l'ambiant
 # EXCLUT les cités — une seule voix par personne, la plus interruptive.
 def fan_out_notifications
+  # Les fichiers de plus d'un même envoi (un par ligne, comme en v1) suivent
+  # la première ligne, qui a déjà prévenu : ils ne notifient pas une 2e fois.
+  return campfire.update_column(:last_activity_at, created_at) if suite_d_envoi
+
   sync_mentions unless chatbot.present?
   # #795 — l'état d'endormissement se lit AVANT de le remettre à zéro : c'est
   # l'écart avec la ligne précédente qui dit si la salle se réveille.

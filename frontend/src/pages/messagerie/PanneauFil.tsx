@@ -17,7 +17,7 @@ import { ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { annonceDesNouveaux, centrer, correspond, lienMessagerie } from "./Fil";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
-import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer } from "./Pieces";
+import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 import { texteDe } from "./riche";
 
 // Le panneau d'un fil de discussion, d'après `messagerie/_panneau_fil` de la v1 :
@@ -50,7 +50,9 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const pj = usePiecesAEnvoyer(hubId, dire);
   const note = useNoteVocale(hubId, dire);
   const depot = useDepot(pj.ajouter, Boolean(donnees && !donnees.conversation.lecture_seule));
-  const attente = pj.enCours || note.etat === "enregistre" || note.etat === "envoi";
+  // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
+  const bloque = pasPret(pj, note);
+  const attente = bloque !== null;
 
   // Le focus va au titre du panneau dès qu'il a de quoi s'afficher ; au
   // composer si l'on vient de « Répondre dans le fil » ; à la réponse visée
@@ -135,6 +137,12 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const mentionnables = useMentionnables(hubId, lieu, id, veutMentions);
   const chargerMentions = useCallback(() => setVeutMentions(true), []);
   const [echec, setEchec] = useState<string | null>(null);
+  // Le motif du blocage, une fois Envoyer pressé, tant qu'il dure.
+  const [blocageDit, setBlocageDit] = useState(false);
+  useEffect(() => {
+    if (!bloque) setBlocageDit(false);
+  }, [bloque]);
+  const alerte = echec ?? (blocageDit ? bloque : null);
   const ecrire = useEcrire(hubId);
   const tactile = correspond("(pointer: coarse)");
 
@@ -142,7 +150,10 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
     e?.preventDefault();
     const envoye = champ.current?.html() ?? html;
     if (ecrire.isPending) return;
-    if (attente) return dire(note.etat === "enregistre" ? "Arrête d'abord l'enregistrement." : "Attends la fin de l'envoi des fichiers.");
+    if (bloque) {
+      setEchec(null);
+      return setBlocageDit(true);
+    }
     const fichiers = pj.signedIds;
     const voix = note.signedId;
     if (!texteDe(envoye) && fichiers.length === 0 && !voix) return;
@@ -407,9 +418,9 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
         </p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-1 border-t border-loam-900/10 px-3 py-2">
-          {echec && (
+          {alerte && (
             <p role="alert" className="m-0 text-sm font-bold text-humus-700">
-              {echec}
+              {alerte}
             </p>
           )}
           <PiecesDuComposer pj={pj} note={note} />
