@@ -2735,6 +2735,8 @@ end
       get "my/messaging/pings/:id", to: "my_messaging#ping"
       post "my/messaging/pings/:id/messages", to: "my_messaging#ecrire_ping"
       post "my/messaging/pings/:id/read", to: "my_messaging#lire_ping"
+      get "my/messaging/channels/:id/mentionables", to: "my_messaging#mentionnables_salon"
+      get "my/messaging/pings/:id/mentionables", to: "my_messaging#mentionnables_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]

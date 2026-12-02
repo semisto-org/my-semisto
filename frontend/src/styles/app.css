@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Le corps d'un message de la Messagerie arrive RENDU par le serveur
+   (`ChatFormattingHelper`) : ses classes (mentions surlignées, code, citation)
+   doivent exister ici aussi. */
+@source "../../../app/helpers/chat_formatting_helper.rb";
 
 /* Lato, auto-hébergée (licence OFL, styles/fonts). */
 @font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/lato-normal.woff2") format("woff2"); }

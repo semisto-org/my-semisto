@@ -278,7 +278,8 @@ class OpenapiGenerator
             "delete" => { "summary" => "Leave the conversation. 204.", "parameters" => [ id ] }
           },
           "/pings/{ping_id}/messages/{id}" => {
-            "patch" => { "summary" => "Edit MY message (403 forbidden otherwise)", "parameters" => [ ping, id, body("body") ] },
+            "patch" => { "summary" => "Edit MY message (403 forbidden otherwise): rich_body (HTML) or body (plain text)",
+                         "parameters" => [ ping, id, body("body"), body("rich_body") ] },
             "delete" => { "summary" => "Delete MY message (403 forbidden otherwise). 204.", "parameters" => [ ping, id ] }
           },
           "/pings/{ping_id}/messages/{id}/boost" => {

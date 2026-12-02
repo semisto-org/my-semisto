@@ -13,7 +13,8 @@ module Api
         message = find_message
         return render_error("forbidden", :forbidden) unless message.owned_by?(Current.user)
 
-        message.update!(body: params.require(:body))
+        # Comme l'écran (`ping_messages#update`) : le riche s'il est envoyé, sinon le texte.
+        message.update!(params[:rich_body].present? ? { rich_body: params[:rich_body] } : { body: params.require(:body) })
         render json: { message: serialize(message.reload) }
       end
 

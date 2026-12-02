@@ -39,7 +39,9 @@ module Api
       def update
         line = campfire_recording.recordable.lines.find(params[:id])
         return render_error("forbidden", :forbidden) unless line.editable_by?(Current.user)
-        line.update!(body: params.require(:body))
+        # Comme l'écran (`campfire_lines#update`) : le riche (`rich_body`, HTML de
+        # l'éditeur) ou le texte (`body`) ; ce qui n'est pas envoyé n'est pas touché.
+        line.update!(params[:rich_body].present? ? { rich_body: params[:rich_body] } : { body: params.require(:body) })
         render json: { line: serialize(line) }
       end
 

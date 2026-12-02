@@ -1,0 +1,503 @@
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import type { Mentionnable } from "../../api/messagerie";
+import { assainir, plier, texteDe } from "./riche";
+
+// L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
+// la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
+// Souligné | Titres | Lien | Citer, Code, Liste à puces, Liste numérotée, dans
+// l'ordre de `campfires/_format_bar`), Ctrl/Cmd + B, I, U (natifs), Ctrl/Cmd + K
+// pour un lien, et la liste « @ » des personnes à citer. Comme en v1, citer
+// insère du TEXTE (`@Prénom`), que le serveur résout et notifie à l'envoi.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const outil = `inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-[15px] text-loam-800 hover:bg-loam-900/5 aria-pressed:bg-brand-100 ${focus}`;
+const MAX_PROPOSITIONS = 8;
+// « @ » en début de mot, puis ce qu'on a tapé du nom (sans espace).
+const ARROBASE = /(?:^|[\s(])@([\p{L}\p{N}._'-]{0,30})$/u;
+
+export type EditeurHandle = { focus: () => void; vider: () => void; html: () => string };
+
+type Props = {
+  id: string;
+  label: string;
+  placeholder?: string;
+  initial: string;
+  describedBy?: string;
+  onChange?: (html: string) => void;
+  // Entrée (sans Maj) envoie ; absent, Entrée passe à la ligne (modifier un message).
+  onEntree?: () => void;
+  // Échap quand aucune liste n'est ouverte ; renvoie vrai s'il a servi.
+  onEchap?: () => boolean;
+  mentionnables?: Mentionnable[];
+  chargerMentionnables?: () => void;
+};
+
+type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
+const STYLES: Commande[] = [
+  { cle: "gras", libelle: "Gras", cmd: "bold", etat: "bold", icone: "G" },
+  { cle: "italique", libelle: "Italique", cmd: "italic", etat: "italic", icone: "I" },
+  { cle: "barre", libelle: "Barré", cmd: "strikeThrough", etat: "strikeThrough", icone: "S" },
+  { cle: "souligne", libelle: "Souligné", cmd: "underline", etat: "underline", icone: "U" },
+];
+const TITRES: Commande[] = [
+  { cle: "paragraphe", libelle: "Paragraphe", cmd: "formatBlock", valeur: "p", icone: "" },
+  { cle: "grand", libelle: "Grand titre", cmd: "formatBlock", valeur: "h2", icone: "" },
+  { cle: "moyen", libelle: "Titre moyen", cmd: "formatBlock", valeur: "h3", icone: "" },
+  { cle: "petit", libelle: "Petit titre", cmd: "formatBlock", valeur: "h4", icone: "" },
+  { cle: "effacer", libelle: "Effacer la mise en forme", cmd: "removeFormat", icone: "" },
+];
+const BLOCS: Commande[] = [
+  { cle: "citer", libelle: "Citer", cmd: "formatBlock", valeur: "blockquote", icone: "❝" },
+  { cle: "code", libelle: "Code", cmd: "formatBlock", valeur: "pre", icone: "</>" },
+  { cle: "puces", libelle: "Liste à puces", cmd: "insertUnorderedList", etat: "insertUnorderedList", icone: "•" },
+  { cle: "numeros", libelle: "Liste numérotée", cmd: "insertOrderedList", etat: "insertOrderedList", icone: "1." },
+];
+
+const commander = (cmd: string, valeur?: string) => {
+  // `execCommand` reste le seul outil d'édition commun à tous les navigateurs.
+  if (typeof document.execCommand === "function") document.execCommand(cmd, false, valeur);
+};
+
+const normaliserLien = (url: string) => {
+  const u = url.trim();
+  if (!u) return "";
+  if (/^(https?:|mailto:)/i.test(u)) return u;
+  if (/^[a-z][\w+.-]*:/i.test(u)) return "";
+  return `https://${u}`;
+};
+
+export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
+  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, mentionnables, chargerMentionnables },
+  ref,
+) {
+  const zone = useRef<HTMLDivElement>(null);
+  const selection = useRef<Range | null>(null);
+  const [vide, setVide] = useState(() => !texteDe(initial));
+  const [barre, setBarre] = useState(false);
+  const [titres, setTitres] = useState(false);
+  const [lien, setLien] = useState<{ url: string; erreur: boolean } | null>(null);
+  const [etats, setEtats] = useState<Record<string, boolean>>({});
+  const [requete, setRequete] = useState<string | null>(null);
+  const [actif, setActif] = useState(0);
+  const listeId = `${id}-mentions`;
+
+  useLayoutEffect(() => {
+    if (zone.current) zone.current.innerHTML = assainir(initial);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const signaler = () => {
+    const html = zone.current?.innerHTML ?? "";
+    setVide(!texteDe(html));
+    onChange?.(html);
+  };
+
+  useImperativeHandle(ref, () => ({
+    focus: () => zone.current?.focus(),
+    vider: () => {
+      if (zone.current) zone.current.innerHTML = "";
+      setVide(true);
+      setRequete(null);
+    },
+    html: () => zone.current?.innerHTML ?? "",
+  }));
+
+  // La sélection dans l'éditeur, gardée pour qu'un outil de la barre (ou le
+  // champ du lien) agisse là où l'on était.
+  useEffect(() => {
+    const garder = () => {
+      const sel = document.getSelection();
+      if (!sel || sel.rangeCount === 0 || !zone.current?.contains(sel.anchorNode)) return;
+      selection.current = sel.getRangeAt(0).cloneRange();
+      if (typeof document.queryCommandState === "function") {
+        const e: Record<string, boolean> = {};
+        for (const c of [...STYLES, ...BLOCS]) if (c.etat) e[c.cle] = safeState(c.etat);
+        setEtats(e);
+      }
+    };
+    document.addEventListener("selectionchange", garder);
+    return () => document.removeEventListener("selectionchange", garder);
+  }, []);
+
+  const restaurer = () => {
+    zone.current?.focus();
+    const sel = document.getSelection();
+    if (sel && selection.current) {
+      sel.removeAllRanges();
+      sel.addRange(selection.current);
+    }
+  };
+
+  const appliquer = (c: Commande) => {
+    restaurer();
+    commander(c.cmd, c.valeur);
+    signaler();
+  };
+
+  // ── La liste « @ » ──────────────────────────────────────────────────────
+  const analyser = () => {
+    const sel = document.getSelection();
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return setRequete(null);
+    const r = sel.getRangeAt(0);
+    const noeud = r.startContainer;
+    if (noeud.nodeType !== Node.TEXT_NODE || !zone.current?.contains(noeud)) return setRequete(null);
+    const avant = (noeud.textContent ?? "").slice(0, r.startOffset);
+    const m = avant.match(ARROBASE);
+    if (m) {
+      chargerMentionnables?.();
+      if (m[1] !== requete) setActif(0);
+    }
+    setRequete(m ? m[1]! : null);
+  };
+
+  const propositions =
+    requete === null
+      ? []
+      : (mentionnables ?? []).filter((p) => plier(`${p.cherche} ${p.nom}`).includes(plier(requete))).slice(0, MAX_PROPOSITIONS);
+  const ouverte = requete !== null && propositions.length > 0;
+
+  const choisir = (p: Mentionnable) => {
+    const sel = document.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const r = sel.getRangeAt(0);
+    const noeud = r.startContainer;
+    if (noeud.nodeType !== Node.TEXT_NODE || requete === null) return;
+    const texte = noeud.textContent ?? "";
+    const debut = r.startOffset - requete.length - 1;
+    const insere = `@${p.inserer}\u00a0`;
+    noeud.textContent = texte.slice(0, debut) + insere + texte.slice(r.startOffset);
+    const apres = document.createRange();
+    apres.setStart(noeud, debut + insere.length);
+    apres.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(apres);
+    setRequete(null);
+    signaler();
+  };
+
+  const surTouche = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (ouverte) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = propositions.length;
+        setActif((a) => (a + (e.key === "ArrowDown" ? 1 : -1) + n) % n);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        choisir(propositions[Math.min(actif, propositions.length - 1)]!);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setRequete(null);
+        return;
+      }
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      ouvrirLien();
+      return;
+    }
+    if (e.key === "Escape" && onEchap?.()) {
+      e.preventDefault();
+      return;
+    }
+    if (onEntree && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !tactile()) {
+      e.preventDefault();
+      onEntree();
+    }
+  };
+
+  const coller = (e: ClipboardEvent<HTMLDivElement>) => {
+    const html = e.clipboardData.getData("text/html");
+    const texte = e.clipboardData.getData("text/plain");
+    e.preventDefault();
+    if (html) commander("insertHTML", assainir(html));
+    else commander("insertText", texte);
+    signaler();
+  };
+
+  // ── Le lien ─────────────────────────────────────────────────────────────
+  const champLien = useRef<HTMLInputElement>(null);
+  const boutonLien = useRef<HTMLButtonElement>(null);
+  const ouvrirLien = () => {
+    const sel = document.getSelection();
+    if (sel && sel.rangeCount > 0 && zone.current?.contains(sel.anchorNode)) selection.current = sel.getRangeAt(0).cloneRange();
+    setBarre(true);
+    setLien({ url: "", erreur: false });
+  };
+  useEffect(() => {
+    if (lien && document.activeElement !== champLien.current) champLien.current?.focus();
+  }, [lien !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fermerLien = () => {
+    setLien(null);
+    restaurer();
+  };
+  const lier = () => {
+    const url = normaliserLien(lien?.url ?? "");
+    if (!url) return setLien((l) => l && { ...l, erreur: true });
+    setLien(null);
+    restaurer();
+    if (selection.current && !selection.current.collapsed) commander("createLink", url);
+    else commander("insertHTML", `<a href="${url.replace(/"/g, "&quot;")}">${url.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</a>`);
+    signaler();
+  };
+  const delier = () => {
+    setLien(null);
+    restaurer();
+    commander("unlink");
+    signaler();
+  };
+
+  // La barre : un seul arrêt de tabulation, les flèches passent d'un outil à l'autre.
+  const surToucheBarre = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key) || (e.target as HTMLElement).closest("[data-panneau]")) return;
+    const outils = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-outil]")];
+    const i = outils.indexOf(document.activeElement as HTMLElement);
+    const j = e.key === "Home" ? 0 : e.key === "End" ? outils.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + outils.length) % outils.length;
+    e.preventDefault();
+    outils.forEach((o, k) => (o.tabIndex = k === j ? 0 : -1));
+    outils[j]?.focus();
+  };
+  const garderSelection = (e: React.MouseEvent) => e.preventDefault();
+
+  const bouton = (c: Commande, premier = false) => (
+    <button
+      key={c.cle}
+      type="button"
+      data-outil
+      tabIndex={premier ? 0 : -1}
+      aria-label={c.libelle}
+      title={c.libelle}
+      aria-pressed={c.etat ? Boolean(etats[c.cle]) : undefined}
+      onMouseDown={garderSelection}
+      onClick={() => appliquer(c)}
+      className={`${outil} ${c.cle === "gras" ? "font-bold" : c.cle === "italique" ? "italic" : c.cle === "barre" ? "line-through" : c.cle === "souligne" ? "underline" : ""}`}
+    >
+      <span aria-hidden="true">{c.icone}</span>
+    </button>
+  );
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {barre && (
+        <div
+          role="toolbar"
+          aria-label="Mise en forme"
+          aria-controls={id}
+          id={`${id}-barre`}
+          onKeyDown={surToucheBarre}
+          className="relative flex flex-wrap items-center gap-0.5 border-b border-loam-200 pb-1"
+        >
+          {STYLES.map((c, i) => bouton(c, i === 0))}
+          <span className="relative">
+            <button
+              type="button"
+              data-outil
+              tabIndex={-1}
+              aria-haspopup="menu"
+              aria-expanded={titres}
+              onMouseDown={garderSelection}
+              onClick={() => setTitres((t) => !t)}
+              className={outil}
+            >
+              Titres <span aria-hidden="true">▾</span>
+            </button>
+            {titres && (
+              <span
+                role="menu"
+                data-panneau
+                aria-label="Titres"
+                onKeyDown={(e) => {
+                  const items = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")];
+                  const i = items.indexOf(document.activeElement as HTMLElement);
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setTitres(false);
+                    (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                  } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+                  }
+                }}
+                ref={(el) => {
+                  if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+                }}
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-56 flex-col rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
+              >
+                {TITRES.map((c) => (
+                  <button
+                    key={c.cle}
+                    type="button"
+                    role="menuitem"
+                    onMouseDown={garderSelection}
+                    onClick={() => {
+                      setTitres(false);
+                      appliquer(c);
+                    }}
+                    className={`flex min-h-11 items-center px-4 text-left text-[15px] hover:bg-loam-900/5 ${focus}`}
+                  >
+                    {c.libelle}
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="relative">
+            <button
+              ref={boutonLien}
+              type="button"
+              data-outil
+              tabIndex={-1}
+              aria-label="Lien"
+              title="Lien (Ctrl + K)"
+              aria-haspopup="dialog"
+              aria-expanded={lien !== null}
+              onMouseDown={garderSelection}
+              onClick={() => (lien ? fermerLien() : ouvrirLien())}
+              className={outil}
+            >
+              <span aria-hidden="true">🔗</span>
+            </button>
+            {lien && (
+              <span
+                role="dialog"
+                data-panneau
+                aria-label="Lien"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    fermerLien();
+                  }
+                }}
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3 shadow-lg"
+              >
+                <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+                  Adresse du lien
+                  <input
+                    ref={champLien}
+                    type="url"
+                    value={lien.url}
+                    aria-invalid={lien.erreur || undefined}
+                    onChange={(e) => setLien({ url: e.target.value, erreur: false })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        lier();
+                      }
+                    }}
+                    className={`min-h-11 rounded-lg border border-loam-900/15 px-3 text-[15px] font-normal ${focus}`}
+                  />
+                </label>
+                {lien.erreur && (
+                  <span role="alert" className="text-sm font-bold text-humus-700">
+                    Cette adresse n'est pas un lien web.
+                  </span>
+                )}
+                <span className="flex justify-end gap-2">
+                  <button type="button" onClick={delier} className={`${outil} underline`}>
+                    Délier
+                  </button>
+                  <button type="button" onClick={lier} className={`${outil} bg-brand-600 px-4 font-bold text-white hover:bg-brand-700`}>
+                    Lier
+                  </button>
+                </span>
+              </span>
+            )}
+          </span>
+          {BLOCS.map((c) => bouton(c))}
+        </div>
+      )}
+      <div className="flex items-end gap-1">
+        <button
+          type="button"
+          aria-label="Mise en forme"
+          title="Mise en forme"
+          aria-expanded={barre}
+          aria-controls={barre ? `${id}-barre` : undefined}
+          onMouseDown={garderSelection}
+          onClick={() => setBarre((b) => !b)}
+          className={`${outil} flex-none font-bold`}
+        >
+          <span aria-hidden="true">A</span>
+        </button>
+        <div className="relative min-w-0 flex-1">
+          {vide && placeholder && (
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-loam-500">
+              {placeholder}
+            </span>
+          )}
+          <div
+            ref={zone}
+            id={id}
+            role="textbox"
+            aria-multiline="true"
+            aria-label={label}
+            aria-placeholder={placeholder}
+            aria-describedby={describedBy}
+            aria-autocomplete="list"
+            aria-controls={ouverte ? listeId : undefined}
+            aria-activedescendant={ouverte ? `${listeId}-${Math.min(actif, propositions.length - 1)}` : undefined}
+            contentEditable
+            suppressContentEditableWarning
+            tabIndex={0}
+            onInput={() => {
+              signaler();
+              analyser();
+            }}
+            onKeyDown={surTouche}
+            onKeyUp={(e) => {
+              if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) analyser();
+            }}
+            onClick={analyser}
+            onBlur={() => window.setTimeout(() => setRequete(null), 150)}
+            onPaste={coller}
+            className={`block max-h-48 min-h-11 w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
+          />
+          {ouverte && (
+            <ul
+              id={listeId}
+              role="listbox"
+              aria-label="Personnes à citer"
+              className="absolute bottom-full left-0 z-30 mb-1 max-h-72 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-loam-200 bg-white p-1 shadow-lg"
+            >
+              {propositions.map((p, i) => (
+                <li
+                  key={`${p.genre}-${p.inserer}`}
+                  id={`${listeId}-${i}`}
+                  role="option"
+                  aria-selected={i === actif}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    choisir(p);
+                  }}
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-loam-900 aria-selected:bg-brand-100"
+                >
+                  <span className="min-w-0 truncate font-bold">{p.nom}</span>
+                  {p.nombre !== null && <span className="flex-none text-sm text-loam-600">({p.nombre})</span>}
+                  {p.etiquette && <span className="flex-none text-sm italic text-loam-600">{p.etiquette}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p role="status" className="sr-only">
+            {ouverte ? `${propositions.length} ${propositions.length > 1 ? "personnes proposées" : "personne proposée"} : flèches pour choisir, Entrée pour citer.` : ""}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+function safeState(cmd: string) {
+  try {
+    return document.queryCommandState(cmd);
+  } catch {
+    return false;
+  }
+}
+
+const tactile = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;

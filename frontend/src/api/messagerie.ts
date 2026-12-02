@@ -42,7 +42,12 @@ export type Apercu = { url: string; titre: string | null; site: string; descript
 
 export type Message = {
   id: number;
+  // Le texte (miroir du riche) : extraits, comparaisons. L'écran affiche corps_html.
   corps: string;
+  // Le corps rendu par le serveur comme en v1, HTML assaini : le seul HTML injecté.
+  corps_html: string | null;
+  // Le HTML stocké, assaini, que l'éditeur recharge (seulement si on peut modifier).
+  corps_edition: string | null;
   auteur: Personne | null;
   mien: boolean;
   created_at: string;
@@ -114,11 +119,12 @@ export function useMarquerLu(hubId: number | null) {
 export function useEcrire(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Lieu; id: number; corps: string; reponseA?: number | null }) =>
+    // `html` : le HTML de l'éditeur, envoyé en `rich_body` comme le composer v1.
+    mutationFn: (c: { lieu: Lieu; id: number; html: string; reponseA?: number | null }) =>
       api<{ message: Message }>(`${chemin(c.lieu, c.id)}/messages`, {
         method: "POST",
         hubId,
-        body: c.reponseA ? { body: c.corps, reply_to_id: c.reponseA } : { body: c.corps },
+        body: c.reponseA ? { rich_body: c.html, reply_to_id: c.reponseA } : { rich_body: c.html },
       }),
     // Rendre la promesse garde l'envoi « en cours » jusqu'au fil rechargé.
     onSettled: (_r, _e, c) =>
@@ -132,7 +138,7 @@ export function useEcrire(hubId: number | null) {
 // Les gestes sur un message déjà parti passent par les portes d'avant la v2 :
 // /recordings/:salon/lines/:id (salon) et /pings/:ping/messages/:id (direct).
 export type Geste =
-  | { quoi: "modifier"; corps: string }
+  | { quoi: "modifier"; html: string }
   | { quoi: "supprimer" }
   | { quoi: "reagir"; contenu: string }
   | { quoi: "retirer"; reaction: number }
@@ -149,7 +155,7 @@ export function agir(hubId: number | null, cible: Cible, geste: Geste): Promise<
   const url = cheminMessage(cible);
   switch (geste.quoi) {
     case "modifier":
-      return api(url, { method: "PATCH", hubId, body: { body: geste.corps } });
+      return api(url, { method: "PATCH", hubId, body: { rich_body: geste.html } });
     case "supprimer":
       return api(url, { method: "DELETE", hubId });
     case "reagir":
@@ -171,5 +177,25 @@ export function useGeste(hubId: number | null) {
         client.invalidateQueries({ queryKey: [...base(hubId), "fil", v.cible.lieu, v.cible.conversation] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
       ]),
+  });
+}
+
+// Qui on peut citer dans cette conversation (la pièce du typeahead v1) :
+// chargé au premier « @ », gardé le temps de la conversation.
+export type Mentionnable = {
+  nom: string;
+  inserer: string;
+  cherche: string;
+  nombre: number | null;
+  etiquette: string | null;
+  genre: "personne" | "groupe" | "canal";
+};
+
+export function useMentionnables(hubId: number | null, lieu: Lieu, id: number, enabled: boolean) {
+  return useQuery<Mentionnable[]>({
+    queryKey: [...base(hubId), "mentionnables", lieu, id],
+    queryFn: ({ signal }) => api<{ mentionnables: Mentionnable[] }>(`${chemin(lieu, id)}/mentionables`, { signal, hubId }).then((r) => r.mentionnables),
+    staleTime: 5 * 60_000,
+    enabled,
   });
 }
