@@ -33,6 +33,9 @@ class Messagerie::PourLApi
         { cle: s.cle, titre: s.titre, couleur: (s.dossier && couleur_du_dossier(s.dossier)), canaux: s.canaux.map { |c| canal(c) } }
       end,
       directs: m.directs_lus.map { |d| direct(d) },
+      # Les canaux des projets archivés : la colonne ne les montre que pendant
+      # une recherche, ou quand l'un d'eux est ouvert (v1, `_sommaire`).
+      archives: m.archives.map { |c| canal(c) },
       aucun_canal: m.canaux.empty?,
       aucun_direct: m.directs.empty?,
       gardes_a_traiter: m.gardes_a_traiter,
@@ -125,6 +128,47 @@ class Messagerie::PourLApi
     }
   end
 
+  # Renommer un canal : membre du projet ou admin du hub (`tools#update`),
+  # sur un projet qui n'est pas archivé.
+  def canal_renommable?(recording)
+    projet = recording.bucket
+    !projet.archived? && (projet.members.include?(@user) || admin_du_hub?)
+  end
+
+  # Supprimer un canal : son créateur ou un admin du hub, sur un projet qui
+  # n'est pas archivé (`ApplicationController#salon_supprimable?`).
+  def canal_supprimable?(recording)
+    !recording.bucket.archived? && (recording.creator_id == @user.id || admin_du_hub?)
+  end
+
+  RECHERCHE_MAX = MessagerieController::RESULTATS_MAX
+
+  # La recherche dans une conversation (`MessagerieController#recherche`).
+  def recherche(portee, mots:, de: nil)
+    mots = mots.to_s.split.first(8)
+    auteurs = User.where(id: portee.select(:creator_id)).sort_by { |u| u.display_name.to_s.downcase }
+    auteur = auteurs.find { |u| u.id.to_s == de.to_s }
+    trouves =
+      if mots.empty? then []
+      else
+        t = mots.reduce(portee) { |scope, mot| scope.search(mot) }
+        t = t.where(creator_id: auteur.id) if auteur
+        t.includes(:creator).order(created_at: :desc, id: :desc).limit(RECHERCHE_MAX).to_a
+      end
+    {
+      auteurs: auteurs.map { |u| { id: u.id, name: u.full_name } },
+      # Les mots cherchés, que le client surligne dans `extrait` (v1 : <mark>).
+      mots: mots,
+      resultats: trouves.map do |m|
+        { id: m.id, extrait: Messagerie::Extrait.fenetre(m.body, mots), created_at: m.created_at, fil_racine_id: m.thread_parent_id,
+          # Une réponse de fil envoyée aussi dans le canal s'ouvre dans le canal, au message (v1).
+          dans_le_flux: m.dans_le_flux?,
+          auteur: m.creator && { id: m.creator_id, name: m.creator.full_name } }
+      end,
+      plafond: trouves.size >= RECHERCHE_MAX
+    }
+  end
+
   private
 
   def entete_salon(recording)
@@ -140,6 +184,10 @@ class Messagerie::PourLApi
       lecture_seule: !ecriture,
       # La sourdine n'est pas offerte sur un canal archivé (on n'y écrit plus).
       sourdine: ChannelMute.muted?(@user, recording.recordable),
+      # Le nom du salon seul (sans le projet), et ce que je peux en faire.
+      nom_du_canal: recording.title.to_s,
+      renommable: canal_renommable?(recording),
+      supprimable: canal_supprimable?(recording),
       # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
       v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
     }
@@ -343,6 +391,12 @@ class Messagerie::PourLApi
   # `messagerie/_sommaire`, `User#en_ligne?`).
   def personne(u)
     { id: u.id, name: u.full_name, en_ligne: u.en_ligne? }
+  end
+
+  def admin_du_hub?
+    return @admin_du_hub if defined?(@admin_du_hub)
+
+    @admin_du_hub = Membership.exists?(user_id: @user.id, hub_id: @hub.id, role: "admin")
   end
 
   # Même couleur que la pastille du dossier en v1 (`DashboardHelper#folder_color`).

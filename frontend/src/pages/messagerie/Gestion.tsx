@@ -2,7 +2,16 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { useGererDirect, useOuvrirDirect, usePersonnes, useSourdine, type Conversation } from "../../api/messagerie";
+import {
+  useCreerCanal,
+  useGererCanal,
+  useGererDirect,
+  useOuvrirDirect,
+  usePersonnes,
+  useProjetsPourCanal,
+  useSourdine,
+  type Conversation,
+} from "../../api/messagerie";
 
 // Gérer ses conversations, comme la v1 :
 // - « Nouveau message direct » (le sélecteur `pings/_composer`) : choisir une
@@ -11,11 +20,13 @@ import { useGererDirect, useOuvrirDirect, usePersonnes, useSourdine, type Conver
 // - le menu ··· d'une conversation (`messagerie/_entete`, `pings/show`) :
 //   mettre en sourdine ou réactiver ; pour un message direct, renommer le
 //   groupe, ajouter quelqu'un, quitter ;
-// - la pastille « En ligne » d'une personne.
+// - la pastille « En ligne » d'une personne ;
+// - les canaux (`messaging_channels`, `campfires#destroy`, `tools#update`) :
+//   créer dans un projet dont on est membre, renommer, supprimer.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
-const champ = `min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+export const champ = `min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const PETIT_ECRAN = "(max-width: 639px)";
 const petitEcran = () => typeof window.matchMedia === "function" && window.matchMedia(PETIT_ECRAN).matches;
@@ -73,11 +84,10 @@ export function Dialogue({
 
   useEffect(() => {
     ouvreur.current = retour?.current ?? (document.activeElement as HTMLElement | null);
-    // Le premier champ, sinon le premier bouton (« Fermer » est en tête) ;
-    // au doigt, le titre, pour ne pas ouvrir le clavier d'emblée.
-    const premier = tactile()
-      ? entete.current
-      : (boite.current?.querySelector<HTMLElement>("input, textarea, select") ?? boite.current?.querySelector<HTMLElement>("button"));
+    // Le premier champ, sinon le titre (un contenu encore en chargement pose
+    // son champ lui-même, voir `useChampAuChargement`) ; au doigt, le titre,
+    // pour ne pas ouvrir le clavier d'emblée.
+    const premier = tactile() ? entete.current : (boite.current?.querySelector<HTMLElement>("input, textarea, select") ?? entete.current);
     premier?.focus({ preventScroll: true });
     const garde = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -158,6 +168,21 @@ export function Dialogue({
     </div>,
     document.body,
   );
+}
+
+// Un champ qui n'apparaît qu'une fois des données chargées prend le focus à
+// ce moment-là, si le focus est encore sur le titre du dialogue (jamais au
+// doigt : le clavier s'ouvrirait).
+function useChampAuChargement(pret: boolean) {
+  const champRef = useRef<HTMLSelectElement>(null);
+  const fait = useRef(false);
+  useEffect(() => {
+    if (!pret || fait.current || tactile()) return;
+    fait.current = true;
+    const actif = document.activeElement;
+    if (actif instanceof HTMLElement && actif.tagName === "H2" && actif.closest('[role="dialog"]')) champRef.current?.focus({ preventScroll: true });
+  }, [pret]);
+  return champRef;
 }
 
 // ── Le sélecteur de personnes ──────────────────────────────────────────────
@@ -373,6 +398,129 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
   );
 }
 
+// ── Nouveau canal ──────────────────────────────────────────────────────────
+// Comme `messaging_channels#new` : le projet (seulement ceux dont on est
+// membre), puis le nom ; le canal créé s'ouvre, le focus sur son titre.
+export function NouveauCanal({ hubId, lien }: { hubId: number | null; lien: (id: number) => string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={declencheur}
+        type="button"
+        onClick={() => setOuvert(true)}
+        aria-haspopup="dialog"
+        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
+      >
+        <span aria-hidden="true" className="text-base leading-none">
+          +
+        </span>
+        Nouveau canal
+      </button>
+      {ouvert && <DialogueNouveauCanal hubId={hubId} lien={lien} fermer={() => setOuvert(false)} retour={declencheur} />}
+    </>
+  );
+}
+
+function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number | null; lien: (id: number) => string; fermer: () => void; retour: RefObject<HTMLElement | null> }) {
+  const projets = useProjetsPourCanal(hubId, true);
+  const creer = useCreerCanal(hubId);
+  const naviguer = useNavigate();
+  const sansRetour = useRef(false);
+  const [projet, setProjet] = useState("");
+  const [nom, setNom] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const liste = projets.data?.projets ?? [];
+  const select = useChampAuChargement(liste.length > 0);
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (creer.isPending) return;
+    if (!projet) return setErreur("Choisis le projet du canal.");
+    if (!nom.trim()) return setErreur("Donne un nom au canal.");
+    creer.mutate(
+      { projet: Number(projet), nom: nom.trim() },
+      {
+        onSuccess: (c) => {
+          sansRetour.current = true;
+          fermer();
+          naviguer(lien(c.id), { state: { focusTitre: true } });
+        },
+        onError: (err) =>
+          setErreur(
+            err instanceof ApiError && err.code === "project_required"
+              ? "Choisis le projet du canal."
+              : err instanceof ApiError && err.code === "name_required"
+                ? "Donne un nom au canal."
+                : "Le canal n'a pas pu être créé. Réessaie.",
+          ),
+      },
+    );
+  };
+  return (
+    <Dialogue titre="Nouveau canal" fermer={fermer} retour={retour} sansRetour={sansRetour}>
+      {projets.isPending ? (
+        <p className="m-0 text-sm text-loam-600">Chargement des projets…</p>
+      ) : projets.isError ? (
+        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          Impossible de charger les projets.
+        </p>
+      ) : liste.length === 0 || !projets.data?.offert ? (
+        <p className="m-0 text-[15px] text-loam-700">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
+      ) : (
+        <form onSubmit={envoyer} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+            Projet
+            <select
+              ref={select}
+              value={projet}
+              onChange={(e) => {
+                setErreur(null);
+                setProjet(e.target.value);
+              }}
+              className={`${champ} font-normal`}
+            >
+              <option value="">Choisir un projet…</option>
+              {liste.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <span className="text-sm font-normal text-loam-600">Seuls les projets dont tu es membre sont proposés.</span>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+            Nom du canal
+            <input
+              value={nom}
+              onChange={(e) => {
+                setErreur(null);
+                setNom(e.target.value);
+              }}
+              maxLength={80}
+              placeholder="ex. organisation, idées, logistique"
+              className={`${champ} font-normal`}
+            />
+          </label>
+          {erreur && (
+            <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+              {erreur}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+              Annuler
+            </button>
+            <button type="submit" aria-disabled={creer.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+              {creer.isPending ? "Création…" : "Créer le canal"}
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialogue>
+  );
+}
+
 // ── Le menu ··· d'une conversation ────────────────────────────────────────
 type Item = { cle: string; libelle: string; agir: () => void; danger?: boolean };
 
@@ -506,17 +654,19 @@ export function OptionsConversation({
   hubId,
   c,
   dire,
-  quitter,
+  partir,
 }: {
   hubId: number | null;
   c: Conversation;
   dire: (phrase: string) => void;
-  quitter: () => void;
+  // Revenir à la Messagerie, qui fait l'annonce (la conversation se démonte).
+  partir: (annonce: string) => void;
 }) {
   const sourdine = useSourdine(hubId);
   const direct = c.lieu === "direct";
   const gerer = useGererDirect(hubId, c.id);
-  const [dialogue, setDialogue] = useState<"renommer" | "ajouter" | null>(null);
+  const canal = useGererCanal(hubId, c.id);
+  const [dialogue, setDialogue] = useState<"renommer" | "ajouter" | "renommer-canal" | null>(null);
 
   const items: Item[] = [];
   // Comme la v1 : pas de sourdine sur le canal d'un projet archivé (on n'y écrit plus).
@@ -550,10 +700,31 @@ export function OptionsConversation({
         gerer.mutate(
           { quoi: "quitter" },
           {
-            // L'annonce, c'est la Messagerie qui la fait (`quitter` la lui
+            // L'annonce, c'est la Messagerie qui la fait (`partir` la lui
             // passe) : dite ici, elle partirait avec la conversation démontée.
-            onSuccess: quitter,
+            onSuccess: () => partir("Tu as quitté cette conversation."),
             onError: () => dire("Tu n'as pas pu quitter la conversation. Réessaie."),
+          },
+        );
+      },
+    });
+  }
+  // Un canal : renommer (membre du projet ou admin du hub) et supprimer
+  // (créateur ou admin du hub) ; le serveur dit ce qui m'est permis.
+  if (!direct && c.renommable) items.push({ cle: "renommer-canal", libelle: "Renommer le canal", agir: () => setDialogue("renommer-canal") });
+  if (!direct && c.supprimable) {
+    const nom = c.nom_du_canal || c.nom;
+    items.push({
+      cle: "supprimer",
+      libelle: "Supprimer le canal",
+      danger: true,
+      agir: () => {
+        if (!window.confirm(`Supprimer le canal « ${nom} » ? Il disparaît de la Messagerie pour tout le monde. Il reste dans la corbeille du projet, d'où il peut être restauré.`)) return;
+        canal.mutate(
+          { quoi: "supprimer" },
+          {
+            onSuccess: () => partir(`Canal « ${nom} » supprimé. Il reste dans la corbeille du projet, d'où il peut être restauré.`),
+            onError: () => dire("Le canal n'a pas pu être supprimé. Réessaie."),
           },
         );
       },
@@ -566,6 +737,7 @@ export function OptionsConversation({
       <MenuEnPortail etiquette="Options de la conversation" items={items} />
       {dialogue === "renommer" && <DialogueRenommer hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
       {dialogue === "ajouter" && <DialogueAjouter hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
+      {dialogue === "renommer-canal" && <DialogueRenommerCanal hubId={hubId} c={c} dire={dire} fermer={() => setDialogue(null)} />}
     </>
   );
 }
@@ -606,6 +778,50 @@ function DialogueRenommer({ hubId, c, dire, fermer }: { hubId: number | null; c:
             Annuler
           </button>
           <button type="submit" aria-disabled={gerer.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            Renommer
+          </button>
+        </div>
+      </form>
+    </Dialogue>
+  );
+}
+
+function DialogueRenommerCanal({ hubId, c, dire, fermer }: { hubId: number | null; c: Conversation; dire: (p: string) => void; fermer: () => void }) {
+  const canal = useGererCanal(hubId, c.id);
+  const [nom, setNom] = useState(c.nom_du_canal ?? "");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (canal.isPending) return;
+    if (!nom.trim()) return setErreur("Donne un nom au canal.");
+    canal.mutate(
+      { quoi: "renommer", nom: nom.trim() },
+      {
+        onSuccess: () => {
+          dire(`Canal renommé « ${nom.trim()} ».`);
+          fermer();
+        },
+        onError: () => setErreur("Le nom n'a pas pu être changé. Réessaie."),
+      },
+    );
+  };
+  return (
+    <Dialogue titre="Renommer le canal" fermer={fermer}>
+      <form onSubmit={envoyer} className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+          Nom du canal
+          <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} className={`${champ} font-normal`} />
+        </label>
+        {erreur && (
+          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+            {erreur}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+            Annuler
+          </button>
+          <button type="submit" aria-disabled={canal.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
             Renommer
           </button>
         </div>

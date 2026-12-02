@@ -29,6 +29,8 @@ export type Sommaire = {
   qg: { titre: string; canaux: LigneCanal[] } | null;
   sections: { cle: string; titre: string | null; couleur: string | null; canaux: LigneCanal[] }[];
   directs: LigneDirect[];
+  // Les canaux des projets archivés (montrés pendant une recherche, ou ouverts).
+  archives?: LigneCanal[];
   aucun_canal: boolean;
   aucun_direct: boolean;
   gardes_a_traiter: number;
@@ -98,6 +100,10 @@ export type Conversation = {
   // Un message direct : un groupe (nommé ou à plus de deux), et son nom posé.
   groupe?: boolean;
   nom_du_groupe?: string;
+  // Un canal : son nom seul, et ce que j'en peux faire (droits du serveur).
+  nom_du_canal?: string;
+  renommable?: boolean;
+  supprimable?: boolean;
   v1: string;
 };
 
@@ -422,6 +428,71 @@ export function useSourdine(hubId: number | null) {
   return useMutation({
     mutationFn: (c: { lieu: Lieu; id: number; muet: boolean }) => api(`${chemin(c.lieu, c.id)}/mute`, { method: c.muet ? "POST" : "DELETE", hubId }),
     onSuccess: (_r, c) => sommaireEtFil(client, hubId, c.lieu, c.id),
+  });
+}
+
+// Créer un canal : les projets dont je suis membre (`MessagingChannelsController`).
+export type ProjetPourCanal = { id: number; name: string };
+export function useProjetsPourCanal(hubId: number | null, enabled: boolean) {
+  return useQuery<{ offert: boolean; projets: ProjetPourCanal[] }>({
+    queryKey: [...base(hubId), "projets-pour-canal"],
+    queryFn: ({ signal }) => api("/my/messaging/channel_projects", { signal, hubId }),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useCreerCanal(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { projet: number; nom: string }) =>
+      api<{ conversation: { lieu: "canal"; id: number } }>("/my/messaging/channels", { method: "POST", hubId, body: { project_id: c.projet, name: c.nom } }).then(
+        (r) => r.conversation,
+      ),
+    onSuccess: () => sommaireEtFil(client, hubId),
+  });
+}
+
+export type GesteCanal = { quoi: "renommer"; nom: string } | { quoi: "supprimer" };
+export function useGererCanal(hubId: number | null, id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (g: GesteCanal) =>
+      g.quoi === "renommer"
+        ? api(`/my/messaging/channels/${id}/name`, { method: "PATCH", hubId, body: { name: g.nom } })
+        : api(`/my/messaging/channels/${id}`, { method: "DELETE", hubId }),
+    onSuccess: (_r, g) =>
+      g.quoi === "supprimer"
+        ? client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "canal", id] }))
+        : sommaireEtFil(client, hubId, "canal", id),
+  });
+}
+
+// Chercher dans une conversation (`MessagerieController#recherche`).
+// `extrait` : la fenêtre du message centrée sur le premier mot trouvé
+// (`Messagerie::Extrait`, comme la v1) ; `mots` : ce que l'écran y surligne.
+export type Resultat = {
+  id: number;
+  extrait: string;
+  created_at: string;
+  fil_racine_id: number | null;
+  // Une racine, ou une réponse envoyée aussi dans le canal : elle s'ouvre dans le canal.
+  dans_le_flux: boolean;
+  auteur: { id: number; name: string } | null;
+};
+export type Recherche = { auteurs: { id: number; name: string }[]; mots: string[]; resultats: Resultat[]; plafond: boolean };
+export function useRecherche(hubId: number | null, lieu: Lieu, id: number, q: string, de: number | null) {
+  const mots = q.trim();
+  return useQuery<Recherche>({
+    queryKey: [...base(hubId), "recherche", lieu, id, mots, de],
+    queryFn: ({ signal }) => {
+      const p = new URLSearchParams();
+      if (mots) p.set("q", mots);
+      if (de) p.set("de", String(de));
+      const qs = p.toString();
+      return api(`${chemin(lieu, id)}/search${qs ? `?${qs}` : ""}`, { signal, hubId });
+    },
+    placeholderData: (precedent) => precedent,
   });
 }
 

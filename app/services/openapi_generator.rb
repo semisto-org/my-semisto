@@ -988,6 +988,11 @@ class OpenapiGenerator
                      "With before (a message id of this channel): the 70 just before it. Reading marks nothing.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      },
+      "delete" => {
+        "summary" => "Delete the channel (CampfiresController#destroy): it goes to the project's trash, restorable from there. " \
+                     "Its creator or a hub admin, not on an archived project (403 forbidden); 404 when not visible. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/messaging/channels/{id}/messages" => { "post" => {
         "summary" => "Post a line in the channel and mark it read: rich_body (HTML, as the v1 editor sends it) or body (plain text); " \
@@ -1095,6 +1100,39 @@ class OpenapiGenerator
         "post" => { "summary" => "Mute the direct conversation for the bearer. 204; 404 when not a participant.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
         "delete" => { "summary" => "Unmute the direct conversation for the bearer. 204.", "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
       },
+      "/my/messaging/channel_projects" => { "get" => {
+        "summary" => "The projects the bearer may create a channel in (MessagingChannelsController): active, not templates, " \
+                     "where the bearer is a member. offert: whether the hub offers the Chat tool. projets [{id, name}]."
+      } },
+      "/my/messaging/channels" => { "post" => {
+        "summary" => "Create a channel (a Chat room of the project, Project#install_tool!) in one of channel_projects: " \
+                     "project_id and name (at most 80 characters). 422 project_required or name_required; 403 tool_disabled. " \
+                     "201 + conversation (lieu, id).",
+        "parameters" => [ { "name" => "project_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/channels/{id}/name" => { "patch" => {
+        "summary" => "Rename the channel (tools#update): a project member or a hub admin, not on an archived project " \
+                     "(403 forbidden); 422 name_required, or invalid when the model refuses. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/channels/{id}/search" => { "get" => {
+        "summary" => "Search the channel (MessagerieController#recherche): messages holding every word of q (accents and case ignored, " \
+                     "at most 8 words), optionally by de (an author id among auteurs), the 50 most recent. " \
+                     "auteurs [{id, name}] (who wrote here), mots (the words searched, to highlight), resultats [{id, extrait (a 220-character window " \
+                     "starting about a third before the first word found, with « … » at the cuts, as in v1), created_at, fil_racine_id, " \
+                     "dans_le_flux (a root, or a thread reply also sent to the channel: it opens in the channel), auteur}], plafond.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "de", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/search" => { "get" => {
+        "summary" => "Search one of the bearer's direct conversations, same shape as a channel search.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "de", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/messaging/presence" => { "post" => {
         "summary" => "The heartbeat of a visible screen: records the bearer as online, and answers which of ids (at most 200) " \
                      "are online, among the members of the current hub only. 200 + en_ligne (ids).",

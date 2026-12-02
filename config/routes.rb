@@ -2750,6 +2750,12 @@ end
       post "my/messaging/pings/:id/mute", to: "my_messaging#sourdine_ping"
       delete "my/messaging/pings/:id/mute", to: "my_messaging#reactiver_ping"
       post "my/messaging/presence", to: "my_messaging#presence"
+      get "my/messaging/channel_projects", to: "my_messaging#projets_pour_canal"
+      post "my/messaging/channels", to: "my_messaging#creer_salon"
+      patch "my/messaging/channels/:id/name", to: "my_messaging#renommer_salon"
+      delete "my/messaging/channels/:id", to: "my_messaging#supprimer_salon"
+      get "my/messaging/channels/:id/search", to: "my_messaging#chercher_salon"
+      get "my/messaging/pings/:id/search", to: "my_messaging#chercher_ping"
       post "my/messaging/pings/:id/threads/:fil/read", to: "my_messaging#lire_fil_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
