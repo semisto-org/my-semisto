@@ -17,6 +17,12 @@ namespace :administratio do
   # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
   # mouvements de l'exercice. La saisie passe par `transactions`.
   resource :caisse, only: %i[show], controller: "caisse", path: "cash"
+  # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
+  # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
+  resources :suppliers, only: %i[index show] do
+    get :by_name, on: :collection, path: "by-name"
+    patch :field, on: :member
+  end
   # Audit comptable 2026-10-20 — le journal des pièces, en lecture seule.
   resources :finance_audit_events, only: %i[index show], path: "journal"
   # Audit comptable 2026-10-20 (priorités 2 et 3) — exercices, clôture et
