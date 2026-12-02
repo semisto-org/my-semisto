@@ -36,6 +36,19 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
   end
 
+  # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le
+  # formulaire) : chaque recette, avec ses lignes d'acompte prêtes à poser.
+  def advances
+    except = current_hub.sales_invoices.find_by(id: params[:invoice_id])&.revenue_id
+    incl = ActiveModel::Type::Boolean.new.cast(params[:prices_include_vat])
+    list = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except).map do |revenue|
+      { id: revenue.id, name: revenue.name, date: (l(revenue.date) if revenue.date),
+        total: helpers.eur_cents(revenue.total_incl_vat_cents),
+        lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl).map { _1.merge(unit_price: format("%.2f", _1[:unit_price_cents] / 100.0).tr(".", ",")) } }
+    end
+    render json: { advances: list }
+  end
+
   # L'objet ou l'échéance d'un brouillon, depuis sa cellule. Émise, la facture
   # est figée (la cellule le dit, et le serveur refuse).
   def champ
@@ -193,7 +206,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   def invoice_params
     permitted = params.require(:sales_invoice).permit(
       :title, :structure_id, :contact_id, :pole_id, :revenue_id, :issue_date, :due_date, :buyer_reference, :note, :prices_include_vat,
-      lines_attributes: %i[id kind description quantity unit_price_euros vat_rate position _destroy]
+      lines_attributes: %i[id kind description quantity unit_price_euros vat_rate position advance_revenue_id _destroy]
     )
     # Une recette d'un AUTRE hub ne se rattache pas (ISC-204).
     if permitted[:revenue_id].present? && !current_hub.revenues.exists?(id: permitted[:revenue_id])

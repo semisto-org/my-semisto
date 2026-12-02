@@ -264,4 +264,73 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     company = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", vat_number: "BE 0428.643.097")
     assert_includes draft(contact: company).issue_blockers, no_address
   end
+
+  # 2026-12-01 : déduire un acompte déjà facturé (exemple fictif : solde du pré-projet,
+  # acompte HT à 21 % facturé ailleurs).
+  def acompte_revenue(**attrs)
+    @hub.revenues.create!({ name: "Dupont (acompte pré-projet)", category: "Prestations de services", structure: @structure,
+                            contact: @client, date: Date.new(2026, 2, 25), status: "received", vat_rate: "21",
+                            amount_excl_vat_cents: 163_000, vat_cents: 34_230, total_incl_vat_cents: 197_230,
+                            external_ref: "2026/003", preserve_totals: true }.merge(attrs))
+  end
+
+  test "un acompte déduit se retranche à son taux : la TVA ne porte que sur le solde" do
+    invoice = draft
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue).first)
+    invoice.save!
+
+    line = invoice.lines.find(&:advance?)
+    assert_equal "Acompte déjà facturé : facture n° 2026/003 du 25/02/2026", line.description
+    assert_equal(-163_000, line.amount_excl_vat_cents)
+    assert_equal 148_350 - 163_000, invoice.reload.amount_excl_vat_cents
+    assert_includes invoice.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
+
+    invoice.lines.reject(&:advance?).first.update!(unit_price_euros: "3 685,40")
+    invoice.reload.save!
+    assert_equal 205_540, invoice.amount_excl_vat_cents
+    assert_equal 43_163, invoice.vat_cents
+    assert_empty invoice.issue_blockers
+  end
+
+  test "un acompte voyage sur Peppol en quantité négative, et cite la facture d'acompte émise ici" do
+    acompte = draft(title: "Acompte").issue!(@user, on: Date.new(2026, 11, 2))
+    final = draft(title: "Solde")
+    final.lines.first.update!(unit_price_euros: "5 000,00")
+    SalesInvoice.advance_lines_for(acompte.revenue).each { final.lines.build(_1) }
+    final.save!
+    final.issue!(@user)
+
+    doc = SalesInvoicePeppol.new(final).document
+    advance = doc[:lines].last
+    assert_equal "-1.000", advance[:quantity]
+    assert_equal "1483.50", advance[:netPriceAmount]
+    assert_equal "-1483.50", advance[:netAmount]
+    assert_equal "3516.50", doc[:totals][:taxExclusiveAmount]
+    assert_equal [ { id: acompte.reference, issueDate: "2026-11-02" } ], doc[:invoiceReferences]
+    assert_match "facture n° #{acompte.reference}", final.lines.last.description
+    assert_equal 351_650, final.revenue.amount_excl_vat_cents
+    assert SalesInvoicePdf.new(final).render.start_with?("%PDF")
+  end
+
+  test "en prix TTC, l'acompte se retranche au TTC ; dupliquer ne reprend pas l'acompte" do
+    invoice = draft(prices_include_vat: true)
+    invoice.lines.first.update!(unit_price_euros: "4 000,00")
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue, prices_include_vat: true).first)
+    invoice.save!
+    assert_equal 400_000 - 197_230, invoice.reload.total_incl_vat_cents
+
+    copy = invoice.duplicata(@user)
+    assert copy.lines.none?(&:advance?)
+  end
+
+  test "une recette d'un autre hub ne se cite pas comme acompte" do
+    other = hubs(:wallonie) == Hub.first ? Hub.second : Hub.first
+    skip "un seul hub en fixture" unless other && other != @hub
+    foreign = other.revenues.new(name: "x", category: "Prestations de services", structure: other.structures.first || @structure)
+    invoice = draft
+    line = invoice.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21")
+    line.advance_revenue = foreign
+    foreign.hub_id = other.id
+    refute line.valid?
+  end
 end

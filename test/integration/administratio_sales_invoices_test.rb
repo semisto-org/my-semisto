@@ -549,4 +549,33 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil response.parsed_body.dig("sales_invoice", "sent_at")
   end
+
+  # 2026-12-01 : déduire un acompte : la liste des recettes du client, puis
+  # l'enregistrement de la ligne d'acompte retranchée.
+  test "les acomptes du client se listent, et une ligne d'acompte se retranche à l'enregistrement" do
+    acompte = @hub.revenues.create!(name: "Acompte pré-projet", category: "Prestations de services", structure: @structure,
+                                    contact: @client, date: Date.new(2026, 2, 25), status: "received", vat_rate: "21",
+                                    amount_excl_vat_cents: 10_000, vat_cents: 2_100, total_incl_vat_cents: 12_100, preserve_totals: true)
+    get advances_administratio_sales_invoices_path(contact_id: @client.id), as: :json
+    found = response.parsed_body["advances"]
+    assert_equal [ acompte.id ], found.map { _1["id"] }
+    assert_equal "100,00", found.first["lines"].first["unit_price"]
+
+    get new_administratio_sales_invoice_path
+    assert_select "[data-testid=add-invoice-advance]"
+    assert_select "template[data-invoice-lines-target=advanceTemplate]"
+
+    invoice = create_draft
+    patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
+      "1" => { kind: "advance", description: "Acompte déjà facturé", quantity: "1", unit_price_euros: "100,00", vat_rate: "21",
+               advance_revenue_id: acompte.id, position: "1" }
+    } } }
+    invoice.reload
+    assert_equal 20_000, invoice.amount_excl_vat_cents
+    assert_equal 24_200, invoice.total_incl_vat_cents
+    assert_equal acompte, invoice.lines.find(&:advance?).advance_revenue
+
+    get edit_administratio_sales_invoice_path(invoice)
+    assert_select "[data-testid=sales-invoice-advance] [data-testid=advance-amount][value=?]", "100,00"
+  end
 end

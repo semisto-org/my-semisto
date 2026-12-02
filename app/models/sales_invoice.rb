@@ -173,7 +173,7 @@ class SalesInvoice < ApplicationRecord
     note.assign_attributes(snapshot_attributes(buyer))
     lines.each do |line|
       note.lines.build(kind: line.kind, description: line.description, quantity: line.quantity, unit_price_cents: line.unit_price_cents,
-                       vat_rate: line.vat_rate, position: line.position)
+                       vat_rate: line.vat_rate, position: line.position, advance_revenue_id: line.advance_revenue_id)
     end
     note
   end
@@ -193,7 +193,8 @@ class SalesInvoice < ApplicationRecord
       kind: "invoice", status: "draft", structure: structure, contact: contact, pole: pole, title: title,
       buyer_reference: buyer_reference, note: note, prices_include_vat: prices_include_vat, created_by: user
     )
-    lines.each do |line|
+    # Un acompte déduit n'appartient qu'à la facture qui le solde.
+    lines.reject(&:advance?).each do |line|
       copy.lines.build(kind: line.kind, description: line.description, quantity: line.quantity,
                        unit_price_cents: line.unit_price_cents, vat_rate: line.vat_rate, position: line.position)
     end
@@ -212,6 +213,9 @@ class SalesInvoice < ApplicationRecord
     reasons << I18n.t("administratio.sales_invoices.blockers.not_draft") unless draft?
     reasons << I18n.t("administratio.sales_invoices.blockers.no_lines") if active_lines.empty?
     reasons << I18n.t("administratio.sales_invoices.blockers.no_total") unless total_incl_vat_cents.to_i.positive?
+    if vat_breakdown.any? { _1[:base_cents].negative? }
+      reasons << I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
+    end
     b = buyer
     reasons << I18n.t("administratio.sales_invoices.blockers.no_client") if b[:name].blank?
     # L'adresse n'est exigée que d'un client avec un n° d'entreprise (Peppol, et
@@ -236,6 +240,48 @@ class SalesInvoice < ApplicationRecord
   end
 
   def issuable? = issue_blockers.empty?
+
+  # 2026-12-01 : les ACOMPTES qu'on peut déduire : les recettes du client (une
+  # facture d'acompte émise ici ou chez Billit, un paiement enregistré), hors la
+  # recette de cette facture-ci, la plus récente d'abord.
+  def self.advance_candidates(hub, contact_id, except_revenue_id: nil)
+    return hub.revenues.none if contact_id.blank?
+    hub.revenues.where(contact_id: contact_id).where.not(status: "draft").where("total_incl_vat_cents > 0")
+       .where.not(id: except_revenue_id).includes(:lines).recent.limit(50)
+  end
+
+  # Les lignes d'acompte tirées d'une recette : une par taux de TVA, au HT (ou
+  # au TTC si la facture est saisie TVAC), libellées d'après la pièce.
+  def self.advance_lines_for(revenue, prices_include_vat: false)
+    groups = if revenue.lines.any?
+      revenue.lines.group_by(&:vat_rate).map { |rate, ls| [ rate, ls.sum(&:amount_excl_vat_cents), ls.sum(&:vat_cents) ] }
+    else
+      [ [ revenue.vat_rate, revenue.amount_excl_vat_cents, revenue.vat_cents ] ]
+    end
+    label = advance_label(revenue)
+    groups.select { _2.to_i.positive? }.map do |rate, net, vat|
+      { kind: "advance", description: label, quantity: 1, vat_rate: rate.to_s, advance_revenue_id: revenue.id,
+        unit_price_cents: prices_include_vat ? net + vat : net }
+    end
+  end
+
+  # « Acompte déjà facturé : facture 41 du 12/11/2026 » (sinon la pièce R-…).
+  def self.advance_label(revenue)
+    invoice = revenue.sales_invoices.issued.where(kind: "invoice").first
+    ref = if invoice then I18n.t("administratio.sales_invoices.advance.ref_invoice", number: invoice.reference)
+    elsif revenue.external_ref.present? then I18n.t("administratio.sales_invoices.advance.ref_invoice", number: revenue.external_ref)
+    else revenue.try(:piece_reference).presence || revenue.name
+    end
+    date = revenue.date && I18n.l(revenue.date)
+    I18n.t("administratio.sales_invoices.advance.label", ref: [ ref, (I18n.t("administratio.sales_invoices.advance.of_date", date: date) if date) ].compact.join(" "))
+  end
+
+  # Les factures d'acompte citées (Peppol : BillingReference).
+  def advance_invoice_references
+    ids = lines.select(&:advance?).filter_map(&:advance_revenue_id).uniq
+    return [] if ids.empty?
+    SalesInvoice.issued.where(kind: "invoice", revenue_id: ids).map { { id: _1.reference, issueDate: _1.issue_date&.iso8601 } }
+  end
 
   # Les lignes dans l'ordre choisi (`position`), même chargées en mémoire juste
   # après une modification : celles du formulaire gardent l'ordre de saisie.
