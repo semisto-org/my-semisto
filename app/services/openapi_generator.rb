@@ -1270,6 +1270,26 @@ class OpenapiGenerator
                      "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/experience/formateurs" => { "get" => {
+        "summary" => "The invited Semisto Experience trainers of the current hub, as the v1 /academio/experience/trainers screen reads them. Same guard " \
+                     "(academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, formateurs [{id, nom, email (or null), " \
+                     "adhesion {cle (member|requested|none), libelle}, propositions (submitted or selected), propositions_libelle (or null), " \
+                     "invitation_envoyee_le (date or null), lien (the personal public link)}] sorted by name, candidats [{id, nom}] (Academy directory " \
+                     "people not invited yet). The gestures go through POST /academio/experience_trainers, " \
+                     "POST /academio/experience_trainers/{id}/send_invitation and /regenerate_link."
+      } },
+      "/my/academy/experience/convention" => { "get" => {
+        "summary" => "The Semisto Experience agreement of the current hub, as the v1 /academio/experience/convention screen reads it. Same guard (academio lens). " \
+                     "onglets, sous_onglets, volets, en_vigueur {version, depuis, corps_html} or null, versions [{version, date, par (publisher name or null)}], " \
+                     "latest first. Publishing goes through POST /academio/experience_agreements {body}."
+      } },
+      "/my/academy/experience/repartition" => { "get" => {
+        "summary" => "The dated Semisto Experience share rules of the current hub, as the v1 /academio/experience/share-rules screen reads them. Same guard " \
+                     "(academio lens). onglets, sous_onglets, volets, en_vigueur {libelle, depuis, pot} or null (the rule in force today), " \
+                     "modele {depuis, formateur, pole, projet, pot_id} (the form defaults: today, 70 / 20 / 10, the pot in force), projets [{id, nom}] " \
+                     "(active non-Academy projects of the hub), sans_pot (the label of no pot project), historique [{id, libelle, depuis, pot}], latest first. " \
+                     "Publishing goes through POST /academio/experience_share_rules."
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \

@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
+import type { Onglet } from "../../api/academy";
 import type { Choix, DateEcrite } from "../../api/academyExperience";
 
 // Ce que partagent le calendrier Semisto Experience et la page d'une date :
@@ -28,6 +29,54 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
     <a href={url} className={className} {...reste}>
       {children}
     </a>
+  );
+}
+
+// Les onglets de l'Academy, puis les volets de Semisto Experience (`actif` : le volet de la page).
+export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; sous: Onglet[]; volets: Onglet[]; actif: string }) {
+  const ligne = (liste: Onglet[], actif: string, petit: boolean) =>
+    liste.map((o) => {
+      const courant = o.cle === actif;
+      return (
+        <li key={o.cle} className="flex-none">
+          <Lien
+            url={o.url}
+            aria-current={courant ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${petit ? "text-sm" : "text-[15px]"} ${
+              courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+            }`}
+          >
+            {o.libelle}
+          </Lien>
+        </li>
+      );
+    });
+  return (
+    <div className="flex flex-col gap-1">
+      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
+        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "activities", false)}</ul>
+      </nav>
+      <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
+        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, "experience", true)}</ul>
+      </nav>
+      <nav aria-label="Semisto Experience" className="-mx-1 overflow-x-auto px-1">
+        <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
+          {volets.map((v) => (
+            <li key={v.cle}>
+              <Lien
+                url={v.url}
+                aria-current={v.cle === actif ? "page" : undefined}
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-bold ${focus} ${
+                  v.cle === actif ? "text-brand-700 underline decoration-2 underline-offset-[6px]" : "text-loam-600 no-underline hover:text-brand-700"
+                }`}
+              >
+                {v.libelle}
+              </Lien>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }
 
@@ -286,4 +335,86 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
       </div>
     </form>
   );
+}
+
+// Un refus du serveur, à côté du geste qui l'a provoqué.
+export function Refus({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="m-0 basis-full font-bold text-brand-800">
+      {children}
+    </p>
+  );
+}
+
+type PageVolets = { onglets: Onglet[]; sous_onglets: Onglet[]; volets: Onglet[] };
+
+type PropsCadre = {
+  titre: string;
+  miette: string;
+  actif: string;
+  quoi: string;
+  // `null` tant que le profil n'est pas lu, `false` sans la lentille academio.
+  lentille: boolean | null;
+  requete: { data?: PageVolets; isPending: boolean; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
+  annonce: string;
+  titreRef: RefObject<HTMLHeadingElement | null>;
+  action?: ReactNode;
+  children: ReactNode;
+};
+
+// Le cadre des volets de réglage (formateur·rices, convention, répartition) :
+// fil d'Ariane, titre, annonce, onglets, et les états d'accès et de chargement.
+export function CadreVolet({ titre, miette, actif, quoi, lentille, requete, annonce, titreRef, action, children }: PropsCadre) {
+  const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
+  const p = requete.data;
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-6">
+      <Ariane miettes={[{ libelle: "Academy", vers: "/academy" }, { libelle: "Experience", vers: "/academy/experience" }, { libelle: miette }]} />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+          {titre}
+        </h1>
+        {p && !refuse && action}
+      </header>
+      {/* Vide, la ligne ne prend pas de place mais reste dans l'arbre : un lecteur
+          d'écran n'annonce un role=status que s'il y était avant son texte. */}
+      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+        {annonce}
+      </p>
+      {refuse ? (
+        <AccesReserve />
+      ) : requete.isPending ? (
+        <p role="status" className="m-0 text-loam-600">
+          Chargement {quoi}…
+        </p>
+      ) : requete.isError && !p ? (
+        <ErreurChargement quoi={quoi} reessayer={() => void requete.refetch().then(() => titreRef.current?.focus())} />
+      ) : p ? (
+        <>
+          <Onglets onglets={p.onglets} sous={p.sous_onglets} volets={p.volets} actif={actif} />
+          {children}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+// Le focus voulu après un geste et le rechargement qui suit : l'élément `id`,
+// seulement si le focus s'est perdu (sur BODY, ou sur un nœud retiré).
+export function useFocusApres(dependances: unknown[]) {
+  const cible = useRef<string | null>(null);
+  const [tour, setTour] = useState(0);
+  useEffect(() => {
+    const id = cible.current;
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body || !actif.isConnected) el.focus();
+    cible.current = null;
+  }, [tour, ...dependances]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (id: string) => {
+    cible.current = id;
+    setTour((t) => t + 1);
+  };
 }
