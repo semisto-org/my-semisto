@@ -1165,6 +1165,18 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Aperçu » d'une session.
+      "/my/academy/sessions/{id}/apercu" => { "get" => {
+        "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
+                     "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
+                     "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
+                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (v1 event page)}] (the seances the person sees, " \
+                     "cancelled ones included, by start), ajouter_seance (v1 composer url, null when read only or without a calendar), " \
+                     "fiche {nom, du, au, type {id, nom, couleur}, lieu {id, nom}, places (0 = unlimited), mode, mode_libelle, statut, statut_libelle, formateurs [{id, nom}]}, " \
+                     "formulaire {types, lieux [{id, nom}], statuts, modes [{cle, libelle}], formateurs_proposables [{id, nom}]} (null when read only). " \
+                     "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet « Réglages » d'une session, et son geste « Supprimer la session ».
       "/my/academy/sessions/{id}/reglages" => { "get" => {
         "summary" => "The « Réglages » tab of an Academy session, as the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording). " \
@@ -1174,7 +1186,7 @@ class OpenapiGenerator
                      "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
                      "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
                      "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
-                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (v1 overview), " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v2 url /app/academy/sessions/{id}/prix)}, seances_url (the v2 « Aperçu » tab), " \
                      "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
                      "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

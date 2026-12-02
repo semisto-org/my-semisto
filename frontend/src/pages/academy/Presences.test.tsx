@@ -28,7 +28,7 @@ const ENTETE: PagePresences["entete"] = {
     du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/jour-j?seance=70",
   },
   onglets: [
-    onglet("overview", "Aperçu", "/participant_lists/4/overview"),
+    onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     onglet("attendance", "Présences", "/app/academy/sessions/4/presences"),
   ],
@@ -126,7 +126,7 @@ describe("Academy, présences et Jour J", () => {
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/apercu");
     expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/jour-j?seance=70");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/4");

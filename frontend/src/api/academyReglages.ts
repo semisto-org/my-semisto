@@ -66,7 +66,7 @@ export function useReglages(id: string | undefined) {
 }
 
 export type GesteReglages =
-  | { geste: "session"; champs: { name: string; starts_on: string; ends_on: string } }
+  | { geste: "session"; champs: { name?: string; starts_on?: string; ends_on?: string } }
   | { geste: "formation"; champs: Record<string, unknown> }
   | { geste: "gabarit" }
   | { geste: "supprimer" };
