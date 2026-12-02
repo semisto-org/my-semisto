@@ -14,6 +14,12 @@ namespace :administratio do
   resources :revenues, only: %i[destroy] do
     delete "documents/:attachment_id", action: :remove_document, on: :member, as: :document
   end
+  # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
+  # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
+  resources :suppliers, only: %i[index show] do
+    get :by_name, on: :collection, path: "by-name"
+    patch :field, on: :member
+  end
   # Audit comptable 2026-10-20 — le journal des pièces, en lecture seule.
   resources :finance_audit_events, only: %i[index show], path: "journal"
   # Audit comptable 2026-10-20 (priorités 2 et 3) — exercices, clôture et
