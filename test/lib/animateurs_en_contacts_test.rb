@@ -48,8 +48,9 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
     projet = Project.create!(hub: @hub, name: "Stage", kind: "academy", creator: @user)
     calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     seance = Recording.compose!(bucket: projet, creator: @user, parent: calendrier,
-                                recordable: ScheduleEntry.new(starts_at: 2.days.from_now, facilitator_ids: [ animateur.id ]),
+                                recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                 title: "Séance").recordable
+    seance.update_columns(facilitator_ids: [ animateur.id ]) # l'état HÉRITÉ, que le modèle refuse désormais
 
     AnimateursEnContacts.call
 
