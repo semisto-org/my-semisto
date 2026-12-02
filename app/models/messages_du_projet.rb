@@ -50,6 +50,10 @@ class MessagesDuProjet
     }
   end
 
+  # Les tableaux visibles du projet, dans l'ordre des onglets (aussi la porte
+  # de la page d'un message, `MessageDuProjet`).
+  def tableaux = @tableaux ||= racines("message_board")
+
   private
 
   def outils
@@ -62,8 +66,6 @@ class MessagesDuProjet
   end
 
   def racine(kind) = racines(kind).first
-
-  def tableaux = @tableaux ||= racines("message_board")
 
   def tableau
     return @tableau if defined?(@tableau)
