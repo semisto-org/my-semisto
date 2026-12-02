@@ -16,6 +16,8 @@ import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { Experience as AcademyExperience } from "../pages/academy/Experience";
+import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -70,6 +72,8 @@ export const routes = [
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
+      { path: "academy/experience", element: <AcademyExperience /> },
+      { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

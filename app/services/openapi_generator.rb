@@ -1130,6 +1130,30 @@ class OpenapiGenerator
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : Semisto Experience de l'Academy, lentille `academio`.
+      "/my/academy/experience" => { "get" => {
+        "summary" => "The Semisto Experience calendar of the current hub, as the v1 /academio/experience screen reads it. Same guard: the academio lens " \
+                     "(scope academio, re-read on each request); 403 insufficient_scope without it. onglets, sous_onglets (lens tabs, v2 url when it exists), " \
+                     "volets [{cle, libelle, url}] (dates in v2; trainers, agreement, shares and conversations are v1 urls), annee, annees, " \
+                     "types [{id, nom}] (training types marked Experience; empty: nothing to open), lieux [{id, nom}], liens {types (v1 url)}, " \
+                     "deuxiemes_samedis (true when the year can still get its second Saturdays), modele {date, debut, fin, type_id, lieu_id} (the slot form defaults), " \
+                     "dates [{id, date, debut, fin, etat (open|deadline_passed|past|closed|assigned), etat_libelle, theme, lieu, propositions (submitted, " \
+                     "0 once assigned), session {nom} or null, date_limite (while open or deadline passed), url}]. The gestures go through " \
+                     "POST /academio/experience_slots, POST /academio/experience_slots/second_saturdays.",
+        "parameters" => [ { "name" => "year", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
+                            "description" => "Four digits; otherwise the year of the next open date, or the current year." } ]
+      } },
+      "/my/academy/experience/{id}" => { "get" => {
+        "summary" => "One Semisto Experience date, as the v1 /academio/experience/{id}/edit screen reads it. Same guard (academio lens); a date of another hub is 404. " \
+                     "date {id, date, debut, fin, etat, etat_libelle, type_id, lieu_id, theme, notes, date_limite, statut, fermable}, types, lieux, " \
+                     "session {nom, url} or null, session_retenue {proposition_id, titre, annulee_le, annulable, inscrits, minimum, sous_minimum} or null, " \
+                     "propositions [{id, titre, formateur, adhesion {cle, libelle}, statut, statut_libelle, resume, details [{libelle, texte}], minimum, maximum, " \
+                     "prix_cents, frais_cents, frais [{libelle, montant_cents}], remuneration, facturation_nom, facturation_numero, contact (the email only when " \
+                     "the trainer shows it), telephone, convention, minimum_reglable, retenable, declinable}], supprimable (no proposal yet), liens {calendrier, v1}. " \
+                     "The gestures go through PATCH/DELETE /academio/experience_slots/{id}, PATCH /academio/experience_proposals/{id}, " \
+                     "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \
