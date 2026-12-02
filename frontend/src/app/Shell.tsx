@@ -16,6 +16,8 @@ const ENTRIES: Entry[] = [
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  // Les Sondages des Outils d'équipe, ouverts à tout membre (v1 : « Outils d'équipe »).
+  { label: "Sondages", icon: "sondages", to: "/outils/sondages" },
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
@@ -32,7 +34,7 @@ export function Shell() {
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
   const actif = "bg-white/15 text-white";
-  const entrees = me.data?.grants.includes("academio") ? [...ENTRIES.slice(0, 6), ACADEMY, ...ENTRIES.slice(6)] : ENTRIES;
+  const entrees = me.data?.grants.includes("academio") ? [...ENTRIES.slice(0, 7), ACADEMY, ...ENTRIES.slice(7)] : ENTRIES;
 
   return (
     <div className="flex min-h-full">
@@ -77,7 +79,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {/* Huit entrées (avec l'Academy) ne tiennent pas sous 364 px : la barre défile alors en elle-même. */}
+      {/* Huit entrées ne tiennent pas sous 364 px (neuf avec l'Academy) : la barre défile alors en elle-même. */}
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"

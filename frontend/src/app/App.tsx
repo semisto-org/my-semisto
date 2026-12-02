@@ -58,6 +58,7 @@ import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
+import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -81,7 +82,9 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
+      { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
