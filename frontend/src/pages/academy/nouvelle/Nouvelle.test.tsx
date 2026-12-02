@@ -208,6 +208,32 @@ describe("Academy, Nouvelle activité", () => {
     expect(appels.filter((a) => a.methode === "POST")).toHaveLength(1);
   });
 
+  it("un nom vide : rien n'est envoyé, le champ est marqué invalide et prend le focus", async () => {
+    const appels = stub();
+    renderPage("/academy/nouvelle?type=1");
+    await screen.findByTestId("formulaire");
+    const nom = screen.getByRole("textbox", { name: "Nom de la session" });
+    fireEvent.change(nom, { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer l'activité" }));
+    await waitFor(() => expect(document.activeElement).toBe(nom));
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveAccessibleDescription(/Donne un nom à la session\./);
+    expect(appels.some((a) => a.methode === "POST")).toBe(false);
+    fireEvent.change(nom, { target: { value: "Forêt comestible 2027" } });
+    expect(nom).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("« aucun résultat » est une option inerte de la liste", async () => {
+    stub();
+    renderPage("/academy/nouvelle?type=1");
+    await screen.findByTestId("formulaire");
+    const lieu = screen.getByRole("combobox", { name: "Lieu" });
+    lieu.focus();
+    fireEvent.change(lieu, { target: { value: "zzzz" } });
+    const option = within(screen.getByRole("listbox")).getByRole("option", { name: "Aucun résultat." });
+    expect(option).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("pendant l'envoi, le bouton est aria-disabled et un second clic n'envoie rien", async () => {
     let finir: (r: Response) => void = () => {};
     const appels = stub();

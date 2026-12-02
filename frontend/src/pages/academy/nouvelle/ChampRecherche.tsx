@@ -55,7 +55,12 @@ function Liste({
   if (!moteur.ouvert) return null;
   return (
     <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-xl bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.18)] ring-1 ring-loam-900/10">
-      {moteur.filtres.length === 0 && <li className="px-3 py-2.5 text-loam-600">{aucun}</li>}
+      {moteur.filtres.length === 0 && (
+        // Une listbox ne contient que des options : « aucun résultat » en est une, inerte.
+        <li role="option" aria-disabled="true" aria-selected="false" className="px-3 py-2.5 text-loam-600">
+          {aucun}
+        </li>
+      )}
       {moteur.filtres.map((o, i) => {
         const cle = o ? o.id : "vide";
         const choisi = choisis.includes(o ? o.id : null);

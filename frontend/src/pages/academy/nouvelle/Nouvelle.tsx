@@ -136,6 +136,8 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
   // Le nom suit le type choisi (le gabarit le propose), puis reste à la main.
   const [nom, setNom] = useState(f?.nom ?? "");
   const [typeDuNom, setTypeDuNom] = useState(f?.type_id ?? null);
+  // Un nom vide refusé à l'envoi : le champ le dit (aria-invalid) jusqu'à la frappe suivante.
+  const [nomManquant, setNomManquant] = useState(false);
   if ((f?.type_id ?? null) !== typeDuNom) {
     setTypeDuNom(f?.type_id ?? null);
     setNom(f?.nom ?? "");
@@ -159,22 +161,33 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
               required
               aria-required="true"
               value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              aria-describedby="nouvelle-nom-aide"
+              onChange={(e) => {
+                setNom(e.target.value);
+                setNomManquant(false);
+              }}
+              aria-invalid={nomManquant || undefined}
+              aria-describedby={nomManquant ? "nouvelle-nom-aide nouvelle-nom-erreur" : "nouvelle-nom-aide"}
               className={champ}
             />
             <p id="nouvelle-nom-aide" className={aideCls}>
               Tel qu'il apparaîtra dans Academy et dans le calendrier.
             </p>
+            {nomManquant && (
+              <p id="nouvelle-nom-erreur" className="m-0 text-sm font-bold text-danger-700">
+                {NOM_MANQUANT}
+              </p>
+            )}
           </div>
         )}
         {lienType}
       </Section>
       {/* Un formulaire par type : en changer reprend le gabarit du nouveau type, comme la v1. */}
-      {f && <Formulaire key={f.type_id} d={d} f={f} nom={nom} nomType={typeChoisi?.nom ?? ""} chargement={chargement} />}
+      {f && <Formulaire key={f.type_id} d={d} f={f} nom={nom} nomType={typeChoisi?.nom ?? ""} chargement={chargement} signalerNom={() => setNomManquant(true)} />}
     </>
   );
 }
+
+const NOM_MANQUANT = "Donne un nom à la session.";
 
 type Rangee = { cle: number; date: string; debut: string; fin: string };
 
@@ -184,12 +197,14 @@ function Formulaire({
   nom,
   nomType,
   chargement,
+  signalerNom,
 }: {
   d: NouvelleActivite;
   f: FormulaireSession;
   nom: string;
   nomType: string;
   chargement: boolean;
+  signalerNom: () => void;
 }) {
   const navigate = useNavigate();
   const creer = useCreerSession();
@@ -237,6 +252,12 @@ function Formulaire({
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (occupe) return;
+    if (!nom.trim()) {
+      signalerNom();
+      setErreurs([NOM_MANQUANT]);
+      requestAnimationFrame(() => document.getElementById("nouvelle-nom")?.focus());
+      return;
+    }
     creer.mutate(
       {
         training_type_id: f.type_id,
