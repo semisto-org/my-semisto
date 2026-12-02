@@ -53,7 +53,7 @@ module Api
           revenue.destroy!
           head :no_content
         rescue ActiveRecord::RecordNotDestroyed => e
-          render_error("undeletable", :unprocessable_content, messages: e.record.errors.full_messages)
+          render_undeletable(e.record)
         end
 
         # DELETE /administratio/revenues/:id/documents/:attachment_id — #389 : retirer
