@@ -153,7 +153,7 @@ type Gestes = {
   page: PageSession;
   formulaire: NonNullable<PageSession["formulaire"]>;
   annoncer: (message: string) => void;
-  viser: (cible: Cible, avant?: PageSession) => void;
+  viser: (cible: Cible, avant?: PageSession, depuis?: Element | null) => void;
 };
 const GestesContexte = createContext<Gestes | null>(null);
 
@@ -174,7 +174,7 @@ function trouverCible(c: Cible): HTMLElement | null {
 function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHeadingElement | null> }) {
   const [annonce, setAnnonce] = useState("");
   const [inscrire, setInscrire] = useState(false);
-  const [cible, setCible] = useState<{ c: Cible; avant: PageSession | null } | null>(null);
+  const [cible, setCible] = useState<{ c: Cible; avant: PageSession | null; depuis: Element | null } | null>(null);
   const minuteur = useRef<number | undefined>(undefined);
   // La région se vide avant chaque annonce : la même phrase deux fois se relit.
   const annoncer = (message: string) => {
@@ -183,23 +183,27 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
     minuteur.current = window.setTimeout(() => setAnnonce(message), 60);
   };
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
-  // Le focus attend la page relue (la ligne a pu changer de groupe) ; au plus 2 s.
+  // Le focus attend la page relue (la ligne a pu changer de groupe). Si la
+  // personne va ailleurs entre-temps, on ne le lui reprend pas : la cible tombe.
   useEffect(() => {
     if (!cible) return;
-    const appliquer = () => {
-      trouverCible(cible.c)?.focus();
-      setCible(null);
-    };
     if (cible.avant !== page) {
-      appliquer();
+      setCible(null);
+      const ici = document.activeElement;
+      // On ne déplace le focus que s'il est resté sur le geste, ou s'il est tombé
+      // (élément retiré) : jamais s'il est parti ailleurs.
+      if (ici === cible.depuis || ici === null || ici === document.body || !cible.depuis?.isConnected) trouverCible(cible.c)?.focus();
       return;
     }
-    const t = window.setTimeout(appliquer, 2000);
-    return () => window.clearTimeout(t);
+    const ailleurs = (e: FocusEvent) => {
+      if (e.target !== cible.depuis) setCible(null);
+    };
+    document.addEventListener("focusin", ailleurs);
+    return () => document.removeEventListener("focusin", ailleurs);
   }, [cible, page]);
   const gestes: Gestes | null =
     !page.lecture && page.formulaire
-      ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant) => setCible({ c, avant: avant ?? null }) }
+      ? { listeId: page.id, page, formulaire: page.formulaire, annoncer, viser: (c, avant, depuis) => setCible({ c, avant: avant ?? null, depuis: depuis === undefined ? document.activeElement : depuis }) }
       : null;
   const s = page.session;
   const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? s.animateurs.join(", ") : null].filter(Boolean) as string[];
@@ -316,9 +320,9 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
         {gestes && inscrire && (
           <FormulaireInscription
             gestes={gestes}
-            fermer={(nouvelle) => {
+            fermer={(nouvelle, depuis) => {
               setInscrire(false);
-              gestes.viser(nouvelle ? { inscription: nouvelle } : "inscrire", nouvelle ? page : undefined);
+              gestes.viser(nouvelle ? { inscription: nouvelle } : "inscrire", nouvelle ? page : undefined, depuis);
             }}
           />
         )}
@@ -706,7 +710,7 @@ const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-l
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
 // (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
 // par son e-mail, ou créée (`Participant.register_manually!`).
-function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (nouvelle?: number) => void }) {
+function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (nouvelle?: number, depuis?: Element | null) => void }) {
   const inscrire = useInscrire(gestes.listeId);
   const tarifs = gestes.formulaire.tarifs;
   const [prenom, setPrenom] = useState("");
@@ -718,12 +722,13 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (no
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (inscrire.isPending) return;
+    const depuis = document.activeElement;
     inscrire.mutate(
       { first_name: prenom.trim(), last_name: nom.trim(), email: email.trim(), participant_category_id: tarif ? Number(tarif) : null, status: statut },
       {
         onSuccess: (r) => {
           gestes.annoncer(`${[prenom.trim(), nom.trim()].filter(Boolean).join(" ") || email.trim()} est inscrit·e.`);
-          fermer(r.participant.recording_id);
+          fermer(r.participant.recording_id, depuis);
         },
       },
     );
@@ -805,13 +810,16 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
     if (changer.isPending) return;
     const avant = gestes.page;
     const statut = choix;
+    // « Oui, annuler » va disparaître : le focus passe d'abord à la liste.
+    if (confirmer) liste.current?.focus();
+    const depuis = document.activeElement;
     setConfirmer(false);
     changer.mutate(
       { id: l.id, status: statut },
       {
         onSuccess: () => {
           gestes.annoncer(`${l.nom} : ${libelle(statut)}.`);
-          gestes.viser({ inscription: l.id }, avant);
+          gestes.viser({ inscription: l.id }, avant, depuis);
         },
       },
     );
@@ -908,12 +916,13 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
     }
     setErreurMontant(false);
     const avant = gestes.page;
+    const depuis = document.activeElement;
     encaisser.mutate(
       { participantId: l.participant_id, montantCents: cents, genre, recu },
       {
         onSuccess: () => {
           gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.`);
-          gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant);
+          gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant, depuis);
         },
       },
     );
@@ -1016,12 +1025,13 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
                     onClick={() => {
                       if (echeance.isPending) return;
                       const avant = gestes.page;
+                      const depuis = document.activeElement;
                       echeance.mutate(
                         { inscriptionId: l.id, echeanceId: e.id },
                         {
                           onSuccess: () => {
                             gestes.annoncer(`Échéance de ${euros(e.montant_cents)} marquée payée pour ${l.nom}.`);
-                            gestes.viser({ inscription: l.id, quoi: "echeance" }, avant);
+                            gestes.viser({ inscription: l.id, quoi: "echeance" }, avant, depuis);
                           },
                         },
                       );

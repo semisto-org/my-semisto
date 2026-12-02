@@ -102,7 +102,9 @@ function stub(statut = 200, page: PageSession = PAGE) {
       if (url.endsWith("/me")) return ok(ME);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: page }) : ok({ error: { code: "not_found" } }, statut);
+      // Après une écriture, la page relue diffère (comme en vrai) : le focus attend cette relecture.
+      const relue = ecritures.length ? { ...page, resume: { ...page.resume, inscriptions: page.resume.inscriptions + ecritures.length } } : page;
+      if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: relue }) : ok({ error: { code: "not_found" } }, statut);
       return ok({});
     }),
   );
@@ -266,7 +268,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     await waitFor(() => expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull());
     expect(await screen.findByText("Hugo Exemple est inscrit·e.")).toBeInTheDocument();
     // La nouvelle ligne n'est pas dans la page relue du test : le focus revient au bouton, jamais au corps.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus());
   });
 
   it("« Annuler » referme le formulaire et rend le focus au bouton", async () => {
@@ -297,7 +299,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Changer le statut de Bruno EXEMPLE en Liste d'attente" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }]));
     expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("link", { name: "Bruno EXEMPLE" })).toHaveFocus(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByRole("link", { name: "Bruno EXEMPLE" })).toHaveFocus());
   });
 
   it("annuler une inscription demande une confirmation ; « Garder » ne change rien", async () => {
@@ -316,8 +318,26 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
 
     fireEvent.change(statut, { target: { value: "cancelled" } });
     fireEvent.click(screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Oui, annuler" }));
+    const oui = screen.getByRole("button", { name: "Oui, annuler" });
+    oui.focus();
+    fireEvent.click(oui);
+    // Le bouton disparaît : le focus est passé à la liste avant, jamais au corps.
+    expect(statut).toHaveFocus();
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "cancelled" } }]));
+  });
+
+  it("si la personne va ailleurs pendant le geste, le focus ne lui est pas repris", async () => {
+    stub();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Statut de Bruno EXEMPLE"), { target: { value: "waitlist" } });
+    const changer = screen.getByRole("button", { name: /^Changer le statut de Bruno EXEMPLE/ });
+    changer.focus();
+    fireEvent.click(changer);
+    const ailleurs = screen.getByRole("button", { name: "Inscrire quelqu'un" });
+    ailleurs.focus();
+    expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(ailleurs).toHaveFocus();
   });
 
   it("encaisser : le paiement enregistré puis marqué payé quand il est déjà reçu", async () => {
@@ -389,7 +409,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(boutons[0]!);
     await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", corps: null }]));
     // Le geste ne laisse pas le focus au corps : la prochaine échéance à cocher, ou le titre.
-    await waitFor(() => expect(document.activeElement?.hasAttribute("data-marquer-payee") || document.activeElement?.hasAttribute("data-titre-echeancier")).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(document.activeElement?.hasAttribute("data-marquer-payee") || document.activeElement?.hasAttribute("data-titre-echeancier")).toBe(true));
   });
 
   it("en lecture seule : aucun geste", async () => {
