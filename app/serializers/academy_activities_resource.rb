@@ -16,9 +16,16 @@ class AcademyActivitiesResource
     activities: "/app/academy",
     ideas: "/app/academy/idees",
     promo_codes: "/app/academy/reglages/codes-promo",
+    # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
+    contacts: "/app/academy/annuaire",
+    participants: "/app/academy/annuaire",
+    facilitators: "/app/academy/annuaire/formateurs",
+    venues: "/app/academy/annuaire/lieux",
+    directory: "/app/academy/annuaire/reseau",
     reporting: "/app/academy/reporting/finances",
     finances: "/app/academy/reporting/finances",
-    filling: "/app/academy/reporting/remplissage"
+    filling: "/app/academy/reporting/remplissage",
+    types: "/app/academy/types"
   }.freeze
 
   root_key :academy_activities
@@ -61,6 +68,9 @@ class AcademyActivitiesResource
     when :experience then CHEMINS.academio_experience_slots_path
     when :tasks then CHEMINS.academio_tasks_path
     when :participants then CHEMINS.academio_participants_path
+    when :facilitators then CHEMINS.academio_facilitators_path
+    when :venues then CHEMINS.academio_venues_path
+    when :directory then CHEMINS.academio_contacts_path
     when :ideas then CHEMINS.academio_ideas_path
     when :finances then CHEMINS.academio_finances_path
     when :filling then CHEMINS.academio_reporting_path

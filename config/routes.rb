@@ -29,8 +29,7 @@ Rails.application.routes.draw do
         constraints: { slug: /[a-z0-9][a-z0-9\-]*/ }
   end
 
-  # ===== v2 — l'app React (frontend/) ======================================
-  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
+  # ===== v2 — l'app React (frontend/) ===============================  # Toutes les adresses /app/* rendent le même HTML, derrière la connexion ;
   # React Router lit le chemin. Jamais sur l'hôte dédié du portail membre (le
   # cookie de session de l'équipe n'y arrive pas) : là, son catch-all répond.
   # Un fichier d'/app/assets absent (ancien build) répond 404, jamais le HTML.
@@ -43,8 +42,7 @@ Rails.application.routes.draw do
   # d'authentification, puis répond 404 (PublicRoutesLintTest).
   get "ouvrir/:type/:id", to: "ouvrir#show", as: :ouvrir
 
-  # ===== My Semisto — portail membre (ISC-210.1) ===========================
-  # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
+  # ===== My Semisto — portail membre (ISC-210.1) ====================  # Double accès, une seule définition d'actions (concern). Sujet = Member, cookie
   # dédié (voir MySemisto::BaseController). Placé EN TÊTE pour que le catch-all du
   # host dédié gagne sur les routes internes.
   concern :my_semisto_portal do
@@ -316,8 +314,7 @@ Rails.application.routes.draw do
     get "from-app", to: "my_semisto_bridges#show", as: :bridge
     concerns :my_semisto_portal
   end
-  # =========================================================================
-
+  # ==================================================================
   # Scoped to the actions the controllers actually implement. `resource :session`
   # / `resources :passwords` without `only:` also declared show/edit/update/index/
   # destroy — routes with no matching action → ActionNotFound (404) on GET. Trimming
@@ -2732,6 +2729,20 @@ end
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
+      get "my/academy/types", to: "my_academy_types#index"
+      get "my/academy/types/:id", to: "my_academy_types#show"
+      get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
+      # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
+      # participant·es, formateur·rices, lieux et Réseau Academy.
+      get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
+      get "my/academy/annuaire/formateurs", to: "my_academy_annuaire#formateurs"
+      get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
+      get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
+      post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
+      get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"

@@ -1,0 +1,116 @@
+module Academio
+  # v2 : ce que lisent les deux sous-pages « Présences » d'une session Academy,
+  # la matrice (`ParticipantLists::AttendancesController#show`) et le Jour J
+  # (`ParticipantLists::DayOfController#show`), pour les écrans React
+  # `/app/academy/sessions/:id/presences` et `/app/academy/sessions/:id/jour-j`.
+  #
+  # Les MÊMES requêtes que la v1, sur le même `scope` (`visible_recordings` de
+  # la personne, comme l'écran) : l'API ne montre pas plus que l'écran.
+  #
+  # - Les séances : ScheduleEntry datées et actives de l'activité, sans les
+  #   séances annulées (ISC-1038), en ordre chronologique.
+  # - La matrice : TOUTES les inscriptions actives de l'activité, par date de
+  #   création, comme la v1 (liste d'attente et annulées comprises).
+  # - Le Jour J : les inscrit·es qui ont une place (`ENROLLED_STATUSES`), par
+  #   nom ; la séance montrée est `seance` si elle est de la session, sinon
+  #   celle du jour, sinon la prochaine, sinon la dernière.
+  class PagePresences
+    attr_reader :list, :activity
+
+    def initialize(list, scope:, seance: nil, today: Date.current)
+      @list = list
+      @activity = list.bucket
+      @scope = scope
+      @seance_demandee = seance
+      @today = today
+    end
+
+    # L'en-tête de la session et ses onglets, lus comme sur la page Inscrit·es.
+    def page_session = @page_session ||= Academio::PageSession.new(list)
+
+    def seances
+      @seances ||= @scope.active.without_cancelled_events
+                         .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
+                         .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
+                         .where("se.starts_at IS NOT NULL")
+                         .order(Arel.sql("se.starts_at ASC"))
+                         .preload(:recordable).to_a
+    end
+
+    # ── La matrice ────────────────────────────────────────────────────────
+
+    def inscriptions
+      @inscriptions ||= @scope.active
+                              .where(recordable_type: "Participant", bucket_id: activity.id)
+                              .includes(recordable: :contact)
+                              .order(:created_at).to_a
+    end
+
+    # { [schedule_entry_id, participant_id] => Attendance }
+    def presences
+      @presences ||= Attendance.where(schedule_entry_id: seances.map(&:recordable_id),
+                                      participant_id: inscriptions.map(&:recordable_id))
+                               .index_by { |a| [ a.schedule_entry_id, a.participant_id ] }
+    end
+
+    def etat(seance, inscription)
+      attendance = presences[[ seance.recordable_id, inscription.recordable_id ]]
+      return "unmarked" if attendance.nil?
+
+      attendance.present ? "present" : "absent"
+    end
+
+    # ── Le Jour J ─────────────────────────────────────────────────────────
+
+    def seance
+      return @seance if defined?(@seance)
+
+      @seance = choisir_seance
+    end
+
+    def personnes
+      @personnes ||= @scope.active
+                           .where(recordable_type: "Participant", bucket_id: activity.id)
+                           .joins("JOIN participants p ON p.id = recordings.recordable_id")
+                           .where(p: { status: Academio::SeatCounts::ENROLLED_STATUSES })
+                           .preload(recordable: :contact).to_a
+                           .sort_by { |rec| rec.recordable.contact.display_name.to_s.downcase }
+    end
+
+    # { participant_id => Attendance } pour la séance montrée.
+    def arrivees
+      @arrivees ||= if seance
+        Attendance.where(schedule_entry_id: seance.recordable_id, participant_id: personnes.map(&:recordable_id))
+                  .index_by(&:participant_id)
+      else
+        {}
+      end
+    end
+
+    def arrive?(personne) = arrivees[personne.recordable_id]&.present == true
+
+    def nombre_arrives = arrivees.values.count(&:present)
+
+    def formateurs = activity.facilitators.to_a
+
+    # Le lieu de la séance comme la v1 : le sien, sinon celui de la formation ;
+    # un lien de visio ne s'affiche pas.
+    def lieu(seance_rec)
+      lieu = seance_rec.recordable.try(:location).presence || activity.training_location&.name
+      lieu.presence unless lieu.to_s.start_with?("http")
+    end
+
+    private
+
+    def choisir_seance
+      if @seance_demandee.present?
+        trouvee = seances.find { |rec| rec.id.to_s == @seance_demandee.to_s }
+        return trouvee if trouvee
+      end
+      etendue = ->(rec) { rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date }
+      seances.find { |rec| etendue.call(rec).cover?(@today) } ||
+        seances.find { |rec| rec.recordable.starts_at.to_date > @today } ||
+        seances.last
+    end
+  end
+end
