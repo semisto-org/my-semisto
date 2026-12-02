@@ -153,6 +153,13 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     refute_piege JSON.parse(response.body).dig("type", "notes")
   end
 
+  test "4. API v2 fiche d'un type (/my/academy/types/:id) : les notes sortent assainies" do
+    type = @hub.training_types.create!(name: "Stage", notes: PIEGE)
+    get "/api/v1/my/academy/types/#{type.id}", headers: @auth
+    assert_response :success
+    refute_piege JSON.parse(response.body).values.first["notes"]
+  end
+
   test "4. API workflow : le message d'une action sort assaini" do
     type = @hub.training_types.create!(name: "Stage")
     post "/api/v1/academio/types/#{type.id}/workflow/steps", headers: @auth, as: :json, params: {
