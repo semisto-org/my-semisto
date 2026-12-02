@@ -19,6 +19,11 @@ module Api
     class MyMessagingController < BaseController
       before_action -> { require_scope!(:projecto) }
       rescue_from ApiDirectUpload::Refused, with: :piece_refusee
+      # « … écrit » : le client signale au plus toutes les 3 s ; au-delà de 30
+      # signaux par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: %i[ecrit_salon ecrit_ping], store: Messagerie::Ecrit::Cadence, name: "ecrit",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("too_many_requests", :too_many_requests) }
 
       # Au plus autant de fichiers par envoi (la v1 n'en limite aucun ; une
       # borne évite qu'une requête crée des centaines de lignes d'un coup).
@@ -198,6 +203,23 @@ module Api
       def mentionnables_ping
         personnes = conversation_demandee.participants
         render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: personnes).items.map { mentionnable(_1) } }
+      end
+
+      # « … écrit » (`MessagerieController#ecrit`, même règle : `Messagerie::Ecrit`) :
+      # les abonnés du salon, les participants de la conversation, au plus une
+      # fois toutes les trois secondes. Rien n'est enregistré.
+      def ecrit_salon
+        salon = salon_demande
+        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: salon.id,
+                                    destinataires: User.where(id: salon.subscriptions.select(:user_id)))
+        head :no_content
+      end
+
+      def ecrit_ping
+        conversation = conversation_demandee
+        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
+                                    destinataires: conversation.participants)
+        head :no_content
       end
 
       # Créer un canal (`MessagingChannelsController`) : les projets proposés

@@ -41,6 +41,7 @@ export default defineConfig({
       "/api": "http://localhost:3000",
       "/session": "http://localhost:3000",
       "/rails": "http://localhost:3000",
+      "/cable": { target: "ws://localhost:3000", ws: true },
     },
   },
   test: {

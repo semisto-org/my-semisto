@@ -104,6 +104,9 @@ class Notification < ApplicationRecord
     Turbo::StreamsChannel.broadcast_render_to recipient, hub, :notifications,
                                               partial: "shared/unread_broadcast",
                                               locals: file.tally.to_locals.merge(a_lire: file, viewer: recipient)
+  ensure
+    # v2 : la colonne de la Messagerie relit ses non-lus (signal JSON, après la v1).
+    Messagerie::Diffusion.colonne!(recipient, hub)
   end
 
   # Michael, 2026-11-16 : les notifications sont PAR HUB. Le compteur suit le

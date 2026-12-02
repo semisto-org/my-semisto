@@ -2750,6 +2750,8 @@ end
       post "my/messaging/pings/:id/mute", to: "my_messaging#sourdine_ping"
       delete "my/messaging/pings/:id/mute", to: "my_messaging#reactiver_ping"
       post "my/messaging/presence", to: "my_messaging#presence"
+      post "my/messaging/channels/:id/typing", to: "my_messaging#ecrit_salon"
+      post "my/messaging/pings/:id/typing", to: "my_messaging#ecrit_ping"
       get "my/messaging/channel_projects", to: "my_messaging#projets_pour_canal"
       post "my/messaging/channels", to: "my_messaging#creer_salon"
       patch "my/messaging/channels/:id/name", to: "my_messaging#renommer_salon"

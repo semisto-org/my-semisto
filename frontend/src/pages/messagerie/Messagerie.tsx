@@ -5,6 +5,7 @@ import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "
 import { NouveauCanal, NouveauDirect, PastilleEnLigne } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
+import { phraseEcrit, useEcrivent, useTempsReel } from "./TempsReel";
 import { VueFils, VueGardes } from "./Vues";
 
 // La Messagerie v2, d'après l'écran v1 `/messaging` (« façon Slack ») : à gauche
@@ -63,6 +64,8 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   const cibleLue = Number(params.get("message"));
   const cible = Number.isInteger(cibleLue) && cibleLue > 0 ? cibleLue : null;
   const aDroite = Boolean(ouverte || vue);
+  // Le temps réel : la colonne du hub montré, et la conversation ouverte.
+  useTempsReel(hubId ?? sommaire.data?.hub.id, hubId, ouverte);
 
   // Fermer le fil rend le focus à sa racine dans la conversation (au résumé
   // « N réponses » s'il est là), ramenée au milieu de la zone qui défile.
@@ -351,6 +354,8 @@ function LienConversation({
   archive?: boolean;
 }) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
+  // « … écrit » sur la ligne, comme le signal de la My Bar en v1.
+  const ecrivent = useEcrivent(l.lieu, l.id);
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
   const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
   return (
@@ -367,6 +372,12 @@ function LienConversation({
           <span className="truncate">{l.nom}</span>
           <PastilleEnLigne enLigne={enLigne} />
         </span>
+        {ecrivent.length > 0 && (
+          <span title={phraseEcrit(ecrivent)} data-testid="ecrit-colonne" className="flex flex-none items-center">
+            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-humus-500 motion-reduce:animate-none" />
+            <span className="sr-only"> ({phraseEcrit(ecrivent)})</span>
+          </span>
+        )}
         {archive && <span className="flex-none rounded-full bg-loam-100 px-1.5 text-xs font-bold leading-5 text-loam-600">archivé</span>}
         {l.sourdine && (
           <span title="En sourdine" className="flex-none text-xs opacity-70">

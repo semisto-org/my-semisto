@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { lireAnciens, usePresence, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
+import { lireAnciens, signalerEcriture, usePresence, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
 import { dateLongue, jourDe } from "../../lib/dates";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
@@ -9,6 +9,7 @@ import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { RechercheConversation } from "./Recherche";
+import { phraseEcrit, useAnnonceEcrit, useEcrivent } from "./TempsReel";
 import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
@@ -370,10 +371,14 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   });
 
   const changer = (valeur: string) => {
+    // « … écrit » chez les autres, quand le texte change vraiment (pas à l'ouverture).
+    if (valeur !== htmlCourant.current && texteDe(valeur)) signalerEcriture(hubId, lieu, id);
     htmlCourant.current = valeur;
     setHtml(valeur);
     ecrireBrouillon(cle, valeur);
   };
+  const ecrivent = useEcrivent(lieu, id);
+  const annonceEcrit = useAnnonceEcrit(lieu, id);
 
   const envoyer = (e?: FormEvent) => {
     e?.preventDefault();
@@ -622,6 +627,14 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
       <p role="status" className="sr-only" data-testid="annonce-nouveaux">
         {annonceNouveaux}
       </p>
+      <p role="status" className="sr-only" data-testid="annonce-ecrit">
+        {annonceEcrit}
+      </p>
+      {ecrivent.length > 0 && (
+        <p aria-hidden="true" className="m-0 text-sm italic text-loam-600" data-testid="ecrit">
+          {phraseEcrit(ecrivent)}
+        </p>
+      )}
 
       {c.lecture_seule ? (
         <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-loam-800">

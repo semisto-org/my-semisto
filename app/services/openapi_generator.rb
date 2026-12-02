@@ -1138,6 +1138,15 @@ class OpenapiGenerator
                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "de", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/messaging/channels/{id}/typing" => { "post" => {
+        "summary" => "Signal that the bearer is typing in the channel: its subscribers (not the bearer, not Nova) receive « … écrit » " \
+                     "on their personal stream (v1 bar and v2 Messagerie), at most once every 3 seconds. Nothing is stored. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/typing" => { "post" => {
+        "summary" => "Signal that the bearer is typing in the direct conversation, to its other participants. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/messaging/presence" => { "post" => {
         "summary" => "The heartbeat of a visible screen: records the bearer as online, and answers which of ids (at most 200) " \
                      "are online, among the members of the current hub only. 200 + en_ligne (ids).",

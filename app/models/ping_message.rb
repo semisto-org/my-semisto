@@ -193,6 +193,9 @@ class PingMessage < ApplicationRecord
     # Cible absente après le premier message = non-événement.
     broadcast_remove_to ping_conversation, target: "ping_empty"
     broadcast_remove_to ping_conversation, target: "sidebar_ping_empty"
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :cree)
   end
 
   def diffuser_edition
@@ -200,6 +203,9 @@ class PingMessage < ApplicationRecord
                          partial: "ping_messages/message", locals: { message: self }
     broadcast_replace_to ping_conversation, target: sidebar_dom_id,
                          partial: "ping_messages/compact", locals: { message: self }
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :modifie)
   end
 
   def diffuser_retrait
@@ -209,6 +215,9 @@ class PingMessage < ApplicationRecord
       broadcast_remove_to [ racine, :fil ], target: "fil_#{dom_id}"
       racine.diffuser_racine
     end
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :retire)
   end
 
   def sidebar_dom_id = "sidebar_ping_message_#{id}"
