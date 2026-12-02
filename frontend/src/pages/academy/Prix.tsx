@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { useParams } from "react-router";
 import { useGestePrix, usePrix, type AutreTarif, type ChampsTarif, type PagePrix } from "../../api/academyPrix";
 import { ApiError } from "../../api/client";
-import { EnteteSession, Lien } from "./EnteteSession";
+import { EnteteSession } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import {
   aide,
@@ -16,7 +16,6 @@ import {
   ERREUR_QUOTA,
   ERREUR_TAUX,
   Fait,
-  lien,
   lireNombre,
   principal,
   Refus,
@@ -27,15 +26,15 @@ import {
   type Echo,
   type Erreurs,
 } from "./PrixCommun";
+import { BlocCalcul } from "./PrixCalcul";
 import { BlocPacks } from "./PrixPacks";
 
 // Le « Prix » d'une session Academy, d'après la section « Prix » de l'écran v1
 // `/projects/:id/training/edit` : le prix de base (le premier tarif de la
 // session, celui que facturent l'inscription publique, le dû et les codes
 // promo), son acompte, la TVA et l'intitulé lu sur le formulaire d'inscription,
-// puis les autres tarifs (enfant, bourse…) et les packs d'inscription. Chaque
-// formulaire s'enregistre à son bouton. Le calcul du prix se règle encore sur
-// l'écran v1.
+// puis les autres tarifs (enfant, bourse…), les packs d'inscription et le calcul
+// du prix depuis les coûts. Chaque formulaire s'enregistre à son bouton.
 
 // Ce que la v1 dit après chaque geste (`flash.academio_activities`, `flash.participant_categories`).
 const MIS_A_JOUR = "Activité mise à jour.";
@@ -47,6 +46,7 @@ export function messageEchec(e: unknown): string {
     if (e.code === "read_only_project") return "Tu ne fais que lire cette session : son prix ne se change pas d'ici.";
     const erreur = (e.details as { error?: { message?: string; messages?: string[] } }).error;
     if (e.code === "tariff_not_removable" && erreur?.message) return erreur.message;
+    if (e.code === "price_estimate_incomplete") return "Le calcul ne donne pas encore de prix : il manque des coûts ou le nombre de participant·es visé·es.";
     if (e.code === "invalid") {
       const messages = erreur?.messages ?? [];
       return messages.length ? `Pas enregistré : ${messages.join(", ")}.` : "Pas enregistré : un champ n'est pas valide.";
@@ -140,15 +140,7 @@ function Contenu({ page }: { page: PagePrix }) {
       <BlocPrix page={page} occupe={occupe} agir={agir} {...echos("prix")} />
       <BlocAutres page={page} occupe={occupe} agir={agir} echos={echos} />
       <BlocPacks page={page} occupe={occupe} agir={agir} echos={echos} />
-      <div>
-        <Bloc id="prix-calcul" titre="Calcul du prix">
-          <p className="m-0">
-            <Lien url={page.calcul_url} className={lien}>
-              Calculer le prix depuis les coûts
-            </Lien>
-          </p>
-        </Bloc>
-      </div>
+      <BlocCalcul page={page} occupe={occupe} agir={agir} echos={echos} />
     </section>
   );
 }

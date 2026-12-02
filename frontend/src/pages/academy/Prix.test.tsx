@@ -46,7 +46,23 @@ const PAGE: PagePrix = {
     },
   ],
   participants: [{ id: 80, nom: "Jeanne EXEMPLE" }, { id: 81, nom: "Noé EXEMPLE" }],
-  calcul_url: "/projects/11/training/edit#price-calculator",
+  calcul: {
+    estimation: {
+      lines: [
+        { kind: "trainer", label: "Animation", per: "session", quantity: "2", unit_cents: 40000 },
+        { kind: "meals", label: "Repas", per: "participant", quantity: "2", unit_cents: 1500 },
+      ],
+      participants: 10,
+      margin_percent: 20,
+      source: "session",
+      vat_rate: 21,
+      price_incl_vat_cents: 16500,
+    },
+    source: "Calcul enregistré pour cette session.",
+    repartir: true,
+    taux_pot_commun: 15,
+    genres: { trainer: { libelle: "Animation", unite: "jours" }, meals: { libelle: "Repas", unite: "repas" }, other: { libelle: "Autre coût", unite: "×" } },
+  },
 };
 
 type Ecriture = { methode: string; url: string; corps: unknown };
@@ -90,7 +106,7 @@ describe("Academy, le prix d'une session", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas ; le calcul reste en v1", async () => {
+  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Prix" })).toBeInTheDocument();
@@ -112,7 +128,6 @@ describe("Academy, le prix d'une session", () => {
     expect(within(bourse).queryByRole("button", { name: "Supprimer" })).toBeNull();
     expect(within(bourse).getByText("Utilisé par 2 inscriptions : impossible à supprimer.")).toBeVisible();
 
-    expect(screen.getByRole("link", { name: "Calculer le prix depuis les coûts" })).toHaveAttribute("href", "/projects/11/training/edit#price-calculator");
     expect(document.body.textContent).not.toContain("—");
   });
 
@@ -375,5 +390,117 @@ describe("Academy, le prix d'une session", () => {
     await waitFor(() =>
       expect(ecritures).toEqual([{ methode: "PATCH", url: "/participant_categories/41", corps: { label: "Enfant", price_euros: "120.5", deposit_euros: "30.5", quota: "3" } }]),
     );
+  });
+
+  const calcul = () => region("Calcul du prix");
+  const texte = (el: HTMLElement) => (el.textContent ?? "").replace(/\s/g, " ");
+
+  it("le calcul : les coûts se lisent en français et le prix conseillé se recalcule en tapant, sans rien envoyer", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const session = within(bloc).getByRole("group", { name: "Coûts de la session" });
+    expect(within(session).getByRole("textbox", { name: "Poste" })).toHaveValue("Animation");
+    expect(within(session).getByRole("textbox", { name: "Quantité" })).toHaveValue("2");
+    expect(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€)" })).toHaveValue("400,00");
+    expect(within(bloc).getByLabelText("Marge visée (%)")).toHaveValue("20");
+    for (const attendu of ["Calcul enregistré pour cette session.", "Prix conseillé165,00 €TVAC", "8 inscrit·es", "Dont pot commun (15 %)", "39,54 €", "19,3 %"]) expect(texte(bloc)).toContain(attendu);
+    for (const champ of within(bloc).getAllByRole("textbox")) expect(champ).not.toHaveAttribute("type", "number");
+
+    fireEvent.change(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€)" }), { target: { value: "500,5" } });
+    expect(texte(bloc)).toContain("1 001,00 €");
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "20" } });
+    expect(texte(bloc)).toContain("20 inscrit·es");
+    expect(ecritures).toEqual([]);
+  });
+
+  it("le calcul s'enregistre à son bouton, montants avec un point ; une saisie invalide est refusée et reçoit le focus", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const montant = within(within(bloc).getByRole("group", { name: "Coûts de la session" })).getByRole("textbox", { name: "Montant unitaire HTVA (€)" });
+    fireEvent.change(montant, { target: { value: "4OO" } });
+    fireEvent.change(within(bloc).getByLabelText("Marge visée (%)"), { target: { value: "120" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect(document.activeElement).toBe(montant));
+    expect(montant).toHaveAttribute("aria-invalid", "true");
+    expect(montant).toHaveAccessibleDescription(/Indique un montant en euros/);
+    expect(within(bloc).getByLabelText("Marge visée (%)")).toHaveAccessibleDescription(/de 0 à 95/);
+    expect(ecritures).toEqual([]);
+
+    fireEvent.change(montant, { target: { value: "400,5" } });
+    expect(montant).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(within(bloc).getByLabelText("Marge visée (%)"), { target: { value: "22,5" } });
+    fireEvent.change(within(bloc).getByLabelText("Prix pratiqué TVAC (€)"), { target: { value: "170" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        {
+          methode: "PATCH",
+          url: "/projects/11/training/price_estimate",
+          corps: {
+            participants: "10",
+            margin_percent: "22.5",
+            practiced_price_euros: "170",
+            lines: [
+              { kind: "trainer", per: "session", label: "Animation", quantity: "2", unit_euros: "400.5" },
+              { kind: "meals", per: "participant", label: "Repas", quantity: "2", unit_euros: "15.00" },
+            ],
+          },
+        },
+      ]),
+    );
+    expect(await within(bloc).findByText("Calcul du prix enregistré.")).toHaveAttribute("role", "status");
+  });
+
+  it("Appliquer ce prix enregistre le calcul puis l'applique, et dit le nouveau prix", async () => {
+    const { ecritures } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200] });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    await waitFor(() => expect(ecritures.map((e) => `${e.methode} ${e.url}`)).toEqual(["PATCH /projects/11/training/price_estimate", "POST /projects/11/training/price_estimate/apply"]));
+    const message = await within(calcul()).findByText(/^Prix de la session mis à 165/);
+    expect(message).toHaveAttribute("role", "status");
+  });
+
+  it("Appliquer sans prix calculable : le refus du serveur se lit près du bouton", async () => {
+    stub({ reponse: [{ error: { code: "price_estimate_incomplete" } }, 422] });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    expect(await within(calcul()).findByRole("alert")).toHaveTextContent("Le calcul ne donne pas encore de prix");
+  });
+
+  it("une ligne s'ajoute et se retire, le focus suit ; un autre coût sans poste est refusé", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const groupe = within(calcul()).getByRole("group", { name: "Coûts par participant·e" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Ajouter un coût par participant·e" }));
+    const postes = within(groupe).getAllByRole("textbox", { name: "Poste" });
+    await waitFor(() => expect(document.activeElement).toBe(postes[1]));
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect(postes[1]).toHaveAttribute("aria-invalid", "true"));
+    expect(document.activeElement).toBe(postes[1]);
+    expect(ecritures).toEqual([]);
+    fireEvent.click(within(groupe).getByRole("button", { name: "Retirer la ligne Autre coût" }));
+    await waitFor(() => expect(document.activeElement).toBe(postes[0]));
+    fireEvent.click(within(groupe).getByRole("button", { name: "Retirer la ligne Repas" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Ajouter un coût par participant·e" })));
+    expect(within(groupe).queryAllByRole("textbox", { name: "Poste" })).toEqual([]);
+  });
+
+  it("repartir du modèle demande confirmation, puis DELETE", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Repartir du modèle du type" }));
+    const question = await within(calcul()).findByText(/repartir du modèle de coûts du type \?/);
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Repartir du modèle" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "DELETE", url: "/projects/11/training/price_estimate", corps: null }]));
+    expect(await within(calcul()).findByText("Le calcul repart du modèle de coûts du type.")).toBeInTheDocument();
   });
 });
