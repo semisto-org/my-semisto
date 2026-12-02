@@ -11,5 +11,9 @@ class PaymentsController < ApplicationController
       paid_at: status == "paid" ? Time.current : nil
     )
     redirect_back fallback_location: root_path
+  rescue ActiveRecord::RecordInvalid => e
+    # Un montant nul ou un genre inconnu (validation du modèle) : on le dit
+    # au lieu d'une page d'erreur.
+    redirect_back fallback_location: root_path, alert: e.record.errors.full_messages.to_sentence
   end
 end

@@ -181,4 +181,12 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_nil echeances["Prévu"]["statut_libelle"]
     assert echeances["Prévu"]["en_retard"]
   end
+
+  test "une session avec son outil Formation mène à sa page v2, dans la liste et dans la frise" do
+    projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    liste = projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
+    a = lire
+    assert_equal "/app/academy/sessions/#{liste.id}", a["a_venir"].first["url"]
+    assert_equal "/app/academy/sessions/#{liste.id}", a["frise"]["lignes"].first["seances"].first["url"]
+  end
 end
