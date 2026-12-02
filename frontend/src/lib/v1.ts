@@ -21,7 +21,7 @@ export const V1 = {
   semos: "/my/semos",
   semosCharte: "/my/semos/charter",
   semosEnvoyer: "/my/semos/send",
-  semosDepenser: "/my/marketplace?filter=semisto",
+  semosDepenser: "/app/marketplace?filter=semisto",
   semosGuide: "/my/semos/guide",
   notifications: "/notifications",
 } as const;

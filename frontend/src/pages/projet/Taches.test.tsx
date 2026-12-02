@@ -124,14 +124,14 @@ describe("Tâches d'un projet", () => {
     vi.unstubAllGlobals();
   });
 
-  it("l'en-tête : nom, retour aux projets, onglets vers la v1", async () => {
+  it("l'en-tête : nom, retour aux projets, onglets entre écrans v2", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
     expect(within(screen.getByRole("main")).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
     const onglets = screen.getByRole("navigation", { name: "Onglets du projet" });
-    expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/ouvrir/recording/70");
-    expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/ouvrir/recording/71");
+    expect(within(onglets).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(onglets).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(onglets).getByRole("link", { name: "Tâches" })).toHaveAttribute("aria-current", "page");
   });
 

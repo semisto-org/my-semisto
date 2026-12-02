@@ -144,8 +144,8 @@ describe("Documents d'un projet", () => {
     const h1 = screen.getByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(within(h1.closest("header") as HTMLElement).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
-    expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/ouvrir/recording/50");
-    expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/ouvrir/recording/60");
+    expect(within(onglets).getByRole("link", { name: "Le fil" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(onglets).getByRole("link", { name: "À faire" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(onglets).getByText("Docs & fichiers")).toHaveAttribute("aria-current", "page");
 
     // Un seul dossier lu, sans `recursive`, et tout part avec le hub du projet.

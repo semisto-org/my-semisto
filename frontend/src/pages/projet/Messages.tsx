@@ -168,6 +168,7 @@ export function Messages() {
 }
 
 function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null> }) {
+  const { id: projetId } = useParams();
   const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
   const ecrire = donnees?.projet.writable && tableau;
@@ -207,14 +208,14 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
             );
           })}
           {outils?.taches && (
-            <a href={ouvrirRecording(outils.taches)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${projetId}/taches`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Tâches
-            </a>
+            </Link>
           )}
           {outils?.documents && (
-            <a href={ouvrirRecording(outils.documents)} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${projetId}/documents`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Documents
-            </a>
+            </Link>
           )}
         </nav>
       )}
