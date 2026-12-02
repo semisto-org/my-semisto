@@ -141,32 +141,6 @@ module Api
 
         private
 
-        # A6 — les gestes du Rapprochement refusent, sous un code nommé, ce que
-        # l'écran n'offre pas : l'écran ne propose de rapprocher ou d'écarter
-        # qu'un mouvement saisi en attente, de remettre qu'un écarté, de défaire
-        # qu'un rapproché. Le verrou d'exercice, lui, vient du modèle
-        # (`fiscal_year_closed`, par `render_invalid`). Rend true quand il a refusé.
-        def geste_refuse?(geste, doc = nil)
-          tx = @transaction
-          code =
-            case geste
-            when :reconcile
-              if tx.cash_generated? then "cash_piece_movement"
-              elsif tx.reconciled? && tx.reconciled_document != doc then "movement_reconciled"
-              end
-            when :ignore
-              if tx.cash_generated? then "cash_piece_movement"
-              elsif tx.reconciled? then "movement_reconciled"
-              end
-            when :restore then "movement_not_ignored" unless tx.status == "ignored"
-            when :unreconcile then "movement_not_reconciled" unless tx.reconciled?
-            end
-          return false unless code
-
-          render_error(code, :unprocessable_content)
-          true
-        end
-
         def proposition_json(p, evidente)
           parametres = case p.kind
           when :km then { claim_id: p.record.id }
@@ -208,6 +182,32 @@ module Api
         # Pagination par décalage, comme /recordings : itérer offset += limit
         # jusqu'à une page plus courte que limit.
         def offset = [ params[:offset].to_i, 0 ].max
+
+        # A6 — les gestes du Rapprochement refusent, sous un code nommé, ce que
+        # l'écran n'offre pas : l'écran ne propose de rapprocher ou d'écarter
+        # qu'un mouvement saisi en attente, de remettre qu'un écarté, de défaire
+        # qu'un rapproché. Le verrou d'exercice, lui, vient du modèle
+        # (`fiscal_year_closed`, par `render_invalid`). Rend true quand il a refusé.
+        def geste_refuse?(geste, doc = nil)
+          tx = @transaction
+          code =
+            case geste
+            when :reconcile
+              if tx.cash_generated? then "cash_piece_movement"
+              elsif tx.reconciled? && tx.reconciled_document != doc then "movement_reconciled"
+              end
+            when :ignore
+              if tx.cash_generated? then "cash_piece_movement"
+              elsif tx.reconciled? then "movement_reconciled"
+              end
+            when :restore then "movement_not_ignored" unless tx.status == "ignored"
+            when :unreconcile then "movement_not_reconciled" unless tx.reconciled?
+            end
+          return false unless code
+
+          render_error(code, :unprocessable_content)
+          true
+        end
       end
     end
   end
