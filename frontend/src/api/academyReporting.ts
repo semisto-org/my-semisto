@@ -1,0 +1,117 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Onglet } from "./academy";
+import { api } from "./client";
+
+// L'onglet Reporting de l'Academy, en lecture : Finances
+// (GET /my/academy/reporting/finances) et Remplissage
+// (GET /my/academy/reporting/remplissage), réservés à la lentille `academio`
+// (403 `insufficient_scope` sans elle). Les types suivent les entrées OpenAPI
+// des mêmes routes. Les montants sont en centimes d'euro, les taux en fractions
+// (0.5 = 50 %) ou null quand ils n'existent pas.
+
+export type TypeActivite = { id: number; nom: string; couleur: string | null };
+
+export type LigneReste = {
+  id: number;
+  nom: string;
+  url: string;
+  attendu_cents: number;
+  encaisse_cents: number;
+  reste_cents: number;
+  en_retard_cents: number;
+  en_retard_personnes: number;
+};
+
+export type BilanType = {
+  type: TypeActivite | null;
+  activites: number;
+  recettes_cents: number;
+  depenses_cents: number;
+  solde_cents: number;
+};
+
+export type BilanActivite = {
+  id: number;
+  nom: string;
+  url: string;
+  type: string | null;
+  inscriptions_cents: number;
+  en_attente_cents: number;
+  autres_recettes_cents: number;
+  depenses_cents: number;
+  solde_cents: number;
+  pot_commun: { cents: number; cloture: boolean } | null;
+};
+
+export type FinancesAcademy = {
+  onglets: Onglet[];
+  sous_onglets: Onglet[];
+  statut: { encaisse_cents: number; attendu_cents: number; en_retard_cents: number; en_retard_personnes: number };
+  totaux: {
+    recettes_cents: number;
+    inscriptions_cents: number;
+    depenses_cents: number;
+    solde_cents: number;
+    attendu_cents: number;
+    remises_cents: number;
+    reste_a_encaisser_cents: number;
+  };
+  pot_commun: { verse_cents: number; bilans_clotures: number; estime_cents: number; bilans_ouverts: number };
+  reste_a_encaisser: LigneReste[];
+  argent_a_circule: boolean;
+  vide: boolean;
+  par_type: BilanType[];
+  par_activite: BilanActivite[];
+  liens: { administratif_depenses: string };
+};
+
+export type LigneRemplissage = {
+  id: number;
+  nom: string;
+  url: string;
+  du: string | null;
+  au: string | null;
+  dates: string | null;
+  lieu: string | null;
+  annulee: boolean;
+  inscrits: number;
+  en_attente_acompte: number;
+  places: number;
+  remplissage: number | null;
+  seances: number;
+  presence: number | null;
+};
+
+export type GroupeRemplissage = {
+  type: TypeActivite | null;
+  activites: number;
+  inscrits: number;
+  places: number;
+  remplissage: number | null;
+  lignes: LigneRemplissage[];
+};
+
+export type RemplissageAcademy = {
+  onglets: Onglet[];
+  sous_onglets: Onglet[];
+  totaux: { activites: number; inscrits: number; remplissage: number | null; presence: number | null };
+  groupes: GroupeRemplissage[];
+  liens: { finances: string };
+};
+
+export function useFinancesAcademy(enabled = true) {
+  return useQuery({
+    queryKey: ["academy", "reporting", "finances"],
+    queryFn: ({ signal }) => api<{ academy_finances: FinancesAcademy }>("/my/academy/reporting/finances", { signal }).then((r) => r.academy_finances),
+    enabled,
+  });
+}
+
+export function useRemplissageAcademy(enabled = true) {
+  return useQuery({
+    queryKey: ["academy", "reporting", "remplissage"],
+    queryFn: ({ signal }) =>
+      api<{ academy_remplissage: RemplissageAcademy }>("/my/academy/reporting/remplissage", { signal }).then((r) => r.academy_remplissage),
+    enabled,
+  });
+}

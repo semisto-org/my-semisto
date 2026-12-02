@@ -17,7 +17,10 @@ class AcademyActivitiesResource
     tasks: "/app/academy/taches",
     documents: "/app/academy/documents",
     settings: "/app/academy/reglages/lieux",
-    locations: "/app/academy/reglages/lieux"
+    locations: "/app/academy/reglages/lieux",
+    reporting: "/app/academy/reporting/finances",
+    finances: "/app/academy/reporting/finances",
+    filling: "/app/academy/reporting/remplissage"
   }.freeze
 
   root_key :academy_activities
@@ -62,6 +65,7 @@ class AcademyActivitiesResource
     when :participants then CHEMINS.academio_participants_path
     when :ideas then CHEMINS.academio_ideas_path
     when :finances then CHEMINS.academio_finances_path
+    when :filling then CHEMINS.academio_reporting_path
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
     when :promo_codes then CHEMINS.academio_promo_codes_path

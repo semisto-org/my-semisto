@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyLieux } from "../pages/academy/lentille/Lieux";
 import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
+import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
+import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
@@ -46,6 +48,9 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
+      { path: "academy/reporting/finances", element: <AcademyFinances /> },
+      { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
