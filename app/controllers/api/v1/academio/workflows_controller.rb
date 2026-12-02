@@ -68,7 +68,7 @@ module Api
             actions: step.actions.map do |a|
               { id: a.id, kind: a.kind, position: a.position, title: a.title,
                 assignee_role: a.assignee_role, due_offset_days: a.due_offset_days, auto_check: a.auto_check,
-                recipients: a.recipients, subject: a.subject, body: a.body.to_s, send_mode: a.send_mode,
+                recipients: a.recipients, subject: a.subject, body: HtmlRiche.assaini(a.body), send_mode: a.send_mode,
                 catch_up: a.catch_up, duration_minutes: a.duration_minutes, unknown_variables: a.unknown_variables }
             end
           }

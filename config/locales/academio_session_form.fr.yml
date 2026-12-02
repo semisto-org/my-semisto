@@ -36,6 +36,8 @@ fr:
       errors:
         end_before_start: "la journée du %{date} finit avant de commencer"
         bad_date: "une date n'est pas lisible"
+        too_many_days: "une session compte au plus %{max} journées"
+        bad_vat_rate: "le taux de TVA est un nombre entre 0 et 100"
   flash:
     academio_activities:
       created: "Activité créée."

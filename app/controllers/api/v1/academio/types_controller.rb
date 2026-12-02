@@ -38,7 +38,7 @@ module Api
         def serialize(type)
           {
             id: type.id, name: type.name, description: type.description, color: type.color,
-            website_url: type.website_url, notes: type.notes.to_s, experience: type.experience,
+            website_url: type.website_url, notes: HtmlRiche.assaini(type.notes), experience: type.experience,
             registration_question: type.registration_question,
             registration_question_required: type.registration_question_required,
             default_categories: type.default_categories, default_packs: type.default_packs,

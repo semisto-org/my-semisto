@@ -44,6 +44,10 @@ class TrainingType < ApplicationRecord
   # professionnel, en 2 phrases ? »). Vide = pas de question.
   normalizes :registration_question, with: ->(q) { q.to_s.squish }
   validates :registration_question, length: { maximum: 250 }
+  # Durcissement : les formateur·rices par défaut sont des contacts DU HUB du
+  # type. Contrôlé à chaque écriture de la liste (écran v1, API, import),
+  # jamais sur un type ancien qu'on enregistre sans y toucher.
+  validate :trainers_of_the_hub, if: :will_save_change_to_trainer_ids?
 
   # ── Gabarit (parité legacy academy_training_types) ───────────────────────────
   # jsonb ⇒ tableaux. Normalisation à l'écriture pour un contenu propre.
@@ -154,5 +158,17 @@ class TrainingType < ApplicationRecord
     return super(value) unless raw.is_a?(Hash)
     casted = raw.each_with_object({}) { |(k, v), h| h[k.to_s] = ActiveModel::Type::Boolean.new.cast(v) }
     super((email_settings || {}).merge(casted))
+  end
+
+  private
+
+  def trainers_of_the_hub
+    ids = trainer_ids
+    return if ids.empty?
+
+    known = hub ? hub.contacts.where(id: ids).pluck(:id) : []
+    return if (ids - known).empty?
+
+    errors.add(:trainer_ids, :other_hub, message: I18n.t("errors.training_type.trainer_other_hub", default: "ne sont pas des contacts de ce hub"))
   end
 end
