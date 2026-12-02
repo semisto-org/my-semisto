@@ -133,6 +133,28 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
     assert_equal "invalid", code
   end
 
+  test "chaque mouvement porte sa catégorie, la colonne Catégorie de la v1" do
+    tx = mouvement("5", "out", category: "Fournitures")
+    get "/api/v1/administratio/cash", headers: @auth
+    assert_equal "Fournitures", cash["movements"].find { _1["id"] == tx.id }["category"]
+  end
+
+  test "un mouvement rapproché porte sa pièce : type, id, nom entier et la cible du badge v1" do
+    nom = "Achat de plants pour la forêt comestible du verger nord"
+    depense = @hub.expenses.create!(name: nom, supplier: "Pépinière Exemple", amount_excl_vat_euros: "5", vat_rate: "exempt",
+                                    status: "planned", payment_type: "cash", invoice_date: Date.new(2026, 3, 10), structure: @structure)
+    tx = mouvement("5", "out")
+    tx.reconcile_with!(depense)
+    libre = mouvement("1", "in")
+
+    get "/api/v1/administratio/cash", headers: @auth
+    par_id = cash["movements"].index_by { _1["id"] }
+    assert_equal({ "type" => "Expense", "id" => depense.id, "name" => nom,
+                   "url" => Rails.application.routes.url_helpers.edit_administratio_expense_path(depense) },
+                 par_id[tx.id]["reconciled_document"])
+    assert_nil par_id[libre.id]["reconciled_document"]
+  end
+
   test "le schéma OpenAPI publie la caisse" do
     get "/api/v1/openapi.json", headers: @auth
     assert response.parsed_body.dig("paths", "/administratio/cash", "get")
