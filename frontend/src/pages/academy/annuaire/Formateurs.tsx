@@ -1,11 +1,11 @@
 import { useAnnuaire } from "../../../api/academyAnnuaire";
-import { bouton, Cadre, CelluleContact, CelluleProchaine, decompte, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
+import { bouton, Cadre, CelluleContact, CelluleProchaine, decompte, Lien, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
 import { useFiltres } from "./Filtres";
 
 // Annuaire › Formateur·rices, d'après l'écran v1 `/academio/people/trainers` :
 // qui anime les sessions, sa prochaine session, ce qu'il·elle a animé, les
-// types d'activité qu'il·elle porte. « Ajouter un·e formateur·rice » reste
-// le formulaire v1.
+// types d'activité qu'il·elle porte. « Ajouter un·e formateur·rice » ouvre
+// le formulaire React, l'étiquette « formateur·rice » déjà posée.
 export function Formateurs() {
   const lentille = useLentille();
   const { params } = useFiltres();
@@ -17,9 +17,9 @@ export function Formateurs() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <a href={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
           Ajouter un·e formateur·rice
-        </a>
+        </Lien>
       )}
     >
       {(d) => (

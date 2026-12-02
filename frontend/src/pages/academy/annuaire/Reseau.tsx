@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAjouterAuReseau, useAnnuaire, type HorsAnnuaire, type Reseau as DonneesReseau } from "../../../api/academyAnnuaire";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { bouton, Cadre, carte, CelluleContact, CellulesIndicateurs, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
+import { bouton, Cadre, carte, CelluleContact, CellulesIndicateurs, Lien, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 
 // Annuaire › Réseau Academy, d'après l'écran v1 `/academio/contacts` : les
@@ -9,7 +9,7 @@ import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 // partenaires), avec leurs étiquettes, membre de l'ASBL, dernière visite et
 // nombre de commentaires. Une recherche cherche AUSSI dans les autres contacts
 // du hub : « Ajouter à Academy » range la personne dans le Réseau sans créer de
-// doublon. La fiche, la création et l'édition d'un contact restent en v1.
+// doublon. La fiche et la création d'un contact sont en React ; l'édition reste en v1.
 export function Reseau() {
   const lentille = useLentille();
   const { params, poser } = useFiltres();
@@ -21,9 +21,9 @@ export function Reseau() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <a href={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
           Nouveau contact
-        </a>
+        </Lien>
       )}
     >
       {(d) => <Contenu d={d} poser={poser} chargement={requete.isPlaceholderData} />}
@@ -217,9 +217,9 @@ function Ailleurs({
         </p>
       )}
       <div>
-        <a href={ailleurs.creer_url} className={`${bouton} bg-encre text-white`} data-testid="creer-depuis-recherche">
+        <Lien url={ailleurs.creer_url} className={`${bouton} bg-encre text-white`} data-testid="creer-depuis-recherche">
           Créer « {q} »
-        </a>
+        </Lien>
       </div>
     </section>
   );

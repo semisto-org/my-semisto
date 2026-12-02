@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
+import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
@@ -65,6 +67,8 @@ export const routes = [
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
       { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
       { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
+      { path: "academy/contacts/new", element: <AcademyNouveauContact /> },
+      { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/workflow", element: <AcademyWorkflow /> },
