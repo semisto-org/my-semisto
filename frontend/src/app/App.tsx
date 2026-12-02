@@ -12,6 +12,7 @@ import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
+import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
@@ -34,6 +35,7 @@ export const routes = [
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
+      { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "semos", element: <MesSemos /> },
       { path: "recherche", element: <Recherche /> },

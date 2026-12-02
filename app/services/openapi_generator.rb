@@ -933,6 +933,22 @@ class OpenapiGenerator
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/activity" => { "get" => {
+        "summary" => "The activity feed of a project, as the v1 project Activity tab reads it (same engine: Event.visible_to bounded " \
+                     "to the project, slices of #{::ActivityController::PAGE_LIMIT} events, days with silence, folds and timesheet summary). " \
+                     "Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, " \
+                     "trash, template, the Builder project). Requires projecto, checked before the lookup. Read only. " \
+                     "projet {id, name, hub_id, kind, pole, archived}, onglets {messages, taches, documents}, " \
+                     "jours [{date, suite (continuation of the previous slice's last day), silence, actifs, personnes, pointage, " \
+                     "lignes [{genre (geste|repli|objet), id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back for the next slice.",
+        "parameters" => [
+          { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {
