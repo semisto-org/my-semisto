@@ -983,6 +983,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : l'accueil d'Administratif (lentille administratio).
+      "/my/administratif/accueil" => { "get" => {
+        "summary" => "The Administratif home in the current hub, with the numbers of the v1 /administratio/overview screen. Requires administratio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). administratif_accueil {contexte {structures [{id, nom}], " \
+                     "structure (the chosen one or null), exercice (year, or null for all), exercices [{annee, cloture}], admin}, " \
+                     "barre {accueil, groupes [{cle, libelle, entrees [{cle, libelle, url, badge}]}], reglages} (the section bar; urls keep exercice and structure), " \
+                     "periode {libelle, annee, trimestre {cle, libelle} or null, actif (exercice|trimestre)}, " \
+                     "indicateurs {annee_comparee, recettes and depenses {cents, ecart (% vs the same span last year, or null), serie}, " \
+                     "resultat {cents, pot_commun_cents, serie}, caisse {cents, au, serie, url}}, vide, " \
+                     "en_suspens {a_payer, a_encaisser: {titre, total_cents, nombre, en_traitement, en_retard, en_retard_cents, url, autres, pieces [...]}} or null, " \
+                     "a_traiter {total, lignes [{cle, libelle, indice, ton, nombre, montant_cents, url}]} or null, echeances [{cle, date, titre, detail, jours, url}], " \
+                     "recentes {recettes, depenses: {url, pieces [{id, libelle, date, detail, montant_cents, url}]}} or null. " \
+                     "A session request remembers the exercice for the v1 screens, as they do.",
+        "parameters" => [
+          { "name" => "structure_id", "in" => "query", "required" => false, "description" => "A structure of this hub; any other id selects none.",
+            "schema" => { "type" => "integer" } },
+          { "name" => "exercice", "in" => "query", "required" => false, "description" => "A year, or « tous »; the remembered one, else the current year, when absent.",
+            "schema" => { "type" => "string" } },
+          { "name" => "periode", "in" => "query", "required" => false, "description" => "A quarter key (YYYY-TN) inside the exercice, to read that quarter only.",
+            "schema" => { "type" => "string" } }
+        ]
+      } },
       # v2 : « Ajouter une activité » de l'Academy (lentille academio).
       "/my/academy/nouvelle" => {
         "get" => {
