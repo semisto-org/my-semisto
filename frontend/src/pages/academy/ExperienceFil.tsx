@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
-import { useParams } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { dateEtHeure, usePageFil, useRepondre, type PageFil } from "../../api/academyExperienceMessages";
 import { useMe } from "../../api/me";
@@ -28,11 +28,22 @@ export function ExperienceFil() {
   const p = page.data;
   const introuvable = page.error instanceof ApiError && page.error.status === 404;
 
+  // À l'arrivée sur un fil, le focus va au titre (comme la page d'une date) : on sait où l'on est.
+  const posee = useRef<number | null>(null);
+  useEffect(() => {
+    if (!p || posee.current === id) return;
+    posee.current = id;
+    titre.current?.focus();
+  }, [p, id]);
+
   if (introuvable) {
     return (
       <div className="flex max-w-[1280px] flex-col gap-4">
         <h1 className="m-0 text-2xl font-black text-loam-900">Fil introuvable</h1>
         <p className="m-0 text-loam-700">Ce fil n'existe pas dans ce hub.</p>
+        <Link to="/academy/experience/messages" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+          Retour aux messages
+        </Link>
       </div>
     );
   }
@@ -109,12 +120,15 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
   const [corps, setCorps] = useState("");
   const [manque, setManque] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // La confirmation près du bouton (l'annonce, elle, passe par la ligne d'état de la page).
+  const [confirme, setConfirme] = useState<string | null>(null);
   const corpsRef = useRef<HTMLTextAreaElement>(null);
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (repondre.isPending) return;
     setErreur(null);
+    setConfirme(null);
     const vide = !corps.trim();
     setManque(vide);
     if (vide) {
@@ -127,6 +141,7 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
         onSuccess: (r) => {
           setObjet("");
           setCorps("");
+          setConfirme(r.annonce);
           envoye(r.annonce);
         },
         onError: (x) =>
@@ -167,7 +182,10 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
               aria-invalid={manque || undefined}
               aria-describedby={manque ? "fil-corps-erreur" : undefined}
               value={corps}
-              onChange={(e) => setCorps(e.target.value)}
+              onChange={(e) => {
+                setCorps(e.target.value);
+                setConfirme(null);
+              }}
               className={`${champ} py-2`}
             />
             {manque && (
@@ -181,6 +199,11 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
               {repondre.isPending ? "Envoi…" : "Envoyer"}
             </button>
             {erreur && <Refus>{erreur}</Refus>}
+            {confirme && !erreur && (
+              <p className="m-0 font-bold text-success-700" data-testid="reponse-envoyee">
+                {confirme}
+              </p>
+            )}
           </div>
         </form>
       ) : (

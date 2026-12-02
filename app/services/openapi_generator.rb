@@ -969,7 +969,7 @@ class OpenapiGenerator
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). " \
                      "onglets and sous_onglets [{cle, libelle, url}] (the lens tabs; url is the v2 screen when it exists, the v1 one otherwise), " \
-                     "actions {ajouter_activite, ajouter_type} (v1 urls), " \
+                     "actions {ajouter_activite, ajouter_type} (v2 urls), " \
                      "a_venir (sessions not done nor cancelled, by first day) and passees (done or cancelled, latest first): " \
                      "[{id, nom, url (the v2 session page /app/academy/sessions/{list id}, else the v1 project), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
                      "statut, annulee, lieu, inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
@@ -1009,10 +1009,18 @@ class OpenapiGenerator
       "/my/academy/types" => { "get" => {
         "summary" => "The Academy activity types catalogue in the current hub, as the v1 /academio/types screen lists it (by name). Requires academio " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets as /my/academy/activities, " \
-                     "actions {ajouter_type} (v1 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
+                     "actions {ajouter_type} (v2 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
                      "prix_base {libelle, prix_cents, acompte_cents} or null (the first default category), etapes (workflow steps), " \
                      "a_venir (sessions neither done nor cancelled the bearer can open), url, url_workflow (v2), url_activite (v1)}]. " \
                      "Writes go through POST/PATCH/DELETE /academio/types."
+      } },
+      "/my/academy/types/new" => { "get" => {
+        "summary" => "The « new activity type » form of the current hub, as the v1 /academio/types/new screen fills it. Requires academio " \
+                     "(403 insufficient_scope otherwise). nom, description, notes, site_web (empty), question {texte, obligatoire}, experience, " \
+                     "couleur (the first colour of the palette no type of the hub uses yet, else the last one), couleurs [{hex, nom}], tarifs [], packs [], " \
+                     "formateurs [], formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], liens {catalogue, activite (v1 activity page of the " \
+                     "created type, « :id » to replace, where v1 sends you after creation)}. " \
+                     "Create with POST /academio/types (same fields as PATCH /academio/types/{id})."
       } },
       "/my/academy/types/{id}" => { "get" => {
         "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
@@ -1075,17 +1083,35 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : la fiche d'un contact vue depuis l'Academy (lentille academio).
-      "/my/academy/contacts/{id}" => { "get" => {
-        "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
-                     "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
-                     "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
-                     "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
-                     "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
-                     "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v1)}; " \
-                     "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
-                     "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
-                     "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
-                     "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
+      "/my/academy/contacts/{id}" => {
+        "get" => {
+          "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
+                       "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
+                       "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
+                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
+                       "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
+                       "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
+                       "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
+                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
+                       "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
+                       "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a contact from the Academy, as the v1 /academio/contacts/{id}/edit form: the same fields as POST /my/academy/contacts, plus " \
+                       "organisation_ids (people only, organisations of the hub; an empty list unlinks them all) and new_organisation_names (comma separated, " \
+                       "created in the hub). The academy tag is always kept. Requires academio; 404 outside the Academy or for another hub. " \
+                       "Save, tags, organisations and academy tag are all or nothing. 200 with contact {id, nom, url} and message; " \
+                       "422 invalid with messages and champs {field: [messages]}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/academy/contacts/{id}/edit" => { "get" => {
+        "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
+                     "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
+                     "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
+                     "send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
+                     "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/contacts/new" => { "get" => {

@@ -43,12 +43,19 @@ module AcademyExperienceMessagesResource
 
     attribute(:fil) { |p| AcademyExperienceMessagesResource.entete(p.relais) }
 
+    def coordination(nom)
+      return I18n.t("my_semisto.experience.messages.from_coordination") if nom.blank?
+
+      I18n.t("academio.experience.conversations.by_coordination", name: nom)
+    end
+
     attribute :messages do |p|
       inscrit = p.relais.participant_name
       formateur = p.relais.trainer&.name
       p.messages.map do |m|
         de = if m.to_trainer? then inscrit
-        elsif m.by_coordination? then I18n.t("academio.experience.conversations.by_coordination", name: m.author&.display_name || "?")
+        # Sans nom d'auteur, « Coordination Semisto » (la v1 écrit un tiret, que la v2 n'emploie pas).
+        elsif m.by_coordination? then coordination(m.author&.display_name)
         else formateur.to_s
         end
         {

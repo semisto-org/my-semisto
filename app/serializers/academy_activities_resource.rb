@@ -39,7 +39,7 @@ class AcademyActivitiesResource
   attribute(:sous_onglets) { |_| self.class.sous_onglets }
 
   attribute :actions do |_|
-    { ajouter_activite: "/app/academy/nouvelle", ajouter_type: CHEMINS.new_academio_type_path }
+    { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/app/academy/types/new" }
   end
 
   attribute(:a_venir) { |a| a.a_venir.map { |s| self.class.session(a, s) } }

@@ -74,6 +74,15 @@ class ApiMyAcademyExperienceMessagesTest < ActionDispatch::IntegrationTest
     assert_equal({ "possible" => true, "refus" => nil }, f["reponse"])
   end
 
+  test "une réponse de la coordination dont l'auteur n'a plus de nom se signe « Coordination Semisto », sans tiret" do
+    message = @relay.experience_messages.new(hub: @hub, direction: "to_participant", author_id: @moi.id, body: "Oui.", created_at: Time.current)
+    message.association(:author).target = nil
+    message.association(:author).loaded!
+    page = AcademyExperienceMessagesResource::Fil.new(@relay, [ message ])
+    de = AcademyExperienceMessagesResource::FilResource.new(page).serializable_hash.deep_stringify_keys.dig("messages", 0, "de")
+    assert_equal "Coordination Semisto", de
+  end
+
   test "répondre : le message part à l'inscrit, signé de la coordination, avec la session de l'écran" do
     assert_difference -> { @relay.experience_messages.count }, 1 do
       assert_enqueued_emails 1 do

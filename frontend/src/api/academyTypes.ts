@@ -6,7 +6,7 @@ import type { Onglet } from "./academy";
 // la fiche d'un type (GET /my/academy/types/:id) et son workflow en lecture
 // (GET /my/academy/types/:id/workflow), réservés à la lentille `academio`
 // (403 `insufficient_scope` sans elle). Les écritures passent par les routes
-// existantes : PATCH et DELETE /academio/types/:id. Les types suivent les
+// existantes : POST /academio/types, PATCH et DELETE /academio/types/:id. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
 export type PrixBase = { libelle: string; prix_cents: number | null; acompte_cents: number | null };
@@ -67,6 +67,18 @@ export type FicheType = {
   etapes: number;
   liens: { catalogue: string; workflow: string; activite: string; modele_couts: string; edition_v1: string };
 };
+
+// Ce que le formulaire du gabarit lit : la fiche d'un type existant, ou le
+// formulaire vide de « Ajouter un type d'activité » (sans `id`).
+export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "sessions_rattachees" | "etapes"> & {
+  id?: number;
+  liens: { edition_v1?: string };
+};
+
+// GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
+// `/academio/types/new` (première couleur libre, formateur·rices proposables).
+// `liens.activite` : la page v1 de l'activité du type, `:id` à remplacer.
+export type NouveauType = Omit<GabaritType, "id" | "liens"> & { liens: { catalogue: string; activite: string } };
 
 export type Genre = "task" | "email" | "event";
 export type ActionWorkflow = {
@@ -160,6 +172,7 @@ export type ModificationType = {
 };
 
 export const cleCatalogue = ["academy", "types"] as const;
+export const cleNouveau = ["academy", "types", "new"] as const;
 export const cleFiche = (id: number) => ["academy", "types", id] as const;
 export const cleWorkflow = (id: number) => ["academy", "types", id, "workflow"] as const;
 
@@ -167,6 +180,14 @@ export function useCatalogue(enabled = true) {
   return useQuery({
     queryKey: cleCatalogue,
     queryFn: ({ signal }) => api<{ academy_types: Catalogue }>("/my/academy/types", { signal }).then((r) => r.academy_types),
+    enabled,
+  });
+}
+
+export function useNouveauType(enabled = true) {
+  return useQuery({
+    queryKey: cleNouveau,
+    queryFn: ({ signal }) => api<{ academy_type_nouveau: NouveauType }>("/my/academy/types/new", { signal }).then((r) => r.academy_type_nouveau),
     enabled,
   });
 }
@@ -191,6 +212,15 @@ export function useModifierType(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (corps: ModificationType) => api(`/academio/types/${id}`, { method: "PATCH", body: corps }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
+  });
+}
+
+// POST /academio/types : mêmes champs que la modification.
+export function useCreerType() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: ModificationType) => api<{ type: { id: number } }>("/academio/types", { method: "POST", body: corps }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy"] }),
   });
 }

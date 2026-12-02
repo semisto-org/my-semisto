@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2 : la fiche d'un contact vue depuis l'Academy (`/api/v1/my/academy/contacts/…`),
 # pour les écrans React `/app/academy/contacts/…`. Jumeau de
-# `Academio::ContactsController` (show, new, create, comment) : la même garde
+# `Academio::ContactsController` (show, new, create, edit, update, comment) : la même garde
 # (le grant `academio` dans le hub courant), le même périmètre (annuaire,
 # participant·es, formateur·rices), les mêmes champs, et rien d'un autre hub.
 class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
@@ -69,7 +69,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_nil liees["Ferme Exemple"]["url"], "hors de l'Academy : pas de fiche ici"
     assert_equal "/app/academy/contacts/#{org_academy.id}", liees["Asbl Exemple"]["url"]
     assert_includes c["notes_html"], "<strong>matin</strong>"
-    assert_equal "/academio/contacts/#{@lea.id}/edit", c["modifier_url"]
+    assert_equal "/app/academy/contacts/#{@lea.id}/edit", c["modifier_url"]
     assert_equal "contacts", f["onglets"].find { |o| o["cle"] == "contacts" }&.fetch("cle")
     refute_includes response.body, "Tilleuls"
     assert f["commentable"]
@@ -247,5 +247,132 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     refute @hub.tags.exists?(name: "Botanique")
+  end
+
+  # ── Modifier (écran v1 /academio/contacts/:id/edit) ───────────────────────
+
+  def modifier!(contact, attrs)
+    patch "/api/v1/my/academy/contacts/#{contact.id}", params: { contact: attrs }, as: :json, headers: MEME_ORIGINE
+  end
+
+  test "le formulaire de modification : tous les champs, les étiquettes, les organisations liables et liées, les notes" do
+    @lea.tags = [ @academy, @hub.tags.find_or_create_by!(name: "Botanique") ]
+    ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
+    @hub.contacts.create!(kind: "organisation", organisation_name: "Asbl Exemple")
+    hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Cooperativa Exemple")
+    @lea.linked_organisations = [ ferme ]
+
+    get "/api/v1/my/academy/contacts/#{@lea.id}/edit"
+    assert_response :success
+    f = JSON.parse(response.body).fetch("academy_contact_form")
+    assert_equal "Modifier le contact", f["titre"]
+    assert_equal({ "libelle" => "Léa EXEMPLE", "url" => "/app/academy/contacts/#{@lea.id}" }, f["retour"])
+    assert_equal @lea.id, f["contact_id"]
+    v = f["valeurs"]
+    assert_equal [ "person", "Léa", "Exemple", "lea@exemple.org", "Namur", "Rue des Tilleuls 1" ],
+                 v.values_at("kind", "first_name", "last_name", "email", "region", "street")
+    assert_equal "academy, Botanique", v["tag_list"]
+    assert_equal false, v["send_internship_invitation"]
+    assert_includes f["notes_html"], "<strong>matin</strong>"
+    assert_equal [ "Asbl Exemple", "Ferme Exemple" ], f["organisations"].map { |o| o["nom"] }, "le hub seulement, par nom"
+    assert_equal [ ferme.id ], f["organisations_liees"]
+    assert_equal "/academio/contacts/#{@lea.id}/edit", f["edition_v1"]
+
+    # La fiche y mène désormais.
+    assert_equal "/app/academy/contacts/#{@lea.id}/edit", fiche(@lea).dig("contact", "modifier_url")
+  end
+
+  test "modifier : les champs, les étiquettes (academy gardée), les organisations liées et créées, dans le hub" do
+    @lea.tags = [ @academy ]
+    ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
+    asbl = @hub.contacts.create!(kind: "organisation", organisation_name: "Asbl Exemple")
+    ailleurs = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Cooperativa Exemple")
+    @lea.linked_organisations = [ ferme ]
+
+    modifier!(@lea, { kind: "person", first_name: "Léa", last_name: "Exemple", phone: "0471 11 11 11", city: "Namur",
+                      tag_list: "botanique", organisation_ids: [ asbl.id, ailleurs.id ], new_organisation_names: "Coop Exemple",
+                      notes: "<div>Plutôt <em>l'après-midi</em></div>" })
+    assert_response :success
+    corps = JSON.parse(response.body)
+    assert_equal "Contact mis à jour.", corps["message"]
+    assert_equal "/app/academy/contacts/#{@lea.id}", corps.dig("contact", "url")
+
+    @lea.reload
+    assert_equal "0471 11 11 11", @lea.phone
+    assert_equal "Namur", @lea.city
+    assert_includes @lea.notes.body.to_html, "après-midi"
+    assert_equal %w[academy botanique], @lea.tags.map(&:name).sort, "retirer « academy » du champ ne sort pas le contact de l'annuaire"
+    assert_equal [ "Asbl Exemple", "Coop Exemple" ], @lea.linked_organisations.map(&:organisation_name).sort,
+                 "l'organisation d'un autre hub n'est pas liée"
+    assert @hub.contacts.exists?(organisation_name: "Coop Exemple")
+    refute hubs(:catalunya).contacts.exists?(organisation_name: "Coop Exemple")
+
+    # Une liste vide délie tout, comme le champ caché de la v1.
+    modifier!(@lea, { kind: "person", organisation_ids: [] })
+    assert_response :success
+    assert_empty @lea.reload.linked_organisations
+  end
+
+  test "modifier : sans « notes », les notes restent ; les erreurs par champ, rien d'enregistré" do
+    @lea.tags = [ @academy ]
+    @hub.contacts.create!(kind: "person", first_name: "Autre", email: "deja@exemple.org")
+    modifier!(@lea, { kind: "person", first_name: "Lé", email: "deja@exemple.org" })
+    assert_response :unprocessable_content
+    erreur = JSON.parse(response.body)["error"]
+    assert_equal "invalid", erreur["code"]
+    assert erreur.dig("champs", "email").present?
+    assert_equal "Léa", @lea.reload.first_name
+
+    modifier!(@lea, { kind: "person", first_name: "Léonie" })
+    assert_response :success
+    assert_equal "Léonie", @lea.reload.first_name
+    assert_includes @lea.notes.body.to_html, "<strong>matin</strong>"
+  end
+
+  test "modifier : tout ou rien, une étiquette refusée ne laisse ni champ ni étiquette à moitié posés" do
+    @lea.tags = [ @academy ]
+    original = Contact.instance_method(:ranger_dans_academy!)
+    Contact.define_method(:ranger_dans_academy!) { raise ActiveRecord::RecordInvalid, Tag.new.tap(&:valid?) }
+    begin
+      modifier!(@lea, { kind: "person", first_name: "Léonie", tag_list: "Botanique" })
+    ensure
+      Contact.define_method(:ranger_dans_academy!, original)
+    end
+    assert_response :unprocessable_content
+    assert_equal "Léa", @lea.reload.first_name
+    assert_equal [ "academy" ], @lea.tags.map(&:name)
+    refute @hub.tags.exists?(name: "Botanique")
+  end
+
+  test "modifier : le périmètre de la fiche, l'isolation des hubs, la garde academio" do
+    get "/api/v1/my/academy/contacts/#{@hors.id}/edit"
+    assert_response :not_found
+    refute_includes response.body, "hors@exemple.org"
+    modifier!(@hors, { first_name: "Pris" })
+    assert_response :not_found
+    assert_equal "Hors", @hors.reload.first_name
+
+    jordi = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Jordi", last_name: "Exemple")
+    jordi.tags = [ hubs(:catalunya).tags.find_or_create_by!(name: "academy") ]
+    get "/api/v1/my/academy/contacts/#{jordi.id}/edit"
+    assert_response :not_found
+    modifier!(jordi, { first_name: "Pris" })
+    assert_response :not_found
+    assert_equal "Jordi", jordi.reload.first_name
+
+    @lea.tags = [ @academy ]
+    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    get "/api/v1/my/academy/contacts/#{@lea.id}/edit"
+    assert_response :forbidden
+    refute_includes response.body, "lea@exemple.org"
+    modifier!(@lea, { first_name: "Pris" })
+    assert_response :forbidden
+    assert_equal "Léa", @lea.reload.first_name
+
+    # Un jeton sans le scope academio, même avec le grant.
+    InterfaceGrant.create!(user: @moi, hub: @hub, interface: "academio", granted_by: @moi)
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[projecto])
+    get "/api/v1/my/academy/contacts/#{@lea.id}/edit", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :forbidden
   end
 end

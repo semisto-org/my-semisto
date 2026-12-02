@@ -68,6 +68,8 @@ function stub({ page = fil(), reponse, grants = ["academio"] }: { page?: PageFil
   return appels;
 }
 
+const annonce = () => screen.getAllByRole("status").find((n) => n.className.includes("empty:sr-only"))!;
+
 function renderPage(entree: string) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
@@ -104,7 +106,8 @@ describe("Academy, Semisto Experience : messages", () => {
   it("un fil : qui parle, l'objet, le texte, les pièces jointes ; le fil d'Ariane passe par Messages", async () => {
     stub();
     renderPage("/academy/experience/messages/4");
-    expect(await screen.findByRole("heading", { level: 1, name: "Messages avec Lou Inscrite" })).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Messages avec Lou Inscrite" });
+    await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByText("Greffer ses fruitiers · formateur·rice : Julien EXEMPLE")).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/academy/experience/messages");
@@ -131,8 +134,14 @@ describe("Academy, Semisto Experience : messages", () => {
         url: "/api/v1/my/academy/experience/messages/4/reponses", method: "POST", body: { subject: "Gants", body: "Oui, des gants de jardin." },
       }),
     );
-    expect(await screen.findByText("Message envoyé à Lou Inscrite.")).toHaveAttribute("role", "status");
+    await waitFor(() => expect(annonce()).toHaveTextContent("Message envoyé à Lou Inscrite."));
+    // La confirmation se lit aussi près du bouton, sans seconde annonce.
+    const pres = within(form).getByTestId("reponse-envoyee");
+    expect(pres).toHaveTextContent("Message envoyé à Lou Inscrite.");
+    expect(pres).not.toHaveAttribute("role");
     expect(within(form).getByLabelText("Message")).toHaveValue("");
+    fireEvent.change(within(form).getByLabelText("Message"), { target: { value: "Encore" } });
+    expect(within(form).queryByTestId("reponse-envoyee")).toBeNull();
   });
 
   it("un refus du serveur s'affiche à côté du bouton", async () => {
@@ -157,6 +166,7 @@ describe("Academy, Semisto Experience : messages", () => {
     stub();
     renderPage("/academy/experience/messages/99");
     expect(await screen.findByRole("heading", { name: "Fil introuvable" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Retour aux messages" })).toHaveAttribute("href", "/academy/experience/messages");
     cleanup();
     vi.unstubAllGlobals();
     const appels = stub({ grants: [] });
