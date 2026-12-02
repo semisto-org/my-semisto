@@ -1,0 +1,96 @@
+# v2 : l'onglet Reporting › Finances de l'Academy (`GET /api/v1/my/academy/reporting/finances`),
+# sérialisé depuis `Academio::FinancialReport`, le service que lit l'écran v1
+# `/academio/finances` (ex-« Argent »). Aucun montant n'est recalculé ici : chaque
+# chiffre est celui de la v1, en centimes d'euro.
+#
+# Les liens mènent à l'outil « Formation » de chaque session (v1) tant que sa
+# version React n'existe pas.
+class AcademyFinancesResource
+  include Alba::Resource
+
+  CHEMINS = Rails.application.routes.url_helpers
+
+  root_key :academy_finances
+
+  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
+  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:reporting) }
+
+  # Les trois chiffres de tête, à la Stripe : encaissé, attendu, en retard.
+  attribute :statut do |r|
+    s = r.money_status
+    { encaisse_cents: s[:paid_cents], attendu_cents: s[:upcoming_cents],
+      en_retard_cents: s[:late_cents], en_retard_personnes: s[:late_count] }
+  end
+
+  attribute :totaux do |r|
+    t = r.totals
+    { recettes_cents: t[:inscriptions_cents] + t[:other_revenue_cents],
+      inscriptions_cents: t[:inscriptions_cents],
+      depenses_cents: t[:expenses_cents],
+      solde_cents: t[:net_cents],
+      attendu_cents: t[:expected_cents],
+      remises_cents: t[:discounts_cents],
+      reste_a_encaisser_cents: t[:outstanding_cents] }
+  end
+
+  # La contribution au pot commun des activités sous règle : versée (bilans
+  # clôturés), estimée (bilans ouverts). La v1 n'en dit rien quand aucune
+  # activité n'est sous règle.
+  attribute :pot_commun do |r|
+    c = r.contribution_summary
+    { verse_cents: c[:closed_cents], bilans_clotures: c[:closed_count],
+      estime_cents: c[:open_cents], bilans_ouverts: c[:open_count] }
+  end
+
+  # Reste à encaisser par activité, celles en retard en tête (ordre de la v1).
+  attribute :reste_a_encaisser do |r|
+    r.outstanding_rows.map do |row|
+      AcademyFinancesResource.activite(row[:activity]).merge(
+        attendu_cents: row[:expected_cents], encaisse_cents: row[:paid_cents],
+        reste_cents: row[:outstanding_cents], en_retard_cents: row[:late_cents],
+        en_retard_personnes: row[:late_count]
+      )
+    end
+  end
+
+  # De l'argent a-t-il circulé ? (gouverne les deux tableaux, comme en v1) et y
+  # a-t-il quoi que ce soit à montrer ? (gouverne l'état vide).
+  attribute(:argent_a_circule) { |r| r.any? }
+  attribute(:vide) { |r| !r.anything? }
+
+  attribute :par_type do |r|
+    next [] unless r.any?
+
+    r.by_type.map do |g|
+      type = g[:type]
+      { type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
+        activites: g[:count],
+        recettes_cents: g[:inscriptions_cents] + g[:other_revenue_cents],
+        depenses_cents: g[:expenses_cents],
+        solde_cents: g[:net_cents] }
+    end
+  end
+
+  attribute :par_activite do |r|
+    next [] unless r.any?
+
+    r.rows.map do |row|
+      c = row[:contribution]
+      AcademyFinancesResource.activite(row[:activity]).merge(
+        type: row[:activity].training_type&.name,
+        inscriptions_cents: row[:inscriptions_cents],
+        en_attente_cents: row[:pending_cents],
+        autres_recettes_cents: row[:other_revenue_cents],
+        depenses_cents: row[:expenses_cents],
+        solde_cents: row[:net_cents],
+        pot_commun: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil)
+      )
+    end
+  end
+
+  attribute(:liens) { |_| { administratif_depenses: CHEMINS.administratio_expenses_path } }
+
+  def self.activite(projet)
+    { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet) }
+  end
+end

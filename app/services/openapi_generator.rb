@@ -983,6 +983,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
+      "/my/academy/reporting/finances" => { "get" => {
+        "summary" => "The Academy Reporting › Finances screen (ex « Argent ») in the current hub, as the v1 /academio/finances screen computes it " \
+                     "(Academio::FinancialReport, the hub's academy activities; amounts in euro cents). Requires academio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets [{cle, libelle, url}] (the lens tabs and the Reporting sub-tabs). " \
+                     "statut {encaisse_cents, attendu_cents (not yet due), en_retard_cents, en_retard_personnes}; " \
+                     "totaux {recettes_cents (paid registrations + attached revenues), inscriptions_cents, depenses_cents, solde_cents, attendu_cents, remises_cents (promo codes), reste_a_encaisser_cents}; " \
+                     "pot_commun {verse_cents, bilans_clotures, estime_cents, bilans_ouverts} (activities under a common pot rule); " \
+                     "reste_a_encaisser [{id, nom, url, attendu_cents, encaisse_cents, reste_cents, en_retard_cents, en_retard_personnes}] (late first); " \
+                     "argent_a_circule (governs both tables), vide (nothing paid, spent nor due); " \
+                     "par_type [{type {id, nom, couleur} or null, activites, recettes_cents, depenses_cents, solde_cents}] and " \
+                     "par_activite [{id, nom, url, type, inscriptions_cents, en_attente_cents, autres_recettes_cents, depenses_cents, solde_cents, pot_commun {cents, cloture} or null}] " \
+                     "(both empty while no money moved); liens {administratif_depenses}."
+      } },
+      "/my/academy/reporting/remplissage" => { "get" => {
+        "summary" => "The Academy Reporting › Remplissage screen in the current hub, as the v1 /academio/reporting screen computes it (Academio::Remplissage): " \
+                     "academy activities the bearer can access, active, not templates nor demos. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets and sous_onglets [{cle, libelle, url}]; totaux {activites, inscrits (seats taken), remplissage, presence} (weighted rates, 0..n fractions or null); " \
+                     "groupes [{type {id, nom, couleur} or null (without type, last), activites, inscrits, places, remplissage, " \
+                     "lignes [{id, nom, url, du, au, dates (as v1 writes the range) or null, lieu, annulee, inscrits, en_attente_acompte, places (declared seats, else category quotas, else 0), " \
+                     "remplissage, seances, presence (present / (enrolled x evaluable sessions)) or null}]}] by type name then date; liens {finances}."
+      } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {
         "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \
