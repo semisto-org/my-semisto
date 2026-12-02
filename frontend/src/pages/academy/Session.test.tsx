@@ -1,0 +1,224 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { Inscription, PageSession } from "../../api/academySession";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+import { dates, euros as eurosBrut } from "./Session";
+
+// toHaveTextContent ramène les espaces insécables à une espace simple.
+const euros = (c: number) => eurosBrut(c).replace(/\s/g, " ");
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const inscrit = (id: number, nom: string, x: Partial<Inscription> = {}, p: Partial<Inscription["paiement"]> = {}): Inscription => ({
+  id, nom, fiche: `/participants/${id}/edit`, statut: "registered", statut_libelle: "Inscrit",
+  email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
+  paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, ...p },
+  echeancier: null,
+  ...x,
+});
+
+const onglet = (cle: string, libelle: string, url: string, compte: number | null = null, solde_cents: number | null = null) => ({ cle, libelle, url, compte, solde_cents });
+
+const PAGE: PageSession = {
+  id: 4,
+  lecture: false,
+  session: {
+    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" },
+    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/academio/activities/2" },
+    du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
+  },
+  onglets: [
+    onglet("overview", "Aperçu", "/participant_lists/4/overview"),
+    onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
+    onglet("tasks", "Tâches", "/participant_lists/4/tasks", 3),
+    onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
+  ],
+  reglages: "/projects/11/training/edit",
+  places: { prises: 2, capacite: 20, libres: 18, en_attente_acompte: 1 },
+  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/projects/11/training/edit#activity-price" },
+  resume: { inscriptions: 5, confirmees: 1, a_confirmer: 2, liste_attente: 1, encaisse_cents: 175000, attendu_cents: 435000, reste_cents: 260000, reste_partiel: 1, reste_sans_paiement: 1 },
+  inscriptions: [
+    inscrit(
+      101, "Alice EXEMPLE",
+      { statut: "confirmed", statut_libelle: "Confirmé", email: "alice@exemple.org", telephone: "+32 470 00 00 00", photos: true,
+        covoiturage: { cle: "offering", libelle: "Propose une place", depart: "Namur" } },
+      { etat: "settled", libelle: "Soldé", paye_cents: 145000, du_cents: 145000 },
+    ),
+    inscrit(
+      102, "Bruno EXEMPLE",
+      { promo: { code: "AMIS10", remise_cents: 14500, avant_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
+        echeancier: { echeances: [
+          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", etat_libelle: "Payée" },
+          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", etat_libelle: "En retard" },
+        ], reste_cents: 100500 } },
+      { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true },
+    ),
+  ],
+  a_traiter: [inscrit(103, "Carla EXEMPLE", {}, { attente_jours: 40, place_liberee: true })],
+  liste_attente: [inscrit(104, "Dora EXEMPLE", { statut: "waitlist", statut_libelle: "Liste d'attente" })],
+  annulees: [inscrit(105, "Emile EXEMPLE", { statut: "cancelled", statut_libelle: "Annulé" }, { etat: "refund_due", libelle: "À rembourser", paye_cents: 30000, du_cents: 0 })],
+  jours_a_traiter: 30,
+  inscription_publique: { mode: "open", mode_libelle: "Ouverte", lien: "http://exemple.org/inscription/abc", apercu: "/inscription/abc" },
+  emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
+};
+
+function stub(statut = 200, page: PageSession = PAGE) {
+  const appels: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      appels.push(url);
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/academy/sessions/")) return statut === 200 ? ok({ academy_session: page }) : ok({ error: { code: "not_found" } }, statut);
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree = "/academy/sessions/4") {
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [entree] })} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("Academy, page d'une session (Inscrit·es)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("l'en-tête, le fil d'Ariane et les onglets : Inscrit·es ici, le reste en v1", async () => {
+    const appels = stub();
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
+    expect(appels.some((u) => u.endsWith("/api/v1/my/academy/sessions/4"))).toBe(true);
+
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
+    expect(within(ariane).getByText("Concevoir sa forêt comestible")).toHaveAttribute("aria-current", "page");
+
+    expect(screen.getByTestId("parcours")).toHaveTextContent("Inscriptions ouvertes");
+    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academio/activities/2");
+    expect(screen.getByText("9 janvier au 13 juin 2027 · Les 4 Sources · Fanny Exemple, Marc Exemple")).toBeInTheDocument();
+    expect(screen.getByTestId("jauges")).toHaveTextContent("Places prises 2 / 20");
+
+    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
+    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
+    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
+    expect(within(onglets).getByRole("link", { name: /Tâches/ })).toHaveTextContent("3");
+    expect(within(onglets).getByRole("link", { name: /Bilan/ })).toHaveTextContent(euros(125000));
+    expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/projects/11/training/edit");
+  });
+
+  it("les places, le prix et le bandeau d'argent comme la v1", async () => {
+    stub();
+    renderPage();
+    expect(await screen.findByTestId("places")).toHaveTextContent("5 inscriptions · 2 places prises sur 20 · 18 places libres · 1 en attente d'acompte");
+    expect(screen.getByTestId("prix")).toHaveTextContent(`${euros(145000)} · acompte ${euros(30000)} · 1 pack`);
+    expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/projects/11/training/edit#activity-price");
+    const resume = screen.getByTestId("resume");
+    expect(resume).toHaveTextContent("+ 2 à confirmer");
+    expect(resume).toHaveTextContent("1 en liste d'attente");
+    expect(resume).toHaveTextContent(`sur ${euros(435000)} attendus`);
+    expect(resume).toHaveTextContent("1 acompte reçu · 1 sans paiement");
+  });
+
+  it("une ligne : qui, où en est l'inscription, où en est l'argent, l'échéancier", async () => {
+    stub();
+    renderPage();
+    const lignes = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit");
+    expect(lignes).toHaveLength(2);
+    const alice = lignes[0]!;
+    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/participants/101/edit");
+    expect(within(alice).getByRole("link", { name: "Écrire à alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
+    expect(within(alice).getByRole("link", { name: "Appeler le +32 470 00 00 00" })).toHaveAttribute("href", "tel:+32470000000");
+    expect(alice).toHaveTextContent("Covoiturage : propose une place (Namur)");
+    expect(alice).toHaveTextContent("Confirmé");
+    expect(within(alice).getByTestId("etat-paiement")).toHaveTextContent("Soldé");
+
+    const bruno = lignes[1]!;
+    expect(within(bruno).queryByText("Inscrit")).toBeNull();
+    expect(bruno).toHaveTextContent(`Code AMIS10 · −${euros(14500)}`);
+    expect(bruno).toHaveTextContent("« Un verger »");
+    expect(bruno).toHaveTextContent("Échéance en retard");
+    expect(within(bruno).getByTestId("montants")).toHaveTextContent(`${euros(30000)} / ${euros(130500)}`);
+    const plan = within(bruno).getByTestId("echeancier");
+    expect(plan).toHaveTextContent("(Payée)");
+    expect(plan).toHaveTextContent("(En retard)");
+    expect(plan).toHaveTextContent(`reste ${euros(100500)}`);
+  });
+
+  it("à traiter, liste d'attente, annulées repliées avec leurs remboursements", async () => {
+    stub();
+    renderPage();
+    const aTraiter = await screen.findByTestId("a-traiter");
+    expect(aTraiter).toHaveTextContent("Rien reçu depuis 40 jours");
+    expect(aTraiter).toHaveTextContent("Place libérée");
+    expect(screen.getByText(/Rien reçu depuis plus de 30 jours/)).toBeInTheDocument();
+    expect(screen.getByTestId("liste-attente")).toHaveTextContent("Dora EXEMPLE");
+
+    const annulees = screen.getByTestId("annulees");
+    expect(annulees).not.toHaveAttribute("open");
+    expect(within(annulees).getByText("1 inscription annulée")).toBeInTheDocument();
+    expect(annulees).toHaveTextContent("1 à rembourser");
+    fireEvent.click(within(annulees).getByText("1 inscription annulée"));
+    expect(annulees).toHaveAttribute("open");
+  });
+
+  it("le lien d'inscription publique et ce qui partira tout seul", async () => {
+    stub();
+    renderPage();
+    expect(await screen.findByLabelText("Lien d'inscription publique")).toHaveValue("http://exemple.org/inscription/abc");
+    expect(within(screen.getByTestId("inscription-publique")).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/inscription/abc");
+    const emails = screen.getByTestId("emails-auto");
+    expect(emails).toHaveTextContent("Rappel de séance · 7 janv.");
+    expect(within(emails).getByRole("link", { name: "Voir les e-mails" })).toHaveAttribute("href", "/participant_lists/4/emails");
+    expect(document.body.textContent ?? "").not.toContain("\u2014");
+  });
+
+  it("en lecture seule : ni Réglages ni « Modifier le prix »", async () => {
+    stub(200, { ...PAGE, lecture: true, reglages: null, prix: { ...PAGE.prix, modifier: null } });
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Réglages" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Modifier le prix" })).toBeNull();
+  });
+
+  it("introuvable ou interdit : un message, aucune donnée", async () => {
+    stub(404);
+    renderPage();
+    expect(await screen.findByText("Cette session est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
+    expect(screen.queryByTestId("inscrit")).toBeNull();
+  });
+
+  it("une erreur serveur propose de réessayer", async () => {
+    stub(500);
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  it("les dates et les montants, sans tiret cadratin", () => {
+    expect(dates("2027-01-09", "2027-01-09")).toBe("9 janvier 2027");
+    expect(dates("2027-01-09", "2027-01-10")).toBe("9 au 10 janvier 2027");
+    expect(dates(null, null)).toBeNull();
+    expect(eurosBrut(145000)).toBe("1\u202f450\u00a0€");
+    expect(eurosBrut(1250)).toBe("12,50\u00a0€");
+  });
+});
