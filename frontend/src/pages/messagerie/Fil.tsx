@@ -8,6 +8,7 @@ import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { OptionsConversation, PastilleEnLigne } from "./Gestion";
+import { RechercheConversation } from "./Recherche";
 import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
@@ -204,20 +205,22 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
 
   // « Voir le message » : le chercher dans ce qu'on a, remonter l'historique
   // page par page s'il est plus ancien, puis le montrer et y poser le focus.
-  const cibleTraitee = useRef(false);
+  // Retenir LAQUELLE est traitée : une nouvelle cible (un autre résultat de
+  // recherche dans la même conversation) se traite à son tour.
+  const cibleTraitee = useRef<number | null>(null);
   useEffect(() => {
     const zone = defilement.current;
-    if (!cible || cibleTraitee.current || !premier || !zone || anciens.enCours) return;
+    if (!cible || cibleTraitee.current === cible || !premier || !zone || anciens.enCours) return;
     const li = zone.querySelector<HTMLElement>(`[data-message="${cible}"]`);
     if (li) {
-      cibleTraitee.current = true;
+      cibleTraitee.current = cible;
       auBas.current = false;
       centrer(zone, li);
       li.focus({ preventScroll: true });
       return;
     }
     if (plusAnciens && !anciens.erreur) return chargerAnciens(false);
-    cibleTraitee.current = true;
+    cibleTraitee.current = cible;
     dire("Ce message n'est plus dans la conversation.");
   }, [cible, premier, version, plusAnciens, anciens.enCours]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -551,12 +554,8 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
             <span className="md:hidden">Ancienne version</span>
             <span className="hidden md:inline">Ouvrir dans l'ancienne version</span>
           </a>
-          <OptionsConversation
-            hubId={hubId}
-            c={c}
-            dire={dire}
-            quitter={() => naviguer(lienMessagerie(null, null, hubId), { state: { annonce: "Tu as quitté cette conversation." } })}
-          />
+          <RechercheConversation hubId={hubId} c={c} />
+          <OptionsConversation hubId={hubId} c={c} dire={dire} partir={(annonce) => naviguer(lienMessagerie(null, null, hubId), { state: { annonce } })} />
         </div>
       </header>
 

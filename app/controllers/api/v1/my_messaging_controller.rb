@@ -200,6 +200,63 @@ module Api
         render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: personnes).items.map { mentionnable(_1) } }
       end
 
+      # Créer un canal (`MessagingChannelsController`) : les projets proposés
+      # sont ceux dont je suis MEMBRE (actifs, hors modèles), et le canal est un
+      # salon Chat du projet (`install_tool!`), comme en v1.
+      def projets_pour_canal
+        render json: { offert: Tool.hub_offers?("campfire", Current.hub),
+                       projets: projets_pour_canal_scope.order(:name).map { |p| { id: p.id, name: p.name } } }
+      end
+
+      def creer_salon
+        return render_error("tool_disabled", :forbidden) unless Tool.hub_offers?("campfire", Current.hub)
+
+        projet = projets_pour_canal_scope.find_by(id: params[:project_id])
+        nom = params[:name].to_s.strip
+        return render_error("project_required", :unprocessable_content) if projet.nil?
+        return render_error("name_required", :unprocessable_content) if nom.blank?
+
+        # Un canal ajouté à un chat éteint le rallume ; un projet sans salon
+        # ne reçoit pas « Général » en plus (v1, à l'identique).
+        projet.enable_chat!(creator: Current.user) if projet.salons.any? && !projet.chat_enabled?
+        outil = projet.install_tool!(kind: "campfire", name: nom.first(80), creator: Current.user)
+        render json: { conversation: { lieu: "canal", id: outil.root_recording.id } }, status: :created
+      end
+
+      # Renommer un canal : la règle de `tools#update` en v1 (membre du projet
+      # ou admin du hub), pas sur un projet archivé (l'écran ne le propose pas).
+      def renommer_salon
+        recording = salon_demande
+        return render_error("forbidden", :forbidden) unless vue.canal_renommable?(recording)
+
+        nom = params[:name].to_s.strip
+        return render_error("name_required", :unprocessable_content) if nom.blank?
+
+        recording.tool_instance.update_instance({ name: nom.first(80) })
+        head :no_content
+      end
+
+      # Supprimer un canal (`CampfiresController#destroy`) : à la corbeille,
+      # restaurable ; créateur du canal ou admin du hub, pas sur un projet archivé.
+      def supprimer_salon
+        recording = salon_demande
+        return render_error("forbidden", :forbidden) unless vue.canal_supprimable?(recording)
+
+        recording.trash!
+        head :no_content
+      end
+
+      # Chercher dans une conversation (`MessagerieController#recherche`) : tous
+      # les mots (accents et casse ignorés), « De : » parmi ceux qui ont écrit
+      # ici, les 50 plus récents.
+      def chercher_salon
+        render json: vue.recherche(salon_demande.recordable.lines, mots: params[:q], de: params[:de])
+      end
+
+      def chercher_ping
+        render json: vue.recherche(conversation_demandee.ping_messages, mots: params[:q], de: params[:de])
+      end
+
       private
 
       # `rich_body` (HTML de l'éditeur, comme le composer v1) ou `body` (texte) :
@@ -249,6 +306,11 @@ module Api
       end
 
       def vue = @vue ||= Messagerie::PourLApi.new(user: Current.user, hub: Current.hub)
+
+      def projets_pour_canal_scope
+        Current.hub.projects.active.where(is_template: false)
+               .where(id: ProjectMembership.where(user_id: Current.user.id).select(:project_id))
+      end
 
       def salon_demande
         @salon_demande ||= begin

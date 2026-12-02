@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
-import { NouveauDirect, PastilleEnLigne } from "./Gestion";
+import { NouveauCanal, NouveauDirect, PastilleEnLigne } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
 import { VueFils, VueGardes } from "./Vues";
@@ -202,6 +202,11 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
 
   const visibles = groupes.map((g) => ({ ...g, lignes: garde(g.lignes) })).filter((g) => g.lignes.length > 0);
   const directs = garde(s.directs);
+  // Les canaux des projets archivés : seulement pendant une recherche, ou
+  // quand l'un d'eux est ouvert (v1, `_sommaire`, « Projets archivés »).
+  const archives = s.archives ?? [];
+  const archiveOuverte = ouverte?.lieu === "canal" && archives.some((a) => a.id === ouverte.id);
+  const archivesVisibles = motif ? garde(archives) : archiveOuverte ? archives : [];
   // La pastille « En ligne », pour un message direct à deux seulement (v1 :
   // un groupe n'a pas « une » personne en ligne) ; le battement la tient à jour.
   const seul = (l: Ligne) => (l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null);
@@ -213,7 +218,7 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
     const p = seul(l);
     return p ? (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne)) : false;
   };
-  const rien = motif && visibles.length === 0 && directs.length === 0;
+  const rien = motif && visibles.length === 0 && directs.length === 0 && archivesVisibles.length === 0;
 
   return (
     <nav aria-label="Conversations" className="flex flex-col gap-1">
@@ -282,6 +287,23 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
         </section>
       ))}
 
+      <div className="mt-1 px-0">
+        <NouveauCanal hubId={hubId} lien={(id) => lienMessagerie("canal", id, hubId)} />
+      </div>
+
+      {archivesVisibles.length > 0 && (
+        <section aria-labelledby="messagerie-archives">
+          <h2 id="messagerie-archives" className="mb-1 mt-4 px-2 text-xs font-bold text-loam-600">
+            Projets archivés
+          </h2>
+          <ul className="m-0 list-none p-0">
+            {archivesVisibles.map((l) => (
+              <LienConversation key={`archive-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={false} archive />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!motif && s.aucun_canal && (
         <p className="m-0 mt-4 px-2 text-sm text-loam-600">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
       )}
@@ -316,7 +338,19 @@ function Pastille({ n }: { n: number }) {
   );
 }
 
-function LienConversation({ l, ouverte, hubId, enLigne }: { l: Ligne; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null; enLigne: boolean }) {
+function LienConversation({
+  l,
+  ouverte,
+  hubId,
+  enLigne,
+  archive = false,
+}: {
+  l: Ligne;
+  ouverte: { lieu: Lieu; id: number } | null;
+  hubId: number | null;
+  enLigne: boolean;
+  archive?: boolean;
+}) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
   const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
@@ -330,6 +364,7 @@ function LienConversation({ l, ouverte, hubId, enLigne }: { l: Ligne; ouverte: {
           <span className="truncate">{l.nom}</span>
           <PastilleEnLigne enLigne={enLigne} />
         </span>
+        {archive && <span className="flex-none rounded-full bg-loam-100 px-1.5 text-xs font-bold leading-5 text-loam-600">archivé</span>}
         {l.sourdine && (
           <span title="En sourdine" className="flex-none text-xs opacity-70">
             <span aria-hidden="true">🔕</span>
