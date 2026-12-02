@@ -154,7 +154,17 @@ module Api
       def render_invalid(e)
         code = spine_error_code(e.record)
         return render_error(code.to_s, :unprocessable_content) if code
-        render_error("invalid", :unprocessable_content, messages: e.record.errors.full_messages)
+        render_error(fiscal_year_closed?(e.record) ? "fiscal_year_closed" : "invalid", :unprocessable_content,
+                     messages: e.record.errors.full_messages)
+      end
+
+      # Une pièce d'un exercice clôturé (FiscalYearGuarded) refuse sous SON code :
+      # le client sait qu'il ne sert à rien de corriger le champ, la correction se
+      # passe dans l'exercice ouvert.
+      FISCAL_YEAR_ERRORS = %i[fiscal_year_closed fiscal_year_closed_payment].freeze
+
+      def fiscal_year_closed?(record)
+        record.errors.details.values.flatten.any? { |d| FISCAL_YEAR_ERRORS.include?(d[:error]) }
       end
 
       def spine_error_code(record)

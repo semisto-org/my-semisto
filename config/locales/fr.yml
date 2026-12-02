@@ -365,6 +365,12 @@ fr:
           attributes:
             eu_vat_rate:
               domestic_reverse_charge_with_vat: "ne se pose sur une pièce belge que si le fournisseur n'a pas facturé de TVA (taux 0 % ou exonéré) : sinon la TVA serait comptée deux fois."
+            # Un montant illisible n'est plus lu 0 : la pièce refuse de
+            # s'enregistrer. Les milliers se lisent (MontantSaisi).
+            amount_euros:
+              montant_illisible: "ne se lit pas comme un montant (par exemple 1 234,56)."
+            amount_excl_vat_euros:
+              montant_illisible: "ne se lit pas comme un montant (par exemple 1 234,56)."
         # 2026-10-20 — une note de frais adossée à sa dépense garde son montant.
         mileage_claim:
           attributes:

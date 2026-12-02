@@ -30,6 +30,7 @@ class Expense < ApplicationRecord
   # saisie ; le régime TVA de la structure pilote la déclaration périodique.
   belongs_to :structure
   validate :structure_in_hub
+  validate :montants_lisibles
   belongs_to :supplier_contact, class_name: "Contact", optional: true
   # Semisto Experience (2026-10-08) — à QUI rembourser (`paid_by` reste un texte
   # libre), et le formateur qui l'a encodée depuis My Semisto.
@@ -251,11 +252,15 @@ class Expense < ApplicationRecord
   def amount_excl_vat_euros = amount_excl_vat_cents ? amount_excl_vat_cents / 100.0 : nil
 
   # Saisir le HT, c'est dire que le HT fait foi (les scripts, l'API, l'espace formateur).
+  # Un montant illisible n'est jamais lu 0 : il laisse le montant tel quel et
+  # la pièce refuse de s'enregistrer (`montants_lisibles`). Les milliers se
+  # lisent (« 12.345,67 », « 1 234,56 ») : voir `MontantSaisi`.
   def amount_excl_vat_euros=(value)
     self.vat_included = false
-    self.amount_excl_vat_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    self.amount_excl_vat_cents = 0
+    cents = value.blank? ? 0 : MontantSaisi.cents(value)
+    return montant_illisible!(:amount_excl_vat_euros) if cents.nil?
+    @montants_illisibles = nil
+    self.amount_excl_vat_cents = cents
   end
 
   # Montant SAISI au formulaire (arrondi TVA, 2026-10-20) : HT ou TTC selon
@@ -267,15 +272,25 @@ class Expense < ApplicationRecord
   end
 
   def amount_euros=(value)
-    @entered_amount_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    @entered_amount_cents = 0
+    cents = value.blank? ? 0 : MontantSaisi.cents(value)
+    return montant_illisible!(:amount_euros) if cents.nil?
+    @montants_illisibles = nil
+    @entered_amount_cents = cents
   end
 
   def vat_euros = vat_cents / 100.0
   def total_incl_vat_euros = total_incl_vat_cents / 100.0
 
   private
+
+  def montant_illisible!(attribut)
+    (@montants_illisibles ||= []) << attribut
+    nil
+  end
+
+  def montants_lisibles
+    Array(@montants_illisibles).uniq.each { |a| errors.add(a, :montant_illisible) }
+  end
 
   # Les lignes multi-taux comptent pour le journal : leur état avant le save est
   # relu en base (`*_in_database`), leur état après dans la collection vivante.
