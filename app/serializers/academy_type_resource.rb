@@ -17,7 +17,7 @@ class AcademyTypeResource
   attribute(:id) { |f| f.type.id }
   attribute(:nom) { |f| f.type.name }
   attribute(:description) { |f| f.type.description.to_s }
-  attribute(:notes) { |f| f.type.notes&.body&.to_html.to_s }
+  attribute(:notes) { |f| HtmlRiche.assaini(f.type.notes) } # durcissement : HTML passé au crible
   attribute(:site_web) { |f| f.type.website_url.to_s }
   attribute(:question) { |f| { texte: f.type.registration_question.to_s, obligatoire: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }
@@ -37,7 +37,7 @@ class AcademyTypeResource
     f.type.default_packs.map { |p| { nom: p[:name].to_s, prix_cents: p[:price_cents], acompte_cents: p[:deposit_cents] } }
   end
 
-  attribute(:formateurs) { |f| f.type.trainer_ids }
+  attribute(:formateurs) { |f| f.type.trainer_ids_du_hub } # durcissement : sans les contacts disparus
   attribute(:formateurs_proposables) { |f| f.proposables.map { |c| { id: c.id, nom: c.display_name } } }
 
   attribute(:emails) do |f|

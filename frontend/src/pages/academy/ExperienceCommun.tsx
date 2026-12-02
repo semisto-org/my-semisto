@@ -351,6 +351,8 @@ type PageVolets = { onglets: Onglet[]; sous_onglets: Onglet[]; volets: Onglet[] 
 type PropsCadre = {
   titre: string;
   miette: string;
+  // Une page sous un volet (un fil sous Messages) : le volet dans le fil d'Ariane.
+  parent?: { libelle: string; vers: string };
   actif: string;
   quoi: string;
   // `null` tant que le profil n'est pas lu, `false` sans la lentille academio.
@@ -359,23 +361,32 @@ type PropsCadre = {
   annonce: string;
   titreRef: RefObject<HTMLHeadingElement | null>;
   action?: ReactNode;
+  sousTitre?: ReactNode;
   children: ReactNode;
 };
 
 // Le cadre des volets de réglage (formateur·rices, convention, répartition) :
 // fil d'Ariane, titre, annonce, onglets, et les états d'accès et de chargement.
-export function CadreVolet({ titre, miette, actif, quoi, lentille, requete, annonce, titreRef, action, children }: PropsCadre) {
+export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, requete, annonce, titreRef, action, sousTitre, children }: PropsCadre) {
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const p = requete.data;
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
-      <Ariane miettes={[{ libelle: "Academy", vers: "/academy" }, { libelle: "Experience", vers: "/academy/experience" }, { libelle: miette }]} />
+      <Ariane
+        miettes={[
+          { libelle: "Academy", vers: "/academy" },
+          { libelle: "Experience", vers: "/academy/experience" },
+          ...(parent ? [parent] : []),
+          { libelle: miette },
+        ]}
+      />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
           {titre}
         </h1>
         {p && !refuse && action}
       </header>
+      {p && !refuse && sousTitre}
       {/* Vide, la ligne ne prend pas de place mais reste dans l'arbre : un lecteur
           d'écran n'annonce un role=status que s'il y était avant son texte. */}
       <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">

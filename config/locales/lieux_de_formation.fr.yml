@@ -1,0 +1,17 @@
+# Un lieu de formation de l'Academy : les noms de ses champs dans les messages
+# d'erreur (fiche v2 et API), et le refus d'un type d'activité d'un autre hub.
+fr:
+  activerecord:
+    attributes:
+      training_location:
+        name: "Nom"
+        capacity: "Capacité"
+        latitude: "Latitude"
+        longitude: "Longitude"
+        compatible_training_type_ids: "Types d'activité adaptés"
+    errors:
+      models:
+        training_location:
+          attributes:
+            compatible_training_type_ids:
+              foreign: "doivent être des types d'activité de ce hub"

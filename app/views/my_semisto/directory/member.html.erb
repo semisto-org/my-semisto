@@ -60,8 +60,8 @@
               <%= my_semisto_icon(:wallet, size: 15, css: "text-[#2D6A4F]") %><%= t("my_semisto.semos_transfers.from_directory") %>
             <% end %>
           <% end %>
-          <% if @member.linkedin_url.present? %>
-            <%= link_to @member.linkedin_url, target: "_blank", rel: "noopener noreferrer",
+          <% if (lien = lien_web(@member.linkedin_url)) %>
+            <%= link_to lien, target: "_blank", rel: "noopener noreferrer",
                   class: "my-coord", data: { testid: "dir-fiche-linkedin" } do %>
               <%= my_semisto_icon(:external_link, size: 15, css: "text-[#2D6A4F]") %><%= t("my_semisto.directory.member.linkedin") %>
             <% end %>

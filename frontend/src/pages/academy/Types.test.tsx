@@ -318,6 +318,25 @@ describe("Academy, Types d'activité", () => {
     expect(appels.some((a) => a.url.includes("/my/academy/types"))).toBe(false);
   });
 
+  it("la fiche : avec un filtre, décocher un·e formateur·rice qui n'y correspond pas garde sa case sous le focus jusqu'au prochain filtre", async () => {
+    const formateurs_proposables = ["Fanny Exemple", "Hugo Exemple", "Inès Alpha", "Jules Alpha", "Karim Alpha", "Lina Alpha", "Marc Alpha", "Nora Alpha", "Oscar Alpha"].map(
+      (nom, i) => ({ id: 7 + i, nom }),
+    );
+    stub({ fiche: { ...FICHE, formateurs: [7], formateurs_proposables } });
+    renderPage("/academy/types/4");
+    const filtre = await screen.findByLabelText("Filtrer les formateur·rices");
+    fireEvent.change(filtre, { target: { value: "alpha" } });
+    const fanny = screen.getByRole("checkbox", { name: "Fanny Exemple" });
+    fanny.focus();
+    fireEvent.click(fanny);
+    expect(fanny).not.toBeChecked();
+    expect(fanny).toBeInTheDocument();
+    expect(fanny).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+    fireEvent.change(filtre, { target: { value: "alpha i" } });
+    expect(screen.queryByRole("checkbox", { name: "Fanny Exemple" })).toBeNull();
+  });
+
   it("la fiche : une erreur du serveur est dite, le bouton reste là", async () => {
     stub({ patch: 422 });
     renderPage("/academy/types/4");

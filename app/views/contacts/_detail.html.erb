@@ -77,7 +77,7 @@
     <% if contact.phone.present? %><div><dt class="text-loam-400"><%= t("ui.telephone") %></dt><dd><%= contact.phone %></dd></div><% end %>
     <% if contact.vat_number.present? %><div><dt class="text-loam-400"><%= t("ui.vat_number") %></dt><dd class="font-mono" data-testid="contact-detail-vat"><%= contact.vat_number %></dd></div><% end %>
     <% if contact.person? && contact.linkedin_url.present? %>
-      <div><dt class="text-loam-400">LinkedIn</dt><dd><%= link_to contact.linkedin_url, contact.linkedin_url, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %></dd></div>
+      <div><dt class="text-loam-400">LinkedIn</dt><dd data-testid="contact-detail-linkedin"><% if (lien = lien_web(contact.linkedin_url)) %><%= link_to lien, lien, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %><% else %><%= contact.linkedin_url %><% end %></dd></div>
     <% end %>
     <% if contact.person? && contact.region.present? %><div><dt class="text-loam-400"><%= t("ui.region") %></dt><dd><%= contact.region %></dd></div><% end %>
     <%# 2026-10-28 — dernière connexion à My Semisto, pour qui y a un accès (ou y est venu). %>
