@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { useGesteReglages, useReglages, type GesteReglages, type PageReglages, type Personne } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
-import { EnteteSession, Lien, euros } from "./EnteteSession";
+import { EnteteSession, euros, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
 // L'onglet « Réglages » d'une session Academy, d'après l'écran v1
@@ -211,9 +211,9 @@ function BlocSession({ page, occupe, agir, refus }: { page: PageReglages; occupe
           <button type="submit" aria-disabled={occupe} className={principal}>
             Enregistrer
           </button>
-          <a href={page.seances_url} className={lien}>
+          <Lien url={page.seances_url} className={lien}>
             Gérer les séances
-          </a>
+          </Lien>
         </div>
         <Refus message={refus} className="sm:col-span-2" />
       </form>

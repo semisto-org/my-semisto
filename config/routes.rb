@@ -2759,6 +2759,7 @@ end
       get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
+      get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
