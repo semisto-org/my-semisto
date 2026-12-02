@@ -24,6 +24,21 @@ module Api
           render json: { applied: applied, training: serialize }
         end
 
+        # « Supprimer la session » (jumeau de `TrainingsController#trash`) : la
+        # session part à la corbeille du hub, restaurable depuis l'Adminland.
+        # Mêmes refus que l'écran, nommés : admins du hub seulement
+        # (`admins_only`), et jamais une session qui a des inscrit·es
+        # (`has_participants`) : celle-là s'annule.
+        def trash
+          return render_error("admins_only", :forbidden) unless Current.user.memberships.find_by(hub_id: Current.hub.id)&.admin?
+
+          count = @activity.academy_participants_count
+          return render_error("has_participants", :unprocessable_content, count: count) if count.positive?
+
+          @activity.trash!
+          render json: { trashed: true, project_id: @activity.id }
+        end
+
         private
 
         def set_activity

@@ -1,0 +1,622 @@
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate, useParams } from "react-router";
+import { useGesteReglages, useReglages, type GesteReglages, type PageReglages, type Personne } from "../../api/academyReglages";
+import { ApiError } from "../../api/client";
+import { useMe } from "../../api/me";
+import { EnteteSession, euros } from "./EnteteSession";
+import { FilSession } from "./Presences";
+
+// L'onglet « Réglages » d'une session Academy, d'après l'écran v1
+// `/projects/:id/training/edit` (« Réglages de la formation ») : la session (nom,
+// dates), le type et le lieu, les détails (statut, inscription, places,
+// drapeaux, animateurs, accès My Semisto, checklist, note, album, bilan),
+// « Appliquer le gabarit » et « Supprimer la session ». Chaque bloc s'enregistre
+// à son bouton, jamais au changement d'un champ. Le prix, ses autres tarifs, son
+// calcul et ses packs se règlent encore sur l'écran v1, par un lien.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const principal = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const carte = "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
+const zone = `w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 ${focus}`;
+const aide = "m-0 text-xs font-normal text-loam-600";
+const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+
+// Ce que la v1 dit après chaque geste (`flash.academio_activities`, `flash.projects.trashed`).
+const MIS_A_JOUR = "Activité mise à jour.";
+const GABARIT_APPLIQUE = "Gabarit du type appliqué à l'activité.";
+const GABARIT_RIEN = "Rien à appliquer (checklist et animateurs déjà renseignés, ou aucun type).";
+
+export function messageEchec(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ses réglages ne se changent pas d'ici.";
+    if (e.code === "admins_only") return "Seul·e un·e admin du hub peut supprimer une session.";
+    if (e.code === "has_participants") {
+      const n = Number((e.details as { error?: { count?: number } }).error?.count ?? 0);
+      return `Cette session a ${n} ${n > 1 ? "inscrit·es" : "inscrit·e"} : elle ne peut pas être supprimée. Passe son statut à « Annulée » à la place.`;
+    }
+    if (e.code === "invalid") {
+      const messages = (e.details as { error?: { messages?: string[] } }).error?.messages ?? [];
+      return messages.length ? `Pas enregistré : ${messages.join(", ")}.` : "Pas enregistré : un champ n'est pas valide.";
+    }
+    if (e.status === 404) return "Cette session est introuvable, ou tu n'y as pas accès.";
+  }
+  return "Ça n'a pas marché. Réessaie dans un instant.";
+}
+
+export function Reglages() {
+  const { id } = useParams();
+  const page = useReglages(id);
+  const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
+
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
+      <FilSession id={id} nom={page.data?.entete.session.nom} page="Réglages" />
+      {page.isPending && page.fetchStatus !== "idle" ? (
+        <p role="status" className="m-0 text-loam-500">
+          Chargement des réglages…
+        </p>
+      ) : introuvable || !page.data ? (
+        page.isError && !introuvable ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger les réglages.</p>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+        )
+      ) : (
+        <>
+          <EnteteSession entete={page.data.entete} actif="reglages" />
+          <Contenu page={page.data} />
+        </>
+      )}
+    </div>
+  );
+}
+
+type Agir = (g: GesteReglages, succes: string | ((reponse: unknown) => string), retour: string) => void;
+
+function Contenu({ page }: { page: PageReglages }) {
+  const geste = useGesteReglages(page.projet_id);
+  const navigate = useNavigate();
+  const me = useMe();
+  const [annonce, setAnnonce] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+
+  const annoncer = (m: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(m), 50);
+  };
+
+  // `retour` : le titre du bloc, où le focus revient si le bouton du geste a disparu.
+  const agir: Agir = (g, succes, retour) => {
+    if (geste.isPending) return;
+    setErreur(null);
+    geste.mutate(g, {
+      onSuccess: (reponse) => {
+        if (g.geste === "supprimer") {
+          const academio = me.data?.grants.includes("academio");
+          navigate(academio ? "/academy" : "/");
+          return;
+        }
+        annoncer(typeof succes === "string" ? succes : succes(reponse));
+      },
+      onError: (e) => setErreur(messageEchec(e)),
+      onSettled: () => {
+        const actif = document.activeElement;
+        if (actif && actif !== document.body && actif.isConnected) return;
+        document.getElementById(retour)?.focus();
+      },
+    });
+  };
+  const occupe = geste.isPending;
+
+  return (
+    <section aria-label="Réglages de la session" className="flex min-w-0 flex-col gap-6">
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      {erreur && (
+        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {erreur}
+        </p>
+      )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <BlocSession page={page} occupe={occupe} agir={agir} />
+        <BlocTypeLieu page={page} occupe={occupe} agir={agir} />
+      </div>
+      <BlocPrix page={page} />
+      <BlocDetails page={page} occupe={occupe} agir={agir} />
+      <BlocSuppression page={page} occupe={occupe} agir={agir} />
+    </section>
+  );
+}
+
+function Bloc({ id, titre, enTete, children }: { id: string; titre: string; enTete?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className={`${carte} flex min-w-0 flex-col gap-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
+          {titre}
+        </h2>
+        {enTete}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function BlocSession({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+  const [nom, setNom] = useState(page.champs.nom);
+  const [du, setDu] = useState(page.champs.du ?? "");
+  const [au, setAu] = useState(page.champs.au ?? "");
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!occupe) agir({ geste: "session", champs: { name: nom.trim(), starts_on: du, ends_on: au } }, MIS_A_JOUR, "reglages-session");
+  };
+  return (
+    <Bloc id="reglages-session" titre="La session">
+      <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-2">
+        <label className={`${etiquette} sm:col-span-2`}>
+          Nom
+          <input value={nom} onChange={(e) => setNom(e.target.value)} required className={champ} />
+        </label>
+        <label className={etiquette}>
+          Du
+          <input type="date" value={du} onChange={(e) => setDu(e.target.value)} className={champ} />
+        </label>
+        <label className={etiquette}>
+          Au
+          <input type="date" value={au} onChange={(e) => setAu(e.target.value)} className={champ} />
+        </label>
+        <div className="flex flex-wrap items-center gap-x-4 sm:col-span-2">
+          <button type="submit" aria-disabled={occupe} className={principal}>
+            Enregistrer
+          </button>
+          <a href={page.seances_url} className={lien}>
+            Gérer les séances
+          </a>
+        </div>
+      </form>
+    </Bloc>
+  );
+}
+
+function BlocTypeLieu({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+  const [type, setType] = useState(page.champs.training_type_id ? String(page.champs.training_type_id) : "");
+  const [lieu, setLieu] = useState(page.champs.training_location_id ? String(page.champs.training_location_id) : "");
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!occupe) agir({ geste: "formation", champs: { training_type_id: type, training_location_id: lieu } }, MIS_A_JOUR, "reglages-type");
+  };
+  return (
+    <Bloc id="reglages-type" titre="Type et lieu">
+      <form onSubmit={envoyer} className="grid gap-3 sm:grid-cols-2">
+        <label className={etiquette}>
+          Type d'activité
+          <select value={type} onChange={(e) => setType(e.target.value)} className={champ}>
+            <option value="">Aucun</option>
+            {page.types.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={etiquette}>
+          Lieu de formation
+          <select value={lieu} onChange={(e) => setLieu(e.target.value)} className={champ}>
+            <option value="">Aucun</option>
+            {page.lieux.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        {page.types.length === 0 && page.lieux.length === 0 && (
+          <p className={`${aide} sm:col-span-2`}>Ajoute d'abord des types et des lieux dans les onglets « Types » et « Lieux ».</p>
+        )}
+        <div className="sm:col-span-2">
+          <button type="submit" aria-disabled={occupe} className={principal}>
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </Bloc>
+  );
+}
+
+function BlocPrix({ page }: { page: PageReglages }) {
+  const p = page.prix;
+  const faits: [string, string][] = [
+    ["Prix", p.base_cents !== null ? euros(p.base_cents) : "Pas encore de prix"],
+    ["Acompte", p.acompte_cents !== null ? euros(p.acompte_cents) : "Aucun"],
+    ["TVA", p.tva !== null ? `${String(p.tva).replace(".", ",")} %` : "Aucune"],
+    ["Autres tarifs", String(p.autres_tarifs)],
+    ["Packs", String(p.packs)],
+  ];
+  return (
+    <Bloc id="reglages-prix" titre="Prix">
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
+        {faits.map(([terme, valeur]) => (
+          <div key={terme} className="min-w-0">
+            <dt className="text-xs font-bold text-loam-600">{terme}</dt>
+            <dd className="m-0 font-semibold tabular-nums text-encre">{valeur}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="m-0">
+        <a href={p.modifier} className={lien}>
+          Régler le prix, les tarifs et les packs
+        </a>
+      </p>
+    </Bloc>
+  );
+}
+
+function BlocDetails({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+  const c = page.champs;
+  const [statut, setStatut] = useState(c.academy_status);
+  const [mode, setMode] = useState(c.registration_mode);
+  const [places, setPlaces] = useState(String(c.max_participants));
+  const [drapeaux, setDrapeaux] = useState({
+    requires_accommodation: c.requires_accommodation,
+    share_participant_directory: c.share_participant_directory,
+    documents_sent: c.documents_sent,
+    expenses_received: c.expenses_received,
+  });
+  const [animateurs, setAnimateurs] = useState(c.facilitator_ids);
+  const [acces, setAcces] = useState(c.access_contact_ids);
+  const [checklist, setChecklist] = useState(c.checklist);
+  const [note, setNote] = useState(c.coordinator_note);
+  const [album, setAlbum] = useState(c.photo_album_url);
+  const [bilan, setBilan] = useState(c.activity_feedback);
+  const statutCourant = page.statuts.find((s) => s.cle === c.academy_status)?.libelle ?? c.academy_status;
+  const { faits, total } = page.checklist_progression;
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (occupe) return;
+    agir(
+      {
+        geste: "formation",
+        champs: {
+          academy_status: statut,
+          registration_mode: mode,
+          max_participants: places === "" ? 0 : Number(places),
+          ...drapeaux,
+          facilitator_ids: animateurs,
+          access_contact_ids: acces,
+          checklist,
+          coordinator_note: note,
+          photo_album_url: album,
+          activity_feedback: bilan,
+        },
+      },
+      MIS_A_JOUR,
+      "reglages-details",
+    );
+  };
+
+  const DRAPEAUX: [keyof typeof drapeaux, string][] = [
+    ["requires_accommodation", "Hébergement requis"],
+    ["share_participant_directory", "Partager l'annuaire des participants"],
+    ["documents_sent", "Documents envoyés"],
+    ["expenses_received", "Frais reçus"],
+  ];
+
+  return (
+    <Bloc
+      id="reglages-details"
+      titre="Détails de la formation"
+      enTete={
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">
+            <span className="sr-only">Statut : </span>
+            {statutCourant}
+          </span>
+          {total > 0 && (
+            <span className="rounded-full bg-loam-100 px-2.5 py-0.5 text-loam-600">
+              {faits}/{total} checklist
+            </span>
+          )}
+          {page.gabarit && (
+            <button
+              type="button"
+              aria-disabled={occupe}
+              onClick={() => !occupe && agir({ geste: "gabarit" }, (r) => ((r as { applied?: boolean }).applied ? GABARIT_APPLIQUE : GABARIT_RIEN), "reglages-details")}
+              className={`${bouton} border border-brand-200 bg-brand-50 text-sm text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+            >
+              Appliquer le gabarit
+            </button>
+          )}
+        </div>
+      }
+    >
+      <form onSubmit={envoyer} className="flex flex-col gap-5">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className={etiquette}>
+            Statut
+            <select value={statut} onChange={(e) => setStatut(e.target.value)} className={champ}>
+              {page.statuts.map((s) => (
+                <option key={s.cle} value={s.cle}>
+                  {s.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={etiquette}>
+            Inscription
+            <select value={mode} onChange={(e) => setMode(e.target.value)} className={champ}>
+              {page.modes.map((m) => (
+                <option key={m.cle} value={m.cle}>
+                  {m.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={etiquette}>
+            Places
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={places}
+              onChange={(e) => setPlaces(e.target.value)}
+              aria-describedby="aide-places"
+              className={champ}
+            />
+            <span id="aide-places" className={aide}>
+              0 = illimité
+            </span>
+          </label>
+        </div>
+
+        <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-1 border-0 p-0">
+          <legend className="sr-only">Opérations</legend>
+          {DRAPEAUX.map(([cle, libelle]) => (
+            <label key={cle} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+              <input
+                type="checkbox"
+                checked={drapeaux[cle]}
+                onChange={(e) => setDrapeaux((d) => ({ ...d, [cle]: e.target.checked }))}
+                className={`h-5 w-5 accent-brand-600 ${focus}`}
+              />
+              {libelle}
+            </label>
+          ))}
+        </fieldset>
+
+        <ChoixPersonnes
+          titre="Animateurs"
+          aideTexte="Les contacts du Réseau Academy. Un animateur qui a un compte My Semisto y voit l'activité et peut y déposer des documents."
+          proposables={page.animateurs_proposables}
+          choisis={animateurs}
+          onChange={setAnimateurs}
+        />
+        <ChoixPersonnes
+          titre="Accès My Semisto"
+          aideTexte="Ces personnes voient l'activité dans My Semisto comme un participant (en plus des inscrits) : l'organisateur, le formateur…"
+          proposables={page.acces_proposables}
+          choisis={acces}
+          onChange={setAcces}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className={etiquette}>
+            Checklist
+            <textarea rows={4} value={checklist} onChange={(e) => setChecklist(e.target.value)} aria-describedby="aide-checklist" className={`${zone} font-mono text-sm`} />
+            <span id="aide-checklist" className={aide}>
+              Une tâche par ligne
+            </span>
+          </label>
+          <label className={etiquette}>
+            Note du coordinateur
+            <textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} className={zone} />
+          </label>
+          <label className={etiquette}>
+            Album photo (URL)
+            <input type="url" inputMode="url" placeholder="https://…" value={album} onChange={(e) => setAlbum(e.target.value)} className={champ} />
+          </label>
+          <label className={etiquette}>
+            Bilan
+            <textarea rows={2} value={bilan} onChange={(e) => setBilan(e.target.value)} className={zone} />
+          </label>
+        </div>
+
+        <div>
+          <button type="submit" aria-disabled={occupe} className={principal}>
+            Enregistrer les détails
+          </button>
+        </div>
+      </form>
+    </Bloc>
+  );
+}
+
+// Le sélecteur multi-personnes de la v1 (jetons + filtre) : les choisi·es en
+// jetons qu'on retire, et un champ qui cherche parmi les personnes proposées.
+// Rien ne part avant « Enregistrer les détails ».
+const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const VISIBLES = 8;
+
+export function ChoixPersonnes({
+  titre,
+  aideTexte,
+  proposables,
+  choisis,
+  onChange,
+}: {
+  titre: string;
+  aideTexte: string;
+  proposables: Personne[];
+  choisis: number[];
+  onChange: (ids: number[]) => void;
+}) {
+  const id = useId();
+  const [texte, setTexte] = useState("");
+  const [annonce, setAnnonce] = useState("");
+  const champRef = useRef<HTMLInputElement>(null);
+  const parId = useMemo(() => new Map(proposables.map((p) => [p.id, p])), [proposables]);
+  const cherche = sansAccents(texte.trim());
+  const trouves = cherche ? proposables.filter((p) => !choisis.includes(p.id) && sansAccents(p.nom).includes(cherche)) : [];
+
+  const ajouter = (p: Personne) => {
+    onChange([...choisis, p.id]);
+    setTexte("");
+    setAnnonce(`${p.nom} ajouté·e.`);
+    champRef.current?.focus();
+  };
+  const retirer = (pid: number) => {
+    onChange(choisis.filter((x) => x !== pid));
+    setAnnonce(`${parId.get(pid)?.nom ?? "Personne"} retiré·e.`);
+    champRef.current?.focus();
+  };
+
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${id}-aide`}>
+      <legend className="mb-1 p-0 text-xs font-bold text-loam-600">{titre}</legend>
+      {choisis.length > 0 ? (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {choisis.map((pid) => {
+            const nom = parId.get(pid)?.nom ?? `Contact ${pid}`;
+            return (
+              <li key={pid} className="inline-flex max-w-full items-center gap-1 rounded-full bg-loam-100 pl-3 text-sm text-loam-800">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{nom}</span>
+                <button
+                  type="button"
+                  onClick={() => retirer(pid)}
+                  aria-label={`Retirer ${nom}`}
+                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-loam-500">Personne pour l'instant.</p>
+      )}
+      <label className={etiquette}>
+        <span className="sr-only">{titre} : </span>Ajouter quelqu'un
+        <input
+          ref={champRef}
+          type="search"
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (trouves.length === 1 && trouves[0]) ajouter(trouves[0]);
+            }
+          }}
+          placeholder="Tape un nom"
+          autoComplete="off"
+          className={`${champ} sm:max-w-md`}
+        />
+      </label>
+      {cherche && (
+        <div className="flex flex-col gap-1">
+          {trouves.length === 0 ? (
+            <p className="m-0 text-sm text-loam-600">Personne ne correspond.</p>
+          ) : (
+            <ul aria-label={`Résultats pour ${titre}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {trouves.slice(0, VISIBLES).map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => ajouter(p)}
+                    aria-label={`Ajouter ${p.nom}`}
+                    className={`${bouton} border border-dashed border-loam-300 bg-white text-sm font-semibold text-loam-800`}
+                  >
+                    + {p.nom}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {trouves.length > VISIBLES && <p className={aide}>{trouves.length - VISIBLES} autres : précise la recherche.</p>}
+        </div>
+      )}
+      <p id={`${id}-aide`} className={aide}>
+        {aideTexte}
+      </p>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+    </fieldset>
+  );
+}
+
+function BlocSuppression({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+  const s = page.suppression;
+  const nom = page.champs.nom;
+  const [confirmer, setConfirmer] = useState(false);
+  const question = useRef<HTMLParagraphElement>(null);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmer) question.current?.focus();
+  }, [confirmer]);
+
+  return (
+    <section aria-labelledby="reglages-supprimer" className={`${carte} flex flex-col gap-3 border border-danger-100`}>
+      <h2 id="reglages-supprimer" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
+        Supprimer la session
+      </h2>
+      <p className="m-0 text-sm text-loam-600">
+        Pour une session créée en double ou par erreur. Elle part à la corbeille du hub, d'où un admin peut la restaurer pendant {s.jours} jours.
+      </p>
+      {!s.admin ? (
+        <p className="m-0 text-sm text-loam-700">Seul·e un·e admin du hub peut supprimer une session.</p>
+      ) : !s.possible ? (
+        <p className="m-0 text-sm font-semibold text-loam-800">
+          Cette session a {s.inscrits} {s.inscrits > 1 ? "inscrit·es" : "inscrit·e"} : elle ne peut pas être supprimée. Passe son statut à « Annulée » à la place.
+        </p>
+      ) : confirmer ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-danger-50 p-4">
+          <p ref={question} tabIndex={-1} className="m-0 text-sm font-semibold text-danger-700 outline-none">
+            Supprimer « {nom} » ? La session, ses séances, ses tâches et ses documents quittent My Semisto pour toute l'équipe. Un admin pourra la restaurer depuis
+            l'Adminland pendant {s.jours} jours, puis elle sera supprimée pour de bon.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-disabled={occupe}
+              onClick={() => !occupe && agir({ geste: "supprimer" }, "", "reglages-supprimer")}
+              className={`${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+            >
+              Oui, supprimer la session
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmer(false);
+                requestAnimationFrame(() => declencheur.current?.focus());
+              }}
+              className={secondaire}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} bg-danger-700 text-white`}>
+            Supprimer la session
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

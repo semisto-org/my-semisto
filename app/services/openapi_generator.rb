@@ -1047,6 +1047,26 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "seance", "in" => "query", "required" => false, "description" => "Recording id of a seance of this session.", "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Réglages » d'une session, et son geste « Supprimer la session ».
+      "/my/academy/sessions/{id}/reglages" => { "get" => {
+        "summary" => "The « Réglages » tab of an Academy session, as the v1 /projects/{id}/training/edit screen reads it ({id} = the ParticipantList recording). " \
+                     "Same guard as that screen: projecto, project membership (accessible projects), an active academy project that is not a template, tool enabled in the hub; " \
+                     "404 otherwise; no academio grant. id, projet_id, entete {session, onglets, reglages}, champs {nom, du, au, training_type_id, training_location_id, " \
+                     "academy_status, registration_mode, max_participants (0 = unlimited), requires_accommodation, share_participant_directory, documents_sent, expenses_received, " \
+                     "facilitator_ids, access_contact_ids (contact ids), checklist (one item per line), coordinator_note, photo_album_url, activity_feedback}, " \
+                     "types and lieux [{id, nom}] (the hub's referentials), statuts and modes [{cle, libelle}], animateurs_proposables and acces_proposables [{id, nom}] (as v1 offers them), " \
+                     "gabarit (the session has a type: « Appliquer le gabarit » applies), checklist_progression {faits, total}, " \
+                     "prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier (v1 url, where prices, the price calculator and packs are set)}, seances_url (v1 overview), " \
+                     "suppression {admin, inscrits, possible, jours (trash retention)}. Writes go through PATCH /projects/{id} (name, starts_on, ends_on), " \
+                     "PATCH /projects/{id}/training, POST /projects/{id}/training/apply_template and PATCH /projects/{id}/training/trash.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/projects/{project_id}/training/trash" => { "patch" => {
+        "summary" => "« Supprimer la session »: moves an Academy session (an academy project the bearer is a member of) to the hub's trash, restorable from the Adminland " \
+                     "during the retention period. Hub admins only (403 admins_only); never a session with registrations (422 has_participants with count: cancel it instead). " \
+                     "404 for a project the bearer cannot access. Returns {trashed, project_id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
       "/my/academy/reporting/finances" => { "get" => {
         "summary" => "The Academy Reporting › Finances screen (ex « Argent ») in the current hub, as the v1 /academio/finances screen computes it " \
@@ -1076,7 +1096,7 @@ class OpenapiGenerator
                      "no academio lens needed (ISC-838); 404 otherwise, or when the session is not an academy project. " \
                      "lecture (true when the bearer only reads the session), session {projet_id, nom, parcours {cle, libelle}, type {id, nom, couleur, url} or null, " \
                      "du, au, lieu, animateurs, annulee, jour_j (v2 url of today's check-in, /app/academy/sessions/{id}/jour-j?seance=, or null)}, onglets [{cle, libelle, url, compte, solde_cents}] " \
-                     "(the session tabs; inscrits and attendance are v2 urls), reglages (v1 url or null), places {prises (deposit received), capacite (null = unlimited), " \
+                     "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
                      "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \

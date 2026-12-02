@@ -112,6 +112,8 @@ end
 resources :projects, only: [] do
   resource :training, only: %i[update], controller: "projects/trainings" do
     post :apply_template
+    # « Supprimer la session » : admins du hub, sans inscrit·e (jumeau de l'écran).
+    patch :trash
     # 2026-11-04 — le calcul du prix de la session (jumeau de l'écran).
     resource :price_estimate, only: %i[show update destroy], controller: "projects/price_estimates" do
       post :apply

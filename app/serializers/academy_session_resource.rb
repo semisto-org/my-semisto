@@ -17,7 +17,7 @@ class AcademySessionResource
   attribute(:lecture) { |p| params[:lecture] ? true : false }
   attribute(:session) { |p| self.class.session(p) }
   attribute(:onglets) { |p| self.class.onglets(p, params[:lecture]) }
-  attribute(:reglages) { |p| params[:lecture] ? nil : CHEMINS.edit_project_training_path(p.activity) }
+  attribute(:reglages) { |p| params[:lecture] ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
 
   attribute :places do |p|
     capacite = p.capacite

@@ -8,6 +8,7 @@ import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
+import { Reglages as AcademyReglages } from "../pages/academy/Reglages";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
@@ -58,6 +59,7 @@ export const routes = [
       { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
+      { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
