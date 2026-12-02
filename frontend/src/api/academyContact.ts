@@ -101,8 +101,14 @@ export type FormulaireContact = {
   role: "facilitator" | null;
   aide: string;
   retour: { libelle: string; url: string };
-  valeurs: ValeursContact;
+  valeurs: ValeursContact & Partial<Omit<NouveauContact, keyof ValeursContact>>;
   etiquettes_du_hub: string[];
+  // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
+  contact_id?: number;
+  notes_html?: string;
+  organisations?: { id: number; nom: string }[];
+  organisations_liees?: number[];
+  edition_v1?: string;
 };
 
 export function useFormulaireContact(params: URLSearchParams, enabled = true) {
@@ -132,6 +138,9 @@ export type NouveauContact = Partial<ValeursContact> & {
   internship_invited?: boolean;
   send_internship_invitation?: boolean;
   notes?: string;
+  // À la modification d'une personne : ses organisations liées, et celles à créer.
+  organisation_ids?: number[];
+  new_organisation_names?: string;
 };
 
 export function useCreerContact() {
@@ -140,5 +149,32 @@ export function useCreerContact() {
     mutationFn: (contact: NouveauContact) =>
       api<{ contact: { id: number; nom: string; url: string }; message: string }>("/my/academy/contacts", { method: "POST", body: { contact } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "annuaire"] }),
+  });
+}
+
+export const formulaireEditionKey = (id: number) => ["academy", "contact-form", "edit", id] as const;
+
+export function useFormulaireEditionContact(id: number, enabled = true) {
+  return useQuery<FormulaireContact>({
+    queryKey: formulaireEditionKey(id),
+    queryFn: ({ signal }) =>
+      api<{ academy_contact_form: FormulaireContact }>(`/my/academy/contacts/${id}/edit`, { signal }).then((r) => r.academy_contact_form),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+// PATCH /my/academy/contacts/:id : la fiche et l'annuaire se relisent.
+export function useModifierContact(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (contact: NouveauContact) =>
+      api<{ contact: { id: number; nom: string; url: string }; message: string }>(`/my/academy/contacts/${id}`, { method: "PATCH", body: { contact } }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: formulaireEditionKey(id) });
+      void client.invalidateQueries({ queryKey: ["academy", "annuaire"] });
+      return client.invalidateQueries({ queryKey: ficheContactKey(id) });
+    },
   });
 }
