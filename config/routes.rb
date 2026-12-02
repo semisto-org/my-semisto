@@ -2741,6 +2741,15 @@ end
       get "my/messaging/channels/:id/threads/:fil", to: "my_messaging#fil_salon"
       post "my/messaging/channels/:id/threads/:fil/read", to: "my_messaging#lire_fil_salon"
       get "my/messaging/pings/:id/threads/:fil", to: "my_messaging#fil_ping"
+      # v2 : gérer ses conversations (PR5) : les personnes à qui écrire, ouvrir un
+      # message direct, la sourdine, la présence « en ligne ».
+      get "my/messaging/people", to: "my_messaging#personnes"
+      post "my/messaging/pings", to: "my_messaging#ouvrir_ping"
+      post "my/messaging/channels/:id/mute", to: "my_messaging#sourdine_salon"
+      delete "my/messaging/channels/:id/mute", to: "my_messaging#reactiver_salon"
+      post "my/messaging/pings/:id/mute", to: "my_messaging#sourdine_ping"
+      delete "my/messaging/pings/:id/mute", to: "my_messaging#reactiver_ping"
+      post "my/messaging/presence", to: "my_messaging#presence"
       post "my/messaging/pings/:id/threads/:fil/read", to: "my_messaging#lire_fil_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.

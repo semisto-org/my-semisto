@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
-import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
+import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
+import { NouveauDirect, PastilleEnLigne } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
 import { VueFils, VueGardes } from "./Vues";
@@ -35,6 +36,12 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   const sommaire = useSommaire(hubId, !hubParam || Boolean(me.data));
   const titre = useRef<HTMLHeadingElement>(null);
   const [refocus, setRefocus] = useState(false);
+  // Après « Quitter la conversation » : la Messagerie le dit, et le focus va au titre.
+  const location = useLocation();
+  const annonceRecue = (location.state as { annonce?: string } | null)?.annonce ?? "";
+  useEffect(() => {
+    if (annonceRecue) titre.current?.focus({ preventScroll: true });
+  }, [annonceRecue, location.key]);
 
   const lieu: Lieu | null = lieuBrut === "canal" || lieuBrut === "direct" ? lieuBrut : null;
   const id = Number(idBrut);
@@ -85,6 +92,9 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
       >
         Messagerie
       </h1>
+      <p role="status" className="sr-only">
+        {annonceRecue}
+      </p>
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
         <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
           {hubs.length > 1 && (
@@ -180,6 +190,17 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
 
   const visibles = groupes.map((g) => ({ ...g, lignes: garde(g.lignes) })).filter((g) => g.lignes.length > 0);
   const directs = garde(s.directs);
+  // La pastille « En ligne », pour un message direct à deux seulement (v1 :
+  // un groupe n'a pas « une » personne en ligne) ; le battement la tient à jour.
+  const seul = (l: Ligne) => (l.lieu === "direct" && !l.groupe && l.participants.length === 1 ? l.participants[0]! : null);
+  const presence = usePresence(
+    hubId,
+    [...s.non_lus, ...s.directs].map(seul).filter((p) => p !== null).map((p) => p.id),
+  );
+  const enLigne = (l: Ligne) => {
+    const p = seul(l);
+    return p ? (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne)) : false;
+  };
   const rien = motif && visibles.length === 0 && directs.length === 0;
 
   return (
@@ -243,7 +264,7 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
           </h2>
           <ul className="m-0 list-none p-0">
             {g.lignes.map((l) => (
-              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} />
+              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} />
             ))}
           </ul>
         </section>
@@ -258,16 +279,11 @@ function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lie
           <h2 id="messagerie-directs" className="m-0 text-xs font-bold text-loam-600">
             Messages directs
           </h2>
-          <a
-            href={`/ouvrir/messagerie/${s.hub.id}`}
-            className="inline-flex min-h-11 items-center text-xs font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
-          >
-            Nouveau message direct (ancienne version)
-          </a>
+          <NouveauDirect hubId={hubId} lien={(id) => lienMessagerie("direct", id, hubId)} />
         </div>
         <ul className="m-0 list-none p-0">
           {directs.map((l) => (
-            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} />
+            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} />
           ))}
         </ul>
         {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-loam-600">Aucun message direct pour l'instant.</p>}
@@ -288,7 +304,7 @@ function Pastille({ n }: { n: number }) {
   );
 }
 
-function LienConversation({ l, ouverte, hubId }: { l: Ligne; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null }) {
+function LienConversation({ l, ouverte, hubId, enLigne }: { l: Ligne; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null; enLigne: boolean }) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
   const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
@@ -298,8 +314,16 @@ function LienConversation({ l, ouverte, hubId }: { l: Ligne; ouverte: { lieu: Li
         <span aria-hidden="true" className="w-4 flex-none text-center opacity-70">
           {l.lieu === "canal" ? "#" : "@"}
         </span>
-        <span className="min-w-0 flex-1 truncate">{l.nom}</span>
-        {l.sourdine && <span className="sr-only"> (en sourdine)</span>}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="truncate">{l.nom}</span>
+          <PastilleEnLigne enLigne={enLigne} />
+        </span>
+        {l.sourdine && (
+          <span title="En sourdine" className="flex-none text-xs opacity-70">
+            <span aria-hidden="true">🔕</span>
+            <span className="sr-only"> (en sourdine)</span>
+          </span>
+        )}
         {gras && <Pastille n={l.non_lus} />}
       </Link>
     </li>

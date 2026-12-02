@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { lireAnciens, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
+import { lireAnciens, usePresence, useEcrire, useFil, useGeste, useGesteGarde, useMarquerLu, useMentionnables, type Geste, type Lieu, type Message } from "../../api/messagerie";
 import { dateLongue, jourDe } from "../../lib/dates";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe } from "./riche";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
+import { OptionsConversation, PastilleEnLigne } from "./Gestion";
 import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer, pasPret } from "./Pieces";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
@@ -254,6 +255,11 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   // Une phrase identique à la précédente reçoit une espace insécable de plus :
   // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
+  const naviguer = useNavigate();
+  // La pastille « En ligne » des participants d'un message direct.
+  const autres = donnees?.conversation.participants ?? [];
+  const presence = usePresence(hubId, autres.map((p) => p.id));
+  const enLigne = (p: { id: number; en_ligne?: boolean }) => (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne));
 
   // Les fichiers et la note vocale du message à venir.
   const pj = usePiecesAEnvoyer(hubId, dire);
@@ -501,12 +507,29 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
               {c.lieu === "canal" ? "#" : "@"}
             </span>
             {c.nom}
+            {!c.groupe && c.participants?.length === 1 && (
+              <span className="ml-2 inline-flex align-middle">
+                <PastilleEnLigne enLigne={enLigne(c.participants[0]!)} />
+              </span>
+            )}
           </h2>
+          {c.sourdine && <p className="m-0 text-sm text-loam-600">En sourdine</p>}
           {c.participants && c.participants.length > 1 && (
-            <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">Avec {c.participants.map((p) => p.name).join(", ")}</p>
+            <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">
+              Avec{" "}
+              {c.participants.map((p, i) => (
+                <span key={p.id}>
+                  {i > 0 && ", "}
+                  <span className="inline-flex items-center gap-1">
+                    {p.name}
+                    <PastilleEnLigne enLigne={enLigne(p)} />
+                  </span>
+                </span>
+              ))}
+            </p>
           )}
         </div>
-        <p className="m-0 flex flex-nowrap gap-x-4 text-sm md:flex-wrap">
+        <div className="flex flex-nowrap items-center gap-x-4 text-sm md:flex-wrap">
           {c.projet && (
             <Link to={`/projets/${c.projet.id}`} aria-label="Ouvrir le projet" className={`inline-flex min-h-11 items-center ${lien}`}>
               <span className="md:hidden">Projet</span>
@@ -517,7 +540,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
             <span className="md:hidden">Ancienne version</span>
             <span className="hidden md:inline">Ouvrir dans l'ancienne version</span>
           </a>
-        </p>
+          <OptionsConversation
+            hubId={hubId}
+            c={c}
+            dire={dire}
+            quitter={() => naviguer(lienMessagerie(null, null, hubId), { state: { annonce: "Tu as quitté cette conversation." } })}
+          />
+        </div>
       </header>
 
       <div
