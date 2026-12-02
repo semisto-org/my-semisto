@@ -32,7 +32,7 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
 
   def poster(projet, titre, corps: "Rendez-vous samedi au verger.", auteur: @autre, categorie: nil, il_y_a: 0)
     Current.set(user: auteur, hub: projet.hub) do
-      tableau = Recording.find_by!(bucket: projet, recordable_type: "MessageBoard")
+      tableau = Recording.where(bucket: projet, recordable_type: "MessageBoard").order(:id).first!
       r = Recording.compose!(bucket: projet, creator: auteur, parent: tableau, recordable: Message.new, title: titre)
       r.recordable.update!(body: corps)
       r.recordable.categorize!(categorie) if categorie
