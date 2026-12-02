@@ -1,0 +1,149 @@
+require "test_helper"
+
+# v2, la Messagerie en React : FICHIERS ET NOTES VOCALES. Ce que ce banc gèle :
+# - un message part avec des fichiers et/ou une note vocale, avec ou sans texte,
+#   par des `signed_id` de `POST /direct_uploads` ;
+# - un `signed_id` réservé par quelqu'un d'autre, pour un autre hub, sans
+#   réservation API, ou dont les octets ne sont jamais arrivés n'attache RIEN ;
+# - dans un salon, une ligne porte un fichier (les suivants font chacun leur
+#   ligne, comme en v1) ; un message direct les porte tous ;
+# - une note vocale doit être de l'audio ;
+# - le message rend chaque fichier avec une adresse signée qui expire, et une
+#   conversation que je ne lis pas ne rend rien (404).
+class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:one)
+    @autre = users(:two)
+    [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    memberships(:one_wallonie).update!(role: "member")
+    @projet = Current.set(user: @autre, hub: @hub) do
+      p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre, access: "invite_only")
+      [ @autre, @moi ].each { |u| p.project_memberships.create!(user: u) }
+      p
+    end
+    @salon = Current.set(user: @autre, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording }
+    @conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+  end
+
+  def json = JSON.parse(response.body)
+
+  # Un envoi direct comme le fait l'écran : réserver, puis poser les octets.
+  def envoi(nom = "plan.pdf", octets = "%PDF-1.4 plan", type: "application/pdf", user: @moi, hub: @hub, poser: true)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets)) if poser
+    blob.signed_id
+  end
+
+  def ecrire_salon(**params) = post("/api/v1/my/messaging/channels/#{@salon.id}/messages", params:, headers: ORIGINE, as: :json)
+  def ecrire_ping(**params) = post("/api/v1/my/messaging/pings/#{@conv.id}/messages", params:, headers: ORIGINE, as: :json)
+
+  test "la réservation passe par /direct_uploads et rend un signed_id à moi" do
+    post "/api/v1/direct_uploads", params: { filename: "photo.jpg", byte_size: 12, checksum: "abc", content_type: "image/jpeg" }, headers: ORIGINE, as: :json
+    assert_response :created
+    blob = ActiveStorage::Blob.find_signed(json["signed_id"])
+    assert_equal({ "user_id" => @moi.id, "hub_id" => @hub.id }, blob.metadata["api_upload"])
+  end
+
+  test "salon : des fichiers sans texte, le premier sur la ligne, chacun des suivants sur la sienne" do
+    a = envoi("plan.pdf")
+    b = envoi("photo.jpg", "jpeg", type: "image/jpeg")
+    assert_difference -> { @salon.recordable.lines.count }, 2 do
+      ecrire_salon(files: [ a, b ])
+    end
+    assert_response :created
+    fichier = json.dig("message", "fichiers", 0)
+    assert_equal "plan.pdf", fichier["nom"]
+    assert_equal "pdf", fichier["genre"]
+    assert_match %r{\A/rails/active_storage/}, fichier["url"]
+    assert_includes fichier["telechargement"], "disposition=attachment"
+
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    genres = json["messages"].flat_map { |m| m["fichiers"].map { _1["genre"] } }
+    assert_equal %w[pdf image], genres
+  end
+
+  test "message direct : texte, fichiers et note vocale sur le même message" do
+    note = envoi("voice-note.webm", "OggS audio", type: "audio/webm")
+    ecrire_ping(rich_body: "<p>Voici</p>", files: [ envoi("a.pdf"), envoi("b.txt", "texte", type: "text/plain") ], voice_note: note)
+    assert_response :created
+    m = PingMessage.find(json.dig("message", "id"))
+    assert_equal %w[a.pdf b.txt], m.files.map { _1.filename.to_s }
+    assert m.voice_note.attached?
+    assert_equal "Voici", json.dig("message", "corps")
+    assert_equal %w[pdf fichier], json.dig("message", "fichiers").map { _1["genre"] }
+    assert_match %r{\A/rails/active_storage/}, json.dig("message", "note_vocale", "url")
+  end
+
+  test "une note vocale seule part ; une note qui n'est pas de l'audio est refusée" do
+    ecrire_salon(voice_note: envoi("voice-note.webm", "OggS audio", type: "audio/webm"))
+    assert_response :created
+    assert_not_nil json.dig("message", "note_vocale")
+
+    assert_no_difference -> { CampfireLine.count } do
+      ecrire_salon(voice_note: envoi("devis.pdf"))
+    end
+    assert_response :unprocessable_content
+  end
+
+  test "un signed_id d'une autre personne, d'un autre hub, hors API ou jamais envoyé n'attache rien" do
+    ailleurs = Hub.where.not(id: @hub.id).first!
+    brut = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "x.txt").signed_id
+    refus = {
+      envoi(user: @autre) => "invalid_signed_id",
+      envoi(hub: ailleurs) => "invalid_signed_id",
+      brut => "invalid_signed_id",
+      "n-importe-quoi" => "invalid_signed_id",
+      envoi(poser: false) => "upload_incomplete"
+    }
+    refus.each do |signed_id, code|
+      assert_no_difference -> { CampfireLine.count + PingMessage.count + ActiveStorage::Attachment.count } do
+        ecrire_salon(rich_body: "<p>Avec</p>", files: [ signed_id ])
+        assert_response :unprocessable_content
+        assert_equal code, json.dig("error", "code")
+        ecrire_ping(voice_note: signed_id)
+        assert_response :unprocessable_content
+      end
+    end
+  end
+
+  test "rien du tout : body_required ; trop de fichiers : too_many_files" do
+    ecrire_salon(rich_body: "<p></p>")
+    assert_response :unprocessable_content
+    assert_equal "body_required", json.dig("error", "code")
+
+    ecrire_ping(files: Array.new(21) { "x" })
+    assert_response :unprocessable_content
+    assert_equal "too_many_files", json.dig("error", "code")
+  end
+
+  test "un fichier d'une conversation que je ne lis pas : 404, et son adresse expire" do
+    ecrire_ping(files: [ envoi("a.pdf") ])
+    url = json.dig("message", "fichiers", 0, "url")
+    get url
+    assert_includes [ 200, 302 ], response.status
+
+    tiers = User.create!(email_address: "tiers-fichiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: tiers, hub: @hub, role: "member")
+    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    autre_conv.ping_messages.create!(creator: @autre, body: "Privé")
+    get "/api/v1/my/messaging/pings/#{autre_conv.id}"
+    assert_response :not_found
+    post "/api/v1/my/messaging/pings/#{autre_conv.id}/messages", params: { files: [ envoi("b.pdf") ] }, headers: ORIGINE, as: :json
+    assert_response :not_found
+
+    @salon.update_columns(status: "trashed")
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert_response :not_found
+
+    travel 41.minutes do
+      get url
+      assert_response :not_found
+    end
+  end
+end

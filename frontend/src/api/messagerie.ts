@@ -40,6 +40,20 @@ export type Reaction = { id: number; contenu: string; auteur: Personne; mien: bo
 export type Citation = { id: number; auteur: string | null; extrait: string };
 export type Apercu = { url: string; titre: string | null; site: string; description: string | null; image: string | null };
 
+// Un fichier joint, comme `shared/chat_file` : `url` (inline) et
+// `telechargement` sont des adresses signées qui expirent (30 à 40 min) ; la
+// relecture des 10 s en rend de fraîches.
+export type Fichier = {
+  id: number;
+  nom: string;
+  type: string;
+  taille: number;
+  genre: "image" | "pdf" | "video" | "audio" | "fichier";
+  url: string;
+  telechargement: string;
+};
+export type NoteVocale = { url: string; type: string; taille: number };
+
 export type Message = {
   id: number;
   // Le texte (miroir du riche) : extraits, comparaisons. L'écran affiche corps_html.
@@ -59,7 +73,8 @@ export type Message = {
   derniere_reponse_at: string | null;
   // Ma marque « Gardé de côté » à traiter sur ce message (pour moi seul).
   garde_id: number | null;
-  pieces: boolean;
+  fichiers: Fichier[];
+  note_vocale: NoteVocale | null;
   boosts: Reaction[];
   reponse_a: Citation | null;
   // Les droits viennent du serveur (les prédicats de la v1), jamais d'ici.
@@ -126,7 +141,16 @@ export function useEcrire(hubId: number | null) {
   return useMutation({
     // `html` : le HTML de l'éditeur, envoyé en `rich_body` comme le composer v1.
     // `fil` : répondre dans le fil de cette racine, et aussi dans le canal ou non.
-    mutationFn: (c: { lieu: Lieu; id: number; html: string; reponseA?: number | null; fil?: { racine: number; aussiDansLeCanal: boolean } }) =>
+    // `fichiers` et `note` : des `signed_id` de l'envoi direct (api/envoiDirect.ts).
+    mutationFn: (c: {
+      lieu: Lieu;
+      id: number;
+      html: string;
+      reponseA?: number | null;
+      fil?: { racine: number; aussiDansLeCanal: boolean };
+      fichiers?: string[];
+      note?: string | null;
+    }) =>
       api<{ message: Message }>(`${chemin(c.lieu, c.id)}/messages`, {
         method: "POST",
         hubId,
@@ -134,6 +158,8 @@ export function useEcrire(hubId: number | null) {
           rich_body: c.html,
           ...(c.reponseA ? { reply_to_id: c.reponseA } : {}),
           ...(c.fil ? { thread_parent_id: c.fil.racine, also_in_channel: c.fil.aussiDansLeCanal } : {}),
+          ...(c.fichiers && c.fichiers.length > 0 ? { files: c.fichiers } : {}),
+          ...(c.note ? { voice_note: c.note } : {}),
         },
       }),
     // Rendre la promesse garde l'envoi « en cours » jusqu'au fil rechargé (le

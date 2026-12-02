@@ -976,7 +976,9 @@ class OpenapiGenerator
                      "conversation {lieu, id, nom, projet, archive, lecture_seule, v1 (the /ouvrir gate that sets the hub, then the v1 screen)}, messages in the main flow, oldest first " \
                      "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, " \
                      "derniers_repondants [{id, name}] (the last thread repliers, under a thread root), derniere_reponse_at, " \
-                     "garde_id (the bearer's open « Gardé de côté » mark on this message, or null), pieces, " \
+                     "garde_id (the bearer's open « Gardé de côté » mark on this message, or null), " \
+                     "fichiers [{id, nom, type, taille, genre (image|pdf|video|audio|fichier), url (inline), telechargement (attachment)}] and " \
+                     "note_vocale {url, type, taille} or null: signed blob paths that expire after 30 to 40 minutes, " \
                      "boosts [{id, contenu, auteur, mien (removable by the bearer)}], reponse_a {id, auteur, extrait} or null, " \
                      "editable (own plain text message in a writable conversation), destroyable (own message, or any channel line for a hub admin), " \
                      "apercus [{url, titre, site, description, image}], apercu_masquable, corps_html (the body as v1 renders it: " \
@@ -993,13 +995,18 @@ class OpenapiGenerator
                      "reply_to_id quotes a line of THIS channel (an id from elsewhere quotes nothing). " \
                      "thread_parent_id answers in the thread of a line of THIS channel (404 otherwise; a reply's id answers its root), " \
                      "also_in_channel (default true) also shows the reply in the channel, as in v1. " \
+                     "files (array of signed_id from POST /direct_uploads, reserved by the bearer for this hub; at most 20) and voice_note " \
+                     "(one signed_id, audio): a channel line carries ONE file, so each further file becomes its own line, as in v1. " \
+                     "A message may carry files or a voice note without text. 422 invalid_signed_id, upload_incomplete or too_many_files. " \
                      "403 read_only_project when the project is archived or only readable. 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
                           { "name" => "thread_parent_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
-                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } } ]
+                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } },
+                          { "name" => "files", "in" => "query", "required" => false, "schema" => { "type" => "array", "items" => { "type" => "string" } } },
+                          { "name" => "voice_note", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
       "/my/messaging/channels/{id}/read" => { "post" => {
         "summary" => "Mark the channel read for the bearer (as opening it in v1). 204.",
@@ -1014,13 +1021,16 @@ class OpenapiGenerator
       "/my/messaging/pings/{id}/messages" => { "post" => {
         "summary" => "Post a message in the direct conversation and mark it read: rich_body (HTML) or body (plain text); " \
                      "422 body_required when both are blank. @Prénom is resolved and notified as in v1. " \
-                     "reply_to_id quotes a message of THIS conversation. thread_parent_id and also_in_channel as for a channel. 201 + message.",
+                     "reply_to_id quotes a message of THIS conversation. thread_parent_id and also_in_channel as for a channel. " \
+                     "files and voice_note as for a channel (a direct message carries all its files). 201 + message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "rich_body", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "reply_to_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
                           { "name" => "thread_parent_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
-                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } } ]
+                          { "name" => "also_in_channel", "in" => "query", "required" => false, "schema" => { "type" => "boolean", "default" => true } },
+                          { "name" => "files", "in" => "query", "required" => false, "schema" => { "type" => "array", "items" => { "type" => "string" } } },
+                          { "name" => "voice_note", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
       "/my/messaging/threads" => { "get" => {
         "summary" => "The « Fils » view: the threads the bearer follows in the hub (started, answered, or mentioned in; not unfollowed), " \

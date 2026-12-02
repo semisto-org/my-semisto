@@ -13,6 +13,11 @@ class Messagerie::PourLApi
   # Ce que l'éditeur v2 sait relire quand on modifie un message (le reste est
   # retiré, comme le ferait le rendu ActionText).
   BALISES_EDITION = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].freeze
+  # L'adresse signée d'un fichier expire. Son échéance est arrondie à la tranche
+  # de dix minutes : la relecture des 10 s rend alors la MÊME adresse, et une
+  # image ne se recharge pas à chaque fois. Elle vit entre 30 et 40 min.
+  TRANCHE = 10.minutes
+  VALIDITE = 30.minutes
 
   def initialize(user:, hub:)
     @user = user
@@ -116,7 +121,11 @@ class Messagerie::PourLApi
       derniere_reponse_at: m.last_thread_reply_at,
       # « Gardé de côté » : ma marque à traiter sur ce message (pour moi seul).
       garde_id: gardes[[ m.class.name, m.id ]],
-      pieces: pieces?(m),
+      # Les fichiers et la note vocale, comme `shared/chat_file` et
+      # `shared/voice_note` : chaque adresse est signée et expire (le message
+      # n'arrive ici qu'à qui lit la conversation, l'adresse ne survit pas).
+      fichiers: fichiers_de(m).map { |a| fichier(a) },
+      note_vocale: m.voice_note.attached? ? note_vocale(m.voice_note) : nil,
       **gestes(m)
     }
   end
@@ -150,11 +159,11 @@ class Messagerie::PourLApi
 
   def avec_les_gestes(portee)
     if portee.klass == CampfireLine
-      portee.includes(:creator, :chatbot, :attachment_attachment, :voice_note_attachment, *GESTES,
+      portee.includes(:creator, :chatbot, *GESTES, attachment_attachment: :blob, voice_note_attachment: :blob,
                       thread_parent: :creator, thread_replies: :creator, reply_to: %i[creator chatbot],
                       campfire: { recording: :bucket })
     else
-      portee.includes(:creator, :voice_note_attachment, :files_attachments, *GESTES,
+      portee.includes(:creator, *GESTES, voice_note_attachment: :blob, files_attachments: :blob,
                       thread_parent: :creator, thread_replies: :creator, reply_to: :creator)
     end
   end
@@ -279,11 +288,43 @@ class Messagerie::PourLApi
     { messages: lignes.map { |l| message(l) }, plus_anciens: plus, frontiere_id: frontiere }
   end
 
-  def pieces?(m)
-    return true if m.voice_note.attached?
-    return m.attachment.attached? if m.respond_to?(:attachment)
+  # Une ligne de salon porte UN fichier (`attachment`), un message direct
+  # plusieurs (`files`), comme en v1.
+  def fichiers_de(m)
+    if m.respond_to?(:attachment)
+      m.attachment.attached? ? [ m.attachment ] : []
+    else
+      m.files.attachments.to_a
+    end
+  end
 
-    m.respond_to?(:files) && m.files.attached?
+  def fichier(a)
+    type = a.content_type.to_s
+    {
+      id: a.id, nom: a.filename.to_s, type: type, taille: a.byte_size,
+      genre: genre_de(type),
+      url: adresse(a.blob, "inline"),
+      telechargement: adresse(a.blob, "attachment")
+    }
+  end
+
+  def note_vocale(a)
+    { url: adresse(a.blob, "inline"), type: a.content_type.to_s, taille: a.byte_size }
+  end
+
+  def genre_de(type)
+    return "image" if type.start_with?("image/")
+    return "pdf" if type == "application/pdf"
+    return "video" if type.start_with?("video/")
+    return "audio" if type.start_with?("audio/")
+
+    "fichier"
+  end
+
+  # L'adresse signée d'un fichier (voir TRANCHE).
+  def adresse(blob, disposition)
+    @echeance ||= Time.zone.at((Time.current.to_i / TRANCHE.to_i) * TRANCHE.to_i) + TRANCHE + VALIDITE
+    Rails.application.routes.url_helpers.rails_blob_path(blob, disposition: disposition, expires_at: @echeance, only_path: true)
   end
 
   def canal(c, court: false)

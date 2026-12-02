@@ -17,6 +17,7 @@ import { ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { annonceDesNouveaux, centrer, correspond, lienMessagerie } from "./Fil";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
+import { FournisseurVisionneuse, OutilsComposer, PiecesDuComposer, useDepot, useNoteVocale, usePiecesAEnvoyer } from "./Pieces";
 import { texteDe } from "./riche";
 
 // Le panneau d'un fil de discussion, d'après `messagerie/_panneau_fil` de la v1 :
@@ -44,6 +45,12 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const champ = useRef<EditeurHandle>(null);
   const [annonce, setAnnonce] = useState("");
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase} ` : phrase));
+
+  // Les fichiers et la note vocale de la réponse à venir, comme au canal.
+  const pj = usePiecesAEnvoyer(hubId, dire);
+  const note = useNoteVocale(hubId, dire);
+  const depot = useDepot(pj.ajouter, Boolean(donnees && !donnees.conversation.lecture_seule));
+  const attente = pj.enCours || note.etat === "enregistre" || note.etat === "envoi";
 
   // Le focus va au titre du panneau dès qu'il a de quoi s'afficher ; au
   // composer si l'on vient de « Répondre dans le fil » ; à la réponse visée
@@ -134,13 +141,19 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const envoyer = (e?: FormEvent) => {
     e?.preventDefault();
     const envoye = champ.current?.html() ?? html;
-    if (!texteDe(envoye) || ecrire.isPending) return;
+    if (ecrire.isPending) return;
+    if (attente) return dire(note.etat === "enregistre" ? "Arrête d'abord l'enregistrement." : "Attends la fin de l'envoi des fichiers.");
+    const fichiers = pj.signedIds;
+    const voix = note.signedId;
+    if (!texteDe(envoye) && fichiers.length === 0 && !voix) return;
     setEchec(null);
     auBas.current = true;
     ecrire.mutate(
-      { lieu, id, html: envoye, fil: { racine, aussiDansLeCanal: aussi } },
+      { lieu, id, html: texteDe(envoye) ? envoye : "", fil: { racine, aussiDansLeCanal: aussi }, fichiers, note: voix },
       {
         onSuccess: () => {
+          pj.vider();
+          note.vider();
           if (htmlCourant.current === envoye) {
             champ.current?.vider();
             changer("");
@@ -325,7 +338,6 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const ligne = (m: Message, i: number) => (
     <LigneDuFil
       m={m}
-      v1={c.v1}
       ecriture={!c.lecture_seule}
       occupe={geste.isPending}
       actions={actionsPour(m, i)}
@@ -338,7 +350,8 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   return (
     <aside
       aria-labelledby="panneau-fil-titre"
-      className={cadre}
+      {...depot.props}
+      className={`relative ${cadre}`}
       data-panneau-fil={racine}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -346,6 +359,8 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
         naviguer(fermer);
       }}
     >
+      <FournisseurVisionneuse fichiers={tous.flatMap((m) => m.fichiers)}>
+      {depot.voile}
       {enTete(c.nom)}
       {!d.suivi && (
         <p className="m-0 border-b border-loam-900/10 bg-loam-50 px-4 py-2 text-sm text-loam-700">
@@ -397,9 +412,11 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
               {echec}
             </p>
           )}
+          <PiecesDuComposer pj={pj} note={note} />
           <div className="flex items-end gap-2">
             <EditeurRiche
               ref={champ}
+              onFichiers={pj.ajouter}
               id={`fil-${racine}`}
               label="Répondre dans le fil"
               placeholder="Répondre…"
@@ -411,10 +428,11 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
               chargerMentionnables={chargerMentions}
               sansBarre
             />
-            <button type="submit" aria-disabled={ecrire.isPending || !texteDe(html)} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={ecrire.isPending || attente || (!texteDe(html) && pj.signedIds.length === 0 && !note.signedId)} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
               {ecrire.isPending ? "Envoi…" : "Envoyer"}
             </button>
           </div>
+          <OutilsComposer pj={pj} note={note} editeur={champ} />
           <label className="flex min-h-11 items-center gap-2 text-sm text-loam-700">
             <input
               type="checkbox"
@@ -427,14 +445,9 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
           <p id={`aide-fil-${racine}`} className="m-0 text-xs text-loam-600">
             {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
           </p>
-          <p className="m-0 text-xs text-loam-600">
-            Les fichiers et les notes vocales restent dans l'ancienne version.{" "}
-            <a href={`${c.v1}${c.v1.includes("?") ? "&" : "?"}fil=${racine}`} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              Ouvrir ce fil dans l'ancienne version
-            </a>
-          </p>
         </form>
       )}
+      </FournisseurVisionneuse>
     </aside>
   );
 }

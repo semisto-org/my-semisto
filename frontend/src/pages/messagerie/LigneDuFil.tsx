@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { REACTIONS, type Mentionnable, type Message } from "../../api/messagerie";
 import { FUSEAU, heure, ilYa } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
+import { FichiersDuMessage, LecteurNoteVocale } from "./Pieces";
 
 // Un message du fil et ce qu'on peut en faire, comme la bulle et le menu ··· de
 // la v1 (campfire_lines/_line, ping_messages/_message) : le repère « Gardé de
@@ -41,7 +42,6 @@ export type Actions = {
 
 type Props = {
   m: Message;
-  v1: string;
   ecriture: boolean;
   occupe: boolean;
   actions: Actions;
@@ -55,7 +55,7 @@ type Props = {
   dansLeFil?: boolean;
 };
 
-export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus, dansLeFil }: Props) {
+export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus, dansLeFil }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
@@ -159,14 +159,8 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
             </p>
           </form>
         )}
-        {m.pieces && (
-          <p className="m-0 text-sm text-loam-700">
-            Pièce jointe ou note vocale :{" "}
-            <a href={v1} className={lien}>
-              à voir dans l'ancienne version
-            </a>
-          </p>
-        )}
+        {m.note_vocale && <LecteurNoteVocale note={m.note_vocale} />}
+        <FichiersDuMessage fichiers={m.fichiers} />
         {m.apercus.map((a) => (
           <div key={a.url} className="mt-2 flex max-w-xl gap-3 border-l-4 border-loam-200 py-0.5 pl-3">
             <div className="min-w-0 flex-1">

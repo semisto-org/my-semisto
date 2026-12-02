@@ -25,7 +25,7 @@ const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, corps: string, extra: Partial<Message> = {}): Message => ({
   id, corps, corps_html: `<p>${corps}</p>`, corps_edition: null, auteur: JULIE, mien: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, pieces: false,
+  reponses: 0, fil_de: null, fil_racine_id: null, derniers_repondants: [], derniere_reponse_at: null, garde_id: null, fichiers: [], note_vocale: null,
   boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], apercu_masquable: false, ...extra,
 });
 
@@ -350,7 +350,8 @@ describe("Messagerie : le panneau du fil, au clavier et en direct", () => {
     const p = await panneau();
     await waitFor(() => expect(within(p).getByRole("textbox", { name: "Répondre dans le fil" })).toHaveFocus());
     expect(within(p).getByText("Verger d'Erpent").parentElement).toHaveTextContent("# Verger d'Erpent");
-    expect(within(p).getByRole("link", { name: "Ouvrir ce fil dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40?fil=11");
+    expect(within(p).getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    expect(within(p).queryByText(/restent dans l'ancienne version/)).toBeNull();
     // Le menu d'une réponse prend Échap pour lui : le fil reste ouvert.
     const bouton = within((await within(p).findByText("Et moi les gants.")).closest("[data-message-fil]") as HTMLElement).getByRole("button", { name: /^Actions sur/ });
     fireEvent.click(bouton);
