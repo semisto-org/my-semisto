@@ -3,6 +3,9 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
+import { Lieux as AcademyLieux } from "../pages/academy/lentille/Lieux";
+import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
@@ -44,6 +47,9 @@ export const routes = [
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
+      { path: "academy/taches", element: <TachesAcademy /> },
+      { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
+      { path: "academy/reglages/lieux", element: <AcademyLieux /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

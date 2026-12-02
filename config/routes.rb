@@ -2731,6 +2731,11 @@ end
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
+      # v2 : les onglets « Tâches » et « Documents », et Réglages › Lieux, de l'Academy.
+      get "my/academy/tasks", to: "my_academy_tasks#index"
+      post "my/academy/tasks", to: "my_academy_tasks#create"
+      get "my/academy/documents", to: "my_academy_documents#show"
+      get "my/academy/settings/locations", to: "my_academy_locations#index"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
