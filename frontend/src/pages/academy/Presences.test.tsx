@@ -20,10 +20,26 @@ const SESSION: SessionPresences = {
   jour_j_url: "/app/academy/sessions/4/jour-j", bascule_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
 };
 
+const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url, compte: null, solde_cents: null });
+
+const ENTETE: PagePresences["entete"] = {
+  session: {
+    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
+    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, jour_j: "/app/academy/sessions/4/jour-j?seance=70",
+  },
+  onglets: [
+    onglet("overview", "Aperçu", "/participant_lists/4/overview"),
+    onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
+    onglet("attendance", "Présences", "/app/academy/sessions/4/presences"),
+  ],
+  reglages: "/projects/11/training/edit",
+};
+
 const seance = (id: number, jour: string, heure: string | null) => ({ id, debut: `${jour}T08:00:00Z`, fin: null, jour, journee: heure === null, heure, lieu: "Les 4 Sources" });
 
 const MATRICE: PagePresences = {
   session: SESSION,
+  entete: ENTETE,
   seances: [seance(70, "2027-01-09", "09:00"), seance(71, "2027-01-10", null)],
   participants: [
     { id: 101, nom: "Alice EXEMPLE", cases: ["present", "absent"] },
@@ -33,6 +49,7 @@ const MATRICE: PagePresences = {
 
 const JOUR_J: PageJourJ = {
   session: SESSION,
+  entete: ENTETE,
   seance: seance(70, "2027-01-09", "09:00"),
   seances: [seance(70, "2027-01-09", "09:00"), seance(71, "2027-01-10", null)],
   personnes: [
@@ -103,7 +120,14 @@ describe("Academy, présences et Jour J", () => {
   it("la matrice : une colonne par séance, une ligne par personne, la légende à trois états", async () => {
     stub();
     renderPage("/academy/sessions/4/presences");
-    expect(await screen.findByRole("heading", { level: 1, name: "Présences" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Présences" })).toBeInTheDocument();
+    // L'en-tête de la session, comme sur Inscrit·es : le nom, le bouton du jour et l'onglet courant.
+    expect(screen.getByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
+    const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
+    expect(within(onglets).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
+    expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
+    expect(screen.getByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toHaveAttribute("href", "/academy/sessions/4/jour-j?seance=70");
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByRole("link", { name: "Concevoir sa forêt comestible" })).toHaveAttribute("href", "/academy/sessions/4");
     const legende = screen.getByRole("list", { name: "Légende" });
@@ -136,7 +160,7 @@ describe("Academy, présences et Jour J", () => {
   it("en lecture seule : la grille se lit, aucune case ne se bascule", async () => {
     stub({ matrice: { ...MATRICE, session: { ...SESSION, lecture: true } } });
     renderPage("/academy/sessions/4/presences");
-    await screen.findByRole("heading", { level: 1, name: "Présences" });
+    await screen.findByRole("heading", { level: 2, name: "Présences" });
     expect(screen.queryAllByRole("button", { name: /EXEMPLE/ })).toHaveLength(0);
     expect(screen.getByRole("img", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
   });
@@ -152,6 +176,10 @@ describe("Academy, présences et Jour J", () => {
     stub();
     renderPage("/academy/sessions/4/jour-j");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Jour J" })).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
+    // Sur le Jour J lui-même, pas de bouton pour s'y rendre.
+    expect(screen.queryByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toBeNull();
     expect(screen.getByTestId("seance")).toHaveTextContent("Samedi 9 janvier · 09:00 · Les 4 Sources");
     expect(screen.getByTestId("compteur")).toHaveTextContent("1 / 2 arrivé·es");
     const alice = screen.getByRole("button", { name: /Alice EXEMPLE/ });

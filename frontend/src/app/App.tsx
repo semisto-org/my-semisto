@@ -5,6 +5,7 @@ import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
+import { Session as AcademySession } from "../pages/academy/Session";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -46,6 +47,7 @@ export const routes = [
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
+      { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

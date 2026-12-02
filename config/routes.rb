@@ -2732,6 +2732,8 @@ end
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
+      # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
+      get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

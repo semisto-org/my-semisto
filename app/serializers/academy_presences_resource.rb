@@ -9,6 +9,7 @@ class AcademyPresencesResource
   root_key :academy_presences
 
   attribute(:session) { |page| AcademyPresencesSupport.session(page, params[:lecture]) }
+  attribute(:entete) { |page| AcademyPresencesSupport.entete(page, params[:lecture]) }
   attribute(:seances) { |page| page.seances.map { |rec| AcademyPresencesSupport.seance(page, rec) } }
 
   attribute :participants do |page|

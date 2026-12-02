@@ -25,6 +25,9 @@ module Academio
       @today = today
     end
 
+    # L'en-tête de la session et ses onglets, lus comme sur la page Inscrit·es.
+    def page_session = @page_session ||= Academio::PageSession.new(list)
+
     def seances
       @seances ||= @scope.active.without_cancelled_events
                          .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)

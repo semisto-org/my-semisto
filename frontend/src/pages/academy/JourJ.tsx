@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useBasculer, useJourJ, type PageJourJ, type PersonneJourJ } from "../../api/academyPresences";
+import { EnteteSession } from "./EnteteSession";
 import { FilSession, jourLong, jourSeance, messageRefus } from "./Presences";
 
 // Le Jour J d'une session Academy, d'après l'écran v1
@@ -42,7 +43,10 @@ export function JourJ() {
           <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
-        <Panneau page={page.data} id={id} />
+        <>
+          <EnteteSession entete={page.data.entete} actif="attendance" jourJ={false} />
+          <Panneau page={page.data} id={id} />
+        </>
       )}
     </div>
   );
@@ -67,10 +71,9 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
   return (
     <section aria-labelledby="titre-jour-j" className="mx-auto flex w-full max-w-xl flex-col gap-5 rounded-[22px] bg-encre p-4 text-white sm:p-6" data-testid="jour-j">
       <header className="flex flex-col gap-1">
-        <span className="self-start rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.13em]">Jour J</span>
-        <h1 id="titre-jour-j" className="m-0 mt-2 break-words text-[clamp(1.5rem,6vw,2rem)] font-extrabold leading-tight tracking-tight">
-          {page.session.nom}
-        </h1>
+        <h2 id="titre-jour-j" className="m-0 self-start rounded-full bg-brand-600 px-3 py-1 text-sm font-bold uppercase tracking-[0.13em]">
+          Jour J
+        </h2>
         {lieuEtHeure && (
           <p className="m-0 text-white/75" data-testid="seance">
             {lieuEtHeure}

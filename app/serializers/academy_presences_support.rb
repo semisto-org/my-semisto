@@ -14,6 +14,17 @@ module AcademyPresencesSupport
     }
   end
 
+  # L'en-tête et les onglets de la session, les mêmes que sur la page
+  # Inscrit·es (`AcademySessionResource`).
+  def self.entete(page, lecture)
+    ps = page.page_session
+    {
+      session: AcademySessionResource.session(ps),
+      onglets: AcademySessionResource.onglets(ps, lecture),
+      reglages: lecture ? nil : Rails.application.routes.url_helpers.edit_project_training_path(page.activity)
+    }
+  end
+
   def self.seance(page, rec)
     entry = rec.recordable
     {

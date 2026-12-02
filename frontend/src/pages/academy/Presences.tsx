@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { EnteteSession } from "./EnteteSession";
 import { useBasculer, usePresences, type EtatPresence, type PagePresences, type SeancePresence } from "../../api/academyPresences";
 
 // Les présences d'une session Academy, d'après l'écran v1
@@ -91,7 +92,10 @@ export function Presences() {
           <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
-        <Grille page={page.data} id={id} />
+        <>
+          <EnteteSession entete={page.data.entete} actif="attendance" />
+          <Grille page={page.data} id={id} />
+        </>
       )}
     </div>
   );
@@ -129,9 +133,9 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
       </p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 id="titre-presences" className="m-0 text-[clamp(1.5rem,4vw,2rem)] font-extrabold tracking-tight text-encre">
+          <h2 id="titre-presences" className="m-0 text-xl font-extrabold text-encre">
             Présences
-          </h1>
+          </h2>
           <p className="m-0 mt-1 text-sm text-loam-600">
             {lecture
               ? "Qui était là, séance par séance. Tu ne fais que lire cette session."

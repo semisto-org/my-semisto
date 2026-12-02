@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { OngletSession, PageSession } from "./academySession";
 import { api } from "./client";
 
 // Les présences d'une session Academy : la matrice
@@ -19,6 +20,9 @@ export type SessionPresences = {
   lecture: boolean;
 };
 
+// L'en-tête et les onglets de la session, comme sur la page Inscrit·es.
+export type EnteteSessionApi = { session: PageSession["session"]; onglets: OngletSession[]; reglages: string | null };
+
 export type SeancePresence = {
   id: number;
   debut: string;
@@ -33,6 +37,7 @@ export type EtatPresence = "present" | "absent" | "unmarked";
 
 export type PagePresences = {
   session: SessionPresences;
+  entete: EnteteSessionApi;
   seances: SeancePresence[];
   participants: { id: number; nom: string; cases: EtatPresence[] }[];
 };
@@ -41,6 +46,7 @@ export type PersonneJourJ = { id: number; nom: string; remarques: string | null;
 
 export type PageJourJ = {
   session: SessionPresences;
+  entete: EnteteSessionApi;
   seance: SeancePresence | null;
   seances: SeancePresence[];
   personnes: PersonneJourJ[];

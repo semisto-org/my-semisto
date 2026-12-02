@@ -9,6 +9,7 @@ class AcademyJourJResource
   root_key :academy_jour_j
 
   attribute(:session) { |page| AcademyPresencesSupport.session(page, params[:lecture]) }
+  attribute(:entete) { |page| AcademyPresencesSupport.entete(page, params[:lecture]) }
   attribute(:seance) { |page| page.seance && AcademyPresencesSupport.seance(page, page.seance) }
   attribute(:seances) { |page| page.seances.map { |rec| AcademyPresencesSupport.seance(page, rec) } }
 

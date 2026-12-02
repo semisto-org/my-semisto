@@ -80,6 +80,20 @@ class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
     assert_equal [ @liste.id, @session.name, false ], s.values_at("id", "nom", "lecture")
     assert_equal "/app/academy/sessions/#{@liste.id}/jour-j", s["jour_j_url"]
     assert_equal "/api/v1/participant_lists/#{@liste.id}/attendance/toggle", s["bascule_url"]
+
+    e = m["entete"]
+    assert_equal @session.name, e.dig("session", "nom")
+    assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], e["onglets"].map { |o| o["cle"] }
+    assert_equal "/app/academy/sessions/#{@liste.id}/presences", e["onglets"].find { |o| o["cle"] == "attendance" }["url"]
+    assert_match %r{/edit\z}, e["reglages"]
+  end
+
+  test "le bouton du jour mène au Jour J v2, sur la séance du jour" do
+    seance = seance!(@session, Date.current)
+    get "/api/v1/my/academy/sessions/#{@liste.id}"
+    assert_response :success
+    assert_equal "/app/academy/sessions/#{@liste.id}/jour-j?seance=#{seance.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/jour-j?seance=#{seance.id}", jour_j.dig("entete", "session", "jour_j")
   end
 
   test "une case basculée par le point existant se relit dans la matrice et au Jour J" do
