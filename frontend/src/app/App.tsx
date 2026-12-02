@@ -3,6 +3,9 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
+import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
+import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
 import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle";
 import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
 import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
@@ -80,6 +83,9 @@ export const routes = [
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
+      { path: "academy/taches", element: <TachesAcademy /> },
+      { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
+      { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
       { path: "academy/idees", element: <AcademyIdees /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
       { path: "academy/experience", element: <AcademyExperience /> },

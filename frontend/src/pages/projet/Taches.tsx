@@ -33,11 +33,14 @@ type Ecran = {
   hubId: number;
   lectureSeule: boolean;
   todosetId: number;
+  projetId: string;
   annoncer: (message: string) => void;
   occupe: boolean;
   enCours: { id: number; fait: boolean } | null;
   echec: number | null;
   basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => void;
+  // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
+  niveau: 2 | 3;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -66,73 +69,12 @@ function atteignable(el: HTMLElement | null): el is HTMLElement {
 export function Taches() {
   const { id = "" } = useParams();
   const requete = useTachesDuProjet(id);
-  const cocher = useCocherTache(id);
   const titre = useRef<HTMLHeadingElement>(null);
-  const [annonce, setAnnonce] = useState("");
-  const [echec, setEchec] = useState<number | null>(null);
-  // Où rendre le focus une fois l'onglet rechargé : la première cible présente.
-  const [cibles, setCibles] = useState<string[] | null>(null);
-  // L'élément qui avait le focus au clic : si on est allé ailleurs depuis (un
-  // champ d'ajout, un lien), le rechargement ne le reprend pas.
-  const depart = useRef<Element | null>(null);
-  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  // Vider puis réécrire : un message identique au précédent est relu.
-  const annoncer = (message: string) => {
-    setAnnonce("");
-    clearTimeout(minuteur.current);
-    minuteur.current = setTimeout(() => setAnnonce(message), 50);
-  };
-  useEffect(() => () => clearTimeout(minuteur.current), []);
-
   const donnees = requete.data;
-
-  useEffect(() => {
-    if (cibles === null || cocher.isPending) return;
-    const actif = document.activeElement;
-    const libre = actif === depart.current || actif === null || actif === document.body || !actif.isConnected;
-    // L'appel a échoué : la ligne reste là, le focus aussi.
-    if (!cocher.isError && libre) {
-      const el = [...cibles, "listes-terminees"].map((c) => document.getElementById(c)).find(atteignable);
-      (el ?? titre.current)?.focus();
-    }
-    setCibles(null);
-  }, [cibles, cocher.isPending, cocher.isError, donnees]);
-
-  const basculer = (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => {
-    if (cocher.isPending || !donnees) return;
-    const fait = !t.completed;
-    depart.current = document.activeElement;
-    // Cochée, la tâche rejoint les accomplies repliées : le focus passe à la
-    // case cochable la plus proche du même bloc (suivante d'abord, en
-    // s'éloignant), sinon à l'ajout du bloc, à son repli, puis à son titre.
-    // Décochée, elle revient parmi les tâches à faire : le focus la suit.
-    if (fait) {
-      setCibles([...proches(voisines, t.id).map((v) => `case-${v.id}`), ...replis]);
-    } else {
-      setCibles([`case-${t.id}`, ...replis]);
-    }
-    setEchec(null);
-    cocher.mutate(
-      { id: t.id, hubId: donnees.projet.hub_id, fait },
-      {
-        onSuccess: () => annoncer(fait ? `« ${t.title} » est accomplie.` : `« ${t.title} » est de nouveau à faire.`),
-        onError: () => {
-          setEchec(t.id);
-          annoncer(`Impossible de modifier « ${t.title} ». Réessaie.`);
-        },
-      },
-    );
-  };
-
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
 
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
-      <p role="status" className="sr-only">
-        {annonce}
-      </p>
-
       <EnTete donnees={donnees} titre={titre} />
 
       {requete.isPending ? (
@@ -163,23 +105,112 @@ export function Taches() {
       ) : donnees.todoset === null ? (
         <p className="m-0 text-loam-700">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
-        <EcranCtx.Provider
-          value={{
-            date: donnees.date,
-            hubId: donnees.projet.hub_id,
-            lectureSeule: donnees.projet.read_only,
-            todosetId: donnees.todoset.id,
-            annoncer,
-            occupe: cocher.isPending,
-            enCours: cocher.isPending && cocher.variables ? { id: cocher.variables.id, fait: cocher.variables.fait } : null,
-            echec,
-            basculer,
-          }}
-        >
-          <Tableau donnees={donnees} />
-        </EcranCtx.Provider>
+        <OutilTaches donnees={donnees} projetId={id} titre={titre} />
       )}
     </div>
+  );
+}
+
+// L'outil Tâches d'un projet, avec ses gestes (cocher, ajouter) : l'onglet du
+// projet le monte sous son en-tête, Academy › Tâches une fois par projet. Le
+// focus retombe sur `titre` quand rien de plus proche ne reste.
+// `niveau` : le niveau de titre des listes, 2 sous le titre de la page (onglet
+// Tâches d'un projet), 3 quand l'outil est monté sous un titre de niveau 2
+// (Academy › Tâches, un bloc par projet).
+export function OutilTaches({
+  donnees,
+  projetId,
+  titre,
+  niveau = 2,
+}: {
+  donnees: TachesDuProjet;
+  projetId: string;
+  titre: RefObject<HTMLElement | null>;
+  niveau?: 2 | 3;
+}) {
+  const cocher = useCocherTache(projetId);
+  const [annonce, setAnnonce] = useState("");
+  const [echec, setEchec] = useState<number | null>(null);
+  // Où rendre le focus une fois l'onglet rechargé : la première cible présente.
+  const [cibles, setCibles] = useState<string[] | null>(null);
+  // L'élément qui avait le focus au clic : si on est allé ailleurs depuis (un
+  // champ d'ajout, un lien), le rechargement ne le reprend pas.
+  const depart = useRef<Element | null>(null);
+  const avantLeGeste = useRef<TachesDuProjet | null>(null);
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const todosetId = donnees.todoset!.id;
+
+  // Vider puis réécrire : un message identique au précédent est relu.
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(message), 50);
+  };
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+
+  useEffect(() => {
+    if (cibles === null || cocher.isPending) return;
+    // La matière vient du parent : après un geste réussi, on attend qu'elle
+    // soit relue (une case cochée la change toujours) avant de chercher la cible.
+    if (!cocher.isError && donnees === avantLeGeste.current) return;
+    const actif = document.activeElement;
+    const libre = actif === depart.current || actif === null || actif === document.body || !actif.isConnected;
+    // L'appel a échoué : la ligne reste là, le focus aussi.
+    if (!cocher.isError && libre) {
+      const el = [...cibles, `listes-terminees-${todosetId}`].map((c) => document.getElementById(c)).find(atteignable);
+      (el ?? titre.current)?.focus();
+    }
+    setCibles(null);
+  }, [cibles, cocher.isPending, cocher.isError, donnees]);
+
+  const basculer = (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => {
+    if (cocher.isPending) return;
+    const fait = !t.completed;
+    depart.current = document.activeElement;
+    avantLeGeste.current = donnees;
+    // Cochée, la tâche rejoint les accomplies repliées : le focus passe à la
+    // case cochable la plus proche du même bloc (suivante d'abord, en
+    // s'éloignant), sinon à l'ajout du bloc, à son repli, puis à son titre.
+    // Décochée, elle revient parmi les tâches à faire : le focus la suit.
+    if (fait) {
+      setCibles([...proches(voisines, t.id).map((v) => `case-${v.id}`), ...replis]);
+    } else {
+      setCibles([`case-${t.id}`, ...replis]);
+    }
+    setEchec(null);
+    cocher.mutate(
+      { id: t.id, hubId: donnees.projet.hub_id, fait },
+      {
+        onSuccess: () => annoncer(fait ? `« ${t.title} » est accomplie.` : `« ${t.title} » est de nouveau à faire.`),
+        onError: () => {
+          setEchec(t.id);
+          annoncer(`Impossible de modifier « ${t.title} ». Réessaie.`);
+        },
+      },
+    );
+  };
+
+  return (
+    <EcranCtx.Provider
+      value={{
+        date: donnees.date,
+        hubId: donnees.projet.hub_id,
+        lectureSeule: donnees.projet.read_only,
+        todosetId,
+        projetId,
+        annoncer,
+        occupe: cocher.isPending,
+        enCours: cocher.isPending && cocher.variables ? { id: cocher.variables.id, fait: cocher.variables.fait } : null,
+        echec,
+        basculer,
+        niveau,
+      }}
+    >
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      <Tableau donnees={donnees} />
+    </EcranCtx.Provider>
   );
 }
 
@@ -250,8 +281,8 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
 
       {avecLibres && (
         <section aria-label="Tâches libres" className="flex flex-col">
-          <Lignes taches={libres.taches} replis={["ajout-libres", "pli-libres"]} />
-          <Accomplies bloc="libres" taches={libres.terminees} replis={["ajout-libres"]} />
+          <Lignes taches={libres.taches} replis={[`ajout-libres-${todoset.id}`, `pli-libres-${todoset.id}`]} />
+          <Accomplies bloc={`libres-${todoset.id}`} taches={libres.terminees} replis={[`ajout-libres-${todoset.id}`]} />
         </section>
       )}
       {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
@@ -265,7 +296,7 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
       {nbTerminees > 0 && (
         <div>
           <button
-            id="listes-terminees"
+            id={`listes-terminees-${todoset.id}`}
             type="button"
             aria-expanded={afficherTerminees}
             onClick={() => setAfficherTerminees((v) => !v)}
@@ -294,22 +325,24 @@ function Liste({ liste }: { liste: ListeTaches }) {
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
+  const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
+  const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <h2 id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
         <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
           {liste.title}
         </a>
-      </h2>
+      </TitreListe>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <h3 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
-          </h3>
+          </TitreGroupe>
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>
@@ -481,16 +514,16 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
 // L'ajout rapide : un titre, Entrée. Le champ reste ouvert pour une saisie en
 // rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
 function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
-  const { id = "" } = useParams();
   const ecran = useEcran();
-  const ajouter = useAjouterTache(id);
+  const ajouter = useAjouterTache(ecran.projetId);
   const [ouvert, setOuvert] = useState(false);
   const [titre, setTitre] = useState("");
   const [erreur, setErreur] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   const champ = useRef<HTMLInputElement>(null);
   const refermer = useRef(false);
-  const champId = `nouvelle-tache-${conteneur.kind === "libre" ? "libres" : conteneur.id}`;
+  const cle = conteneur.kind === "libre" ? `libres-${conteneur.todosetId}` : String(conteneur.id);
+  const champId = `nouvelle-tache-${cle}`;
 
   useEffect(() => {
     if (ouvert) champ.current?.focus();
@@ -532,7 +565,7 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
       <div>
         <button
           ref={declencheur}
-          id={conteneur.kind === "libre" ? "ajout-libres" : `ajout-${conteneur.id}`}
+          id={`ajout-${cle}`}
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter une tâche dans ${nom}`}

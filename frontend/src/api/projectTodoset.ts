@@ -72,7 +72,11 @@ function useGeste<V>(id: string, appel: (v: V) => Promise<unknown>) {
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["my-tasks"] });
       void client.invalidateQueries({ queryKey: homeQueryKey });
-      return client.invalidateQueries({ queryKey: projectTodosetKey(id) });
+      // L'onglet Tâches de l'Academy montre les mêmes outils, projet par projet.
+      return Promise.all([
+        client.invalidateQueries({ queryKey: projectTodosetKey(id) }),
+        client.invalidateQueries({ queryKey: ["academy", "taches"] }),
+      ]);
     },
   });
 }

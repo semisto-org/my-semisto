@@ -1189,6 +1189,44 @@ class OpenapiGenerator
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Tâches » de l'Academy (lentille academio).
+      "/my/academy/tasks" => {
+        "get" => {
+          "summary" => "The Academy « Tâches » tab in the current hub, as the v1 /academio/tasks screen reads it. Requires academio " \
+                       "(403 insufficient_scope otherwise). onglets [{cle, libelle, url}], filtre {miennes, session_id}, " \
+                       "sessions [{id, nom}] (the Academy pole project first, then the active academy sessions the bearer can access, by first day), " \
+                       "destinations [{id, nom}] (those the bearer can write to), personnes [{id, nom}] (the hub's people, to assign a task), " \
+                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, nouvelle_liste (v1 url) or null, " \
+                       "date, projet {id, name, hub_id, archived, read_only, outils}, todoset (the same shape as GET /my/projects/{project_id}/todoset) or null}]. " \
+                       "Without a session, a project with nothing to show is left out; filtre=miennes keeps the tasks assigned to the bearer. " \
+                       "Checking and adding in a list go through PATCH /recordings/{id} and POST /todolists/{id}/todos, with the project's hub in X-Hub-Id.",
+          "parameters" => [
+            { "name" => "session_id", "in" => "query", "required" => false, "description" => "One project of the list (unknown ids are ignored).", "schema" => { "type" => "integer" } },
+            { "name" => "filtre", "in" => "query", "required" => false, "description" => "miennes: only the bearer's tasks.", "schema" => { "type" => "string", "enum" => [ "miennes" ] } }
+          ]
+        },
+        "post" => {
+          "summary" => "« Ajouter une tâche » from the Academy « Tâches » tab: a loose task in the chosen project (its Tasks tool is installed when missing), " \
+                       "as the v1 screen does. Requires academio and a project of the tab the bearer can write to (404 / 403 read_only_project otherwise). " \
+                       "Body: project_id, title, due_on (optional), assignee_ids (optional, people of the hub). 201 {tache {id, title, project_id}}.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[project_id title],
+            "properties" => { "project_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "due_on" => { "type" => "string", "format" => "date" },
+                              "assignee_ids" => { "type" => "array", "items" => { "type" => "integer" } } } } } } }
+        }
+      },
+      # v2 : l'onglet « Documents » de l'Academy.
+      "/my/academy/documents" => { "get" => {
+        "summary" => "Where the Academy « Documents » tab reads from, as the v1 /academio/documents screen: the Docs & Files of the Academy pole's own project. " \
+                     "Requires academio. onglets, projet {id, nom} or null, racine_id (the root Vault recording, readable through GET /vaults/{id}) or null, " \
+                     "dossier_formateurs_id (the folder shared with trainers) or null, avis_formateurs (its notice), " \
+                     "absence {cle (no_project|no_vault|no_access), titre, texte} or null."
+      } },
+      # v2 : Réglages › Lieux de l'Academy.
+      "/my/academy/settings/locations" => { "get" => {
+        "summary" => "The Academy « Réglages › Lieux » list in the current hub, as the v1 /academio/locations screen reads it. Requires academio. " \
+                     "onglets, sous_onglets, lieux [{id, nom, adresse, description (plain text), type, capacite, hebergement, url (the v1 full form)}], by name. " \
+                     "Adding goes through POST /academio/locations."
+      } },
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille academio).
       "/my/academy/idees" => { "get" => {
         "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \

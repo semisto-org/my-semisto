@@ -1,0 +1,113 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Onglet } from "./academy";
+import { api } from "./client";
+import type { TachesDuProjet } from "./projectTodoset";
+
+// Trois onglets de la lentille Academy, réservés au grant `academio` (403
+// `insufficient_scope` sans lui). Les types suivent les entrées OpenAPI des
+// mêmes routes.
+
+// ── Tâches : GET/POST /my/academy/tasks ─────────────────────────────────────
+
+export type BlocTaches = TachesDuProjet & {
+  id: number;
+  nom: string;
+  couleur: string | null;
+  du: string | null;
+  au: string | null;
+  ouvrir: { libelle: string; url: string } | null;
+  nouvelle_liste: string | null;
+};
+
+export type TachesAcademy = {
+  onglets: Onglet[];
+  filtre: { miennes: boolean; session_id: number | null };
+  sessions: { id: number; nom: string }[];
+  destinations: { id: number; nom: string }[];
+  personnes: { id: number; nom: string }[];
+  projets: BlocTaches[];
+};
+
+export const academyTasksKey = ["academy", "taches"] as const;
+
+export function useTachesAcademy(miennes: boolean, sessionId: number | null, enabled = true) {
+  const params = new URLSearchParams();
+  if (sessionId) params.set("session_id", String(sessionId));
+  if (miennes) params.set("filtre", "miennes");
+  const suite = params.toString();
+  return useQuery({
+    queryKey: [...academyTasksKey, miennes, sessionId],
+    queryFn: ({ signal }) => api<{ academy_tasks: TachesAcademy }>(`/my/academy/tasks${suite ? `?${suite}` : ""}`, { signal }).then((r) => r.academy_tasks),
+    // Changer de filtre garde la page affichée le temps de lire la suivante.
+    placeholderData: (precedent) => precedent,
+    enabled,
+  });
+}
+
+export type NouvelleTacheAcademy = { project_id: number; title: string; due_on?: string; assignee_ids?: number[] };
+
+export function useAjouterTacheAcademy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: NouvelleTacheAcademy) =>
+      api<{ tache: { id: number; title: string; project_id: number } }>("/my/academy/tasks", { method: "POST", body: corps }).then((r) => r.tache),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["my-tasks"] });
+      return client.invalidateQueries({ queryKey: academyTasksKey });
+    },
+  });
+}
+
+// ── Documents : GET /my/academy/documents ───────────────────────────────────
+
+export type DocumentsAcademy = {
+  onglets: Onglet[];
+  projet: { id: number; nom: string } | null;
+  racine_id: number | null;
+  dossier_formateurs_id: number | null;
+  avis_formateurs: string;
+  absence: { cle: "no_project" | "no_vault" | "no_access"; titre: string; texte: string } | null;
+};
+
+export function useDocumentsAcademy(enabled = true) {
+  return useQuery({
+    queryKey: ["academy", "documents"],
+    queryFn: ({ signal }) => api<{ academy_documents: DocumentsAcademy }>("/my/academy/documents", { signal }).then((r) => r.academy_documents),
+    enabled,
+  });
+}
+
+// ── Réglages › Lieux : GET /my/academy/settings/locations ───────────────────
+
+export type LieuAcademy = {
+  id: number;
+  nom: string;
+  adresse: string | null;
+  description: string | null;
+  type: string | null;
+  capacite: number | null;
+  hebergement: boolean;
+  url: string;
+};
+
+export type LieuxAcademy = { onglets: Onglet[]; sous_onglets: Onglet[]; lieux: LieuAcademy[] };
+
+export const academyLieuxKey = ["academy", "lieux"] as const;
+
+export function useLieuxAcademy(enabled = true) {
+  return useQuery({
+    queryKey: academyLieuxKey,
+    queryFn: ({ signal }) => api<{ academy_locations: LieuxAcademy }>("/my/academy/settings/locations", { signal }).then((r) => r.academy_locations),
+    enabled,
+  });
+}
+
+// L'ajout passe par la porte existante de l'administration des lieux.
+export function useAjouterLieu() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: { name: string; address: string; description: string }) =>
+      api<{ location: { id: number; name: string } }>("/academio/locations", { method: "POST", body: corps }).then((r) => r.location),
+    onSettled: () => client.invalidateQueries({ queryKey: academyLieuxKey }),
+  });
+}
