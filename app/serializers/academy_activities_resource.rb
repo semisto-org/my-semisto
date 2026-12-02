@@ -18,6 +18,8 @@ class AcademyActivitiesResource
     documents: "/app/academy/documents",
     settings: "/app/academy/reglages/lieux",
     locations: "/app/academy/reglages/lieux",
+    ideas: "/app/academy/idees",
+    promo_codes: "/app/academy/reglages/codes-promo",
     experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
     contacts: "/app/academy/annuaire",

@@ -231,7 +231,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal "/academio/locations/#{verger["id"]}/edit", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
-    assert_equal [ [ "locations", "Lieux", "/app/academy/reglages/lieux" ], [ "promo_codes", "Codes promo", "/academio/promo_codes" ] ],
+    assert_equal [ [ "locations", "Lieux", "/app/academy/reglages/lieux" ], [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ] ],
                  l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
   end
 

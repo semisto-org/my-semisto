@@ -22,6 +22,8 @@ import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
+import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
 import { Agenda } from "../pages/Agenda";
@@ -84,6 +86,8 @@ export const routes = [
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
       { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
+      { path: "academy/idees", element: <AcademyIdees /> },
+      { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
       { path: "academy/experience", element: <AcademyExperience /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
