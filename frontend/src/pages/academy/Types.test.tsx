@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { Catalogue, FicheType, NouveauType } from "../../api/academyTypes";
+import type { Catalogue, FicheType, NouveauType, PageType } from "../../api/academyTypes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -25,12 +25,12 @@ const CATALOGUE: Catalogue = {
     {
       id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", couleur_nom: "Vert", description: "Formation longue", resume: "2 tarifs · 1 pack",
       prix_base: { libelle: "Participation", prix_cents: 145000, acompte_cents: 72500 }, etapes: 9, a_venir: 1,
-      url: "/app/academy/types/4", url_workflow: "/app/academy/types/4/workflow", url_activite: "/academio/activities/4",
+      url: "/app/academy/types/4", url_workflow: "/app/academy/types/4/workflow", url_activite: "/app/academy/types/4/sessions",
     },
     {
       id: 5, nom: "Greffe de fruitiers", couleur: "#EF4444", couleur_nom: "Rouge", description: "", resume: "Gabarit vide",
       prix_base: null, etapes: 0, a_venir: 0,
-      url: "/app/academy/types/5", url_workflow: "/app/academy/types/5/workflow", url_activite: "/academio/activities/5",
+      url: "/app/academy/types/5", url_workflow: "/app/academy/types/5/workflow", url_activite: "/app/academy/types/5/sessions",
     },
   ],
 };
@@ -53,14 +53,23 @@ const FICHE: FicheType = {
   },
   sessions_rattachees: 2,
   etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/academio/activities/4", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
 };
 
 const NOUVEAU: NouveauType = {
   nom: "", description: "", notes: "", site_web: "", question: { texte: "", obligatoire: false }, experience: false, couleur: "#3B82F6",
   couleurs: FICHE.couleurs, tarifs: [], packs: [], formateurs: [], formateurs_proposables: FICHE.formateurs_proposables,
   emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }, { cle: "feedback", libelle: "Demande de retour après la séance", actif: true }],
-  liens: { catalogue: "/app/academy/types", activite: "/academio/activities/:id" },
+  liens: { catalogue: "/app/academy/types", activite: "/app/academy/types/:id/sessions" },
+};
+
+// La page du type créé, vide : celle où mène la création.
+const PAGE: PageType = {
+  onglets: CATALOGUE.onglets, sous_onglets: CATALOGUE.sous_onglets,
+  type: { id: 4, nom: "Taille douce", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
+  modele_couts: { prix_cents: null },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/academio/types/4/edit#price-calculator", organiser: "/app/academy/nouvelle?type=4" },
+  a_venir: [], passees: [], prochaines_seances: [],
 };
 
 type Appel = { url: string; method: string; body?: unknown };
@@ -93,6 +102,7 @@ function stub({
       if (url.endsWith("/my/academy/types/new")) return ok({ academy_type_nouveau: NOUVEAU });
       if (url.endsWith("/my/academy/types")) return ok({ academy_types: CATALOGUE });
       if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
+      if (url.endsWith("/my/academy/types/4/sessions")) return ok({ academy_type_sessions: PAGE });
       return ok({});
     }),
   );
@@ -136,7 +146,7 @@ describe("Academy, Types d'activité", () => {
     expect(foret).toHaveTextContent(eur("725 €"));
     expect(foret).toHaveTextContent("2 tarifs · 1 pack");
     expect(within(foret).getByRole("link", { name: /Workflow, 9 étapes/ })).toHaveAttribute("href", "/academy/types/4/workflow");
-    expect(within(foret).getByRole("link", { name: /1 session à venir/ })).toHaveAttribute("href", "/academio/activities/4");
+    expect(within(foret).getByRole("link", { name: /1 session à venir/ })).toHaveAttribute("href", "/academy/types/4/sessions");
     const greffe = lignes[1]!;
     expect(greffe).toHaveTextContent("à fixer");
     expect(within(greffe).getByRole("link", { name: /Workflow à définir/ })).toBeInTheDocument();
@@ -148,6 +158,7 @@ describe("Academy, Types d'activité", () => {
     renderPage("/academy/types/4");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
+    expect(screen.getByRole("link", { name: "Voir les sessions" })).toHaveAttribute("href", "/academy/types/4/sessions");
     expect(screen.getByLabelText("Nom")).toHaveValue("Concevoir sa forêt comestible");
     expect(screen.getByLabelText("Prix (€)", { selector: "#base-prix" })).toHaveValue("1450");
     expect(screen.getByLabelText("Acompte (€)", { selector: "#base-acompte" })).toHaveValue("725");
@@ -253,9 +264,7 @@ describe("Academy, Types d'activité", () => {
 
   it("ajouter un type : le formulaire vide, la couleur libre choisie, rien ne part avant le bouton, puis la page v1 de l'activité du type", async () => {
     const appels = stub();
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
-    renderPage("/academy/types");
+    const router = renderPage("/academy/types");
     const [ajouter] = await screen.findAllByRole("link", { name: "Ajouter un type d'activité" });
     fireEvent.click(ajouter!);
     expect(await screen.findByRole("heading", { level: 1, name: "Ajouter un type d'activité" })).toBeInTheDocument();
@@ -280,8 +289,13 @@ describe("Academy, Types d'activité", () => {
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(creer);
 
-    // Comme en v1 : la page de l'activité du type créé (v1, par un rechargement).
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/academio/activities/4"));
+    // Comme en v1 : la page de l'activité du type créé, avec « Type d'activité ajouté. »
+    const titre = await screen.findByRole("heading", { level: 1, name: "Taille douce" });
+    expect(router.state.location.pathname).toBe("/academy/types/4/sessions");
+    await waitFor(() => expect(screen.getByText("Type d'activité ajouté.")).toHaveAttribute("role", "status"));
+    expect(titre).toHaveFocus();
+    // L'annonce n'est pas redite au retour : l'état de navigation est effacé.
+    await waitFor(() => expect(router.state.location.state).toBeNull());
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/academio/types");
     expect(post.body).toMatchObject({ name: "Taille douce", color: "#EF4444", default_categories: "", default_packs: "", trainer_ids: [8] });

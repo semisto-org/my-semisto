@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
 import type { CodesPromo, Idees } from "../../../api/academyIdees";
+import type { PageType } from "../../../api/academyTypes";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -39,10 +40,19 @@ function idees(params: URLSearchParams, supprimees: Set<number>): Idees {
     total: toutes.length,
     filtres: { q, categorie: params.get("category"), tag: params.get("tag"), categories: ["Atelier", "Visite"], tags: ["hiver", "printemps"] },
     mots: q ? q.split(" ") : [],
-    actions: { nouvelle: "/academio/ideas?nouveau=1", activite: "/academio/activities/{id}" },
+    actions: { nouvelle: "/academio/ideas?nouveau=1", activite: "/app/academy/types/{id}/sessions" },
     idees: filtrees,
   };
 }
+
+// La page de l'activité née de l'idée, vide.
+const PAGE_GREFFE: PageType = {
+  onglets: [], sous_onglets: [],
+  type: { id: 77, nom: "Greffe", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
+  modele_couts: { prix_cents: null },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/academio/types/77/edit#price-calculator", organiser: "/app/academy/nouvelle?type=77" },
+  a_venir: [], passees: [], prochaines_seances: [],
+};
 
 const CODES: CodesPromo = {
   onglets: ONGLETS,
@@ -74,6 +84,7 @@ function stub({ grants = ["academio"], statut = 200 }: { grants?: string[]; stat
         return ok(null, 204);
       }
       if (url.includes("/academio/ideas/2/promote")) return ok({ activity_type: { id: 77, name: "Greffe" } }, 201);
+      if (url.endsWith("/my/academy/types/77/sessions")) return ok({ academy_type_sessions: PAGE_GREFFE });
       if (url.includes("/my/academy/idees")) return ok({ academy_idees: idees(new URL(url, "http://x").searchParams, supprimees) });
       if (url.includes("/my/academy/codes-promo")) return ok({ academy_codes_promo: CODES });
       return ok({});
@@ -167,11 +178,9 @@ describe("Academy, Idées et Codes promo", () => {
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Taille douce"));
   });
 
-  it("en faire une activité : la modale propose le titre, refuse un nom vide, puis ouvre l'activité (v1)", async () => {
+  it("en faire une activité : la modale propose le titre, refuse un nom vide, puis ouvre la page de l'activité", async () => {
     const appels = stub();
-    const aller = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign: aller });
-    renderPage("/academy/idees");
+    const router = renderPage("/academy/idees");
     const cartes = await screen.findAllByTestId("idee");
     fireEvent.click(within(cartes[1]!).getByTestId("idee-promouvoir"));
     const dialogue = screen.getByRole("dialog", { name: "En faire une activité" });
@@ -186,7 +195,8 @@ describe("Academy, Idées et Codes promo", () => {
 
     fireEvent.change(nom, { target: { value: "Greffe" } });
     fireEvent.click(within(dialogue).getByTestId("idee-promouvoir-confirmer"));
-    await waitFor(() => expect(aller).toHaveBeenCalledWith("/academio/activities/77"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types/77/sessions"));
+    expect(await screen.findByText("« Greffe » est entrée au catalogue. Organise sa première session quand tu veux.")).toHaveAttribute("role", "status");
     const appel = appels.find((a) => a.url.includes("/academio/ideas/2/promote"))!;
     expect(appel.method).toBe("POST");
     expect(JSON.parse(appel.body!)).toEqual({ name: "Greffe" });

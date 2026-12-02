@@ -38,7 +38,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     assert_equal %w[Atelier Visite], a["filtres"]["categories"]
     assert_equal %w[arbres hiver printemps], a["filtres"]["tags"]
     assert_equal "/academio/ideas?nouveau=1", a["actions"]["nouvelle"]
-    assert_equal "/academio/activities/{id}", a["actions"]["activite"]
+    assert_equal "/app/academy/types/{id}/sessions", a["actions"]["activite"]
     assert_equal "/app/academy/idees", a["onglets"].find { |o| o["cle"] == "ideas" }["url"]
   end
 
