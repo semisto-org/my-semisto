@@ -19,7 +19,10 @@ class AcademyActivitiesResource
     participants: "/app/academy/annuaire",
     facilitators: "/app/academy/annuaire/formateurs",
     venues: "/app/academy/annuaire/lieux",
-    directory: "/app/academy/annuaire/reseau"
+    directory: "/app/academy/annuaire/reseau",
+    reporting: "/app/academy/reporting/finances",
+    finances: "/app/academy/reporting/finances",
+    filling: "/app/academy/reporting/remplissage"
   }.freeze
 
   root_key :academy_activities
@@ -67,6 +70,7 @@ class AcademyActivitiesResource
     when :directory then CHEMINS.academio_contacts_path
     when :ideas then CHEMINS.academio_ideas_path
     when :finances then CHEMINS.academio_finances_path
+    when :filling then CHEMINS.academio_reporting_path
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
     end

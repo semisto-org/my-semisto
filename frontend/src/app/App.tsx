@@ -7,6 +7,8 @@ import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Forma
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
+import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
+import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
@@ -52,6 +54,9 @@ export const routes = [
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
       { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
       { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
+      { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
+      { path: "academy/reporting/finances", element: <AcademyFinances /> },
+      { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

@@ -2736,6 +2736,9 @@ end
       get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
       get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
+      get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
+      get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
