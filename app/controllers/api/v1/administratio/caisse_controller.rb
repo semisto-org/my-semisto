@@ -64,8 +64,9 @@ module Api
             # d'un mouvement venu de la banque ou né d'une pièce payée en espèces.
             frozen: (if tx.cash_generated? then "cash_piece" elsif tx.bank_ref.present? then "bank" end),
             # Dans un exercice clôturé, plus rien ne bouge (hors champs libres).
-            fiscal_locked: clotures.any? { |r| r.cover?(tx.date) },
-            deletable: !tx.reconciled? && !tx.cash_generated?,
+            fiscal_locked: (verrouille = clotures.any? { |r| r.cover?(tx.date) }),
+            # Un exercice clôturé refuse aussi la suppression.
+            deletable: !verrouille && !tx.reconciled? && !tx.cash_generated?,
             # Le badge « Rapproché · nom » de la v1 et sa cible : la fiche de la
             # pièce, ou le trimestre TVA d'une déclaration. Le nom n'est pas
             # tronqué ici : c'est à l'écran de le faire.

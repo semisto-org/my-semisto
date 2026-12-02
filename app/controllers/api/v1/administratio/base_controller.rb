@@ -26,6 +26,15 @@ module Api
           render_error("fiscal_year_closed", :unprocessable_content, messages: e.record.errors.full_messages)
         end
 
+        # Une suppression refusée : par un exercice clôturé, elle le dit
+        # (`fiscal_year_closed`) ; pour une autre raison (rapprochée, née d'une
+        # pièce, motif manquant), c'est `undeletable` comme avant.
+        def render_undeletable(record)
+          erreurs = record.errors.details[:base].map { |d| d[:error] }
+          code = (erreurs & VERROUS_EXERCICE).any? ? "fiscal_year_closed" : "undeletable"
+          render_error(code, :unprocessable_content, messages: record.errors.full_messages)
+        end
+
         # Les justificatifs d'une pièce : `document` (mono — compat) ET
         # `documents[]` (multi — #389) alimentent la MÊME collection. Chacun est
         # soit un fichier multipart, soit le `signed_id` d'un envoi direct

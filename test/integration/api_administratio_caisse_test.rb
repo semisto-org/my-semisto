@@ -155,6 +155,42 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
     assert_nil par_id[libre.id]["reconciled_document"]
   end
 
+  test "un mouvement d'un exercice clôturé n'est pas supprimable, et sa suppression refusée le nomme" do
+    ancien = mouvement("3", "in", date: Date.new(2025, 6, 1))
+    @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+        .update_column(:status, "closed")
+    get "/api/v1/administratio/cash", headers: @auth
+    ligne = cash["movements"].find { _1["id"] == ancien.id }
+    assert_equal [ true, false ], ligne.values_at("fiscal_locked", "deletable")
+
+    delete "/api/v1/administratio/transactions/#{ancien.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", code
+    assert Transaction.exists?(ancien.id)
+
+    # Un refus pour une autre raison garde son code.
+    piece = mouvement("2", "out", source: "cash_expense")
+    delete "/api/v1/administratio/transactions/#{piece.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
+    assert_response :unprocessable_content
+    assert_equal "undeletable", code
+  end
+
+  test "la saisie : un cash_account_id introuvable dans le hub est un 404, rien ne s'écrit" do
+    ailleurs = CashAccount.caisse_for(@other_hub)
+    [ ailleurs.id, 0 ].each do |id|
+      post "/api/v1/administratio/transactions", params: { cash_account_id: id, amount_euros: "7", direction: "in",
+                                                           date: "2026-03-11", counterpart: "Exemple" }, headers: @auth, as: :json
+      assert_response :not_found
+    end
+    assert_equal 0, ailleurs.transactions.count
+    assert_equal 0, @caisse.transactions.count
+
+    # Sans cash_account_id : la caisse du hub, comme avant.
+    post "/api/v1/administratio/transactions", params: { amount_euros: "7", direction: "in", date: "2026-03-11", counterpart: "Exemple" },
+                                               headers: @auth, as: :json
+    assert_response :created
+  end
+
   test "le schéma OpenAPI publie la caisse" do
     get "/api/v1/openapi.json", headers: @auth
     assert response.parsed_body.dig("paths", "/administratio/cash", "get")
