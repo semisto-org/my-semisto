@@ -969,7 +969,7 @@ class OpenapiGenerator
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). " \
                      "onglets and sous_onglets [{cle, libelle, url}] (the lens tabs; url is the v2 screen when it exists, the v1 one otherwise), " \
-                     "actions {ajouter_activite, ajouter_type} (v1 urls), " \
+                     "actions {ajouter_activite, ajouter_type} (v2 urls), " \
                      "a_venir (sessions not done nor cancelled, by first day) and passees (done or cancelled, latest first): " \
                      "[{id, nom, url (the v2 session page /app/academy/sessions/{list id}, else the v1 project), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
                      "statut, annulee, lieu, inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
@@ -1009,10 +1009,18 @@ class OpenapiGenerator
       "/my/academy/types" => { "get" => {
         "summary" => "The Academy activity types catalogue in the current hub, as the v1 /academio/types screen lists it (by name). Requires academio " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). onglets and sous_onglets as /my/academy/activities, " \
-                     "actions {ajouter_type} (v1 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
+                     "actions {ajouter_type} (v2 url), types [{id, nom, couleur, couleur_nom, description (tags stripped), resume (template summary), " \
                      "prix_base {libelle, prix_cents, acompte_cents} or null (the first default category), etapes (workflow steps), " \
                      "a_venir (sessions neither done nor cancelled the bearer can open), url, url_workflow (v2), url_activite (v1)}]. " \
                      "Writes go through POST/PATCH/DELETE /academio/types."
+      } },
+      "/my/academy/types/new" => { "get" => {
+        "summary" => "The « new activity type » form of the current hub, as the v1 /academio/types/new screen fills it. Requires academio " \
+                     "(403 insufficient_scope otherwise). nom, description, notes, site_web (empty), question {texte, obligatoire}, experience, " \
+                     "couleur (the first colour of the palette no type of the hub uses yet, else the last one), couleurs [{hex, nom}], tarifs [], packs [], " \
+                     "formateurs [], formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], liens {catalogue, activite (v1 activity page of the " \
+                     "created type, « :id » to replace, where v1 sends you after creation)}. " \
+                     "Create with POST /academio/types (same fields as PATCH /academio/types/{id})."
       } },
       "/my/academy/types/{id}" => { "get" => {
         "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
@@ -1289,6 +1297,26 @@ class OpenapiGenerator
                      "The gestures go through PATCH/DELETE /academio/experience_slots/{id}, PATCH /academio/experience_proposals/{id}, " \
                      "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/experience/formateurs" => { "get" => {
+        "summary" => "The invited Semisto Experience trainers of the current hub, as the v1 /academio/experience/trainers screen reads them. Same guard " \
+                     "(academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, formateurs [{id, nom, email (or null), " \
+                     "adhesion {cle (member|requested|none), libelle}, propositions (submitted or selected), propositions_libelle (or null), " \
+                     "invitation_envoyee_le (date or null), lien (the personal public link)}] sorted by name, candidats [{id, nom}] (Academy directory " \
+                     "people not invited yet). The gestures go through POST /academio/experience_trainers, " \
+                     "POST /academio/experience_trainers/{id}/send_invitation and /regenerate_link."
+      } },
+      "/my/academy/experience/convention" => { "get" => {
+        "summary" => "The Semisto Experience agreement of the current hub, as the v1 /academio/experience/convention screen reads it. Same guard (academio lens). " \
+                     "onglets, sous_onglets, volets, en_vigueur {version, depuis, corps_html} or null, versions [{version, date, par (publisher name or null)}], " \
+                     "latest first. Publishing goes through POST /academio/experience_agreements {body}."
+      } },
+      "/my/academy/experience/repartition" => { "get" => {
+        "summary" => "The dated Semisto Experience share rules of the current hub, as the v1 /academio/experience/share-rules screen reads them. Same guard " \
+                     "(academio lens). onglets, sous_onglets, volets, en_vigueur {libelle, depuis, pot} or null (the rule in force today), " \
+                     "modele {depuis, formateur, pole, projet, pot_id} (the form defaults: today, 70 / 20 / 10, the pot in force), projets [{id, nom}] " \
+                     "(active non-Academy projects of the hub), sans_pot (the label of no pot project), historique [{id, libelle, depuis, pot}], latest first. " \
+                     "Publishing goes through POST /academio/experience_share_rules."
       } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \

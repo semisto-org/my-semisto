@@ -60,7 +60,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     greffe = c["types"].first
     assert_nil greffe["prix_base"]
     assert_equal "Gabarit vide", greffe["resume"]
-    assert_equal "/academio/types/new", c.dig("actions", "ajouter_type")
+    assert_equal "/app/academy/types/new", c.dig("actions", "ajouter_type")
     assert_equal "/app/academy/types", c["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
   end
 
@@ -138,10 +138,49 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_not @type.email_enabled?("feedback")
   end
 
+  test "ajouter un type : le formulaire vide de l'écran v1 new, la première couleur libre, les formateur·rices du hub" do
+    ici = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
+    ici.ranger_dans_academy!
+    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
+    ailleurs.ranger_dans_academy!
+
+    n = lire("/api/v1/my/academy/types/new", "academy_type_nouveau")
+    # Le hub a déjà le rouge et le vert : la première couleur libre de la palette.
+    assert_equal "#F97316", n["couleur"]
+    assert_equal TrainingType::COLORS.size, n["couleurs"].size
+    assert_equal "", n["nom"]
+    assert_empty n["tarifs"]
+    assert_empty n["packs"]
+    assert_empty n["formateurs"]
+    assert_equal "/academio/activities/:id", n.dig("liens", "activite"), "où la v1 mène après la création"
+    assert_equal [ ici.id ], n["formateurs_proposables"].map { |c| c["id"] }, "rien d'un autre hub"
+    assert_equal TrainingType::EMAIL_KINDS, n["emails"].map { |e| e["cle"] }
+    assert n["emails"].all? { |e| e["actif"] }, "comme en v1, tous les emails sont actifs par défaut"
+
+    # Toute la palette prise : la dernière couleur, comme en v1.
+    (TrainingType::COLORS - [ "#EF4444", "#22C55E" ]).each_with_index { |c, i| @hub.training_types.create!(name: "T#{i}", color: c) }
+    assert_equal TrainingType::COLORS.last, lire("/api/v1/my/academy/types/new", "academy_type_nouveau")["couleur"]
+  end
+
+  test "ajouter un type : l'écran crée par l'API existante, dans le hub courant" do
+    assert_difference -> { @hub.training_types.count }, 1 do
+      post "/api/v1/academio/types", headers: ORIGINE, as: :json, params: {
+        name: "Taille douce", color: "#EF4444", default_categories: "Participation | 90 | 30 | 10", default_packs: "",
+        trainer_ids: [], email_settings: { feedback: false }, experience: true
+      }
+    end
+    assert_response :created
+    cree = @hub.training_types.find(JSON.parse(response.body).dig("type", "id"))
+    assert_equal "Taille douce", cree.name
+    assert_equal [ 9000 ], cree.default_categories.map { |c| c[:price_cents] }
+    assert cree.experience
+    assert_not cree.email_enabled?("feedback")
+  end
+
   test "sans le grant academio dans ce hub : 403 partout, rien ne sort" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    [ "/api/v1/my/academy/types", "/api/v1/my/academy/types/#{@type.id}", "/api/v1/my/academy/types/#{@type.id}/workflow" ].each do |chemin|
+    [ "/api/v1/my/academy/types", "/api/v1/my/academy/types/new", "/api/v1/my/academy/types/#{@type.id}", "/api/v1/my/academy/types/#{@type.id}/workflow" ].each do |chemin|
       get chemin
       assert_response :forbidden, chemin
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -150,6 +189,10 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { name: "Interdit" }
     assert_response :forbidden
     assert_equal "Taille", @type.reload.name
+    assert_no_difference -> { TrainingType.count } do
+      post "/api/v1/academio/types", headers: ORIGINE, as: :json, params: { name: "Interdit", color: "#EF4444" }
+    end
+    assert_response :forbidden
   end
 
   test "un jeton sans le scope academio : 403, même avec le grant" do

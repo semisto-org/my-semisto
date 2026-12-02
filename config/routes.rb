@@ -2734,6 +2734,7 @@ end
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
       # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
       get "my/academy/types", to: "my_academy_types#index"
+      get "my/academy/types/new", to: "my_academy_types#new"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
@@ -2766,7 +2767,10 @@ end
       get "my/academy/settings/locations", to: "my_academy_locations#index"
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
       get "my/academy/experience", to: "my_academy_experience#index"
-      get "my/academy/experience/:id", to: "my_academy_experience#show"
+      get "my/academy/experience/formateurs", to: "my_academy_experience#formateurs"
+      get "my/academy/experience/convention", to: "my_academy_experience#convention"
+      get "my/academy/experience/repartition", to: "my_academy_experience#repartition"
+      get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

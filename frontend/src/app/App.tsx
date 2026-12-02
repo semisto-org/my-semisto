@@ -10,6 +10,7 @@ import { Nouvelle as AcademyNouvelle } from "../pages/academy/nouvelle/Nouvelle"
 import { Fiche as AcademyFicheContact } from "../pages/academy/contacts/Fiche";
 import { Nouveau as AcademyNouveauContact } from "../pages/academy/contacts/Nouveau";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
+import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
@@ -27,6 +28,9 @@ import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPr
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
+import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
+import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
+import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -68,6 +72,7 @@ export const routes = [
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
+      { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
@@ -91,6 +96,9 @@ export const routes = [
       { path: "academy/idees", element: <AcademyIdees /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
       { path: "academy/experience", element: <AcademyExperience /> },
+      { path: "academy/experience/formateurs", element: <AcademyExperienceFormateurs /> },
+      { path: "academy/experience/convention", element: <AcademyExperienceConvention /> },
+      { path: "academy/experience/repartition", element: <AcademyExperienceRepartition /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

@@ -70,9 +70,9 @@ export function Activites() {
         </h1>
         {accueil.data && (
           <div className="flex flex-wrap items-center gap-2">
-            <a href={accueil.data.actions.ajouter_type} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+            <Lien url={accueil.data.actions.ajouter_type} className={`${bouton} border border-loam-900/20 text-loam-900`}>
               Ajouter un type d'activité
-            </a>
+            </Lien>
             <Lien url={accueil.data.actions.ajouter_activite} className={`${bouton} bg-encre text-white`}>
               Ajouter une activité
             </Lien>

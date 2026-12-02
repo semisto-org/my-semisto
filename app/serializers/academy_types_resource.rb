@@ -12,7 +12,7 @@ class AcademyTypesResource
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
   attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets }
-  attribute(:actions) { |_| { ajouter_type: CHEMINS.new_academio_type_path } }
+  attribute(:actions) { |_| { ajouter_type: "/app/academy/types/new" } }
 
   attribute :types do |c|
     c.types.map do |type|

@@ -48,5 +48,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
+    // Un test doit pouvoir attendre jusqu'au seuil partagé (ATTENTE_TESTS,
+    // src/test-setup.ts) plusieurs fois sans être coupé par vitest (5 s par défaut).
+    testTimeout: 20000,
   },
 });

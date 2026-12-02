@@ -12,15 +12,14 @@ import {
   type Calendrier,
   type DateDuCalendrier,
 } from "../../api/academyExperience";
-import type { Onglet } from "../../api/academy";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, Lien, majuscule, messagesErreur } from "./ExperienceCommun";
+import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, majuscule, messagesErreur, Onglets } from "./ExperienceCommun";
 
 // Semisto Experience, le calendrier des dates ouvertes aux formateur·rices,
 // d'après l'écran v1 `/academio/experience` : les années, l'ouverture d'une
 // date (repliée derrière le bouton d'en-tête), les deuxièmes samedis d'un
-// geste, et une ligne par date regroupée par mois. Les autres volets
-// (formateur·rices, convention, répartition, messages) restent en v1.
+// geste, et une ligne par date regroupée par mois. Les volets formateur·rices,
+// convention et répartition ont leur page ; les messages restent en v1.
 
 export type EtatRetour = { annonce?: string; date?: number };
 
@@ -96,7 +95,7 @@ export function Experience() {
         <ErreurChargement quoi="Semisto Experience" reessayer={() => void calendrier.refetch().then(() => titre.current?.focus())} />
       ) : c ? (
         <>
-          <Onglets onglets={c.onglets} sous={c.sous_onglets} volets={c.volets} />
+          <Onglets onglets={c.onglets} sous={c.sous_onglets} volets={c.volets} actif="dates" />
           {c.types.length === 0 ? (
             <section aria-labelledby="experience-sans-type" className={`${carte} p-6`}>
               <h2 id="experience-sans-type" className="m-0 text-xl font-black text-loam-900">
@@ -146,53 +145,6 @@ export function Experience() {
           )}
         </>
       ) : null}
-    </div>
-  );
-}
-
-function Onglets({ onglets, sous, volets }: { onglets: Onglet[]; sous: Onglet[]; volets: Onglet[] }) {
-  const ligne = (liste: Onglet[], actif: string, petit: boolean) =>
-    liste.map((o) => {
-      const courant = o.cle === actif;
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={courant ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${petit ? "text-sm" : "text-[15px]"} ${
-              courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
-            }`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
-  return (
-    <div className="flex flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "activities", false)}</ul>
-      </nav>
-      <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, "experience", true)}</ul>
-      </nav>
-      <nav aria-label="Semisto Experience" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
-          {volets.map((v) => (
-            <li key={v.cle}>
-              <Lien
-                url={v.url}
-                aria-current={v.cle === "dates" ? "page" : undefined}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-bold ${focus} ${
-                  v.cle === "dates" ? "text-brand-700 underline decoration-2 underline-offset-[6px]" : "text-loam-600 no-underline hover:text-brand-700"
-                }`}
-              >
-                {v.libelle}
-              </Lien>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   );
 }
