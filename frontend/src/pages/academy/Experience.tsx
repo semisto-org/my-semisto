@@ -80,7 +80,9 @@ export function Experience() {
         )}
       </header>
 
-      <p role="status" className="m-0 font-bold text-loam-800">
+      {/* Vide, la ligne ne prend pas de place mais reste dans l'arbre : un lecteur
+          d'écran n'annonce un role=status que s'il y était avant son texte. */}
+      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
         {annonce}
       </p>
 
@@ -368,15 +370,22 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
       ref={refLien}
       to={d.url.slice(4)}
       data-testid="date"
+      aria-labelledby={`date-${d.id}-jour date-${d.id}-etat`}
+      aria-describedby={[`date-${d.id}-heures`, d.propositions > 0 && `date-${d.id}-propositions`, `date-${d.id}-theme`, (d.session || d.date_limite) && `date-${d.id}-suite`]
+        .filter(Boolean)
+        .join(" ")}
       className={`flex min-h-11 items-center gap-x-4 px-4 py-3 text-loam-900 no-underline sm:px-5 ${focus} ${
         attribuee ? "bg-success-50 hover:bg-success-100" : "hover:bg-loam-900/5"
       } ${eteinte ? "text-loam-600" : ""}`}
     >
+      {/* Le nom de la ligne reste court (le jour et son état) ; les heures, le thème,
+          le lieu et les propositions suivent en description. */}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-bold">{majuscule(jourSemaine(d.date))}</span>
-          <span className="text-sm tabular-nums text-loam-600">{heures(d.debut, d.fin)}</span>
+          <span id={`date-${d.id}-jour`} className="font-bold">{majuscule(jourSemaine(d.date))}</span>
+          <span id={`date-${d.id}-heures`} className="text-sm tabular-nums text-loam-600">{heures(d.debut, d.fin)}</span>
           <span
+            id={`date-${d.id}-etat`}
             className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
               attribuee ? "bg-success-100 text-success-700 ring-success-500/20" : "bg-loam-100 text-loam-700 ring-loam-900/10"
             }`}
@@ -384,19 +393,19 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
             {d.etat_libelle}
           </span>
           {d.propositions > 0 && (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 ring-1 ring-inset ring-brand-100">
+            <span id={`date-${d.id}-propositions`} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 ring-1 ring-inset ring-brand-100">
               {d.propositions > 1 ? `${d.propositions} propositions` : "1 proposition"}
             </span>
           )}
         </div>
-        <p className="m-0 mt-0.5 break-words text-sm text-loam-600">
+        <p id={`date-${d.id}-theme`} className="m-0 mt-0.5 break-words text-sm text-loam-600">
           {d.theme ? <span className="text-loam-800">{d.theme}</span> : "Thème libre"}
           {d.lieu ? ` · ${d.lieu}` : ""}
         </p>
         {d.session ? (
-          <p className="m-0 mt-0.5 break-words text-xs text-loam-600">{d.session.nom}</p>
+          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 break-words text-xs text-loam-600">{d.session.nom}</p>
         ) : d.date_limite ? (
-          <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-600">propositions jusqu'au {jourCourt(d.date_limite)}</p>
+          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-loam-600">propositions jusqu'au {jourCourt(d.date_limite)}</p>
         ) : null}
       </div>
       <span aria-hidden="true" className="flex-none text-loam-400">

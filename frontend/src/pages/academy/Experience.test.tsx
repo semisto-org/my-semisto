@@ -141,6 +141,10 @@ describe("Academy, Semisto Experience", () => {
     expect(fermee).toHaveTextContent("Thème libre");
     expect(avril).toHaveTextContent("Attribuée");
     expect(avril).toHaveTextContent("Tailler en hiver");
+    // Nom court : le jour et l'état ; le reste suit en description.
+    expect(mars).toHaveAccessibleName("Samedi 13 mars Ouverte");
+    expect(mars).toHaveAccessibleDescription(/^09:30 – 15:30 2 propositions Greffe · Jardins d'ici propositions jusqu'au 13 déc\.? 2026$/);
+    expect(fermee).toHaveAccessibleDescription(/Thème libre/);
   });
 
   it("ouvrir une date : le formulaire se déplie, rien ne part avant le bouton, la nouvelle ligne reçoit le focus", async () => {
