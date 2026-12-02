@@ -223,6 +223,22 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
     assert_empty @hub.polls.find(JSON.parse(response.body)["sondage"]["id"]).invited_members
   end
 
+  test "des lignes qui ne sont pas des objets sont refusées en 422 items_invalid, sans rien écrire" do
+    connecter(@membre)
+    assert_no_difference -> { Poll.count } do
+      [ "texte", [ "2026-11-14" ], [ 1, 2 ] ].each do |items|
+        ecrire(:post, "sondages", nouveau(items: items))
+        assert_response :unprocessable_content, items.inspect
+        assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+      end
+    end
+    poll = sondage!(auteur: @membre)
+    ecrire(:patch, "sondages/#{poll.id}", { title: "Piraté", items: "texte" })
+    assert_response :unprocessable_content
+    assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+    assert_equal [ "Journée de greffe", 2 ], [ poll.reload.title, poll.items.count ]
+  end
+
   test "modifier : le formulaire rempli, l'avertissement quand des réponses existent, la sorte ne change pas" do
     poll = sondage!(auteur: @membre)
     samedi = poll.items.first

@@ -1342,7 +1342,7 @@ class OpenapiGenerator
           "summary" => "Create a poll, as the v1 form did. Any member of the hub; the bearer is its author. " + "Body: kind (dates|questions, create only), title, description, closes_on (date or empty), items [{id (to keep a row and its answers), " \
                        "date, start_time, end_time (dates) or label (questions)}] in order (a row left out is removed with its answers; items absent keeps them), " \
                        "member_ids (members of the hub to invite; others are ignored; absent keeps them). " + \
-                       "201 with sondage (as GET /my/sondages/{id}) and message; 422 invalid with messages."
+                       "201 with sondage (as GET /my/sondages/{id}) and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects."
         }
       },
       "/my/sondages/new" => { "get" => {
@@ -1371,7 +1371,7 @@ class OpenapiGenerator
           "summary" => "Update a poll, as the v1 edit form. Author, hub admin or academio only (403 poll_managers_only); kind does not change. " + "Body: kind (dates|questions, create only), title, description, closes_on (date or empty), items [{id (to keep a row and its answers), " \
                        "date, start_time, end_time (dates) or label (questions)}] in order (a row left out is removed with its answers; items absent keeps them), " \
                        "member_ids (members of the hub to invite; others are ignored; absent keeps them). " + \
-                       "200 with sondage and message; 422 invalid with messages.",
+                       "200 with sondage and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "delete" => {

@@ -2,7 +2,7 @@ module Api
   module V1
     # v2 : les Sondages des « Outils d'équipe » en React (`/app/outils/sondages`),
     # dans le hub courant. Les mêmes lectures et la même règle que l'écran v1
-    # (`::PollsController`) : tout membre du hub lit la liste et la fiche d'un
+    # (l'ancien `PollsController`, retiré) : tout membre du hub lit la liste et la fiche d'un
     # sondage ; clôturer, rouvrir et supprimer restent à l'auteur, aux admins du
     # hub et à la coordination Academy (la lentille `academio`, relue à chaque
     # requête). Ce n'est pas `Academio::PollsController`, réservé à la lentille :
@@ -10,6 +10,11 @@ module Api
     # crée un sondage ; le modifier suit la règle des gestes. L'écriture passe
     # par `Poll#apply`, la porte de l'écran v1 et de la lentille.
     class MySondagesController < BaseController
+      LignesInvalides = Class.new(StandardError)
+      rescue_from LignesInvalides do
+        render_error("items_invalid", :unprocessable_content)
+      end
+
       before_action -> { require_scope!(:projecto) }
       before_action :set_poll, only: %i[show edit update close reopen destroy]
       before_action :require_poll_manager, only: %i[edit update close reopen destroy]
@@ -78,10 +83,15 @@ module Api
       def poll_params = params.permit(*Poll::EDITABLE_ATTRIBUTES)
 
       # `items` absent : les lignes restent telles quelles (comme la lentille).
+      # Une ligne qui n'est pas un objet (`items` envoyé en texte, une liste de
+      # nombres) est refusée en 422 `items_invalid`, et non en 500.
       def item_rows
         return nil unless params.key?(:items)
 
-        Array(params[:items]).map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
+        rows = Array(params[:items])
+        raise LignesInvalides unless rows.all?(ActionController::Parameters)
+
+        rows.map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
       end
 
       def member_ids = params.key?(:member_ids) ? Array(params[:member_ids]) : nil

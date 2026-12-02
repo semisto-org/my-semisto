@@ -112,9 +112,13 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     const choix = await screen.findByTestId("choix-sorte");
     expect(within(choix).getAllByRole("link").map((a) => a.textContent)).toEqual(["Trouver une date", "Réponses libres"]);
     expect(choix).toHaveTextContent("comme sur Doodle");
-    fireEvent.click(screen.getByTestId("sorte-dates"));
+    const lien = screen.getByTestId("sorte-dates");
+    lien.focus();
+    fireEvent.click(lien);
     await waitFor(() => expect(router.state.location.search).toBe("?sorte=dates"));
     expect(await screen.findByTestId("formulaire-sondage")).toHaveTextContent("Trouver une date");
+    // Le lien choisi a disparu : le focus va au titre de la page, jamais à BODY.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Nouveau sondage" })));
   });
 
   it("une date ajoutée reprend le lendemain de la dernière et ses heures ; Retirer rend le focus à la ligne voisine", async () => {
@@ -184,8 +188,17 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("erreurs")));
     expect(screen.getByTestId("erreurs")).toHaveTextContent("Donne un titre au sondage.");
     expect(envois).toHaveLength(0);
+    const champTitre = screen.getByLabelText("Titre");
+    expect(champTitre).toHaveAttribute("aria-invalid", "true");
+    expect(champTitre).toHaveAccessibleDescription("Donne un titre au sondage.");
+    // Un second refus identique redonne le focus au résumé.
+    champTitre.focus();
+    fireEvent.click(screen.getByTestId("enregistrer"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("erreurs")));
 
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Greffe" } });
+    expect(screen.getByLabelText("Titre")).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByTestId("titre-erreur")).toBeNull();
     fireEvent.click(screen.getByTestId("enregistrer"));
     await waitFor(() => expect(screen.getByTestId("erreurs")).toHaveTextContent("Proposer au moins une date"));
     expect(screen.getByTestId("erreurs")).toHaveAttribute("role", "alert");
@@ -196,7 +209,8 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
   it("modifier : avertissement, lignes gardées avec leur id, sorte figée, Annuler revient à la fiche", async () => {
     const envois = stub(() => ({ corps: { sondage: fiche({ id: 7, sorte: "questions", titre: "Ton avis" }), message: "Sondage enregistré." } }));
     const router = renderPage("/outils/sondages/7/modifier");
-    expect(await screen.findByRole("heading", { level: 1, name: "Modifier « Ton avis »" })).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Modifier « Ton avis »" });
+    await waitFor(() => expect(document.activeElement).toBe(h1));
     expect(screen.getByTestId("avertissement")).toHaveTextContent("Des personnes ont déjà répondu");
     expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/outils/sondages/7");
     expect(within(screen.getByTestId("invites-choisis")).getByText("Bruno Leroy")).toBeInTheDocument();

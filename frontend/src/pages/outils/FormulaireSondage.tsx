@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEnregistrerSondage, useFormulaireSondage, type Formulaire, type Sorte } from "../../api/sondages";
@@ -75,7 +75,7 @@ function Page({ titre, requete }: { titre: string; requete: ReturnType<typeof us
       ) : d.sorte === null ? (
         <ChoixSorte d={d} />
       ) : (
-        <FormulaireSondage key={`${d.id ?? "nouveau"}-${d.sorte}`} d={d} sorte={d.sorte} />
+        <FormulaireSondage key={`${d.id ?? "nouveau"}-${d.sorte}`} d={d} sorte={d.sorte} h1={h1} />
       )}
     </div>
   );
@@ -109,6 +109,8 @@ function ChoixSorte({ d }: { d: Formulaire }) {
   );
 }
 
+const TITRE_VIDE = "Donne un titre au sondage.";
+
 type Rangee = { cle: number; id: number | null; date: string; debut: string; fin: string; libelle: string };
 
 const lendemain = (iso: string) => {
@@ -117,7 +119,7 @@ const lendemain = (iso: string) => {
   return jour.toISOString().slice(0, 10);
 };
 
-function FormulaireSondage({ d, sorte }: { d: Formulaire; sorte: Sorte }) {
+function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: RefObject<HTMLHeadingElement | null> }) {
   const navigate = useNavigate();
   const enregistrer = useEnregistrerSondage(d.id);
   const dates = sorte === "dates";
@@ -135,6 +137,19 @@ function FormulaireSondage({ d, sorte }: { d: Formulaire; sorte: Sorte }) {
   const alerte = useRef<HTMLDivElement>(null);
   const premiers = useRef(new Map<number, HTMLInputElement>());
   const ajouterRef = useRef<HTMLButtonElement>(null);
+  const [titreVide, setTitreVide] = useState(false);
+
+  // Le lien qui menait ici (la sorte choisie, « Modifier ») a disparu : le
+  // titre de la page reprend le focus (jamais BODY), sans ouvrir de clavier
+  // sur téléphone.
+  useEffect(() => {
+    h1.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Chaque refus (même texte qu'avant) redonne le focus au résumé.
+  useEffect(() => {
+    if (erreurs.length > 0) alerte.current?.focus();
+  }, [erreurs]);
 
   const maj = (cle: number, champ: keyof Rangee, valeur: string) => setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, [champ]: valeur } : l)));
   const ajouter = () => {
@@ -150,15 +165,16 @@ function FormulaireSondage({ d, sorte }: { d: Formulaire; sorte: Sorte }) {
     requestAnimationFrame(() => (suivante ? premiers.current.get(suivante.cle) : ajouterRef.current)?.focus());
   };
 
-  const montrer = (messages: string[]) => {
-    setErreurs(messages);
-    requestAnimationFrame(() => alerte.current?.focus());
-  };
+  const montrer = (messages: string[]) => setErreurs([...messages]);
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (enregistrer.isPending) return;
-    if (!titre.trim()) return montrer(["Donne un titre au sondage."]);
+    if (!titre.trim()) {
+      setTitreVide(true);
+      return montrer([TITRE_VIDE]);
+    }
+    setTitreVide(false);
     setErreurs([]);
     enregistrer.mutate(
       {
@@ -210,14 +226,24 @@ function FormulaireSondage({ d, sorte }: { d: Formulaire; sorte: Sorte }) {
         <input
           id="sondage-titre"
           value={titre}
-          onChange={(e) => setTitre(e.target.value)}
+          onChange={(e) => {
+            setTitre(e.target.value);
+            if (titreVide && e.target.value.trim()) setTitreVide(false);
+          }}
           maxLength={200}
           required
           aria-required="true"
+          aria-invalid={titreVide || undefined}
+          aria-describedby={titreVide ? "sondage-titre-erreur" : undefined}
           placeholder={t.titre_exemple}
           className={champ}
           data-testid="champ-titre"
         />
+        {titreVide && (
+          <p id="sondage-titre-erreur" className="m-0 text-sm font-semibold text-danger-700" data-testid="titre-erreur">
+            {TITRE_VIDE}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">
