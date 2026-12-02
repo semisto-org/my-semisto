@@ -82,7 +82,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal %w[activities tasks contacts ideas reporting documents settings], a["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy", a["onglets"].first["url"]
     assert_equal "Activités", a["onglets"].first["libelle"]
-    assert_equal [ [ "activities", "Activités", "/app/academy" ], [ "types", "Types d'activité", "/academio/types" ], [ "experience", "Experience", "/academio/experience" ] ],
+    assert_equal [ [ "activities", "Activités", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/academio/experience" ] ],
                  a["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
     assert_equal "/academio/activities/new", a.dig("actions", "ajouter_activite")
   end

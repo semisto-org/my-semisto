@@ -1,0 +1,196 @@
+require "test_helper"
+
+# v2 : les présences d'une session Academy, la matrice
+# (`GET /api/v1/my/academy/sessions/:id/presences`, v1
+# `participant_lists/attendances#show`) et le Jour J
+# (`GET /api/v1/my/academy/sessions/:id/jour-j`, v1 `participant_lists/day_of#show`).
+# Les mêmes lectures que l'écran v1, la même garde (l'outil Formation : membre
+# du projet, sans grant `academio`), rien d'une autre session ni d'un autre hub ;
+# la bascule passe par le point existant `POST /participant_lists/:id/attendance/toggle`.
+class ApiMyAcademyPresencesTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:one)
+    @autre = users(:two)
+    @session = session!("Concevoir sa forêt comestible")
+    @liste = @session.training_root
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+  end
+
+  def session!(nom, hub: @hub, membre: @moi, kind: "academy")
+    projet = Project.create!(hub: hub, name: nom, kind: kind, academy_status: "planned",
+                             registration_mode: "closed", creator: @moi, access: "invite_only")
+    projet.project_memberships.create!(user: membre)
+    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
+    projet
+  end
+
+  def seance!(projet, jour, heure: 9, journee: false, lieu: nil, annulee: false)
+    calendrier = projet.tools.find_by(kind: "schedule")&.root_recording ||
+                 projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    entree = ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: heure), ends_at: jour.in_time_zone.change(hour: 17),
+                               all_day: journee, location: lieu)
+    rec = Recording.compose!(bucket: projet, creator: @moi, parent: calendrier, recordable: entree, title: "Séance")
+    entree.update_columns(cancelled_at: Time.current) if annulee
+    rec
+  end
+
+  def inscrire!(prenom, statut, liste: @liste, remarques: "", il_y_a: 0)
+    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+    rec = Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
+                             recordable: Participant.new(contact: contact, status: statut, source: "manual", remarks: remarques),
+                             title: prenom)
+    rec.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
+    rec
+  end
+
+  def matrice(id = @liste.id)
+    get "/api/v1/my/academy/sessions/#{id}/presences"
+    assert_response :success
+    JSON.parse(response.body).fetch("academy_presences")
+  end
+
+  def jour_j(id = @liste.id, params = {})
+    get "/api/v1/my/academy/sessions/#{id}/jour-j", params: params
+    assert_response :success
+    JSON.parse(response.body).fetch("academy_jour_j")
+  end
+
+  test "la matrice : une colonne par séance datée non annulée, une ligne par inscription, trois états" do
+    tard = seance!(@session, Date.current + 7, journee: true)
+    tot = seance!(@session, Date.current - 7, heure: 14)
+    seance!(@session, Date.current + 1, annulee: true)
+    alice = inscrire!("Alice", "confirmed", il_y_a: 30)
+    bruno = inscrire!("Bruno", "waitlist", il_y_a: 20)
+    Attendance.create!(schedule_entry: tot.recordable, participant: alice.recordable, present: true)
+    Attendance.create!(schedule_entry: tard.recordable, participant: alice.recordable, present: false)
+
+    m = matrice
+    assert_equal [ tot.id, tard.id ], m["seances"].map { |s| s["id"] }, "chronologique, sans la séance annulée"
+    assert_equal "14:00", m["seances"].first["heure"]
+    assert m["seances"].last["journee"]
+    assert_nil m["seances"].last["heure"], "une journée entière n'a pas d'heure, comme la v1"
+    assert_equal [ alice.id, bruno.id ], m["participants"].map { |p| p["id"] }, "par date d'inscription, liste d'attente comprise, comme la v1"
+    assert_equal "Alice EXEMPLE", m["participants"].first["nom"]
+    assert_equal [ %w[present absent], %w[unmarked unmarked] ], m["participants"].map { |p| p["cases"] }
+    s = m["session"]
+    assert_equal [ @liste.id, @session.name, false ], s.values_at("id", "nom", "lecture")
+    assert_equal "/app/academy/sessions/#{@liste.id}/jour-j", s["jour_j_url"]
+    assert_equal "/api/v1/participant_lists/#{@liste.id}/attendance/toggle", s["bascule_url"]
+
+    e = m["entete"]
+    assert_equal @session.name, e.dig("session", "nom")
+    assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], e["onglets"].map { |o| o["cle"] }
+    assert_equal "/app/academy/sessions/#{@liste.id}/presences", e["onglets"].find { |o| o["cle"] == "attendance" }["url"]
+    assert_match %r{/edit\z}, e["reglages"]
+  end
+
+  test "le bouton du jour mène au Jour J v2, sur la séance du jour" do
+    seance = seance!(@session, Date.current)
+    get "/api/v1/my/academy/sessions/#{@liste.id}"
+    assert_response :success
+    assert_equal "/app/academy/sessions/#{@liste.id}/jour-j?seance=#{seance.id}", JSON.parse(response.body).dig("academy_session", "session", "jour_j")
+    assert_equal "/app/academy/sessions/#{@liste.id}/jour-j?seance=#{seance.id}", jour_j.dig("entete", "session", "jour_j")
+  end
+
+  test "une case basculée par le point existant se relit dans la matrice et au Jour J" do
+    seance = seance!(@session, Date.current)
+    alice = inscrire!("Alice", "registered")
+    bascule = ->(attendu) do
+      post "/api/v1/participant_lists/#{@liste.id}/attendance/toggle", headers: ORIGINE,
+           params: { schedule_entry_recording_id: seance.id, participant_recording_id: alice.id }
+      assert_response :success
+      assert_equal attendu, JSON.parse(response.body).dig("attendance", "present")
+    end
+    bascule.call(true)
+    assert_equal [ "present" ], matrice["participants"].first["cases"]
+    assert jour_j["personnes"].first["arrive"]
+    assert_equal 1, jour_j["arrives"]
+    bascule.call(false)
+    assert_equal [ "absent" ], matrice["participants"].first["cases"]
+    assert_not jour_j["personnes"].first["arrive"]
+  end
+
+  test "le Jour J : la séance du jour, sinon la prochaine, sinon la dernière ; ?seance= en choisit une autre" do
+    passee = seance!(@session, Date.current - 10, lieu: "Verger d'Exemple")
+    prochaine = seance!(@session, Date.current + 3)
+    assert_equal prochaine.id, jour_j.dig("seance", "id"), "pas de séance aujourd'hui : la prochaine"
+    assert_equal passee.id, jour_j(@liste.id, seance: passee.id).dig("seance", "id")
+    assert_equal "Verger d'Exemple", jour_j(@liste.id, seance: passee.id).dig("seance", "lieu")
+    assert_equal prochaine.id, jour_j(@liste.id, seance: 0).dig("seance", "id"), "une séance d'ailleurs ne se choisit pas"
+
+    aujourdhui = seance!(@session, Date.current)
+    assert_equal aujourdhui.id, jour_j.dig("seance", "id")
+    assert_equal 3, jour_j["seances"].size
+
+    autre = session!("Sans séance")
+    j = jour_j(autre.training_root.id)
+    assert_nil j["seance"]
+    assert_equal [], j["seances"]
+  end
+
+  test "le Jour J : les inscrit·es qui ont une place, par nom, avec leurs remarques ; le groupe et les formateur·rices" do
+    seance!(@session, Date.current)
+    inscrire!("Zoé", "confirmed", remarques: "Végétarienne")
+    inscrire!("Bruno", "registered")
+    inscrire!("Carla", "waitlist")
+    inscrire!("Dora", "cancelled")
+    formatrice = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org", phone: "+32 470 00 00 00")
+    @session.update!(facilitator_ids: [ formatrice.id ])
+
+    j = jour_j
+    assert_equal [ "Bruno EXEMPLE", "Zoé EXEMPLE" ], j["personnes"].map { |p| p["nom"] }
+    assert_equal [ nil, "Végétarienne" ], j["personnes"].map { |p| p["remarques"] }
+    assert_equal [ "bruno@exemple.org", "zoé@exemple.org" ].sort, j["ecrire_au_groupe"].sort
+    assert_equal [ { "id" => formatrice.id, "nom" => formatrice.display_name, "telephone" => "+32 470 00 00 00", "email" => "fanny@exemple.org" } ], j["formateurs"]
+    assert_equal 0, j["arrives"]
+  end
+
+  test "sans le grant academio : les présences s'ouvrent quand même (la garde est celle de l'outil Formation)" do
+    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    seance!(@session, Date.current)
+    inscrire!("Alice", "confirmed")
+    assert_equal 1, matrice["participants"].size
+    assert_equal 1, jour_j["personnes"].size
+  end
+
+  test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
+    fermee = session!("Session fermée", membre: @autre)
+    inscrire!("Secret", "confirmed", liste: fermee.training_root)
+    memberships(:one_wallonie).update!(role: "member")
+    %w[presences jour-j].each do |page|
+      get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/#{page}"
+      assert_response :not_found
+      assert_not_includes response.body, "Secret"
+    end
+  end
+
+  test "isolation : la liste d'un autre hub et un outil Participants hors Academy sortent en 404" do
+    Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
+    ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
+    cercle = session!("Cercle", kind: "circle")
+    [ ailleurs.training_root.id, cercle.tools.find_by(kind: "participant_list").root_recording.id ].each do |id|
+      %w[presences jour-j].each do |page|
+        get "/api/v1/my/academy/sessions/#{id}/#{page}"
+        assert_response :not_found
+      end
+    end
+  end
+
+  test "un jeton sans le scope projecto : 403" do
+    delete session_path
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[academio])
+    get "/api/v1/my/academy/sessions/#{@liste.id}/jour-j", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "le drapeau lecture suit la garde d'écriture du projet, comme l'écran v1" do
+    page = ::Academio::PagePresences.new(@liste, scope: Recording.visible_to(@moi, @hub))
+    assert JSON.parse(AcademyPresencesResource.new(page, params: { lecture: true }).serialize).dig("academy_presences", "session", "lecture")
+    assert_equal false, matrice.dig("session", "lecture"), "membre du projet : la bascule est offerte"
+  end
+end

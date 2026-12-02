@@ -312,7 +312,7 @@ function Liste({ liste }: { liste: ListeTaches }) {
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
       <h2 id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
-        <a href={ouvrirRecording(liste.id)} className={`text-brand-800 no-underline hover:underline ${focusable}`}>
+        <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
           {liste.title}
         </a>
       </h2>
@@ -409,10 +409,10 @@ function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[
           ↻
         </span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
         <a
           href={ouvrirRecording(t.id)}
-          className={`min-w-0 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-loam-500" : "text-loam-900"} no-underline ${focusable}`}
+          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-loam-500" : "text-loam-900"} no-underline ${focusable}`}
         >
           {t.title}
         </a>

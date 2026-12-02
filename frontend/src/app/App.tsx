@@ -4,8 +4,17 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
-import { Lieux as AcademyLieux } from "../pages/academy/lentille/Lieux";
+import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
 import { TachesAcademy } from "../pages/academy/lentille/TachesAcademy";
+import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
+import { Types as AcademyTypes } from "../pages/academy/Types";
+import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
+import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
+import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
+import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
+import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
+import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
@@ -48,13 +57,23 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/types", element: <AcademyTypes /> },
+      { path: "academy/types/:id", element: <AcademyTypeFiche /> },
+      { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/annuaire", element: <AcademyParticipants /> },
+      { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
+      { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
+      { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
+      { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
+      { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
-      { path: "academy/reglages/lieux", element: <AcademyLieux /> },
+      { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },
