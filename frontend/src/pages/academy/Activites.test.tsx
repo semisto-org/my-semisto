@@ -32,19 +32,19 @@ const ACCUEIL: AccueilAcademy = {
   actions: { ajouter_activite: "/app/academy/nouvelle", ajouter_type: "/academio/types/new" },
   a_venir: [
     {
-      id: 10, nom: "Taille productive des fruitiers", url: "/participant_lists/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
+      id: 10, nom: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
       du: "2027-01-15", au: "2027-01-15", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16,
       workflow: { etat: "en_cours", phase: "before", phase_libelle: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
     },
     {
-      id: 11, nom: "Concevoir sa forêt comestible", url: "/participant_lists/4", type: null, couleur: "#5b5781",
+      id: 11, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", type: null, couleur: "#5b5781",
       du: null, au: null, statut: "planned", annulee: false, lieu: null, inscrits: 3, capacite: null,
       workflow: { etat: "a_lancer", phase: null, phase_libelle: null, prochaine: null, a_traiter: 0 },
     },
   ],
   passees: [
     {
-      id: 9, nom: "Visite de la forêt comestible d'Erpent", url: "/participant_lists/2", type: null, couleur: "#5b5781",
+      id: 9, nom: "Visite de la forêt comestible d'Erpent", url: "/app/academy/sessions/2", type: null, couleur: "#5b5781",
       du: "2026-10-03", au: "2026-10-03", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacite: 20, workflow: null,
     },
   ],
@@ -63,7 +63,7 @@ const ACCUEIL: AccueilAcademy = {
       {
         nom: "Taille", url: "/academio/activities/1", couleur: "#EF4444",
         seances: [{
-          id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/participant_lists/3", couleur: "#EF4444",
+          id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", couleur: "#EF4444",
           du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
           session_du: null, session_au: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacite: 16,
           workflow: null, conflits: ["Congés scolaires : Carnaval"],
@@ -137,7 +137,7 @@ describe("Academy, Activités", () => {
     const lignes = await screen.findAllByTestId("session");
     expect(lignes).toHaveLength(3);
     const taille = lignes[0]!;
-    expect(taille).toHaveAttribute("href", "/participant_lists/3");
+    expect(taille).toHaveAttribute("href", "/academy/sessions/3");
     expect(taille).toHaveTextContent(plageCourte("2027-01-15", "2027-01-15")!);
     expect(taille).toHaveTextContent("14 / 16");
     expect(taille).toHaveTextContent("Les 4 Sources");
