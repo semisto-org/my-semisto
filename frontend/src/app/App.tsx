@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
+import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
+import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
+import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
+import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
@@ -42,6 +46,11 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "academy", element: <AcademyActivites /> },
+      { path: "academy/annuaire", element: <AcademyParticipants /> },
+      { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
+      { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
+      { path: "academy/annuaire/lieux", element: <AcademyLieux /> },
+      { path: "academy/annuaire/reseau", element: <AcademyReseau /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },
