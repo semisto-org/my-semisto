@@ -983,6 +983,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : « Ajouter une activité » de l'Academy (lentille academio).
+      "/my/academy/nouvelle" => {
+        "get" => {
+          "summary" => "The Academy « Ajouter une activité » form in the current hub, as the v1 /academio/activities/new screen builds it. Requires academio " \
+                       "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). types [{id, nom, couleur, description, etapes (workflow steps)}]; " \
+                       "with type (a training type of this hub): formulaire {type_id, nom, journees [{date, debut, fin}], lieu_id, animateur_ids, prix, acompte, tva, places, " \
+                       "inscription, hebergement, lancer_workflow, etapes_workflow} prefilled from the type's template (Academio::NewSession.for_type), " \
+                       "lieux [{id, nom, compatible}] (compatible with the type first) and animateurs [{id, nom}] (the Academy directory plus the template's trainers); " \
+                       "formulaire null and both lists empty otherwise. modes_inscription [{cle, libelle}], liens {nouveau_type}.",
+          "parameters" => [ { "name" => "type", "in" => "query", "required" => false, "description" => "Training type id; unknown ids give the type picker only.",
+                              "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Create an Academy session the way the v1 form does (Academio::NewSession): academy project, default tools, training list and prices " \
+                       "from the type, one Calendar session per dated day, base price, and the type's workflow started when start_workflow and the type has steps. " \
+                       "Requires academio. Body session {training_type_id, name, training_location_id, price_euros, deposit_euros, vat_rate, max_participants, " \
+                       "registration_mode (open|invite|closed), requires_accommodation, start_workflow, facilitator_ids (contacts of this hub), days [{date (YYYY-MM-DD), starts, ends (HH:MM)}]}. " \
+                       "201 session {id (project), session_id (training list recording), url (the v2 session page)}; 422 invalid {messages}.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "session" ],
+                             "properties" => { "session" => { "type" => "object" } } } } } }
+        }
+      },
       # v2 : les « Types d'activité » de l'Academy (lentille academio).
       "/my/academy/types" => { "get" => {
         "summary" => "The Academy activity types catalogue in the current hub, as the v1 /academio/types screen lists it (by name). Requires academio " \
@@ -1013,7 +1035,7 @@ class OpenapiGenerator
         "summary" => "Academy « Annuaire › Participant·es » in the current hub, as the v1 /academio/participants screen reads it. Requires academio " \
                      "(403 insufficient_scope otherwise). onglets, sous_onglets [{cle, libelle, url}], total, page, pages (60 per page), " \
                      "filtres {q, type_id, session_id, types [{id, nom}], sessions [{id, nom, du}] (latest first)}, " \
-                     "personnes [{contact {id, nom, initiales, organisation, ligne (email, else phone, else null), url (v1 card)}, " \
+                     "personnes [{contact {id, nom, initiales, organisation, ligne (email, else phone, else null), url (the v2 card)}, " \
                      "activites [{id, nom, url}] (the two latest), activites_en_plus, retours, solde_du_cents, membre_asbl, derniere_visite (date or null)}]: " \
                      "one line per person registered (not cancelled) in an academy session the bearer can access. Same fields as the v1 screen, nothing more.",
         "parameters" => [
@@ -1025,7 +1047,7 @@ class OpenapiGenerator
       } },
       "/my/academy/annuaire/formateurs" => { "get" => {
         "summary" => "Academy « Annuaire › Formateur·rices » in the current hub, as the v1 /academio/people/trainers screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v2 url)}, " \
                      "personnes [{contact (as for participants), prochaine {id, nom, url, du, au} or null, a_venir, passees, types [{id, nom, couleur}]}]: " \
                      "contacts named facilitator of a session the bearer can access, proposed by an activity type, or tagged academy and formateur·rice.",
         "parameters" => [ { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
@@ -1037,9 +1059,9 @@ class OpenapiGenerator
       } },
       "/my/academy/annuaire/reseau" => { "get" => {
         "summary" => "Academy « Annuaire › Réseau Academy » in the current hub, as the v1 /academio/contacts screen reads it. Requires academio. " \
-                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v1 url)}, filtres {q, tag_id, etiquettes [{id, nom}]}, " \
+                     "onglets, sous_onglets, total, page, pages, actions {ajouter (v2 url)}, filtres {q, tag_id, etiquettes [{id, nom}]}, " \
                      "contacts [{contact (as for participants), etiquettes (names, academy left out), membre_asbl, derniere_visite, commentaires}]: the hub's contacts tagged academy. " \
-                     "With q, hors_annuaire {total, contacts [{id, nom, initiales, organisation, email, telephone, etiquettes}] (20 at most), creer_url (v1)}: " \
+                     "With q, hors_annuaire {total, contacts [{id, nom, initiales, organisation, email, telephone, etiquettes}] (20 at most), creer_url (v2)}: " \
                      "the other contacts of the hub matching q; null without q.",
         "parameters" => [
           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
@@ -1051,6 +1073,43 @@ class OpenapiGenerator
         "summary" => "Put a contact of the current hub into the Réseau Academy (tags it academy), as the v1 « Ajouter à Academy » button. Requires academio; " \
                      "404 for a contact of another hub. Returns contact {id, nom} and message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : la fiche d'un contact vue depuis l'Academy (lentille academio).
+      "/my/academy/contacts/{id}" => { "get" => {
+        "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
+                     "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
+                     "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
+                     "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
+                     "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
+                     "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v1)}; " \
+                     "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
+                     "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
+                     "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
+                     "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/contacts/new" => { "get" => {
+        "summary" => "What the Academy « Nouveau contact » form opens with, as the v1 /academio/contacts/new screen. Requires academio. " \
+                     "onglets, titre, role (facilitator or null), aide (the v1 hint under the title), retour {libelle, url}, valeurs {kind, organisation_name, first_name, last_name, email, phone, " \
+                     "tag_list (academy, plus formateur·rice with role=facilitator)}, etiquettes_du_hub (names). q pre-fills the email, the phone, or first and last name.",
+        "parameters" => [
+          { "name" => "role", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => [ "facilitator" ] } },
+          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+          { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } }
+        ]
+      } },
+      "/my/academy/contacts" => { "post" => {
+        "summary" => "Create a contact from the Academy, as the v1 Academio form: the same fields as Contacto (contact {kind, organisation_name, first_name, " \
+                     "last_name, email, phone, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, send_internship_invitation, " \
+                     "notes (HTML), tag_list (comma separated)}); the academy tag is always added. Requires academio. 201 with contact {id, nom, url} and message; " \
+                     "422 invalid with messages and champs {field: [full messages]}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "contact" => { "type" => "object" } }, "required" => [ "contact" ] } } } }
+      } },
+      "/my/academy/contacts/{id}/comments" => { "post" => {
+        "summary" => "Comment on an Academy contact's card, as the v1 « Commenter » (Recording#comment!, @mentions notified). Requires academio; " \
+                     "404 outside the Academy perimeter (as GET). body (HTML) required, 422 invalid when empty. 201 with commentaire {id, auteur, cree_le, body_html} and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
       } },
       # v2 : les présences d'une session (la matrice) et son Jour J.
       "/my/academy/sessions/{id}/presences" => { "get" => {

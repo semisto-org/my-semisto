@@ -60,7 +60,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal 1, a["total"]
     lea = a["personnes"].sole
     assert_equal({ "id" => @lea.id, "nom" => "Léa EXEMPLE", "initiales" => "LE", "organisation" => false,
-                   "ligne" => "lea@exemple.org", "url" => "/academio/contacts/#{@lea.id}" }, lea["contact"])
+                   "ligne" => "lea@exemple.org", "url" => "/app/academy/contacts/#{@lea.id}" }, lea["contact"])
     assert_equal 6000, lea["solde_du_cents"]
     assert_equal [ "Focus forêt comestible" ], lea["activites"].map { |x| x["nom"] }, "l'archivée n'est pas une activité active, comme en v1"
     assert_equal false, lea["membre_asbl"]
@@ -108,7 +108,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal "Focus forêt comestible", christophe["prochaine"]["nom"]
     assert_equal [ 1, 1 ], [ christophe["a_venir"], christophe["passees"] ]
     assert_equal [ { "id" => @type.id, "nom" => "Taille", "couleur" => "#EF4444" } ], christophe["types"]
-    assert_equal "/academio/contacts/new?role=facilitator", a["actions"]["ajouter"]
+    assert_equal "/app/academy/contacts/new?role=facilitator", a["actions"]["ajouter"]
   end
 
   test "lieux : sessions à venir et passées, fiche du lieu en v1" do
@@ -140,7 +140,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     autre = cherche["hors_annuaire"]
     assert_equal 1, autre["total"]
     assert_equal "Christophe EXEMPLE", autre["contacts"].sole["nom"]
-    assert_equal "/academio/contacts/new?q=Christophe", autre["creer_url"]
+    assert_equal "/app/academy/contacts/new?q=Christophe", autre["creer_url"]
   end
 
   test "ajouter au réseau : le contact reçoit l'étiquette academy ; un contact d'un autre hub : 404" do
