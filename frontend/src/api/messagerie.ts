@@ -54,6 +54,11 @@ export type Message = {
   reponses: number;
   fil_de: string | null;
   fil_racine_id: number | null;
+  // Sous une racine de fil : les derniers répondants et l'heure de la dernière réponse.
+  derniers_repondants: Personne[];
+  derniere_reponse_at: string | null;
+  // Ma marque « Gardé de côté » à traiter sur ce message (pour moi seul).
+  garde_id: number | null;
   pieces: boolean;
   boosts: Reaction[];
   reponse_a: Citation | null;
@@ -120,18 +125,140 @@ export function useEcrire(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
     // `html` : le HTML de l'éditeur, envoyé en `rich_body` comme le composer v1.
-    mutationFn: (c: { lieu: Lieu; id: number; html: string; reponseA?: number | null }) =>
+    // `fil` : répondre dans le fil de cette racine, et aussi dans le canal ou non.
+    mutationFn: (c: { lieu: Lieu; id: number; html: string; reponseA?: number | null; fil?: { racine: number; aussiDansLeCanal: boolean } }) =>
       api<{ message: Message }>(`${chemin(c.lieu, c.id)}/messages`, {
         method: "POST",
         hubId,
-        body: c.reponseA ? { rich_body: c.html, reply_to_id: c.reponseA } : { rich_body: c.html },
+        body: {
+          rich_body: c.html,
+          ...(c.reponseA ? { reply_to_id: c.reponseA } : {}),
+          ...(c.fil ? { thread_parent_id: c.fil.racine, also_in_channel: c.fil.aussiDansLeCanal } : {}),
+        },
       }),
-    // Rendre la promesse garde l'envoi « en cours » jusqu'au fil rechargé.
+    // Rendre la promesse garde l'envoi « en cours » jusqu'au fil rechargé (le
+    // panneau du fil se range sous la même clé que sa conversation).
     onSettled: (_r, _e, c) =>
       Promise.all([
         client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.lieu, c.id] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fils"] }),
       ]),
+  });
+}
+
+// ── Les fils de discussion (#1444) ─────────────────────────────────────────
+export type FilDeDiscussion = { conversation: Conversation; racine: Message; reponses: Message[]; suivi: boolean; concerne: boolean };
+
+export function useFilDeDiscussion(hubId: number | null, lieu: Lieu, id: number, racine: number) {
+  return useQuery<FilDeDiscussion>({
+    queryKey: [...base(hubId), "fil", lieu, id, "discussion", racine],
+    queryFn: ({ signal }) => api<FilDeDiscussion>(`${chemin(lieu, id)}/threads/${racine}`, { signal, hubId }),
+    refetchInterval: RAFRAICHIR,
+  });
+}
+
+export function useLireFil(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { lieu: Lieu; id: number; racine: number }) => api(`${chemin(c.lieu, c.id)}/threads/${c.racine}/read`, { method: "POST", hubId }),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fils"] }),
+      ]),
+  });
+}
+
+// « Ne plus suivre » / « Suivre le fil » : la porte /thread_unfollows d'avant la v2.
+export function useSuivreFil(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (c: { lieu: Lieu; id: number; racine: number; suivre: boolean }) =>
+      api("/thread_unfollows", {
+        method: c.suivre ? "DELETE" : "POST",
+        hubId,
+        body: { kind: c.lieu === "canal" ? "campfire" : "ping", id: c.id, message_id: c.racine },
+      }),
+    onSettled: (_r, _e, c) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.lieu, c.id, "discussion", c.racine] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fils"] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
+      ]),
+  });
+}
+
+export type FilSuivi = {
+  lieu: Lieu;
+  conversation_id: number;
+  nom: string;
+  racine_id: number;
+  auteur: Personne | null;
+  auteur_court: string | null;
+  extrait: string;
+  reponses: number;
+  derniere: string;
+  non_lus: number;
+};
+
+export function useFils(hubId: number | null) {
+  return useQuery<FilSuivi[]>({
+    queryKey: [...base(hubId), "fils"],
+    queryFn: ({ signal }) => api<{ fils: FilSuivi[] }>("/my/messaging/threads", { signal, hubId }).then((r) => r.fils),
+    refetchInterval: RAFRAICHIR,
+  });
+}
+
+// ── « Gardés de côté » : la porte /my/saved_messages d'avant la v2 ──────────
+export type Garde = {
+  id: number;
+  kind: "campfire" | "ping";
+  message_id: number;
+  channel_id: number | null;
+  channel_name: string | null;
+  thread_root_id: number | null;
+  excerpt: string;
+  author: string | null;
+  message_created_at: string | null;
+  completed: boolean;
+  completed_at: string | null;
+  personal_reminder_id: number | null;
+};
+export type StatutGardes = "open" | "completed";
+
+export function useGardes(hubId: number | null, statut: StatutGardes) {
+  return useQuery<Garde[]>({
+    queryKey: [...base(hubId), "gardes", statut],
+    queryFn: ({ signal }) => api<{ saved_messages: Garde[] }>(`/my/saved_messages?status=${statut}`, { signal, hubId }).then((r) => r.saved_messages),
+  });
+}
+
+export type GesteGarde =
+  | { quoi: "garder"; lieu: Lieu; message: number }
+  | { quoi: "retirer"; garde: number }
+  | { quoi: "fait"; garde: number }
+  | { quoi: "rouvrir"; garde: number }
+  | { quoi: "tache"; garde: number };
+
+export function useGesteGarde(hubId: number | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (g: GesteGarde) => {
+      switch (g.quoi) {
+        case "garder":
+          return api("/my/saved_messages", { method: "POST", hubId, body: { kind: g.lieu === "canal" ? "campfire" : "ping", message_id: g.message } });
+        case "retirer":
+          return api(`/my/saved_messages/${g.garde}`, { method: "DELETE", hubId });
+        case "fait":
+        case "rouvrir":
+          return api(`/my/saved_messages/${g.garde}`, { method: "PATCH", hubId, body: { saved_message: { completed: g.quoi === "fait" } } });
+        case "tache":
+          return api(`/my/saved_messages/${g.garde}/task`, { method: "POST", hubId });
+      }
+    },
+    // La marque se lit sur les messages, la colonne et la vue : tout se relit.
+    onSettled: () => client.invalidateQueries({ queryKey: base(hubId) }),
   });
 }
 

@@ -2,15 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe, texteEnHtml } from "./riche";
 import { createPortal } from "react-dom";
+import { Link } from "react-router";
 import { REACTIONS, type Mentionnable, type Message } from "../../api/messagerie";
-import { FUSEAU, heure } from "../../lib/dates";
+import { FUSEAU, heure, ilYa } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 
 // Un message du fil et ce qu'on peut en faire, comme la bulle et le menu ··· de
-// la v1 (campfire_lines/_line, ping_messages/_message) : la citation, le corps,
-// les aperçus de liens, les réactions et qui les a posées ; le menu pose la
-// grille de réaction, « Répondre », « Modifier » et « Supprimer » selon les
-// droits que le serveur a donnés pour CE message.
+// la v1 (campfire_lines/_line, ping_messages/_message) : le repère « Gardé de
+// côté », la citation, le corps, les aperçus de liens, les réactions et qui
+// les a posées, le résumé du fil sous sa racine ; le menu pose la grille de
+// réaction, « Répondre dans le fil », « Répondre », « Garder de côté »,
+// « Modifier » et « Supprimer » selon les droits que le serveur a donnés pour
+// CE message. Dans le panneau d'un fil (`dansLeFil`), ni résumé ni « Répondre
+// dans le fil », comme `en_fil: true` en v1.
 
 const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -24,7 +28,11 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 export type Actions = {
   reagir: (contenu: string) => void;
   retirer: (reaction: number, contenu: string) => void;
-  repondre: () => void;
+  // Absent : pas de « Répondre » en citant (le panneau d'un fil a son composer).
+  repondre?: () => void;
+  // Le chemin React du fil d'une racine (ouvrir, résumé, « A répondu dans le fil »).
+  lienFil?: (racine: number) => string;
+  garder: () => void;
   modifier: (html: string) => Promise<boolean>;
   supprimer: () => void;
   masquer: () => void;
@@ -44,9 +52,10 @@ type Props = {
   surEditionOuverte?: () => void;
   // Vrai si le Fil a repris le focus (édition ouverte par flèche haut).
   rendreLeFocus?: () => boolean;
+  dansLeFil?: boolean;
 };
 
-export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus }: Props) {
+export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, chargerMentionnables, modifierMaintenant, surEditionOuverte, rendreLeFocus, dansLeFil }: Props) {
   const nom = m.auteur?.name ?? "Quelqu'un";
   const [edition, setEdition] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);
@@ -105,11 +114,16 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
             {heure(m.created_at)}
           </time>
         </p>
-        {m.fil_de && m.fil_racine_id && (
+        {m.garde_id !== null && (
+          <p className="m-0 text-xs font-bold text-brand-700">
+            <span aria-hidden="true">🔖 </span>Gardé de côté
+          </p>
+        )}
+        {!dansLeFil && m.fil_de && m.fil_racine_id && actions.lienFil && (
           <p className="m-0 text-xs text-loam-600">
-            <a href={`${v1}?fil=${m.fil_racine_id}`} className={lien}>
+            <Link to={actions.lienFil(m.fil_racine_id)} className={`inline-flex min-h-11 items-center ${lien}`}>
               A répondu dans le fil de {m.fil_de}
-            </a>
+            </Link>
           </p>
         )}
         {m.reponse_a && <CitationDuMessage citation={m.reponse_a} allerA={actions.allerA} />}
@@ -213,10 +227,22 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
             })}
           </ul>
         )}
-        {m.reponses > 0 && (
-          <a href={`${v1}?fil=${m.id}`} className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
-            {pluriel(m.reponses, "réponse", "réponses")} dans le fil
-          </a>
+        {!dansLeFil && m.reponses > 0 && actions.lienFil && (
+          // Le résumé de `_resume_fil` : les derniers répondants, « N réponses »,
+          // l'heure de la dernière. Il ouvre le fil.
+          <Link
+            to={actions.lienFil(m.id)}
+            data-resume-fil={m.id}
+            className={`mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-md pr-2 text-sm no-underline hover:bg-loam-900/5 ${focus}`}
+          >
+            <span aria-hidden="true" className="flex flex-none -space-x-1">
+              {m.derniers_repondants.map((p) => (
+                <Avatar key={p.id} name={p.name} size={20} />
+              ))}
+            </span>
+            <span className="font-bold text-brand-700 underline">{pluriel(m.reponses, "réponse", "réponses")}</span>
+            {m.derniere_reponse_at && <span className="min-w-0 truncate text-xs text-loam-600">dernière {ilYa(m.derniere_reponse_at)}</span>}
+          </Link>
         )}
       </div>
       <MenuDuMessage
@@ -329,7 +355,6 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
   }, [ouvert, feuille]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editable = ecriture && m.editable;
-  if (!ecriture && !m.destroyable) return null;
 
   const basculer = () => {
     if (!ouvert) {
@@ -388,11 +413,20 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
         </div>
       )}
       <div className={ecriture ? "border-t border-loam-100 pt-1" : ""}>
-        {ecriture && (
+        {ecriture && actions.lienFil && (
+          <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} role="menuitem" onClick={() => setOuvert(false)} className={`${item} no-underline`}>
+            Répondre dans le fil
+          </Link>
+        )}
+        {ecriture && actions.repondre && (
           <button type="button" role="menuitem" onClick={choisir(actions.repondre, false)} className={item}>
             Répondre
           </button>
         )}
+        {/* Une marque à soi, permise même en lecture seule : elle n'écrit rien dans la conversation. */}
+        <button type="button" role="menuitem" onClick={choisir(actions.garder)} className={item}>
+          {m.garde_id !== null ? "Ne plus garder de côté" : "Garder de côté"}
+        </button>
         {editable && (
           <button type="button" role="menuitem" onClick={choisir(modifier, false)} className={item}>
             Modifier

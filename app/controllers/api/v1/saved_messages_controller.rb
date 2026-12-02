@@ -16,10 +16,12 @@ module Api
         when "all" then marques.order(created_at: :desc)
         else marques.open.order(created_at: :desc)
         end
-        render json: SavedMessageResource.new(marques.to_a.select(&:message)).serialize
+        render json: SavedMessageResource.new(lisibles(marques.to_a)).serialize
       end
 
       def show
+        raise ActiveRecord::RecordNotFound if lisibles([ @saved ]).empty?
+
         render json: SavedMessageResource.new(@saved).serialize
       end
 
@@ -55,6 +57,22 @@ module Api
 
       def set_saved
         @saved = mine.find(params[:id])
+      end
+
+      # Comme la vue v1 (`messagerie#saved`) : un message dont le canal m'est
+      # devenu inaccessible se tait. Sa marque reste, il revient avec l'accès ;
+      # l'API ne montre pas plus que l'écran (relecture de la PR 3 v2).
+      def lisibles(marques)
+        marques = marques.select(&:message)
+        lignes, directs = marques.map(&:message).partition { |m| m.is_a?(CampfireLine) }
+        salons = openable_recordings.where(recordable_type: "Campfire", recordable_id: lignes.map(&:campfire_id).uniq)
+                                    .where.not(status: "trashed").pluck(:recordable_id).to_set
+        conversations = PingConversation.for_participant(Current.user, Current.hub)
+                                        .where(id: directs.map(&:ping_conversation_id).uniq).pluck(:id).to_set
+        marques.select do |s|
+          m = s.message
+          m.is_a?(CampfireLine) ? salons.include?(m.campfire_id) : conversations.include?(m.ping_conversation_id)
+        end
       end
 
       def message_demande

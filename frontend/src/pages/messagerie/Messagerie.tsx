@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
-import { auTelephone, Fil, lienMessagerie } from "./Fil";
+import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
+import { PanneauFil } from "./PanneauFil";
+import { VueFils, VueGardes } from "./Vues";
 
 // La Messagerie v2, d'après l'écran v1 `/messaging` (« façon Slack ») : à gauche
 // la colonne (non lus en tête, favoris, QG, canaux rangés par dossier, messages
@@ -12,11 +14,17 @@ import { auTelephone, Fil, lienMessagerie } from "./Fil";
 //
 // Le hub est celui de la session (comme en v1) ; avec plusieurs hubs, un
 // sélecteur pose `?hub=` et chaque lien le garde.
+//
+// Un fil de discussion ouvert (`/messagerie/:lieu/:id/fil/:racine`) se pose à
+// droite de la conversation sur un grand écran, à sa place sur un petit. Les
+// vues « Fils » et « Gardés de côté » prennent la place de la conversation.
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function Messagerie() {
-  const { lieu: lieuBrut, id: idBrut } = useParams();
+type Vue = "fils" | "gardes";
+
+export function Messagerie({ vue = null }: { vue?: Vue | null }) {
+  const { lieu: lieuBrut, id: idBrut, racine: racineBrute } = useParams();
   const [params, setParams] = useSearchParams();
   const me = useMe();
   const hubs = me.data?.hubs ?? [];
@@ -32,6 +40,26 @@ export function Messagerie() {
   const id = Number(idBrut);
   const ouverte = lieu && Number.isInteger(id) && id > 0 ? { lieu, id } : null;
   const cleOuverte = ouverte ? `${ouverte.lieu}-${ouverte.id}` : null;
+  const racineLue = Number(racineBrute);
+  const racine = ouverte && Number.isInteger(racineLue) && racineLue > 0 ? racineLue : null;
+  // « Voir le message » : `?message=` désigne le message à montrer en arrivant.
+  const cibleLue = Number(params.get("message"));
+  const cible = Number.isInteger(cibleLue) && cibleLue > 0 ? cibleLue : null;
+  const aDroite = Boolean(ouverte || vue);
+
+  // Fermer le fil rend le focus à sa racine dans la conversation (au résumé
+  // « N réponses » s'il est là), ramenée au milieu de la zone qui défile.
+  const filPrecedent = useRef<number | null>(racine);
+  useEffect(() => {
+    const ferme = filPrecedent.current;
+    filPrecedent.current = racine;
+    if (!ferme || racine) return;
+    const li = document.querySelector<HTMLElement>(`[data-message="${ferme}"]`);
+    const zone = li?.closest<HTMLElement>('[role="region"]');
+    if (li && zone) centrer(zone, li);
+    const resume = li?.querySelector<HTMLElement>(`[data-resume-fil="${ferme}"]`);
+    (resume ?? li ?? document.getElementById("fil-titre"))?.focus({ preventScroll: true });
+  }, [racine]);
 
   // Au téléphone, revenir à la liste rend le focus à la conversation qu'on quitte.
   const precedente = useRef<string | null>(cleOuverte);
@@ -53,12 +81,12 @@ export function Messagerie() {
       <h1
         ref={titre}
         tabIndex={-1}
-        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none ${ouverte ? "sr-only md:not-sr-only" : ""}`}
+        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
       >
         Messagerie
       </h1>
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
-        <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${ouverte ? "hidden md:flex" : ""}`}>
+        <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
           {hubs.length > 1 && (
             <label className="flex flex-col gap-1 text-sm font-bold text-loam-600">
               Hub
@@ -94,14 +122,27 @@ export function Messagerie() {
               </button>
             </div>
           ) : (
-            <Colonne s={sommaire.data} ouverte={ouverte} hubId={hubId} />
+            <Colonne s={sommaire.data} ouverte={ouverte} vue={vue} hubId={hubId} />
           )}
         </div>
 
-        <div className={`min-w-0 flex-1 ${ouverte ? "" : "hidden md:block"}`}>
-          {ouverte ? (
+        <div className={`min-w-0 flex-1 ${aDroite ? "" : "hidden md:block"}`}>
+          {vue === "fils" ? (
+            <VueFils hubId={hubId} />
+          ) : vue === "gardes" ? (
+            <VueGardes hubId={hubId} statut={params.get("statut") === "traites" ? "completed" : "open"} />
+          ) : ouverte ? (
             me.data ? (
-              <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} />
+              <div className="flex min-w-0 gap-4">
+                <div className={`min-w-0 flex-1 ${racine ? "hidden lg:block" : ""}`}>
+                  <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={cible} />
+                </div>
+                {racine && (
+                  <div className="w-full min-w-0 lg:w-[26rem] lg:flex-none">
+                    <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} />
+                  </div>
+                )}
+              </div>
             ) : (
               <p role="status" className="m-0 text-loam-500">
                 Chargement de la conversation…
@@ -123,7 +164,7 @@ export function Messagerie() {
 
 const nonLus = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "s" : ""}`;
 
-function Colonne({ s, ouverte, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null }) {
+function Colonne({ s, ouverte, vue, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id: number } | null; vue: Vue | null; hubId: number | null }) {
   const [recherche, setRecherche] = useState("");
   const motif = plat(recherche.trim());
   const garde = <T extends Ligne>(lignes: T[]) => (motif ? lignes.filter((l) => plat(l.nom).includes(motif)) : lignes);
@@ -159,7 +200,11 @@ function Colonne({ s, ouverte, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id
 
       <ul className="m-0 mt-2 list-none p-0">
         <li>
-          <a href={`/ouvrir/messagerie/${s.hub.id}?vue=saved`} className={`${classeLigne} text-loam-700`}>
+          <Link
+            to={lienVue("gardes", hubId)}
+            aria-current={vue === "gardes" ? "page" : undefined}
+            className={`${classeLigne} ${vue === "gardes" ? "bg-brand-100 font-bold text-brand-800" : "text-loam-700"}`}
+          >
             <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
             {s.gardes_a_traiter > 0 && (
               <span className="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-bold leading-5 text-loam-700">
@@ -167,14 +212,18 @@ function Colonne({ s, ouverte, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id
                 <span className="sr-only"> à traiter</span>
               </span>
             )}
-          </a>
+          </Link>
         </li>
         {s.fils_non_lus !== null && (
           <li>
-            <a href={`/ouvrir/messagerie/${s.hub.id}?vue=threads`} className={`${classeLigne} ${s.fils_non_lus > 0 ? "font-bold text-loam-900" : "text-loam-700"}`}>
+            <Link
+              to={lienVue("fils", hubId)}
+              aria-current={vue === "fils" ? "page" : undefined}
+              className={`${classeLigne} ${vue === "fils" ? "bg-brand-100 font-bold text-brand-800" : s.fils_non_lus > 0 ? "font-bold text-loam-900" : "text-loam-700"}`}
+            >
               <span className="min-w-0 flex-1 truncate">Fils</span>
               {s.fils_non_lus > 0 && <Pastille n={s.fils_non_lus} />}
-            </a>
+            </Link>
           </li>
         )}
       </ul>
