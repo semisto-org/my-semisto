@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ActiviteDuProjet } from "../../api/projectActivity";
+import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const ME = {
   me: {
@@ -58,6 +59,8 @@ function stub(reponses: Record<string, ActiviteDuProjet | number>, echecs = 0) {
     vi.fn().mockImplementation((url: string) => {
       appels.push(url);
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
       if (restants > 0) {
         restants -= 1;
         return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: 500 }));

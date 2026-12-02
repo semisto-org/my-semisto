@@ -60,6 +60,32 @@ export function noterEcriture(lieu: Lieu, id: number, qui: { id: number; name: s
   prevenir();
 }
 
+// Qui écrit, toutes conversations confondues (le point de l'entrée Messagerie,
+// comme le signal de la My Bar en v1). Une personne qui écrit à deux endroits
+// n'est comptée qu'une fois.
+const PARTOUT = "*";
+function nomsPartout(): string[] {
+  const maintenant = Date.now();
+  const actifs = new Map<number, string>();
+  for (const gens of ecrivent.values()) for (const [qui, e] of gens) if (e.jusqua > maintenant) actifs.set(qui, e.nom);
+  const liste = [...actifs.values()];
+  const avant = instantanes.get(PARTOUT);
+  if (avant && avant.length === liste.length && avant.every((n, i) => n === liste[i])) return avant;
+  instantanes.set(PARTOUT, liste);
+  return liste;
+}
+
+export function useEcriventPartout(): string[] {
+  return useSyncExternalStore(
+    (f) => {
+      ecouteursEcrit.add(f);
+      return () => ecouteursEcrit.delete(f);
+    },
+    nomsPartout,
+    nomsPartout,
+  );
+}
+
 // Les personnes qui écrivent en ce moment dans cette conversation.
 export function useEcrivent(lieu: Lieu, id: number): string[] {
   const cle = `${lieu}-${id}`;
@@ -87,7 +113,15 @@ export function phraseEcrit(gens: string[]): string {
 export const REDIRE_APRES = 30_000;
 
 export function useAnnonceEcrit(lieu: Lieu, id: number): string {
-  const gens = useEcrivent(lieu, id);
+  return useAnnonceDe(useEcrivent(lieu, id));
+}
+
+// La même retenue pour le point de l'entrée Messagerie, toutes conversations confondues.
+export function useAnnonceEcritPartout(): string {
+  return useAnnonceDe(useEcriventPartout());
+}
+
+function useAnnonceDe(gens: string[]): string {
   const dites = useRef(new Map<string, number>());
   const [annonce, setAnnonce] = useState("");
   useEffect(() => {

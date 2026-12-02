@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { Recherche, Resultat } from "../api/mySearch";
+import { repondreSommaireVide } from "../test/sommaireVide";
 
 const ME = {
   me: {
@@ -52,6 +53,8 @@ function stub(reponses: Reponse[] = [REPONSE]) {
     "fetch",
     vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
       urls.push(url);
       const r = file.length > 1 ? file.shift()! : file[0]!;
       if (r === "attente") return new Promise(() => {});

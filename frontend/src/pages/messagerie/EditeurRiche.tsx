@@ -91,6 +91,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   const [lien, setLien] = useState<{ url: string; erreur: boolean } | null>(null);
   const [etats, setEtats] = useState<Record<string, boolean>>({});
   const [requete, setRequete] = useState<string | null>(null);
+  // Minuterie du blur : annulée au démontage, sinon elle touche un composant parti.
+  const fermetureListe = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(fermetureListe.current), []);
   const [actif, setActif] = useState(0);
   const listeId = `${id}-mentions`;
 
@@ -558,7 +561,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) analyser();
             }}
             onClick={analyser}
-            onBlur={() => window.setTimeout(() => setRequete(null), 150)}
+            onBlur={() => {
+              window.clearTimeout(fermetureListe.current);
+              fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
+            }}
             onPaste={coller}
             className={`block max-h-48 min-h-11 w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
           />

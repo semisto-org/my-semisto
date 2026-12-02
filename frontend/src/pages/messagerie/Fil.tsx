@@ -67,9 +67,13 @@ export function annonceDesNouveaux(messages: Message[]): string {
 }
 
 // `cible` : un message à montrer en arrivant (« Voir le message » d'un gardé).
-type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; cible?: number | null };
+// `panneau` : la conversation compacte du panneau de la barre de navigation.
+// Son retour rend la colonne du panneau (au lieu de la page /messagerie), et
+// quitter la conversation y revient aussi.
+type Panneau = { retour: () => void; partir: (annonce: string) => void };
+type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; cible?: number | null; panneau?: Panneau | null };
 
-export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
+export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: Props) {
   const fil = useFil(hubId, lieu, id);
   const donnees = fil.data;
   const titre = useRef<HTMLHeadingElement>(null);
@@ -149,10 +153,11 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
   // pour qu'un retour arrière ne le rejoue pas.
   const location = useLocation();
   const naviguerIci = useNavigate();
-  const focusDemande = useRef(Boolean((location.state as { focusTitre?: boolean } | null)?.focusTitre));
+  // Dans le panneau, la colonne s'efface aussi : le focus va toujours au titre.
+  const focusDemande = useRef(!panneau && Boolean((location.state as { focusTitre?: boolean } | null)?.focusTitre));
   useEffect(() => {
     if (!premier) return;
-    if (auTelephone() || focusDemande.current) titre.current?.focus();
+    if (auTelephone() || focusDemande.current || panneau) titre.current?.focus();
     if (focusDemande.current) {
       focusDemande.current = false;
       naviguerIci({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
@@ -453,7 +458,15 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
     setRefocus(false);
   }, [refocus, fil.isFetching, fil.status]);
 
-  const retour = (
+  const retour = panneau ? (
+    <button
+      type="button"
+      onClick={panneau.retour}
+      className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg bg-transparent px-1 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+    >
+      <span aria-hidden="true">‹</span> Conversations
+    </button>
+  ) : (
     <Link
       to={lienMessagerie(null, null, hubId)}
       className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:hidden"
@@ -469,6 +482,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         <p role="status" className="m-0 text-loam-500">
           Chargement de la conversation…
         </p>
+        <Squelette />
       </div>
     );
   }
@@ -508,7 +522,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
     <section
       aria-labelledby="fil-titre"
       {...depot.props}
-      className="relative flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"
+      className={panneau ? "relative flex h-full min-h-0 flex-col gap-2" : "relative flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"}
     >
       <FournisseurVisionneuse fichiers={tousLesFichiers}>
       {depot.voile}
@@ -554,13 +568,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         </div>
         <div className="flex flex-nowrap items-center gap-x-4 text-sm md:flex-wrap">
           {c.projet && (
-            <Link to={`/projets/${c.projet.id}`} aria-label="Ouvrir le projet" className={`inline-flex min-h-11 items-center ${lien}`}>
+            <Link to={`/projets/${c.projet.id}`} aria-label="Ouvrir le projet" className={`inline-flex min-h-11 min-w-11 items-center justify-center ${lien}`}>
               <span className="md:hidden">Projet</span>
               <span className="hidden md:inline">Ouvrir le projet</span>
             </Link>
           )}
           <RechercheConversation hubId={hubId} c={c} />
-          <OptionsConversation hubId={hubId} c={c} dire={dire} partir={(annonce) => naviguer(lienMessagerie(null, null, hubId), { state: { annonce } })} />
+          <OptionsConversation hubId={hubId} c={c} dire={dire} partir={panneau ? panneau.partir : (annonce) => naviguer(lienMessagerie(null, null, hubId), { state: { annonce } })} />
         </div>
       </header>
 
@@ -570,7 +584,9 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
         tabIndex={0}
         role="region"
         aria-label={`Messages de ${c.nom}`}
-        className="relative h-[max(10rem,calc(100dvh-24rem))] overflow-y-auto rounded-2xl md:h-auto md:min-h-40 md:flex-1 border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600"
+        className={`relative overflow-y-auto rounded-2xl border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600 ${
+          panneau ? "min-h-32 flex-1" : "h-[max(10rem,calc(100dvh-24rem))] md:h-auto md:min-h-40 md:flex-1"
+        }`}
       >
         {plusAnciens ? (
           <p className="m-0 flex justify-center py-2">
@@ -697,5 +713,24 @@ export function Fil({ hubId, userId, lieu, id, cible = null }: Props) {
       )}
       </FournisseurVisionneuse>
     </section>
+  );
+}
+
+// Le temps que les derniers messages arrivent : leur silhouette, comme le
+// squelette de la v1 (#1863). Muette pour le lecteur d'écran, qui entend
+// « Chargement de la conversation… ».
+function Squelette() {
+  return (
+    <ol aria-hidden="true" data-testid="squelette-fil" className="m-0 flex list-none flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white p-3">
+      {[70, 45, 85, 55, 65].map((largeur, i) => (
+        <li key={i} className="flex gap-2">
+          <span className="h-8 w-8 flex-none animate-pulse rounded-full bg-loam-100 motion-reduce:animate-none" />
+          <span className="flex flex-1 flex-col gap-1.5">
+            <span className="h-3 w-24 animate-pulse rounded bg-loam-100 motion-reduce:animate-none" />
+            <span className="h-3 animate-pulse rounded bg-loam-100 motion-reduce:animate-none" style={{ width: `${largeur}%` }} />
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
