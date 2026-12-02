@@ -14,6 +14,7 @@ class AcademyActivitiesResource
   # L'onglet de la v2 quand il existe ; sinon l'écran v1.
   V2 = {
     activities: "/app/academy",
+    experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
     contacts: "/app/academy/annuaire",
     participants: "/app/academy/annuaire",
@@ -32,7 +33,7 @@ class AcademyActivitiesResource
   attribute(:sous_onglets) { |_| self.class.sous_onglets }
 
   attribute :actions do |_|
-    { ajouter_activite: CHEMINS.new_academio_activity_path, ajouter_type: CHEMINS.new_academio_type_path }
+    { ajouter_activite: "/app/academy/nouvelle", ajouter_type: CHEMINS.new_academio_type_path }
   end
 
   attribute(:a_venir) { |a| a.a_venir.map { |s| self.class.session(a, s) } }
