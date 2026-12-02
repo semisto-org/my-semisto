@@ -162,6 +162,63 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Secret"
   end
 
+  test "seuls les outils-onglets : ni calendrier ni chat" do
+    p = projet("Verger", outils: %w[message_board schedule campfire])
+    Current.set(user: @autre, hub: @hub) { p.tools.where(kind: %w[schedule campfire]).update_all(enabled: true) }
+    kinds = lire(p)["outils"].map { _1["kind"] }
+    assert_includes kinds, "message_board"
+    assert_empty kinds & %w[schedule campfire]
+  end
+
+  test "un lien externe qui n'est pas http(s) ne porte pas d'adresse" do
+    p = projet("Verger")
+    Current.set(user: @autre, hub: @hub) do
+      p.install_tool!(kind: "external_link", creator: @autre, name: "Piège", url: "https://exemple.org/x")
+      p.tools.find_by!(kind: "external_link").update_column(:url, "javascript:alert(1)")
+    end
+    lien = outil(lire(p), "external_link")
+    assert(lien.nil? || lien["url"].nil?, "aucune adresse javascript: ne sort")
+  end
+
+  test "un élément à la corbeille ou archivé n'est pas dans les aperçus" do
+    p = projet("Verger", outils: %w[message_board card_table])
+    tableau = racine(p, "MessageBoard")
+    composer(p, tableau, Message.new, "Visible")
+    composer(p, tableau, Message.new, "Jeté").update_columns(status: "trashed")
+    composer(p, tableau, Message.new, "Rangé").update_columns(status: "archived")
+    colonne = Recording.find_by!(bucket: p, recordable_type: "CardColumn")
+    composer(p, colonne, Card.new, "Carte vivante")
+    composer(p, colonne, Card.new, "Carte jetée").update_columns(status: "trashed")
+    composer(p, colonne, Card.new, "Carte rangée").update_columns(status: "archived")
+    corps = lire(p)
+    assert_equal [ "Visible" ], outil(corps, "message_board")["apercu"].map { _1["title"] }
+    ligne = outil(corps, "card_table")["apercu"].find { _1["id"] == colonne.id }
+    assert_equal 1, ligne["total"]
+  end
+
+  test "lecture seule : la demande d'accès pré-rédigée vers un membre ; rien pour un membre" do
+    ferme = projet("Fermé", membres: [])
+    demande = lire(ferme).dig("projet", "demande_acces")
+    assert_match(/\Amailto:#{Regexp.escape(@autre.email_address)}\?subject=/, demande)
+    assert_nil lire(projet("Ouvert")).dig("projet", "demande_acces")
+  end
+
+  test "le projet du Builder : 404, sans visite" do
+    p = projet("Builder")
+    p.update_columns(kind: "builder")
+    assert_no_difference -> { ProjectVisit.count } do
+      get "/api/v1/my/projects/#{p.id}/home"
+    end
+    assert_response :not_found
+  end
+
+  test "un jeton sans projecto sur un id inexistant : 403, pas 404" do
+    reset!
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    get "/api/v1/my/projects/0/home", headers: { "Authorization" => "Bearer #{jeton}" }
+    assert_response :forbidden
+  end
+
   test "un jeton Bearer sans le scope projecto : 403" do
     p = projet("Verger")
     reset!

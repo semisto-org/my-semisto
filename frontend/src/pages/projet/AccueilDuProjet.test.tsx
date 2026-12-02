@@ -22,7 +22,7 @@ const DONNEES: AccueilDuProjet = {
   projet: {
     id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
     pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
-    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only",
+    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null,
   },
   outils: [
     outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Julie" }] }),
@@ -31,7 +31,8 @@ const DONNEES: AccueilDuProjet = {
     outil(4, "card_table", "Suivi", { apercu: [{ id: 401, title: "À faire", total: 2 }] }),
     outil(5, "external_link", "Carte du terrain", { racine: null, url: "https://exemple.org/carte" }),
     outil(6, "message_board", "Annonces"),
-    outil(8, "campfire", "Chat"),
+    outil(8, "questionnaire", "Questions"),
+    outil(9, "reporting", "Rapports", { racine: null }),
   ],
   mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
   membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }],
@@ -65,7 +66,8 @@ function renderPage(entree: string) {
   );
 }
 
-const carte = (nom: string) => screen.getByRole("link", { name: new RegExp(`^${nom}`) }).closest("li") as HTMLElement;
+const carte = (nom: string) =>
+  within(screen.getByRole("region", { name: "Outils" })).getByRole("link", { name: new RegExp(`^${nom}`) }).closest("li") as HTMLElement;
 
 describe("Accueil d'un projet", () => {
   afterEach(() => {
@@ -84,6 +86,12 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
     expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Outils du projet" });
+    expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
   });
 
   it("les cartes d'outil : onglets React pour Messages, Tâches, Documents ; la v1 pour le reste", async () => {
@@ -96,8 +104,11 @@ describe("Accueil d'un projet", () => {
     expect(lien("Tâches")).toHaveAttribute("href", "/projets/7/taches");
     expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projets/7/documents");
     expect(lien("Suivi")).toHaveAttribute("href", "/ouvrir/recording/40");
-    expect(lien("Chat")).toHaveAttribute("href", "/ouvrir/recording/80");
+    expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
+    expect(lien("Rapports")).toHaveAttribute("href", "/ouvrir/projet/7?vers=rapports");
+    expect(within(outils).getByTestId("grille-outils")).toHaveClass("grid-cols-1");
     const externe = lien("Carte du terrain");
+    expect(within(externe).getByText("↗")).toHaveAttribute("aria-hidden", "true");
     expect(externe).toHaveAttribute("href", "https://exemple.org/carte");
     expect(externe).toHaveAttribute("target", "_blank");
     expect(externe).toHaveAttribute("rel", "noopener noreferrer");
@@ -110,10 +121,13 @@ describe("Accueil d'un projet", () => {
   });
 
   it("Mis en avant et les personnes du projet", async () => {
-    stub();
+    const donnees = structuredClone(DONNEES);
+    donnees.mis_en_avant.push({ id: 301, title: null, type: "Fichier" });
+    stub(donnees);
     renderPage("/projets/7");
     const avant = await screen.findByRole("region", { name: "Mis en avant" });
     expect(within(avant).getByRole("link", { name: /Règles du chantier/ })).toHaveAttribute("href", "/ouvrir/recording/300");
+    expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/301");
     const personnes = screen.getByRole("region", { name: "Personnes du projet" });
     expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
     expect(within(personnes).getByText("Julie")).toBeInTheDocument();
@@ -122,7 +136,10 @@ describe("Accueil d'un projet", () => {
 
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
     const donnees = structuredClone(DONNEES);
-    donnees.projet = { ...donnees.projet, read_only: true, archived: true, access: "all_access" };
+    donnees.projet = {
+      ...donnees.projet, read_only: true, archived: true, access: "all_access",
+      demande_acces: "mailto:julie@exemple.org?subject=Acc%C3%A8s",
+    };
     donnees.mis_en_avant = [];
     stub(donnees);
     renderPage("/projets/7");
@@ -131,6 +148,8 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Archivé")).toBeInTheDocument();
     expect(screen.getByText("Tu consultes ce projet en lecture seule")).toBeInTheDocument();
     expect(screen.getByText("Tout le hub")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");
+    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

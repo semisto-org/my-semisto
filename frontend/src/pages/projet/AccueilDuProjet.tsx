@@ -11,12 +11,16 @@ import { Avatar } from "../../ui/Avatar";
 // avec un aperçu (derniers messages, listes en cours, derniers documents,
 // colonnes d'un tableau), « Mis en avant » et les personnes du projet.
 // Messages, Tâches et Documents s'ouvrent dans leurs onglets React ; les
-// autres outils, dans la v1 par la porte /ouvrir. Lecture seulement.
+// autres outils, dans la v1 par la porte /ouvrir. Lecture seulement. Seuls les
+// outils-onglets ont une carte : ni le calendrier ni le chat (2026-12-02).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 const intertitre = "m-0 text-xs font-bold uppercase tracking-[0.12em] text-loam-500";
+const onglet =
+  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600";
+const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const lienEtire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
 
@@ -59,12 +63,20 @@ export function AccueilDuProjet() {
         {donnees?.projet.description && (
           <p className="m-0 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-loam-700 [overflow-wrap:anywhere]">{donnees.projet.description}</p>
         )}
+        {donnees && <Onglets donnees={donnees} />}
+        {donnees && (
+          <p className="m-0 flex justify-end">
+            <a href={ouvrirProjet(donnees.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              Ouvrir dans l'ancienne version
+            </a>
+          </p>
+        )}
       </header>
 
       {introuvable ? (
         <p className="m-0 text-loam-700">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className="font-bold text-brand-700 underline">
+          <Link to="/projets" className={`${lienSouligne} text-brand-700`}>
             Voir les projets
           </Link>
         </p>
@@ -91,11 +103,21 @@ function Contenu({ donnees }: { donnees: Donnees }) {
   return (
     <>
       {projet.read_only && (
-        <p className="m-0 rounded-xl border border-humus-200 bg-humus-50/70 px-4 py-3 text-sm text-humus-800 [overflow-wrap:anywhere]">
-          <strong>Tu consultes ce projet en lecture seule</strong> : tu n'es pas membre de «{" "}
-          {projet.name}
-          {" "}».
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-humus-200 bg-humus-50/70 px-4 py-2 text-sm text-humus-800">
+          <p className="m-0 min-w-0 py-2 [overflow-wrap:anywhere]">
+            <strong>Tu consultes ce projet en lecture seule</strong> : tu n'es pas membre de «{" "}
+            {projet.name}
+            {" "}».
+          </p>
+          {projet.demande_acces && (
+            <a href={projet.demande_acces} className={`${lienSouligne} inline-flex min-h-11 items-center text-humus-900`}>
+              Demander l'accès
+            </a>
+          )}
+          <Link to="/projets?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-humus-900`}>
+            Tous les projets
+          </Link>
+        </div>
       )}
 
       {mis_en_avant.length > 0 && (
@@ -108,10 +130,10 @@ function Contenu({ donnees }: { donnees: Donnees }) {
               <li key={m.id}>
                 <a
                   href={ouvrirRecording(m.id)}
-                  className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+                  className="flex min-h-11 flex-wrap items-center gap-x-2 px-4 py-2 text-sm no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
                 >
-                  <span className="font-bold text-loam-900 [overflow-wrap:anywhere]">{m.title ?? m.type}</span>
-                  <span className="text-loam-500">· {m.type}</span>
+                  <span className="min-w-0 font-bold text-loam-900 [overflow-wrap:anywhere]">{m.title ?? m.type}</span>
+                  {m.title && <span className="text-loam-500">· {m.type}</span>}
                 </a>
               </li>
             ))}
@@ -126,7 +148,7 @@ function Contenu({ donnees }: { donnees: Donnees }) {
         {outils.length === 0 ? (
           <p className="m-0 text-loam-700">Aucun outil n'est activé dans ce projet.</p>
         ) : (
-          <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          <ul data-testid="grille-outils" className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {outils.map((o) => (
               <CarteOutil key={o.id} outil={o} projetId={projet.id} premier={outils.find((x) => x.kind === o.kind)?.id === o.id} />
             ))}
@@ -158,12 +180,6 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           </ul>
         )}
       </section>
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirProjet(projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
     </>
   );
 }
@@ -174,6 +190,7 @@ type Cible = { to: string } | { href: string; externe: boolean };
 // type ; un second tableau de messages ou coffre s'y ouvre aussi), sinon la v1.
 function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible {
   const base = `/projets/${projetId}`;
+  if (o.kind === "reporting") return { href: `${ouvrirProjet(projetId)}?vers=rapports`, externe: false };
   if (o.racine !== null) {
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
@@ -195,7 +212,7 @@ function CarteOutil({ outil, projetId, premier }: { outil: OutilAccueil; projetI
   const cible = cibleOutil(outil, projetId, premier);
   const vide = VIDES[outil.kind];
   return (
-    <li className="relative flex flex-col gap-2 rounded-2xl border border-loam-900/10 bg-white px-5 py-4 shadow-sm">
+    <li className="relative flex min-w-0 flex-col gap-2 rounded-2xl border border-loam-900/10 bg-white px-5 py-4 shadow-sm">
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
         {"to" in cible ? (
           <Link to={cible.to} className={lienEtire}>
@@ -208,7 +225,12 @@ function CarteOutil({ outil, projetId, premier }: { outil: OutilAccueil; projetI
             {...(cible.externe ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           >
             {outil.name}
-            {cible.externe && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
+            {cible.externe && (
+              <>
+                <span aria-hidden="true"> ↗</span>
+                <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
+              </>
+            )}
           </a>
         )}
       </h3>
@@ -237,4 +259,34 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
     texte = `${faites} faite${faites > 1 ? "s" : ""} sur ${ligne.total}`;
   } else if (kind === "card_table" && ligne.total !== undefined) texte = `${ligne.total} carte${ligne.total > 1 ? "s" : ""}`;
   return texte ? <span className="max-w-[45%] flex-none truncate text-xs text-loam-500">{texte}</span> : null;
+}
+
+// La barre d'onglets du projet, la même que sur Messages, Tâches et Documents :
+// « Accueil du projet » est la page courante.
+function Onglets({ donnees }: { donnees: Donnees }) {
+  const base = `/projets/${donnees.projet.id}`;
+  const a = (kind: string) => donnees.outils.some((o) => o.kind === kind && o.racine !== null);
+  const autre = `${onglet} border-transparent text-loam-600 hover:text-brand-800`;
+  return (
+    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-1 border-b border-loam-900/10">
+      <Link to={base} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+        Accueil du projet
+      </Link>
+      {a("message_board") && (
+        <Link to={`${base}/messages`} className={autre}>
+          Messages
+        </Link>
+      )}
+      {a("todoset") && (
+        <Link to={`${base}/taches`} className={autre}>
+          Tâches
+        </Link>
+      )}
+      {a("vault") && (
+        <Link to={`${base}/documents`} className={autre}>
+          Documents
+        </Link>
+      )}
+    </nav>
+  );
 }

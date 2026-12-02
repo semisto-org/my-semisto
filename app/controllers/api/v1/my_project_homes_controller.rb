@@ -4,8 +4,13 @@ module Api
     # résout dans SON hub, qui doit être l'un des miens, parmi
     # `Project.openable_by` de ce hub (la porte de `projects#show`) : un hub
     # dont je ne suis pas membre, une session Academy fermée, la corbeille ou un
-    # gabarit répondent 404, comme un projet absent.
+    # gabarit répondent 404, comme un projet absent ; le projet du Builder
+    # aussi (il n'a pas de page de projet en v1). Le scope se juge d'abord,
+    # avant toute recherche (un jeton sans `projecto` ne sonde rien), puis à
+    # nouveau dans le hub du PROJET.
     class MyProjectHomesController < BaseController
+      before_action -> { require_scope!(:projecto) }
+
       def show
         projet = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
         Current.hub = projet.hub

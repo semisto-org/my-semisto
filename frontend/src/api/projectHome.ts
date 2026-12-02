@@ -35,6 +35,7 @@ export type AccueilDuProjet = {
     archived: boolean;
     read_only: boolean;
     access: "invite_only" | "all_access";
+    demande_acces: string | null; // le mailto pré-rédigé du bandeau de lecture seule
   };
   outils: OutilAccueil[];
   mis_en_avant: { id: number; title: string | null; type: string }[];

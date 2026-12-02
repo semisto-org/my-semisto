@@ -10,9 +10,12 @@
 #     v1 (son bandeau ambre). Un projet archivé reste écrivable comme en v1 :
 #     `archived` n'est qu'une pastille ;
 #   · les outils sont les onglets de la v1 (`Project#tab_tools`, l'ordre et le
-#     nom réglés dans « Réglages du projet »), plus ce que la v1 sort des
-#     onglets : le calendrier du projet et ses salons de chat, s'ils sont
-#     allumés et offerts par le hub (`Tool.visible`) ;
+#     nom réglés dans « Réglages du projet »), et eux seuls : ni le calendrier
+#     ni les salons de chat, que la v1 sort aussi des onglets (2026-12-02) ;
+#     l'adresse d'un lien externe passe par `safe_external_url` (http/https) ;
+#   · le bandeau de lecture seule propose « Demander l'accès » comme la v1
+#     (`ProjectsHelper#project_access_contact`), et seulement s'il y a
+#     quelqu'un à qui écrire ;
 #   · « Mis en avant » reprend `SpotlightsHelper#spotlighted_recordings`
 #     (`Recording.visible_to`), sans rien y ajouter.
 # Les aperçus sont lus dans les racines actives des outils, comme les écrans
@@ -20,7 +23,6 @@
 # terminées, les derniers éléments du coffre, les colonnes d'un tableau.
 class AccueilDuProjet
   APERCU = 3
-  HORS_ONGLETS = %w[schedule campfire].freeze
 
   attr_reader :user, :projet, :hub
 
@@ -29,6 +31,10 @@ class AccueilDuProjet
   def self.trouver(user, id)
     projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
     return nil unless projet
+
+    # Le projet du Terranova Builder n'a pas de page de projet (la v1 renvoie
+    # vers la lentille) : rien à montrer ici.
+    return nil if projet.builder?
 
     Project.openable_by(user, projet.hub).where(is_template: false).find_by(id: projet.id)
   end
@@ -53,7 +59,8 @@ class AccueilDuProjet
         description: projet.description.to_plain_text.to_s.strip.presence,
         archived: projet.status == "archived",
         read_only: read_only,
-        access: projet.access
+        access: projet.access,
+        demande_acces: read_only ? demande_acces : nil
       },
       outils: outils.filter_map { |t| outil(t) },
       mis_en_avant: mis_en_avant,
@@ -63,17 +70,23 @@ class AccueilDuProjet
 
   private
 
-  def outils
-    onglets = projet.tab_tools(hub).includes(:root_recording).to_a
-    autres = projet.tools.visible(hub).where(kind: HORS_ONGLETS).tab_ordered.includes(:root_recording).to_a
-    (onglets + autres.sort_by { |t| HORS_ONGLETS.index(t.kind) }).uniq
+  def outils = projet.tab_tools(hub).includes(:root_recording).to_a
+
+  # Le `mailto:` pré-rédigé du bandeau v1, à l'admin du hub membre du projet,
+  # à défaut un membre, à défaut le créateur ; nil sans adresse.
+  def demande_acces
+    aides = ApplicationController.helpers
+    destinataire = aides.project_access_contact(projet)
+    return nil if destinataire&.email_address.blank?
+
+    aides.project_access_request_mailto(projet, destinataire)
   end
 
   # Un outil sans racine active ni adresse n'a rien à ouvrir (l'onglet v1
   # disparaît aussi, `ProjectsHelper#tool_destination`).
   def outil(tool)
     racine = tool.root_recording if tool.root_recording&.status == "active"
-    url = tool.url.presence if Tool::URL_KINDS.include?(tool.kind)
+    url = ApplicationController.helpers.safe_external_url(tool.url) if Tool::URL_KINDS.include?(tool.kind)
     return nil unless racine || url || tool.kind == "reporting"
 
     {
