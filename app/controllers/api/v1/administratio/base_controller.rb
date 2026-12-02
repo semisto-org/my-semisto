@@ -14,6 +14,18 @@ module Api
 
         private
 
+        # Le verrou d'exercice (`FiscalYearGuarded`) a son code : une pièce ou un
+        # mouvement d'un exercice clôturé ne se modifie plus, et le client doit
+        # pouvoir le dire autrement qu'une saisie invalide. Le reste ne change pas.
+        VERROUS_EXERCICE = %i[fiscal_year_closed fiscal_year_closed_payment fiscal_year_closed_dates].freeze
+
+        def render_invalid(e)
+          erreurs = e.record.errors.details[:base].map { |d| d[:error] }
+          return super if (erreurs & VERROUS_EXERCICE).empty?
+
+          render_error("fiscal_year_closed", :unprocessable_content, messages: e.record.errors.full_messages)
+        end
+
         # Les justificatifs d'une pièce : `document` (mono — compat) ET
         # `documents[]` (multi — #389) alimentent la MÊME collection. Chacun est
         # soit un fichier multipart, soit le `signed_id` d'un envoi direct

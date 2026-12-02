@@ -14,6 +14,9 @@ namespace :administratio do
   resources :revenues, only: %i[destroy] do
     delete "documents/:attachment_id", action: :remove_document, on: :member, as: :document
   end
+  # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
+  # mouvements de l'exercice. La saisie passe par `transactions`.
+  resource :caisse, only: %i[show], controller: "caisse", path: "cash"
   # Audit comptable 2026-10-20 — le journal des pièces, en lecture seule.
   resources :finance_audit_events, only: %i[index show], path: "journal"
   # Audit comptable 2026-10-20 (priorités 2 et 3) — exercices, clôture et
