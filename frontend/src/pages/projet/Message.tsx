@@ -228,9 +228,10 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: An
         onError: (e) => {
           const texte = refus(e, "Le changement n'a pas pu être enregistré.");
           setErreur(texte);
+          if (!estUnRefus(e)) return; // l'alerte suffit, une seule annonce
           annoncer(texte);
           // La page rechargée n'a plus le bouton : le focus va à la phrase voisine.
-          if (estUnRefus(e)) window.setTimeout(() => {
+          window.setTimeout(() => {
             if (!document.querySelector("[data-suivre]")) phrase.current?.focus();
           });
         },
@@ -317,10 +318,11 @@ function Commentaires({ donnees, annoncer, texte, setTexte }: PropsCommentaires)
         onError: (err) => {
           const phrase = refus(err, "Le commentaire n'a pas pu être publié. Ton texte est gardé.");
           setErreur(phrase);
+          if (!estUnRefus(err)) return; // l'alerte suffit, une seule annonce
           annoncer(phrase);
           // La page est déjà rechargée : si le formulaire a disparu, le focus
           // va à la phrase « clos » ou au titre du fil ; sinon il reste en place.
-          if (estUnRefus(err)) window.setTimeout(() => {
+          window.setTimeout(() => {
             if (document.getElementById("nouveau-commentaire")) return;
             (clos.current ?? titre.current)?.focus();
           });

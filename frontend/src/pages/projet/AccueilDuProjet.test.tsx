@@ -1,0 +1,172 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { AccueilDuProjet, OutilAccueil } from "../../api/projectHome";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const outil = (id: number, kind: string, name: string, extra: Partial<OutilAccueil> = {}): OutilAccueil => ({
+  id, kind, name, description: null, racine: id * 10, url: null, apercu: [], ...extra,
+});
+
+const DONNEES: AccueilDuProjet = {
+  projet: {
+    id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
+    pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
+    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null,
+  },
+  outils: [
+    outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Julie" }] }),
+    outil(2, "todoset", "Tâches", { apercu: [{ id: 201, title: "Préparer le terrain", faites: 1, total: 3 }] }),
+    outil(3, "vault", "Docs et fichiers"),
+    outil(4, "card_table", "Suivi", { apercu: [{ id: 401, title: "À faire", total: 2 }] }),
+    outil(5, "external_link", "Carte du terrain", { racine: null, url: "https://exemple.org/carte" }),
+    outil(6, "message_board", "Annonces"),
+    outil(8, "questionnaire", "Questions"),
+    outil(9, "reporting", "Rapports", { racine: null }),
+  ],
+  mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
+  membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }],
+};
+
+function stub(reponse: AccueilDuProjet | number = DONNEES) {
+  const appels: string[] = [];
+  let echecs = typeof reponse === "number" ? 3 : 0;
+  const donnees = typeof reponse === "number" ? structuredClone(DONNEES) : structuredClone(reponse);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      appels.push(url);
+      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      if (echecs > 0 && typeof reponse === "number") {
+        echecs -= reponse < 500 ? 0 : 1;
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: "x" } }), { status: reponse }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ project_home: donnees }), { status: 200 }));
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+const carte = (nom: string) =>
+  within(screen.getByRole("region", { name: "Outils" })).getByRole("link", { name: new RegExp(`^${nom}`) }).closest("li") as HTMLElement;
+
+describe("Accueil d'un projet", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("en-tête, description, pôle, retour aux projets, lien vers la v1", async () => {
+    const appels = stub();
+    renderPage("/projets/7");
+    const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
+    expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/home"))).toBe(true);
+    expect(screen.getByText("Plantation participative au printemps.")).toBeInTheDocument();
+    expect(screen.getByText("Food Forest Heroes")).toBeInTheDocument();
+    expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
+    expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Outils du projet" });
+    expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
+  });
+
+  it("les cartes d'outil : onglets React pour Messages, Tâches, Documents ; la v1 pour le reste", async () => {
+    stub();
+    renderPage("/projets/7");
+    const outils = await screen.findByRole("region", { name: "Outils" });
+    const lien = (nom: string) => within(outils).getByRole("link", { name: new RegExp(`^${nom}`) });
+    expect(lien("Messages")).toHaveAttribute("href", "/projets/7/messages");
+    expect(lien("Annonces")).toHaveAttribute("href", "/projets/7/messages?tableau=60");
+    expect(lien("Tâches")).toHaveAttribute("href", "/projets/7/taches");
+    expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projets/7/documents");
+    expect(lien("Suivi")).toHaveAttribute("href", "/ouvrir/recording/40");
+    expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
+    expect(lien("Rapports")).toHaveAttribute("href", "/ouvrir/projet/7?vers=rapports");
+    expect(within(outils).getByTestId("grille-outils")).toHaveClass("grid-cols-1");
+    const externe = lien("Carte du terrain");
+    expect(within(externe).getByText("↗")).toHaveAttribute("aria-hidden", "true");
+    expect(externe).toHaveAttribute("href", "https://exemple.org/carte");
+    expect(externe).toHaveAttribute("target", "_blank");
+    expect(externe).toHaveAttribute("rel", "noopener noreferrer");
+
+    expect(within(carte("Messages")).getByText("Plantation samedi")).toBeInTheDocument();
+    expect(within(carte("Messages")).getByText("Julie")).toBeInTheDocument();
+    expect(within(carte("Tâches")).getByText("1 faite sur 3")).toBeInTheDocument();
+    expect(within(carte("Docs et fichiers")).getByText("Aucun document pour l'instant.")).toBeInTheDocument();
+    expect(within(carte("Suivi")).getByText("2 cartes")).toBeInTheDocument();
+  });
+
+  it("Mis en avant et les personnes du projet", async () => {
+    const donnees = structuredClone(DONNEES);
+    donnees.mis_en_avant.push({ id: 301, title: null, type: "Fichier" });
+    stub(donnees);
+    renderPage("/projets/7");
+    const avant = await screen.findByRole("region", { name: "Mis en avant" });
+    expect(within(avant).getByRole("link", { name: /Règles du chantier/ })).toHaveAttribute("href", "/ouvrir/recording/300");
+    expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    const personnes = screen.getByRole("region", { name: "Personnes du projet" });
+    expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
+    expect(within(personnes).getByText("Julie")).toBeInTheDocument();
+    expect(within(personnes).getByText("Tom")).toBeInTheDocument();
+  });
+
+  it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
+    const donnees = structuredClone(DONNEES);
+    donnees.projet = {
+      ...donnees.projet, read_only: true, archived: true, access: "all_access",
+      demande_acces: "mailto:julie@exemple.org?subject=Acc%C3%A8s",
+    };
+    donnees.mis_en_avant = [];
+    stub(donnees);
+    renderPage("/projets/7");
+    await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
+    expect(screen.getByText("Lecture seule")).toBeInTheDocument();
+    expect(screen.getByText("Archivé")).toBeInTheDocument();
+    expect(screen.getByText("Tu consultes ce projet en lecture seule")).toBeInTheDocument();
+    expect(screen.getByText("Tout le hub")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");
+    expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
+    expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("introuvable (404) : un message et le retour aux projets", async () => {
+    stub(404);
+    renderPage("/projets/7");
+    expect(await screen.findByText(/Ce projet est introuvable/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projets");
+  });
+
+  it("une erreur serveur : Réessayer recharge et rend le focus au titre", async () => {
+    stub(500);
+    renderPage("/projets/7");
+    const reessayer = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
+    fireEvent.click(reessayer);
+    const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
+    await waitFor(() => expect(titre).toHaveFocus());
+  });
+});

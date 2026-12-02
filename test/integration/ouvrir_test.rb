@@ -43,6 +43,17 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_equal @hub.id, session[:hub_id]
   end
 
+  test "vers=rapports : la page Rapports du projet, même garde" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Rapports")
+    get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
+    assert_redirected_to "/projects/#{projet.id}/reporting"
+    assert_equal @hub.id, session[:hub_id]
+    projet.update_column(:kind, "academy")
+    sign_in_as @autre
+    get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
+    assert_response :not_found
+  end
+
   test "un hub dont je ne suis pas membre : 404, et la session ne bouge pas" do
     ailleurs = hubs(:catalunya)
     memberships(:one_catalunya).delete

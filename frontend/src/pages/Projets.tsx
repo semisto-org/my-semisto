@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
 import { ilYa } from "../lib/dates";
-import { ouvrirProjet } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
@@ -239,9 +238,9 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe }: { p: Projet } & Co
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-base font-bold leading-snug">
-              <a href={ouvrirProjet(p.id)} className="text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600">
+              <Link to={`/projets/${p.id}`} className="text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600">
                 {p.name}
-              </a>
+              </Link>
               {p.nouveau && (
                 <>
                   <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-humus-600 align-middle" />

@@ -2716,6 +2716,8 @@ end
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
+      get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).

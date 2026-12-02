@@ -82,6 +82,7 @@ describe("Messages d'un projet", () => {
 
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Accueil du projet" })).toHaveAttribute("href", "/projets/7");
     expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
     expect(within(nav).queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();

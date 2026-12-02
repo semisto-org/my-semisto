@@ -923,6 +923,16 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/home" => { "get" => {
+        "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
+                     "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
+                     "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
+                     "access, demande_acces (v1's access-request mailto when read only, else null)}, outils (the v1 tabs only, in " \
+                     "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
+                     "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
+                     "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {

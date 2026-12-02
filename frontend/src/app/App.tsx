@@ -10,6 +10,7 @@ import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
+import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
@@ -27,6 +28,7 @@ export const routes = [
       { path: "taches", element: <MesTaches /> },
       { path: "agenda", element: <Agenda /> },
       { path: "projets", element: <Projets /> },
+      { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
