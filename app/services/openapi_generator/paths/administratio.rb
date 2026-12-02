@@ -56,8 +56,14 @@ class OpenapiGenerator
           },
           "/administratio/sales_invoices" => {
             "get" => {
-              "summary" => "Sales invoices written in Administratif, newest first. A draft has no number; issuing takes the structure's next legal number " \
-                           "(continuous sequence), freezes the client, creates the revenue (or attaches the PDF to `revenue_id`) and produces the PDF",
+              "summary" => "The sales invoices table of Administratif, newest first, without pagination: the whole filter up to `cap` (5000), " \
+                           "`capped` beyond. Returns counts {draft, issued} and count_all on the search (before the tab), and totals over the whole " \
+                           "filter {count, amount_excl_vat_cents, total_incl_vat_cents, issued_incl_vat_cents}, credit notes subtracted. Each row is " \
+                           "drawn with no per-row call: number, label, buyer_name, structure {id, name}, pole {id, name}, dates, amounts and " \
+                           "signed_total_incl_vat_cents, sent, delivery_channel, delivery_status, received (its revenue is cashed), fiscal_locked, " \
+                           "edit_fields (title, due_date on a draft, by PATCH). Lines, VAT breakdown, blockers and PDF are on the record (GET {id}). " \
+                           "A draft has no number; issuing takes the structure's next legal number (continuous sequence), freezes the client, " \
+                           "creates the revenue (or completes `revenue_id`) and produces the PDF",
               "parameters" => [ param("status", "string", "draft | issued"), param("q", "string", "client, title or number") ]
             },
             "post" => {
@@ -68,12 +74,18 @@ class OpenapiGenerator
             }
           },
           "/administratio/sales_invoices/{id}" => {
+            "get" => { "summary" => "The record of the v1 drawer: the whole invoice (lines, VAT breakdown, buyer, delivery, issue_blockers, " \
+                                    "send_blockers), plus structure, pole, contact, revenue {id, name, received, url}, credited_invoice, credit_notes, " \
+                                    "creditable_cents, issue_blocker_codes (named, fiscal_year_closed included), pdf_path (served by Rails with the " \
+                                    "screen session: the draft preview or the issued file), fiscal_locked, edit_fields and the allowed actions" },
             "patch" => { "summary" => "Change a draft (lines with `id` are updated, `_destroy: true` removes one). 422 issued_invoice_frozen once issued" },
             "delete" => { "summary" => "Delete a draft (no number was taken). 422 issued_invoice_frozen once issued: correct it with a credit note" }
           },
           "/administratio/sales_invoices/{id}/issue" => {
             "post" => { "summary" => "Issue a draft: legal number, frozen client, revenue created (or the linked one completed), PDF attached to both. " \
-                                     "422 not_issuable with the reasons (no line, no client address, no IBAN on the structure…)" }
+                                     "422 not_issuable with `blockers` (named: not_draft, no_lines, no_total, no_client, no_address, no_credited_invoice, " \
+                                     "exceeds_credited, no_iban) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
+                                     "in a closed fiscal year of the structure: nothing is numbered" }
           },
           "/administratio/sales_invoices/{id}/deliver" => {
             "post" => { "summary" => "Send an issued invoice to the client through Recommand.eu: over Peppol when the client's enterprise/VAT number is " \
@@ -83,7 +95,7 @@ class OpenapiGenerator
           "/administratio/sales_invoices/{id}/credit_note" => {
             "post" => { "summary" => "Create a DRAFT credit note for an issued invoice: same client, title, price mode and lines (adjust or remove lines " \
                                      "to credit only part of it, then issue). It takes its number in the same continuous sequence as invoices; issuing it " \
-                                     "creates a negative revenue. 422 not_creditable unless the invoice is issued (a credit note is not credited again)" }
+                                     "creates a negative revenue. 422 not_creditable with reason draft | credit_note (only an issued invoice is credited)" }
           },
           "/administratio/sales_invoices/{id}/duplicate" => {
             "post" => { "summary" => "Create a new DRAFT invoice from an existing one (draft or issued): same client, structure, pole, title, buyer reference, " \
@@ -108,7 +120,8 @@ class OpenapiGenerator
             "post" => {
               "summary" => "Record that an issued invoice was sent to the client outside My Semisto (e.g. by the user's own email): nothing is sent. " \
                            "Sets sent_at to `sent_on` (default today, not in the future, not before the issue date) and delivery_channel `manual`, " \
-                           "with no delivery status. Can be called again to change the date. 422 not_markable (draft, or already sent by My Semisto), invalid_date",
+                           "with no delivery status. Can be called again to change the date. 422 invoice_not_issued (a draft), 422 already_sent " \
+                           "(with delivery_channel: sent by My Semisto), 422 invalid_date",
               "parameters" => [ param("sent_on", "string", "YYYY-MM-DD, default today") ]
             }
           },

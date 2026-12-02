@@ -207,30 +207,35 @@ class SalesInvoice < ApplicationRecord
   end
 
   # Ce qui empêche d'émettre, en clair (vide = émissible).
-  def issue_blockers
+  def issue_blockers = issue_blocker_entries.map(&:last)
+
+  # Les mêmes, avec leur clé (`no_lines`, `no_client`…) : l'API les rend comme
+  # codes nommés, l'écran n'en lit que le texte.
+  def issue_blocker_entries
+    t = ->(key, **opts) { [ key.to_s, I18n.t("administratio.sales_invoices.blockers.#{key}", **opts) ] }
     reasons = []
-    reasons << I18n.t("administratio.sales_invoices.blockers.not_draft") unless draft?
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_lines") if active_lines.empty?
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_total") unless total_incl_vat_cents.to_i.positive?
+    reasons << t.(:not_draft) unless draft?
+    reasons << t.(:no_lines) if active_lines.empty?
+    reasons << t.(:no_total) unless total_incl_vat_cents.to_i.positive?
     b = buyer
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_client") if b[:name].blank?
+    reasons << t.(:no_client) if b[:name].blank?
     # L'adresse n'est exigée que d'un client avec un n° d'entreprise (Peppol, et
     # Recommand la réclame). Un particulier peut n'en avoir aucune : sa facture
     # part par email depuis My Semisto (2026-11-03, Michael).
     if b[:vat_number].present? && (b[:street].blank? || b[:postal_code].blank? || b[:city].blank?)
-      reasons << I18n.t("administratio.sales_invoices.blockers.no_address")
+      reasons << t.(:no_address)
     end
     if credit_note?
       credited = credited_invoice
       if credited.nil?
-        reasons << I18n.t("administratio.sales_invoices.blockers.no_credited_invoice")
+        reasons << t.(:no_credited_invoice)
       elsif total_incl_vat_cents.to_i > credited.creditable_cents
-        reasons << I18n.t("administratio.sales_invoices.blockers.exceeds_credited",
-                          amount: ActiveSupport::NumberHelper.number_to_currency(credited.creditable_cents / 100.0, unit: "€", format: "%n %u",
-                                                                                 separator: ",", delimiter: " "))
+        reasons << t.(:exceeds_credited,
+                         amount: ActiveSupport::NumberHelper.number_to_currency(credited.creditable_cents / 100.0, unit: "€", format: "%n %u",
+                                                                                separator: ",", delimiter: " "))
       end
     else
-      reasons << I18n.t("administratio.sales_invoices.blockers.no_iban") if structure&.iban.blank?
+      reasons << t.(:no_iban) if structure&.iban.blank?
     end
     reasons
   end
