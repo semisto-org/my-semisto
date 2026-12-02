@@ -91,7 +91,7 @@ describe("Accueil", () => {
     stub(PLEIN);
     renderAccueil();
     const agir = (await screen.findByRole("heading", { name: "Ce qui t'attend" })).closest("section")!;
-    expect(within(agir).getByRole("link", { name: /3 messages non lus dont 1 message direct/ })).toHaveAttribute("href", "/messaging");
+    expect(within(agir).getByRole("link", { name: /3 messages non lus dont 1 message direct/ })).toHaveAttribute("href", "/messagerie");
     expect(within(agir).getByRole("link", { name: /2 tâches pour aujourd'hui 1 en retard/ })).toHaveAttribute("href", "/taches");
     const tache = within(agir).getByRole("link", { name: /Confirmer les outils/ });
     expect(tache).toHaveAttribute("href", "/ouvrir/recording/11");

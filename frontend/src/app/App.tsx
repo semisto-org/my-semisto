@@ -6,6 +6,7 @@ import { Agenda } from "../pages/Agenda";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
+import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
@@ -33,6 +34,7 @@ export const routes = [
       { path: "semos", element: <MesSemos /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
+      { path: "messagerie/:lieu?/:id?", element: <Messagerie /> },
       { path: "*", element: <Introuvable /> },
     ],
   },

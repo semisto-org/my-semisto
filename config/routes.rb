@@ -2722,6 +2722,14 @@ end
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"
+      # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
+      get "my/messaging", to: "my_messaging#index"
+      get "my/messaging/channels/:id", to: "my_messaging#salon"
+      post "my/messaging/channels/:id/messages", to: "my_messaging#ecrire_salon"
+      post "my/messaging/channels/:id/read", to: "my_messaging#lire_salon"
+      get "my/messaging/pings/:id", to: "my_messaging#ping"
+      post "my/messaging/pings/:id/messages", to: "my_messaging#ecrire_ping"
+      post "my/messaging/pings/:id/read", to: "my_messaging#lire_ping"
       # 2026-10-29 — la marketplace des membres, en lecture : les annonces du
       # hub, et MES échanges. Les gestes restent dans My Semisto.
       resources :marketplace_listings, path: "marketplace/listings", only: %i[index show]

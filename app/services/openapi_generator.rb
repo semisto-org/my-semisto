@@ -928,6 +928,47 @@ class OpenapiGenerator
           ]
         }
       },
+      # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
+      "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
+                                                   "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \
+                                                   "favoris, qg {titre, canaux} or null, sections [{cle, titre (null: other channels), couleur, canaux}], " \
+                                                   "directs (read ones), aucun_canal, aucun_direct, gardes_a_traiter, fils_non_lus (null without threads). " \
+                                                   "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine; " \
+                                                   "a direct line: lieu direct, id, nom, groupe, participants, non_lus, sourdine. Requires projecto." } },
+      "/my/messaging/channels/{id}" => { "get" => {
+        "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
+                     "conversation {lieu, id, nom, projet, archive, lecture_seule, v1}, messages in the main flow, oldest first " \
+                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, pieces), plus_anciens, frontiere_id " \
+                     "(the first unread message, read before any marking). Without before: the last 30, or more to show frontiere_id. " \
+                     "With before (a message id of this channel): the 70 just before it. Reading marks nothing.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/channels/{id}/messages" => { "post" => {
+        "summary" => "Post a plain text line in the channel (body, required; 422 body_required when blank) and mark it read. " \
+                     "403 read_only_project when the project is archived or only readable. 201 + message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/channels/{id}/read" => { "post" => {
+        "summary" => "Mark the channel read for the bearer (as opening it in v1). 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}" => { "get" => {
+        "summary" => "One of the bearer's active direct conversations in the hub (404 otherwise), same shape as a channel " \
+                     "plus conversation.participants (the others). before pages back as for a channel. Reading marks nothing.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "before", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/messaging/pings/{id}/messages" => { "post" => {
+        "summary" => "Post a plain text message in the direct conversation (body, required; 422 body_required when blank) and mark it read. 201 + message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/messaging/pings/{id}/read" => { "post" => {
+        "summary" => "Mark the direct conversation read for the bearer. 204.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/notifications/read" => { "post" => { "summary" => "Mark my « Pour toi » notifications read: ids (array), or without ids every du_nouveau line (« Tout vu »)." } },
       # 2026-10-27 — les rappels personnels de « Mes tâches ».
       "/my/reminders" => {

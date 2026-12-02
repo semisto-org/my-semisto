@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
-import { nouvelle, ouvrirMention, ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
+import { nouvelle, ouvrirMention, ouvrirProjet, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
@@ -145,7 +145,7 @@ function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
         <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
           {a.messages_non_lus > 0 && (
             <Tuile
-              href={V1.messagerie}
+              href="/app/messagerie"
               nombre={a.messages_non_lus}
               libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
               detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
