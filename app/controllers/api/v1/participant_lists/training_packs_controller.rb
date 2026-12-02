@@ -18,10 +18,13 @@ module Api
 
         before_action { @list = find_list!(params[:participant_list_id], academy_only: true) }
 
+        # `items` se lit AVANT de poser le pack : une composition refusée (422
+        # items_invalid) ne laisse aucun pack derrière elle.
         def create
+          items = items_param
           recording = TrainingPack.transaction do
             TrainingPack.add_to!(@list, creator: Current.user, attributes: pack_params).tap do |rec|
-              rec.recordable.sync_items!(items_param)
+              rec.recordable.sync_items!(items)
             end
           end
           render json: { training_pack: serialize(recording.reload) }, status: :created

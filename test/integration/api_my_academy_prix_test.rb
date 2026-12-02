@@ -170,6 +170,14 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
 
   test "les packs : créer avec le nombre de personnes, lire l'économie, corriger, sélectionner, supprimer" do
     base = tarif!("Participation", 980)
+    [ [ "2" ], { base.recordable_id.to_s => "1,5" } ].each do |items|
+      post "/api/v1/participant_lists/#{@list.id}/training_packs", headers: ORIGINE, as: :json,
+           params: { name: "Cassé", price_euros: "10", items: items }
+      assert_response :unprocessable_content, items.inspect
+      assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal 0, TrainingPack.where(name: "Cassé").count
+
     post "/api/v1/participant_lists/#{@list.id}/training_packs", headers: ORIGINE, as: :json,
          params: { name: "Duo", price_euros: "1700", deposit_euros: "300", items: { base.recordable_id.to_s => 2 } }
     assert_response :created

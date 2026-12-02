@@ -318,7 +318,7 @@ class OpenapiGenerator
                         "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/training_packs" => {
-            "post" => { "summary" => "Add a pack (price and deposit in euros) to a training (TrainingPack.add_to!), with its composition when `items` is sent (a Duo = { base tariff id => 2 }).",
+            "post" => { "summary" => "Add a pack (price and deposit in euros) to a training (TrainingPack.add_to!), with its composition when `items` is sent (a Duo = { base tariff id => 2 }). 422 items_invalid when `items` is not such an object, and no pack is created.",
                         "parameters" => [ list ] + pack +
                                         [ param("items", type: "object", description: "{ \"<participant_category_id>\": quantity }") ] }
           },
