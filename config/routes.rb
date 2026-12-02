@@ -2730,6 +2730,13 @@ end
       get "my/academy/types", to: "my_academy_types#index"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
+      # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
+      # participant·es, formateur·rices, lieux et Réseau Academy.
+      get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
+      get "my/academy/annuaire/formateurs", to: "my_academy_annuaire#formateurs"
+      get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
+      get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
+      post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
