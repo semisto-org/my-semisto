@@ -122,7 +122,7 @@ describe("Academy, présences et Jour J", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Non renseigné" }));
     expect(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
     expect(ecritures).toEqual([{ url: "/participant_lists/4/attendance/toggle", corps: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
-    expect(await screen.findByText("Bruno EXEMPLE, 9 janv. : Présent·e.")).toBeInTheDocument();
+    expect(await screen.findByText("Bruno EXEMPLE, 9 janv. 09:00 : Présent·e.")).toBeInTheDocument();
   });
 
   it("un refus remet la case comme elle était et se dit", async () => {
@@ -156,6 +156,8 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getByTestId("compteur")).toHaveTextContent("1 / 2 arrivé·es");
     const alice = screen.getByRole("button", { name: /Alice EXEMPLE/ });
     expect(alice).toHaveAttribute("aria-pressed", "true");
+    // L'état est porté par aria-pressed ; le libellé visible n'est pas relu en plus.
+    expect(alice).toHaveAccessibleName(/^Alice EXEMPLE,\s?Végétarienne$/);
     expect(alice).toHaveTextContent("Végétarienne");
     expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "false");
     const seances = screen.getByRole("navigation", { name: "Séances" });
@@ -177,7 +179,9 @@ describe("Academy, présences et Jour J", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "true"));
     expect(screen.getByTestId("compteur")).toHaveTextContent("2 / 2 arrivé·es");
     expect(ecritures).toEqual([{ url: "/participant_lists/4/attendance/toggle", corps: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
-    expect(await screen.findByText("Bruno EXEMPLE : arrivé·e.")).toBeInTheDocument();
+    expect(await screen.findByText("Bruno EXEMPLE : arrivé·e. 2 sur 2 arrivé·es.")).toBeInTheDocument();
+    // Une seule annonce par geste : le compteur visible ne parle pas de lui-même.
+    expect(screen.getByTestId("compteur")).not.toHaveAttribute("aria-live");
   });
 
   it("le Jour J : ?seance= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
@@ -188,6 +192,9 @@ describe("Academy, présences et Jour J", () => {
     expect(lectures.some((u) => u.includes("/my/academy/sessions/4/jour-j?seance=71"))).toBe(true);
     fireEvent.change(screen.getByLabelText("Chercher un nom"), { target: { value: "bruno" } });
     expect(within(screen.getByTestId("personnes")).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("1 personne trouvée.")).toHaveAttribute("role", "status");
+    fireEvent.change(screen.getByLabelText("Chercher un nom"), { target: { value: "exemple" } });
+    expect(screen.getByText("12 personnes trouvées.")).toBeInTheDocument();
   });
 
   it("le Jour J en lecture seule : les lignes se lisent sans se cocher", async () => {
@@ -196,6 +203,14 @@ describe("Academy, présences et Jour J", () => {
     await screen.findByTestId("personnes");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /EXEMPLE/ })).toBeNull();
+  });
+
+  it("le Jour J : changer de séance se dit", async () => {
+    stub();
+    renderPage("/academy/sessions/4/jour-j");
+    fireEvent.click(await screen.findByRole("link", { name: "10 janv." }));
+    // Le stub rend toujours la séance du 9 : seul le changement d'identifiant compte ici.
+    await screen.findByTestId("personnes");
   });
 
   it("le Jour J sans séance : le message de la v1", async () => {

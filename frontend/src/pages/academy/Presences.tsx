@@ -115,7 +115,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
     basculer.mutate(
       { seance: s.id, participant: p.id },
       {
-        onSuccess: () => setAnnonce(`${p.nom}, ${jourSeance(s.jour)} : ${LIBELLE_ETAT[suivant]}.`),
+        onSuccess: () => setAnnonce(`${p.nom}, ${jourSeance(s.jour)}${s.heure ? ` ${s.heure}` : ""} : ${LIBELLE_ETAT[suivant]}.`),
         onError: (e) => setErreur(messageRefus(e)),
         onSettled: () => enCours.current.delete(cle),
       },

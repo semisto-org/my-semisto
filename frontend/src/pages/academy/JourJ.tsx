@@ -56,6 +56,13 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
   const idRecherche = useId();
   const filtre = recherche.trim().toLocaleLowerCase("fr");
   const visibles = filtre ? page.personnes.filter((p) => p.nom.toLocaleLowerCase("fr").includes(filtre)) : page.personnes;
+  // Changer de séance se dit : la liste a changé sous le doigt.
+  const [seanceAnnoncee, setSeanceAnnoncee] = useState(s?.id ?? null);
+  const [annonceSeance, setAnnonceSeance] = useState("");
+  if ((s?.id ?? null) !== seanceAnnoncee) {
+    setSeanceAnnoncee(s?.id ?? null);
+    setAnnonceSeance(s ? `Séance du ${jourLong(s.jour)} : ${page.arrives} sur ${total} arrivé·es.` : "");
+  }
 
   return (
     <section aria-labelledby="titre-jour-j" className="mx-auto flex w-full max-w-xl flex-col gap-5 rounded-[22px] bg-encre p-4 text-white sm:p-6" data-testid="jour-j">
@@ -70,6 +77,10 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
           </p>
         )}
       </header>
+
+      <p role="status" className="sr-only">
+        {annonceSeance}
+      </p>
 
       {page.seances.length > 1 && (
         <nav aria-label="Séances" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -97,7 +108,7 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="m-0 text-2xl font-extrabold tabular-nums" data-testid="compteur" aria-live="polite">
+            <p className="m-0 text-2xl font-extrabold tabular-nums" data-testid="compteur">
               {page.arrives} / {total} <span className="text-base font-semibold text-white/75">arrivé·es</span>
             </p>
             {page.session.lecture && <span className="text-sm text-white/75">Lecture seule</span>}
@@ -120,6 +131,9 @@ function Panneau({ page, id }: { page: PageJourJ; id: string | undefined }) {
                     autoComplete="off"
                     className={`min-h-11 rounded-xl border-0 bg-white px-3 text-[15px] text-encre ${focusClair}`}
                   />
+                  <p role="status" className="m-0 text-sm text-white/75">
+                    {filtre ? (visibles.length === 0 ? "Aucun nom ne correspond." : visibles.length === 1 ? "1 personne trouvée." : `${visibles.length} personnes trouvées.`) : ""}
+                  </p>
                 </div>
               )}
               <Personnes page={page} visibles={visibles} id={id} />
@@ -182,10 +196,11 @@ function Personnes({ page, visibles, id }: { page: PageJourJ; visibles: Personne
     setErreur(null);
     setAnnonce("");
     const arrive = !p.arrive;
+    const arrives = page.arrives + (arrive ? 1 : -1);
     basculer.mutate(
       { seance: seance.id, participant: p.id },
       {
-        onSuccess: () => setAnnonce(`${p.nom} : ${arrive ? "arrivé·e" : "attendu·e"}.`),
+        onSuccess: () => setAnnonce(`${p.nom} : ${arrive ? "arrivé·e" : "attendu·e"}. ${arrives} sur ${page.personnes.length} arrivé·es.`),
         onError: (e) => setErreur(messageRefus(e)),
         onSettled: () => enCours.current.delete(p.id),
       },
@@ -203,7 +218,9 @@ function Personnes({ page, visibles, id }: { page: PageJourJ; visibles: Personne
         </p>
       )}
       {visibles.length === 0 ? (
-        <p className="m-0 text-white/75">Personne ne porte ce nom parmi les inscrit·es.</p>
+        <p className="m-0 text-white/75" aria-hidden="true">
+          Personne ne porte ce nom parmi les inscrit·es.
+        </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="personnes">
           {visibles.map((p) => {
@@ -217,9 +234,14 @@ function Personnes({ page, visibles, id }: { page: PageJourJ; visibles: Personne
                 </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block break-words font-bold">{p.nom}</span>
-                  {p.remarques && <span className="mt-0.5 block text-sm text-humus-200">{p.remarques}</span>}
+                  {p.remarques && (
+                    <span className="mt-0.5 block text-sm text-humus-200">
+                      <span className="sr-only">, </span>
+                      {p.remarques}
+                    </span>
+                  )}
                 </span>
-                <span className={`flex-none text-sm font-semibold ${p.arrive ? "text-feuille-200" : "text-white/60"}`}>{p.arrive ? "Arrivé·e" : "Attendu·e"}</span>
+                <span aria-hidden="true" className={`flex-none text-sm font-semibold ${p.arrive ? "text-feuille-200" : "text-white/60"}`}>{p.arrive ? "Arrivé·e" : "Attendu·e"}</span>
               </>
             );
             const ligne = `flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-3 ${p.arrive ? "bg-feuille-700/40" : "bg-white/10"}`;
