@@ -68,16 +68,78 @@ export type FicheType = {
   liens: { catalogue: string; workflow: string; activite: string; modele_couts: string };
 };
 
-export type ActionWorkflow = { id: number; genre: "task" | "email" | "event"; genre_libelle: string; titre: string };
-export type EtapeType = { id: number; titre: string; moment: string; moment_phrase: string; url_v1: string; actions: ActionWorkflow[] };
+export type Genre = "task" | "email" | "event";
+export type ActionWorkflow = {
+  id: number;
+  genre: Genre;
+  genre_libelle: string;
+  titre: string;
+  role: string | null;
+  echeance_jours: number | null;
+  verification: string | null;
+  destinataires: string[];
+  objet: string;
+  message: string;
+  envoi: string;
+  rattrapage: boolean;
+  duree_minutes: number | null;
+  variables_inconnues: string[];
+};
+export type EtapeType = {
+  id: number;
+  titre: string;
+  phase: string;
+  ancre: string;
+  decalage: number;
+  heure: string;
+  moment: string;
+  moment_phrase: string;
+  url_v1: string;
+  actions: ActionWorkflow[];
+};
 export type DejaEnPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
 export type PhaseWorkflow = { cle: string; libelle: string; indice: string; etapes: EtapeType[]; deja_en_place: DejaEnPlace[] };
+export type Choix = { cle: string; libelle: string };
 
 export type WorkflowDuType = {
   type: { id: number; nom: string; couleur: string; url: string; url_activite: string };
   url_v1: string;
+  copier_depuis: { id: number; nom: string }[];
+  roles: { cle: string; libelle: string; choisi: number | null; vide: string }[];
+  personnes: { id: number; nom: string }[];
+  options: {
+    phases: Choix[];
+    ancres: Choix[];
+    ancres_par_phase: Record<string, string>;
+    genres: Choix[];
+    roles: Choix[];
+    destinataires: Choix[];
+    verifications: Choix[];
+    envois: Choix[];
+    variables: string[];
+  };
   phases: PhaseWorkflow[];
 };
+
+// Une action telle que l'API l'écrit (`id` pour la garder, `_destroy` pour la
+// retirer, sans `id` pour l'ajouter), comme le formulaire v1.
+export type ActionEcrite = {
+  id?: number;
+  _destroy?: boolean;
+  kind: Genre;
+  position: number;
+  title: string;
+  assignee_role?: string;
+  due_offset_days?: number | null;
+  auto_check?: string;
+  recipients?: string[];
+  subject?: string;
+  body?: string;
+  send_mode?: string;
+  catch_up?: boolean;
+  duration_minutes?: number | null;
+};
+export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[] };
 
 // Ce que PATCH /academio/types/:id accepte (TrainingType::EDITABLE_ATTRIBUTES).
 // Tarifs et packs voyagent en lignes « libellé | prix | acompte | places »,
@@ -167,3 +229,46 @@ export const lignesPacks = (packs: { nom: string; prix: string; acompte: string 
     .filter((p) => p.nom.trim())
     .map((p) => [p.nom, p.prix, p.acompte].map(cellule).join(" | "))
     .join("\n");
+
+// ── Le workflow, en écriture (routes /academio/types/:id/workflow/…) ────────
+
+function useEcritureWorkflow<V>(appel: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: appel,
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "types"] }),
+  });
+}
+
+const base = (typeId: number) => `/academio/types/${typeId}/workflow`;
+
+export const useRemplirWorkflow = (typeId: number) =>
+  useEcritureWorkflow<{ depuis: number | null }>(({ depuis }) =>
+    depuis === null ? api(`${base(typeId)}/seed`, { method: "POST" }) : api(`${base(typeId)}/copy`, { method: "POST", body: { from: depuis } }),
+  );
+
+export function useEnregistrerEtape(typeId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, etape }: { id: number | null; etape: EtapeEcrite }) =>
+      api<{ step: { id: number } }>(id === null ? `${base(typeId)}/steps` : `${base(typeId)}/steps/${id}`, { method: id === null ? "POST" : "PATCH", body: etape }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["academy", "types"] }),
+  });
+}
+
+export const useSupprimerEtape = (typeId: number) =>
+  useEcritureWorkflow<number>((id) => api(`${base(typeId)}/steps/${id}`, { method: "DELETE" }));
+
+export const useDeplacerEtape = (typeId: number) =>
+  useEcritureWorkflow<{ id: number; sens: "up" | "down" }>(({ id, sens }) =>
+    api(`${base(typeId)}/steps/${id}/move`, { method: "PATCH", body: { direction: sens } }),
+  );
+
+export const useRolesWorkflow = (typeId: number) =>
+  useEcritureWorkflow<Record<string, number | "">>((roles) => api(`${base(typeId)}/roles`, { method: "PATCH", body: { roles } }));
+
+// Allumer ou éteindre un email déjà en place : le même réglage que la fiche du type.
+export const useEmailDejaEnPlace = (typeId: number) =>
+  useEcritureWorkflow<{ cle: string; actif: boolean }>(({ cle, actif }) =>
+    api(`/academio/types/${typeId}`, { method: "PATCH", body: { email_settings: { [cle]: actif } } }),
+  );

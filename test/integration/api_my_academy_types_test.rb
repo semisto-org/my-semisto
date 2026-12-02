@@ -111,7 +111,8 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal "Infos pratiques", etape["titre"]
     assert_equal "J-7 · 9h", etape["moment"]
     assert_equal "7 jours avant la 1re journée, à 9h", etape["moment_phrase"]
-    assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ], etape["actions"]
+    assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ],
+                 etape["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
     assert_equal "/academio/types/#{@type.id}/workflow?step=#{step.id}", etape["url_v1"]
     solde = avant["deja_en_place"].find { |e| e["cle"] == "balance" }
     assert_equal false, solde["actif"]
