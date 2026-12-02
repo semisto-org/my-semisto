@@ -1122,6 +1122,12 @@ class OpenapiGenerator
                      "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/contacts/tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \
+                     "vat_lookup {vat_number (normalised), found (true, false, or null when VIES cannot be reached), name, street, postal_code, city, country, " \
+                     "peppol (true, false, or null when unknown), peppol_address}. Public data, cached for a day. 422 invalid_vat_number for a malformed number; 429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
       "/my/academy/contacts/new" => { "get" => {
         "summary" => "What the Academy « Nouveau contact » form opens with, as the v1 /academio/contacts/new screen. Requires academio. " \
                      "onglets, titre, role (facilitator or null), aide (the v1 hint under the title), retour {libelle, url}, valeurs {kind, organisation_name, first_name, last_name, email, phone, " \
@@ -1224,8 +1230,14 @@ class OpenapiGenerator
                      "same guard as /my/academy/sessions/{id}/reglages; 404 otherwise). id, projet_id, entete {session, onglets, reglages}, " \
                      "base {id (recording id), libelle, prix_cents, acompte_cents} or null (the base price is the session's first tariff), tva (the session's VAT rate, or null), " \
                      "libelle_defaut (the label a new base price takes), autres_tarifs [{id, libelle, prix_cents, acompte_cents, quota (null = unlimited), suppression (why it cannot be removed, or null)}], " \
-                     "packs (count), packs_url and calcul_url (v1, where packs and the price calculator are still set). Writes go through PATCH /projects/{id}/training " \
-                     "(price_euros, deposit_euros, price_label, vat_rate), POST /participant_lists/{id}/participant_categories, PATCH and DELETE /participant_categories/{id}.",
+                     "tarifs_pack [{categorie_id (tariff recordable id, the key of a pack's items), libelle, prix_cents}], " \
+                     "packs [{id (recording id), nom, prix_cents, acompte_cents, economie_cents, au_lieu_de_cents, places, composition [{categorie_id, libelle, quantite}], " \
+                     "ventes, recette_cents, selections [{id (registration pack id), nom}]}] (live registrations only), participants [{id (recording id), nom}], " \
+                     "calcul {estimation (PriceEstimate: inputs and results, as GET /projects/{id}/training/price_estimate), source (where it comes from, as the screen says it), " \
+                     "repartir (« Repartir du modèle du type » applies), taux_pot_commun (or null), genres {kind: {libelle, unite}}}. Writes go through PATCH /projects/{id}/training " \
+                     "(price_euros, deposit_euros, price_label, vat_rate), POST /participant_lists/{id}/participant_categories, PATCH and DELETE /participant_categories/{id}, " \
+                     "POST, PATCH, DELETE /participant_lists/{id}/training_packs[/{id}] with POST and DELETE …/selections, " \
+                     "and PATCH, DELETE /projects/{id}/training/price_estimate with POST …/apply.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/sessions/{id}/workflow" => { "get" => {
@@ -2136,10 +2148,29 @@ class OpenapiGenerator
       # Administratio — notes de frais kilométriques (#372). Les gestes de
       # décision et de paiement sont décrits dans Paths::Administratio.
       "/administratio/mileage_claims" => {
-        "get" => { "summary" => "List the mileage claims you can see — all of the hub for an admin, your own otherwise (filter by status, limit, offset)" }
+        "get" => {
+          "summary" => "List the mileage claims you can see — all of the hub for an admin, your own otherwise. Filters: status, year " \
+                       "(calendar year of creation, as the Administratif table: a claim's period is free text). WITHOUT year, every year is " \
+                       "returned: the v2 screen must send the fiscal year chosen in its bar (the v1 screen always filters by it). " \
+                       "Each row adds requester_display_name, expense {id, name} (the « Dépense » column), amount_locked and edit_fields " \
+                       "(the cells the token bearer may edit, as PATCH /administratio/mileage_claims/{id}/field). Paginated by limit/offset, " \
+                       "or the whole filter with all=true (up to #{::Api::V1::Administratio::MileageClaimsController::CAP} rows, `capped` says " \
+                       "when there are more). Also returns counts_by_status (for the year, every status) and totals {count, amount_cents, " \
+                       "kilometers} over the whole filter, never over one page.",
+          "parameters" => [
+            { "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => ::MileageClaim::STATUSES } },
+            { "name" => "year", "in" => "query", "schema" => { "type" => "integer" },
+              "description" => "Calendar year of creation. Absent: every year (the v2 screen must send the fiscal year of its bar)" },
+            { "name" => "all", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "limit", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "offset", "in" => "query", "schema" => { "type" => "integer" } }
+          ]
+        }
       },
       "/administratio/mileage_claims/{id}" => {
-        "get" => { "summary" => "Show a mileage claim of the current hub" }
+        "get" => { "summary" => "Show a mileage claim of the current hub, as the side panel: plus decided_by_name, decided_by_system, " \
+                                "amount_locked, expense {id, name, total_incl_vat_cents, status}, and can {edit, decide, pay, delete, " \
+                                "edit_fields} for the token bearer (the screen's guards)." }
       }
     }
   end

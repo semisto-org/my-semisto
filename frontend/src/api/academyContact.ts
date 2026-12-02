@@ -178,3 +178,29 @@ export function useModifierContact(id: number) {
     },
   });
 }
+
+// Ce qu'un n° de TVA dit d'une entreprise (GET /my/academy/contacts/tva, v1
+// `/vat_lookup`) : VIES pour le nom et l'adresse du siège, Recommand pour
+// Peppol. `found` et `peppol` valent null quand la source n'a pas répondu.
+export type RegistreTva = {
+  vat_number: string;
+  found: boolean | null;
+  name: string | null;
+  street: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
+  peppol: boolean | null;
+  peppol_address: string | null;
+};
+
+export function useRegistreTva(numero: string | null) {
+  return useQuery({
+    queryKey: ["academy", "tva", numero],
+    queryFn: ({ signal }) =>
+      api<{ vat_lookup: RegistreTva }>(`/my/academy/contacts/tva?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
+    enabled: !!numero,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+}

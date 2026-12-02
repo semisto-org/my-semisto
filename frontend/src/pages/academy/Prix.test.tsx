@@ -33,9 +33,36 @@ const PAGE: PagePrix = {
     { id: 41, libelle: "Enfant", prix_cents: 12050, acompte_cents: 0, quota: 4, suppression: null },
     { id: 42, libelle: "Bourse", prix_cents: 0, acompte_cents: 0, quota: null, suppression: "Utilisé par 2 inscriptions : impossible à supprimer." },
   ],
-  packs: 1,
-  packs_url: "/projects/11/training/edit#activity-packs",
-  calcul_url: "/projects/11/training/edit#price-calculator",
+  tarifs_pack: [
+    { categorie_id: 140, libelle: "Adulte", prix_cents: 25000 },
+    { categorie_id: 141, libelle: "Enfant", prix_cents: 12050 },
+    { categorie_id: 142, libelle: "Bourse", prix_cents: 0 },
+  ],
+  packs: [
+    {
+      id: 50, nom: "Famille", prix_cents: 55000, acompte_cents: 10000, economie_cents: 7100, au_lieu_de_cents: 62100, places: 4,
+      composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }, { categorie_id: 141, libelle: "Enfant", quantite: 1 }],
+      ventes: 1, recette_cents: 55000, selections: [{ id: 70, nom: "Jeanne EXEMPLE" }],
+    },
+  ],
+  participants: [{ id: 80, nom: "Jeanne EXEMPLE" }, { id: 81, nom: "Noé EXEMPLE" }],
+  calcul: {
+    estimation: {
+      lines: [
+        { kind: "trainer", label: "Animation", per: "session", quantity: "2", unit_cents: 40000 },
+        { kind: "meals", label: "Repas", per: "participant", quantity: "2", unit_cents: 1500 },
+      ],
+      participants: 10,
+      margin_percent: 20,
+      source: "session",
+      vat_rate: 21,
+      price_incl_vat_cents: 16500,
+    },
+    source: "Calcul enregistré pour cette session.",
+    repartir: true,
+    taux_pot_commun: 15,
+    genres: { trainer: { libelle: "Animation", unite: "jours" }, meals: { libelle: "Repas", unite: "repas" }, other: { libelle: "Autre coût", unite: "×" } },
+  },
 };
 
 type Ecriture = { methode: string; url: string; corps: unknown };
@@ -79,7 +106,7 @@ describe("Academy, le prix d'une session", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas ; packs et calcul restent en v1", async () => {
+  it("lit le prix de base, les autres tarifs et pourquoi l'un ne se supprime pas", async () => {
     stub();
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Prix" })).toBeInTheDocument();
@@ -101,8 +128,6 @@ describe("Academy, le prix d'une session", () => {
     expect(within(bourse).queryByRole("button", { name: "Supprimer" })).toBeNull();
     expect(within(bourse).getByText("Utilisé par 2 inscriptions : impossible à supprimer.")).toBeVisible();
 
-    expect(screen.getByRole("link", { name: "Régler les packs" })).toHaveAttribute("href", "/projects/11/training/edit#activity-packs");
-    expect(screen.getByRole("link", { name: "Calculer le prix depuis les coûts" })).toHaveAttribute("href", "/projects/11/training/edit#price-calculator");
     expect(document.body.textContent).not.toContain("—");
   });
 
@@ -199,6 +224,126 @@ describe("Academy, le prix d'une session", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Autres tarifs" })));
   });
 
+  it("les packs : prix, acompte, économie, composition, ventes et sélections se lisent", async () => {
+    stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    const texte = (famille.textContent ?? "").replace(/\s/g, " ");
+    for (const attendu of ["550 €", "· acompte 100 €", "Économie de 71 €", "2 × Adulte · 1 × Enfant", "1 sélection · 550 €"]) expect(texte).toContain(attendu);
+    expect(within(famille).getByRole("button", { name: "Retirer la sélection de Jeanne EXEMPLE" })).toBeInTheDocument();
+  });
+
+  it("un seul tarif : la composition se dit en personnes, au lieu du total ; aucun pack : on le dit", async () => {
+    const seul = { ...PAGE, tarifs_pack: [PAGE.tarifs_pack[0]!], packs: [{ ...PAGE.packs[0]!, composition: [{ categorie_id: 140, libelle: "Adulte", quantite: 2 }], places: 2, au_lieu_de_cents: 50000 }] };
+    stub({ page: seul });
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    expect((famille.textContent ?? "").replace(/\s/g, " ")).toContain("2 personnes · au lieu de 500 €");
+    cleanup();
+    stub({ page: { ...PAGE, packs: [] } });
+    renderPage();
+    expect(await screen.findByText("Aucun pack sur cette formation.")).toBeInTheDocument();
+  });
+
+  it("nouveau pack : le nombre de personnes au prix de base, par POST, puis le focus revient au bouton", async () => {
+    const { ecritures } = stub({ reponse: [{ training_pack: { recording_id: 51 } }, 201] });
+    renderPage();
+    const nouveau = await screen.findByRole("button", { name: "Nouveau pack" });
+    fireEvent.click(nouveau);
+    const form = document.getElementById("pack-nouveau")!;
+    expect(within(form).getByLabelText("Nombre de personnes")).toHaveValue("2");
+    fireEvent.change(within(form).getByRole("textbox", { name: "Nom du pack" }), { target: { value: "Duo" } });
+    fireEvent.change(within(form).getByLabelText("Prix groupé (€)"), { target: { value: "450" } });
+    nouveau.focus();
+    fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        { methode: "POST", url: "/participant_lists/3/training_packs", corps: { name: "Duo", price_euros: "450", deposit_euros: "", items: { "140": 2 } } },
+      ]),
+    );
+    expect(await screen.findByText("Pack d'inscription créé.")).toHaveAttribute("role", "status");
+    expect(document.getElementById("pack-nouveau")).toBeNull();
+    expect(document.activeElement).toBe(nouveau);
+  });
+
+  it("pack : un prix à virgule part avec un point ; une saisie invalide est refusée, signalée et reçoit le focus", async () => {
+    const { ecritures } = stub({ reponse: [{ training_pack: { recording_id: 51 } }, 201] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Nouveau pack" }));
+    const form = document.getElementById("pack-nouveau")!;
+    fireEvent.change(within(form).getByRole("textbox", { name: "Nom du pack" }), { target: { value: "Duo" } });
+    const prix = within(form).getByLabelText("Prix groupé (€)");
+    expect(prix).not.toHaveAttribute("type", "number");
+    fireEvent.change(prix, { target: { value: "45O" } });
+    fireEvent.change(within(form).getByLabelText("Nombre de personnes"), { target: { value: "0" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
+    await waitFor(() => expect(document.activeElement).toBe(prix));
+    expect(prix).toHaveAttribute("aria-invalid", "true");
+    expect(prix).toHaveAccessibleDescription(/Indique un montant en euros/);
+    expect(within(form).getByLabelText("Nombre de personnes")).toHaveAccessibleDescription(/au moins 1/);
+    expect(ecritures).toEqual([]);
+
+    fireEvent.change(prix, { target: { value: "450,5" } });
+    expect(prix).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(within(form).getByLabelText("Nombre de personnes"), { target: { value: "2" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Créer le pack" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs", corps: { name: "Duo", price_euros: "450.5", deposit_euros: "", items: { "140": 2 } } }]));
+  });
+
+  it("modifier un pack : une quantité par tarif, par PATCH", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.click(within(famille).getByRole("button", { name: "Modifier le pack" }));
+    const tarifs = within(famille).getByRole("group", { name: "Tarifs inclus" });
+    expect(within(tarifs).getByLabelText(/^Adulte · 250/)).toHaveValue("2");
+    fireEvent.change(within(tarifs).getByLabelText(/^Enfant · 120,50/), { target: { value: "2" } });
+    fireEvent.click(within(famille).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        { methode: "PATCH", url: "/participant_lists/3/training_packs/50", corps: { name: "Famille", price_euros: "550", deposit_euros: "100", items: { "140": 2, "141": 2, "142": 0 } } },
+      ]),
+    );
+    expect(await within(famille).findByText("Pack d'inscription mis à jour.")).toBeInTheDocument();
+  });
+
+  it("une sélection s'ajoute au bouton, jamais au choix ; elle se retire après confirmation", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.change(within(famille).getByRole("combobox", { name: "Participant" }), { target: { value: "81" } });
+    expect(ecritures).toEqual([]);
+    fireEvent.click(within(famille).getByRole("button", { name: "Ajouter au participant" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/training_packs/50/selections", corps: { participant_id: 81 } }]));
+    expect(await within(famille).findByText("Pack ajouté au participant.")).toBeInTheDocument();
+
+    fireEvent.click(within(famille).getByRole("button", { name: "Retirer la sélection de Jeanne EXEMPLE" }));
+    const question = await within(famille).findByText("Retirer ce pack de ce participant ?");
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(famille).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "DELETE", url: "/participant_lists/3/training_packs/50/selections/70", corps: null }));
+    expect(await within(famille).findByText("Sélection de pack retirée.")).toBeInTheDocument();
+  });
+
+  it("supprimer un pack : confirmation, Annuler rend le focus, puis DELETE et focus au titre des packs", async () => {
+    const { ecritures } = stub({ apres: { ...PAGE, packs: [] } });
+    renderPage();
+    const famille = await screen.findByRole("listitem", { name: "Famille" });
+    fireEvent.click(within(famille).getByRole("button", { name: "Supprimer" }));
+    const question = await within(famille).findByText("Supprimer ce pack d'inscription ?");
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(famille).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(famille).getByRole("button", { name: "Supprimer" })));
+
+    fireEvent.click(within(famille).getByRole("button", { name: "Supprimer" }));
+    const confirmer = await within(famille).findByRole("button", { name: "Supprimer" });
+    confirmer.focus();
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "DELETE", url: "/participant_lists/3/training_packs/50", corps: null }]));
+    expect(await screen.findByText("Pack d'inscription supprimé.")).toHaveAttribute("role", "status");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Packs d'inscription" })));
+  });
+
   it("un montant qui n'est pas un nombre est refusé sur place : aria-invalid, erreur liée, focus, rien ne part ; corriger l'efface", async () => {
     const { ecritures } = stub();
     renderPage();
@@ -245,5 +390,149 @@ describe("Academy, le prix d'une session", () => {
     await waitFor(() =>
       expect(ecritures).toEqual([{ methode: "PATCH", url: "/participant_categories/41", corps: { label: "Enfant", price_euros: "120.5", deposit_euros: "30.5", quota: "3" } }]),
     );
+  });
+
+  const calcul = () => region("Calcul du prix");
+  const texte = (el: HTMLElement) => (el.textContent ?? "").replace(/\s/g, " ");
+
+  it("le calcul : les coûts se lisent en français et le prix conseillé se recalcule en tapant, sans rien envoyer", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const session = within(bloc).getByRole("group", { name: "Coûts de la session" });
+    expect(within(session).getByRole("textbox", { name: "Poste" })).toHaveValue("Animation");
+    expect(within(session).getByRole("textbox", { name: "Quantité, Animation" })).toHaveValue("2");
+    expect(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" })).toHaveValue("400,00");
+    expect(within(bloc).getByLabelText("Marge visée (%)")).toHaveValue("20");
+    for (const attendu of ["Calcul enregistré pour cette session.", "Prix conseillé165,00 €TVAC", "8 inscrit·es", "Dont pot commun (15 %)", "39,54 €", "19,3 %"]) expect(texte(bloc)).toContain(attendu);
+    for (const champ of within(bloc).getAllByRole("textbox")) expect(champ).not.toHaveAttribute("type", "number");
+
+    fireEvent.change(within(session).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" }), { target: { value: "500,5" } });
+    expect(texte(bloc)).toContain("1 001,00 €");
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "20" } });
+    expect(texte(bloc)).toContain("20 inscrit·es");
+    expect(ecritures).toEqual([]);
+  });
+
+  it("le calcul s'enregistre à son bouton, montants avec un point ; une saisie invalide est refusée et reçoit le focus", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const montant = within(within(bloc).getByRole("group", { name: "Coûts de la session" })).getByRole("textbox", { name: "Montant unitaire HTVA (€), Animation" });
+    fireEvent.change(montant, { target: { value: "4OO" } });
+    fireEvent.change(within(bloc).getByLabelText("Marge visée (%)"), { target: { value: "120" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect(document.activeElement).toBe(montant));
+    expect(montant).toHaveAttribute("aria-invalid", "true");
+    expect(montant).toHaveAccessibleDescription(/Indique un montant en euros/);
+    expect(within(bloc).getByLabelText("Marge visée (%)")).toHaveAccessibleDescription(/de 0 à 95/);
+    expect(ecritures).toEqual([]);
+
+    fireEvent.change(montant, { target: { value: "400,5" } });
+    expect(montant).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(within(bloc).getByLabelText("Marge visée (%)"), { target: { value: "22,5" } });
+    fireEvent.change(within(bloc).getByLabelText("Prix pratiqué TVAC (€)"), { target: { value: "170" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() =>
+      expect(ecritures).toEqual([
+        {
+          methode: "PATCH",
+          url: "/projects/11/training/price_estimate",
+          corps: {
+            participants: "10",
+            margin_percent: "22.5",
+            practiced_price_euros: "170",
+            lines: [
+              { kind: "trainer", per: "session", label: "Animation", quantity: "2", unit_euros: "400.5" },
+              { kind: "meals", per: "participant", label: "Repas", quantity: "2", unit_euros: "15.00" },
+            ],
+          },
+        },
+      ]),
+    );
+    expect(await within(bloc).findByText("Calcul du prix enregistré.")).toHaveAttribute("role", "status");
+  });
+
+  it("Appliquer ce prix enregistre le calcul puis l'applique, et dit le nouveau prix", async () => {
+    const { ecritures } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200] });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    await waitFor(() => expect(ecritures.map((e) => `${e.methode} ${e.url}`)).toEqual(["PATCH /projects/11/training/price_estimate", "POST /projects/11/training/price_estimate/apply"]));
+    const message = await within(calcul()).findByText(/^Prix de la session mis à 165/);
+    expect(message).toHaveAttribute("role", "status");
+  });
+
+  it("après « Appliquer ce prix », le bloc Prix montre le prix appliqué et « Enregistrer le prix » ne le défait pas", async () => {
+    const apres = { ...PAGE, base: { ...PAGE.base!, prix_cents: 16500 } };
+    const { ecritures } = stub({ reponse: [{ applied: { price_cents: 16500, vat_rate: 21 } }, 200], apres });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("250");
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    await waitFor(() => expect(within(region("Prix")).getByLabelText("Prix (€)")).toHaveValue("165"));
+    fireEvent.click(within(region("Prix")).getByRole("button", { name: "Enregistrer le prix" }));
+    await waitFor(() => expect(ecritures.at(-1)?.url).toBe("/projects/11/training"));
+    expect((ecritures.at(-1)?.corps as { price_euros: string }).price_euros).toBe("165");
+  });
+
+  it("le prix conseillé recalculé s'annonce après une pause, dans une région discrète ; un coût unitaire prend 4 décimales", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const bloc = calcul();
+    const statut = within(bloc).getAllByRole("status").find((n) => n.classList.contains("sr-only"))!;
+    expect(statut).toHaveTextContent(/^$/);
+    expect(within(bloc).getByRole("complementary")).not.toHaveAttribute("aria-live");
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "8" } });
+    await waitFor(() => expect(statut).toHaveTextContent(/^Prix conseillé : 195,00\s€ TVAC\.$/), { timeout: 2000 });
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "" } });
+    await waitFor(() => expect(statut).toHaveTextContent("Pas encore de prix."), { timeout: 2000 });
+
+    fireEvent.change(within(bloc).getByLabelText("Participant·es visé·es"), { target: { value: "10" } });
+    fireEvent.change(within(bloc).getByRole("textbox", { name: "Montant unitaire HTVA (€), Repas" }), { target: { value: "0,4269" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect((ecritures[0]?.corps as { lines: { unit_euros: string }[] }).lines[1]?.unit_euros).toBe("0.4269"));
+  });
+
+  it("Appliquer sans prix calculable : le refus du serveur se lit près du bouton", async () => {
+    stub({ reponse: [{ error: { code: "price_estimate_incomplete" } }, 422] });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Appliquer ce prix" }));
+    expect(await within(calcul()).findByRole("alert")).toHaveTextContent("Le calcul ne donne pas encore de prix");
+  });
+
+  it("une ligne s'ajoute et se retire, le focus suit ; un autre coût sans poste est refusé", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    const groupe = within(calcul()).getByRole("group", { name: "Coûts par participant·e" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Ajouter un coût par participant·e" }));
+    const postes = within(groupe).getAllByRole("textbox", { name: "Poste" });
+    await waitFor(() => expect(document.activeElement).toBe(postes[1]));
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Enregistrer le calcul" }));
+    await waitFor(() => expect(postes[1]).toHaveAttribute("aria-invalid", "true"));
+    expect(document.activeElement).toBe(postes[1]);
+    expect(ecritures).toEqual([]);
+    fireEvent.click(within(groupe).getByRole("button", { name: "Retirer la ligne Autre coût" }));
+    await waitFor(() => expect(document.activeElement).toBe(postes[0]));
+    fireEvent.click(within(groupe).getByRole("button", { name: "Retirer la ligne Repas" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Ajouter un coût par participant·e" })));
+    expect(within(groupe).queryAllByRole("textbox", { name: "Poste" })).toEqual([]);
+  });
+
+  it("repartir du modèle demande confirmation, puis DELETE", async () => {
+    const { ecritures } = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Calcul du prix" });
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Repartir du modèle du type" }));
+    const question = await within(calcul()).findByText(/repartir du modèle de coûts du type \?/);
+    await waitFor(() => expect(document.activeElement).toBe(question));
+    fireEvent.click(within(calcul()).getByRole("button", { name: "Repartir du modèle" }));
+    await waitFor(() => expect(ecritures).toEqual([{ methode: "DELETE", url: "/projects/11/training/price_estimate", corps: null }]));
+    expect(await within(calcul()).findByText("Le calcul repart du modèle de coûts du type.")).toBeInTheDocument();
   });
 });

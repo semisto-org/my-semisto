@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
-import type { FicheContact, FormulaireContact } from "../../../api/academyContact";
+import type { FicheContact, FormulaireContact, RegistreTva } from "../../../api/academyContact";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -82,6 +82,11 @@ const EDITION: FormulaireContact = {
   edition_v1: "/academio/contacts/5/edit",
 };
 
+const REGISTRE: RegistreTva = {
+  vat_number: "BE0790631657", found: true, name: "Exemple SRL", street: "Rue du Registre 2", postal_code: "5530", city: "Yvoir", country: "BE",
+  peppol: true, peppol_address: "0208:0790631657",
+};
+
 type Appel = { url: string; method: string; body: unknown };
 
 function stub({
@@ -91,7 +96,8 @@ function stub({
   statut = 200,
   modifier = 200,
   edition = EDITION,
-}: { grants?: string[]; creer?: number; commenter?: number; statut?: number; modifier?: number; edition?: FormulaireContact } = {}) {
+  registre = REGISTRE,
+}: { grants?: string[]; creer?: number; commenter?: number; statut?: number; modifier?: number; edition?: FormulaireContact; registre?: RegistreTva } = {}) {
   const appels: Appel[] = [];
   let commentaires: FicheContact["commentaires"] = [];
   vi.stubGlobal(
@@ -106,6 +112,7 @@ function stub({
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
+      if (url.includes("/my/academy/contacts/tva?")) return ok({ vat_lookup: registre });
       if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: edition });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
         if (modifier === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
@@ -407,5 +414,110 @@ describe("Academy, nouveau contact", () => {
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
     expect(screen.queryByRole("form")).toBeNull();
+  });
+});
+
+describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("un numéro mal tapé se dit sous le champ, et ne part pas au registre", async () => {
+    const appels = stub();
+    renderPage("/academy/contacts/new?role=facilitator");
+    const tva = await screen.findByLabelText("N° de TVA");
+    fireEvent.change(tva, { target: { value: "BE0790631658" } });
+    expect(tva).toHaveAttribute("aria-invalid", "true");
+    expect(tva).toHaveAccessibleDescription(/sa clé de contrôle ne tombe pas juste/);
+    // Au milieu de la frappe, la forme belge ne se reproche pas encore :
+    // seulement au départ du champ (ou une fois les 10 chiffres saisis).
+    fireEvent.change(tva, { target: { value: "BE12" } });
+    expect(tva).not.toHaveAttribute("aria-invalid");
+    expect(tva).not.toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
+    fireEvent.blur(tva);
+    expect(tva).toHaveAttribute("aria-invalid", "true");
+    expect(tva).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(appels.some((a) => a.url.includes("/contacts/tva"))).toBe(false);
+  });
+
+  it("un numéro valable remplit les champs vides d'une organisation, dit Peppol, et se range au départ du champ", async () => {
+    const appels = stub();
+    renderPage("/academy/contacts/new?role=facilitator");
+    fireEvent.change(await screen.findByLabelText("Type de contact"), { target: { value: "organisation" } });
+    fireEvent.change(screen.getByLabelText("Localité"), { target: { value: "Namur" } });
+    const tva = screen.getByLabelText("N° de TVA");
+    const etat = screen.getByTestId("registre-tva");
+    // Tout ce que le role=status a affiché : la réponse du registre arrive en
+    // UNE fois, déjà avec « champs vides remplis », jamais sans puis avec.
+    const vus: string[] = [];
+    const observateur = new MutationObserver(() => vus.push(etat.textContent ?? ""));
+    observateur.observe(etat, { childList: true, subtree: true, characterData: true });
+    fireEvent.change(tva, { target: { value: "0790.631.657" } });
+    expect(tva).toHaveAccessibleDescription(/Numéro valable : BE0790631657/);
+    expect(tva).not.toHaveAttribute("aria-invalid");
+
+    await waitFor(() => expect(etat).toHaveTextContent("Registre TVA : Exemple SRL · champs vides remplis"));
+    observateur.disconnect();
+    expect(vus.filter((t) => t.includes("Exemple SRL") && !t.includes("champs vides remplis"))).toEqual([]);
+    expect(etat).toHaveAttribute("role", "status");
+    expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
+    // Le badge se détache de l'état pour un lecteur d'écran.
+    expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
+    expect(appels.filter((a) => a.url.includes("/contacts/tva?numero=BE0790631657"))).toHaveLength(1);
+    expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
+    expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
+    expect(screen.getByLabelText("Code postal")).toHaveValue("5530");
+    // Ce qui était déjà saisi n'est pas écrasé ; le registre le propose.
+    expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
+    const reprendre = screen.getByRole("button", { name: "Reprendre les données du registre" });
+    reprendre.focus();
+    fireEvent.click(reprendre);
+    expect(screen.getByLabelText("Localité")).toHaveValue("Yvoir");
+    expect(screen.queryByRole("button", { name: "Reprendre les données du registre" })).not.toBeInTheDocument();
+    // Le bouton parti, le focus revient au n° de TVA et le statut le dit.
+    expect(tva).toHaveFocus();
+    expect(etat).toHaveTextContent("Données du registre reprises.");
+    expect(etat).not.toHaveTextContent("champs vides remplis");
+
+    fireEvent.blur(tva);
+    expect(tva).toHaveValue("BE0790631657");
+  });
+
+  it("une personne ne reçoit pas le nom d'entreprise", async () => {
+    stub();
+    renderPage("/academy/contacts/new?role=facilitator");
+    fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
+    await waitFor(() => expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2"));
+    expect(screen.getByLabelText("Prénom")).toHaveValue("Zoé");
+    expect(screen.queryByLabelText("Organisation")).not.toBeInTheDocument();
+  });
+
+  it("à l'ouverture d'une fiche qui a déjà un numéro : rien ne se remplit, le registre se dit", async () => {
+    stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, vat_number: "BE0790631657" } } });
+    renderPage("/academy/contacts/5/edit");
+    const etat = await screen.findByTestId("registre-tva");
+    await waitFor(() => expect(etat).toHaveTextContent("Registre TVA : Exemple SRL"));
+    expect(etat).not.toHaveTextContent("champs vides remplis");
+    expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue Exemple 1");
+    expect(screen.getByRole("button", { name: "Reprendre les données du registre" })).toBeInTheDocument();
+  });
+
+  it("le registre absent, ou injoignable, le dit sans rien remplir", async () => {
+    stub({ registre: { ...REGISTRE, found: false, name: null, street: null, postal_code: null, city: null, peppol: false, peppol_address: null } });
+    renderPage("/academy/contacts/new?role=facilitator");
+    fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
+    const etat = screen.getByTestId("registre-tva");
+    await waitFor(() => expect(etat).toHaveTextContent("Ce numéro n'existe pas dans le registre TVA européen (VIES)."));
+    expect(etat).toHaveTextContent("Pas sur Peppol");
+    expect(screen.getByLabelText("Rue et numéro")).toHaveValue("");
+    cleanup();
+    vi.unstubAllGlobals();
+
+    stub({ registre: { ...REGISTRE, found: null, name: null, peppol: null, peppol_address: null } });
+    renderPage("/academy/contacts/new?role=facilitator");
+    fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
+    await waitFor(() => expect(screen.getByTestId("registre-tva")).toHaveTextContent("Registre TVA injoignable pour l'instant : remplis l'adresse à la main."));
   });
 });

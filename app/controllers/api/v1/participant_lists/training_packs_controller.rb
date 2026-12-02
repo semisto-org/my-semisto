@@ -7,18 +7,27 @@ module Api
       # comprise (`TrainingPack#update_from!`, qui n'écrit que ce qui est envoyé,
       # #975).
       #
-      # Ce qui n'est PAS ici existe déjà : retirer un pack = `DELETE
-      # /recordings/{id}` (corbeille de la spine, comme l'écran) ; poser ou retirer
-      # la sélection d'un participant = `/academio/registration_packs`.
+      # 2026-12-02, v2 : la composition se pose dès la création (`items`, comme
+      # le formulaire « Nombre de personnes »), le pack se supprime (corbeille du
+      # projet) et la sélection d'un participant se pose ou se retire ICI, sous
+      # la garde de l'outil comme à l'écran. `/academio/registration_packs`
+      # demande la lentille `academio`, que l'écran ne demande pas (ISC-838).
       class TrainingPacksController < TrainingToolController
         ItemsInvalid = Class.new(StandardError)
         rescue_from(ItemsInvalid) { render_error("items_invalid", :unprocessable_content) }
 
         before_action { @list = find_list!(params[:participant_list_id], academy_only: true) }
 
+        # `items` se lit AVANT de poser le pack : une composition refusée (422
+        # items_invalid) ne laisse aucun pack derrière elle.
         def create
-          recording = TrainingPack.add_to!(@list, creator: Current.user, attributes: pack_params)
-          render json: { training_pack: serialize(recording) }, status: :created
+          items = items_param
+          recording = TrainingPack.transaction do
+            TrainingPack.add_to!(@list, creator: Current.user, attributes: pack_params).tap do |rec|
+              rec.recordable.sync_items!(items)
+            end
+          end
+          render json: { training_pack: serialize(recording.reload) }, status: :created
         end
 
         # `items` = { "<participant_category_id>" => quantité } — l'id du TARIF
@@ -27,6 +36,30 @@ module Api
           recording = in_activity!(@list.bucket, "TrainingPack", params[:id])
           recording.recordable.update_from!(pack_params, items: items_param)
           render json: { training_pack: serialize(recording.reload) }
+        end
+
+        # Le pack part à la corbeille du projet, comme à l'écran.
+        def destroy
+          recording = in_activity!(@list.bucket, "TrainingPack", params[:id])
+          recording.trash!
+          render json: { trashed: true, recording_id: recording.id }
+        end
+
+        # Le participant (id de RECORDING, inscription vivante de cette session)
+        # prend le pack : la recette est engagée au prix du pack.
+        def add_selection
+          pack = in_activity!(@list.bucket, "TrainingPack", params[:id]).recordable
+          participant = in_activity!(@list.bucket, "Participant", params.require(:participant_id)).recordable
+          selection = participant.registration_packs.create!(training_pack: pack)
+          render json: { registration_pack: { id: selection.id, participant_id: participant.id, training_pack_id: pack.id,
+                                              price_cents: selection.price_cents, quantity: selection.quantity } },
+                 status: :created
+        end
+
+        def remove_selection
+          pack = in_activity!(@list.bucket, "TrainingPack", params[:id]).recordable
+          pack.registration_packs.find(params[:registration_pack_id]).destroy!
+          render json: { removed: true }
         end
 
         private
