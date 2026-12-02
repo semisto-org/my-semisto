@@ -29,6 +29,8 @@ type Props = {
   placeholder?: string;
   initial: string;
   describedBy?: string;
+  // Un libellé visible ailleurs : il nomme la zone à la place de `label`.
+  labelledBy?: string;
   onChange?: (html: string) => void;
   // Entrée (sans Maj) envoie ; absent, Entrée passe à la ligne (modifier un message).
   onEntree?: () => void;
@@ -80,7 +82,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
+  { id, label, placeholder, initial, describedBy, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -543,7 +545,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             id={id}
             role="textbox"
             aria-multiline="true"
-            aria-label={label}
+            aria-label={labelledBy ? undefined : label}
+            aria-labelledby={labelledBy}
             aria-placeholder={placeholder}
             aria-describedby={describedBy}
             aria-autocomplete="list"

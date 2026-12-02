@@ -23,7 +23,8 @@ class AcademyActivitiesResource
     directory: "/app/academy/annuaire/reseau",
     reporting: "/app/academy/reporting/finances",
     finances: "/app/academy/reporting/finances",
-    filling: "/app/academy/reporting/remplissage"
+    filling: "/app/academy/reporting/remplissage",
+    types: "/app/academy/types"
   }.freeze
 
   root_key :academy_activities
