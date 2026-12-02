@@ -2727,6 +2727,8 @@ end
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
       post "my/notifications/read", to: "my_notifications#read"
+      # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
+      get "my/academy/activities", to: "my_academy#activities"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
       get "my/messaging/channels/:id", to: "my_messaging#salon"

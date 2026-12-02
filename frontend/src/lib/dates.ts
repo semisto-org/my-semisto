@@ -134,3 +134,25 @@ export function jourSemaineCourt(iso: string): string {
 export function numeroDuJour(iso: string): number {
   return versUtc(iso).getUTCDate();
 }
+
+// Les dates d'une session Academy, comme `academio_date_range` en v1, sans
+// tiret : « 5 sept. 2026 », « 23 au 24 janv. 2027 », « 19 sept. au 12 juin 2027 »,
+// « 19 sept. 2026 au 12 juin 2027 ». Jamais deux fois l'année quand une suffit.
+export function plageCourte(du: string | null, au: string | null): string | null {
+  if (!du) return null;
+  const complet = (iso: string) => fmt({ day: "numeric", month: "short", year: "numeric" }, iso);
+  if (!au || au === du) return complet(du);
+  if (du.slice(0, 4) !== au.slice(0, 4)) return `${complet(du)} au ${complet(au)}`;
+  const debut = du.slice(0, 7) === au.slice(0, 7) ? fmt({ day: "numeric" }, du) : fmt({ day: "numeric", month: "short" }, du);
+  return `${debut} au ${complet(au)}`;
+}
+
+// « jeu. 5 déc. » : l'échéance d'une étape de workflow (v1 : `workflow_run`).
+export function jourEcheance(iso: string): string {
+  return fmt({ weekday: "short", day: "numeric", month: "short" }, iso);
+}
+
+// « janv. » : un mois de la frise.
+export function moisCourt(iso: string): string {
+  return fmt({ month: "short" }, iso);
+}

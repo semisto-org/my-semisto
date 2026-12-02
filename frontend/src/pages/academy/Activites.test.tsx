@@ -1,0 +1,227 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { AccueilAcademy } from "../../api/academy";
+import { plageCourte } from "../../lib/dates";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants,
+  },
+});
+
+const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
+
+const ACCUEIL: AccueilAcademy = {
+  onglets: [
+    onglet("activities", "Activités", "/app/academy"),
+    onglet("tasks", "Tâches", "/academio/tasks"),
+    onglet("contacts", "Annuaire", "/academio/participants"),
+    onglet("ideas", "Idées", "/academio/ideas"),
+    onglet("reporting", "Reporting", "/academio/finances"),
+    onglet("documents", "Documents", "/academio/documents"),
+    onglet("settings", "Réglages", "/academio/locations"),
+  ],
+  sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/academio/types"), onglet("experience", "Experience", "/academio/experience")],
+  actions: { ajouter_activite: "/academio/activities/new", ajouter_type: "/academio/types/new" },
+  a_venir: [
+    {
+      id: 10, nom: "Taille productive des fruitiers", url: "/participant_lists/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
+      du: "2027-01-15", au: "2027-01-15", statut: "confirmed", annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16,
+      workflow: { etat: "en_cours", phase: "before", phase_libelle: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
+    },
+    {
+      id: 11, nom: "Concevoir sa forêt comestible", url: "/participant_lists/4", type: null, couleur: "#5b5781",
+      du: null, au: null, statut: "planned", annulee: false, lieu: null, inscrits: 3, capacite: null,
+      workflow: { etat: "a_lancer", phase: null, phase_libelle: null, prochaine: null, a_traiter: 0 },
+    },
+  ],
+  passees: [
+    {
+      id: 9, nom: "Visite de la forêt comestible d'Erpent", url: "/participant_lists/2", type: null, couleur: "#5b5781",
+      du: "2026-10-03", au: "2026-10-03", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacite: 20, workflow: null,
+    },
+  ],
+  cette_semaine: {
+    total: 1,
+    echeances: [{ id: 5, titre: "Relire l'email de bienvenue", genre: "email", genre_libelle: "Email", echeance: "2027-01-08", en_retard: true, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" }],
+  },
+  frise: {
+    debut: "2027-01", fin: "2027-10-31", precedent: "2026-10", suivant: "2027-04",
+    mois: ["2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01"],
+    phases: [],
+    lignes: [
+      {
+        nom: "Taille", url: "/academio/activities/1", couleur: "#EF4444",
+        seances: [{
+          id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/participant_lists/3", couleur: "#EF4444",
+          du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
+          session_du: null, session_au: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacite: 16,
+          workflow: null, conflits: ["Congés scolaires : Carnaval"],
+        }],
+      },
+    ],
+    conges: [{ du: "2027-02-15", au: "2027-02-19", libelle: "Carnaval" }],
+  },
+};
+
+function stub({ grants = ["academio"], accueil = ACCUEIL, statut = 200 }: { grants?: string[]; accueil?: AccueilAcademy; statut?: number } = {}) {
+  const appels: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      appels.push(url);
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/academy/activities"))
+        return statut === 200 ? ok({ academy_activities: accueil }) : ok({ error: { code: "insufficient_scope" } }, statut);
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("Academy, Activités", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le fil d'Ariane, les onglets de la lentille, et les gestes qui restent en v1", async () => {
+    stub();
+    renderPage("/academy");
+    await screen.findAllByTestId("session");
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
+    expect(within(ariane).getByText("Activités")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "Academy" })).toBeInTheDocument();
+
+    const sections = screen.getByRole("navigation", { name: "Sections de l'Academy" });
+    expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("aria-current", "page");
+    expect(within(sections).getByRole("link", { name: "Activités" })).toHaveAttribute("href", "/academy");
+    expect(within(sections).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/academio/tasks");
+    const sous = screen.getByRole("navigation", { name: "Activités" });
+    expect(within(sous).getAllByRole("link").map((l) => l.textContent)).toEqual(["Activités", "Types d'activité", "Experience"]);
+    expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
+
+    expect(screen.getByRole("link", { name: "Ajouter une activité" })).toHaveAttribute("href", "/academio/activities/new");
+    expect(screen.getByRole("link", { name: "Ajouter un type d'activité" })).toHaveAttribute("href", "/academio/types/new");
+    // Pas de texte d'intro sous le titre (v1, 2026-10-28).
+    expect(screen.queryByText(/Bienvenue|Retrouve ici/)).toBeNull();
+  });
+
+  it("les sessions : à venir, avec places, lieu et workflow ; les passées repliées", async () => {
+    stub();
+    renderPage("/academy");
+    const lignes = await screen.findAllByTestId("session");
+    expect(lignes).toHaveLength(3);
+    const taille = lignes[0]!;
+    expect(taille).toHaveAttribute("href", "/participant_lists/3");
+    expect(taille).toHaveTextContent(plageCourte("2027-01-15", "2027-01-15")!);
+    expect(taille).toHaveTextContent("14 / 16");
+    expect(taille).toHaveTextContent("Les 4 Sources");
+    expect(taille).toHaveTextContent("Avant");
+    expect(taille).toHaveTextContent("Envoyer le programme");
+    expect(taille).toHaveTextContent("2 à traiter");
+    const foret = lignes[1]!;
+    expect(foret).toHaveTextContent("date à fixer");
+    expect(foret).toHaveTextContent("Workflow à lancer");
+    expect(foret).toHaveTextContent("illimité");
+
+    const passees = screen.getByTestId("sessions-passees");
+    expect(passees).not.toHaveAttribute("open");
+    expect(within(passees).getByText("Voir la session passée")).toBeInTheDocument();
+    expect(within(passees).getByText("Pas de workflow")).toBeInTheDocument();
+  });
+
+  it("cette semaine : l'échéance en retard mène au workflow de sa session", async () => {
+    stub();
+    renderPage("/academy");
+    const semaine = await screen.findByRole("region", { name: /Cette semaine/ });
+    const lien = within(semaine).getByRole("link", { name: /Relire l'email de bienvenue/ });
+    expect(lien).toHaveAttribute("href", "/participant_lists/3/workflow");
+    expect(lien).toHaveTextContent("En retard");
+  });
+
+  it("la frise : la période, une ligne par type, la séance, son infobulle et son conflit, les congés", async () => {
+    stub();
+    renderPage("/academy");
+    expect(await screen.findByRole("heading", { level: 2, name: "Janvier à octobre 2027" })).toBeInTheDocument();
+    const ligne = screen.getByTestId("frise-ligne");
+    expect(within(ligne).getByRole("link", { name: "Taille" })).toHaveAttribute("href", "/academio/activities/1");
+    const seance = within(ligne).getByTestId("frise-seance");
+    expect(seance).toHaveAccessibleName(`Taille productive des fruitiers, ${plageCourte("2027-01-15", "2027-01-15")}, en conflit`);
+    expect(seance).toHaveAttribute("data-conflit", "true");
+
+    act(() => seance.focus());
+    const bulle = screen.getByRole("tooltip");
+    expect(seance).toHaveAttribute("aria-describedby", "frise-bulle");
+    expect(bulle).toHaveTextContent("Les 4 Sources");
+    expect(bulle).toHaveTextContent("Fanny Exemple");
+    expect(bulle).toHaveTextContent("14 / 16");
+    expect(bulle).toHaveTextContent("Congés scolaires : Carnaval");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    expect(within(screen.getByTestId("frise-conges")).getByText(/Carnaval/)).toBeInTheDocument();
+  });
+
+  it("Précédent et Suivant changent la période de trois mois (?debut=)", async () => {
+    const appels = stub();
+    const router = renderPage("/academy?debut=2027-01");
+    await screen.findByTestId("frise");
+    expect(appels.some((u) => u.endsWith("/my/academy/activities?debut=2027-01"))).toBe(true);
+    expect(screen.getByRole("link", { name: /Suivant/ })).toHaveAttribute("href", "/academy?debut=2027-04");
+    expect(screen.getByRole("link", { name: /Précédent/ })).toHaveAttribute("href", "/academy?debut=2026-10");
+    await act(() => router.navigate("/academy?debut=2027-04"));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("?debut=2027-04"))).toBe(true));
+  });
+
+  it("aucune session : le dit, et propose d'en ajouter une", async () => {
+    stub({ accueil: { ...ACCUEIL, a_venir: [], passees: [], cette_semaine: { total: 0, echeances: [] }, frise: { ...ACCUEIL.frise, lignes: [] } } });
+    renderPage("/academy");
+    expect(await screen.findByRole("heading", { name: "Aucune session pour l'instant" })).toBeInTheDocument();
+    expect(screen.getByText("Aucune séance sur ces dix mois.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Cette semaine/ })).toBeNull();
+  });
+
+  it("sans la lentille : ni entrée dans la barre, ni requête, l'accès est dit réservé", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/academy");
+    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
+    for (const barre of screen.getAllByRole("navigation", { name: "Navigation principale" })) expect(within(barre).queryByRole("link", { name: "Academy" })).toBeNull();
+    expect(appels.some((u) => u.includes("/my/academy"))).toBe(false);
+  });
+
+  it("avec la lentille : l'entrée Academy dans la barre", async () => {
+    stub();
+    renderPage("/nulle-part");
+    const entrees = await screen.findAllByRole("link", { name: "Academy" });
+    expect(entrees.length).toBe(2);
+    expect(entrees[0]).toHaveAttribute("href", "/academy");
+  });
+
+  it("le serveur refuse (403) : l'accès est dit réservé", async () => {
+    stub({ statut: 403 });
+    renderPage("/academy");
+    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
+  });
+});

@@ -18,6 +18,10 @@ const ENTRIES: Entry[] = [
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
+// L'Academy n'apparaît qu'à qui a la lentille `academio` dans ce hub (la même
+// règle que l'écran v1 et que l'API, qui refuse sans elle).
+const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
+
 // Des cibles de 44 px (7 entrées tiennent à 320 px : 7 × 44 = 308).
 const itemClass =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
@@ -27,6 +31,7 @@ export function Shell() {
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
   const actif = "bg-white/15 text-white";
+  const entrees = me.data?.grants.includes("academio") ? [...ENTRIES.slice(0, 6), ACADEMY, ...ENTRIES.slice(6)] : ENTRIES;
 
   return (
     <div className="flex min-h-full">
@@ -43,7 +48,7 @@ export function Shell() {
         className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex"
       >
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
-        {ENTRIES.map((entry) =>
+        {entrees.map((entry) =>
           "to" in entry && entry.to === "/messagerie" ? (
             <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} />
           ) : "to" in entry ? (
@@ -70,12 +75,13 @@ export function Shell() {
         <Outlet />
       </main>
 
+      {/* Huit entrées (avec l'Academy) ne tiennent pas sous 352 px : la barre défile alors en elle-même. */}
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-between rounded-2xl bg-encre px-0 py-1.5 sm:inset-x-3 sm:justify-around sm:px-2 md:hidden"
+        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-between overflow-x-auto rounded-2xl bg-encre px-0 py-1.5 sm:inset-x-3 sm:justify-around sm:px-2 md:hidden"
       >
-        {ENTRIES.map((entry) =>
+        {entrees.map((entry) =>
           "to" in entry && entry.to === "/messagerie" ? (
             <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} taille={20} />
           ) : "to" in entry ? (
