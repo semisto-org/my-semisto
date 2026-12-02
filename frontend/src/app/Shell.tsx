@@ -128,7 +128,9 @@ export function MessageDeNavigation() {
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = message && message.chemin === location.pathname ? message.texte : "";
   return (
-    <p role="status" className={visible ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"}>
+    // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
+    // où elle ne doit pas se confondre avec les annonces propres à chaque écran.
+    <p aria-live="polite" aria-atomic="true" data-testid="message-navigation" className={visible ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"}>
       {visible}
     </p>
   );

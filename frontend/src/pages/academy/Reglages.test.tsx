@@ -164,7 +164,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     // Le flash de la v1, annoncé à l'arrivée, puis retiré de l'historique.
     expect(
       await screen.findByText("« Concevoir sa forêt comestible » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland."),
-    ).toHaveAttribute("role", "status");
+    ).toHaveAttribute("aria-live", "polite");
     await waitFor(() => expect(router.state.location.state).toBeNull());
   });
 
