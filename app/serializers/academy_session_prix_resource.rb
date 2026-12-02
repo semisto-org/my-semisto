@@ -3,8 +3,7 @@
 # prix de base (le PREMIER tarif de la formation, `ParticipantList#base_category`),
 # son acompte, la TVA de la session et l'intitulé lu sur le formulaire public,
 # puis les autres tarifs (l'exception : enfant, bourse…), chacun avec ce qui
-# empêcherait de le supprimer, et les packs d'inscription. Le calcul du prix se
-# règle encore en v1 : son lien y mène.
+# empêcherait de le supprimer, les packs d'inscription et le calcul du prix.
 class AcademySessionPrixResource
   include Alba::Resource
 
@@ -67,7 +66,24 @@ class AcademySessionPrixResource
     r[:list].children.where(recordable_type: "Participant").active.includes(recordable: :contact).order(:created_at)
             .map { |rec| { id: rec.id, nom: rec.recordable.contact.display_name } }
   end
-  attribute(:calcul_url) { |r| CHEMINS.edit_project_training_path(r[:activity], anchor: "price-calculator") }
+  # Le calcul du prix (section « Calcul du prix » de l'écran v1) : les entrées et
+  # les résultats de `PriceEstimate#as_json` (mêmes chiffres que l'écran), d'où
+  # il vient et ce qu'en dit l'écran, si l'on peut repartir du modèle du type,
+  # le taux du pot commun (nil hors règle), les unités et le libellé par défaut
+  # de chaque genre de ligne.
+  attribute :calcul do |r|
+    a = r[:activity]
+    estimate = a.price_estimate_view
+    {
+      estimation: estimate.as_json,
+      source: I18n.t("price_estimate.source.#{estimate.source}", type: a.training_type&.name),
+      repartir: estimate.source == "session" && a.training_type&.cost_model.present?,
+      taux_pot_commun: ApplicationController.helpers.price_estimate_contribution_rate(a)&.to_f,
+      genres: PriceEstimate::KINDS.to_h do |k|
+        [ k, { libelle: I18n.t("price_estimate.kinds.#{k}"), unite: I18n.t("price_estimate.units.#{k}", default: I18n.t("price_estimate.units.other")) } ]
+      end
+    }
+  end
 
   def tarif(rec)
     c = rec.recordable

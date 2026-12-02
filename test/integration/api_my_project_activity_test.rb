@@ -14,6 +14,9 @@ require "test_helper"
 # - le fil ne montre que ce projet-ci.
 class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
   setup do
+    # Midi, pour que « il y a une heure » tombe le même jour quelle que soit
+    # l'heure du run (à 0 h 04 à Bruxelles, la veille).
+    travel_to Time.zone.now.change(hour: 12)
     @moi = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
