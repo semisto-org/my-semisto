@@ -189,6 +189,14 @@ describe("Academy, Activités", () => {
     expect(within(screen.getByTestId("frise-conflits")).getByText("Congés scolaires : Carnaval")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
+    // Le défilement que provoque le focus (téléphone) ne ferme pas la bulle,
+    // tant que la séance reste à l'écran (jsdom n'a pas de mise en page : on la pose).
+    vi.spyOn(seance, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 132, left: 40, right: 48, width: 8, height: 32, x: 40, y: 100, toJSON: () => ({}) });
+    act(() => seance.blur());
+    act(() => seance.focus());
+    fireEvent.scroll(window);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
     // WCAG 1.4.13 : on passe de la séance à la bulle sans la perdre.
     fireEvent.mouseEnter(seance);
     fireEvent.mouseLeave(seance);

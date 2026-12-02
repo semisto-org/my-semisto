@@ -168,7 +168,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
   };
   const aujourdhui = jourDe(new Date());
   const avecAujourdhui = aujourdhui >= premier && aujourdhui <= frise.fin;
-  const [bulle, setBulle] = useState<{ seance: Seance; x: number; y: number; haut: number } | null>(null);
+  const [bulle, setBulle] = useState<{ seance: Seance; ancre: HTMLElement; x: number; y: number; haut: number } | null>(null);
   // WCAG 1.4.13 : la bulle se survole. Quitter la séance la ferme après un
   // court délai, que l'entrée du pointeur sur la bulle annule.
   const fermeture = useRef<number | undefined>(undefined);
@@ -181,21 +181,28 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
   useEffect(() => {
     if (!bulle) return;
     const echap = (e: KeyboardEvent) => e.key === "Escape" && setBulle(null);
-    // La bulle est fixe : elle suivrait mal sa séance, on la ferme au défilement.
-    const fermer = () => setBulle(null);
+    // La bulle est fixe : au défilement (y compris celui que le focus provoque
+    // pour amener la séance à l'écran), elle suit sa séance, et ne se ferme que
+    // si la séance sort de la vue.
+    const ancre = bulle.ancre;
+    const suivre = () => {
+      const r = ancre.getBoundingClientRect();
+      const visible = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      setBulle((b) => (b && b.ancre === ancre ? (visible ? { ...b, x: r.left, y: r.bottom, haut: r.top } : null) : b));
+    };
     document.addEventListener("keydown", echap);
-    window.addEventListener("scroll", fermer, true);
-    window.addEventListener("resize", fermer);
+    window.addEventListener("scroll", suivre, true);
+    window.addEventListener("resize", suivre);
     return () => {
       document.removeEventListener("keydown", echap);
-      window.removeEventListener("scroll", fermer, true);
-      window.removeEventListener("resize", fermer);
+      window.removeEventListener("scroll", suivre, true);
+      window.removeEventListener("resize", suivre);
     };
-  }, [bulle]);
+  }, [bulle?.ancre]);
   const montrer = (seance: Seance, el: HTMLElement) => {
     annulerFermeture();
     const r = el.getBoundingClientRect();
-    setBulle({ seance, x: r.left, y: r.bottom, haut: r.top });
+    setBulle({ seance, ancre: el, x: r.left, y: r.bottom, haut: r.top });
   };
   const enConflit = frise.lignes.flatMap((l) => l.seances).filter((s) => s.conflits.length > 0);
 
@@ -322,7 +329,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
           <ul className="m-0 mt-1 list-none space-y-1 p-0 text-sm text-loam-700">
             {enConflit.map((s) => (
               <li key={s.id}>
-                <Lien url={s.url} className={`font-bold text-loam-900 ${focus}`}>
+                <Lien url={s.url} className={`font-bold text-loam-900 underline ${focus}`}>
                   {s.session}
                 </Lien>
                 , {plageCourte(s.du, s.au)} : <span className="text-danger-700">{s.conflits.join(" · ")}</span>
@@ -332,7 +339,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
         </div>
       )}
 
-      {bulle && <Bulle {...bulle} onMouseEnter={annulerFermeture} onMouseLeave={fermerBientot} />}
+      {bulle && <Bulle seance={bulle.seance} x={bulle.x} y={bulle.y} haut={bulle.haut} onMouseEnter={annulerFermeture} onMouseLeave={fermerBientot} />}
     </section>
   );
 }
