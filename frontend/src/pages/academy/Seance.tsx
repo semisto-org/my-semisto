@@ -177,17 +177,26 @@ function Formulaire({ page }: { page: PageSeance }) {
   const champDebut = useRef<HTMLInputElement>(null);
   const champFinDate = useRef<HTMLInputElement>(null);
   const zoneRefus = useRef<HTMLParagraphElement>(null);
+  // Le refus rendu, il prend le focus : l'effet passe après le rendu.
+  useEffect(() => {
+    if (refus) zoneRefus.current?.focus();
+  }, [refus]);
 
   // La fin suit le début en gardant la durée (v1 `schedule_form_controller#syncEnd`).
+  // La durée se mesure depuis le dernier début VALABLE : un champ vidé puis
+  // retapé déplace encore la fin.
+  const dernierDebut = useRef({ date: c.debut_date ?? "", heure: c.debut_heure ?? "" });
   const deplacerDebut = (date: string, heure: string) => {
-    if (dateValide(debutDate) && dateValide(date) && dateValide(finDate)) {
-      const duree = minutes(finDate, finHeure) - minutes(debutDate, debutHeure);
+    const base = dernierDebut.current;
+    if (dateValide(base.date) && dateValide(date) && dateValide(finDate)) {
+      const duree = minutes(finDate, finHeure) - minutes(base.date, base.heure);
       if (duree >= 0) {
         const fin = versChamps(minutes(date, heure) + duree);
         setFinDate(fin.date);
         if (heureValide(finHeure) || heureValide(heure)) setFinHeure(fin.heure);
       }
     }
+    if (dateValide(date)) dernierDebut.current = { date, heure };
     setDebutDate(date);
     setDebutHeure(heure);
   };
@@ -226,10 +235,7 @@ function Formulaire({ page }: { page: PageSeance }) {
         : { geste: "modifier", id: page.id, champs: champs(), ...(page.serie ? { portee } : {}) };
     geste.mutate(g, {
       onSuccess: () => navigate(page.retour.replace(/^\/app/, ""), { state: { annonce: page.id === null ? ANNONCES.ajoutee : ANNONCES.modifiee } }),
-      onError: (err) => {
-        setRefus(messageSeance(err));
-        requestAnimationFrame(() => zoneRefus.current?.focus());
-      },
+      onError: (err) => setRefus(messageSeance(err)),
     });
   };
 
@@ -584,7 +590,7 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
                 {(
                   [
                     ["this", "Cet événement"],
-                    ["following", "Celui-ci et les suivants"],
+                    ["following", "Cet événement et les suivants"],
                     ["all", "Toute la série"],
                   ] as [Portee, string][]
                 ).map(([valeur, libelle]) => (

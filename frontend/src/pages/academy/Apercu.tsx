@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useApercu, type PageApercu, type SeanceApercu } from "../../api/academyApercu";
 import { useGesteReglages, type GesteReglages } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
@@ -76,14 +76,18 @@ function Contenu({ page }: { page: PageApercu }) {
   useEffect(() => () => clearTimeout(minuteur.current), []);
   // De retour d'une séance (ajoutée, modifiée, supprimée) : l'annonce est dite,
   // et le focus va au titre « Séances », jamais au corps de la page.
-  const { state } = useLocation() as { state: { annonce?: string } | null };
-  const retour = state?.annonce;
+  // L'annonce se lit UNE fois puis s'efface de l'historique : un rechargement
+  // ou un retour arrière ne la redit pas.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const retour = (location.state as { annonce?: string } | null)?.annonce;
   const titreSeances = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!retour) return;
     setAnnonce(retour);
     titreSeances.current?.focus();
-  }, [retour]);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [retour, navigate, location.pathname, location.search]);
 
   const agir: Agir = (cle, g, apres) => {
     if (geste.isPending) return;

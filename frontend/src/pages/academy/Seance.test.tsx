@@ -165,6 +165,10 @@ describe("Academy, ajouter ou modifier une séance", () => {
     ]);
     await waitFor(() => expect(screen.getByText("Séance ajoutée.")).toBeInTheDocument());
     expect(screen.getByRole("heading", { level: 2, name: /Séances/ })).toHaveFocus();
+    // Lue une fois, l'annonce quitte l'historique : un rechargement ne la redit pas.
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(router.state.location.pathname).toBe("/academy/sessions/3/apercu");
+    expect(screen.getByText("Séance ajoutée.")).toBeInTheDocument();
   });
 
   it("toute la journée sur plusieurs jours : ni heure, la date de fin apparaît", async () => {
@@ -180,6 +184,32 @@ describe("Academy, ajouter ou modifier une séance", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter la séance" }));
     await waitFor(() => expect(ecritures).toHaveLength(1));
     expect(ecritures[0]!.corps).toMatchObject({ schedule_entry: { starts_at: "2027-03-15", ends_at: "2027-03-17", all_day: true } });
+  });
+
+  it("sur plusieurs jours, un début vidé puis retapé déplace encore la fin", async () => {
+    const { ecritures } = stub({ reponse: [{ recording: { id: 50 } }, 201] });
+    renderPage("/academy/sessions/3/seances/new");
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Stage" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Sur plusieurs jours" }));
+    fireEvent.change(screen.getByLabelText("Fin"), { target: { value: "2027-03-16" } });
+    fireEvent.change(screen.getByLabelText("Début"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Début"), { target: { value: "2027-03-20" } });
+    expect(screen.getByLabelText("Fin")).toHaveValue("2027-03-21");
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter la séance" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]!.corps).toMatchObject({ schedule_entry: { starts_at: "2027-03-20T11:00", ends_at: "2027-03-21T12:00" } });
+  });
+
+  it("supprimer une séance d'une série : les mêmes libellés de portée qu'à la modification", async () => {
+    stub({ seance: { ...EXISTANTE, serie: true } });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer la séance…" }));
+    const panneau = screen.getByRole("group", { name: "Supprimer cette séance ?" });
+    expect(within(panneau).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual([
+      "Cet événement",
+      "Cet événement et les suivants",
+      "Toute la série",
+    ]);
   });
 
   it("modifier : les champs de la séance ; un texte riche que l'éditeur ne sait pas garder ne repart pas", async () => {
