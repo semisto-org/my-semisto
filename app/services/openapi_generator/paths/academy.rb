@@ -133,6 +133,18 @@ class OpenapiGenerator
                          "parameters" => [ id_param("type_id"), id_param ] + step_fields },
             "delete" => { "summary" => "Delete a step with its actions.", "parameters" => [ id_param("type_id"), id_param ] }
           },
+          "/academio/types/{type_id}/workflow/steps/{id}/move" => {
+            "patch" => { "summary" => "Move a step one place up or down within its phase (as the v1 panel's arrows). At the edge of its phase nothing moves. " \
+                                      "Returns the whole workflow. 422 invalid_direction.",
+                         "parameters" => [ id_param("type_id"), id_param,
+                                           param("direction", required: true, description: "up | down") ] }
+          },
+          "/academio/types/{type_id}/workflow/roles" => {
+            "patch" => { "summary" => "Who holds each workflow role by default in the sessions of this type: roles {#{WorkflowAction::ROLES.join(', ')}} => user id " \
+                                      "(members of the hub; unknown roles and users are dropped, an empty value falls back to the default rule). Replaces the whole map. " \
+                                      "Each session can still change it. Returns roles.",
+                         "parameters" => [ id_param("type_id") ] }
+          },
           "/academio/locations" => {
             "post" => { "summary" => "Create a training location of the hub (scope academio).", "parameters" => location_fields }
           },
