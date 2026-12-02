@@ -265,4 +265,28 @@ describe("Messagerie", () => {
     renderPage("/messagerie/canal/40");
     expect(await screen.findByText(/les messages s'affichent en texte simple/)).toBeInTheDocument();
   });
+
+  it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {
+    const fenetre = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => msg(de + i, `M${de + i}`, { created_at: `2026-12-01T${String(Math.floor((de + i) / 60)).padStart(2, "0")}:${String((de + i) % 60).padStart(2, "0")}:00Z` }));
+    const etat = stub({ fil: { ...FIL, messages: fenetre(71, 100), frontiere_id: null, plus_anciens: true } });
+    const { client } = renderPage("/messagerie/canal/40");
+    const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
+    expect(within(region).getByText("M71")).toBeInTheDocument();
+    etat.donnees = { ...etat.donnees, messages: fenetre(111, 140) };
+    await client.refetchQueries({ queryKey: ["messagerie"] });
+    await waitFor(() => expect(within(region).queryByText("M71")).toBeNull());
+    expect(within(region).getAllByRole("article")).toHaveLength(30);
+    expect(within(region).getByText("M111")).toBeInTheDocument();
+    expect(within(region).getByRole("button", { name: "Afficher les messages plus anciens" })).toBeInTheDocument();
+  });
+
+  it("un message supprimé ailleurs disparaît à la relecture", async () => {
+    const etat = stub();
+    const { client } = renderPage("/messagerie/canal/40");
+    await screen.findByText("Oui, à 9 h.");
+    etat.donnees = { ...etat.donnees, messages: etat.donnees.messages.filter((m) => m.id !== 12) };
+    await client.refetchQueries({ queryKey: ["messagerie"] });
+    await waitFor(() => expect(screen.queryByText("Oui, à 9 h.")).toBeNull());
+    expect(screen.getByText("On plante samedi ?")).toBeInTheDocument();
+  });
 });

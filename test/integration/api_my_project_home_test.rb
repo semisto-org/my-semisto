@@ -1,0 +1,237 @@
+require "test_helper"
+
+# v2, la page d'accueil d'un projet (GET /api/v1/my/projects/:id/home).
+# Ce que ce banc gèle :
+# - l'en-tête : nom, description, type, archivé, lecture seule, mode d'accès ;
+# - les outils dans l'ordre des onglets v1, avec leur nom réglé, leur racine et
+#   un aperçu (derniers messages, listes pas terminées, derniers documents) ;
+#   un outil éteint ne remonte pas ; un lien externe porte son adresse ;
+# - « Mis en avant » et les personnes du projet (sans Nova) ;
+# - le projet se résout dans SON hub, sans X-Hub-Id, s'il est l'un des miens ;
+# - un projet sur invitation dont je ne suis pas se LIT en lecture seule ; une
+#   session Academy fermée, un gabarit, la corbeille, un autre hub : 404 ;
+# - sans session, 401 ; un jeton sans `projecto`, 403.
+class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
+  setup do
+    @moi = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    memberships(:one_wallonie).update!(role: "member") # un admin du hub écrit partout
+    sign_in_as @moi
+  end
+
+  def projet(nom, membres: [ @moi ], hub: @hub, createur: @autre, outils: %w[message_board todoset vault], **attrs)
+    Current.set(user: createur, hub: hub) do
+      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: createur, access: "invite_only", **attrs)
+      ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      outils.each { |k| p.install_tool!(kind: k, creator: createur) unless p.tools.exists?(kind: k) }
+      p
+    end
+  end
+
+  def racine(projet, type) = Recording.find_by!(bucket: projet, recordable_type: type)
+
+  def composer(projet, parent, recordable, titre, il_y_a: 0)
+    Current.set(user: @autre, hub: projet.hub) do
+      r = Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: recordable, title: titre)
+      r.update_columns(created_at: il_y_a.days.ago, updated_at: il_y_a.days.ago)
+      r
+    end
+  end
+
+  def lire(projet)
+    get "/api/v1/my/projects/#{projet.id}/home"
+    assert_response :success
+    JSON.parse(response.body)["project_home"]
+  end
+
+  def outil(corps, kind) = corps["outils"].find { _1["kind"] == kind }
+
+  test "un membre lit l'en-tête, les outils dans l'ordre des onglets et leurs aperçus" do
+    p = projet("Verger des Sources", access: "all_access")
+    Current.set(user: @autre, hub: @hub) { p.update!(description: "Plantation participative au printemps.") }
+    tableau = racine(p, "MessageBoard")
+    %w[Premier Deuxième Troisième Quatrième].each_with_index { |t, i| composer(p, tableau, Message.new, t, il_y_a: 10 - i) }
+    todoset = racine(p, "Todoset")
+    liste = composer(p, todoset, Todolist.new, "Plantation")
+    composer(p, liste, Todo.new, "Creuser").recordable.update!(completed: true)
+    composer(p, liste, Todo.new, "Pailler")
+    finie = composer(p, todoset, Todolist.new, "Achats")
+    composer(p, finie, Todo.new, "Pelles").recordable.update!(completed: true)
+    coffre = racine(p, "Vault")
+    composer(p, coffre, Document.new, "Plan de plantation")
+
+    corps = lire(p)
+    projet = corps["projet"]
+    assert_equal "Verger des Sources", projet["name"]
+    assert_equal "Plantation participative au printemps.", projet["description"]
+    assert_equal "all_access", projet["access"]
+    assert_not projet["read_only"]
+    assert_not projet["archived"]
+
+    attendu = p.tab_tools(@hub).map(&:kind)
+    assert_equal attendu, corps["outils"].map { _1["kind"] } & attendu, "l'ordre des onglets v1"
+    messages = outil(corps, "message_board")
+    assert_equal tableau.id, messages["racine"]
+    assert_equal %w[Quatrième Troisième Deuxième], messages["apercu"].map { _1["title"] }
+    taches = outil(corps, "todoset")
+    assert_equal [ { "id" => liste.id, "title" => "Plantation", "faites" => 1, "total" => 2 } ], taches["apercu"]
+    assert_equal [ "Plan de plantation" ], outil(corps, "vault")["apercu"].map { _1["title"] }
+    assert_includes corps["membres"].map { _1["id"] }, @moi.id
+  end
+
+  test "l'ouverture par un membre compte comme une visite ; pas pour un lecteur" do
+    p = projet("Verger")
+    assert_difference -> { ProjectVisit.where(user: @moi, project: p).count }, 1 do
+      lire(p)
+    end
+    ferme = projet("Fermé", membres: [])
+    assert_no_difference -> { ProjectVisit.where(user: @moi).count } do
+      lire(ferme)
+    end
+  end
+
+  test "un outil éteint ne remonte pas ; un lien externe porte son adresse et son nom" do
+    p = projet("Verger")
+    Current.set(user: @autre, hub: @hub) do
+      p.tools.find_by!(kind: "vault").update!(enabled: false)
+      p.install_tool!(kind: "external_link", creator: @autre, name: "Carte du terrain", url: "https://exemple.org/carte")
+    end
+    corps = lire(p)
+    assert_nil outil(corps, "vault")
+    lien = outil(corps, "external_link")
+    assert_equal "https://exemple.org/carte", lien["url"]
+    assert_equal "Carte du terrain", lien["name"]
+    assert_nil lien["racine"]
+  end
+
+  test "Mis en avant et les personnes du projet" do
+    p = projet("Verger")
+    message = composer(p, racine(p, "MessageBoard"), Message.new, "Règles du chantier")
+    Current.set(user: @autre, hub: @hub) { message.spotlight!(by: @autre) }
+    corps = lire(p)
+    assert_equal [ message.id ], corps["mis_en_avant"].map { _1["id"] }
+    assert_equal "Règles du chantier", corps["mis_en_avant"].first["title"]
+    assert_equal [ @moi.id, @autre.id ].sort, corps["membres"].map { _1["id"] }.sort
+  end
+
+  test "le projet se résout dans son hub, sans X-Hub-Id, s'il est l'un des miens" do
+    ailleurs = hubs(:catalunya)
+    assert @moi.memberships.exists?(hub: ailleurs)
+    p = projet("Huerta", hub: ailleurs)
+    assert_equal ailleurs.id, lire(p).dig("projet", "hub_id")
+  end
+
+  test "projet sur invitation dont je ne suis pas : lecture seule, comme l'écran v1" do
+    p = projet("Standard fermé", membres: [])
+    corps = lire(p)
+    assert corps.dig("projet", "read_only")
+    assert_equal "invite_only", corps.dig("projet", "access")
+  end
+
+  test "projet archivé : lisible, pastille archivé, toujours écrivable comme en v1" do
+    p = projet("Ancien chantier")
+    p.update_columns(status: "archived")
+    corps = lire(p)
+    assert corps.dig("projet", "archived")
+    assert_not corps.dig("projet", "read_only")
+  end
+
+  test "session Academy fermée, gabarit, corbeille : 404" do
+    academy = projet("Session fermée", membres: [], kind: "academy")
+    gabarit = projet("Gabarit")
+    gabarit.update_columns(is_template: true)
+    jete = projet("Jeté")
+    jete.update_columns(status: "trashed")
+    [ academy, gabarit, jete ].each do |p|
+      get "/api/v1/my/projects/#{p.id}/home"
+      assert_response :not_found, p.name
+      assert_not_includes response.body, p.name
+    end
+  end
+
+  test "projet d'un hub dont je ne suis pas membre : 404, même avec son X-Hub-Id" do
+    ailleurs = hubs(:catalunya)
+    ailleurs.memberships.find_or_create_by!(user: @autre) { _1.role = "admin" }
+    p = projet("Secret", hub: ailleurs, membres: [])
+    memberships(:one_catalunya).delete
+    get "/api/v1/my/projects/#{p.id}/home"
+    assert_response :not_found
+    get "/api/v1/my/projects/#{p.id}/home", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    assert_includes [ 404, 422 ], response.status
+    assert_not_includes response.body, "Secret"
+  end
+
+  test "seuls les outils-onglets : ni calendrier ni chat" do
+    p = projet("Verger", outils: %w[message_board schedule campfire])
+    Current.set(user: @autre, hub: @hub) { p.tools.where(kind: %w[schedule campfire]).update_all(enabled: true) }
+    kinds = lire(p)["outils"].map { _1["kind"] }
+    assert_includes kinds, "message_board"
+    assert_empty kinds & %w[schedule campfire]
+  end
+
+  test "un lien externe qui n'est pas http(s) ne porte pas d'adresse" do
+    p = projet("Verger")
+    Current.set(user: @autre, hub: @hub) do
+      p.install_tool!(kind: "external_link", creator: @autre, name: "Piège", url: "https://exemple.org/x")
+      p.tools.find_by!(kind: "external_link").update_column(:url, "javascript:alert(1)")
+    end
+    lien = outil(lire(p), "external_link")
+    assert(lien.nil? || lien["url"].nil?, "aucune adresse javascript: ne sort")
+  end
+
+  test "un élément à la corbeille ou archivé n'est pas dans les aperçus" do
+    p = projet("Verger", outils: %w[message_board card_table])
+    tableau = racine(p, "MessageBoard")
+    composer(p, tableau, Message.new, "Visible")
+    composer(p, tableau, Message.new, "Jeté").update_columns(status: "trashed")
+    composer(p, tableau, Message.new, "Rangé").update_columns(status: "archived")
+    colonne = Recording.find_by!(bucket: p, recordable_type: "CardColumn")
+    composer(p, colonne, Card.new, "Carte vivante")
+    composer(p, colonne, Card.new, "Carte jetée").update_columns(status: "trashed")
+    composer(p, colonne, Card.new, "Carte rangée").update_columns(status: "archived")
+    corps = lire(p)
+    assert_equal [ "Visible" ], outil(corps, "message_board")["apercu"].map { _1["title"] }
+    ligne = outil(corps, "card_table")["apercu"].find { _1["id"] == colonne.id }
+    assert_equal 1, ligne["total"]
+  end
+
+  test "lecture seule : la demande d'accès pré-rédigée vers un membre ; rien pour un membre" do
+    ferme = projet("Fermé", membres: [])
+    demande = lire(ferme).dig("projet", "demande_acces")
+    assert_match(/\Amailto:#{Regexp.escape(@autre.email_address)}\?subject=/, demande)
+    assert_nil lire(projet("Ouvert")).dig("projet", "demande_acces")
+  end
+
+  test "le projet du Builder : 404, sans visite" do
+    p = projet("Builder")
+    p.update_columns(kind: "builder")
+    assert_no_difference -> { ProjectVisit.count } do
+      get "/api/v1/my/projects/#{p.id}/home"
+    end
+    assert_response :not_found
+  end
+
+  test "un jeton sans projecto sur un id inexistant : 403, pas 404" do
+    reset!
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    get "/api/v1/my/projects/0/home", headers: { "Authorization" => "Bearer #{jeton}" }
+    assert_response :forbidden
+  end
+
+  test "un jeton Bearer sans le scope projecto : 403" do
+    p = projet("Verger")
+    reset!
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    get "/api/v1/my/projects/#{p.id}/home", headers: { "Authorization" => "Bearer #{jeton}" }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "sans session : 401" do
+    p = projet("Verger")
+    reset!
+    get "/api/v1/my/projects/#{p.id}/home"
+    assert_response :unauthorized
+  end
+end

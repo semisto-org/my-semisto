@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { lireAnciens, useEcrire, useFil, useMarquerLu, type Lieu, type Message } from "../../api/messagerie";
 import { FUSEAU, dateLongue, heure, jourDe } from "../../lib/dates";
-import { ouvrirProjet } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 
@@ -63,8 +62,26 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
 
   useEffect(() => {
     if (!donnees) return;
-    const nouveaux = donnees.messages.filter((m) => !vus.current.has(m.id));
-    for (const m of donnees.messages) vus.current.set(m.id, m);
+    const frais = donnees.messages;
+    // Plus de 30 messages arrivés entre deux lectures (onglet caché, cache
+    // ancien) : la fenêtre fraîche ne touche plus ce qu'on a. Garder l'ancien
+    // ferait un trou dans le fil ; on repart de la fenêtre, l'historique suit.
+    const trou = vus.current.size > 0 && donnees.plus_anciens && !frais.some((m) => vus.current.has(m.id));
+    if (trou) {
+      vus.current.clear();
+      setPlusAnciens(true);
+    }
+    // Un message supprimé en v1 : absent de la fenêtre fraîche alors qu'il est
+    // plus récent que son début, il s'en va aussi d'ici.
+    const debut = frais[0];
+    if (debut) {
+      const ids = new Set(frais.map((m) => m.id));
+      for (const m of [...vus.current.values()]) if (!ids.has(m.id) && parOrdre(m, debut) > 0) vus.current.delete(m.id);
+    } else if (!donnees.plus_anciens) {
+      vus.current.clear();
+    }
+    const nouveaux = trou ? [] : frais.filter((m) => !vus.current.has(m.id));
+    for (const m of frais) vus.current.set(m.id, m);
     if (!premierPris.current) {
       if (fil.isFetchedAfterMount) {
         premierPris.current = true;
@@ -73,7 +90,12 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
       }
     } else if (document.visibilityState !== "hidden") {
       const dAutrui = nouveaux.filter((m) => !m.mien);
-      if (dAutrui.length > 0) setAnnonceNouveaux(annonceDesNouveaux(dAutrui));
+      if (dAutrui.length > 0) {
+        // Vider d'abord : une phrase identique à la précédente serait tue.
+        setAnnonceNouveaux("");
+        const phrase = annonceDesNouveaux(dAutrui);
+        window.setTimeout(() => setAnnonceNouveaux(phrase), 50);
+      }
     }
     setVersion((v) => v + 1);
   }, [donnees, fil.dataUpdatedAt, fil.isFetchedAfterMount]);
@@ -260,12 +282,18 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
   return (
     <section
       aria-labelledby="fil-titre"
-      className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] min-h-[24rem] flex-col gap-2 md:h-[calc(100dvh-14rem)]"
+      className="flex flex-col gap-2 md:h-[calc(100dvh-14rem)] md:min-h-[24rem]"
     >
       {retour}
-      <header className="flex flex-wrap items-start justify-between gap-x-4">
+      <header className="flex flex-col gap-x-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
         <div className="min-w-0">
-          <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
+          <h2
+            id="fil-titre"
+            ref={titre}
+            tabIndex={-1}
+            title={c.nom}
+            className="m-0 line-clamp-2 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none md:line-clamp-none md:text-2xl"
+          >
             <span aria-hidden="true" className="mr-1 opacity-60">
               {c.lieu === "canal" ? "#" : "@"}
             </span>
@@ -275,14 +303,16 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
             <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">Avec {c.participants.map((p) => p.name).join(", ")}</p>
           )}
         </div>
-        <p className="m-0 flex flex-wrap gap-x-4 text-sm">
+        <p className="m-0 flex flex-nowrap gap-x-4 text-sm md:flex-wrap">
           {c.projet && (
-            <a href={ouvrirProjet(c.projet.id)} className={`inline-flex min-h-11 items-center ${lien}`}>
-              Ouvrir le projet
-            </a>
+            <Link to={`/projets/${c.projet.id}`} aria-label="Ouvrir le projet" className={`inline-flex min-h-11 items-center ${lien}`}>
+              <span className="md:hidden">Projet</span>
+              <span className="hidden md:inline">Ouvrir le projet</span>
+            </Link>
           )}
-          <a href={c.v1} className={`inline-flex min-h-11 items-center ${lien}`}>
-            Ouvrir dans l'ancienne version
+          <a href={c.v1} aria-label="Ouvrir dans l'ancienne version" className={`inline-flex min-h-11 items-center whitespace-nowrap ${lien}`}>
+            <span className="md:hidden">Ancienne version</span>
+            <span className="hidden md:inline">Ouvrir dans l'ancienne version</span>
           </a>
         </p>
       </header>
@@ -293,7 +323,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
         tabIndex={0}
         role="region"
         aria-label={`Messages de ${c.nom}`}
-        className="relative min-h-40 flex-1 overflow-y-auto rounded-2xl border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="relative h-[max(10rem,calc(100dvh-24rem))] overflow-y-auto rounded-2xl md:h-auto md:min-h-40 md:flex-1 border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600"
       >
         {plusAnciens ? (
           <p className="m-0 flex justify-center py-2">
@@ -334,7 +364,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
         )}
       </div>
 
-      <p className="m-0 text-xs text-loam-600">
+      <p className="m-0 hidden text-xs text-loam-600 md:block">
         Ici, les messages s'affichent en texte simple ; la mise en forme, les réactions et les fichiers restent dans l'ancienne version.
       </p>
 

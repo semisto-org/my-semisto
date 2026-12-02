@@ -11,7 +11,7 @@ import {
   type TachesDuProjet,
 } from "../../api/projectTodoset";
 import { ecartEnJours, echeance } from "../../lib/dates";
-import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
@@ -200,6 +200,9 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
       </div>
       {p && (
         <nav aria-label="Onglets du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
+          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            Accueil du projet
+          </Link>
           {p.outils.messages && (
             <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
               Messages
@@ -213,9 +216,6 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
               Documents
             </Link>
           )}
-          <a href={ouvrirProjet(p.id)} className={`${onglet} ml-auto border-transparent text-sm font-normal text-loam-600 underline`}>
-            Page du projet
-          </a>
         </nav>
       )}
     </header>
