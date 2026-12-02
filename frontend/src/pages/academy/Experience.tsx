@@ -181,7 +181,7 @@ function Onglets({ onglets, sous, volets }: { onglets: Onglet[]; sous: Onglet[];
               <Lien
                 url={v.url}
                 aria-current={v.cle === "dates" ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center text-sm font-bold ${focus} ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-bold ${focus} ${
                   v.cle === "dates" ? "text-brand-700 underline decoration-2 underline-offset-[6px]" : "text-loam-600 no-underline hover:text-brand-700"
                 }`}
               >

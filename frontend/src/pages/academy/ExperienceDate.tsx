@@ -190,7 +190,7 @@ function Remplissage({
     <div className={`${carte} flex flex-col gap-3 px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
         <span className={`text-sm tabular-nums ${r.sous_minimum ? "font-bold text-humus-700" : "text-loam-700"}`}>
-          {inscrits} inscrits pour un minimum de {r.minimum}
+          {inscrits === 0 ? "Aucun inscrit" : inscrits === 1 ? "1 inscrit" : `${inscrits} inscrits`} pour un minimum de {r.minimum}
         </span>
         {!confirmer && (
           <button
@@ -209,7 +209,7 @@ function Remplissage({
       {confirmer && (
         <div className="flex flex-col gap-2 rounded-xl border border-brand-600/30 bg-brand-50 p-3">
           <p ref={question} tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
-            Annuler la session ? Les {inscrits} inscriptions sont annulées, les paiements en ligne remboursés, et chacun est prévenu par email.
+            Annuler la session ? {inscrits === 0 ? "Aucune inscription à annuler" : inscrits === 1 ? "L'inscription est annulée" : `Les ${inscrits} inscriptions sont annulées`}, les paiements en ligne remboursés, et chacun est prévenu par email.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => annuler(() => setConfirmer(false))} aria-disabled={occupe || undefined} className={`${bouton} bg-brand-700 text-white`}>
