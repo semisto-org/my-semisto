@@ -1154,7 +1154,9 @@ class Project < ApplicationRecord
   def access_contact_ids=(v)
     self[:access_contact_ids] = Array(v).reject(&:blank?).map(&:to_i).uniq
   end
-  def access_contacts = Contact.where(id: access_contact_ids)
+  # Durcissement : les contacts DU HUB seulement (un id étranger resté en base
+  # ne sort ni à l'écran ni dans un accès).
+  def access_contacts = hub.contacts.where(id: access_contact_ids)
 
   # Checklist : [{ "label", "done" }]. Écriture depuis un texte (une par ligne, l'état
   # coché est préservé par label) ou depuis un tableau.
@@ -1569,6 +1571,19 @@ class Project < ApplicationRecord
     end
     if training_location && training_location.hub_id != hub_id
       errors.add(:base, "Le lieu de formation doit appartenir à ce hub.")
+    end
+    # Durcissement : animateur·rices et accès My Semisto accordés sont des
+    # contacts DU HUB. Un id d'un autre hub donnerait à cette personne l'accès
+    # à l'activité par le portail (`AccessibleActivities`). Contrôlé quand la
+    # liste change, pour qu'une ligne ancienne n'empêche pas le reste.
+    %i[facilitator_ids access_contact_ids].each do |champ|
+      next unless will_save_change_to_attribute?(champ)
+
+      ids = Array(self[champ]).map(&:to_i)
+      next if ids.empty?
+
+      etrangers = ids - Contact.where(hub_id: hub_id, id: ids).pluck(:id)
+      errors.add(champ, :other_hub, message: I18n.t("errors.project.contacts_other_hub", default: "ne sont pas des contacts de ce hub")) if etrangers.any?
     end
   end
 

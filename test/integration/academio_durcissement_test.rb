@@ -182,4 +182,47 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     assert_redirected_to academio_type_workflow_path(type)
     assert_equal({}, type.reload.workflow_roles)
   end
+
+  # ── 7. Animateur·rices et accès accordés d'une session : contacts du hub ──
+
+  test "7. API PATCH /projects/:id/training : un contact d'un autre hub, 422 et rien d'écrit" do
+    projet = @session[:projet]
+    %i[facilitator_ids access_contact_ids].each do |champ|
+      patch "/api/v1/projects/#{projet.id}/training", headers: @auth, as: :json, params: { champ => [ @contact.id, @ailleurs.id ] }
+      assert_response :unprocessable_entity, champ
+      assert_empty projet.reload.public_send(champ), champ
+
+      patch "/api/v1/projects/#{projet.id}/training", headers: @auth, as: :json, params: { champ => [ @contact.id ] }
+      assert_response :success, champ
+      assert_equal [ @contact.id ], projet.reload.public_send(champ), champ
+    end
+  end
+
+  test "7. v1 réglages de la session : un contact d'un autre hub n'est pas enregistré" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    projet = @session[:projet]
+    patch project_training_path(projet), params: { project: { access_contact_ids: [ @contact.id, @ailleurs.id ], facilitator_ids: [ @ailleurs.id ] } }
+    assert_response :redirect
+    assert_empty projet.reload.access_contact_ids
+    assert_empty projet.facilitator_ids
+  end
+
+  test "7. portail : un contact d'un autre hub resté en base n'ouvre pas l'activité" do
+    membre = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
+    @ailleurs.update!(member: membre)
+    projet = @session[:projet]
+    projet.update_columns(access_contact_ids: [ @ailleurs.id ], facilitator_ids: [ @ailleurs.id ])
+
+    acces = MySemisto::AccessibleActivities.for(membre)
+    assert_empty acces.send(:granted_access_project_ids)
+    assert_not_includes MySemisto::TrainerActivities.for(membre).project_ids, projet.id
+    assert_not_includes acces.send(:project_ids), projet.id
+    assert_empty projet.access_contacts
+
+    # Le même membre, avec un contact DU hub de la session : l'accès s'ouvre.
+    ici = @hub.contacts.create!(kind: "person", first_name: "Bruno", last_name: "Ailleurs", email: "bruno@exemple.org", member: membre)
+    projet.update!(access_contact_ids: [ ici.id ])
+    assert_equal [ projet.id ], MySemisto::AccessibleActivities.for(membre).send(:granted_access_project_ids)
+  end
 end

@@ -10,7 +10,7 @@
             <%= link_to ref.title, lien, target: "_blank", rel: "noopener",
                   class: "text-[15px] font-medium text-brand-700 underline-offset-2 hover:underline" %>
           <% else %>
-            <span class="text-[15px] font-medium text-loam-700"><%= ref.title %></span>
+            <span class="font-medium text-loam-700"><%= ref.title %></span>
           <% end %>
           <% if ref.source.present? %>
             <span class="text-[13px] text-loam-400">· <%= ref.source %></span>

@@ -67,7 +67,10 @@ module MySemisto
     def activity_facilitator_ids
       return [] if contact_ids.empty?
 
-      academy_projects.where(jsonb_clause("projects.facilitator_ids"), *contact_ids.map(&:to_s)).pluck(:id)
+      # Durcissement : un contact n'anime que dans SON hub (cf. AccessibleActivities).
+      paires = Contact.where(id: contact_ids).pluck(:id, :hub_id)
+      clauses = paires.map { "(projects.hub_id = ? AND projects.facilitator_ids @> ?::jsonb)" }.join(" OR ")
+      academy_projects.where(clauses, *paires.flat_map { |id, hub_id| [ hub_id, id.to_s ] }).pluck(:id)
     end
 
     def session_facilitator_ids
