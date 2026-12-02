@@ -34,11 +34,11 @@ const PAGE: PageSession = {
   lecture: false,
   session: {
     projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" },
-    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/academio/activities/2" },
+    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/app/academy/types/2/sessions" },
     du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, jour_j: null,
   },
   onglets: [
-    onglet("overview", "Aperçu", "/participant_lists/4/overview"),
+    onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     onglet("tasks", "Tâches", "/participant_lists/4/tasks", 3),
     onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
@@ -137,14 +137,14 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(ariane).getByText("Concevoir sa forêt comestible")).toHaveAttribute("aria-current", "page");
 
     expect(screen.getByTestId("parcours")).toHaveTextContent("Inscriptions ouvertes");
-    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academio/activities/2");
+    expect(screen.getByRole("link", { name: "Formation longue" })).toHaveAttribute("href", "/academy/types/2/sessions");
     expect(screen.getByText("9 janvier au 13 juin 2027 · Les 4 Sources · Fanny Exemple, Marc Exemple")).toBeInTheDocument();
     expect(screen.getByTestId("jauges")).toHaveTextContent("Places prises 2 / 20");
 
     const onglets = screen.getByRole("navigation", { name: "Pages de la session" });
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("aria-current", "page");
     expect(within(onglets).getByRole("link", { name: "Inscrit·es" })).toHaveAttribute("href", "/academy/sessions/4");
-    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/participant_lists/4/overview");
+    expect(within(onglets).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/academy/sessions/4/apercu");
     expect(within(onglets).getByRole("link", { name: "Tâches (3)" })).toHaveTextContent("3");
     expect(within(onglets).getByRole("link", { name: `Bilan, solde ${eurosBrut(125000)}` })).toHaveTextContent(euros(125000));
     expect(within(onglets).getByRole("link", { name: "Réglages" })).toHaveAttribute("href", "/academy/sessions/4/reglages");

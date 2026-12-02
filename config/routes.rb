@@ -2299,7 +2299,8 @@ end
     end
     # 2026-10-28 — les congés sont devenus les « Congés scolaires » du HUB
     # (`/hub_settings/school_holidays`) : ils s'affichent sur le calendrier global.
-    get "holidays", to: redirect("/hub_settings/school_holidays"), as: nil
+    # Leur écran est en React (v2) : l'ancienne adresse y mène.
+    get "holidays", to: redirect("/app/conges-scolaires"), as: nil
     resources :promo_codes, only: %i[index create edit update destroy] # 2026-10-07 — codes promo des inscriptions
     # 2026-10-27 — les SONDAGES ont quitté l'Academy pour toute l'équipe
     # (`/team-tools/polls` depuis le 2026-10-28) : les anciens liens y mènent toujours.
@@ -2744,6 +2745,7 @@ end
       get "my/academy/types/new", to: "my_academy_types#new"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
+      get "my/academy/types/:id/sessions", to: "my_academy_types#sessions"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
@@ -2762,6 +2764,7 @@ end
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       get "my/academy/sessions/:id/reglages", to: "my_academy_reglages#show"
+      get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.

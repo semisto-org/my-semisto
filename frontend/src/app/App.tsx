@@ -15,12 +15,14 @@ import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { TypeSessions as AcademyTypeSessions } from "../pages/academy/TypeSessions";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
 import { Participants as AcademyParticipants } from "../pages/academy/annuaire/Participants";
 import { Reseau as AcademyReseau } from "../pages/academy/annuaire/Reseau";
 import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
 import { Reglages as AcademyReglages } from "../pages/academy/Reglages";
+import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
@@ -33,6 +35,7 @@ import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/Experi
 import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
+import { CongesScolaires } from "../pages/CongesScolaires";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -83,6 +86,7 @@ export const routes = [
       { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/types/:id/sessions", element: <AcademyTypeSessions /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
       { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
       { path: "academy/annuaire/formateurs", element: <AcademyFormateurs /> },
@@ -94,6 +98,7 @@ export const routes = [
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
+      { path: "academy/sessions/:id/apercu", element: <AcademyApercu /> },
       { path: "academy/sessions/:id/workflow", element: <AcademyWorkflow /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
@@ -112,6 +117,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

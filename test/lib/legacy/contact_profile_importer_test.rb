@@ -35,6 +35,16 @@ class LegacyContactProfileImporterTest < ActiveSupport::TestCase
     assert_equal 1, report.created
   end
 
+  # Durcissement (UrlWeb) : un LinkedIn en texte libre ne fait pas tomber le
+  # profil ; il est laissé de côté, le reste s'importe.
+  test "un LinkedIn en texte libre est laissé de côté, le profil s'importe" do
+    report = importer.run([ profile_row(linkedin_url: "sur LinkedIn, Léa M.") ])
+    member = member_for(1)
+    assert_equal 1, report.created
+    assert_equal "Yvoir", member.city
+    assert_equal "", member.linkedin_url.to_s
+  end
+
   # Bug Michael 2026-07-10 : l'extraction brute livre le jsonb legacy en TEXTE —
   # l'expertise arrivait comme UNE chaîne « ["Design", …] » = un seul tag dans
   # l'annuaire. L'invariant Member#expertise= doit décoder à l'assignation.

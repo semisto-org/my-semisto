@@ -58,7 +58,7 @@
 
           <% email = m.email.presence || contact.email %>
           <% phone = m.phone.presence || contact.phone %>
-          <% linkedin = m.linkedin_url.presence || contact.linkedin_url %>
+          <% linkedin = lien_web(m.linkedin_url.presence || contact.linkedin_url) %>
           <ul class="mt-4 space-y-1.5 text-sm">
             <% if email.present? %>
               <li class="flex items-center gap-2"><%= my_semisto_icon(:mail, size: 15, css: "text-loam-400") %><%= mail_to email, email, class: "text-brand-700 hover:underline" %></li>

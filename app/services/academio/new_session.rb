@@ -16,6 +16,9 @@ module Academio
 
     DEFAULT_START = "09:00"
     DEFAULT_END = "17:00"
+    # Durcissement : une session d'au plus 60 journées. Au-delà, ce n'est plus
+    # une saisie mais une rafale (60 séances, 60 événements d'agenda).
+    MAX_DAYS = 60
 
     attribute :training_type_id, :integer
     attribute :name, :string
@@ -33,6 +36,8 @@ module Academio
     validates :training_type, presence: true
     validates :registration_mode, inclusion: { in: Project::REGISTRATION_MODES }
     validate :days_are_valid
+    validate :not_too_many_days
+    validate :vat_rate_is_a_rate
 
     def initialize(hub:, **attributes)
       @hub = hub
@@ -67,8 +72,12 @@ module Academio
 
     def training_location = training_location_id && hub.training_locations.find_by(id: training_location_id)
 
+    # Seuls des contacts DU HUB animent : un id d'un autre hub (ou inconnu) est
+    # écarté ici, pour l'écran v1 comme pour tout appelant du formulaire.
     def facilitator_ids=(ids)
-      @facilitator_ids = Array(ids).reject(&:blank?).map(&:to_i).uniq
+      ids = Array(ids).reject(&:blank?).map(&:to_i).uniq
+      known = ids.empty? ? [] : hub.contacts.where(id: ids).pluck(:id)
+      @facilitator_ids = ids & known
     end
 
     # Les journées arrivent en rangées { date, starts, ends } ; une rangée sans
@@ -142,6 +151,21 @@ module Academio
     def at(date, hhmm)
       h, m = hhmm.to_s.split(":").map(&:to_i)
       Time.zone.local(date.year, date.month, date.day, h, m)
+    end
+
+    def not_too_many_days
+      return if dated_days.size <= MAX_DAYS
+
+      errors.add(:base, I18n.t("academio.session_form.errors.too_many_days", max: MAX_DAYS))
+    end
+
+    # Un taux de TVA en pour cent, de 0 à 100 ; vide = le taux par défaut.
+    def vat_rate_is_a_rate
+      raw = vat_rate.to_s.strip.tr(",", ".")
+      return if raw.empty?
+
+      rate = Float(raw, exception: false)
+      errors.add(:base, I18n.t("academio.session_form.errors.bad_vat_rate")) unless rate&.between?(0, 100)
     end
 
     def days_are_valid

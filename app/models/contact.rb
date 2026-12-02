@@ -41,6 +41,9 @@ class Contact < ApplicationRecord
   def purgeable? = participants.none?
 
   validates :kind, inclusion: { in: KINDS }
+  # Durcissement : le profil LinkedIn est une adresse http(s), rien d'autre (cf. UrlWeb).
+  include UrlWeb
+  url_web :linkedin_url
 
   # #1176 (ISC-1099) — LE NOM SE RANGE À L'ÉCRITURE, SANS JAMAIS FORCER LA CASSE.
   #
@@ -582,7 +585,14 @@ class Contact < ApplicationRecord
 
   def coordonnees_a_reprendre(other)
     CHAMPS_REPRIS.select { |champ| self[champ].blank? && other[champ].present? }
+                 .reject { |champ| champ == "linkedin_url" && linkedin_hors_web?(other) }
                  .index_with { |champ| other[champ] }
+  end
+
+  # Durcissement (UrlWeb) : un LinkedIn ancien qui n'est pas une adresse web
+  # ne se reprend pas (il ferait échouer toute la fusion) ; il part aux notes.
+  def linkedin_hors_web?(other)
+    other.linkedin_url.present? && UrlWeb.sure(UrlWeb.normaliser(other.linkedin_url)).nil?
   end
 
   # Une adresse ou un téléphone DIFFÉRENTS de ceux qu'on garde ne se perdent
@@ -594,6 +604,7 @@ class Contact < ApplicationRecord
 
       "#{libelle} (fiche fusionnée) : #{ERB::Util.html_escape(valeur)}"
     end
+    lignes << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_hors_web?(other)
     lignes.any? ? "<p>#{lignes.join('<br>')}</p>" : nil
   end
 

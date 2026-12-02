@@ -110,7 +110,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal [ "Participation", "Enfant" ], lire["inscriptions"].map { |x| x["tarif"] }
   end
 
-  test "l'en-tête et ses onglets : Inscrit·es en v2, le reste en v1, Réglages pour qui écrit" do
+  test "l'en-tête et ses onglets : Aperçu et Inscrit·es en v2, le reste en v1, Réglages pour qui écrit" do
     s = lire
     assert_equal "Concevoir sa forêt comestible", s.dig("session", "nom")
     assert_equal "preparing", s.dig("session", "parcours", "cle")
@@ -118,7 +118,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     cles = s["onglets"].map { |o| o["cle"] }
     assert_equal %w[overview inscrits tasks workflow attendance feedbacks documents emails finances], cles
     assert_equal "/app/academy/sessions/#{@liste.id}", s["onglets"][1]["url"]
-    assert_equal "/participant_lists/#{@liste.id}/overview", s["onglets"][0]["url"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["onglets"][0]["url"], "Aperçu est en v2"
     assert_equal "/app/academy/sessions/#{@liste.id}/presences", s["onglets"][4]["url"], "Présences est en v2 (A3)"
     assert_equal "/app/academy/sessions/#{@liste.id}/reglages", s["reglages"], "Réglages est en v2"
     assert_nil s.dig("inscription_publique", "lien"), "inscriptions fermées : pas de lien public"
@@ -140,7 +140,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
     fermee = session!("Session fermée", membre: @autre)
-    inscrire!("Secret", "confirmed", liste: fermee.training_root)
+    inscrire!("Secret", "confirmed", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Adulte", 10_000))
     memberships(:one_wallonie).update!(role: "member")
     get "/api/v1/my/academy/sessions/#{fermee.training_root.id}"
     assert_response :not_found

@@ -6,8 +6,12 @@
       <li class="flex items-start gap-2.5">
         <span class="mt-0.5 text-feuille-500"><%= dash_icon("link", size: 14) %></span>
         <div class="min-w-0">
-          <%= link_to ref.title, ref.url, target: "_blank", rel: "noopener",
-                class: "text-[15px] font-medium text-brand-700 underline-offset-2 hover:underline" %>
+          <% if (lien = lien_web(ref.url)) %>
+            <%= link_to ref.title, lien, target: "_blank", rel: "noopener",
+                  class: "text-[15px] font-medium text-brand-700 underline-offset-2 hover:underline" %>
+          <% else %>
+            <span class="font-medium text-loam-700"><%= ref.title %></span>
+          <% end %>
           <% if ref.source.present? %>
             <span class="text-[13px] text-loam-400">· <%= ref.source %></span>
           <% end %>

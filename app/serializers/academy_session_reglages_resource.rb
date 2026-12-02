@@ -30,7 +30,7 @@ class AcademySessionReglagesResource
       share_participant_directory: a.share_participant_directory ? true : false,
       documents_sent: a.documents_sent ? true : false,
       expenses_received: a.expenses_received ? true : false,
-      facilitator_ids: a.facilitator_ids, access_contact_ids: a.access_contact_ids,
+      facilitator_ids: a.facilitator_ids_du_hub, access_contact_ids: a.access_contact_ids_du_hub, # durcissement : sans les contacts disparus
       checklist: a.checklist_text, coordinator_note: a.coordinator_note.to_s,
       photo_album_url: a.photo_album_url.to_s, activity_feedback: a.activity_feedback.to_s
     }
@@ -74,7 +74,7 @@ class AcademySessionReglagesResource
     }
   end
 
-  attribute(:seances_url) { |r| CHEMINS.participant_list_overview_path(r[:page_session].list) }
+  attribute(:seances_url) { |r| "/app/academy/sessions/#{r[:page_session].list.id}/apercu" }
 
   attribute :suppression do |r|
     inscrits = r[:activity].academy_participants_count

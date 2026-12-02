@@ -1,0 +1,93 @@
+# v2 : l'onglet « Aperçu » d'une session (`GET /api/v1/my/academy/sessions/:id/apercu`),
+# lu comme l'écran v1 `ParticipantLists::OverviewsController#show` :
+#   • ce qui partira tout seul (les e-mails automatiques et leur date) ;
+#   • la note du coordinateur ;
+#   • les séances, annulées comprises (barrées), en ordre chronologique ;
+#   • la fiche : nom, dates, type, lieu, places, inscriptions, statut,
+#     formateur·rices, chaque ligne modifiable sur place.
+#
+# Les écritures passent par les portes existantes : `PATCH /projects/:id`
+# (nom, dates) et `PATCH /projects/:id/training` (le reste). Une séance s'ouvre,
+# et s'ajoute, dans le Calendrier du projet (v1), comme à l'écran v1.
+#
+# `lecture` : la personne ne fait que LIRE la session ; ni « Modifier », ni
+# « Ajouter une séance », ni listes de choix, comme la v1.
+class AcademySessionApercuResource
+  include Alba::Resource
+
+  CHEMINS = Rails.application.routes.url_helpers
+
+  root_key :academy_session_apercu
+
+  attribute(:id) { |p| p.list.id }
+  attribute(:projet_id) { |p| p.activity.id }
+  attribute(:lecture) { |p| p.lecture }
+
+  attribute :entete do |p|
+    { session: AcademySessionResource.session(p), onglets: AcademySessionResource.onglets(p, p.lecture),
+      reglages: p.lecture ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+  end
+
+  attribute :emails_auto do |p|
+    {
+      prevus: p.header.upcoming_emails.map do |e|
+        { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
+      end,
+      url: CHEMINS.participant_list_emails_path(p.list)
+    }
+  end
+
+  attribute(:note) { |p| p.activity.coordinator_note.to_s }
+
+  attribute :seances do |p|
+    p.seances.map do |rec|
+      s = rec.recordable
+      {
+        id: rec.id,
+        titre: rec.title,
+        lieu: s.location.presence,
+        point_rdv: s.meeting_point.presence,
+        annulee: s.cancelled? ? true : false,
+        logistique: !s.cancelled? && s.logistics? ? true : false,
+        debut: s.starts_at.iso8601,
+        journee: s.all_day ? true : false,
+        url: CHEMINS.schedule_entry_path(rec)
+      }
+    end
+  end
+
+  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? CHEMINS.new_schedule_schedule_entry_path(p.calendrier) : nil }
+
+  attribute :fiche do |p|
+    a = p.activity
+    type = a.training_type
+    {
+      nom: a.name,
+      du: a.starts_on&.iso8601,
+      au: a.ends_on&.iso8601,
+      type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
+      lieu: a.training_location && { id: a.training_location.id, nom: a.training_location.name },
+      places: a.max_participants.to_i,
+      mode: a.registration_mode.to_s,
+      mode_libelle: I18n.t("academio.registration_mode.#{a.registration_mode}", default: a.registration_mode.to_s),
+      statut: a.academy_status.to_s,
+      statut_libelle: I18n.t("academio.status.#{a.academy_status}", default: a.academy_status.to_s),
+      formateurs: p.header.facilitators.map { |c| { id: c.id, nom: c.display_name } }
+    }
+  end
+
+  # Les listes des champs à choix, comme dans les Réglages de la formation (v1
+  # `load_referentials`). Rien pour qui ne fait que lire.
+  attribute :formulaire do |p|
+    next nil if p.lecture
+
+    hub = p.activity.hub
+    {
+      types: hub.training_types.order(:name).map { |t| { id: t.id, nom: t.name } },
+      lieux: hub.training_locations.order(:name).map { |l| { id: l.id, nom: l.name } },
+      statuts: Project::ACADEMY_STATUSES.map { |s| { cle: s, libelle: I18n.t("academio.status.#{s}", default: s.humanize) } },
+      modes: Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}", default: m.humanize) } },
+      formateurs_proposables: Contact.animateurs_proposables(hub, p.activity.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+    }
+  end
+end

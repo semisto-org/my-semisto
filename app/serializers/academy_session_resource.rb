@@ -104,7 +104,7 @@ class AcademySessionResource
       projet_id: a.id,
       nom: a.name,
       parcours: { cle: h.stage.to_s, libelle: I18n.t("academio.stage.#{h.stage}") },
-      type: type && { id: type.id, nom: type.name, couleur: type.color.presence, url: CHEMINS.academio_activity_path(type) },
+      type: type && { id: type.id, nom: type.name, couleur: type.color.presence, url: AcademyTypesResource.page(type.id) },
       du: a.starts_on&.iso8601,
       au: (a.ends_on || a.starts_on)&.iso8601,
       lieu: a.training_location&.name,
@@ -115,12 +115,12 @@ class AcademySessionResource
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
-  # « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
+  # « Aperçu », « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
     o = [
-      onglet(:overview, I18n.t("academio.session.tabs.overview"), CHEMINS.participant_list_overview_path(l)),
+      onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/apercu"),
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
