@@ -14,6 +14,7 @@ class OpenapiGenerator
           .merge(administratio_counter)
           .merge(financio_and_adminland)
           .merge(administratio_deadlines)
+          .merge(administratio_suppliers)
       end
 
       def self.param(name, type, description = nil, location: "query", required: false, format: nil)
@@ -779,6 +780,54 @@ class OpenapiGenerator
       private_class_method :param, :structure_params, :assembly_params, :administratio_deadlines,
                            :administratio_pieces, :administratio_ledger, :administratio_mileage,
                            :administratio_members, :administratio_counter, :financio_and_adminland
+
+      # A8 — Administratif › Fournisseurs (`Api::V1::Administratio::SuppliersController`).
+      def self.administratio_suppliers
+        filtres = [ param("structure_id", "integer", "One structure of the hub (404 otherwise); all structures when absent"),
+                    param("year", "integer", "Calendar year of the pieces; every year when absent") ]
+        fiche = "supplier {contact_id (null for a typed name), name, role (fournisseur | client | les_deux), year, structure_id, " \
+                "first_piece_on, last_piece_on, years, expenses_incl_vat_cents, expenses_excl_vat_cents, expenses_count, " \
+                "revenues_incl_vat_cents, revenues_excl_vat_cents, revenues_count, to_pay_cents (all periods), to_collect_cents, " \
+                "missing_receipts_count, contact {id, kind, organisation_name, first_name, last_name, vat_number, email, street, " \
+                "postal_code, city, country} or null, recent_pieces [{type (expense | revenue), id, date, name, total_incl_vat_cents}] (8 at most)}"
+        {
+          "/administratio/suppliers" => {
+            "get" => {
+              "summary" => "The supplier directory of the Administratif screen: one row per counterpart of a piece (a contact of the hub, " \
+                           "or a supplier name typed on expenses; clients included). Not paginated: up to #{::Api::V1::Administratio::SuppliersController::CAP} rows, `capped` says " \
+                           "when the filter returns more. `totals` cover the whole filtered set. suppliers {year, structure_id, total_count, cap, " \
+                           "capped, totals {expenses_excl_vat_cents, revenues_excl_vat_cents, to_pay_cents}, rows [{contact_id, name, role, " \
+                           "pieces_count, expenses_excl_vat_cents, expenses_incl_vat_cents, expenses_count, revenues_excl_vat_cents, " \
+                           "revenues_incl_vat_cents, revenues_count, to_pay_cents, last_piece_on, member, membership (en_ordre | echue | null), " \
+                           "membership_until, semos_cents, vat_number, email, city}]}",
+              "parameters" => filtres + [
+                param("q", "string", "Part of the name"),
+                { "name" => "roles[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => ::AdministratioFournisseur::ROLES } } },
+                param("sort", "string", ::AdministratioFournisseur::TRIS.keys.join(" | ") + "; heaviest (excl. VAT) first when absent"),
+                param("direction", "string", "asc | desc (default)")
+              ]
+            }
+          },
+          "/administratio/suppliers/{id}" => {
+            "get" => { "summary" => "A supplier that is a contact of the hub, as the side panel shows it. #{fiche}",
+                       "parameters" => [ param("id", "integer", location: "path", required: true) ] + filtres }
+          },
+          "/administratio/suppliers/by-name" => {
+            "get" => { "summary" => "A supplier known only by the name typed on expenses (case and edge spaces ignored). A name that " \
+                                    "designates a single contact of the hub returns that contact's sheet. 422 name_required. #{fiche}",
+                       "parameters" => [ param("name", "string", required: true) ] + filtres }
+          },
+          "/administratio/suppliers/{id}/field" => {
+            "patch" => { "summary" => "Edit ONE field of the contact's billing sheet, as the table cell does: field is " \
+                                      "#{::Administratio::SuppliersController::CHAMPS_EN_LIGNE.join(' | ')} (422 field_not_editable otherwise). " \
+                                      "Same validations as the screen (VAT number normalised and checked); 422 invalid {field, value, messages}. " \
+                                      "A contact carries no piece date: no closed fiscal year locks it. Returns contact and its directory row " \
+                                      "recomputed for structure_id and year (row null when the contact has no piece).",
+                         "parameters" => [ param("id", "integer", location: "path", required: true),
+                                           param("field", "string", required: true), param("value", "string") ] + filtres }
+          }
+        }
+      end
     end
   end
 end
