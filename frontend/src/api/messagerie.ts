@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { api } from "./client";
 
 // La Messagerie, dans un hub (app/controllers/api/v1/my_messaging_controller.rb) :
@@ -113,25 +114,66 @@ export type Fenetre = { conversation: Conversation; messages: Message[]; plus_an
 // toutes les 10 s, et TanStack Query s'arrête tout seul quand l'onglet est caché.
 export const RAFRAICHIR = 10_000;
 
+// Le temps réel (`TempsReel.tsx`, Action Cable) : tant que la websocket est
+// branchée et la Messagerie abonnée, plus de relevé périodique ; dès qu'elle
+// tombe, le relevé repart, et il s'arrête à la reconnexion.
+let enDirect = false;
+const ecouteursDirect = new Set<() => void>();
+export function poserEnDirect(v: boolean) {
+  if (enDirect === v) return;
+  enDirect = v;
+  for (const f of ecouteursDirect) f();
+}
+export function useEnDirect() {
+  return useSyncExternalStore(
+    (f) => {
+      ecouteursDirect.add(f);
+      return () => ecouteursDirect.delete(f);
+    },
+    () => enDirect,
+    () => false,
+  );
+}
+const releve = (direct: boolean) => (direct ? false : RAFRAICHIR);
+// La colonne, même en direct, se relit lentement : un canal créé, renommé ou
+// supprimé par quelqu'un d'autre ne produit aucun signal. TanStack Query ne
+// relève pas un onglet caché (`refetchIntervalInBackground` reste faux).
+export const COLONNE_EN_DIRECT = 60_000;
+
+// « … écrit » : un signal au serveur, au plus une fois toutes les trois
+// secondes par conversation (la cadence de la v1, que le serveur tient aussi).
+const derniersSignaux = new Map<string, number>();
+export function signalerEcriture(hubId: number | null, lieu: Lieu, id: number) {
+  const cle = `${hubId ?? "session"}-${lieu}-${id}`;
+  const maintenant = Date.now();
+  if (maintenant - (derniersSignaux.get(cle) ?? 0) < 3_000) return;
+  derniersSignaux.set(cle, maintenant);
+  api(`${chemin(lieu, id)}/typing`, { method: "POST", hubId }).catch(() => {});
+}
+export const cleMessagerie = (hubId: number | null) => base(hubId);
+
 const chemin = (lieu: Lieu, id: number) => `/my/messaging/${lieu === "canal" ? "channels" : "pings"}/${id}`;
 const base = (hubId: number | null) => ["messagerie", hubId ?? "session"] as const;
 
 export function useSommaire(hubId: number | null, enabled = true) {
+  const direct = useEnDirect();
   return useQuery<Sommaire>({
     queryKey: [...base(hubId), "sommaire"],
     queryFn: ({ signal }) => api<{ messagerie: Sommaire }>("/my/messaging", { signal, hubId }).then((r) => r.messagerie),
-    refetchInterval: RAFRAICHIR,
+    refetchInterval: direct ? COLONNE_EN_DIRECT : RAFRAICHIR,
     placeholderData: (precedent) => precedent,
     enabled,
   });
 }
 
-// Le premier écran : les derniers messages, relus toutes les 10 s.
+// Le premier écran : les derniers messages, relus au signal du temps réel
+// (ou toutes les 10 s quand la websocket est coupée).
 export function useFil(hubId: number | null, lieu: Lieu, id: number) {
+  const direct = useEnDirect();
   return useQuery<Fenetre>({
     queryKey: [...base(hubId), "fil", lieu, id],
     queryFn: ({ signal }) => api<Fenetre>(chemin(lieu, id), { signal, hubId }),
-    refetchInterval: RAFRAICHIR,
+    refetchInterval: releve(direct),
   });
 }
 
@@ -189,10 +231,11 @@ export function useEcrire(hubId: number | null) {
 export type FilDeDiscussion = { conversation: Conversation; racine: Message; reponses: Message[]; suivi: boolean; concerne: boolean };
 
 export function useFilDeDiscussion(hubId: number | null, lieu: Lieu, id: number, racine: number) {
+  const direct = useEnDirect();
   return useQuery<FilDeDiscussion>({
     queryKey: [...base(hubId), "fil", lieu, id, "discussion", racine],
     queryFn: ({ signal }) => api<FilDeDiscussion>(`${chemin(lieu, id)}/threads/${racine}`, { signal, hubId }),
-    refetchInterval: RAFRAICHIR,
+    refetchInterval: releve(direct),
   });
 }
 
@@ -241,10 +284,11 @@ export type FilSuivi = {
 };
 
 export function useFils(hubId: number | null) {
+  const direct = useEnDirect();
   return useQuery<FilSuivi[]>({
     queryKey: [...base(hubId), "fils"],
     queryFn: ({ signal }) => api<{ fils: FilSuivi[] }>("/my/messaging/threads", { signal, hubId }).then((r) => r.fils),
-    refetchInterval: RAFRAICHIR,
+    refetchInterval: releve(direct),
   });
 }
 

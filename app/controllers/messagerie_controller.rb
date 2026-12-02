@@ -152,15 +152,9 @@ class MessagerieController < ApplicationController
         PingConversation.for_participant(Current.user, current_hub).find(params[:id]).participants
       end
 
-    cle = [ "messagerie-ecrit", Current.user.id, params[:lieu], params[:id] ].join(":")
-    if Rails.cache.write(cle, true, expires_in: 3.seconds, unless_exist: true)
-      destinataires.where.not(id: Current.user.id).where(kind: "human").find_each do |destinataire|
-        Turbo::StreamsChannel.broadcast_replace_to destinataire, current_hub, :notifications,
-                                                   target: "my_bar_pings_activite",
-                                                   partial: "shared/my_bar_pings_activite",
-                                                   locals: { qui: Current.user.display_name }
-      end
-    end
+    # La règle (cadence, destinataires, diffusion v1 ET v2) vit dans `Messagerie::Ecrit`.
+    lieu, id = params[:lieu] == "salon" ? [ "canal", salon.id ] : [ "direct", params[:id] ]
+    Messagerie::Ecrit.signaler!(auteur: Current.user, hub: current_hub, lieu: lieu, id: id, destinataires: destinataires)
     head :no_content
   end
 

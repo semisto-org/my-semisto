@@ -39,6 +39,16 @@ class Boost < ApplicationRecord
 
   scope :chronological, -> { order(:created_at) }
 
+  # v2 : une réaction posée ou retirée sur un message direct se voit en direct.
+  # La v1 ne rediffusait pas ce cas (elle le fait pour une ligne de canal, par
+  # `CampfireLine#boost!`, qui envoie déjà son signal) ; le signal JSON suffit,
+  # la v1 n'est pas touchée.
+  after_commit :signaler_la_messagerie, on: %i[create destroy], if: -> { boostable_type == "PingMessage" }
+
+  def signaler_la_messagerie
+    Messagerie::Diffusion.message!(boostable, :modifie) if boostable
+  end
+
   # ISC-186 — you can only remove your OWN boost ("Remove" 🗑️), never someone
   # else's.
   def removable_by?(user) = booster_id == user&.id

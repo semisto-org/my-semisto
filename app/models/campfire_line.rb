@@ -467,6 +467,9 @@ def notify_room_subscribers(reveil: false)
   def diffuser_remplacement
     broadcast_replace_to campfire, target: dom_id, partial: "campfire_lines/line",
                          locals: { line: self, campfire: campfire.recording }
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :modifie)
   end
 
   def dom_id = ActionView::RecordIdentifier.dom_id(self)
@@ -491,6 +494,9 @@ def notify_room_subscribers(reveil: false)
 
     broadcast_append_to [ thread_parent, :fil ], target: "fil_reponses_#{thread_parent_id}", partial: "campfire_lines/line",
                         locals: { line: self, campfire: campfire.recording, en_fil: true }
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :cree)
   end
 
   def diffuser_retrait
@@ -501,6 +507,9 @@ def notify_room_subscribers(reveil: false)
     thread_parent.reload.diffuser_racine
   rescue ActiveRecord::RecordNotFound
     nil
+  ensure
+    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
+    Messagerie::Diffusion.message!(self, :retire)
   end
 
   # #1262 (ISC-1324) — voir la note du callback. L'AUTEUR est exclu : sa propre
