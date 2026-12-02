@@ -1,0 +1,85 @@
+module Api
+  module V1
+    # v2 : la Messagerie en React (`/app/messagerie`), dans le hub courant (X-Hub-Id,
+    # sinon celui de la session), comme l'écran v1 `/messaging`.
+    #
+    # Les accès sont ceux de `MessagerieController`, sans en réécrire un :
+    #   • la colonne : `Messagerie` (salons de mes projets, Chat allumé au projet
+    #     et au hub ; mes conversations actives de ce hub) ;
+    #   • ouvrir un salon : `Recording.openable_by`, ni à la corbeille ni dans un
+    #     outil éteint par le hub (la garde de `visible_recording!`) ;
+    #   • ouvrir un message direct : `PingConversation.for_participant` ;
+    #   • écrire : la garde du MODÈLE (`ProjectWriteGuarded`, salon d'un projet
+    #     archivé) répond `read_only_project`.
+    # Lire ne marque rien : `POST …/read` le fait, comme l'ouverture du panneau v1,
+    # après que le client a lu le trait « Nouveaux messages ».
+    class MyMessagingController < BaseController
+      before_action -> { require_scope!(:projecto) }
+
+      def index
+        render json: { messagerie: vue.sommaire }
+      end
+
+      def salon
+        render json: vue.salon(salon_demande, avant: params[:before].presence)
+      end
+
+      def ping
+        render json: vue.ping(conversation_demandee, avant: params[:before].presence)
+      end
+
+      def ecrire_salon
+        recording = salon_demande
+        corps = params[:body].to_s.strip
+        return render_error("body_required", :unprocessable_content) if corps.blank?
+
+        ligne = recording.recordable.lines.create!(creator: Current.user, body: corps)
+        marquer_salon_lu(recording)
+        render json: { message: vue.message(ligne) }, status: :created
+      end
+
+      def ecrire_ping
+        conversation = conversation_demandee
+        corps = params[:body].to_s.strip
+        return render_error("body_required", :unprocessable_content) if corps.blank?
+
+        message = conversation.ping_messages.create!(creator: Current.user, body: corps)
+        conversation.mark_read_for(Current.user)
+        render json: { message: vue.message(message) }, status: :created
+      end
+
+      def lire_salon
+        marquer_salon_lu(salon_demande)
+        head :no_content
+      end
+
+      def lire_ping
+        conversation_demandee.mark_read_for(Current.user)
+        head :no_content
+      end
+
+      private
+
+      def vue = @vue ||= Messagerie::PourLApi.new(user: Current.user, hub: Current.hub)
+
+      def salon_demande
+        @salon_demande ||= begin
+          recording = openable_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
+          raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
+
+          recording
+        end
+      end
+
+      def conversation_demandee
+        @conversation_demandee ||= PingConversation.for_participant(Current.user, Current.hub).find(params[:id])
+      end
+
+      # Comme `MessagerieController#salon` : le marqueur, puis la boule de la My Bar.
+      def marquer_salon_lu(recording)
+        CampfireRead.touch_read(user: Current.user, campfire: recording.recordable)
+        Notification.broadcast_count_to(Current.user, Current.hub)
+      end
+    end
+  end
+end

@@ -10,7 +10,7 @@ type Entry = { label: string; icon: IconName } & ({ to: string } | { href: strin
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
   { label: "Recherche", icon: "recherche", to: "/recherche" },
-  { label: "Messagerie", icon: "messagerie", href: "/messaging" },
+  { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
@@ -41,7 +41,7 @@ export function Shell() {
             <NavLink
               key={entry.label}
               to={entry.to}
-              end
+              end={entry.to !== "/messagerie"}
               className={({ isActive }) => `${itemClass} ${isActive ? "bg-white/15 text-white" : ""}`}
               aria-label={entry.label}
               title={entry.label}
@@ -70,7 +70,7 @@ export function Shell() {
             <NavLink
               key={entry.label}
               to={entry.to}
-              end
+              end={entry.to !== "/messagerie"}
               className={({ isActive }) => `${itemClass} ${isActive ? "bg-white/15 text-white" : ""}`}
               aria-label={entry.label}
             >
