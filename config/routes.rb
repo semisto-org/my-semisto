@@ -2732,6 +2732,9 @@ end
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
+      get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
+      get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
       # v2 : la page d'une session Academy, onglet « Inscrit·es » (garde de l'outil Formation).
       get "my/academy/sessions/:id", to: "my_academy_sessions#show"
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
