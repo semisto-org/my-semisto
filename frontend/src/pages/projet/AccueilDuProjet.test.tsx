@@ -92,6 +92,11 @@ describe("Accueil d'un projet", () => {
     expect(within(nav).getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/projets/7/messages");
     expect(within(nav).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
     expect(within(nav).getByRole("link", { name: "Documents" })).toHaveAttribute("href", "/projets/7/documents");
+    // « Activité » suit l'accueil, sa place en v1 ; ce n'est pas la page courante.
+    const activite = within(nav).getByRole("link", { name: "Activité" });
+    expect(activite).toHaveAttribute("href", "/projets/7/activite");
+    expect(activite).not.toHaveAttribute("aria-current");
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
   });
 
   it("les cartes d'outil : onglets React pour Messages, Tâches, Documents ; la v1 pour le reste", async () => {

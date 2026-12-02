@@ -317,7 +317,8 @@ function Ligne({ ligne }: { ligne: LigneActivite }) {
 }
 
 // La barre d'onglets du projet, comme sur l'accueil : « Activité » est la page
-// courante, les autres onglets React quand l'outil existe.
+// courante, juste après l'accueil (sa place en v1), puis les autres onglets
+// React quand l'outil existe.
 function Onglets({ donnees }: { donnees: ActiviteDuProjet }) {
   const base = `/projets/${donnees.projet.id}`;
   const autre = `${onglet} border-transparent text-loam-600 hover:text-brand-800`;
@@ -325,6 +326,9 @@ function Onglets({ donnees }: { donnees: ActiviteDuProjet }) {
     <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-1 border-b border-loam-900/10">
       <Link to={base} className={autre}>
         Accueil du projet
+      </Link>
+      <Link to={`${base}/activite`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+        Activité
       </Link>
       {donnees.onglets.messages && (
         <Link to={`${base}/messages`} className={autre}>
@@ -341,9 +345,6 @@ function Onglets({ donnees }: { donnees: ActiviteDuProjet }) {
           Documents
         </Link>
       )}
-      <Link to={`${base}/activite`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
-        Activité
-      </Link>
     </nav>
   );
 }
