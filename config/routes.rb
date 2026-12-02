@@ -2755,6 +2755,7 @@ end
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
       # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
       get "my/academy/contacts/new", to: "my_academy_contacts#new"
+      get "my/academy/contacts/tva", to: "my_academy_contacts#tva"
       post "my/academy/contacts", to: "my_academy_contacts#create"
       get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
       get "my/academy/contacts/:id/edit", to: "my_academy_contacts#edit", constraints: { id: /\d+/ }
