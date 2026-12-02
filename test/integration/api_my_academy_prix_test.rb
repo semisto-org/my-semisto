@@ -36,7 +36,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     ParticipantCategory.add_to!(@list, creator: @moi, attributes: { label: label, price_euros: euros, deposit_euros: deposit, quota: quota })
   end
 
-  test "sans prix : rien, l'intitulé par défaut, et le lien v1 du calcul" do
+  test "sans prix : rien, et l'intitulé par défaut" do
     r = lire
     assert_equal @activity.id, r["projet_id"]
     assert_nil r["base"]
@@ -44,7 +44,6 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     assert_equal "Participation", r["libelle_defaut"]
     assert_equal [], r["packs"]
     assert_equal [], r["tarifs_pack"]
-    assert_match %r{/projects/#{@activity.id}/training/edit#price-calculator\z}, r["calcul_url"]
     assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
   end
 
@@ -213,5 +212,43 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     delete "/api/v1/participant_lists/#{autre_liste.id}/training_packs/#{pack.id}", headers: ORIGINE
     assert_response :not_found
     assert_equal "active", pack.reload.status
+  end
+
+  test "le calcul du prix : vierge, puis du modèle du type, enregistré, appliqué au prix de base, et l'on repart du modèle" do
+    c = lire["calcul"]
+    assert_equal "blank", c.dig("estimation", "source")
+    assert_equal PriceEstimate::PRESETS.size, c.dig("estimation", "lines").size
+    assert_not c["repartir"]
+    assert_nil c["taux_pot_commun"]
+    assert_equal({ "libelle" => "Animation", "unite" => "jours" }, c.dig("genres", "trainer"))
+    assert_equal({ "libelle" => "Autre coût", "unite" => "×" }, c.dig("genres", "other"))
+
+    type = @hub.training_types.create!(name: "Taille douce")
+    lignes = [ { kind: "trainer", per: "session", label: "Animation", quantity: "2", unit_euros: "300" },
+               { kind: "venue", per: "session", label: "Lieu", quantity: "1", unit_euros: "150" },
+               { kind: "mileage", per: "session", label: "Déplacements", quantity: "120", unit_euros: "0.47" },
+               { kind: "meals", per: "participant", label: "Repas", quantity: "1", unit_euros: "15" },
+               { kind: "material", per: "participant", label: "Matériel", quantity: "1", unit_euros: "5" } ]
+    type.save_cost_model!(participants: 12, margin_percent: 30, lines: lignes)
+    @activity.update!(training_type: type)
+    c = lire["calcul"]
+    assert_equal "type", c.dig("estimation", "source")
+    assert_match(/Taille douce/, c["source"])
+    assert_equal [ 15_000, 8 ], c["estimation"].values_at("price_incl_vat_cents", "break_even_participants")
+
+    patch "/api/v1/projects/#{@activity.id}/training/price_estimate", headers: ORIGINE, as: :json,
+          params: { participants: 10, margin_percent: 30, practiced_price_euros: "", lines: lignes }
+    assert_response :success
+    c = lire["calcul"]
+    assert_equal [ "session", 10 ], [ c.dig("estimation", "source"), c.dig("estimation", "participants") ]
+    assert c["repartir"]
+
+    post "/api/v1/projects/#{@activity.id}/training/price_estimate/apply", headers: ORIGINE
+    assert_response :success
+    assert_equal c.dig("estimation", "price_incl_vat_cents"), lire.dig("base", "prix_cents")
+
+    delete "/api/v1/projects/#{@activity.id}/training/price_estimate", headers: ORIGINE
+    assert_response :success
+    assert_equal "type", lire.dig("calcul", "estimation", "source")
   end
 end
