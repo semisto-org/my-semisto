@@ -115,7 +115,7 @@ class AcademySessionResource
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
-  # « Inscrit·es » et « Présences » sont en React ; les autres ouvrent l'écran v1.
+  # « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
@@ -123,7 +123,7 @@ class AcademySessionResource
       onglet(:overview, I18n.t("academio.session.tabs.overview"), CHEMINS.participant_list_overview_path(l)),
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
-      onglet(:workflow, I18n.t("academio.workflow.session.tab"), CHEMINS.participant_list_workflow_path(l)),
+      onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
       onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),

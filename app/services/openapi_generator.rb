@@ -1092,6 +1092,21 @@ class OpenapiGenerator
                      "404 for a project the bearer cannot access. Returns {trashed, project_id}.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Workflow » d'une session Academy.
+      "/my/academy/sessions/{id}/workflow" => { "get" => {
+        "summary" => "The « Workflow » tab of an Academy session, as the v1 /participant_lists/{id}/workflow screen reads it ({id} = the ParticipantList recording; " \
+                     "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Like the v1 screen, reading " \
+                     "syncs the session's runs with its seances once the workflow is started. id, lecture (the bearer only reads: no gesture), entete {session, onglets, reglages}, " \
+                     "type {nom, workflow_url (v1 type editor), sous_titre} or null, lance_le, publiee_le (dates or null), " \
+                     "etapes [{id, moment, titre, cree}] (the type's steps, only before the start), verifications [{cle, libelle, ok}] (publish prerequisites), " \
+                     "roles [{cle, libelle, titulaire, choisi_id, defaut}], personnes [{id, nom}] (hub people, empty when lecture), " \
+                     "phases [{cle, libelle, echeances [{id, genre, genre_libelle, titre, quand, echeance, en_retard, statut, statut_libelle, detail, decale, remarque, " \
+                     "apercu {sujet, corps_html (sanitized, example first name)} or null (emails in review), tache_id (the active task's recording) or null, " \
+                     "message_url (v1, sent email) or null, gestes {envoyer (send|retry|null), decaler, passer, retablir}}]}]. " \
+                     "Gestures go through POST /participant_lists/{id}/workflow/start, /publish, PATCH /roles, POST /workflow/runs/{run_id}/deliver, /skip, /restore " \
+                     "and PATCH /workflow/runs/{run_id}/shift.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
       "/my/academy/reporting/finances" => { "get" => {
         "summary" => "The Academy Reporting › Finances screen (ex « Argent ») in the current hub, as the v1 /academio/finances screen computes it " \
