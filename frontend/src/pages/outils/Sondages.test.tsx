@@ -17,7 +17,8 @@ const me = {
 
 const LISTE: ListeSondages = {
   compte: "2 sondages",
-  actions: { nouveau: "/team-tools/polls/new", outils: "/team-tools" },
+  sous_titre: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte.",
+  actions: { nouveau: "/app/outils/sondages/nouveau", outils: "/team-tools" },
   sondages: [
     { id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
       lignes_libelle: "2 dates", jusqu_au: "jusqu'au 12 déc.", reponses: 2, reponses_libelle: "2 réponses", url: "/app/outils/sondages/7" },
@@ -30,7 +31,7 @@ const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "Au verger", reponses: 2, reponses_libelle: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
   lien_public: "http://localhost/poll/abc123", gerable: true,
-  liens: { modifier: "/team-tools/polls/7/edit", outils: "/team-tools" },
+  liens: { modifier: "/app/outils/sondages/7/modifier", outils: "/team-tools" },
   suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
     colonnes: [
@@ -107,11 +108,19 @@ describe("Outils d'équipe, Sondages", () => {
     expect(within(ariane).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("href", "/team-tools");
     expect(within(ariane).getByText("Sondages")).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("sondages-compte")).toHaveTextContent("2 sondages");
-    expect(screen.getByTestId("nouveau-sondage")).toHaveAttribute("href", "/team-tools/polls/new");
+    expect(screen.getByTestId("nouveau-sondage")).toHaveAttribute("href", "/outils/sondages/nouveau");
+    expect(screen.getByTestId("sondages-sous-titre")).toHaveTextContent("Trouver une date ou recueillir des avis");
     expect(within(lignes[0]!).getByRole("link", { name: "Journée de greffe" })).toHaveAttribute("href", "/outils/sondages/7");
     expect(lignes[0]).toHaveTextContent("Trouver une date · 2 dates · jusqu'au 12 déc.");
     expect(lignes[1]).toHaveTextContent("Clôturé");
     expect(lignes[1]).toHaveTextContent("Aucune réponse");
+    // L'icône de la sorte (décorative), et le sondage clôturé adouci sans opacité.
+    const icones = screen.getAllByTestId("sondage-icone");
+    expect(icones.map((i) => i.getAttribute("data-sorte"))).toEqual(["dates", "questions"]);
+    icones.forEach((i) => expect(i).toHaveAttribute("aria-hidden", "true"));
+    expect(lignes[0]).not.toHaveAttribute("data-ferme");
+    expect(lignes[1]).toHaveAttribute("data-ferme");
+    expect(lignes[1]!.className).not.toMatch(/opacity/);
     expect(document.body.textContent).not.toContain("—");
   });
 
@@ -124,7 +133,7 @@ describe("Outils d'équipe, Sondages", () => {
     });
     renderPage("/outils/sondages");
     const vide = await screen.findByTestId("sondages-vide");
-    expect(within(vide).getByRole("link", { name: "Nouveau sondage" })).toHaveAttribute("href", "/team-tools/polls/new");
+    expect(within(vide).getByRole("link", { name: "Nouveau sondage" })).toHaveAttribute("href", "/outils/sondages/nouveau");
   });
 
   it("la fiche d'un sondage de dates : tableau Doodle lisible sans couleur, totaux, invités, lien à partager", async () => {
@@ -151,7 +160,7 @@ describe("Outils d'équipe, Sondages", () => {
     expect(invites[0]).toHaveTextContent("Two");
     expect(invites[0]).toHaveTextContent("a répondu");
     expect(invites[1]).toHaveTextContent("en attente");
-    expect(screen.getByTestId("sondage-modifier")).toHaveAttribute("href", "/team-tools/polls/7/edit");
+    expect(screen.getByTestId("sondage-modifier")).toHaveAttribute("href", "/outils/sondages/7/modifier");
     expect(document.body.textContent).not.toContain("—");
   });
 

@@ -6,25 +6,52 @@ module Api
     # sondage ; clôturer, rouvrir et supprimer restent à l'auteur, aux admins du
     # hub et à la coordination Academy (la lentille `academio`, relue à chaque
     # requête). Ce n'est pas `Academio::PollsController`, réservé à la lentille :
-    # l'écran v1 est ouvert à toute l'équipe depuis le 2026-10-27. Créer et
-    # modifier restent des liens vers les formulaires v1.
+    # l'écran v1 est ouvert à toute l'équipe depuis le 2026-10-27. Tout membre
+    # crée un sondage ; le modifier suit la règle des gestes. L'écriture passe
+    # par `Poll#apply`, la porte de l'écran v1 et de la lentille.
     class MySondagesController < BaseController
       before_action -> { require_scope!(:projecto) }
-      before_action :set_poll, only: %i[show close reopen destroy]
-      before_action :require_poll_manager, only: %i[close reopen destroy]
+      before_action :set_poll, only: %i[show edit update close reopen destroy]
+      before_action :require_poll_manager, only: %i[edit update close reopen destroy]
 
       def index
         polls = Current.hub.polls.recent_first.includes(:items).to_a
         counts = PollResponse.where(poll_id: polls.map(&:id)).group(:poll_id).count
         render json: { sondages: {
           compte: I18n.t("polls.count", count: polls.size),
-          actions: { nouveau: new_poll_path, outils: team_tools_path },
+          sous_titre: I18n.t("polls.subtitle"),
+          actions: { nouveau: "/app/outils/sondages/nouveau", outils: team_tools_path },
           sondages: polls.map { |p| resume(p, counts[p.id].to_i) }
         } }
       end
 
       def show
         render json: { sondage: fiche(@poll) }
+      end
+
+      # Le formulaire d'un nouveau sondage (v1 `new`) : sans sorte valable, la
+      # page propose d'abord de choisir.
+      def new
+        kind = Poll::KINDS.include?(params[:kind]) ? params[:kind] : nil
+        render json: { formulaire: formulaire(Current.hub.polls.new(kind: kind || "dates"), choisie: kind.present?) }
+      end
+
+      def edit
+        render json: { formulaire: formulaire(@poll, choisie: true) }
+      end
+
+      def create
+        poll = Current.hub.polls.new(created_by: Current.user)
+        return render_poll_errors(poll) unless poll.apply(poll_params, rows: item_rows, member_ids: member_ids)
+
+        render json: { sondage: fiche(poll), message: I18n.t("flash.polls.created") }, status: :created
+      end
+
+      # La sorte ne change pas ici (v1 : `poll_params.except(:kind)`).
+      def update
+        return render_poll_errors(@poll) unless @poll.apply(poll_params.except(:kind), rows: item_rows, member_ids: member_ids)
+
+        render json: { sondage: fiche(@poll.reload), message: I18n.t("flash.polls.updated") }
       end
 
       def close
@@ -46,6 +73,42 @@ module Api
 
       def set_poll
         @poll = Current.hub.polls.find(params[:id])
+      end
+
+      def poll_params = params.permit(*Poll::EDITABLE_ATTRIBUTES)
+
+      # `items` absent : les lignes restent telles quelles (comme la lentille).
+      def item_rows
+        return nil unless params.key?(:items)
+
+        Array(params[:items]).map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
+      end
+
+      def member_ids = params.key?(:member_ids) ? Array(params[:member_ids]) : nil
+
+      def render_poll_errors(poll)
+        render_error("invalid", :unprocessable_content, messages: poll.errors.full_messages)
+      end
+
+      def formulaire(poll, choisie:)
+        lignes = poll.items.to_a
+        lignes = Array.new(poll.dates? ? 2 : 1) { PollItem.new } if lignes.empty?
+        f = "polls.form"
+        {
+          id: poll.id, sorte: (poll.kind if choisie), sorte_libelle: (I18n.t("polls.kinds.#{poll.kind}") if choisie),
+          titre: poll.title.to_s, description: poll.description.to_s, date_limite: poll.closes_on&.iso8601,
+          lignes: lignes.map { |i| { id: i.id, date: i.date&.iso8601, debut: i.start_time.to_s, fin: i.end_time.to_s, libelle: i.label.to_s } },
+          invites: poll.persisted? ? poll.invitations.pluck(:member_id) : [],
+          candidats: Poll.invitable_members(Current.hub).map { |m| { id: m.id, libelle: m.display_name } },
+          avertissement: (I18n.t("#{f}.answered_warning") if poll.persisted? && poll.responses.exists?),
+          sortes: Poll::KINDS.map { |k| { cle: k, libelle: I18n.t("polls.kinds.#{k}"), aide: I18n.t("polls.kinds_hint.#{k}") } },
+          textes: (if choisie
+                     k = poll.kind
+                     { titre_exemple: I18n.t("#{f}.title_placeholder_#{k}"), lignes: I18n.t("#{f}.items_#{k}"),
+                       lignes_aide: I18n.t("#{f}.items_hint_#{k}"), ajouter: I18n.t("#{f}.add_#{k}") }
+                   end),
+          liens: { retour: poll.persisted? ? "/app/outils/sondages/#{poll.id}" : "/app/outils/sondages", outils: team_tools_path }
+        }
       end
 
       def membership = @membership ||= Current.user.memberships.find_by(hub_id: Current.hub.id)
@@ -85,7 +148,7 @@ module Api
           echeance: echeance(poll),
           lien_public: public_poll_url(poll.token),
           gerable: manager?(poll),
-          liens: { modifier: edit_poll_path(poll), outils: team_tools_path },
+          liens: { modifier: "/app/outils/sondages/#{poll.id}/modifier", outils: team_tools_path },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },
           dates: (tableau(poll, responses) if poll.dates?),
           questions: (questions(poll, responses) if poll.questions?),

@@ -226,9 +226,11 @@ class CadreTest < ActionDispatch::IntegrationTest
     get messagerie_path
     assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", team_tools_path
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0
-    get polls_path
-    assert_equal "/team-tools/polls", polls_path
+    get team_tools_path
     assert_select "[data-testid=cadre] a[data-testid=cadre-outils_equipe][aria-current=page]"
+    # Les Sondages sont en React : leur adresse v1 y mène.
+    get polls_path
+    assert_redirected_to "/app/outils/sondages"
   end
 
   test "dans l'app, les sections du hub, sans filet « Accès réservé »" do
