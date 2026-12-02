@@ -1083,17 +1083,35 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : la fiche d'un contact vue depuis l'Academy (lentille academio).
-      "/my/academy/contacts/{id}" => { "get" => {
-        "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
-                     "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
-                     "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
-                     "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
-                     "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
-                     "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v1)}; " \
-                     "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
-                     "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
-                     "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
-                     "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
+      "/my/academy/contacts/{id}" => {
+        "get" => {
+          "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
+                       "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
+                       "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
+                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
+                       "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
+                       "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
+                       "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
+                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
+                       "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
+                       "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a contact from the Academy, as the v1 /academio/contacts/{id}/edit form: the same fields as POST /my/academy/contacts, plus " \
+                       "organisation_ids (people only, organisations of the hub; an empty list unlinks them all) and new_organisation_names (comma separated, " \
+                       "created in the hub). The academy tag is always kept. Requires academio; 404 outside the Academy or for another hub. " \
+                       "Save, tags, organisations and academy tag are all or nothing. 200 with contact {id, nom, url} and message; " \
+                       "422 invalid with messages and champs {field: [messages]}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/academy/contacts/{id}/edit" => { "get" => {
+        "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
+                     "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
+                     "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
+                     "send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
+                     "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/contacts/new" => { "get" => {
@@ -1317,6 +1335,27 @@ class OpenapiGenerator
                      "modele {depuis, formateur, pole, projet, pot_id} (the form defaults: today, 70 / 20 / 10, the pot in force), projets [{id, nom}] " \
                      "(active non-Academy projects of the hub), sans_pot (the label of no pot project), historique [{id, libelle, depuis, pot}], latest first. " \
                      "Publishing goes through POST /academio/experience_share_rules."
+      } },
+      "/my/academy/experience/messages" => { "get" => {
+        "summary" => "The Semisto Experience relay threads (trainer and registrant) of the current hub, as the v1 /academio/experience/messages screen reads " \
+                     "them. Same guard (academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, fils [{id, inscrit, session, " \
+                     "formateur (or null), extrait (the last message, 140 characters), a_repondre (the last word is the registrant's), messages, " \
+                     "messages_libelle, dernier_le, url}], latest first, at most 200."
+      } },
+      "/my/academy/experience/messages/{id}" => { "get" => {
+        "summary" => "One Semisto Experience relay thread, as the v1 /academio/experience/messages/{id} screen reads it. Same guard; a thread of another " \
+                     "hub is 404. onglets, sous_onglets, volets, fil {id, inscrit, session, formateur}, messages [{id, sens (to_trainer|to_participant), de, " \
+                     "coordination, objet (or null), corps (plain text), pieces_jointes (or null), le}], oldest first, the last 200, " \
+                     "reponse {possible, refus (the reason, or null)}, liens {fils}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/experience/messages/{id}/reponses" => { "post" => {
+        "summary" => "Answer the registrant in place of the trainer, as the v1 reply gesture: the message goes out signed by the Semisto coordination, " \
+                     "the trainer gets a blind copy. Same guard. 201 {experience_message {id}, annonce}; 422 participant_without_email, relay_closed, " \
+                     "or invalid (empty body).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "subject", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \

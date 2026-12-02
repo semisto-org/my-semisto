@@ -54,7 +54,7 @@ class ApiMyAcademyExperienceTest < ActionDispatch::IntegrationTest
                  "le prochain deuxième samedi libre et encore ouvrable, les heures de la dernière date, le lieu d'office")
     assert_equal "/app/academy/experience", e["volets"].first["url"]
     assert_equal "/app/academy/experience/formateurs", e["volets"].find { |v| v["cle"] == "trainers" }["url"]
-    assert_equal "/academio/experience/messages", e["volets"].find { |v| v["cle"] == "conversations" }["url"], "les messages restent en v1"
+    assert_equal "/app/academy/experience/messages", e["volets"].find { |v| v["cle"] == "conversations" }["url"]
     assert_equal "/app/academy/experience", e["sous_onglets"].find { |o| o["cle"] == "experience" }["url"]
 
     get "/api/v1/my/academy/experience", params: { year: 2027 }

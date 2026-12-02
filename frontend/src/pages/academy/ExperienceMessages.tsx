@@ -1,0 +1,63 @@
+import { useRef } from "react";
+import { Link } from "react-router";
+import { dateEtHeure, usePageFils } from "../../api/academyExperienceMessages";
+import { useMe } from "../../api/me";
+import { CadreVolet, carte, focus } from "./ExperienceCommun";
+
+// Semisto Experience, les fils relais entre les formateur·rices et leurs
+// inscrit·es, d'après l'écran v1 `/academio/experience/messages` : le plus
+// récent d'abord, « À répondre » quand le dernier mot est celui de l'inscrit·e.
+
+export function ExperienceMessages() {
+  const me = useMe();
+  const lentille = me.data ? me.data.grants.includes("academio") : null;
+  const page = usePageFils(lentille === true);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const p = page.data;
+
+  return (
+    <CadreVolet
+      titre="Messages Semisto Experience"
+      miette="Messages"
+      actif="conversations"
+      quoi="des messages"
+      lentille={lentille}
+      requete={page}
+      annonce=""
+      titreRef={titre}
+    >
+      {p &&
+        (p.fils.length === 0 ? (
+          <p className={`${carte} m-0 p-6 text-loam-700`}>Aucun message échangé pour l'instant.</p>
+        ) : (
+          <ul aria-label="Fils de messages" className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
+            {p.fils.map((f) => (
+              <li key={f.id}>
+                <Link
+                  to={f.url.slice(4)}
+                  className={`flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-4 no-underline hover:bg-loam-50 sm:px-5 ${focus}`}
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="break-words">
+                      <span className="font-bold text-loam-900">{f.inscrit}</span>
+                      <span className="text-sm text-loam-600">
+                        {" "}
+                        · {f.session}
+                        {f.formateur && ` · ${f.formateur}`}
+                      </span>
+                    </span>
+                    <span className="break-words text-sm text-loam-700">{f.extrait}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600">
+                    {f.a_repondre && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">À répondre</span>}
+                    <span>{f.messages_libelle}</span>
+                    <span>{dateEtHeure(f.dernier_le)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </CadreVolet>
+  );
+}

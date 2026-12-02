@@ -27,7 +27,7 @@ const fiche = (commentaires: FicheContact["commentaires"] = []): FicheContact =>
     tva: null, linkedin: null, region: "Namur", derniere_visite: { le: null, libelle: "Jamais" }, stage: null,
     adhesion_declinee: "A décliné l'adhésion le 3 oct. 2026", etiquettes: ["academy", "Botanique"],
     liees: { titre: "Organisations liées", contacts: [{ id: 8, nom: "Ferme Exemple", url: null }, { id: 9, nom: "Asbl Exemple", url: "/app/academy/contacts/9" }] },
-    notes_html: "<div>Préfère le <strong>matin</strong></div>", modifier_url: "/academio/contacts/5/edit",
+    notes_html: "<div>Préfère le <strong>matin</strong></div>", modifier_url: "/app/academy/contacts/5/edit",
   },
   historique: {
     suivies: [
@@ -63,9 +63,35 @@ const FORMULAIRE: FormulaireContact = {
   etiquettes_du_hub: ["academy", "Botanique", "formateur·rice"],
 };
 
+const EDITION: FormulaireContact = {
+  onglets: ONGLETS,
+  titre: "Modifier le contact",
+  role: null,
+  aide: "",
+  retour: { libelle: "Alice EXEMPLE", url: "/app/academy/contacts/5" },
+  contact_id: 5,
+  valeurs: {
+    kind: "person", organisation_name: "", first_name: "Alice", last_name: "Exemple", email: "alice@exemple.org", phone: "0470 00 00 00",
+    tag_list: "academy, Botanique", vat_number: "", street: "Rue Exemple 1", postal_code: "5000", city: "Namur", country: "BE",
+    linkedin_url: "", region: "Namur", internship_invited: true, send_internship_invitation: false,
+  },
+  notes_html: "<div>Préfère le <strong>matin</strong></div>",
+  organisations: [{ id: 8, nom: "Ferme Exemple" }, { id: 9, nom: "Asbl Exemple" }],
+  organisations_liees: [8],
+  etiquettes_du_hub: ["academy", "Botanique"],
+  edition_v1: "/academio/contacts/5/edit",
+};
+
 type Appel = { url: string; method: string; body: unknown };
 
-function stub({ grants = ["academio"], creer = 201, commenter = 201, statut = 200 }: { grants?: string[]; creer?: number; commenter?: number; statut?: number } = {}) {
+function stub({
+  grants = ["academio"],
+  creer = 201,
+  commenter = 201,
+  statut = 200,
+  modifier = 200,
+  edition = EDITION,
+}: { grants?: string[]; creer?: number; commenter?: number; statut?: number; modifier?: number; edition?: FormulaireContact } = {}) {
   const appels: Appel[] = [];
   let commentaires: FicheContact["commentaires"] = [];
   vi.stubGlobal(
@@ -80,6 +106,11 @@ function stub({ grants = ["academio"], creer = 201, commenter = 201, statut = 20
       if (sommaire) return sommaire;
       if (statut !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: statut === 403 ? "insufficient_scope" : "not_found" } }, statut);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORMULAIRE });
+      if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: edition });
+      if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
+        if (modifier === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], champs: { email: ["Email n'est pas valide"] } } }, 422);
+        return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/academy/contacts/5" }, message: "Contact mis à jour." });
+      }
       if (url.endsWith("/my/academy/contacts") && method === "POST") {
         if (creer === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], champs: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
         if (creer === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], champs: { email: ["Email est déjà utilisé"] } } }, 422);
@@ -136,7 +167,7 @@ describe("Academy, fiche d'un contact", () => {
     expect(screen.getByText("Ferme Exemple").closest("a")).toBeNull();
     expect(screen.getByRole("link", { name: "Asbl Exemple" })).toHaveAttribute("href", "/academy/contacts/9");
     expect(screen.getByText("matin").tagName).toBe("STRONG");
-    expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/academio/contacts/5/edit");
+    expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/academy/contacts/5/edit");
     expect(screen.queryByRole("button", { name: /Supprimer|Fusionner/ })).toBeNull();
   });
 
@@ -272,5 +303,109 @@ describe("Academy, nouveau contact", () => {
     expect(resume).toHaveTextContent("Organisation doit être rempli(e)");
     await waitFor(() => expect(document.activeElement).toBe(resume));
     expect(screen.queryByLabelText("Organisation")).toBeNull();
+  });
+
+  it("modifier : le formulaire pré-rempli, rien ne part avant le bouton, puis la fiche s'ouvre et l'annonce", async () => {
+    const appels = stub();
+    const router = renderPage("/academy/contacts/5");
+    fireEvent.click(await screen.findByRole("link", { name: "Modifier" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Modifier le contact" })).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/academy/contacts/5");
+    expect(screen.getByLabelText("Prénom")).toHaveValue("Alice");
+    expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
+    expect(screen.getByLabelText("Étiquettes")).toHaveValue("academy, Botanique");
+    expect(screen.getByRole("checkbox", { name: "Activer la possibilité de marquer son intérêt pour un stage" })).toBeChecked();
+    const liees = screen.getByRole("group", { name: "Organisations liées" });
+    expect(within(liees).getByRole("checkbox", { name: "Ferme Exemple" })).toBeChecked();
+    expect(within(liees).getByText("1 organisation liée.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "0471 11 11 11" } });
+    fireEvent.click(within(liees).getByRole("checkbox", { name: "Ferme Exemple" }));
+    fireEvent.click(within(liees).getByRole("checkbox", { name: "Asbl Exemple" }));
+    fireEvent.change(screen.getByLabelText("Nouvelles organisations"), { target: { value: "Coop Exemple" } });
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/contacts/5"));
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.url).toBe("/api/v1/my/academy/contacts/5");
+    expect(patch.body).toMatchObject({
+      contact: {
+        kind: "person", first_name: "Alice", phone: "0471 11 11 11", street: "Rue Exemple 1", tag_list: "academy, Botanique",
+        internship_invited: true, send_internship_invitation: false, organisation_ids: [9], new_organisation_names: "Coop Exemple",
+        notes: "<div>Préfère le <strong>matin</strong></div>",
+      },
+    });
+    expect(await screen.findByText("Contact mis à jour.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toHaveFocus());
+  });
+
+  it("modifier : avec un filtre, décocher une organisation liée qui n'y correspond pas la garde sous le focus jusqu'au prochain filtre", async () => {
+    const organisations = ["Ferme Exemple", "Asbl Exemple", "Coop Alpha", "Coop Beta", "Coop Gamma", "Coop Delta", "Coop Epsilon", "Coop Zeta", "Coop Eta"].map(
+      (nom, i) => ({ id: 20 + i, nom }),
+    );
+    stub({ edition: { ...EDITION, organisations, organisations_liees: [20] } });
+    renderPage("/academy/contacts/5/edit");
+    const liees = await screen.findByRole("group", { name: "Organisations liées" });
+    const filtre = within(liees).getByLabelText("Filtrer les organisations");
+    fireEvent.change(filtre, { target: { value: "coop" } });
+    // La liée reste visible malgré le filtre.
+    const ferme = within(liees).getByRole("checkbox", { name: "Ferme Exemple" });
+    ferme.focus();
+    fireEvent.click(ferme);
+    expect(ferme).not.toBeChecked();
+    expect(ferme).toBeInTheDocument();
+    expect(ferme).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+    // Au changement suivant du filtre, elle s'en va.
+    fireEvent.change(filtre, { target: { value: "coop a" } });
+    expect(within(liees).queryByRole("checkbox", { name: "Ferme Exemple" })).toBeNull();
+  });
+
+  it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent", async () => {
+    const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByLabelText("Organisation")).toHaveValue("Ferme Exemple");
+    expect(screen.queryByRole("group", { name: "Organisations liées" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
+    expect(corps).toMatchObject({ first_name: "", region: "", internship_invited: false });
+    expect(corps).not.toHaveProperty("organisation_ids");
+  });
+
+  it("modifier : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
+    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <action-text-attachment sgid="x"></action-text-attachment></div>' } });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/contacts/5/edit");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect((appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");
+  });
+
+  it("modifier : un refus du serveur, l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
+    stub({ modifier: 422 });
+    renderPage("/academy/contacts/5/edit");
+    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "alice@" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const email = screen.getByLabelText("Email");
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveValue("alice@");
+    expect(screen.getByRole("alert")).toHaveTextContent("Le contact n'est pas enregistré");
+  });
+
+  it("modifier sans la lentille, ou hors de l'Academy : un message, pas de formulaire", async () => {
+    stub({ grants: [] });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
+    expect(screen.queryByRole("form")).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ statut: 404 });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
+    expect(screen.queryByRole("form")).toBeNull();
   });
 });
