@@ -112,7 +112,7 @@ class Messagerie::PourLApi
       boosts: m.boosts.map do |b|
         { id: b.id, contenu: b.content, auteur: { id: b.booster_id, name: b.booster.full_name }, mien: b.removable_by?(@user) }
       end,
-      reponse_a: m.reply_to && citation(m.reply_to),
+      reponse_a: citation(m),
       # Le corps riche (écrit dans la v1) ne se corrige pas encore en texte simple :
       # l'API remplacerait son texte par le miroir du riche, en silence.
       editable: ecriture && a_moi && !m.rich_body?,
@@ -126,11 +126,19 @@ class Messagerie::PourLApi
   end
 
   # La citation d'une réponse, comme `_reply_quote` (ping) et `_line` (salon) :
-  # l'auteur et quatre-vingts signes.
-  def citation(cite)
-    auteur = cite.creator || (cite.respond_to?(:chatbot) ? cite.chatbot : nil)
-    extrait = cite.is_a?(CampfireLine) ? ApplicationController.helpers.chat_line_excerpt(cite) : cite.body.to_s.truncate(80)
-    { id: cite.id, auteur: auteur && (auteur.is_a?(User) ? auteur.full_name : auteur.name), extrait: extrait }
+  # l'auteur par son prénom (`display_name`) et quatre-vingts signes. Seulement
+  # si le message cité est dans la MÊME conversation : une citation stockée
+  # avant que la porte v1 la borne ne fait pas lire un ping d'ailleurs.
+  def citation(m)
+    cite = m.reply_to
+    return nil if cite.nil?
+
+    ligne = m.is_a?(CampfireLine)
+    return nil unless ligne ? cite.campfire_id == m.campfire_id : cite.ping_conversation_id == m.ping_conversation_id
+
+    auteur = cite.creator || (ligne ? cite.chatbot : nil)
+    extrait = ligne ? ApplicationController.helpers.chat_line_excerpt(cite) : cite.body.to_s.truncate(80)
+    { id: cite.id, auteur: auteur&.display_name, extrait: extrait }
   end
 
   def ecritures = (@ecritures ||= {})

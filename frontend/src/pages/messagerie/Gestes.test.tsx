@@ -93,7 +93,7 @@ const ouvrirMenu = async (texte: string) => {
   const li = await ligne(texte);
   const bouton = within(li).getByRole("button", { name: /^Actions sur/ });
   fireEvent.click(bouton);
-  return { li, bouton, menu: within(li).getByRole("menu") };
+  return { li, bouton, menu: screen.getByRole("menu") };
 };
 
 describe("Messagerie : agir sur un message", () => {
@@ -233,6 +233,36 @@ describe("Messagerie : agir sur un message", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("J'apporte les tuteurs.").closest("li")));
   });
 
+  it("supprimer le dernier message : l'annonce, et le focus au message d'avant", async () => {
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+    const fil = structuredClone(CANAL);
+    Object.assign(fil.messages[2]!, { auteur: LEA, mien: true, destroyable: true });
+    stub(fil);
+    renderPage("/messagerie/canal/40");
+    const { menu } = await ouvrirMenu("J'apporte les tuteurs.");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Supprimer" }));
+    expect(await screen.findByText("Message supprimé.")).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Oui, à 9 h.", { selector: "p" }).closest("li")));
+  });
+
+  it("le menu sort de la zone qui défile ; au petit écran, c'est une feuille en bas", async () => {
+    stub();
+    renderPage("/messagerie/canal/40");
+    const { menu } = await ouvrirMenu("J'apporte les tuteurs.");
+    const region = screen.getByRole("region", { name: "Messages de Verger d'Erpent" });
+    expect(region.contains(menu)).toBe(false);
+    expect(menu.style.position).toBe("fixed");
+    fireEvent.keyDown(menu, { key: "Tab" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toHaveAccessibleName("Actions sur le message de Julie Exemple");
+
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 639px)", media: q, addEventListener() {}, removeEventListener() {} }));
+    const { menu: feuille } = await ouvrirMenu("J'apporte les tuteurs.");
+    expect(feuille).toHaveAttribute("data-feuille");
+    expect(feuille.className).toContain("bottom-0");
+    expect(within(feuille).getByRole("menuitem", { name: "Répondre" })).toBeInTheDocument();
+  });
+
   it("l'admin du hub supprime le message d'autrui : la confirmation dit le prix", async () => {
     const confirmer = vi.fn().mockReturnValue(true);
     vi.stubGlobal("confirm", confirmer);
@@ -249,7 +279,7 @@ describe("Messagerie : agir sur un message", () => {
     expect(await screen.findByText("Message supprimé.")).toBeInTheDocument();
   });
 
-  it("masquer l'aperçu de son lien", async () => {
+  it("retirer l'aperçu de son lien", async () => {
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
     const fil = structuredClone(CANAL);
     Object.assign(fil.messages[1]!, {
@@ -261,9 +291,9 @@ describe("Messagerie : agir sur un message", () => {
     renderPage("/messagerie/canal/40");
     const titre = await screen.findByRole("link", { name: "Le verger" });
     expect(titre).toHaveAttribute("target", "_blank");
-    expect(screen.getAllByRole("button", { name: "Masquer l'aperçu" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Masquer l'aperçu" }));
-    expect(await screen.findByText("Aperçu masqué.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Retirer l'aperçu" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Retirer l'aperçu" }));
+    expect(await screen.findByText("Aperçu retiré.")).toBeInTheDocument();
     expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/lines/12/preview"))).toBe(true);
     await waitFor(() => expect(screen.queryByRole("link", { name: "Le verger" })).toBeNull());
   });

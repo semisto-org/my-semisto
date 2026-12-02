@@ -7,7 +7,11 @@ class PingMessagesController < ApplicationController
     # `rich_body` (registre chat, 2026-08-17) ET `body` restent acceptés : le
     # composer envoie du riche, Nova et l'API écrivent du texte — le modèle
     # miroite le riche en plain, personne d'autre ne change.
-    message = conversation.ping_messages.new(creator: Current.user, body: p[:body], rich_body: p[:rich_body], reply_to_id: p[:reply_to_id].presence)
+    # La citation est cherchée DANS la conversation (comme `thread_parent`
+    # ci-dessous, et comme le salon) : un id d'ailleurs ne cite rien, sinon le
+    # texte d'un ping privé s'afficherait ici.
+    message = conversation.ping_messages.new(creator: Current.user, body: p[:body], rich_body: p[:rich_body],
+                                             reply_to: conversation.ping_messages.find_by(id: p[:reply_to_id].presence))
     # #1444 — répondre dans un fil : la racine est cherchée DANS la conversation.
     if p[:thread_parent_id].present?
       message.thread_parent = conversation.ping_messages.find(p[:thread_parent_id])

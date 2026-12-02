@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { REACTIONS, type Message } from "../../api/messagerie";
 import { FUSEAU, heure } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
@@ -132,7 +133,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions }: Props) {
               {a.description && <p className="m-0 mt-0.5 line-clamp-3 text-sm text-loam-700 [overflow-wrap:anywhere]">{a.description}</p>}
               {m.apercu_masquable && ecriture && (
                 <button type="button" onClick={actions.masquer} aria-disabled={occupe} className={`${bouton} -ml-4 text-sm text-loam-700 underline`}>
-                  Masquer l'aperçu
+                  Retirer l'aperçu
                 </button>
               )}
             </div>
@@ -214,9 +215,11 @@ function CitationDuMessage({ citation, allerA }: { citation: NonNullable<Message
           e.preventDefault();
           allerA(citation.id);
         }}
-        className={`mt-0.5 mb-1 block border-l-2 border-loam-300 pl-2 text-sm text-loam-700 no-underline hover:border-brand-400 ${focus}`}
+        className={`mt-0.5 mb-1 flex min-h-11 items-center border-l-2 border-loam-300 pl-2 text-sm text-loam-700 no-underline hover:border-brand-400 ${focus}`}
       >
-        <span className="font-bold">{citation.auteur ?? "Quelqu'un"}</span> · <span className="[overflow-wrap:anywhere]">{citation.extrait}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          <span className="font-bold">{citation.auteur ?? "Quelqu'un"}</span> · {citation.extrait}
+        </span>
       </a>
     </p>
   );
@@ -232,26 +235,69 @@ type PropsMenu = {
 };
 
 // Le menu ··· : un bouton de 44 px, un menu au clavier (flèches, Début, Fin),
-// Échap le ferme et rend le focus au bouton.
+// Échap ou Tab le ferme et rend le focus au bouton. Le menu sort de la zone qui
+// défile (portail, position fixe calée sur le bouton, ouvert vers le haut quand
+// la place manque dessous) : sinon il y serait rogné, au dernier message surtout.
+// Sur un petit écran, c'est une feuille posée en bas de l'écran.
+const PETIT_ECRAN = "(max-width: 639px)";
+const petitEcran = () => typeof window.matchMedia === "function" && window.matchMedia(PETIT_ECRAN).matches;
+
 function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMenu) {
   const [ouvert, setOuvert] = useState(false);
+  const [feuille, setFeuille] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const liste = useRef<HTMLDivElement>(null);
   const items = () => [...(liste.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
 
+  // La position se calcule avant que le menu ne se peigne : sous le bouton, ou
+  // au-dessus si la place manque, jamais hors de l'écran.
+  useLayoutEffect(() => {
+    if (!ouvert || feuille) return;
+    const caler = () => {
+      const b = bouton.current?.getBoundingClientRect();
+      const h = liste.current?.offsetHeight ?? 0;
+      if (!b) return;
+      const marge = 8;
+      const dessous = window.innerHeight - b.bottom - marge;
+      const top = dessous >= h + 4 || b.top < h + marge ? Math.min(b.bottom + 4, Math.max(marge, window.innerHeight - h - marge)) : b.top - h - 4;
+      setPlace({ position: "fixed", top, right: Math.max(marge, window.innerWidth - b.right) });
+    };
+    caler();
+    window.addEventListener("resize", caler);
+    return () => window.removeEventListener("resize", caler);
+  }, [ouvert, feuille]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!ouvert) return;
-    items()[0]?.focus();
-    const dehors = (e: MouseEvent) => {
+    items()[0]?.focus({ preventScroll: true });
+    const dehors = (e: MouseEvent | TouchEvent) => {
       const cible = e.target as Node;
       if (!liste.current?.contains(cible) && !bouton.current?.contains(cible)) setOuvert(false);
     };
+    // Le fil qui défile sous un menu calé sur le bouton le décrocherait : on le ferme.
+    const defile = (e: Event) => {
+      if (!feuille && !liste.current?.contains(e.target as Node)) setOuvert(false);
+    };
     document.addEventListener("mousedown", dehors);
-    return () => document.removeEventListener("mousedown", dehors);
+    document.addEventListener("touchstart", dehors);
+    document.addEventListener("scroll", defile, true);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("scroll", defile, true);
+    };
   }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editable = ecriture && m.editable;
   if (!ecriture && !m.destroyable) return null;
 
+  const basculer = () => {
+    if (!ouvert) {
+      setFeuille(petitEcran());
+      setPlace({ visibility: "hidden" });
+    }
+    setOuvert((o) => !o);
+  };
   const fermer = () => {
     setOuvert(false);
     bouton.current?.focus();
@@ -272,17 +318,57 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
     else if (e.key === "ArrowUp" || e.key === "ArrowLeft") aller(i - 1);
     else if (e.key === "Home") aller(0);
     else if (e.key === "End") aller(l.length - 1);
-    else if (e.key === "Escape") {
+    else if (e.key === "Escape" || e.key === "Tab") {
+      // Le menu vit en fin de page (portail) : Tab y perdrait le focus.
       e.preventDefault();
       fermer();
-    } else if (e.key === "Tab") setOuvert(false);
+    }
   };
 
   const item = `flex min-h-11 w-full items-center px-4 text-left text-[15px] text-loam-900 hover:bg-loam-900/5 ${focus}`;
   const auteur = m.mien ? "ton message" : `le message de ${nom}`;
 
+  const contenu = (
+    <>
+      {ecriture && (
+        <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-1 px-2 pb-2 pt-1">
+          {REACTIONS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              role="menuitem"
+              aria-label={`Réagir avec ${emoji}`}
+              title={`Réagir avec ${emoji}`}
+              onClick={choisir(() => actions.reagir(emoji))}
+              className={`flex h-11 w-11 items-center justify-center justify-self-center rounded-full bg-loam-900/5 text-lg leading-none hover:bg-loam-900/10 ${focus}`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={ecriture ? "border-t border-loam-100 pt-1" : ""}>
+        {ecriture && (
+          <button type="button" role="menuitem" onClick={choisir(actions.repondre, false)} className={item}>
+            Répondre
+          </button>
+        )}
+        {editable && (
+          <button type="button" role="menuitem" onClick={choisir(modifier, false)} className={item}>
+            Modifier
+          </button>
+        )}
+        {m.destroyable && (
+          <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-humus-700`}>
+            Supprimer
+          </button>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <div className="relative flex-none self-start">
+    <div className="flex-none self-start">
       <button
         ref={bouton}
         type="button"
@@ -290,55 +376,33 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
         aria-haspopup="menu"
         aria-expanded={ouvert}
         aria-label={`Actions sur ${auteur}`}
-        onClick={() => setOuvert((o) => !o)}
+        onClick={basculer}
         className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl leading-none text-loam-600 hover:bg-loam-900/5 ${focus}`}
       >
         <span aria-hidden="true">···</span>
       </button>
-      {ouvert && (
-        <div
-          ref={liste}
-          role="menu"
-          aria-label={`Actions sur ${auteur}`}
-          onKeyDown={surTouche}
-          className="absolute right-0 top-full z-20 mt-1 w-64 max-w-[calc(100vw-4rem)] rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
-        >
-          {ecriture && (
-            <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-1 px-2 pb-2 pt-1">
-              {REACTIONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  role="menuitem"
-                  aria-label={`Réagir avec ${emoji}`}
-                  title={`Réagir avec ${emoji}`}
-                  onClick={choisir(() => actions.reagir(emoji))}
-                  className={`flex h-11 w-11 items-center justify-center justify-self-center rounded-full bg-loam-900/5 text-lg leading-none hover:bg-loam-900/10 ${focus}`}
-                >
-                  {emoji}
-                </button>
-              ))}
+      {ouvert &&
+        createPortal(
+          <>
+            {feuille && <div aria-hidden="true" className="fixed inset-0 z-40 bg-loam-900/30" />}
+            <div
+              ref={liste}
+              role="menu"
+              aria-label={`Actions sur ${auteur}`}
+              onKeyDown={surTouche}
+              data-feuille={feuille || undefined}
+              style={feuille ? undefined : place}
+              className={
+                feuille
+                  ? "fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-loam-200 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-lg"
+                  : "z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
+              }
+            >
+              {contenu}
             </div>
-          )}
-          <div className={ecriture ? "border-t border-loam-100 pt-1" : ""}>
-            {ecriture && (
-              <button type="button" role="menuitem" onClick={choisir(actions.repondre, false)} className={item}>
-                Répondre
-              </button>
-            )}
-            {editable && (
-              <button type="button" role="menuitem" onClick={choisir(modifier, false)} className={item}>
-                Modifier
-              </button>
-            )}
-            {m.destroyable && (
-              <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-humus-700`}>
-                Supprimer
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -29,6 +29,10 @@ class PingMessage < ApplicationRecord
   before_validation :mirror_rich_body_into_body
 
   validates :body, presence: true, unless: -> { rich_body? || files.attached? || voice_note.attached? }
+  # Une citation ne sort pas de sa conversation : un ping est privé, citer un
+  # message d'une autre conversation en ferait lire le texte à ses participants.
+  # Vérifié quand la citation change seulement (une retouche d'un message ancien passe).
+  validate :citation_dans_la_conversation, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
   # Real-time (ISC-64): prepend on create, replace on edit, remove on delete —
   # so an edit/delete reflects "for everyone" instantly.
@@ -212,6 +216,10 @@ class PingMessage < ApplicationRecord
   # rend `<p><br></p>`) : ActionText construit quand même l'enregistrement et
   # l'autosave l'insèrerait à chaque note vocale ou fichier envoyé champ vide.
   # Même garde que CampfireLine#normalize_rich_body, pour la même raison mesurée.
+  def citation_dans_la_conversation
+    errors.add(:reply_to, :invalid) unless reply_to && reply_to.ping_conversation_id == ping_conversation_id
+  end
+
   def normalize_rich_body
     riche = association(:rich_text_rich_body).target
     return unless riche.is_a?(ActionText::RichText)

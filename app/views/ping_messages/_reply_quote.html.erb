@@ -21,7 +21,9 @@
     qu'il faut viser.
 
     locals : message · ancre (l'id DOM du message cité, sans le #) %>
-<% cite = message.reply_to %>
+<%# Une citation ne se rend que si le message cité est dans la MÊME
+    conversation : une citation stockée d'ailleurs ferait lire un ping privé. %>
+<% cite = message.reply_to if message.reply_to&.ping_conversation_id == message.ping_conversation_id %>
 <% if cite %>
   <%# Un `<a>` et non un `<div>` : « cliquer une citation mène au message cité »
       (critère 6). Le survol le dit, et `tn-anchor-flash` (le registre du

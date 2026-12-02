@@ -199,10 +199,9 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
     setFocusApres(null);
   }, [focusApres, version]);
 
-  const dire = (phrase: string) => {
-    setAnnonce("");
-    window.setTimeout(() => setAnnonce(phrase), 50);
-  };
+  // Une phrase identique à la précédente reçoit une espace insécable de plus :
+  // le texte change, la zone le relit. Pas de minuterie qui pourrait se perdre.
+  const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase}\u00a0` : phrase));
 
   const lancer = (m: Message, g: Geste, reussite: string, apres: { id: number | null; menu: boolean }) =>
     new Promise<boolean>((fini) => {
@@ -237,7 +236,7 @@ export function Fil({ hubId, userId, lieu, id }: Props) {
     retirer: (reaction, contenu) => void lancer(m, { quoi: "retirer", reaction }, `Réaction ${contenu} retirée.`, { id: m.id, menu: true }),
     masquer: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
-      void lancer(m, { quoi: "masquer" }, "Aperçu masqué.", { id: m.id, menu: true });
+      void lancer(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
     },
     modifier: (corps) => lancer(m, { quoi: "modifier", corps }, "Message modifié.", { id: m.id, menu: true }),
     supprimer: () => {

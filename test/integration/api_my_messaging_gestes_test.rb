@@ -130,7 +130,7 @@ class ApiMyMessagingGestesTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/my/messaging/channels/#{@salon.id}/messages", params: { body: "Oui !", reply_to_id: sienne.id }, headers: ORIGINE, as: :json
     assert_response :created
-    assert_equal({ "id" => sienne.id, "auteur" => @autre.full_name, "extrait" => "On plante samedi ?" }, json.dig("message", "reponse_a"))
+    assert_equal({ "id" => sienne.id, "auteur" => @autre.display_name, "extrait" => "On plante samedi ?" }, json.dig("message", "reponse_a"))
 
     post "/api/v1/my/messaging/channels/#{@salon.id}/messages", params: { body: "Et ça ?", reply_to_id: ailleurs.id }, headers: ORIGINE, as: :json
     assert_response :created
@@ -257,6 +257,52 @@ class ApiMyMessagingGestesTest < ActionDispatch::IntegrationTest
     assert_not json["messages"].find { _1["id"] == a_moi.id }["destroyable"]
     delete "/api/v1/pings/#{groupe.id}/messages/#{a_moi.id}", headers: ORIGINE, as: :json
     assert_response :forbidden
+  end
+
+  test "une citation ne fait jamais lire un ping d'une autre conversation" do
+    tiers = User.create!(email_address: "tiers-citation@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: tiers, hub: @hub, role: "member")
+    privee = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    secret = privee.ping_messages.create!(creator: @autre, body: "Code du portail : secret")
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+
+    # La porte v1 ne stocke plus un id d'ailleurs.
+    post ping_ping_messages_path(conv), params: { ping_message: { body: "Et ça ?", reply_to_id: secret.id } }, headers: ORIGINE
+    assert_nil conv.ping_messages.order(:id).last.reply_to_id
+
+    # Le modèle refuse une citation d'une autre conversation.
+    hors = conv.ping_messages.new(creator: @moi, body: "Intrus", reply_to: secret)
+    assert_not hors.valid?
+    assert hors.errors.of_kind?(:reply_to, :invalid)
+
+    # Une citation stockée avant la borne ne s'affiche pas dans le fil.
+    ancien = conv.ping_messages.create!(creator: @moi, body: "Avant la borne")
+    ancien.update_columns(reply_to_id: secret.id)
+    get "/api/v1/my/messaging/pings/#{conv.id}"
+    assert_response :success
+    assert_nil json["messages"].find { _1["id"] == ancien.id }["reponse_a"]
+    assert_not_includes response.body, "secret"
+  end
+
+  test "une ligne de salon ne cite pas une ligne d'un autre salon, même stockée" do
+    ailleurs = Current.set(user: @autre, hub: @hub) do
+      p = Project.create!(hub: @hub, name: "Compta", kind: "circle", creator: @autre, access: "invite_only")
+      p.project_memberships.create!(user: @autre)
+      p.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording.recordable.lines.create!(creator: @autre, body: "Ligne secrète")
+    end
+    hors = Current.set(user: @moi, hub: @hub) { @salon.recordable.lines.new(creator: @moi, body: "Intrus", reply_to: ailleurs) }
+    assert_not hors.valid?
+
+    mienne = dire("Avant la borne", auteur: @moi)
+    mienne.update_columns(reply_to_id: ailleurs.id)
+    assert_nil dans_le_fil(mienne)["reponse_a"]
+    assert_not_includes response.body, "secrète"
+  end
+
+  test "la citation nomme l'auteur par son prénom, comme la v1" do
+    sienne = dire("On plante samedi ?")
+    post "/api/v1/my/messaging/channels/#{@salon.id}/messages", params: { body: "Oui", reply_to_id: sienne.id }, headers: ORIGINE, as: :json
+    assert_equal @autre.display_name, json.dig("message", "reponse_a", "auteur")
   end
 
   test "un ping dont je ne suis pas : 404 pour chaque geste" do
