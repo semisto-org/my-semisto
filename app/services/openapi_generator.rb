@@ -983,6 +983,63 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : l'accueil d'Administratif (lentille administratio).
+      "/my/administratif/accueil" => { "get" => {
+        "summary" => "The Administratif home in the current hub, with the numbers of the v1 /administratio/overview screen. Requires administratio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). administratif_accueil {contexte {structures [{id, nom}], " \
+                     "structure (the chosen one or null), exercice (year, or null for all), exercices [{annee, cloture}], admin}, " \
+                     "barre {accueil, groupes [{cle, libelle, entrees [{cle, libelle, url, badge}]}], reglages} (the section bar; urls keep exercice and structure), " \
+                     "periode {libelle, annee, trimestre {cle, libelle} or null, actif (exercice|trimestre)}, " \
+                     "indicateurs {annee_comparee, recettes and depenses {cents, ecart (% vs the same span last year, or null), serie}, " \
+                     "resultat {cents, pot_commun_cents, serie}, caisse {cents, au, serie, url}}, vide, " \
+                     "en_suspens {a_payer, a_encaisser: {titre, total_cents, nombre, en_traitement, en_retard, en_retard_cents, url, autres, pieces [...]}} or null, " \
+                     "a_traiter {total, lignes [{cle, libelle, indice, ton, nombre, montant_cents, url}]} or null, echeances [{cle, date, titre, detail, jours, url}], " \
+                     "recentes {recettes, depenses: {url, pieces [{id, libelle, date, detail, montant_cents, url}]}} or null. " \
+                     "A session request remembers the exercice for the v1 screens, as they do.",
+        "parameters" => [
+          { "name" => "structure_id", "in" => "query", "required" => false, "description" => "A structure of this hub; any other id selects none.",
+            "schema" => { "type" => "integer" } },
+          { "name" => "exercice", "in" => "query", "required" => false, "description" => "A year, or « tous »; the remembered one, else the current year, when absent.",
+            "schema" => { "type" => "string" } },
+          { "name" => "periode", "in" => "query", "required" => false, "description" => "A quarter key (YYYY-TN) inside the exercice, to read that quarter only.",
+            "schema" => { "type" => "string" } }
+        ]
+      } },
+      # v2 : les Dépenses d'Administratif (lentille administratio).
+      "/my/administratif/depenses" => { "get" => {
+        "summary" => "The Administratif expenses list in the current hub, filtered like the v1 /administratio/expenses screen (same parameter names). " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_depenses {contexte, barre (as /my/administratif/accueil), " \
+                     "filtres {status, q, quarter, pole_id, project_id, montant_min, montant_max (cents), justificatif, sans_justificatif (count), actifs, " \
+                     "options {trimestres, poles (with « aucun »), projets}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
+                     "colonnes {table, ordre, masquees, requises, defaut, libelles} (the person's choice), " \
+                     "lignes [{id, date, number, allocation, supplier {nom, url} or null, especes, name, category, poles [{id, nom, couleur}], project [names], " \
+                     "amount_excl_vat, vat_rate (label), multi_taux, status {cle, libelle}, payment_date, payment_type, piece {etat (present|manquant|interne|attendu), nombre, url}, " \
+                     "rapprochements, total_incl_vat}] (newest first, at most plafond), total, plafond, tronque, totaux {amount_excl_vat, total_incl_vat} (whole filter), " \
+                     "aucune, peppol_a_traiter, liens}.",
+        "parameters" => %w[structure_id exercice status q quarter pole_id project_id montant_min montant_max justificatif].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
+      "/my/administratif/depenses/{id}" => { "get" => {
+        "summary" => "One expense of the current hub for the list drawer (v1 administratio/expenses/_detail). Requires administratio; 404 for another hub. " \
+                     "depense {id, numero, statut, fournisseur, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, lignes, date_facture, date_paiement, categorie, " \
+                     "poles, structure, ventilation [{projet, montant_cents}], justificatifs [{id, nom, url}], justificatif_requis, " \
+                     "mouvements [{id, date, compte, libelle, montant_cents, url}], soldee, liens {page, modifier, dupliquer}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/colonnes/{table}" => {
+        "patch" => {
+          "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \
+                       "Unknown columns are ignored, required ones cannot be hidden. Requires administratio. colonnes {table, ordre, masquees, requises, defaut, libelles}; 404 unknown table.",
+          "parameters" => [ { "name" => "table", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                             "properties" => { "order" => { "type" => "array", "items" => { "type" => "string" } }, "hidden" => { "type" => "array", "items" => { "type" => "string" } } } } } } }
+        },
+        "delete" => {
+          "summary" => "Back to the default columns of an Administratif table. Requires administratio. colonnes {…}; 404 unknown table.",
+          "parameters" => [ { "name" => "table", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 : « Ajouter une activité » de l'Academy (lentille academio).
       "/my/academy/nouvelle" => {
         "get" => {

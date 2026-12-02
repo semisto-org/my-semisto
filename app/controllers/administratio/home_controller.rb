@@ -1,7 +1,7 @@
 # Administratio — la racine de la lentille finances atterrit sur la VUE D'ENSEMBLE
-# (les KPIs qui relient caisse, dépenses et recettes).
+# (les KPIs qui relient caisse, dépenses et recettes), refaite en React (v2).
 class Administratio::HomeController < Administratio::BaseController
   def index
-    redirect_to administratio_overview_path
+    redirect_to "/app/administratif"
   end
 end
