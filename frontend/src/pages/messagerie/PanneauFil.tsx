@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useEcrire,
@@ -15,7 +15,7 @@ import {
 } from "../../api/messagerie";
 import { ecrireBrouillon, lireBrouillon } from "./brouillon";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
-import { centrer, correspond, lienMessagerie } from "./Fil";
+import { annonceDesNouveaux, centrer, correspond, lienMessagerie } from "./Fil";
 import { LigneDuFil, type Actions } from "./LigneDuFil";
 import { texteDe } from "./riche";
 
@@ -33,9 +33,10 @@ export const cleBrouillonFil = (userId: number, lieu: Lieu, racine: number) =>
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
 
-type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; racine: number };
+// `cible` : une réponse à montrer en arrivant (« Voir le message » d'un gardé).
+type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; racine: number; cible?: number | null };
 
-export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
+export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Props) {
   const fil = useFilDeDiscussion(hubId, lieu, id, racine);
   const donnees = fil.data;
   const titre = useRef<HTMLHeadingElement>(null);
@@ -44,11 +45,45 @@ export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
   const [annonce, setAnnonce] = useState("");
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase} ` : phrase));
 
-  // Le focus va au titre du panneau dès qu'il a de quoi s'afficher.
+  // Le focus va au titre du panneau dès qu'il a de quoi s'afficher ; au
+  // composer si l'on vient de « Répondre dans le fil » ; à la réponse visée
+  // par « Voir le message », ramenée au milieu de la zone qui défile.
+  const { state } = useLocation();
+  const versComposer = Boolean((state as { composer?: boolean } | null)?.composer);
   const pret = Boolean(donnees) || fil.isError;
   useEffect(() => {
-    if (pret) titre.current?.focus({ preventScroll: true });
-  }, [pret]);
+    if (!pret) return;
+    const z = zone.current;
+    const vise = cible && z ? z.querySelector<HTMLElement>(`[data-message-fil="${cible}"]`) : null;
+    if (z && vise) {
+      centrer(z, vise);
+      vise.focus({ preventScroll: true });
+    } else if (versComposer && champ.current) champ.current.focus();
+    else titre.current?.focus({ preventScroll: true });
+  }, [pret]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Une réponse d'autrui arrivée à la relecture se dit, comme dans la
+  // conversation. Celles du premier chargement se taisent.
+  const vues = useRef<Set<number> | null>(null);
+  const [annonceNouvelles, setAnnonceNouvelles] = useState("");
+  useEffect(() => {
+    if (!donnees) return;
+    const ids = donnees.reponses.map((m) => m.id);
+    if (!vues.current) {
+      vues.current = new Set(ids);
+      return;
+    }
+    const nouvelles = donnees.reponses.filter((m) => !vues.current!.has(m.id) && !m.mien);
+    for (const i of ids) vues.current.add(i);
+    if (nouvelles.length === 0 || document.visibilityState === "hidden") return;
+    setAnnonceNouvelles("");
+    const phrase = annonceDesNouveaux(nouvelles);
+    const t = window.setTimeout(() => setAnnonceNouvelles(phrase), 50);
+    return () => window.clearTimeout(t);
+  }, [donnees]);
+
+  // Échap, quand ni menu, ni liste de mentions, ni modification ne l'a pris, ferme le fil.
+  const naviguer = useNavigate();
 
   // Lu : à l'ouverture, puis à chaque nouvelle réponse, onglet visible.
   const lire = useLireFil(hubId);
@@ -224,7 +259,12 @@ export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
         <h2 id="panneau-fil-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
           Fil
         </h2>
-        {nom && <p className="m-0 truncate text-sm text-loam-600">{nom}</p>}
+        {nom && (
+          <p className="m-0 truncate text-sm text-loam-600">
+            {lieu === "canal" && <span aria-hidden="true"># </span>}
+            {nom}
+          </p>
+        )}
       </div>
       {donnees?.concerne && (
         <button
@@ -296,7 +336,16 @@ export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
   );
 
   return (
-    <aside aria-labelledby="panneau-fil-titre" className={cadre} data-panneau-fil={racine}>
+    <aside
+      aria-labelledby="panneau-fil-titre"
+      className={cadre}
+      data-panneau-fil={racine}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.defaultPrevented) return;
+        e.preventDefault();
+        naviguer(fermer);
+      }}
+    >
       {enTete(c.nom)}
       {!d.suivi && (
         <p className="m-0 border-b border-loam-900/10 bg-loam-50 px-4 py-2 text-sm text-loam-700">
@@ -332,6 +381,9 @@ export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
 
       <p role="status" className="sr-only">
         {annonce}
+      </p>
+      <p role="status" className="sr-only" data-testid="annonce-fil-nouvelles">
+        {annonceNouvelles}
       </p>
 
       {c.lecture_seule ? (
@@ -370,10 +422,16 @@ export function PanneauFil({ hubId, userId, lieu, id, racine }: Props) {
               onChange={(e) => setAussi(e.target.checked)}
               className={`h-5 w-5 flex-none rounded border-loam-300 accent-brand-600 ${focus}`}
             />
-            <span className="min-w-0 [overflow-wrap:anywhere]">Envoyer aussi dans {c.nom}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">Envoyer aussi dans {c.lieu === "canal" ? `# ${c.nom}` : c.nom}</span>
           </label>
           <p id={`aide-fil-${racine}`} className="m-0 text-xs text-loam-600">
             {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
+          </p>
+          <p className="m-0 text-xs text-loam-600">
+            Les fichiers et les notes vocales restent dans l'ancienne version.{" "}
+            <a href={`${c.v1}${c.v1.includes("?") ? "&" : "?"}fil=${racine}`} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              Ouvrir ce fil dans l'ancienne version
+            </a>
           </p>
         </form>
       )}

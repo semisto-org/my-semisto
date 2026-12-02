@@ -130,7 +130,7 @@ module Api
       def dans_le_fil(racine)
         return {} unless racine
 
-        { thread_parent: racine, also_in_channel: params[:also_in_channel].to_s != "false" }
+        { thread_parent: racine, also_in_channel: ActiveModel::Type::Boolean.new.cast(params[:also_in_channel]) != false }
       end
 
       def mentionnable(item)

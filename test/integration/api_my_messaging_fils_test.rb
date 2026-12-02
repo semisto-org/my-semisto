@@ -176,4 +176,51 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: json.dig("message", "id") }, headers: ORIGINE, as: :json
     assert_equal @racine.id, json.dig("saved_message", "thread_root_id")
   end
+
+  test "une marque devenue illisible ne se traite ni ne devient tâche (salon supprimé, conversation quittée) ; elle se retire" do
+    post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: @racine.id }, headers: ORIGINE, as: :json
+    du_salon = json.dig("saved_message", "id")
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    message = Current.set(user: @autre, hub: @hub) { conv.ping_messages.create!(creator: @autre, body: "Secret du direct") }
+    post "/api/v1/my/saved_messages", params: { kind: "ping", message_id: message.id }, headers: ORIGINE, as: :json
+    du_direct = json.dig("saved_message", "id")
+
+    @salon.update_columns(status: "trashed")
+    conv.remove_participant!(@moi)
+
+    [ du_salon, du_direct ].each do |garde|
+      patch "/api/v1/my/saved_messages/#{garde}", params: { saved_message: { completed: true } }, headers: ORIGINE, as: :json
+      assert_response :not_found
+      assert_not_includes response.body, "Secret"
+      post "/api/v1/my/saved_messages/#{garde}/task", headers: ORIGINE, as: :json
+      assert_response :not_found
+      assert_nil SavedMessage.find(garde).completed_at
+    end
+    assert_no_difference -> { PersonalReminder.count } do
+      post "/api/v1/my/saved_messages/#{du_direct}/task", headers: ORIGINE, as: :json
+    end
+
+    delete "/api/v1/my/saved_messages/#{du_direct}", headers: ORIGINE
+    assert_response :no_content
+  end
+
+  test "la liste mêle salons et directs, préchargés ; les repères ne valent que dans ce hub" do
+    post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: @racine.id }, headers: ORIGINE, as: :json
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    message = conv.ping_messages.create!(creator: @autre, body: "Le devis")
+    post "/api/v1/my/saved_messages", params: { kind: "ping", message_id: message.id }, headers: ORIGINE, as: :json
+    get "/api/v1/my/saved_messages"
+    assert_response :success
+    assert_equal %w[campfire ping].sort, json["saved_messages"].map { _1["kind"] }.sort
+
+    SavedMessage.where(user: @moi).update_all(hub_id: Hub.where.not(id: @hub.id).first!.id)
+    get "/api/v1/my/messaging/channels/#{@salon.id}"
+    assert_nil json["messages"].find { _1["id"] == @racine.id }["garde_id"]
+  end
+
+  test "also_in_channel « 0 » vaut non, comme le formulaire v1" do
+    repondre(rich_body: "<p>Rien que le fil</p>", thread_parent_id: @racine.id, also_in_channel: "0")
+    assert_response :created
+    assert_not CampfireLine.find(json.dig("message", "id")).also_in_channel
+  end
 end

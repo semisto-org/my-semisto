@@ -118,8 +118,8 @@ export function VueGardes({ hubId, statut }: { hubId: number | null; statut: Sta
   const [annonce, setAnnonce] = useState("");
   const dire = (phrase: string) => setAnnonce((a) => (a === phrase ? `${phrase} ` : phrase));
   const liste = useRef<HTMLOListElement>(null);
-  // Après un geste : le focus va à la ligne voisine (celle-ci quitte l'onglet),
-  // ou reste sur la ligne quand elle demeure (« Créer une tâche »).
+  // Après un geste, la ligne quitte l'onglet (« Créer une tâche » la range
+  // aussi dans les traités) : le focus va à la ligne voisine, ou au titre.
   const [focusApres, setFocusApres] = useState<number | "titre" | null>(null);
   useEffect(() => {
     if (focusApres === null || gardes.isFetching) return;
@@ -134,7 +134,7 @@ export function VueGardes({ hubId, statut }: { hubId: number | null; statut: Sta
     geste.mutate({ quoi, garde: g.id } as GesteGarde, {
       onSuccess: () => {
         dire(reussite);
-        setFocusApres(quoi === "tache" ? g.id : (voisin?.id ?? "titre"));
+        setFocusApres(voisin?.id ?? "titre");
       },
       onError: () => dire("Ça n'a pas marché. Réessaie."),
     });
@@ -148,7 +148,7 @@ export function VueGardes({ hubId, statut }: { hubId: number | null; statut: Sta
   return (
     <section aria-labelledby="vue-titre" className="flex flex-col gap-3">
       <Retour hubId={hubId} />
-      <EnTete titre="Gardés de côté" sousTitre="Les messages que tu as mis de côté pour y revenir. Toi seul les vois." refTitre={titre} />
+      <EnTete titre="Gardés de côté" sousTitre="Les messages que tu as mis de côté pour y revenir. Tu es seul·e à les voir." refTitre={titre} />
       <nav aria-label="Gardés de côté" className="flex gap-1 self-start rounded-lg border border-loam-900/15 bg-white p-0.5">
         {onglets.map(([cle, libelle, chemin]) => (
           <Link
@@ -192,7 +192,7 @@ export function VueGardes({ hubId, statut }: { hubId: number | null; statut: Sta
               g.channel_id === null
                 ? null
                 : g.thread_root_id
-                  ? lienFil(lieu, g.channel_id, g.thread_root_id, hubId)
+                  ? lienFil(lieu, g.channel_id, g.thread_root_id, hubId, `message=${g.message_id}`)
                   : lienVersMessage(lieu, g.channel_id, g.message_id, hubId);
             return (
               <li key={g.id} data-garde={g.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">

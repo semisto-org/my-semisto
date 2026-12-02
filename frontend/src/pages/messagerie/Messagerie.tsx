@@ -135,11 +135,11 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
             me.data ? (
               <div className="flex min-w-0 gap-4">
                 <div className={`min-w-0 flex-1 ${racine ? "hidden lg:block" : ""}`}>
-                  <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={cible} />
+                  <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} cible={racine ? null : cible} />
                 </div>
                 {racine && (
                   <div className="w-full min-w-0 lg:w-[26rem] lg:flex-none">
-                    <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} />
+                    <PanneauFil key={`${hubId}-${cleOuverte}-${racine}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} racine={racine} cible={cible} />
                   </div>
                 )}
               </div>

@@ -233,6 +233,7 @@ export function LigneDuFil({ m, v1, ecriture, occupe, actions, mentionnables, ch
           <Link
             to={actions.lienFil(m.id)}
             data-resume-fil={m.id}
+            aria-label={`${pluriel(m.reponses, "réponse", "réponses")} dans le fil${m.derniere_reponse_at ? `, dernière ${ilYa(m.derniere_reponse_at)}` : ""}`}
             className={`mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-md pr-2 text-sm no-underline hover:bg-loam-900/5 ${focus}`}
           >
             <span aria-hidden="true" className="flex flex-none -space-x-1">
@@ -414,7 +415,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
       )}
       <div className={ecriture ? "border-t border-loam-100 pt-1" : ""}>
         {ecriture && actions.lienFil && (
-          <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} role="menuitem" onClick={() => setOuvert(false)} className={`${item} no-underline`}>
+          <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} state={{ composer: true }} role="menuitem" onClick={() => setOuvert(false)} className={`${item} no-underline`}>
             Répondre dans le fil
           </Link>
         )}

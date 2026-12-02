@@ -93,7 +93,7 @@ function stub({ discussion = DISCUSSION, gardes = [garde(5), garde(6, { message_
       if (geste) {
         const id = Number(geste[1]);
         const g = etat.gardes.find((x) => x.id === id);
-        if (geste[2]) g!.personal_reminder_id = 300;
+        if (geste[2]) Object.assign(g!, { personal_reminder_id: 300, completed: true, completed_at: "2026-12-02T09:00:00Z" });
         else if (method === "PATCH") g!.completed = body.saved_message.completed;
         else {
           etat.gardes = etat.gardes.filter((x) => x.id !== id);
@@ -114,10 +114,12 @@ function stub({ discussion = DISCUSSION, gardes = [garde(5), garde(6, { message_
   return { appels, etat };
 }
 
+let client = makeQueryClient();
 function renderPage(entree: string) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  client = makeQueryClient();
   render(
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -142,7 +144,7 @@ describe("Messagerie : les fils de discussion", () => {
     stub();
     const router = renderPage("/messagerie/canal/40");
     const racine = await ligne("On plante samedi ?");
-    const resume = within(racine).getByRole("link", { name: /^2 réponses/ });
+    const resume = within(racine).getByRole("link", { name: /^2 réponses dans le fil, dernière / });
     expect(resume).toHaveAttribute("href", "/messagerie/canal/40/fil/11");
     expect(resume).toHaveTextContent("dernière");
     expect(within(await ligne("Les tuteurs sont là.")).queryByRole("link", { name: /réponse/ })).toBeNull();
@@ -180,7 +182,7 @@ describe("Messagerie : les fils de discussion", () => {
     const p = await panneau();
     const champ = await within(p).findByRole("textbox", { name: "Répondre dans le fil" });
     expect(champ.innerHTML).toBe("<p>Brouillon v1</p>");
-    const caseAussi = within(p).getByRole("checkbox", { name: "Envoyer aussi dans Verger d'Erpent" });
+    const caseAussi = within(p).getByRole("checkbox", { name: "Envoyer aussi dans # Verger d'Erpent" });
     expect(caseAussi).toBeChecked();
     expect(within(p).queryByRole("button", { name: /mise en forme/i })).toBeNull();
     taper(champ, "<p>Je viens.</p>");
@@ -283,25 +285,32 @@ describe("Messagerie : gardés de côté", () => {
     expect(screen.getByRole("link", { name: "À traiter", current: "page" })).toHaveAttribute("href", "/messagerie/gardes");
     const lignes = await screen.findAllByRole("link", { name: "Voir le message" });
     expect(lignes[0]).toHaveAttribute("href", "/messagerie/canal/40?message=13");
-    expect(lignes[1]).toHaveAttribute("href", "/messagerie/canal/40/fil/11");
+    expect(lignes[1]).toHaveAttribute("href", "/messagerie/canal/40/fil/11?message=12");
     expect(screen.getByText(/un fichier/)).toBeInTheDocument();
     const [tache] = screen.getAllByRole("button", { name: /Créer une tâche/ });
     fireEvent.click(tache!);
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/saved_messages/5/task"))).toBe(true));
     expect(await screen.findByText("Tâche créée dans Mes tâches.")).toBeInTheDocument();
-    expect(await screen.findByText("Devenu une tâche dans Mes tâches")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: /Fait/ })[0]!);
-    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/my/saved_messages/5", body: { saved_message: { completed: true } } }));
-    expect(await screen.findByText("Message rangé dans les traités.")).toBeInTheDocument();
+    // La marque devenue tâche est traitée : elle quitte l'onglet, le focus va à la voisine.
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Voir le message" })).toHaveLength(1));
     await waitFor(() => expect(screen.getByRole("link", { name: "Voir le message" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: /Fait/ }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/my/saved_messages/6", body: { saved_message: { completed: true } } }));
+    expect(await screen.findByText("Message rangé dans les traités.")).toBeInTheDocument();
+    expect(await screen.findByText("Aucun message à traiter.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Gardés de côté" })).toHaveFocus());
   });
 
   it("l'onglet Traités : remettre à traiter, ne plus garder de côté ; vide, il le dit", async () => {
-    const { appels } = stub({ gardes: [garde(5, { completed: true, completed_at: "2026-12-01T12:00:00Z" })] });
+    const { appels } = stub({ gardes: [garde(5, { completed: true, completed_at: "2026-12-01T12:00:00Z" }), garde(8, { completed: true, completed_at: "2026-12-01T12:00:00Z", personal_reminder_id: 4 })] });
     renderPage("/messagerie/gardes?statut=traites");
     expect(await screen.findByText(/Traité le 1 décembre/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Traités", current: "page" })).toBeInTheDocument();
+    expect(screen.getByText("Devenu une tâche dans Mes tâches")).toBeInTheDocument();
+    expect(screen.getByText("Tu es seul·e à les voir.", { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Ne plus garder de côté" })[1]!);
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/saved_messages/8"))).toBe(true));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Voir le message" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Ne plus garder de côté" }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/saved_messages/5"))).toBe(true));
     expect(await screen.findByText("Aucun message traité pour l'instant.")).toBeInTheDocument();
@@ -313,5 +322,54 @@ describe("Messagerie : gardés de côté", () => {
     renderPage("/messagerie/canal/40?message=13");
     const li = await ligne("Les tuteurs sont là.");
     await waitFor(() => expect(li).toHaveFocus());
+  });
+
+  it("« Voir le message » d'une réponse gardée dans son fil la montre dans le panneau, focus posé", async () => {
+    stub();
+    renderPage("/messagerie/canal/40/fil/11?message=14");
+    const p = await panneau();
+    const reponse = (await within(p).findByText("Et moi les gants.")).closest("[data-message-fil]");
+    await waitFor(() => expect(reponse).toHaveFocus());
+  });
+});
+
+describe("Messagerie : le panneau du fil, au clavier et en direct", () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("« Répondre dans le fil » pose le focus dans le composer ; Échap ferme le fil, sauf quand le menu le prend", async () => {
+    stub();
+    const router = renderPage("/messagerie/canal/40");
+    const li = await ligne("On plante samedi ?");
+    fireEvent.click(within(li).getByRole("button", { name: /^Actions sur/ }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Répondre dans le fil" }));
+    const p = await panneau();
+    await waitFor(() => expect(within(p).getByRole("textbox", { name: "Répondre dans le fil" })).toHaveFocus());
+    expect(within(p).getByText("Verger d'Erpent").parentElement).toHaveTextContent("# Verger d'Erpent");
+    expect(within(p).getByRole("link", { name: "Ouvrir ce fil dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/salon/40?fil=11");
+    // Le menu d'une réponse prend Échap pour lui : le fil reste ouvert.
+    const bouton = within((await within(p).findByText("Et moi les gants.")).closest("[data-message-fil]") as HTMLElement).getByRole("button", { name: /^Actions sur/ });
+    fireEvent.click(bouton);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(router.state.location.pathname).toBe("/messagerie/canal/40/fil/11");
+    fireEvent.keyDown(bouton, { key: "Escape" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));
+  });
+
+  it("une réponse d'autrui arrivée à la relecture est annoncée ; la sienne et celles du premier chargement se taisent", async () => {
+    const { etat } = stub();
+    renderPage("/messagerie/canal/40/fil/11");
+    const p = await panneau();
+    await within(p).findByText("Et moi les gants.");
+    const annonce = within(p).getByTestId("annonce-fil-nouvelles");
+    expect(annonce).toBeEmptyDOMElement();
+    etat.discussion.reponses.push(msg(15, "J'arrive.", { auteur: { id: 3, name: "Marc Exemple" } }), msg(16, "Moi aussi.", { auteur: LEA, mien: true }));
+    // La relecture des 10 s, provoquée.
+    await client.refetchQueries({ queryKey: ["messagerie"] });
+    await waitFor(() => expect(annonce).toHaveTextContent("1 nouveau message de Marc Exemple."));
   });
 });

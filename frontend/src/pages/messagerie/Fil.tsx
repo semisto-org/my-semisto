@@ -30,7 +30,8 @@ const avecHub = (chemin: string, hubId: number | null, extra = "") => {
 };
 export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
   avecHub(`/messagerie${lieu && id ? `/${lieu}/${id}` : ""}`, hubId);
-export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | null) => avecHub(`/messagerie/${lieu}/${id}/fil/${racine}`, hubId);
+export const lienFil = (lieu: Lieu, id: number, racine: number, hubId: number | null, extra = "") =>
+  avecHub(`/messagerie/${lieu}/${id}/fil/${racine}`, hubId, extra);
 // « Voir le message » : la conversation, qui va chercher ce message et le montre.
 export const lienVersMessage = (lieu: Lieu, id: number, message: number, hubId: number | null) =>
   avecHub(`/messagerie/${lieu}/${id}`, hubId, `message=${message}`);

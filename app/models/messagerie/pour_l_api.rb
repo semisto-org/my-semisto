@@ -162,7 +162,7 @@ class Messagerie::PourLApi
   # Mes marques « à traiter », comme le menu v1 (`messages_gardes`) : une
   # marque traitée ne compte plus, et « Garder de côté » la remet à traiter.
   def gardes
-    @gardes ||= SavedMessage.open.where(user: @user).pluck(:message_type, :message_id, :id).to_h { |type, id, garde| [ [ type, id ], garde ] }
+    @gardes ||= SavedMessage.open.where(user: @user, hub: @hub).pluck(:message_type, :message_id, :id).to_h { |type, id, garde| [ [ type, id ], garde ] }
   end
 
   # Ce qu'on peut faire d'un message, et ce qui s'y est déjà fait. Aucun droit

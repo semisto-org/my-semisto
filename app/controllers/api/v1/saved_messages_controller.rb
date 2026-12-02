@@ -6,22 +6,24 @@ module Api
     # `projecto`. Garder un message demande de pouvoir le lire (salon visible,
     # conversation dont on est) ; une marque qui n'est pas à soi répond 404.
     class SavedMessagesController < BaseController
+      GARDES_MAX = MessagerieController::GARDES_MAX
+
       before_action :set_saved, only: %i[show update destroy task]
 
       # `status` : open (défaut, la plus récente d'abord) · completed · all.
       def index
-        marques = mine.preload(message: :creator)
+        # Comme la vue v1, une liste bornée ; le salon et son projet préchargés
+        # (`channel_name` et `lisibles` les lisent pour chaque marque).
+        marques = mine.preload(message: [ :creator, { campfire: { recording: :bucket } } ])
         marques = case params[:status]
         when "completed" then marques.completed.order(completed_at: :desc)
         when "all" then marques.order(created_at: :desc)
         else marques.open.order(created_at: :desc)
         end
-        render json: SavedMessageResource.new(lisibles(marques.to_a)).serialize
+        render json: SavedMessageResource.new(lisibles(marques.limit(GARDES_MAX).to_a)).serialize
       end
 
       def show
-        raise ActiveRecord::RecordNotFound if lisibles([ @saved ]).empty?
-
         render json: SavedMessageResource.new(@saved).serialize
       end
 
@@ -55,8 +57,12 @@ module Api
 
       def mine = SavedMessage.for_owner(Current.user, Current.hub)
 
+      # Une marque dont le canal m'est devenu illisible se tait comme dans
+      # l'index : ni lecture, ni traitement, ni tâche (qui renverraient son
+      # extrait vivant). Seul le retrait reste permis, pour faire le ménage.
       def set_saved
         @saved = mine.find(params[:id])
+        raise ActiveRecord::RecordNotFound if action_name != "destroy" && lisibles([ @saved ]).empty?
       end
 
       # Comme la vue v1 (`messagerie#saved`) : un message dont le canal m'est
