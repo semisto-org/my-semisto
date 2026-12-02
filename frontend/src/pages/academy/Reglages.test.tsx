@@ -198,6 +198,15 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Détails de la formation" })).toHaveFocus());
   });
 
+  it("une suppression refusée se dit « Pas supprimée », dans son bloc", async () => {
+    stub({ reponse: [{ error: { code: "invalid", messages: ["Projet est protégé"] } }, 422] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer la session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oui, supprimer la session" }));
+    const bloc = screen.getByRole("region", { name: "Supprimer la session" });
+    expect(await within(bloc).findByRole("alert")).toHaveTextContent("Pas supprimée : Projet est protégé.");
+  });
+
   it("chercher une personne : Entrée avec plusieurs résultats le dit", async () => {
     stub();
     renderPage();

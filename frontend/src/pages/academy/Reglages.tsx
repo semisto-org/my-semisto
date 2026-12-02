@@ -30,7 +30,7 @@ const MIS_A_JOUR = "Activité mise à jour.";
 const GABARIT_APPLIQUE = "Gabarit du type appliqué à l'activité.";
 const GABARIT_RIEN = "Rien à appliquer (checklist et animateurs déjà renseignés, ou aucun type).";
 
-export function messageEchec(e: unknown): string {
+export function messageEchec(e: unknown, g?: GesteReglages): string {
   if (e instanceof ApiError) {
     if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ses réglages ne se changent pas d'ici.";
     if (e.code === "admins_only") return "Seul·e un·e admin du hub peut supprimer une session.";
@@ -40,7 +40,8 @@ export function messageEchec(e: unknown): string {
     }
     if (e.code === "invalid") {
       const messages = (e.details as { error?: { messages?: string[] } }).error?.messages ?? [];
-      return messages.length ? `Pas enregistré : ${messages.join(", ")}.` : "Pas enregistré : un champ n'est pas valide.";
+      const debut = g?.geste === "supprimer" ? "Pas supprimée" : "Pas enregistré";
+      return messages.length ? `${debut} : ${messages.join(", ")}.` : `${debut} : ${g?.geste === "supprimer" ? "la session a refusé de partir" : "un champ n'est pas valide"}.`;
     }
     if (e.status === 404) return "Cette session est introuvable, ou tu n'y as pas accès.";
   }
@@ -134,7 +135,7 @@ function Contenu({ page }: { page: PageReglages }) {
         setTour((t) => t + 1);
       },
       onError: (e) => {
-        setErreur({ cle: cleErreur(g, bloc), message: messageEchec(e) });
+        setErreur({ cle: cleErreur(g, bloc), message: messageEchec(e, g) });
         const actif = document.activeElement;
         if (!actif || actif === document.body || !actif.isConnected) document.getElementById(bloc)?.focus();
       },
