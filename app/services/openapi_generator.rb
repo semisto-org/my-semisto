@@ -1310,6 +1310,27 @@ class OpenapiGenerator
                      "(active non-Academy projects of the hub), sans_pot (the label of no pot project), historique [{id, libelle, depuis, pot}], latest first. " \
                      "Publishing goes through POST /academio/experience_share_rules."
       } },
+      "/my/academy/experience/messages" => { "get" => {
+        "summary" => "The Semisto Experience relay threads (trainer and registrant) of the current hub, as the v1 /academio/experience/messages screen reads " \
+                     "them. Same guard (academio lens; 403 insufficient_scope without it). onglets, sous_onglets, volets, fils [{id, inscrit, session, " \
+                     "formateur (or null), extrait (the last message, 140 characters), a_repondre (the last word is the registrant's), messages, " \
+                     "messages_libelle, dernier_le, url}], latest first, at most 200."
+      } },
+      "/my/academy/experience/messages/{id}" => { "get" => {
+        "summary" => "One Semisto Experience relay thread, as the v1 /academio/experience/messages/{id} screen reads it. Same guard; a thread of another " \
+                     "hub is 404. onglets, sous_onglets, volets, fil {id, inscrit, session, formateur}, messages [{id, sens (to_trainer|to_participant), de, " \
+                     "coordination, objet (or null), corps (plain text), pieces_jointes (or null), le}], oldest first, the last 200, " \
+                     "reponse {possible, refus (the reason, or null)}, liens {fils}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/experience/messages/{id}/reponses" => { "post" => {
+        "summary" => "Answer the registrant in place of the trainer, as the v1 reply gesture: the message goes out signed by the Semisto coordination, " \
+                     "the trainer gets a blind copy. Same guard. 201 {experience_message {id}, annonce}; 422 participant_without_email, relay_closed, " \
+                     "or invalid (empty body).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "subject", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "body", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
       # v2 : la Messagerie, dans le hub courant (X-Hub-Id, sinon celui de la session).
       "/my/messaging" => { "get" => { "summary" => "The Messagerie column for the bearer in the current hub, as the v1 /messaging screen ranks it: " \
                                                    "hub, non_lus (channels and direct messages with unread lines, muted ones excluded, latest first), " \
