@@ -355,7 +355,8 @@ class OpenapiGenerator
           "/administratio/reconciliation/search" => {
             "get" => {
               "summary" => "Search another piece for a movement (open expenses and revenues, any amount, by name, counterparty or reference), " \
-                           "as the screen's search: each result has amount_gap_cents, settled, url and the reconcile action",
+                           "as the screen's search: each result has amount_gap_cents, settled, url and the reconcile action. Negative pieces " \
+                           "(credit notes) are left out: they expect the other direction",
               "parameters" => [ param("transaction_id", "integer", required: true), param("q", "string") ]
             }
           },
@@ -369,7 +370,9 @@ class OpenapiGenerator
             },
             "delete" => { "summary" => "Undo the reconciliation. When no other movement settles the piece and its payment is this movement's " \
                                        "(same date), the piece goes back: expense ready_for_payment without payment_date, revenue confirmed " \
-                                       "without received_at, VAT declaration paid_on null. 422 movement_not_reconciled; 422 fiscal_year_closed " \
+                                       "without received_at, VAT declaration paid_on null. A piece born of a mileage-claim payment or of a registration or " \
+                                       "membership cash-in stays as it is (the claim or payment stays paid): only the movement goes back to the queue. " \
+                                       "422 movement_not_reconciled; 422 fiscal_year_closed " \
                                        "when that payment is dated in a closed fiscal year (nothing changes)" }
           },
           "/administratio/transactions/{id}/ignore" => {

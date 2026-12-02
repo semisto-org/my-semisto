@@ -55,6 +55,9 @@ module Api
           tx = current_hub.transactions.find(params.require(:transaction_id))
           q = params[:q].to_s.strip
           resultats = q.present? ? ::Transaction::RecherchePieces.new(current_hub, tx, q).resultats : []
+          # Une pièce négative (note de crédit) attend le sens contraire : son
+          # bouton répondrait 422 direction_mismatch, on ne la propose pas.
+          resultats = resultats.reject { _1.record.total_incl_vat_cents.to_i.negative? }
           render json: {
             transaction_id: tx.id, q: q,
             results: resultats.map do |r|

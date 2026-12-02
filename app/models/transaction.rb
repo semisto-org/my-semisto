@@ -123,6 +123,10 @@ class Transaction < ApplicationRecord
 
   def rouvrir_piece!(piece)
     return if Transaction.where(reconciled_document: piece).exists?
+    # Une pièce née d'un geste km ou inscription porte un autre paiement (la
+    # note km payée, le Payment encaissé) : la rouvrir seule les désaccorderait
+    # (double remboursement). Le mouvement redevient à rapprocher, la pièce reste.
+    return if piece_d_un_geste?(piece)
 
     changement = case piece
     when Expense then { status: "ready_for_payment", payment_date: nil } if piece.paid? && piece.payment_date == date
@@ -137,7 +141,14 @@ class Transaction < ApplicationRecord
     end
     piece.update!(changement)
   end
-  private :rouvrir_piece!
+  def piece_d_un_geste?(piece)
+    case piece
+    when Expense then MileageClaim.exists?(expense_id: piece.id)
+    when Revenue then %w[inscription cotisation].include?(piece.origine_interne)
+    else false
+    end
+  end
+  private :rouvrir_piece!, :piece_d_un_geste?
 
   # Payer une note de frais km APPROUVÉE (sa dépense est générée ou soldée, à la
   # date du mouvement) et rapprocher ce mouvement avec elle. Partagé par l'écran

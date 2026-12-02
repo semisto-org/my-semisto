@@ -291,4 +291,67 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     assert_equal piece, tx.reload.reconciled_document
     assert_equal [ "paid", Date.new(2025, 12, 2) ], piece.reload.values_at(:status, :payment_date)
   end
+
+  def paiement_inscription(cents)
+    type = @hub.training_types.create!(name: "Stage #{SecureRandom.hex(2)}", color: "#22C55E")
+    act = @hub.projects.create!(name: "Stage greffe", kind: "academy", creator: @user,
+                                status: "active", registration_mode: "open", training_type: type)
+    list = act.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Odile", last_name: "Exemple", email: "odile@exemple.org")
+    participant = Recording.compose!(bucket: act, creator: @user, parent: list,
+                                     recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
+    participant.payments.create!(amount_cents: cents, status: "pending", kind: "full")
+  end
+
+  test "défaire un rapprochement km laisse la note payée et sa dépense soldée : seul le mouvement revient" do
+    claim = @hub.mileage_claims.create!(user: users(:two), kilometers: 100, period: "04-06/2026")
+    claim.update!(status: "approved", decided_by: @user)
+    tx = @banque.transactions.create!(date: Date.current, amount_cents: -claim.amount_cents, counterpart: "Remboursement km",
+                                      source: "manual", status: "unmatched", currency: "EUR")
+    geste(tx, "reconcile_km", claim_id: claim.id)
+    assert_response :success
+    depense = claim.reload.expense
+
+    geste(tx, "reconcile", :delete)
+    assert_response :success
+    assert_equal [ nil, "unmatched" ], tx.reload.values_at(:reconciled_document_id, :status)
+    assert claim.reload.paid?
+    assert_equal "paid", depense.reload.status
+  end
+
+  test "défaire un encaissement d'inscription laisse le paiement et sa recette encaissés : seul le mouvement revient" do
+    payment = paiement_inscription(17_000)
+    tx = @banque.transactions.create!(date: Date.current, amount_cents: 17_000, counterpart: "ODILE EXEMPLE",
+                                      source: "manual", status: "unmatched", currency: "EUR")
+    geste(tx, "reconcile_inscription", payment_id: payment.id)
+    assert_response :success
+    recette = tx.reload.reconciled_document
+
+    geste(tx, "reconcile", :delete)
+    assert_response :success
+    assert_nil tx.reload.reconciled_document_id
+    assert payment.reload.paid?
+    assert_equal "received", recette.reload.status
+  end
+
+  test "encaisser une inscription sur un mouvement sortant : direction_mismatch, rien ne bouge" do
+    payment = paiement_inscription(5_000)
+    sortie = @banque.transactions.create!(date: Date.current, amount_cents: -5_000, counterpart: "ODILE EXEMPLE",
+                                          source: "manual", status: "unmatched", currency: "EUR")
+    assert_no_difference "Revenue.count" do
+      geste(sortie, "reconcile_inscription", payment_id: payment.id)
+    end
+    assert_equal "direction_mismatch", code
+    assert_equal "pending", payment.reload.status
+  end
+
+  test "la recherche ne propose pas une pièce de signe contraire" do
+    tx = mouvement("50", "out")
+    positive = depense("Grillage pour la forêt comestible", "50", supplier: "Clôtures Exemple")
+    negative = depense("Grillage remboursé", "50", supplier: "Clôtures Exemple")
+    negative.update_columns(total_incl_vat_cents: -5_000, amount_excl_vat_cents: -5_000)
+
+    get "/api/v1/administratio/reconciliation/search", params: { transaction_id: tx.id, q: "Grillage" }, headers: @auth
+    assert_equal [ positive.id ], body["results"].pluck("id")
+  end
 end
