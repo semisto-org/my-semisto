@@ -18,7 +18,11 @@ module Academio
     # Qui tient chaque rôle, par défaut, dans les sessions de ce type (chaque
     # session peut le changer dans son onglet « Workflow »).
     def roles
-      @type.update!(workflow_roles: WorkflowRoles.sanitize(current_hub, params[:roles]&.permit!.to_h))
+      # Durcissement : les quatre rôles connus, nommément (plus de `permit!`) ;
+      # un `roles` qui n'est pas un formulaire ne vaut rien plutôt qu'une erreur.
+      roles = params[:roles]
+      roles = roles.respond_to?(:permit) ? roles.permit(*WorkflowAction::ROLES).to_h : {}
+      @type.update!(workflow_roles: WorkflowRoles.sanitize(current_hub, roles))
       redirect_to academio_type_workflow_path(@type), notice: t("academio.workflow.flash.roles_saved")
     end
 

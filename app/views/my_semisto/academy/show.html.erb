@@ -19,8 +19,8 @@
         title: @activity.name, plant: "pommier", testid: "fiche-header", title_testid: "fiche-title" do %>
     <%# Album photos de l'activité (niveau formation, retour Michael 2026-07-11) —
         distinct des albums par séance (_session_album). Rien si absent. %>
-    <% if @activity.photo_album_url.present? %>
-      <%= link_to @activity.photo_album_url, target: "_blank", rel: "noopener",
+    <% if (lien = lien_web(@activity.photo_album_url)) %>
+      <%= link_to lien, target: "_blank", rel: "noopener",
             class: "mh-btn-ghost link-plain", data: { testid: "activity-album" } do %>
         <%= my_semisto_icon(:images, size: 16) %>
         <span><%= t("my_semisto.academy.activity_album") %></span>

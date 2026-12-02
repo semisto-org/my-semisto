@@ -6,6 +6,10 @@ class CloudLink < ApplicationRecord
   has_rich_text :notes
 
   validates :url, presence: true
+  # Durcissement : un lien cloud est une adresse http(s) (cf. UrlWeb), contrôlé
+  # quand l'adresse change.
+  include UrlWeb
+  url_web :url
 
   # #817 — LE REGISTRE DES SERVICES. La colonne `service` existait et le contrôleur
   # la permettait, mais aucun formulaire ne la posait : elle était vide partout, et

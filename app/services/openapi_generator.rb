@@ -1088,7 +1088,7 @@ class OpenapiGenerator
           "summary" => "One contact's card as the Academy lens shows it, as the v1 /academio/contacts/{id} screen reads it. Requires academio " \
                        "(403 insufficient_scope otherwise); 404 for a contact outside the Academy (not tagged academy, never registered in an academy " \
                        "session the bearer can access, never facilitating one) or of another hub. onglets [{cle, libelle, url}]; " \
-                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin and region (people only), " \
+                       "contact {id, nom, initiales, organisation, email, telephone, tva, linkedin (people only, http(s) addresses only) and region (people only), " \
                        "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
                        "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
                        "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \

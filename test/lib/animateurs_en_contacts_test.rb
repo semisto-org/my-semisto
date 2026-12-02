@@ -14,7 +14,9 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
   test "un animateur utilisateur devient son contact du hub, retrouvé par e-mail, et rejoint l'annuaire" do
     animateur = nouvel_utilisateur("malik@example.org")
     existant = @hub.contacts.create!(kind: "person", first_name: "Malik", last_name: "Formateur", email: "Malik@example.org")
-    projet = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: @user, facilitator_ids: [ animateur.id ])
+    # L'état HÉRITÉ (ids d'utilisateurs), posé en base : le modèle le refuse désormais.
+    projet = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: @user)
+    projet.update_columns(facilitator_ids: [ animateur.id ])
 
     AnimateursEnContacts.call
 
@@ -27,7 +29,10 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
     par_lien = nouvel_utilisateur("autre-adresse@example.org", member: membre)
     lie = @hub.contacts.create!(kind: "person", first_name: "Lien", last_name: "Membre", member: membre)
     inconnu = nouvel_utilisateur("nouveau@example.org")
-    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ inconnu.id, 0, par_lien.id ])
+    # L'état HÉRITÉ : des ids d'utilisateurs, que la validation d'aujourd'hui
+    # (contacts du hub) refuserait ; on les pose donc en base, comme l'import.
+    type = @hub.training_types.create!(name: "Stage")
+    type.update_columns(trainer_ids: [ inconnu.id, 0, par_lien.id ])
 
     assert_difference -> { @hub.contacts.count }, 1 do
       AnimateursEnContacts.call
@@ -43,8 +48,9 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
     projet = Project.create!(hub: @hub, name: "Stage", kind: "academy", creator: @user)
     calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     seance = Recording.compose!(bucket: projet, creator: @user, parent: calendrier,
-                                recordable: ScheduleEntry.new(starts_at: 2.days.from_now, facilitator_ids: [ animateur.id ]),
+                                recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                 title: "Séance").recordable
+    seance.update_columns(facilitator_ids: [ animateur.id ]) # l'état HÉRITÉ, que le modèle refuse désormais
 
     AnimateursEnContacts.call
 
