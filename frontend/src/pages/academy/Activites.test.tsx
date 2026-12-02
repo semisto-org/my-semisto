@@ -185,7 +185,18 @@ describe("Academy, Activités", () => {
     expect(bulle).toHaveTextContent("Fanny Exemple");
     expect(bulle).toHaveTextContent("14 / 16");
     expect(bulle).toHaveTextContent("Congés scolaires : Carnaval");
+    // Au doigt, la bulle ne s'ouvre pas : le conflit est aussi écrit sous la frise.
+    expect(within(screen.getByTestId("frise-conflits")).getByText("Congés scolaires : Carnaval")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    // WCAG 1.4.13 : on passe de la séance à la bulle sans la perdre.
+    fireEvent.mouseEnter(seance);
+    fireEvent.mouseLeave(seance);
+    fireEvent.mouseEnter(screen.getByRole("tooltip"));
+    await act(() => new Promise((r) => setTimeout(r, 250)));
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByRole("tooltip"));
+    await act(() => new Promise((r) => setTimeout(r, 250)));
     expect(screen.queryByRole("tooltip")).toBeNull();
 
     expect(within(screen.getByTestId("frise-conges")).getByText(/Carnaval/)).toBeInTheDocument();

@@ -169,16 +169,35 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
   const aujourdhui = jourDe(new Date());
   const avecAujourdhui = aujourdhui >= premier && aujourdhui <= frise.fin;
   const [bulle, setBulle] = useState<{ seance: Seance; x: number; y: number; haut: number } | null>(null);
+  // WCAG 1.4.13 : la bulle se survole. Quitter la séance la ferme après un
+  // court délai, que l'entrée du pointeur sur la bulle annule.
+  const fermeture = useRef<number | undefined>(undefined);
+  const annulerFermeture = () => window.clearTimeout(fermeture.current);
+  const fermerBientot = () => {
+    annulerFermeture();
+    fermeture.current = window.setTimeout(() => setBulle(null), 150);
+  };
+  useEffect(() => () => window.clearTimeout(fermeture.current), []);
   useEffect(() => {
     if (!bulle) return;
     const echap = (e: KeyboardEvent) => e.key === "Escape" && setBulle(null);
+    // La bulle est fixe : elle suivrait mal sa séance, on la ferme au défilement.
+    const fermer = () => setBulle(null);
     document.addEventListener("keydown", echap);
-    return () => document.removeEventListener("keydown", echap);
+    window.addEventListener("scroll", fermer, true);
+    window.addEventListener("resize", fermer);
+    return () => {
+      document.removeEventListener("keydown", echap);
+      window.removeEventListener("scroll", fermer, true);
+      window.removeEventListener("resize", fermer);
+    };
   }, [bulle]);
   const montrer = (seance: Seance, el: HTMLElement) => {
+    annulerFermeture();
     const r = el.getBoundingClientRect();
     setBulle({ seance, x: r.left, y: r.bottom, haut: r.top });
   };
+  const enConflit = frise.lignes.flatMap((l) => l.seances).filter((s) => s.conflits.length > 0);
 
   const grille = "grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]";
 
@@ -239,7 +258,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
                           data-conflit={s.conflits.length > 0 || undefined}
                           aria-describedby={ouverte ? "frise-bulle" : undefined}
                           onMouseEnter={(e: MouseEvent<HTMLElement>) => montrer(s, e.currentTarget)}
-                          onMouseLeave={() => setBulle(null)}
+                          onMouseLeave={fermerBientot}
                           onFocus={(e: FocusEvent<HTMLElement>) => montrer(s, e.currentTarget)}
                           onBlur={() => setBulle(null)}
                           className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflits.length ? "ring-2 ring-danger-500 ring-offset-1" : ""}`}
@@ -283,7 +302,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
       <p className="mb-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-loam-600">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="h-3 w-4 rounded-sm ring-2 ring-danger-500 ring-offset-1" />
-          Séance en conflit (survole-la pour le détail)
+          Séance en conflit{enConflit.length > 0 ? " (détail ci-dessous)" : ""}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="h-3 w-4 rounded-sm bg-humus-200/80" />
@@ -297,14 +316,30 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
         )}
       </p>
 
-      {bulle && <Bulle {...bulle} />}
+      {enConflit.length > 0 && (
+        <div className="mt-3" data-testid="frise-conflits">
+          <h3 className="m-0 text-sm font-bold text-loam-900">Conflits</h3>
+          <ul className="m-0 mt-1 list-none space-y-1 p-0 text-sm text-loam-700">
+            {enConflit.map((s) => (
+              <li key={s.id}>
+                <Lien url={s.url} className={`font-bold text-loam-900 ${focus}`}>
+                  {s.session}
+                </Lien>
+                , {plageCourte(s.du, s.au)} : <span className="text-danger-700">{s.conflits.join(" · ")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {bulle && <Bulle {...bulle} onMouseEnter={annulerFermeture} onMouseLeave={fermerBientot} />}
     </section>
   );
 }
 
 // L'infobulle d'une séance (v1 `_frise_tooltip`) : quand, la session entière,
 // où, avec qui, combien d'inscrit·es, le workflow, et les conflits.
-function Bulle({ seance: s, x, y, haut }: { seance: Seance; x: number; y: number; haut: number }) {
+function Bulle({ seance: s, x, y, haut, onMouseEnter, onMouseLeave }: { seance: Seance; x: number; y: number; haut: number; onMouseEnter: () => void; onMouseLeave: () => void }) {
   const largeur = Math.min(288, window.innerWidth - 16);
   const gauche = Math.max(8, Math.min(x, window.innerWidth - largeur - 8));
   const enDessous = y + 260 < window.innerHeight;
@@ -316,7 +351,9 @@ function Bulle({ seance: s, x, y, haut }: { seance: Seance; x: number; y: number
       id="frise-bulle"
       role="tooltip"
       data-testid="frise-bulle"
-      className="pointer-events-none fixed z-[60] rounded-lg bg-white p-3 text-xs text-loam-700 shadow-lg ring-1 ring-loam-200"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className="fixed z-[60] rounded-lg bg-white p-3 text-xs text-loam-700 shadow-lg ring-1 ring-loam-200"
       style={{ left: gauche, width: largeur, ...(enDessous ? { top: y + 6 } : { bottom: window.innerHeight - haut + 6 }) }}
     >
       <p className="m-0 flex items-start gap-2">
@@ -381,6 +418,10 @@ const PASTILLES_RUN: Record<string, string> = {
   blocked: "bg-danger-50 text-danger-700",
   failed: "bg-danger-50 text-danger-700",
   task_open: "bg-humus-100 text-humus-800",
+  suspended: "bg-loam-100 text-loam-500",
+  skipped: "bg-loam-100 text-loam-500",
+  missed: "bg-loam-100 text-loam-500",
+  task_removed: "bg-loam-100 text-loam-500",
 };
 
 function CetteSemaine({ total, echeances }: { total: number; echeances: EcheanceWorkflow[] }) {
@@ -399,7 +440,7 @@ function CetteSemaine({ total, echeances }: { total: number; echeances: Echeance
                 {e.en_retard ? "En retard" : e.echeance ? jourEcheance(e.echeance) : ""}
               </span>
               <span className="flex-none text-xs text-loam-600">{e.genre_libelle}</span>
-              <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-[1_1_12rem] font-bold [overflow-wrap:anywhere]">
                 {e.titre}
                 {e.statut_libelle && (
                   <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${PASTILLES_RUN[e.statut] ?? "bg-loam-100 text-loam-700"}`}>

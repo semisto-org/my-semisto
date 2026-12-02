@@ -75,7 +75,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {/* Huit entrées (avec l'Academy) ne tiennent pas sous 352 px : la barre défile alors en elle-même. */}
+      {/* Huit entrées (avec l'Academy) ne tiennent pas sous 364 px : la barre défile alors en elle-même. */}
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
