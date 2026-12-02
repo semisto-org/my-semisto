@@ -45,7 +45,7 @@ const PAGE: PageSession = {
   ],
   reglages: "/app/academy/sessions/4/reglages",
   places: { prises: 2, capacite: 20, libres: 18, en_attente_acompte: 1 },
-  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/projects/11/training/edit#activity-price" },
+  prix: { base_cents: 145000, acompte_cents: 30000, tva: null, autres_tarifs: 0, packs: 1, modifier: "/app/academy/sessions/4/prix" },
   resume: { inscriptions: 5, confirmees: 1, a_confirmer: 2, liste_attente: 1, encaisse_cents: 175000, attendu_cents: 435000, reste_cents: 260000, reste_partiel: 1, reste_sans_paiement: 1 },
   inscriptions: [
     inscrit(
@@ -155,7 +155,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     renderPage();
     expect(await screen.findByTestId("places")).toHaveTextContent("5 inscriptions · 2 places prises sur 20 · 18 places libres · 1 en attente d'acompte");
     expect(screen.getByTestId("prix")).toHaveTextContent(`${euros(145000)} · acompte ${euros(30000)} · 1 pack`);
-    expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/projects/11/training/edit#activity-price");
+    expect(screen.getByRole("link", { name: "Modifier le prix" })).toHaveAttribute("href", "/academy/sessions/4/prix");
     const resume = screen.getByTestId("resume");
     expect(resume).toHaveTextContent("+ 2 à confirmer");
     expect(resume).toHaveTextContent("1 en liste d'attente");

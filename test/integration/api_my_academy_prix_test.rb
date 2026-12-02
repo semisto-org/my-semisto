@@ -1,0 +1,158 @@
+require "test_helper"
+
+# v2 : le « Prix » d'une session (`GET /api/v1/my/academy/sessions/:id/prix`), lu
+# comme la section « Prix » de l'écran v1 `trainings#edit`, et la suppression
+# d'un autre tarif (`DELETE /api/v1/participant_categories/:id`) avec la raison
+# de l'écran. Ce que ce banc gèle :
+# - la garde de l'onglet Réglages : membre du projet, jamais un autre hub ni une
+#   session fermée, aucun grant academio, outil éteint = 404 ;
+# - la matière : prix de base, acompte, TVA, intitulé, autres tarifs et pourquoi
+#   chacun ne se supprime pas ;
+# - les écritures passent par les portes existantes et se relisent ;
+# - les liens qui menaient à la section v1 mènent à l'écran v2.
+class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @moi = users(:two)
+    @autre = users(:one)
+    memberships(:two_wallonie).update!(role: "member")
+    @activity = Project.create!(hub: @hub, name: "CFC 2027", kind: "academy", academy_status: "planned",
+                                registration_mode: "closed", creator: @moi, access: "invite_only")
+    @activity.project_memberships.create!(user: @moi)
+    @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+  end
+
+  def lire(id = @list.id)
+    get "/api/v1/my/academy/sessions/#{id}/prix"
+    assert_response :success
+    JSON.parse(response.body)["academy_session_prix"]
+  end
+
+  def tarif!(label, euros, deposit: nil, quota: nil)
+    ParticipantCategory.add_to!(@list, creator: @moi, attributes: { label: label, price_euros: euros, deposit_euros: deposit, quota: quota })
+  end
+
+  test "sans prix : rien, l'intitulé par défaut, et les liens v1 des packs et du calcul" do
+    r = lire
+    assert_equal @activity.id, r["projet_id"]
+    assert_nil r["base"]
+    assert_equal [], r["autres_tarifs"]
+    assert_equal "Participation", r["libelle_defaut"]
+    assert_equal 0, r["packs"]
+    assert_match %r{/projects/#{@activity.id}/training/edit#activity-packs\z}, r["packs_url"]
+    assert_match %r{/projects/#{@activity.id}/training/edit#price-calculator\z}, r["calcul_url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
+  end
+
+  test "le prix de base se pose et se corrige par PATCH /projects/:id/training, puis se relit" do
+    patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGINE, as: :json,
+          params: { price_euros: "250", deposit_euros: "50", price_label: "", vat_rate: "21" }
+    assert_response :success
+    r = lire
+    assert_equal({ "libelle" => "Participation", "prix_cents" => 25_000, "acompte_cents" => 5_000 }, r["base"].except("id"))
+    assert_in_delta 21.0, r["tva"]
+
+    patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGINE, as: :json,
+          params: { price_euros: "260.5", deposit_euros: "", price_label: "Adulte" }
+    assert_response :success
+    assert_equal({ "libelle" => "Adulte", "prix_cents" => 26_050, "acompte_cents" => 0 }, lire["base"].except("id"))
+  end
+
+  test "les autres tarifs : ajout, correction, et pourquoi chacun ne se supprime pas" do
+    tarif!("Adulte", 250)
+    post "/api/v1/participant_lists/#{@list.id}/participant_categories", headers: ORIGINE, as: :json,
+         params: { label: "Enfant", price_euros: "120", deposit_euros: "30", quota: "4" }
+    assert_response :created
+    enfant = JSON.parse(response.body).dig("participant_category", "recording_id")
+
+    r = lire
+    assert_equal "Adulte", r.dig("base", "libelle")
+    assert_equal [ { "id" => enfant, "libelle" => "Enfant", "prix_cents" => 12_000, "acompte_cents" => 3_000, "quota" => 4, "suppression" => nil } ],
+                 r["autres_tarifs"]
+
+    patch "/api/v1/participant_categories/#{enfant}", headers: ORIGINE, as: :json, params: { label: "Enfant (−12 ans)", quota: "" }
+    assert_response :success
+    assert_equal [ "Enfant (−12 ans)", nil, 3_000 ], lire["autres_tarifs"].first.values_at("libelle", "quota", "acompte_cents")
+
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Jeanne", last_name: "Exemple", email: "jeanne@exemple.org")
+    inscrit = Recording.compose!(bucket: @activity, creator: @moi, parent: @list,
+                                 recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual",
+                                                             participant_category_id: Recording.find(enfant).recordable_id),
+                                 title: "Jeanne")
+    assert_equal "Utilisé par 1 inscription : impossible à supprimer.", lire["autres_tarifs"].first["suppression"]
+    delete "/api/v1/participant_categories/#{enfant}", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal({ "code" => "tariff_not_removable", "reason" => "registrations", "count" => 1,
+                   "message" => "Le tarif « Enfant (−12 ans) » est utilisé par 1 inscription : il ne peut pas être supprimé." },
+                 JSON.parse(response.body)["error"])
+
+    base = lire.dig("base", "id")
+    delete "/api/v1/participant_categories/#{base}", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "base", JSON.parse(response.body).dig("error", "reason")
+
+    inscrit.recordable.update!(participant_category_id: Recording.find(base).recordable_id)
+    assert_nil lire["autres_tarifs"].first["suppression"]
+    delete "/api/v1/participant_categories/#{enfant}", headers: ORIGINE
+    assert_response :success
+    assert_equal "Tarif « Enfant (−12 ans) » supprimé (il est dans la corbeille du projet).", JSON.parse(response.body)["message"]
+    assert_equal "trashed", Recording.find(enfant).status
+    assert_equal [], lire["autres_tarifs"]
+  end
+
+  test "un tarif dans un pack ne se supprime pas" do
+    tarif!("Adulte", 250)
+    enfant = tarif!("Enfant", 120)
+    pack = TrainingPack.add_to!(@list, creator: @moi, attributes: { name: "Famille", price_euros: 300 })
+    pack.recordable.update_from!({}, items: { enfant.recordable_id.to_s => 1 })
+    r = lire
+    assert_equal 1, r["packs"]
+    assert_equal "Fait partie de 1 pack : retire-le d'abord du pack.", r["autres_tarifs"].first["suppression"]
+    delete "/api/v1/participant_categories/#{enfant.id}", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal [ "packs", 1 ], JSON.parse(response.body)["error"].values_at("reason", "count")
+  end
+
+  test "les liens qui menaient à la section v1 mènent à l'écran v2" do
+    get "/api/v1/my/academy/sessions/#{@list.id}/reglages"
+    assert_equal "/app/academy/sessions/#{@list.id}/prix", JSON.parse(response.body).dig("academy_session_reglages", "prix", "modifier")
+    get "/api/v1/my/academy/sessions/#{@list.id}"
+    assert_equal "/app/academy/sessions/#{@list.id}/prix", JSON.parse(response.body).dig("academy_session", "prix", "modifier")
+  end
+
+  test "une session fermée, un autre hub, une liste qui n'est pas Academy, un outil éteint : 404 ; un tarif d'ailleurs aussi" do
+    Current.set(session: nil, user: @autre) do
+      fermee = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "planned", registration_mode: "closed",
+                               creator: @autre, access: "invite_only")
+      fermee.project_memberships.create!(user: @autre)
+      @fermee = fermee.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+      @tarif_ferme = ParticipantCategory.add_to!(@fermee, creator: @autre, attributes: { label: "A", price_euros: 1 })
+      @autre_tarif_ferme = ParticipantCategory.add_to!(@fermee, creator: @autre, attributes: { label: "B", price_euros: 1 })
+      ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "planned",
+                                 registration_mode: "closed", creator: @autre, access: "invite_only")
+      ailleurs.project_memberships.create!(user: @autre)
+      @ailleurs = ailleurs.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+      cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
+      cercle.project_memberships.create!(user: @autre)
+      cercle.project_memberships.create!(user: @moi)
+      @cercle = cercle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+    end
+    [ @fermee, @ailleurs, @cercle ].each do |l|
+      get "/api/v1/my/academy/sessions/#{l.id}/prix"
+      assert_response :not_found
+    end
+    delete "/api/v1/participant_categories/#{@autre_tarif_ferme.id}", headers: ORIGINE
+    assert_response :not_found
+    assert_equal "active", @autre_tarif_ferme.reload.status
+
+    assert_not InterfaceGrant.exists?(user: @moi, hub: @hub, interface: "academio")
+    lire
+    @hub.update!(disabled_tools: [ "participant_list" ])
+    get "/api/v1/my/academy/sessions/#{@list.id}/prix"
+    assert_response :not_found
+  end
+end

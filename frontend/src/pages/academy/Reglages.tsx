@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { useGesteReglages, useReglages, type GesteReglages, type PageReglages, type Personne } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
-import { EnteteSession, euros } from "./EnteteSession";
+import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
 // L'onglet « Réglages » d'une session Academy, d'après l'écran v1
@@ -11,8 +11,8 @@ import { FilSession } from "./Presences";
 // dates), le type et le lieu, les détails (statut, inscription, places,
 // drapeaux, animateurs, accès My Semisto, checklist, note, album, bilan),
 // « Appliquer le gabarit » et « Supprimer la session ». Chaque bloc s'enregistre
-// à son bouton, jamais au changement d'un champ. Le prix, ses autres tarifs, son
-// calcul et ses packs se règlent encore sur l'écran v1, par un lien.
+// à son bouton, jamais au changement d'un champ. Le prix et ses autres tarifs se
+// règlent sur l'écran « Prix », par un lien.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -287,9 +287,9 @@ function BlocPrix({ page }: { page: PageReglages }) {
         ))}
       </dl>
       <p className="m-0">
-        <a href={p.modifier} className={lien}>
+        <Lien url={p.modifier} className={lien}>
           Régler le prix, les tarifs et les packs
-        </a>
+        </Lien>
       </p>
     </Bloc>
   );

@@ -54,7 +54,7 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Fanny EXEMPLE" ], r["animateurs_proposables"].map { |p| p["nom"] }
     assert_includes r["acces_proposables"].map { |p| p["id"] }, @fanny.id
     assert r["gabarit"]
-    assert_match %r{/projects/#{@activity.id}/training/edit#activity-price\z}, r.dig("prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/prix", r.dig("prix", "modifier")
     assert_equal({ "admin" => false, "inscrits" => 0, "possible" => false, "jours" => 30 }, r["suppression"])
     assert_equal "/app/academy/sessions/#{@list.id}/reglages", r.dig("entete", "reglages")
 

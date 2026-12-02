@@ -265,14 +265,14 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
 
   # ── LE PRIX DE LA FORMATION (2026-10-07) — un prix de base, des packs. ─────────
 
-  test "la page de la formation n'a plus de section « Tarifs » : le prix s'y lit, se règle dans les Réglages" do
+  test "la page de la formation n'a plus de section « Tarifs » : le prix s'y lit, se règle dans la v2" do
     get participant_list_path(list_of(@activity))
     assert_response :success
     assert_select "[data-testid=add-category]", count: 0
     assert_select "[data-testid=category-#{@cat_full.recordable.id}]", count: 0
     assert_select "[data-testid=training-price]", text: /250,00\s€/
     assert_select "[data-testid=training-price]", text: /1 autre tarif/
-    assert_select "[data-testid=edit-training-price][href=?]", edit_project_training_path(@activity, anchor: "activity-price")
+    assert_select "[data-testid=edit-training-price][href=?]", "/app/academy/sessions/#{list_of(@activity).id}/prix"
   end
 
   test "un seul prix : un pack se crée avec son nombre de personnes, en un geste" do

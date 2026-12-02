@@ -284,7 +284,11 @@ class OpenapiGenerator
           },
           "/participant_categories/{id}" => {
             "patch" => { "summary" => "Correct a tariff. Only the keys sent are written: fixing the label never wipes the deposit (#975). A key sent empty clears it (price/deposit → 0, quota → unlimited).",
-                         "parameters" => [ id_param("id", RECORDING_ID) ] + tariff }
+                         "parameters" => [ id_param("id", RECORDING_ID) ] + tariff },
+            "delete" => { "summary" => "Remove an « other tariff »: it goes to the project's trash (restorable), like the screen. " \
+                                       "422 tariff_not_removable {reason (base|registrations|packs), count, message} when it is the base price, " \
+                                       "or still carries registrations or an active pack. Returns {trashed, recording_id, message}.",
+                          "parameters" => [ id_param("id", RECORDING_ID) ] }
           },
           "/participant_lists/{participant_list_id}/participants" => {
             "post" => { "summary" => "Register someone by hand: the person is found in the hub by email (case-insensitive) or created, then registered and traced « registered » — Participant.register_manually!. 422 participant_already_registered on a duplicate.",

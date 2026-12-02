@@ -42,7 +42,18 @@ export function messageRefus(e: unknown): string {
   return "La présence n'a pas été enregistrée. Réessaie dans un instant.";
 }
 
-export function FilSession({ id, nom, page }: { id: string | undefined; nom: string | undefined; page: string }) {
+// `parent` : la page d'où descend celle-ci (« Réglages » pour le prix), entre la session et elle.
+export function FilSession({
+  id,
+  nom,
+  page,
+  parent,
+}: {
+  id: string | undefined;
+  nom: string | undefined;
+  page: string;
+  parent?: { libelle: string; vers: string };
+}) {
   return (
     <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
@@ -59,6 +70,16 @@ export function FilSession({ id, nom, page }: { id: string | undefined; nom: str
                 {nom}
               </Link>
             </li>
+            {parent && (
+              <>
+                <li aria-hidden="true">›</li>
+                <li>
+                  <Link to={parent.vers} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                    {parent.libelle}
+                  </Link>
+                </li>
+              </>
+            )}
             <li aria-hidden="true">›</li>
             <li aria-current="page">{page}</li>
           </>
