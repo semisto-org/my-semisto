@@ -27,7 +27,10 @@ class AnimateursEnContactsTest < ActiveSupport::TestCase
     par_lien = nouvel_utilisateur("autre-adresse@example.org", member: membre)
     lie = @hub.contacts.create!(kind: "person", first_name: "Lien", last_name: "Membre", member: membre)
     inconnu = nouvel_utilisateur("nouveau@example.org")
-    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ inconnu.id, 0, par_lien.id ])
+    # L'état HÉRITÉ : des ids d'utilisateurs, que la validation d'aujourd'hui
+    # (contacts du hub) refuserait ; on les pose donc en base, comme l'import.
+    type = @hub.training_types.create!(name: "Stage")
+    type.update_columns(trainer_ids: [ inconnu.id, 0, par_lien.id ])
 
     assert_difference -> { @hub.contacts.count }, 1 do
       AnimateursEnContacts.call

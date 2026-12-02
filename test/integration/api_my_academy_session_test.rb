@@ -139,7 +139,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
     fermee = session!("Session fermée", membre: @autre)
-    inscrire!("Secret", "confirmed", liste: fermee.training_root)
+    inscrire!("Secret", "confirmed", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Adulte", 10_000))
     memberships(:one_wallonie).update!(role: "member")
     get "/api/v1/my/academy/sessions/#{fermee.training_root.id}"
     assert_response :not_found
