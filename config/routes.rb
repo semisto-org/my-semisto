@@ -2726,6 +2726,9 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
+      # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
+      get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
+      post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
       # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
       get "my/academy/types", to: "my_academy_types#index"
       get "my/academy/types/:id", to: "my_academy_types#show"
