@@ -73,7 +73,7 @@ describe("Messages d'un projet", () => {
 
   const statut = () => document.querySelector('p.sr-only[role="status"]');
 
-  it("en-tête, onglets entre écrans v2, épinglés en tête, lignes étirées vers la v1", async () => {
+  it("en-tête, onglets entre écrans v2, épinglés en tête, lignes étirées vers la page v2 du message", async () => {
     const appels = stub();
     renderPage("/projets/7/messages");
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
@@ -90,7 +90,7 @@ describe("Messages d'un projet", () => {
     expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/72");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });
-    expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/projets/7/messages/101");
 
     const lien = screen.getByRole("link", { name: /^Plantation samedi\s*\(non lu\)$/ });
     const plantation = lien.closest("li")!;

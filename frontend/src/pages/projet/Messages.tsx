@@ -10,8 +10,8 @@ import { Icon } from "../../ui/Icon";
 // L'onglet « Messages » d'un projet, d'après le tableau de messages v1
 // (message_boards/show) : les épinglés à part, en tête, puis les messages du
 // plus récent au plus ancien ; une ligne = l'auteur, le sujet, sa catégorie,
-// la signature, un extrait et le nombre de commentaires. Ouvrir un message,
-// en écrire un, Tâches et Documents mènent encore à la v1.
+// la signature, un extrait et le nombre de commentaires. Un message s'ouvre
+// dans sa page v2 (`Message.tsx`) ; en écrire un mène encore à la v1.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
 // `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation.
@@ -282,6 +282,7 @@ function Liste({ messages }: { messages: MessageDuTableau[] }) {
 }
 
 function Ligne({ m }: { m: MessageDuTableau }) {
+  const { id: projetId } = useParams();
   const auteur = m.auteur?.name ?? "Quelqu'un";
   return (
     <li className="relative flex gap-3 border-b border-loam-900/10 pb-4 pt-5 last:border-b-0">
@@ -291,13 +292,13 @@ function Ligne({ m }: { m: MessageDuTableau }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-2">
           <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
-            <a
-              href={ouvrirRecording(m.id)}
+            <Link
+              to={`/projets/${projetId}/messages/${m.id}`}
               className="text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
             >
               {m.title}
               {!m.lu && <span className="sr-only"> (non lu)</span>}
-            </a>
+            </Link>
           </h3>
           {m.category && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 [overflow-wrap:anywhere]">{m.category.label}</span>}
           {!m.lu && <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-brand-500" />}
