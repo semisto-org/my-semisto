@@ -199,6 +199,8 @@ describe("Academy › Tâches", () => {
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
     expect(within(equipe).getByRole("region", { name: "Communication" })).toBeInTheDocument();
+    // Sous le titre de projet (h2), la liste descend d'un niveau.
+    expect(within(equipe).getByRole("heading", { level: 3, name: "Communication" })).toBeInTheDocument();
     expect(within(equipe).getByRole("link", { name: "Ouvrir le projet Équipe Academy" })).toHaveAttribute("href", "/projets/5/taches");
     expect(within(equipe).getByRole("link", { name: "Nouvelle liste dans Équipe Academy" })).toHaveAttribute("href", "/academio/tasks#academio-tasks-project-5");
 

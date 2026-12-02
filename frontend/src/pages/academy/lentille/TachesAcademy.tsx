@@ -185,7 +185,7 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
         </div>
       </div>
       {b.todoset ? (
-        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} />
+        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} />
       ) : (
         <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
       )}

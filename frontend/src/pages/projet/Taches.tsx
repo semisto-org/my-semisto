@@ -39,6 +39,8 @@ type Ecran = {
   enCours: { id: number; fait: boolean } | null;
   echec: number | null;
   basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => void;
+  // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
+  niveau: 2 | 3;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -112,7 +114,20 @@ export function Taches() {
 // L'outil Tâches d'un projet, avec ses gestes (cocher, ajouter) : l'onglet du
 // projet le monte sous son en-tête, Academy › Tâches une fois par projet. Le
 // focus retombe sur `titre` quand rien de plus proche ne reste.
-export function OutilTaches({ donnees, projetId, titre }: { donnees: TachesDuProjet; projetId: string; titre: RefObject<HTMLElement | null> }) {
+// `niveau` : le niveau de titre des listes, 2 sous le titre de la page (onglet
+// Tâches d'un projet), 3 quand l'outil est monté sous un titre de niveau 2
+// (Academy › Tâches, un bloc par projet).
+export function OutilTaches({
+  donnees,
+  projetId,
+  titre,
+  niveau = 2,
+}: {
+  donnees: TachesDuProjet;
+  projetId: string;
+  titre: RefObject<HTMLElement | null>;
+  niveau?: 2 | 3;
+}) {
   const cocher = useCocherTache(projetId);
   const [annonce, setAnnonce] = useState("");
   const [echec, setEchec] = useState<number | null>(null);
@@ -188,6 +203,7 @@ export function OutilTaches({ donnees, projetId, titre }: { donnees: TachesDuPro
         enCours: cocher.isPending && cocher.variables ? { id: cocher.variables.id, fait: cocher.variables.fait } : null,
         echec,
         basculer,
+        niveau,
       }}
     >
       <p role="status" className="sr-only">
@@ -309,22 +325,24 @@ function Liste({ liste }: { liste: ListeTaches }) {
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
+  const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
+  const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <h2 id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
         <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
           {liste.title}
         </a>
-      </h2>
+      </TitreListe>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <h3 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
-          </h3>
+          </TitreGroupe>
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>

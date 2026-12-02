@@ -109,6 +109,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const [filtre, setFiltre] = useState("");
   const [aFiltre, setAFiltre] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
   const titreDossier = useRef<HTMLHeadingElement>(null);
 
   const projets = useMesProjets("tous");
@@ -196,7 +197,10 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const requetes = [projets, fiche, dossier, fil];
   const enEchec = requetes.filter((q) => q.isError);
   const introuvable = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 403);
-  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => titre.current?.focus());
+  // Le focus revient au titre de l'onglet ; monté sans en-tête (Academy ›
+  // Documents, `enTete={null}`), il n'y a pas de titre ici : la page elle-même
+  // le reçoit, jamais le document entier.
+  const reessayer = () => void Promise.all(enEchec.map((q) => q.refetch())).finally(() => (titre.current ?? cadre.current)?.focus());
 
   const suffixe = params.toString() ? `?${params}` : "";
   const racineDesLiens = base ?? `/projets/${projetId}/documents`;
@@ -357,7 +361,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   }
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div ref={cadre} tabIndex={-1} className="flex max-w-[1280px] flex-col gap-5 pb-10 focus:outline-none">
       {enTete !== undefined ? (
         enTete
       ) : (
