@@ -219,6 +219,8 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
     const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(fil).toHaveTextContent("Academy›Réglages›Lieux›Verger du Nord");
     expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/reglages/lieux");
+    // Une cible d'au moins 44 px, même pour un mot court.
+    expect(within(fil).getByRole("link", { name: "Lieux" })).toHaveClass("min-h-11", "min-w-11");
     expect(within(fil).getByText("Verger du Nord")).toHaveAttribute("aria-current", "page");
     expect(screen.getByLabelText("Nom")).toHaveValue("Verger du Nord");
     expect(screen.getByLabelText("Type de lieu")).toHaveValue("Ferme");
@@ -263,6 +265,34 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
     expect(screen.getByLabelText("Capacité")).toHaveFocus();
     expect(screen.getByLabelText("Capacité")).toHaveAttribute("aria-invalid", "true");
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("la fiche : une virgule devient un point ; une coordonnée qui n'est pas un décimal ou sort de ses bornes se dit, le focus y va, rien ne part", async () => {
+    const appels = stub();
+    const router = renderPage("/academy/reglages/lieux/2");
+    const latitude = await screen.findByLabelText("Latitude");
+    const longitude = screen.getByLabelText("Longitude");
+    expect(latitude).toHaveAttribute("inputmode", "decimal");
+    expect(longitude).toHaveAttribute("inputmode", "decimal");
+
+    fireEvent.change(latitude, { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(latitude).toHaveFocus();
+    expect(latitude).toHaveAttribute("aria-invalid", "true");
+    expect(latitude).toHaveAccessibleDescription(/entre -90 et 90/);
+
+    fireEvent.change(latitude, { target: { value: "50,4669" } });
+    fireEvent.change(longitude, { target: { value: "-181" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(longitude).toHaveFocus();
+    expect(longitude).toHaveAccessibleDescription(/entre -180 et 180/);
+    expect(latitude).not.toHaveAttribute("aria-invalid");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.change(longitude, { target: { value: " -4,8675 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/lieux"));
+    expect(appels.find((a) => a.method === "PATCH")!.body).toMatchObject({ latitude: "50.4669", longitude: "-4.8675" });
   });
 
   it("la fiche : un refus du serveur est dit, le résumé prend le focus, la saisie reste", async () => {

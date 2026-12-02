@@ -129,7 +129,7 @@ export function Maillon({ children, url, courant = false }: { children: ReactNod
       <li aria-hidden="true">›</li>
       <li className="min-w-0 [overflow-wrap:anywhere]">
         {url && !courant ? (
-          <Lien url={url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Lien url={url} className={`inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-brand-700 underline ${focus}`}>
             {children}
           </Lien>
         ) : (

@@ -22,6 +22,14 @@ class TrainingLocation < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :hub_id, case_sensitive: false }
   validates :capacity, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  # Des coordonnées WGS84 : un nombre décimal signé (la colonne décimale
+  # changerait « abc » en 0 et couperait « 50,4 » à 50 ; la validation lit la
+  # valeur saisie, avant conversion).
+  validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
+  validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
+  # Un type ajouté aux types adaptés est un type du hub ; un id resté d'un type
+  # supprimé depuis ne bloque pas l'enregistrement.
+  validate :types_compatibles_du_hub, if: :will_save_change_to_compatible_training_type_ids?
 
   # ── Enrichissement (parité legacy academy_training_locations) ────────────────
   # Galerie : liste de chaînes (texte multi-lignes en entrée) ; types compatibles : ids.
@@ -40,4 +48,14 @@ class TrainingLocation < ApplicationRecord
   def compatible_training_types = hub.training_types.where(id: compatible_training_type_ids)
 
   def coordinates? = latitude.present? && longitude.present?
+
+  private
+
+  def types_compatibles_du_hub
+    ajoutes = compatible_training_type_ids - Array(compatible_training_type_ids_in_database).map(&:to_i)
+    return if ajoutes.empty? || hub.nil?
+    return if hub.training_types.where(id: ajoutes).count == ajoutes.size
+
+    errors.add(:compatible_training_type_ids, :foreign)
+  end
 end

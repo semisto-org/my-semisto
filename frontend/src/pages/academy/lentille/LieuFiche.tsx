@@ -17,6 +17,15 @@ const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-whit
 const etiquette = "text-sm font-bold text-loam-800";
 const aide = "m-0 text-xs text-loam-600";
 
+// Une coordonnée saisie : vide, ou un décimal signé (virgule ou point) dans
+// ses bornes. Rend la valeur à envoyer (avec un point), ou null si elle ne va pas.
+export function coordonnee(saisie: string, borne: number): string | null {
+  const v = saisie.trim().replace(",", ".");
+  if (v === "") return "";
+  if (!/^[+-]?\d+(\.\d+)?$/.test(v)) return null;
+  return Math.abs(Number(v)) <= borne ? v : null;
+}
+
 export function LieuFiche() {
   const id = Number(useParams().id);
   // Le nom du fil d'Ariane : la même requête que l'écran, lue dans le cache
@@ -96,6 +105,10 @@ function Formulaire({ d }: { d: FicheLieu }) {
   const [galerie, setGalerie] = useState(l.galerie.join("\n"));
   const [erreurNom, setErreurNom] = useState<string | null>(null);
   const [erreurCapacite, setErreurCapacite] = useState<string | null>(null);
+  const [erreurLatitude, setErreurLatitude] = useState<string | null>(null);
+  const [erreurLongitude, setErreurLongitude] = useState<string | null>(null);
+  const refLatitude = useRef<HTMLInputElement>(null);
+  const refLongitude = useRef<HTMLInputElement>(null);
   const [erreurs, setErreurs] = useState<string[]>([]);
   const refNom = useRef<HTMLInputElement>(null);
   const refCapacite = useRef<HTMLInputElement>(null);
@@ -111,10 +124,17 @@ function Formulaire({ d }: { d: FicheLieu }) {
     const texte = nom.trim();
     const places = capacite.trim();
     const capaciteValide = places === "" || /^\d+$/.test(places);
+    const lat = coordonnee(latitude, 90);
+    const lon = coordonnee(longitude, 180);
     setErreurNom(texte ? null : "Donne un nom au lieu.");
     setErreurCapacite(capaciteValide ? null : "La capacité est un nombre entier de places, 0 ou plus.");
+    setErreurLatitude(lat === null ? "La latitude est un nombre décimal entre -90 et 90, par exemple 50,4669." : null);
+    setErreurLongitude(lon === null ? "La longitude est un nombre décimal entre -180 et 180, par exemple 4,8675." : null);
+    // Le focus va au premier champ fautif, dans l'ordre de l'écran.
     if (!texte) return refNom.current?.focus();
     if (!capaciteValide) return refCapacite.current?.focus();
+    if (lat === null) return refLatitude.current?.focus();
+    if (lon === null) return refLongitude.current?.focus();
     modifier.mutate(
       {
         name: texte,
@@ -123,8 +143,8 @@ function Formulaire({ d }: { d: FicheLieu }) {
         capacity: places === "" ? null : Number(places),
         country: pays.trim(),
         has_accommodation: hebergement,
-        latitude: latitude.trim(),
-        longitude: longitude.trim(),
+        latitude: lat,
+        longitude: lon,
         website_url: site.trim(),
         description,
         photo_gallery: galerie,
@@ -213,11 +233,37 @@ function Formulaire({ d }: { d: FicheLieu }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Champ id="lieu-latitude" libelle="Latitude">
-          <input id="lieu-latitude" inputMode="decimal" value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="50.4669" className={champ} />
+        <Champ id="lieu-latitude" libelle="Latitude" erreur={erreurLatitude ?? undefined}>
+          <input
+            ref={refLatitude}
+            id="lieu-latitude"
+            inputMode="decimal"
+            value={latitude}
+            onChange={(e) => {
+              setLatitude(e.target.value);
+              setErreurLatitude(null);
+            }}
+            placeholder="50,4669"
+            aria-invalid={erreurLatitude ? true : undefined}
+            aria-describedby={decrit("lieu-latitude", false, erreurLatitude)}
+            className={champ}
+          />
         </Champ>
-        <Champ id="lieu-longitude" libelle="Longitude">
-          <input id="lieu-longitude" inputMode="decimal" value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="4.8675" className={champ} />
+        <Champ id="lieu-longitude" libelle="Longitude" erreur={erreurLongitude ?? undefined}>
+          <input
+            ref={refLongitude}
+            id="lieu-longitude"
+            inputMode="decimal"
+            value={longitude}
+            onChange={(e) => {
+              setLongitude(e.target.value);
+              setErreurLongitude(null);
+            }}
+            placeholder="4,8675"
+            aria-invalid={erreurLongitude ? true : undefined}
+            aria-describedby={decrit("lieu-longitude", false, erreurLongitude)}
+            className={champ}
+          />
         </Champ>
       </div>
 

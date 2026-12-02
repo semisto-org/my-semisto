@@ -254,7 +254,10 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     lieu = @hub.training_locations.create!(name: "Verger du Nord", address: "Rue des Pommiers 1", capacity: 24, has_accommodation: true,
                                            location_type: "Ferme", country: "Belgique", latitude: 50.4669, website_url: "https://exemple.org",
                                            description: "Accès PMR", photo_gallery: "https://exemple.org/a.jpg\nhttps://exemple.org/b.jpg",
-                                           compatible_training_type_ids: [ taille.id, poda.id ])
+                                           compatible_training_type_ids: [ taille.id ])
+    # Une donnée ancienne qui pointe vers un type d'un autre hub (la validation
+    # l'interdit désormais) : la fiche ne la rend pas.
+    lieu.update_column(:compatible_training_type_ids, [ taille.id, poda.id ])
     projet_academy!(lieu)
 
     f = lire("/api/v1/my/academy/settings/locations/#{lieu.id}")["academy_location"]
@@ -292,6 +295,32 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     delete "/api/v1/academio/locations/#{lieu.id}", headers: origine
     assert_response :no_content
     assert_nil projet.reload.training_location_id, "comme en v1, les sessions perdent leur lieu"
+  end
+
+  test "fiche d'un lieu : l'API refuse une coordonnée qui n'est pas un décimal ou sort de ses bornes, et un type d'un autre hub" do
+    lieu = @hub.training_locations.create!(name: "Verger du Nord", latitude: 50.4669, longitude: 4.8675)
+    poda = @ailleurs.training_types.create!(name: "Poda", color: "#3B82F6")
+    origine = { "Origin" => "http://www.example.com" }
+    [ { latitude: "abc" }, { latitude: "50,4" }, { latitude: "90.5" }, { longitude: "-180.1" }, { compatible_training_type_ids: [ poda.id ] } ].each do |champs|
+      patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: champs
+      assert_response :unprocessable_content, champs.inspect
+      lieu.reload
+      assert_equal [ 50.4669, 4.8675 ], [ lieu.latitude.to_f, lieu.longitude.to_f ], champs.inspect
+      assert_empty lieu.compatible_training_type_ids, champs.inspect
+    end
+    patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { compatible_training_type_ids: [ poda.id ] }
+    assert_match(/Types d'activité adaptés doivent être des types d'activité de ce hub/, response.body)
+
+    patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { latitude: "-12.5", longitude: "" }
+    assert_response :success
+    assert_equal [ -12.5, nil ], [ lieu.reload.latitude.to_f, lieu.longitude ]
+
+    # Un id resté d'un type supprimé depuis ne bloque pas l'enregistrement.
+    taille = @hub.training_types.create!(name: "Taille", color: "#EF4444")
+    lieu.update!(compatible_training_type_ids: [ taille.id ])
+    taille.destroy!
+    patch "/api/v1/academio/locations/#{lieu.id}", headers: origine, as: :json, params: { name: "Verger" }
+    assert_response :success
   end
 
   test "fiche d'un lieu : un lieu d'un autre hub n'existe pas (404), ni à lire ni à écrire ; 403 sans la lentille" do
