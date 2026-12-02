@@ -80,16 +80,37 @@ export function Reglages() {
   );
 }
 
-type Agir = (g: GesteReglages, succes: string | ((reponse: unknown) => string), retour: string) => void;
+// `bloc` : l'id du titre du bloc qui agit. Son refus s'affiche dans le bloc,
+// près du bouton (sinon, au téléphone, il tomberait hors de l'écran), et le
+// focus y revient si le bouton du geste a disparu.
+type Agir = (g: GesteReglages, succes: string | ((reponse: unknown) => string), bloc: string) => void;
+type Erreur = { cle: string; message: string } | null;
+// La clé d'un refus : le bloc, ou « gabarit » pour le bouton d'en-tête des détails.
+const cleErreur = (g: GesteReglages, bloc: string) => (g.geste === "gabarit" ? "gabarit" : bloc);
 
 function Contenu({ page }: { page: PageReglages }) {
   const geste = useGesteReglages(page.projet_id);
   const navigate = useNavigate();
   const me = useMe();
   const [annonce, setAnnonce] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<Erreur>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(minuteur.current), []);
+
+  // Le geste réussi, la page se relit et son bouton peut disparaître APRÈS la
+  // fin du geste (« Appliquer le gabarit ») : la cible est gardée, puis posée
+  // au rendu suivant si le focus est tombé sur la page. Elle se lâche une fois
+  // la relecture rendue, que le focus ait dû bouger ou non.
+  const cible = useRef<{ id: string; page: PageReglages } | null>(null);
+  const [tour, setTour] = useState(0);
+  useEffect(() => {
+    const c = cible.current;
+    if (!c) return;
+    const actif = document.activeElement;
+    const perdu = !actif || actif === document.body || !actif.isConnected;
+    if (perdu) document.getElementById(c.id)?.focus();
+    if (perdu || page !== c.page) cible.current = null;
+  }, [page, tour]);
 
   const annoncer = (m: string) => {
     setAnnonce("");
@@ -97,27 +118,29 @@ function Contenu({ page }: { page: PageReglages }) {
     minuteur.current = setTimeout(() => setAnnonce(m), 50);
   };
 
-  // `retour` : le titre du bloc, où le focus revient si le bouton du geste a disparu.
-  const agir: Agir = (g, succes, retour) => {
+  const agir: Agir = (g, succes, bloc) => {
     if (geste.isPending) return;
     setErreur(null);
     geste.mutate(g, {
       onSuccess: (reponse) => {
         if (g.geste === "supprimer") {
-          const academio = me.data?.grants.includes("academio");
-          navigate(academio ? "/academy" : "/");
+          // Le message de la v1 (`flash.projects.trashed`), annoncé à l'arrivée par le Shell.
+          const message = `« ${page.champs.nom} » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland.`;
+          navigate(me.data?.grants.includes("academio") ? "/academy" : "/", { state: { message } });
           return;
         }
         annoncer(typeof succes === "string" ? succes : succes(reponse));
+        cible.current = { id: bloc, page };
+        setTour((t) => t + 1);
       },
-      onError: (e) => setErreur(messageEchec(e)),
-      onSettled: () => {
+      onError: (e) => {
+        setErreur({ cle: cleErreur(g, bloc), message: messageEchec(e) });
         const actif = document.activeElement;
-        if (actif && actif !== document.body && actif.isConnected) return;
-        document.getElementById(retour)?.focus();
+        if (!actif || actif === document.body || !actif.isConnected) document.getElementById(bloc)?.focus();
       },
     });
   };
+  const refus = (cle: string) => (erreur?.cle === cle ? erreur.message : null);
   const occupe = geste.isPending;
 
   return (
@@ -125,19 +148,24 @@ function Contenu({ page }: { page: PageReglages }) {
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      {erreur && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-          {erreur}
-        </p>
-      )}
       <div className="grid gap-6 lg:grid-cols-2">
-        <BlocSession page={page} occupe={occupe} agir={agir} />
-        <BlocTypeLieu page={page} occupe={occupe} agir={agir} />
+        <BlocSession page={page} occupe={occupe} agir={agir} refus={refus("reglages-session")} />
+        <BlocTypeLieu page={page} occupe={occupe} agir={agir} refus={refus("reglages-type")} />
       </div>
       <BlocPrix page={page} />
-      <BlocDetails page={page} occupe={occupe} agir={agir} />
-      <BlocSuppression page={page} occupe={occupe} agir={agir} />
+      <BlocDetails page={page} occupe={occupe} agir={agir} refus={refus("reglages-details")} refusGabarit={refus("gabarit")} />
+      <BlocSuppression page={page} occupe={occupe} agir={agir} refus={refus("reglages-supprimer")} />
     </section>
+  );
+}
+
+// Le refus d'un geste, dans son bloc, près de son bouton.
+function Refus({ message, className = "" }: { message: string | null; className?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className={`m-0 text-sm font-semibold text-danger-700 ${className}`}>
+      {message}
+    </p>
   );
 }
 
@@ -155,7 +183,7 @@ function Bloc({ id, titre, enTete, children }: { id: string; titre: string; enTe
   );
 }
 
-function BlocSession({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+function BlocSession({ page, occupe, agir, refus }: { page: PageReglages; occupe: boolean; agir: Agir; refus: string | null }) {
   const [nom, setNom] = useState(page.champs.nom);
   const [du, setDu] = useState(page.champs.du ?? "");
   const [au, setAu] = useState(page.champs.au ?? "");
@@ -186,12 +214,13 @@ function BlocSession({ page, occupe, agir }: { page: PageReglages; occupe: boole
             Gérer les séances
           </a>
         </div>
+        <Refus message={refus} className="sm:col-span-2" />
       </form>
     </Bloc>
   );
 }
 
-function BlocTypeLieu({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+function BlocTypeLieu({ page, occupe, agir, refus }: { page: PageReglages; occupe: boolean; agir: Agir; refus: string | null }) {
   const [type, setType] = useState(page.champs.training_type_id ? String(page.champs.training_type_id) : "");
   const [lieu, setLieu] = useState(page.champs.training_location_id ? String(page.champs.training_location_id) : "");
   const envoyer = (e: FormEvent) => {
@@ -231,6 +260,7 @@ function BlocTypeLieu({ page, occupe, agir }: { page: PageReglages; occupe: bool
             Enregistrer
           </button>
         </div>
+        <Refus message={refus} className="sm:col-span-2" />
       </form>
     </Bloc>
   );
@@ -264,7 +294,19 @@ function BlocPrix({ page }: { page: PageReglages }) {
   );
 }
 
-function BlocDetails({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+function BlocDetails({
+  page,
+  occupe,
+  agir,
+  refus,
+  refusGabarit,
+}: {
+  page: PageReglages;
+  occupe: boolean;
+  agir: Agir;
+  refus: string | null;
+  refusGabarit: string | null;
+}) {
   const c = page.champs;
   const [statut, setStatut] = useState(c.academy_status);
   const [mode, setMode] = useState(c.registration_mode);
@@ -343,6 +385,7 @@ function BlocDetails({ page, occupe, agir }: { page: PageReglages; occupe: boole
         </div>
       }
     >
+      <Refus message={refusGabarit} />
       <form onSubmit={envoyer} className="flex flex-col gap-5">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className={etiquette}>
@@ -383,7 +426,7 @@ function BlocDetails({ page, occupe, agir }: { page: PageReglages; occupe: boole
         </div>
 
         <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-1 border-0 p-0">
-          <legend className="sr-only">Opérations</legend>
+          <legend className="sr-only">Suivi de la formation</legend>
           {DRAPEAUX.map(([cle, libelle]) => (
             <label key={cle} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
               <input
@@ -439,6 +482,7 @@ function BlocDetails({ page, occupe, agir }: { page: PageReglages; occupe: boole
             Enregistrer les détails
           </button>
         </div>
+        <Refus message={refus} />
       </form>
     </Bloc>
   );
@@ -471,6 +515,11 @@ export function ChoixPersonnes({
   const cherche = sansAccents(texte.trim());
   const trouves = cherche ? proposables.filter((p) => !choisis.includes(p.id) && sansAccents(p.nom).includes(cherche)) : [];
 
+  // Vider puis remplir : la même phrase deux fois de suite se redit.
+  const annoncerChoix = (m: string) => {
+    setAnnonce("");
+    window.setTimeout(() => setAnnonce(m), 50);
+  };
   const ajouter = (p: Personne) => {
     onChange([...choisis, p.id]);
     setTexte("");
@@ -518,7 +567,9 @@ export function ChoixPersonnes({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
+              if (!cherche) return;
               if (trouves.length === 1 && trouves[0]) ajouter(trouves[0]);
+              else annoncerChoix(trouves.length === 0 ? "Personne ne correspond." : `${trouves.length} personnes correspondent : choisis dans la liste.`);
             }
           }}
           placeholder="Tape un nom"
@@ -559,7 +610,7 @@ export function ChoixPersonnes({
   );
 }
 
-function BlocSuppression({ page, occupe, agir }: { page: PageReglages; occupe: boolean; agir: Agir }) {
+function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; occupe: boolean; agir: Agir; refus: string | null }) {
   const s = page.suppression;
   const nom = page.champs.nom;
   const [confirmer, setConfirmer] = useState(false);
@@ -609,6 +660,7 @@ function BlocSuppression({ page, occupe, agir }: { page: PageReglages; occupe: b
               Annuler
             </button>
           </div>
+          <Refus message={refus} />
         </div>
       ) : (
         <div>

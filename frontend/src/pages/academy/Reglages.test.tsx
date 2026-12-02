@@ -52,7 +52,8 @@ const PAGE: PageReglages = {
 
 type Ecriture = { methode: string; url: string; corps: unknown };
 
-function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number] } = {}) {
+// `apres` : la page que relit l'écran une fois un geste réussi.
+function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number], apres = undefined as PageReglages | undefined } = {}) {
   const ecritures: Ecriture[] = [];
   vi.stubGlobal(
     "fetch",
@@ -63,6 +64,7 @@ function stub({ page = PAGE, reponse = [{}, 200] as [unknown, number] } = {}) {
       if (sommaire) return sommaire;
       if (init?.method && init.method !== "GET") {
         ecritures.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        if (apres && reponse[1] < 300) page = apres;
         return ok(reponse[0], reponse[1]);
       }
       if (url.includes("/my/academy/sessions/3/reglages")) return ok({ academy_session_reglages: page });
@@ -159,6 +161,11 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Oui, supprimer la session" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy"));
     expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training/trash", corps: null }]);
+    // Le flash de la v1, annoncé à l'arrivée, puis retiré de l'historique.
+    expect(
+      await screen.findByText("« Concevoir sa forêt comestible » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland."),
+    ).toHaveAttribute("role", "status");
+    await waitFor(() => expect(router.state.location.state).toBeNull());
   });
 
   it("supprimer : pas pour une session qui a des inscrit·es, ni pour qui n'est pas admin", async () => {
@@ -172,11 +179,33 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(await screen.findByText("Seul·e un·e admin du hub peut supprimer une session.")).toBeInTheDocument();
   });
 
-  it("un refus du serveur se dit, en clair", async () => {
+  it("un refus du serveur se dit, en clair, dans le bloc qui a agi", async () => {
     stub({ reponse: [{ error: { code: "invalid", messages: ["Nom doit être rempli(e)"] } }, 422] });
     renderPage();
-    fireEvent.click(within(await screen.findByRole("region", { name: "Type et lieu" })).getByRole("button", { name: "Enregistrer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Pas enregistré : Nom doit être rempli(e).");
+    const bloc = await screen.findByRole("region", { name: "Type et lieu" });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Enregistrer" }));
+    expect(await within(bloc).findByRole("alert")).toHaveTextContent("Pas enregistré : Nom doit être rempli(e).");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("« Appliquer le gabarit » disparaît à la relecture : le focus va au titre des détails, jamais sur la page", async () => {
+    stub({ reponse: [{ applied: true }, 200], apres: { ...PAGE, gabarit: false } });
+    renderPage();
+    const gabarit = await screen.findByRole("button", { name: "Appliquer le gabarit" });
+    gabarit.focus();
+    fireEvent.click(gabarit);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Appliquer le gabarit" })).toBeNull());
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Détails de la formation" })).toHaveFocus());
+  });
+
+  it("chercher une personne : Entrée avec plusieurs résultats le dit", async () => {
+    stub();
+    renderPage();
+    const acces = await screen.findByRole("group", { name: "Accès My Semisto" });
+    const champ = within(acces).getByRole("searchbox");
+    fireEvent.change(champ, { target: { value: "exemple" } });
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(await within(acces).findByText("3 personnes correspondent : choisis dans la liste.")).toHaveAttribute("role", "status");
   });
 
   it("une session introuvable", async () => {
