@@ -177,6 +177,7 @@ class PingMessage < ApplicationRecord
   private
 
   def diffuser_creation
+    Messagerie::Diffusion.message!(self, :cree) # v2 : le même geste, en signal JSON
     # #1444 — une réponse de fil arrive dans le panneau du fil ; dans le flux
     # (et la barre des pings) seulement si elle y est envoyée aussi.
     if reponse_de_fil?
@@ -196,6 +197,7 @@ class PingMessage < ApplicationRecord
   end
 
   def diffuser_edition
+    Messagerie::Diffusion.message!(self, :modifie) # v2 : le même geste, en signal JSON
     broadcast_replace_to ping_conversation, target: dom_id,
                          partial: "ping_messages/message", locals: { message: self }
     broadcast_replace_to ping_conversation, target: sidebar_dom_id,
@@ -203,6 +205,7 @@ class PingMessage < ApplicationRecord
   end
 
   def diffuser_retrait
+    Messagerie::Diffusion.message!(self, :retire) # v2 : le même geste, en signal JSON
     broadcast_remove_to ping_conversation, target: dom_id
     broadcast_remove_to ping_conversation, target: sidebar_dom_id
     if reponse_de_fil? && (racine = PingMessage.find_by(id: thread_parent_id))

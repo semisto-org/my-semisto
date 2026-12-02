@@ -8,6 +8,7 @@ import {
   useGesteGarde,
   useLireFil,
   useMentionnables,
+  signalerEcriture,
   useSuivreFil,
   type Geste,
   type Lieu,
@@ -128,6 +129,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
   const [html, setHtml] = useState(initial);
   const htmlCourant = useRef(html);
   const changer = (valeur: string) => {
+    if (valeur !== htmlCourant.current && texteDe(valeur)) signalerEcriture(hubId, lieu, id);
     htmlCourant.current = valeur;
     setHtml(valeur);
     ecrireBrouillon(cle, valeur);

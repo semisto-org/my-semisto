@@ -200,6 +200,23 @@ module Api
         render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: personnes).items.map { mentionnable(_1) } }
       end
 
+      # « … écrit » (`MessagerieController#ecrit`, même règle : `Messagerie::Ecrit`) :
+      # les abonnés du salon, les participants de la conversation, au plus une
+      # fois toutes les trois secondes. Rien n'est enregistré.
+      def ecrit_salon
+        salon = salon_demande
+        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: salon.id,
+                                    destinataires: User.where(id: salon.subscriptions.select(:user_id)))
+        head :no_content
+      end
+
+      def ecrit_ping
+        conversation = conversation_demandee
+        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "direct", id: conversation.id,
+                                    destinataires: conversation.participants)
+        head :no_content
+      end
+
       # Créer un canal (`MessagingChannelsController`) : les projets proposés
       # sont ceux dont je suis MEMBRE (actifs, hors modèles), et le canal est un
       # salon Chat du projet (`install_tool!`), comme en v1.

@@ -5,6 +5,7 @@ import { usePresence, useSommaire, type Lieu, type Ligne, type Sommaire } from "
 import { NouveauCanal, NouveauDirect, PastilleEnLigne } from "./Gestion";
 import { auTelephone, centrer, Fil, lienMessagerie, lienVue } from "./Fil";
 import { PanneauFil } from "./PanneauFil";
+import { useTempsReel } from "./TempsReel";
 import { VueFils, VueGardes } from "./Vues";
 
 // La Messagerie v2, d'après l'écran v1 `/messaging` (« façon Slack ») : à gauche
@@ -63,6 +64,8 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   const cibleLue = Number(params.get("message"));
   const cible = Number.isInteger(cibleLue) && cibleLue > 0 ? cibleLue : null;
   const aDroite = Boolean(ouverte || vue);
+  // Le temps réel : la colonne du hub montré, et la conversation ouverte.
+  useTempsReel(hubId ?? sommaire.data?.hub.id, hubId, ouverte);
 
   // Fermer le fil rend le focus à sa racine dans la conversation (au résumé
   // « N réponses » s'il est là), ramenée au milieu de la zone qui défile.
