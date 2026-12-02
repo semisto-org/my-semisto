@@ -13,8 +13,8 @@ import { AccesReserve, ACCENT, Ariane, Message, OngletsAcademy } from "./Commun"
 // l'identité et les coordonnées, les étiquettes, les organisations ou personnes
 // liées, les notes, l'historique dans l'Academy (sessions suivies avec statut,
 // payé, reste dû, retours et échéancier ; sessions animées), les commentaires et
-// le journal d'activité. On lit et on commente ; « Modifier » et « Encaisser »
-// restent en v1.
+// le journal d'activité. On lit et on commente ; « Modifier » ouvre le
+// formulaire v2, « Encaisser » reste en v1.
 
 const dateEtHeure = (iso: string) => {
   const d = new Date(iso);
@@ -98,9 +98,9 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
             </h1>
           </div>
         </div>
-        <a href={c.modifier_url} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Lien url={c.modifier_url} className={`${bouton} border border-loam-900/20 text-loam-900`}>
           Modifier
-        </a>
+        </Lien>
       </header>
 
       <Identite d={d} />

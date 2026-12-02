@@ -4,7 +4,8 @@ module Api
     # son formulaire de création (« Nouveau contact », « Ajouter un·e
     # formateur·rice ») et son fil de commentaires.
     #
-    # Jumeau de `::Academio::ContactsController` (show, new, create, comment) :
+    # Jumeau de `::Academio::ContactsController` (show, new, create, edit,
+    # update, comment) :
     # même garde (la lentille `academio`, scope `academio` relu à chaque requête),
     # même périmètre (`academy_contacts` : l'annuaire, les participant·es et les
     # formateur·rices ; tout autre contact du hub, ou d'un autre hub, est un 404),
@@ -62,6 +63,39 @@ module Api
 
         render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
                        message: I18n.t("flash.contacts.created") }, status: :created
+      end
+
+      # GET /my/academy/contacts/:id/edit : `Academio::ContactsController#edit`,
+      # dans le même périmètre que la fiche.
+      def edit
+        @contact = academy_contacts.includes(:tags).find(params[:id])
+        render json: AcademyContactResource.formulaire_edition(@contact, organisations: linkable_organisations.to_a,
+                                                                         etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
+      end
+
+      # PATCH /my/academy/contacts/:id : `Academio::ContactsController#update`
+      # (`ContactsManageable#update` puis `ensure_academy_tag!`). Comme à la
+      # création, tout ou rien : la fiche, ses étiquettes, ses organisations et
+      # « academy », que le champ « Étiquettes » ne peut pas retirer.
+      def update
+        @contact = academy_contacts.find(params[:id])
+        @contact.assign_attributes(contact_params)
+        aligner_les_etiquettes!
+        enregistre = Contact.transaction do
+          raise ActiveRecord::Rollback unless @contact.save
+
+          sync_associations!(@contact)
+          @contact.ranger_dans_academy!
+          true
+        end
+        unless enregistre
+          return render_error("invalid", :unprocessable_content,
+                              messages: @contact.errors.full_messages,
+                              champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
+        end
+
+        render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
+                       message: I18n.t("flash.contacts.updated") }
       end
 
       # POST /my/academy/contacts/:id/comments : `ContactsManageable#comment`.
