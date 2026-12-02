@@ -964,6 +964,25 @@ class OpenapiGenerator
           ]
         }
       },
+      # v2 : l'accueil « Activités » de l'Academy (lentille academio).
+      "/my/academy/activities" => { "get" => {
+        "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). " \
+                     "onglets and sous_onglets [{cle, libelle, url}] (the lens tabs; url is the v2 screen when it exists, the v1 one otherwise), " \
+                     "actions {ajouter_activite, ajouter_type} (v1 urls), " \
+                     "a_venir (sessions not done nor cancelled, by first day) and passees (done or cancelled, latest first): " \
+                     "[{id, nom, url (the v2 session page /app/academy/sessions/{list id}, else the v1 project), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
+                     "statut, annulee, lieu, inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
+                     "workflow {etat (a_lancer|en_cours|termine), phase, phase_libelle, prochaine {titre, echeance} or null, a_traiter} or null}]; " \
+                     "only academy projects the bearer can access. cette_semaine {total, echeances [{id, titre, genre, genre_libelle, echeance, en_retard, session, url}] (8 at most)}: " \
+                     "what the workflows expect within seven days, late ones included. " \
+                     "frise {debut (YYYY-MM), fin, precedent, suivant (three months back and forth), mois (ten first days), phases [{cle, libelle}], " \
+                     "lignes [{nom, url, couleur, seances [{id, session_id, session, type, url, couleur, du, au, debut, fin, journee, session_du, session_au, lieu, " \
+                     "animateurs, inscrits, capacite, workflow, conflits (sentences)}]}] (one line per activity type, else per session; dated, not cancelled, visible to the bearer), " \
+                     "conges [{du, au, libelle}]}.",
+        "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
+                            "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
+      } },
       # v2 : la page d'une session Academy, onglet « Inscrit·es ».
       "/my/academy/sessions/{id}" => { "get" => {
         "summary" => "One Academy session's « Inscrit·es » page, as the v1 /participant_lists/{id} screen reads it ({id} = the ParticipantList recording). " \
