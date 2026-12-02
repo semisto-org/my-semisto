@@ -32,11 +32,11 @@ const PAGE: PageApercu = {
   emails_auto: { prevus: [{ genre: "reminder", libelle: "Rappel", date: "2027-03-08" }], url: "/participant_lists/3/emails" },
   note: "Prévoir les bottes",
   seances: [
-    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", journee: false, url: "/schedule_entries/41" },
-    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", journee: false, url: "/schedule_entries/42" },
-    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", journee: true, url: "/schedule_entries/43" },
+    { id: 41, titre: "Jour 0", lieu: null, point_rdv: null, annulee: true, logistique: false, debut: "2027-03-14T08:00:00Z", journee: false, url: "/app/academy/sessions/3/seances/41" },
+    { id: 42, titre: "Jour 1, lecture du terrain", lieu: "Verger du haut", point_rdv: "8h30 au parking", annulee: false, logistique: true, debut: "2027-03-15T08:30:00Z", journee: false, url: "/app/academy/sessions/3/seances/42" },
+    { id: 43, titre: "Jour 2", lieu: null, point_rdv: null, annulee: false, logistique: false, debut: "2027-03-16T00:00:00+01:00", journee: true, url: "/app/academy/sessions/3/seances/43" },
   ],
-  ajouter_seance: "/schedules/9/schedule_entries/new",
+  ajouter_seance: "/app/academy/sessions/3/seances/new",
   fiche: {
     nom: "Concevoir sa forêt comestible", du: "2027-03-15", au: "2027-03-17",
     type: { id: 5, nom: "Forêt comestible", couleur: "#22C55E" }, lieu: null, places: 0,
@@ -104,7 +104,7 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(screen.getByTestId("note")).toHaveTextContent("Prévoir les bottes");
   });
 
-  it("les séances : par date, l'annulée barrée et dite, logistique, heure sauf journée entière, liens v1", async () => {
+  it("les séances : par date, l'annulée barrée et dite, logistique, heure sauf journée entière, liens v2", async () => {
     stub();
     renderPage();
     const seances = await screen.findByRole("region", { name: /Séances/ });
@@ -113,14 +113,14 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(annulee).toHaveTextContent("Annulée");
     expect(within(annulee!).getByText("Jour 0")).toHaveClass("line-through");
     expect(annulee).not.toHaveTextContent("Logistique");
-    expect(jour1).toHaveAttribute("href", "/schedule_entries/42");
+    expect(jour1).toHaveAttribute("href", "/academy/sessions/3/seances/42");
     expect(jour1).toHaveTextContent("Verger du haut");
     expect(jour1).toHaveTextContent("8h30 au parking");
     expect(jour1).toHaveTextContent("Logistique");
     expect(jour1).toHaveTextContent("15 mars 2027");
     expect(jour1).toHaveTextContent("09:30");
     expect(jour2!.textContent).not.toMatch(/\d\d:\d\d/);
-    expect(within(seances).getByRole("link", { name: "Ajouter une séance" })).toHaveAttribute("href", "/schedules/9/schedule_entries/new");
+    expect(within(seances).getByRole("link", { name: "Ajouter une séance" })).toHaveAttribute("href", "/academy/sessions/3/seances/new");
   });
 
   it("sans séance : l'état vide de la v1", async () => {
