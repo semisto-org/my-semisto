@@ -35,7 +35,7 @@ class AcademyContactResource
             email: contact.email.presence,
             telephone: contact.phone.presence,
             tva: contact.vat_number.presence,
-            linkedin: personne ? contact.linkedin_url.presence : nil,
+            linkedin: personne ? UrlWeb.sure(contact.linkedin_url) : nil, # durcissement : http(s) seulement, l'écran en fait un lien
             region: personne ? contact.region.presence : nil,
             derniere_visite: personne ? derniere_visite(contact) : nil,
             stage: stage(contact),

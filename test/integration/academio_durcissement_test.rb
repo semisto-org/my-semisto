@@ -174,6 +174,30 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     refute_piege JSON.parse(response.body).dig("workflow", "steps", 0, "actions", 0, "body")
   end
 
+  test "4. API v2 workflow d'un type (/my/academy/types/:id/workflow) : le message sort assaini" do
+    type = @hub.training_types.create!(name: "Stage")
+    etape = type.workflow_steps.create!(title: "Rappel", phase: "before", anchor: "each_block", offset_days: -1, at_time: "17:00",
+                                        actions_attributes: [ { kind: "email", title: "Rappel", recipients: [ "participants" ], subject: "À demain", body: PIEGE } ])
+    get "/api/v1/my/academy/types/#{type.id}/workflow", headers: @auth
+    assert_response :success
+    phase = JSON.parse(response.body)["academy_workflow"]["phases"].find { |p| p["cle"] == etape.phase }
+    refute_piege phase["etapes"].first["actions"].first["message"]
+  end
+
+  test "8. API v2 fiche d'un contact : le LinkedIn ne sort que s'il est http(s)" do
+    Recording.compose!(bucket: @session[:projet], creator: @user, parent: @session[:liste], title: "Alice",
+                       recordable: Participant.new(contact: @contact, participant_category: @session[:categorie].recordable,
+                                                   status: "registered", source: "manual"))
+    @contact.update_columns(linkedin_url: "javascript:alert(1)")
+    get "/api/v1/my/academy/contacts/#{@contact.id}", headers: @auth
+    assert_response :success
+    assert_nil JSON.parse(response.body).dig("academy_contact", "contact", "linkedin")
+
+    @contact.update_columns(linkedin_url: "https://www.linkedin.com/in/alice")
+    get "/api/v1/my/academy/contacts/#{@contact.id}", headers: @auth
+    assert_equal "https://www.linkedin.com/in/alice", JSON.parse(response.body).dig("academy_contact", "contact", "linkedin")
+  end
+
   # ── 5. v1 rôles du workflow : les quatre rôles, nommément ──
 
   test "5. v1 rôles : clés inconnues ignorées, formulaire non conforme sans erreur" do
