@@ -17,6 +17,12 @@ module Api
       include ::Academio::ContactsDirectory
       include ContactAttributesWritable
 
+      # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
+      # recherches par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: :tva, store: VatLookup::Cadence, name: "tva",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
       # GET /my/academy/contacts/:id : `Academio::ContactsController#show`.
       def show
         contact = academy_contacts.includes(:tags, :member).find(params[:id])

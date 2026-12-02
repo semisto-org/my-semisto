@@ -43,4 +43,17 @@ class ApiMyAcademyContactTvaTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/contacts/tva", params: { numero: "BE0790631657" }
     assert_response :forbidden
   end
+
+  test "au-delà de 30 recherches par minute : 429 nommé" do
+    VatLookup::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    30.times do
+      get "/api/v1/my/academy/contacts/tva", params: { numero: "BE0790631657" }
+      assert_response :success
+    end
+    get "/api/v1/my/academy/contacts/tva", params: { numero: "BE0790631657" }
+    assert_response :too_many_requests
+    assert_equal "rate_limited", response.parsed_body.dig("error", "code")
+  ensure
+    VatLookup::Cadence.backend = nil
+  end
 end

@@ -430,7 +430,13 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     fireEvent.change(tva, { target: { value: "BE0790631658" } });
     expect(tva).toHaveAttribute("aria-invalid", "true");
     expect(tva).toHaveAccessibleDescription(/sa clé de contrôle ne tombe pas juste/);
+    // Au milieu de la frappe, la forme belge ne se reproche pas encore :
+    // seulement au départ du champ (ou une fois les 10 chiffres saisis).
     fireEvent.change(tva, { target: { value: "BE12" } });
+    expect(tva).not.toHaveAttribute("aria-invalid");
+    expect(tva).not.toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
+    fireEvent.blur(tva);
+    expect(tva).toHaveAttribute("aria-invalid", "true");
     expect(tva).toHaveAccessibleDescription(/BE suivi de 10 chiffres/);
     await new Promise((r) => setTimeout(r, 500));
     expect(appels.some((a) => a.url.includes("/contacts/tva"))).toBe(false);
@@ -442,23 +448,38 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     fireEvent.change(await screen.findByLabelText("Type de contact"), { target: { value: "organisation" } });
     fireEvent.change(screen.getByLabelText("Localité"), { target: { value: "Namur" } });
     const tva = screen.getByLabelText("N° de TVA");
+    const etat = screen.getByTestId("registre-tva");
+    // Tout ce que le role=status a affiché : la réponse du registre arrive en
+    // UNE fois, déjà avec « champs vides remplis », jamais sans puis avec.
+    const vus: string[] = [];
+    const observateur = new MutationObserver(() => vus.push(etat.textContent ?? ""));
+    observateur.observe(etat, { childList: true, subtree: true, characterData: true });
     fireEvent.change(tva, { target: { value: "0790.631.657" } });
     expect(tva).toHaveAccessibleDescription(/Numéro valable : BE0790631657/);
     expect(tva).not.toHaveAttribute("aria-invalid");
 
-    const etat = screen.getByTestId("registre-tva");
     await waitFor(() => expect(etat).toHaveTextContent("Registre TVA : Exemple SRL · champs vides remplis"));
+    observateur.disconnect();
+    expect(vus.filter((t) => t.includes("Exemple SRL") && !t.includes("champs vides remplis"))).toEqual([]);
     expect(etat).toHaveAttribute("role", "status");
     expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)");
+    // Le badge se détache de l'état pour un lecteur d'écran.
+    expect(etat.textContent).toMatch(/champs vides remplis · Sur Peppol/);
     expect(appels.filter((a) => a.url.includes("/contacts/tva?numero=BE0790631657"))).toHaveLength(1);
     expect(screen.getByLabelText("Organisation")).toHaveValue("Exemple SRL");
     expect(screen.getByLabelText("Rue et numéro")).toHaveValue("Rue du Registre 2");
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");
     // Ce qui était déjà saisi n'est pas écrasé ; le registre le propose.
     expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
-    fireEvent.click(screen.getByRole("button", { name: "Reprendre les données du registre" }));
+    const reprendre = screen.getByRole("button", { name: "Reprendre les données du registre" });
+    reprendre.focus();
+    fireEvent.click(reprendre);
     expect(screen.getByLabelText("Localité")).toHaveValue("Yvoir");
     expect(screen.queryByRole("button", { name: "Reprendre les données du registre" })).not.toBeInTheDocument();
+    // Le bouton parti, le focus revient au n° de TVA et le statut le dit.
+    expect(tva).toHaveFocus();
+    expect(etat).toHaveTextContent("Données du registre reprises.");
+    expect(etat).not.toHaveTextContent("champs vides remplis");
 
     fireEvent.blur(tva);
     expect(tva).toHaveValue("BE0790631657");

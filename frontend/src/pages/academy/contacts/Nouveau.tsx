@@ -559,13 +559,24 @@ function ChampTva({
   personne: boolean;
 }) {
   const numero = normaliserTva(v.vat_number);
-  const erreurLocale = numero ? erreurTva(numero) : null;
-  const valable = numero && !erreurLocale ? numero : null;
+  const fauteFormat = numero ? erreurTva(numero) : null;
+  const valable = numero && !fauteFormat ? numero : null;
+  // Une faute de forme ne se dit pas au milieu de la frappe : au départ du
+  // champ, ou dès que les 10 chiffres d'un numéro belge sont là. Une fiche
+  // ouverte avec un numéro le dit tout de suite.
+  const [quitte, setQuitte] = useState(() => v.vat_number.trim() !== "");
+  const chiffres = v.vat_number.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^BE/, "").replace(/\D/g, "").length;
+  const belgeComplet = numero?.startsWith("BE") === true && chiffres >= 10;
+  const erreurLocale = fauteFormat && (quitte || belgeComplet) ? fauteFormat : null;
   const [recherche, setRecherche] = useState<string | null>(valable);
   // La frappe seule remplit : la fiche ouverte avec un numéro ne bouge pas.
   const saisi = useRef(false);
-  const dejaRempli = useRef<string | null>(null);
-  const [remplis, setRemplis] = useState(false);
+  // Le numéro dont les champs vides ont été remplis, et combien. Tant que le
+  // remplissage d'une réponse n'est pas décidé, l'état du registre attend :
+  // le role=status change une seule fois, avec « champs vides remplis ».
+  const [rempli, setRempli] = useState<{ numero: string; n: number } | null>(null);
+  const [repris, setRepris] = useState(false);
+  const champTva = useRef<HTMLInputElement>(null);
   const registre = useRegistreTva(recherche);
 
   useEffect(() => {
@@ -593,26 +604,32 @@ function ChampTva({
     return n;
   };
 
+  const enAttente = r?.found === true && saisi.current && rempli?.numero !== r.vat_number;
+  const remplis = r?.found === true && rempli?.numero === r.vat_number && rempli.n > 0;
+
   useEffect(() => {
-    if (!r?.found || !saisi.current || dejaRempli.current === r.vat_number) return;
-    dejaRempli.current = r.vat_number;
-    setRemplis(remplir(false) > 0);
+    if (!enAttente || !r) return;
+    setRempli({ numero: r.vat_number, n: remplir(false) });
     // `remplir` lit les champs du rendu où le registre a répondu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r]);
+  }, [r, enAttente]);
 
-  const differe = paires.some((p) => v[p.cle].trim() !== "" && aplatir(v[p.cle]) !== aplatir(p.valeur));
+  const differe = !enAttente && paires.some((p) => v[p.cle].trim() !== "" && aplatir(v[p.cle]) !== aplatir(p.valeur));
 
   const fautes = erreurs.vat_number ?? [];
   const decrit = ["aide-vat_number", "controle-vat_number", fautes.length > 0 && "erreur-vat_number"].filter(Boolean).join(" ");
 
   let etat: ReactNode = null;
-  if (recherche && (registre.isFetching || (!r && !registre.isError))) etat = <span className="text-loam-600">Recherche dans le registre TVA européen…</span>;
+  if (recherche && (registre.isFetching || enAttente || (!r && !registre.isError))) etat = <span className="text-loam-600">Recherche dans le registre TVA européen…</span>;
   else if (r?.found === true)
     etat = (
       <>
         <span className="text-loam-800">Registre TVA : {r.name || r.vat_number}</span>
-        {remplis && <span className="text-loam-600"> · champs vides remplis</span>}
+        {repris ? (
+          <span className="text-loam-600"> · Données du registre reprises.</span>
+        ) : (
+          remplis && <span className="text-loam-600"> · champs vides remplis</span>
+        )}
       </>
     );
   else if (r?.found === false) etat = <span className="text-red-700">Ce numéro n'existe pas dans le registre TVA européen (VIES).</span>;
@@ -625,14 +642,17 @@ function ChampTva({
       </label>
       <input
         id="contact-vat_number"
+        ref={champTva}
         type="text"
         value={v.vat_number}
         onChange={(e) => {
           saisi.current = true;
-          setRemplis(false);
+          setRempli((avant) => (avant ? { ...avant, n: 0 } : avant));
+          setRepris(false);
           poser("vat_number", e.target.value);
         }}
         onBlur={() => {
+          setQuitte(true);
           if (valable && v.vat_number !== valable) poser("vat_number", valable);
         }}
         autoComplete="off"
@@ -655,19 +675,32 @@ function ChampTva({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <p role="status" className="m-0" data-testid="registre-tva">
           {etat}
-          {r?.peppol === true && (
-            <span className="ml-2 inline-flex items-center rounded-full bg-lichen-100 px-2 py-0.5 font-semibold text-lichen-700">
-              Sur Peppol{r.peppol_address ? ` (${r.peppol_address})` : ""}
-            </span>
+          {/* Un séparateur que le lecteur d'écran entend entre l'état et le badge. */}
+          {r?.peppol === true && !enAttente && (
+            <>
+              <span className="sr-only"> · </span>
+              <span className="ml-2 inline-flex items-center rounded-full bg-lichen-100 px-2 py-0.5 font-semibold text-lichen-700">
+                Sur Peppol{r.peppol_address ? ` (${r.peppol_address})` : ""}
+              </span>
+            </>
           )}
-          {r?.peppol === false && <span className="ml-2 inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-semibold text-loam-700">Pas sur Peppol</span>}
+          {r?.peppol === false && (
+            <>
+              <span className="sr-only"> · </span>
+              <span className="ml-2 inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-semibold text-loam-700">Pas sur Peppol</span>
+            </>
+          )}
         </p>
         {differe && (
           <button
             type="button"
             onClick={() => {
               remplir(true);
-              setRemplis(false);
+              setRempli((avant) => (avant ? { ...avant, n: 0 } : avant));
+              setRepris(true);
+              // Le bouton disparaît une fois les champs repris : le focus
+              // revient au n° de TVA au lieu de tomber sur la page.
+              champTva.current?.focus();
             }}
             className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}
           >
