@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // La page d'une session Academy, onglet « Inscrit·es »
@@ -9,10 +9,11 @@ export type OngletSession = { cle: string; libelle: string; url: string; compte:
 
 export type EtatPaiement = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
 
-export type Echeance = { id: number; libelle: string | null; montant_cents: number; echeance: string | null; etat: string; etat_libelle: string };
+export type Echeance = { id: number; libelle: string | null; montant_cents: number; echeance: string | null; payee: boolean; etat: string; etat_libelle: string };
 
 export type Inscription = {
   id: number;
+  participant_id: number;
   nom: string;
   fiche: string;
   statut: "registered" | "confirmed" | "waitlist" | "cancelled";
@@ -74,6 +75,11 @@ export type PageSession = {
   jours_a_traiter: number;
   inscription_publique: { mode: string; mode_libelle: string; lien: string | null; apercu: string | null };
   emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
+  formulaire: {
+    tarifs: { id: number; libelle: string }[];
+    statuts: { cle: Inscription["statut"]; libelle: string }[];
+    genres_paiement: { cle: string; libelle: string }[];
+  } | null;
 };
 
 export function usePageSession(id: string | undefined) {
@@ -82,5 +88,60 @@ export function usePageSession(id: string | undefined) {
     queryFn: ({ signal }) => api<{ academy_session: PageSession }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.academy_session),
     enabled: !!id && /^\d+$/.test(id),
     retry: false,
+  });
+}
+
+// ── Les gestes de la page (A2b), par les points d'API qui existent déjà, avec
+// leurs gardes : membre du projet qui ÉCRIT (`read_only_project` sinon).
+// Chacun relit la page une fois fait.
+
+function useRelire(listeId: number) {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: ["academy", "session", String(listeId)] });
+}
+
+export type NouvelleInscription = { first_name: string; last_name: string; email: string; participant_category_id: number | null; status: string };
+
+// `Participant.register_manually!` : la personne du hub retrouvée par e-mail, ou créée.
+export function useInscrire(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: (n: NouvelleInscription) =>
+      api<{ participant: { recording_id: number } }>(`/participant_lists/${listeId}/participants`, { method: "POST", body: n }),
+    onSuccess: relire,
+  });
+}
+
+export function useChangerStatut(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: (c: { id: number; status: string }) => api(`/participants/${c.id}`, { method: "PATCH", body: { status: c.status } }),
+    onSettled: relire,
+  });
+}
+
+// « Encaisser » de la v1 : le paiement est enregistré, puis marqué payé par le
+// geste du modèle (`Payment#mark_paid!`) quand l'argent est déjà reçu.
+export function useEncaisser(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: async (c: { participantId: number; montantCents: number; genre: string; recu: boolean }) => {
+      const r = await api<{ payment: { id: number } }>(`/payments`, {
+        method: "POST",
+        body: { participant_id: c.participantId, amount_cents: c.montantCents, kind: c.genre },
+      });
+      if (c.recu) await api(`/payments/${r.payment.id}/mark_paid`, { method: "POST" });
+      return r.payment;
+    },
+    onSettled: relire,
+  });
+}
+
+export function useEcheancePayee(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: (c: { inscriptionId: number; echeanceId: number }) =>
+      api(`/participants/${c.inscriptionId}/payment_plan/installments/${c.echeanceId}/mark_paid`, { method: "POST" }),
+    onSettled: relire,
   });
 }

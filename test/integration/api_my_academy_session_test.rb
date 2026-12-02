@@ -164,4 +164,72 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     assert_equal @session.name, lire(headers: auth_for(@moi, %w[projecto])).dig("session", "nom")
   end
+
+  # ── A2b : les gestes de la page, par les points d'API existants ──────────
+
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  test "le formulaire de la page : tarifs, statuts et genres de paiement, libellés v1" do
+    f = lire["formulaire"]
+    assert_equal [ { "id" => @base.id, "libelle" => "Participation" } ], f["tarifs"]
+    assert_equal %w[registered confirmed waitlist cancelled], f["statuts"].map { |x| x["cle"] }
+    assert_equal "Confirmé", f["statuts"][1]["libelle"]
+    assert_equal [ "Acompte", "Solde", "Total" ], f["genres_paiement"].map { |x| x["libelle"] }
+  end
+
+  test "inscrire quelqu'un depuis l'écran, puis changer son statut sur la ligne" do
+    post "/api/v1/participant_lists/#{@liste.id}/participants", headers: ORIGINE,
+         params: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: @base.id, status: "registered" }
+    assert_response :created
+    rec_id = JSON.parse(response.body).dig("participant", "recording_id")
+    ligne = lire["inscriptions"].find { |l| l["id"] == rec_id }
+    assert_equal "registered", ligne["statut"]
+
+    patch "/api/v1/participants/#{rec_id}", headers: ORIGINE, params: { status: "waitlist" }
+    assert_response :success
+    assert_equal [ rec_id ], lire["liste_attente"].map { |l| l["id"] }
+
+    post "/api/v1/participant_lists/#{@liste.id}/participants", headers: ORIGINE, params: { first_name: "Hugo", last_name: "Exemple", email: "HUGO@exemple.org" }
+    assert_response :unprocessable_content
+    assert_equal "participant_already_registered", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "encaisser : le paiement enregistré puis marqué payé, comme « Encaisser » en v1" do
+    rec = inscrire!("Ines", "registered")
+    ligne = lire["inscriptions"].first
+    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: ligne["participant_id"], amount_cents: 10_000, kind: "deposit" }
+    assert_response :created
+    paiement = JSON.parse(response.body).dig("payment", "id")
+    post "/api/v1/payments/#{paiement}/mark_paid", headers: ORIGINE
+    assert_response :success
+    apres = lire["inscriptions"].find { |l| l["id"] == rec.id }
+    assert_equal [ "partial", 10_000 ], apres["paiement"].values_at("etat", "paye_cents")
+  end
+
+  test "marquer une échéance payée depuis la ligne" do
+    rec = inscrire!("Jules", "registered")
+    plan = PaymentPlan.create!(participant: rec.recordable)
+    acompte = plan.payment_installments.create!(label: "Acompte", due_on: Date.current, amount_cents: 10_000)
+    plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 20_000)
+    assert_equal [ false, false ], lire["inscriptions"].first.dig("echeancier", "echeances").map { |e| e["payee"] }
+
+    post "/api/v1/participants/#{rec.id}/payment_plan/installments/#{acompte.id}/mark_paid", headers: ORIGINE
+    assert_response :success
+    l = lire["inscriptions"].first
+    assert_equal [ true, false ], l.dig("echeancier", "echeances").map { |e| e["payee"] }
+    assert_equal 10_000, l.dig("paiement", "paye_cents")
+  end
+
+  test "les gestes suivent la garde v1 : une session d'un autre projet fermé reste hors d'atteinte" do
+    fermee = session!("Session fermée", membre: @autre)
+    secret = inscrire!("Secret", "registered", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Tarif", 10_000))
+    memberships(:one_wallonie).update!(role: "member")
+    post "/api/v1/participant_lists/#{fermee.training_root.id}/participants", headers: ORIGINE, params: { first_name: "X", last_name: "Y", email: "x@exemple.org" }
+    assert_response :not_found
+    patch "/api/v1/participants/#{secret.id}", headers: ORIGINE, params: { status: "cancelled" }
+    assert_response :not_found
+    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: secret.recordable_id, amount_cents: 100 }
+    assert_response :not_found
+    assert_equal "registered", secret.recordable.reload.status
+  end
 end

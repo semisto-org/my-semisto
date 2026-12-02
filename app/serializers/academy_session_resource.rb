@@ -62,6 +62,19 @@ class AcademySessionResource
   attribute(:annulees) { |p| self.class.lignes(p, p.annulees) }
   attribute(:jours_a_traiter) { |_| Participant::STALE_DEPOSIT_DAYS }
 
+  # Ce que les gestes de la page proposent (A2b), avec les libellés de la v1 :
+  # les tarifs (id de RECORDING, comme le formulaire v1), les statuts d'une
+  # inscription et les genres de paiement. Rien pour qui ne fait que lire.
+  attribute :formulaire do |p|
+    next nil if params[:lecture]
+
+    {
+      tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
+      statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
+      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } }
+    }
+  end
+
   attribute :inscription_publique do |p|
     mode = p.activity.registration_mode.to_s
     jeton = mode == "open" ? p.liste_inscription&.registration_token.presence : nil
@@ -139,6 +152,7 @@ class AcademySessionResource
     etat = etat_paiement(pa)
     {
       id: rec.id,
+      participant_id: pa.id,
       nom: contact.display_name,
       fiche: CHEMINS.edit_participant_path(rec),
       statut: pa.status,
@@ -196,6 +210,7 @@ class AcademySessionResource
           libelle: inst.label.presence,
           montant_cents: inst.amount_cents,
           echeance: inst.due_on&.iso8601,
+          payee: inst.paid?,
           etat: etat.to_s,
           etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}")
         }
