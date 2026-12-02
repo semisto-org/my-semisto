@@ -339,6 +339,28 @@ describe("Academy, nouveau contact", () => {
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toHaveFocus());
   });
 
+  it("modifier : avec un filtre, décocher une organisation liée qui n'y correspond pas la garde sous le focus jusqu'au prochain filtre", async () => {
+    const organisations = ["Ferme Exemple", "Asbl Exemple", "Coop Alpha", "Coop Beta", "Coop Gamma", "Coop Delta", "Coop Epsilon", "Coop Zeta", "Coop Eta"].map(
+      (nom, i) => ({ id: 20 + i, nom }),
+    );
+    stub({ edition: { ...EDITION, organisations, organisations_liees: [20] } });
+    renderPage("/academy/contacts/5/edit");
+    const liees = await screen.findByRole("group", { name: "Organisations liées" });
+    const filtre = within(liees).getByLabelText("Filtrer les organisations");
+    fireEvent.change(filtre, { target: { value: "coop" } });
+    // La liée reste visible malgré le filtre.
+    const ferme = within(liees).getByRole("checkbox", { name: "Ferme Exemple" });
+    ferme.focus();
+    fireEvent.click(ferme);
+    expect(ferme).not.toBeChecked();
+    expect(ferme).toBeInTheDocument();
+    expect(ferme).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+    // Au changement suivant du filtre, elle s'en va.
+    fireEvent.change(filtre, { target: { value: "coop a" } });
+    expect(within(liees).queryByRole("checkbox", { name: "Ferme Exemple" })).toBeNull();
+  });
+
   it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent", async () => {
     const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
     renderPage("/academy/contacts/5/edit");

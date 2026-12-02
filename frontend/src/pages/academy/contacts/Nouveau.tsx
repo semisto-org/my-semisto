@@ -331,6 +331,11 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
 // Les organisations liées d'une personne (`contacts/_form`, à la modification) :
 // des cases à cocher, filtrables quand elles sont nombreuses (les cochées
 // restent visibles), et les noms des organisations à créer.
+//
+// « Les cochées » sont celles du moment où le filtre a changé, pas celles de
+// l'instant : décocher une organisation qui ne correspond pas au filtre ne la
+// fait pas disparaître sous le focus (qui tomberait sur le body). Elle s'en va
+// au prochain changement du filtre.
 function Organisations({
   organisations,
   liees,
@@ -350,8 +355,9 @@ function Organisations({
   setNouvelles: (s: string) => void;
   erreurs: Record<string, string[]>;
 }) {
+  const [gardees, setGardees] = useState<number[]>(liees);
   const q = filtre.trim().toLowerCase();
-  const visibles = q ? organisations.filter((o) => o.nom.toLowerCase().includes(q) || liees.includes(o.id)) : organisations;
+  const visibles = q ? organisations.filter((o) => o.nom.toLowerCase().includes(q) || gardees.includes(o.id)) : organisations;
   const fautes = [...(erreurs.organisation_ids ?? []), ...(erreurs.new_organisation_names ?? [])];
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby="organisations-compte">
@@ -364,7 +370,16 @@ function Organisations({
           <label htmlFor="contact-filtre-organisations" className="text-sm font-bold text-loam-800">
             Filtrer les organisations
           </label>
-          <input id="contact-filtre-organisations" type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} className={entree} />
+          <input
+            id="contact-filtre-organisations"
+            type="search"
+            value={filtre}
+            onChange={(e) => {
+              setFiltre(e.target.value);
+              setGardees(liees);
+            }}
+            className={entree}
+          />
         </div>
       )}
       {organisations.length === 0 ? (
