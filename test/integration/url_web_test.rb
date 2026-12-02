@@ -91,4 +91,17 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cloud-link-url]", text: PIEGE
     assert_select "a[href^='javascript']", false
   end
+
+  test "Project : l'album photos d'une activité est une adresse http(s)" do
+    projet = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user)
+    assert_not projet.update(photo_album_url: PIEGE)
+    assert projet.errors.of_kind?(:photo_album_url, :invalid)
+    assert projet.update(photo_album_url: "photos.exemple.org/album")
+    assert_equal "https://photos.exemple.org/album", projet.photo_album_url
+    assert projet.update(photo_album_url: "")
+
+    # Une ligne ancienne n'empêche pas d'enregistrer le reste.
+    projet.update_columns(photo_album_url: PIEGE)
+    assert projet.reload.update(name: "Taille douce, printemps")
+  end
 end

@@ -11,7 +11,8 @@ cibles = {
   "contacts.linkedin_url" => Contact.where.not(linkedin_url: [ nil, "" ]),
   "members.linkedin_url" => Member.where.not(linkedin_url: [ nil, "" ]),
   "cloud_links.url" => CloudLink.where.not(url: [ nil, "" ]),
-  "plant_references.url" => Plant::Reference.where.not(url: [ nil, "" ])
+  "plant_references.url" => Plant::Reference.where.not(url: [ nil, "" ]),
+  "projects.photo_album_url" => Project.where.not(photo_album_url: [ nil, "" ])
 }
 
 total = 0

@@ -4,8 +4,8 @@
 <% from = nil unless defined?(from) %>
 <% if session.photo_album_url.present? || can_upload %>
   <div class="mt-4" data-testid="session-album">
-    <% if session.photo_album_url.present? %>
-      <%= link_to session.photo_album_url, target: "_blank", rel: "noopener",
+    <% if (lien = lien_web(session.photo_album_url)) %>
+      <%= link_to lien, target: "_blank", rel: "noopener",
             class: "inline-flex items-center gap-1.5 text-sm font-medium text-[#2D6A4F] transition hover:text-[#1B4332]" do %>
         <%= my_semisto_icon(:images, size: 16) %>
         <span><%= t("my_semisto.academy.album") %></span>

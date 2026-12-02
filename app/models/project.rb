@@ -436,6 +436,10 @@ class Project < ApplicationRecord
   # seulement dans le select de l'UI) — l'API polymorphe et l'import passent aussi
   # par là. Nil est valide (FK optionnelle).
   validate :training_refs_in_same_hub
+  # Durcissement : l'album photos d'une activité est une adresse http(s) (le
+  # portail en fait un lien), comme celui d'une séance (ScheduleEntry).
+  include UrlWeb
+  url_web :photo_album_url
 
   # ISC-83 — Nova (the AI teammate) is auto-added to every project at creation, so she
   # is pingable by any member and can read the project's Docs & Files (ISC-95/96/102).
