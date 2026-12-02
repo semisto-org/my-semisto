@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useMe } from "../../api/me";
 import { useSommaire, type Lieu, type Ligne, type Sommaire } from "../../api/messagerie";
-import { Fil, lienMessagerie } from "./Fil";
+import { auTelephone, Fil, lienMessagerie } from "./Fil";
 
 // La Messagerie v2, d'après l'écran v1 `/messaging` (« façon Slack ») : à gauche
 // la colonne (non lus en tête, favoris, QG, canaux rangés par dossier, messages
@@ -18,70 +18,104 @@ const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 export function Messagerie() {
   const { lieu: lieuBrut, id: idBrut } = useParams();
   const [params, setParams] = useSearchParams();
-  const hubParam = params.get("hub");
-  const hubId = hubParam && /^\d+$/.test(hubParam) ? Number(hubParam) : null;
   const me = useMe();
-  const sommaire = useSommaire(hubId);
+  const hubs = me.data?.hubs ?? [];
+  // `?hub=` ne vaut que s'il nomme un de mes hubs ; sinon, celui de la session.
+  const hubParam = params.get("hub");
+  const hubId = hubParam && hubs.some((h) => String(h.id) === hubParam) ? Number(hubParam) : null;
+  // Avec `?hub=`, on attend de savoir s'il est des miens avant de demander la colonne.
+  const sommaire = useSommaire(hubId, !hubParam || Boolean(me.data));
   const titre = useRef<HTMLHeadingElement>(null);
+  const [refocus, setRefocus] = useState(false);
 
   const lieu: Lieu | null = lieuBrut === "canal" || lieuBrut === "direct" ? lieuBrut : null;
   const id = Number(idBrut);
   const ouverte = lieu && Number.isInteger(id) && id > 0 ? { lieu, id } : null;
-  const hubs = me.data?.hubs ?? [];
+  const cleOuverte = ouverte ? `${ouverte.lieu}-${ouverte.id}` : null;
+
+  // Au téléphone, revenir à la liste rend le focus à la conversation qu'on quitte.
+  const precedente = useRef<string | null>(cleOuverte);
+  useEffect(() => {
+    const quittee = precedente.current;
+    precedente.current = cleOuverte;
+    if (quittee && !cleOuverte && auTelephone()) document.querySelector<HTMLElement>(`[data-conversation="${quittee}"]`)?.focus();
+  }, [cleOuverte]);
+
+  // « Réessayer » rend le focus au titre une fois la colonne rendue.
+  useEffect(() => {
+    if (!refocus || sommaire.isFetching) return;
+    titre.current?.focus();
+    setRefocus(false);
+  }, [refocus, sommaire.isFetching, sommaire.status]);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-4 md:flex-row md:gap-6">
-      <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${ouverte ? "hidden md:flex" : ""}`}>
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
-          Messagerie
-        </h1>
-        {hubs.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-600">
-            Hub
-            <select
-              value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub.id ?? "")}
-              onChange={(e) => setParams({ hub: e.target.value })}
-              className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              {hubs.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {sommaire.isPending ? (
-          <p role="status" className="m-0 text-loam-500">
-            Chargement des conversations…
-          </p>
-        ) : sommaire.isError && !sommaire.data ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger tes conversations.</p>
-            <button
-              type="button"
-              onClick={() => void sommaire.refetch().finally(() => titre.current?.focus())}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              Réessayer
-            </button>
-          </div>
-        ) : (
-          <Colonne s={sommaire.data} ouverte={ouverte} hub={hubParam} />
-        )}
-      </div>
-
-      <div className={`min-w-0 flex-1 ${ouverte ? "" : "hidden md:block"}`}>
-        {ouverte ? (
-          <Fil key={`${hubId}-${ouverte.lieu}-${ouverte.id}`} hubId={hubId} hub={hubParam} lieu={ouverte.lieu} id={ouverte.id} />
-        ) : (
-          <div className="rounded-2xl border border-loam-900/10 bg-white p-6">
-            <h2 className="m-0 text-xl font-black text-brand-800">Choisis un canal ou une conversation</h2>
-            <p className="mb-0 mt-2 text-loam-700">
-              Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
+    <div className="flex max-w-[1280px] flex-col gap-3">
+      <h1
+        ref={titre}
+        tabIndex={-1}
+        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none ${ouverte ? "sr-only md:not-sr-only" : ""}`}
+      >
+        Messagerie
+      </h1>
+      <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+        <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${ouverte ? "hidden md:flex" : ""}`}>
+          {hubs.length > 1 && (
+            <label className="flex flex-col gap-1 text-sm font-bold text-loam-600">
+              Hub
+              <select
+                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub.id ?? "")}
+                onChange={(e) => setParams({ hub: e.target.value })}
+                className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+              >
+                {hubs.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {sommaire.isPending ? (
+            <p role="status" className="m-0 text-loam-500">
+              Chargement des conversations…
             </p>
-          </div>
-        )}
+          ) : sommaire.isError && !sommaire.data ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <p className="m-0">Impossible de charger tes conversations.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRefocus(true);
+                  void sommaire.refetch();
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
+              >
+                Réessayer
+              </button>
+            </div>
+          ) : (
+            <Colonne s={sommaire.data} ouverte={ouverte} hubId={hubId} />
+          )}
+        </div>
+
+        <div className={`min-w-0 flex-1 ${ouverte ? "" : "hidden md:block"}`}>
+          {ouverte ? (
+            me.data ? (
+              <Fil key={`${hubId}-${cleOuverte}`} hubId={hubId} userId={me.data.id} lieu={ouverte.lieu} id={ouverte.id} />
+            ) : (
+              <p role="status" className="m-0 text-loam-500">
+                Chargement de la conversation…
+              </p>
+            )
+          ) : (
+            <div className="rounded-2xl border border-loam-900/10 bg-white p-6">
+              <h2 className="m-0 text-xl font-black text-brand-800">Choisis un canal ou une conversation</h2>
+              <p className="mb-0 mt-2 text-loam-700">
+                Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -89,7 +123,7 @@ export function Messagerie() {
 
 const nonLus = (n: number) => `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "s" : ""}`;
 
-function Colonne({ s, ouverte, hub }: { s: Sommaire; ouverte: { lieu: Lieu; id: number } | null; hub: string | null }) {
+function Colonne({ s, ouverte, hubId }: { s: Sommaire; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null }) {
   const [recherche, setRecherche] = useState("");
   const motif = plat(recherche.trim());
   const garde = <T extends Ligne>(lignes: T[]) => (motif ? lignes.filter((l) => plat(l.nom).includes(motif)) : lignes);
@@ -125,7 +159,7 @@ function Colonne({ s, ouverte, hub }: { s: Sommaire; ouverte: { lieu: Lieu; id: 
 
       <ul className="m-0 mt-2 list-none p-0">
         <li>
-          <a href={`/messaging/saved`} className={`${classeLigne} text-loam-700`}>
+          <a href={`/ouvrir/messagerie/${s.hub.id}?vue=saved`} className={`${classeLigne} text-loam-700`}>
             <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
             {s.gardes_a_traiter > 0 && (
               <span className="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-bold leading-5 text-loam-700">
@@ -137,7 +171,7 @@ function Colonne({ s, ouverte, hub }: { s: Sommaire; ouverte: { lieu: Lieu; id: 
         </li>
         {s.fils_non_lus !== null && (
           <li>
-            <a href="/messaging/threads" className={`${classeLigne} ${s.fils_non_lus > 0 ? "font-bold text-loam-900" : "text-loam-700"}`}>
+            <a href={`/ouvrir/messagerie/${s.hub.id}?vue=threads`} className={`${classeLigne} ${s.fils_non_lus > 0 ? "font-bold text-loam-900" : "text-loam-700"}`}>
               <span className="min-w-0 flex-1 truncate">Fils</span>
               {s.fils_non_lus > 0 && <Pastille n={s.fils_non_lus} />}
             </a>
@@ -160,7 +194,7 @@ function Colonne({ s, ouverte, hub }: { s: Sommaire; ouverte: { lieu: Lieu; id: 
           </h2>
           <ul className="m-0 list-none p-0">
             {g.lignes.map((l) => (
-              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hub={hub} />
+              <LienConversation key={`${l.lieu}-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} />
             ))}
           </ul>
         </section>
@@ -175,13 +209,16 @@ function Colonne({ s, ouverte, hub }: { s: Sommaire; ouverte: { lieu: Lieu; id: 
           <h2 id="messagerie-directs" className="m-0 text-xs font-bold text-loam-600">
             Messages directs
           </h2>
-          <a href="/messaging" className="text-xs font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-            Nouveau message direct
+          <a
+            href={`/ouvrir/messagerie/${s.hub.id}`}
+            className="inline-flex min-h-11 items-center text-xs font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            Nouveau message direct (ancienne version)
           </a>
         </div>
         <ul className="m-0 list-none p-0">
           {directs.map((l) => (
-            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hub={hub} />
+            <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} />
           ))}
         </ul>
         {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-loam-600">Aucun message direct pour l'instant.</p>}
@@ -202,13 +239,13 @@ function Pastille({ n }: { n: number }) {
   );
 }
 
-function LienConversation({ l, ouverte, hub }: { l: Ligne; ouverte: { lieu: Lieu; id: number } | null; hub: string | null }) {
+function LienConversation({ l, ouverte, hubId }: { l: Ligne; ouverte: { lieu: Lieu; id: number } | null; hubId: number | null }) {
   const courant = ouverte?.lieu === l.lieu && ouverte.id === l.id;
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
   const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
   return (
     <li>
-      <Link to={lienMessagerie(l.lieu, l.id, hub)} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
+      <Link to={lienMessagerie(l.lieu, l.id, hubId)} data-conversation={`${l.lieu}-${l.id}`} aria-current={courant ? "page" : undefined} className={`${classeLigne} ${teinte}`}>
         <span aria-hidden="true" className="w-4 flex-none text-center opacity-70">
           {l.lieu === "canal" ? "#" : "@"}
         </span>

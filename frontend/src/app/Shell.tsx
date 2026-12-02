@@ -41,7 +41,7 @@ export function Shell() {
             <NavLink
               key={entry.label}
               to={entry.to}
-              end
+              end={entry.to !== "/messagerie"}
               className={({ isActive }) => `${itemClass} ${isActive ? "bg-white/15 text-white" : ""}`}
               aria-label={entry.label}
               title={entry.label}
@@ -70,7 +70,7 @@ export function Shell() {
             <NavLink
               key={entry.label}
               to={entry.to}
-              end
+              end={entry.to !== "/messagerie"}
               className={({ isActive }) => `${itemClass} ${isActive ? "bg-white/15 text-white" : ""}`}
               aria-label={entry.label}
             >

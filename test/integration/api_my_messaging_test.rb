@@ -11,6 +11,7 @@ require "test_helper"
 # - les réponses restées dans leur fil ne sont pas dans le flux ;
 # - sans même origine, l'écriture est refusée ; sans session, 401.
 class ApiMyMessagingTest < ActionDispatch::IntegrationTest
+  include ActionCable::TestHelper
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -213,5 +214,56 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     delete session_path
     get "/api/v1/my/messaging"
     assert_response :unauthorized
+  end
+
+  test "écrire « @Prénom » crée la mention et la notification, et la ligne est diffusée au salon" do
+    @autre.update!(full_name: "Julie Exemple")
+    verger = salon(projet("Verger"))
+    flux = Turbo::StreamsChannel.send(:stream_name_from, verger.recordable)
+    diffusions = capture_broadcasts(flux) do
+      assert_difference -> { Notification.where(recipient: @autre, kind: "mention").count }, 1 do
+        post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
+      end
+    end
+    assert diffusions.any? { |d| d.to_s.include?("tu as les tuteurs") }, "la ligne arrive en direct chez les lecteurs v1"
+    assert_response :created
+    assert_equal [ @autre.id ], CampfireLine.find(json.dig("message", "id")).mentions.pluck(:mentioned_user_id)
+  end
+
+  test "sondes : hub étranger 422, salon à la corbeille 404, before d'un autre canal 404, read du ping d'autrui 404" do
+    verger = salon(projet("Verger"))
+    autre_salon = salon(projet("Compta"))
+    ligne_ailleurs = dire(autre_salon, "Ailleurs")
+
+    memberships(:one_catalunya).delete
+    get "/api/v1/my/messaging", headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
+    assert_response :unprocessable_content
+    assert_equal "hub_required", json.dig("error", "code")
+
+    get "/api/v1/my/messaging/channels/#{verger.id}?before=#{ligne_ailleurs.id}"
+    assert_response :not_found
+
+    tiers = User.create!(email_address: "tiers2@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: tiers, hub: @hub, role: "member")
+    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    post "/api/v1/my/messaging/pings/#{autre_conv.id}/read", headers: ORIGINE
+    assert_response :not_found
+
+    verger.update_columns(status: "trashed")
+    get "/api/v1/my/messaging/channels/#{verger.id}"
+    assert_response :not_found
+    post "/api/v1/my/messaging/channels/#{verger.id}/read", headers: ORIGINE
+    assert_response :not_found
+  end
+
+  test "un salon s'ouvre dans la v1 par la porte qui pose son hub" do
+    verger = salon(projet("Verger"))
+    racine = dire(verger, "Racine")
+    Current.set(user: @autre, hub: @hub) do
+      verger.recordable.lines.create!(creator: @autre, body: "Aussi dans le canal", thread_parent: racine, also_in_channel: true)
+    end
+    get "/api/v1/my/messaging/channels/#{verger.id}"
+    assert_equal "/ouvrir/salon/#{verger.id}", json.dig("conversation", "v1")
+    assert_equal racine.id, json["messages"].last["fil_racine_id"]
   end
 end

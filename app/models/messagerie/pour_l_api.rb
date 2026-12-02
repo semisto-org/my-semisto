@@ -49,7 +49,8 @@ class Messagerie::PourLApi
         projet: { id: projet.id, name: projet.name },
         archive: projet.archived?,
         lecture_seule: projet.archived? || !ProjectWriteGuarded.writable?(projet, @user),
-        v1: Rails.application.routes.url_helpers.messagerie_salon_path(recording)
+        # La porte qui pose le hub du salon dans la session avant la Messagerie v1.
+        v1: Rails.application.routes.url_helpers.ouvrir_path("salon", recording.id)
       },
       **fenetre(lignes, portee, avant, seuil)
     }
@@ -64,7 +65,7 @@ class Messagerie::PourLApi
         lieu: "direct", id: conversation.id, nom: conversation.title_for(@user), projet: nil,
         archive: false, lecture_seule: false,
         participants: (conversation.participants - [ @user ]).map { |u| { id: u.id, name: u.full_name } },
-        v1: Rails.application.routes.url_helpers.messagerie_ping_path(conversation)
+        v1: Rails.application.routes.url_helpers.ouvrir_path("ping", conversation.id)
       },
       **fenetre(messages, portee, avant, seuil)
     }
@@ -81,6 +82,7 @@ class Messagerie::PourLApi
       reponses: m.thread_replies_count.to_i,
       # Une réponse de fil « envoyée aussi dans le canal » : l'auteur de la racine.
       fil_de: m.thread_parent && (m.thread_parent.creator&.full_name),
+      fil_racine_id: m.thread_parent_id,
       pieces: pieces?(m)
     }
   end

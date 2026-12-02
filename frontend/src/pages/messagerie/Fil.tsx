@@ -1,118 +1,165 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAnciens, useEcrire, useFil, useMarquerLu, type Lieu, type Message } from "../../api/messagerie";
+import { lireAnciens, useEcrire, useFil, useMarquerLu, type Lieu, type Message } from "../../api/messagerie";
 import { FUSEAU, dateLongue, heure, jourDe } from "../../lib/dates";
 import { ouvrirProjet } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { cleBrouillon, ecrireBrouillon, lireBrouillon } from "./brouillon";
 
 // Une conversation de la Messagerie : les derniers messages (relus toutes les
 // 10 s), l'historique quand on remonte, le trait « Nouveaux messages » posé là
 // où il était à l'ouverture, et le champ d'envoi. Ouvrir la conversation la
 // marque lue, comme en v1 ; un message qui arrive pendant qu'on la lit aussi.
-// Le brouillon se garde dans ce navigateur, par conversation (comme en v1).
-// Fils, réactions, pièces jointes, édition : dans l'ancienne version.
+//
+// Les messages déjà vus s'ACCUMULENT : chaque relecture rapporte les derniers,
+// qui se fusionnent avec ce qu'on a (rien ne disparaît quand la fenêtre glisse),
+// et l'historique repart du plus ancien qu'on ait.
+// Le brouillon est celui de la v1 (même clé, même format). Fils, réactions,
+// pièces jointes, édition : dans l'ancienne version, par la porte /ouvrir.
 
-export const lienMessagerie = (lieu: Lieu | null, id: number | null, hub: string | null) =>
-  `/messagerie${lieu && id ? `/${lieu}/${id}` : ""}${hub ? `?hub=${hub}` : ""}`;
+export const lienMessagerie = (lieu: Lieu | null, id: number | null, hubId: number | null) =>
+  `/messagerie${lieu && id ? `/${lieu}/${id}` : ""}${hubId ? `?hub=${hubId}` : ""}`;
+
+export const correspond = (requete: string) => typeof window.matchMedia === "function" && window.matchMedia(requete).matches;
+export const auTelephone = () => correspond("(max-width: 767px)");
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-
-const cleBrouillon = (hub: number | null, lieu: Lieu, id: number) => `messagerie:brouillon:${hub ?? "session"}:${lieu}:${id}`;
-
-function lireBrouillon(cle: string): string {
-  try {
-    return window.localStorage.getItem(cle) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function ecrireBrouillon(cle: string, texte: string) {
-  try {
-    if (texte) window.localStorage.setItem(cle, texte);
-    else window.localStorage.removeItem(cle);
-  } catch {
-    // Navigation privée ou stockage plein : le brouillon ne survit pas, rien de plus.
-  }
-}
+const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
 const parOrdre = (a: Message, b: Message) => a.created_at.localeCompare(b.created_at) || a.id - b.id;
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
-export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: string | null; lieu: Lieu; id: number }) {
+// « 2 nouveaux messages de Julie Exemple », « 3 nouveaux messages ».
+export function annonceDesNouveaux(messages: Message[]): string {
+  if (messages.length === 0) return "";
+  const texte = pluriel(messages.length, "nouveau message", "nouveaux messages");
+  const auteurs = new Set(messages.map((m) => m.auteur?.name ?? ""));
+  const seul = auteurs.size === 1 ? [...auteurs][0] : "";
+  return seul ? `${texte} de ${seul}.` : `${texte}.`;
+}
+
+type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number };
+
+export function Fil({ hubId, userId, lieu, id }: Props) {
   const fil = useFil(hubId, lieu, id);
   const donnees = fil.data;
   const titre = useRef<HTMLHeadingElement>(null);
   const defilement = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLTextAreaElement>(null);
 
-  // Le trait « Nouveaux messages » et l'ancre de l'historique se lisent au
-  // premier chargement : ensuite, la conversation est lue et le trait vaudrait nul.
-  const [premier, setPremier] = useState<{ frontiere: number | null; ancre: number | null } | null>(null);
+  // Ce qu'on a vu de cette conversation (le composant renaît à chaque conversation).
+  const vus = useRef(new Map<number, Message>());
+  const [version, setVersion] = useState(0);
+  const messages = useMemo(() => [...vus.current.values()].sort(parOrdre), [version]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Le trait et l'existence d'un historique se lisent sur la PREMIÈRE réponse
+  // fraîche (pas sur le cache) : ensuite, la conversation est lue et le trait vaudrait nul.
+  const [premier, setPremier] = useState<{ frontiere: number | null } | null>(null);
+  const premierPris = useRef(false);
+  const [plusAnciens, setPlusAnciens] = useState(false);
+  const [annonceNouveaux, setAnnonceNouveaux] = useState("");
+
   useEffect(() => {
-    if (donnees && premier === null) {
-      setPremier({ frontiere: donnees.frontiere_id, ancre: donnees.plus_anciens ? (donnees.messages[0]?.id ?? null) : null });
+    if (!donnees) return;
+    const nouveaux = donnees.messages.filter((m) => !vus.current.has(m.id));
+    for (const m of donnees.messages) vus.current.set(m.id, m);
+    if (!premierPris.current) {
+      if (fil.isFetchedAfterMount) {
+        premierPris.current = true;
+        setPremier({ frontiere: donnees.frontiere_id });
+        setPlusAnciens(donnees.plus_anciens);
+      }
+    } else if (document.visibilityState !== "hidden") {
+      const dAutrui = nouveaux.filter((m) => !m.mien);
+      if (dAutrui.length > 0) setAnnonceNouveaux(annonceDesNouveaux(dAutrui));
     }
-  }, [donnees, premier]);
+    setVersion((v) => v + 1);
+  }, [donnees, fil.dataUpdatedAt, fil.isFetchedAfterMount]);
 
-  const anciens = useAnciens(hubId, lieu, id, premier?.ancre ?? null);
-  const messages = useMemo(() => {
-    const parId = new Map<number, Message>();
-    for (const page of anciens.data?.pages ?? []) for (const m of page.messages) parId.set(m.id, m);
-    for (const m of donnees?.messages ?? []) parId.set(m.id, m);
-    return [...parId.values()].sort(parOrdre);
-  }, [anciens.data, donnees]);
-  const dernierePage = anciens.data?.pages[anciens.data.pages.length - 1];
-  const resteDesAnciens = premier?.ancre != null && (dernierePage ? dernierePage.plus_anciens : true);
-
-  // Marquer lu : à l'ouverture, puis chaque fois qu'un message nouveau arrive
-  // pendant que l'onglet est visible.
+  // Marquer lu : à l'ouverture, puis à chaque message nouveau, onglet visible.
   const marquer = useMarquerLu(hubId);
   const dernier = messages[messages.length - 1]?.id ?? 0;
   const marque = useRef<number | null>(null);
-  useEffect(() => {
-    if (!donnees || marque.current === dernier || document.visibilityState === "hidden") return;
+  const marquerSiVisible = useCallback(() => {
+    if (!premierPris.current || marque.current === dernier || document.visibilityState === "hidden") return;
     marque.current = dernier;
     marquer.mutate({ lieu, id });
-  }, [donnees, dernier, lieu, id, marquer]);
+  }, [dernier, lieu, id, marquer]);
+  useEffect(() => {
+    marquerSiVisible();
+    document.addEventListener("visibilitychange", marquerSiVisible);
+    return () => document.removeEventListener("visibilitychange", marquerSiVisible);
+  }, [marquerSiVisible, premier]);
 
-  // Coller au bas : à l'ouverture, et quand un message arrive alors qu'on y était.
+  // Au téléphone, la colonne est masquée : le focus va au titre de la conversation.
+  useEffect(() => {
+    if (premier && auTelephone()) titre.current?.focus();
+  }, [premier]);
+
+  // Défilement : coller au bas à l'ouverture et quand on y était ; garder sous
+  // les yeux le message qu'on lisait quand l'historique s'ajoute au-dessus.
   const auBas = useRef(true);
-  const hauteurAvant = useRef<number | null>(null);
+  const ancrage = useRef<{ id: number; decalage: number } | null>(null);
+  const anciensPrets = useRef<{ n: number; dernierId: number | null; focus: boolean } | null>(null);
+  const [annonce, setAnnonce] = useState("");
+
   useLayoutEffect(() => {
     const zone = defilement.current;
     if (!zone) return;
-    if (hauteurAvant.current !== null) {
-      // L'historique s'ajoute en haut : on garde sous les yeux ce qu'on lisait.
-      zone.scrollTop += zone.scrollHeight - hauteurAvant.current;
-      hauteurAvant.current = null;
+    const prets = anciensPrets.current;
+    if (prets) {
+      anciensPrets.current = null;
+      const repere = ancrage.current && zone.querySelector<HTMLElement>(`[data-message="${ancrage.current.id}"]`);
+      if (repere && ancrage.current) zone.scrollTop = repere.offsetTop - ancrage.current.decalage;
+      ancrage.current = null;
+      if (prets.focus && prets.dernierId) zone.querySelector<HTMLElement>(`[data-message="${prets.dernierId}"]`)?.focus({ preventScroll: true });
+      setAnnonce(prets.n > 0 ? `${pluriel(prets.n, "message plus ancien chargé", "messages plus anciens chargés")}.` : "");
     } else if (auBas.current) {
       zone.scrollTop = zone.scrollHeight;
     }
-  }, [messages]);
+  }, [version]);
 
-  const chargerAnciens = useCallback(() => {
-    if (!resteDesAnciens || anciens.isFetching) return;
-    hauteurAvant.current = defilement.current?.scrollHeight ?? null;
-    void anciens.fetchNextPage();
-  }, [resteDesAnciens, anciens]);
+  const [anciens, setAnciens] = useState<{ enCours: boolean; erreur: boolean }>({ enCours: false, erreur: false });
+  const chargerAnciens = (viaBouton: boolean) => {
+    const zone = defilement.current;
+    const plusAncien = messages[0];
+    if (!plusAnciens || anciens.enCours || !plusAncien || !zone) return;
+    const visible = [...zone.querySelectorAll<HTMLElement>("[data-message]")].find((el) => el.offsetTop + el.offsetHeight > zone.scrollTop);
+    ancrage.current = visible ? { id: Number(visible.dataset.message), decalage: visible.offsetTop - zone.scrollTop } : null;
+    setAnciens({ enCours: true, erreur: false });
+    lireAnciens(hubId, lieu, id, plusAncien.id)
+      .then((page) => {
+        for (const m of page.messages) vus.current.set(m.id, m);
+        setPlusAnciens(page.plus_anciens);
+        anciensPrets.current = { n: page.messages.length, dernierId: page.messages[page.messages.length - 1]?.id ?? null, focus: viaBouton };
+        setAnciens({ enCours: false, erreur: false });
+        setVersion((v) => v + 1);
+      })
+      .catch(() => {
+        ancrage.current = null;
+        setAnciens({ enCours: false, erreur: true });
+      });
+  };
 
   const surDefilement = () => {
     const zone = defilement.current;
     if (!zone) return;
     auBas.current = zone.scrollHeight - zone.scrollTop - zone.clientHeight < 48;
-    if (zone.scrollTop < 80) chargerAnciens();
+    if (zone.scrollTop < 80) chargerAnciens(false);
   };
 
-  // Le brouillon, gardé par conversation.
-  const cle = cleBrouillon(hubId, lieu, id);
+  // Le brouillon de la v1, par personne et par conversation.
+  const cle = cleBrouillon(userId, lieu, id);
   const [texte, setTexte] = useState(() => lireBrouillon(cle));
-  const [annonce, setAnnonce] = useState("");
+  const texteCourant = useRef(texte);
   const [echec, setEchec] = useState<string | null>(null);
   const ecrire = useEcrire(hubId);
+  const tactile = correspond("(pointer: coarse)");
 
   const changer = (valeur: string) => {
+    texteCourant.current = valeur;
     setTexte(valeur);
     ecrireBrouillon(cle, valeur);
   };
@@ -128,8 +175,10 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
       { lieu, id, corps },
       {
         onSuccess: () => {
-          changer("");
+          // Ce qui a été tapé pendant l'envoi reste dans le champ.
+          if (texteCourant.current.trim() === corps) changer("");
           setAnnonce("Message envoyé.");
+          champ.current?.focus();
         },
         onError: (erreur) =>
           setEchec(
@@ -142,16 +191,25 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
   };
 
   const surTouche = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    // Au doigt, Entrée passe à la ligne : on envoie avec le bouton.
+    if (!tactile && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       envoyer();
     }
   };
 
+  // « Réessayer » rend le focus au titre une fois le nouvel écran rendu.
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (!refocus || fil.isFetching) return;
+    titre.current?.focus();
+    setRefocus(false);
+  }, [refocus, fil.isFetching, fil.status]);
+
   const retour = (
     <Link
-      to={lienMessagerie(null, null, hub)}
-      className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:hidden"
+      to={lienMessagerie(null, null, hubId)}
+      className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:hidden"
     >
       <span aria-hidden="true">‹</span> Conversations
     </Link>
@@ -173,7 +231,7 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
     return (
       <div className="flex flex-col gap-3">
         {retour}
-        <h2 ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+        <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
           {introuvable ? "Conversation introuvable" : "Conversation indisponible"}
         </h2>
         <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -181,7 +239,14 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
             {introuvable ? "Cette conversation n'existe pas, ou tu n'y as pas accès dans ce hub." : "Impossible de charger cette conversation."}
           </p>
           {!introuvable && (
-            <button type="button" onClick={() => void fil.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button
+              type="button"
+              onClick={() => {
+                setRefocus(true);
+                void fil.refetch();
+              }}
+              className={`${bouton} bg-brand-600 text-white`}
+            >
               Réessayer
             </button>
           )}
@@ -193,9 +258,12 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
   const c = donnees!.conversation;
 
   return (
-    <section aria-labelledby="fil-titre" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="fil-titre"
+      className="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] min-h-[24rem] flex-col gap-2 md:h-[calc(100dvh-14rem)]"
+    >
       {retour}
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+      <header className="flex flex-wrap items-start justify-between gap-x-4">
         <div className="min-w-0">
           <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
             <span aria-hidden="true" className="mr-1 opacity-60">
@@ -209,11 +277,11 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
         </div>
         <p className="m-0 flex flex-wrap gap-x-4 text-sm">
           {c.projet && (
-            <a href={ouvrirProjet(c.projet.id)} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            <a href={ouvrirProjet(c.projet.id)} className={`inline-flex min-h-11 items-center ${lien}`}>
               Ouvrir le projet
             </a>
           )}
-          <a href={c.v1} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <a href={c.v1} className={`inline-flex min-h-11 items-center ${lien}`}>
             Ouvrir dans l'ancienne version
           </a>
         </p>
@@ -225,23 +293,18 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
         tabIndex={0}
         role="region"
         aria-label={`Messages de ${c.nom}`}
-        className="h-[calc(100dvh-22rem)] min-h-64 overflow-y-auto rounded-2xl border border-loam-900/10 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-brand-600 md:h-[calc(100dvh-16rem)]"
+        className="relative min-h-40 flex-1 overflow-y-auto rounded-2xl border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600"
       >
-        {resteDesAnciens ? (
+        {plusAnciens ? (
           <p className="m-0 flex justify-center py-2">
-            <button
-              type="button"
-              onClick={chargerAnciens}
-              aria-disabled={anciens.isFetching}
-              className={`${bouton} text-brand-700 underline aria-disabled:cursor-wait`}
-            >
-              {anciens.isFetching ? "Chargement des messages plus anciens…" : "Afficher les messages plus anciens"}
+            <button type="button" onClick={() => chargerAnciens(true)} aria-disabled={anciens.enCours} className={`${bouton} text-brand-700 underline aria-disabled:cursor-wait`}>
+              {anciens.enCours ? "Chargement des messages plus anciens…" : "Afficher les messages plus anciens"}
             </button>
           </p>
         ) : (
-          messages.length > 0 && <p className="m-0 py-2 text-center text-sm text-loam-600">Début de la conversation.</p>
+          messages.length > 0 && premier && <p className="m-0 py-2 text-center text-sm text-loam-600">Début de la conversation.</p>
         )}
-        {anciens.isError && (
+        {anciens.erreur && (
           <p role="alert" className="m-0 text-center text-sm text-loam-700">
             Impossible de charger les messages plus anciens.
           </p>
@@ -254,10 +317,8 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
               const precedent = messages[i - 1];
               const nouveauJour = !precedent || jourDe(precedent.created_at) !== jourDe(m.created_at);
               return (
-                <li key={m.id}>
-                  {nouveauJour && (
-                    <p className="m-0 mt-3 text-center text-xs font-bold text-loam-600">{dateLongue(jourDe(m.created_at))}</p>
-                  )}
+                <li key={m.id} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-brand-600">
+                  {nouveauJour && <p className="m-0 mt-3 text-center text-xs font-bold text-loam-600">{dateLongue(jourDe(m.created_at))}</p>}
                   {premier?.frontiere === m.id && (
                     <p className="m-0 my-2 flex items-center gap-2 text-xs font-bold text-humus-700">
                       <span aria-hidden="true" className="h-px flex-1 bg-humus-400" />
@@ -273,8 +334,15 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
         )}
       </div>
 
+      <p className="m-0 text-xs text-loam-600">
+        Ici, les messages s'affichent en texte simple ; la mise en forme, les réactions et les fichiers restent dans l'ancienne version.
+      </p>
+
       <p role="status" className="sr-only">
         {annonce}
+      </p>
+      <p role="status" className="sr-only" data-testid="annonce-nouveaux">
+        {annonceNouveaux}
       </p>
 
       {c.lecture_seule ? (
@@ -284,7 +352,7 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
             : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
         </p>
       ) : (
-        <form onSubmit={envoyer} className="flex flex-col gap-2">
+        <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
           {echec && (
             <p role="alert" className="m-0 text-sm font-bold text-humus-700">
               {echec}
@@ -299,6 +367,7 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
                 value={texte}
                 onChange={(e) => changer(e.target.value)}
                 onKeyDown={surTouche}
+                aria-describedby="aide-envoi"
                 placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
                 className="block max-h-48 min-h-11 w-full resize-y rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
               />
@@ -307,7 +376,9 @@ export function Fil({ hubId, hub, lieu, id }: { hubId: number | null; hub: strin
               {ecrire.isPending ? "Envoi…" : "Envoyer"}
             </button>
           </div>
-          <p className="m-0 text-xs text-loam-600">Entrée envoie, Maj + Entrée passe à la ligne.</p>
+          <p id="aide-envoi" className="m-0 text-xs text-loam-600">
+            {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
+          </p>
         </form>
       )}
     </section>
@@ -324,23 +395,33 @@ function LigneDuFil({ m, v1 }: { m: Message; v1: string }) {
       <div className="min-w-0 flex-1">
         <p className="m-0 flex flex-wrap items-baseline gap-x-2">
           <span className="font-bold text-loam-900">{m.mien ? "Toi" : nom}</span>
-          <time dateTime={m.created_at} className="text-xs text-loam-600" title={new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeStyle: "short", timeZone: FUSEAU }).format(new Date(m.created_at))}>
+          <time
+            dateTime={m.created_at}
+            className="text-xs text-loam-600"
+            title={new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeStyle: "short", timeZone: FUSEAU }).format(new Date(m.created_at))}
+          >
             {heure(m.created_at)}
           </time>
         </p>
-        {m.fil_de && <p className="m-0 text-xs text-loam-600">A répondu dans le fil de {m.fil_de}</p>}
+        {m.fil_de && m.fil_racine_id && (
+          <p className="m-0 text-xs text-loam-600">
+            <a href={`${v1}?fil=${m.fil_racine_id}`} className={lien}>
+              A répondu dans le fil de {m.fil_de}
+            </a>
+          </p>
+        )}
         {m.corps && <p className="m-0 whitespace-pre-wrap text-[15px] text-loam-900 [overflow-wrap:anywhere]">{m.corps}</p>}
         {m.pieces && (
           <p className="m-0 text-sm text-loam-700">
             Pièce jointe ou note vocale :{" "}
-            <a href={v1} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            <a href={v1} className={lien}>
               à voir dans l'ancienne version
             </a>
           </p>
         )}
         {m.reponses > 0 && (
-          <a href={`${v1}/threads/${m.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-            {m.reponses} réponse{m.reponses > 1 ? "s" : ""} dans le fil
+          <a href={`${v1}?fil=${m.id}`} className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
+            {pluriel(m.reponses, "réponse", "réponses")} dans le fil
           </a>
         )}
       </div>

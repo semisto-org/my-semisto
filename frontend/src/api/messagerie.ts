@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // La Messagerie, dans un hub (app/controllers/api/v1/my_messaging_controller.rb) :
@@ -42,6 +42,7 @@ export type Message = {
   created_at: string;
   reponses: number;
   fil_de: string | null;
+  fil_racine_id: number | null;
   pieces: boolean;
 };
 
@@ -65,12 +66,13 @@ export const RAFRAICHIR = 10_000;
 const chemin = (lieu: Lieu, id: number) => `/my/messaging/${lieu === "canal" ? "channels" : "pings"}/${id}`;
 const base = (hubId: number | null) => ["messagerie", hubId ?? "session"] as const;
 
-export function useSommaire(hubId: number | null) {
+export function useSommaire(hubId: number | null, enabled = true) {
   return useQuery<Sommaire>({
     queryKey: [...base(hubId), "sommaire"],
     queryFn: ({ signal }) => api<{ messagerie: Sommaire }>("/my/messaging", { signal, hubId }).then((r) => r.messagerie),
     refetchInterval: RAFRAICHIR,
     placeholderData: (precedent) => precedent,
+    enabled,
   });
 }
 
@@ -83,16 +85,9 @@ export function useFil(hubId: number | null, lieu: Lieu, id: number) {
   });
 }
 
-// L'historique, page par page, à partir du plus ancien message du premier écran.
-export function useAnciens(hubId: number | null, lieu: Lieu, id: number, ancre: number | null) {
-  return useInfiniteQuery({
-    queryKey: [...base(hubId), "anciens", lieu, id, ancre],
-    queryFn: ({ pageParam, signal }) => api<Fenetre>(`${chemin(lieu, id)}?before=${pageParam}`, { signal, hubId }),
-    initialPageParam: ancre ?? 0,
-    getNextPageParam: (page) => (page.plus_anciens && page.messages[0] ? page.messages[0].id : undefined),
-    enabled: false,
-    staleTime: Infinity,
-  });
+// L'historique : la page juste avant `avant` (le plus ancien message déjà vu).
+export function lireAnciens(hubId: number | null, lieu: Lieu, id: number, avant: number) {
+  return api<Fenetre>(`${chemin(lieu, id)}?before=${avant}`, { hubId });
 }
 
 export function useMarquerLu(hubId: number | null) {

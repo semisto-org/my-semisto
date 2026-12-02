@@ -937,8 +937,8 @@ class OpenapiGenerator
                                                    "a direct line: lieu direct, id, nom, groupe, participants, non_lus, sourdine. Requires projecto." } },
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
-                     "conversation {lieu, id, nom, projet, archive, lecture_seule, v1}, messages in the main flow, oldest first " \
-                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, pieces), plus_anciens, frontiere_id " \
+                     "conversation {lieu, id, nom, projet, archive, lecture_seule, v1 (the /ouvrir gate that sets the hub, then the v1 screen)}, messages in the main flow, oldest first " \
+                     "(id, corps as plain text, auteur, mien, created_at, reponses, fil_de, fil_racine_id, pieces), plus_anciens, frontiere_id " \
                      "(the first unread message, read before any marking). Without before: the last 30, or more to show frontiere_id. " \
                      "With before (a message id of this channel): the 70 just before it. Reading marks nothing.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
