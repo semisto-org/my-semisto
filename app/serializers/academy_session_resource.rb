@@ -1,0 +1,206 @@
+# v2 : la page d'une session, onglet « Inscrit·es » (`GET /api/v1/my/academy/sessions/:id`),
+# sérialisée depuis `Academio::PageSession`. Les libellés viennent de la v1
+# (i18n) et sortent traduits ; les liens mènent aux écrans v1 tant que leur
+# version React n'existe pas (les autres onglets, la fiche d'une inscription,
+# les réglages).
+#
+# `lecture` dit que la personne ne fait que LIRE la session (projet ouvert au
+# hub, pas membre) : l'écran n'offre alors aucun geste, comme la v1.
+class AcademySessionResource
+  include Alba::Resource
+
+  CHEMINS = Rails.application.routes.url_helpers
+
+  root_key :academy_session
+
+  attribute(:id) { |p| p.list.id }
+  attribute(:lecture) { |p| params[:lecture] ? true : false }
+  attribute(:session) { |p| self.class.session(p) }
+  attribute(:onglets) { |p| self.class.onglets(p, params[:lecture]) }
+  attribute(:reglages) { |p| params[:lecture] ? nil : CHEMINS.edit_project_training_path(p.activity) }
+
+  attribute :places do |p|
+    capacite = p.capacite
+    {
+      prises: p.places.taken,
+      capacite: capacite,
+      libres: capacite && [ capacite - p.places.occupied, 0 ].max,
+      en_attente_acompte: p.places.awaiting
+    }
+  end
+
+  attribute :prix do |p|
+    base = p.categories.first&.recordable
+    tva = p.activity.vat_rate.to_d
+    {
+      base_cents: base&.price_cents,
+      acompte_cents: base&.deposit_cents.to_i.positive? ? base.deposit_cents : nil,
+      tva: tva.positive? ? tva.to_f : nil,
+      autres_tarifs: [ p.categories.size - 1, 0 ].max,
+      packs: p.packs,
+      modifier: params[:lecture] ? nil : CHEMINS.edit_project_training_path(p.activity, anchor: "activity-price")
+    }
+  end
+
+  attribute :resume do |p|
+    {
+      inscriptions: p.recs.size,
+      confirmees: p.groupes.fetch("confirmed", []).size,
+      a_confirmer: p.groupes.fetch("registered", []).size,
+      liste_attente: p.liste_attente.size,
+      encaisse_cents: p.encaisse_cents,
+      attendu_cents: p.attendu_cents,
+      reste_cents: p.attendu_cents - p.encaisse_cents,
+      reste_partiel: p.reste_partiel,
+      reste_sans_paiement: p.reste_sans_paiement
+    }
+  end
+
+  attribute(:inscriptions) { |p| self.class.lignes(p, p.inscriptions) }
+  attribute(:a_traiter) { |p| self.class.lignes(p, p.a_traiter) }
+  attribute(:liste_attente) { |p| self.class.lignes(p, p.liste_attente) }
+  attribute(:annulees) { |p| self.class.lignes(p, p.annulees) }
+  attribute(:jours_a_traiter) { |_| Participant::STALE_DEPOSIT_DAYS }
+
+  attribute :inscription_publique do |p|
+    mode = p.activity.registration_mode.to_s
+    jeton = mode == "open" ? p.liste_inscription&.registration_token.presence : nil
+    {
+      mode: mode,
+      mode_libelle: I18n.t("academio.registration_mode.#{mode}", default: mode),
+      lien: jeton && "#{params[:base_url]}#{CHEMINS.public_inscription_path(jeton)}",
+      apercu: jeton && CHEMINS.public_inscription_path(jeton)
+    }
+  end
+
+  attribute :emails_auto do |p|
+    {
+      prevus: p.header.upcoming_emails.map do |e|
+        { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
+      end,
+      url: CHEMINS.participant_list_emails_path(p.list)
+    }
+  end
+
+  def self.session(page)
+    h = page.header
+    a = page.activity
+    type = a.training_type
+    today = h.seance_today
+    {
+      projet_id: a.id,
+      nom: a.name,
+      parcours: { cle: h.stage.to_s, libelle: I18n.t("academio.stage.#{h.stage}") },
+      type: type && { id: type.id, nom: type.name, couleur: type.color.presence, url: CHEMINS.academio_activity_path(type) },
+      du: a.starts_on&.iso8601,
+      au: (a.ends_on || a.starts_on)&.iso8601,
+      lieu: a.training_location&.name,
+      animateurs: h.facilitators.map(&:display_name),
+      annulee: a.academy_cancelled?,
+      jour_j: today && CHEMINS.participant_list_day_of_path(page.list, seance: today.id)
+    }
+  end
+
+  # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre. Seul
+  # « Inscrit·es » est en React ; les autres ouvrent l'écran v1.
+  def self.onglets(page, _lecture)
+    l = page.list
+    h = page.header
+    o = [
+      onglet(:overview, I18n.t("academio.session.tabs.overview"), CHEMINS.participant_list_overview_path(l)),
+      onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
+      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
+      onglet(:workflow, I18n.t("academio.workflow.session.tab"), CHEMINS.participant_list_workflow_path(l)),
+      onglet(:attendance, I18n.t("training.attendance.link"), CHEMINS.participant_list_attendance_path(l)),
+      onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
+      onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
+      onglet(:emails, I18n.t("training.emails.link"), CHEMINS.participant_list_emails_path(l), compte: h.emails_count)
+    ]
+    answers = h.answers_count
+    o << onglet(:answers, I18n.t("training.answers.link"), CHEMINS.participant_list_answers_path(l), compte: answers) if answers
+    o << onglet(:finances, I18n.t("training.finances.link"), CHEMINS.participant_list_finances_path(l), solde_cents: h.finances.net_cents)
+    o
+  end
+
+  def self.onglet(cle, libelle, url, compte: nil, solde_cents: nil)
+    { cle: cle.to_s, libelle: libelle, url: url, compte: compte, solde_cents: solde_cents }
+  end
+
+  def self.lignes(page, recs)
+    multiples = page.tarifs_multiples?
+    recs.map { |r| ligne(r, multiples) }
+  end
+
+  # Une ligne du bureau des inscriptions v1 (`_participant_row`) : qui, où en est
+  # l'inscription, où en est l'argent.
+  def self.ligne(rec, tarif_visible)
+    pa = rec.recordable
+    contact = pa.contact
+    etat = etat_paiement(pa)
+    {
+      id: rec.id,
+      nom: contact.display_name,
+      fiche: CHEMINS.edit_participant_path(rec),
+      statut: pa.status,
+      statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
+      email: contact.email.presence,
+      telephone: contact.phone.presence,
+      covoiturage: pa.carpooling? ? { cle: pa.carpooling, libelle: I18n.t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling), depart: pa.departure.presence } : nil,
+      photos: pa.photo_consent ? true : false,
+      tarif: tarif_visible ? pa.participant_category&.label.presence : nil,
+      promo: pa.promo_code && { code: pa.promo_code.code, remise_cents: pa.discount_cents.to_i, avant_cents: pa.gross_expected_cents },
+      question: pa.registration_answer.present? ? pa.registration_question : nil,
+      reponse: pa.registration_answer.presence,
+      paiement: {
+        etat: etat.to_s,
+        libelle: etat == :free ? nil : libelle_paiement(pa, etat),
+        attente_jours: pa.awaiting_deposit? ? pa.awaiting_deposit_days : nil,
+        place_liberee: pa.awaiting_deposit? && !pa.seat_held?,
+        echeance_en_retard: pa.payment_plan&.overdue? ? true : false,
+        paye_cents: pa.paid_cents,
+        du_cents: pa.expected_cents
+      },
+      echeancier: echeancier(pa.payment_plan)
+    }
+  end
+
+  # La règle de `AcademioHelper#participant_payment_state`, dans le même ordre.
+  def self.etat_paiement(pa)
+    expected = pa.expected_cents
+    paid = pa.paid_cents
+    if (pa.status == "cancelled" || pa.activity_cancelled?) && paid.positive? then :refund_due
+    elsif pa.activity_cancelled? then :activity_cancelled
+    elsif pa.covered_by_pack? then :covered
+    elsif expected.zero? then :free
+    elsif paid >= expected then :settled
+    elsif paid.positive? then :partial
+    else :unpaid
+    end
+  end
+
+  def self.libelle_paiement(pa, etat)
+    return I18n.t("academio.plist.payment_state.#{etat}") unless etat == :covered
+
+    nom = pa.pack_payer_name
+    nom.blank? ? I18n.t("academio.plist.payment_state.covered_unnamed") : I18n.t("academio.plist.payment_state.covered", name: nom)
+  end
+
+  def self.echeancier(plan)
+    return nil unless plan
+
+    {
+      echeances: plan.payment_installments.map do |inst|
+        etat = inst.state
+        {
+          id: inst.id,
+          libelle: inst.label.presence,
+          montant_cents: inst.amount_cents,
+          echeance: inst.due_on&.iso8601,
+          etat: etat.to_s,
+          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}")
+        }
+      end,
+      reste_cents: [ plan.outstanding_cents, 0 ].max
+    }
+  end
+end
