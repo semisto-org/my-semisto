@@ -84,7 +84,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "Activités", a["onglets"].first["libelle"]
     assert_equal [ [ "activities", "Activités", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/app/academy/experience" ] ],
                  a["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
-    assert_equal "/academio/activities/new", a.dig("actions", "ajouter_activite")
+    assert_equal "/app/academy/nouvelle", a.dig("actions", "ajouter_activite")
   end
 
   test "le workflow d'une session : à lancer quand son type a des étapes et qu'il n'est pas lancé" do

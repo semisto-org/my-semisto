@@ -31,7 +31,7 @@ const CADRE = {
 };
 
 const identite = (id: number, nom: string, ligne: string | null = null): Identite => ({
-  id, nom, initiales: nom.split(" ").map((m) => m[0]).join(""), organisation: false, ligne, url: `/academio/contacts/${id}`,
+  id, nom, initiales: nom.split(" ").map((m) => m[0]).join(""), organisation: false, ligne, url: `/app/academy/contacts/${id}`,
 });
 
 const PARTICIPANTS: Participants = {
@@ -56,7 +56,7 @@ const PARTICIPANTS: Participants = {
 };
 
 const FORMATEURS: Formateurs = {
-  ...CADRE, total: 1, page: 1, pages: 1, actions: { ajouter: "/academio/contacts/new?role=facilitator" },
+  ...CADRE, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
   personnes: [{
     contact: identite(7, "Chloé EXEMPLE"),
     prochaine: { id: 10, nom: "Concevoir sa forêt comestible", url: "/participant_lists/3/overview", du: "2027-03-06", au: "2027-03-07" },
@@ -70,11 +70,11 @@ const LIEUX: Lieux = {
 };
 
 const reseau = (q = ""): Reseau => ({
-  ...CADRE, total: 1, page: 1, pages: 1, actions: { ajouter: "/academio/contacts/new" },
+  ...CADRE, total: 1, page: 1, pages: 1, actions: { ajouter: "/app/academy/contacts/new" },
   filtres: { q, tag_id: null, etiquettes: [{ id: 4, nom: "lieu de formation" }] },
   contacts: [{ contact: identite(8, "Denis EXEMPLE"), etiquettes: ["lieu de formation"], membre_asbl: false, derniere_visite: null, commentaires: 2 }],
   hors_annuaire: q
-    ? { total: 1, contacts: [{ id: 9, nom: "Eva EXEMPLE", initiales: "EE", organisation: false, email: "eva@exemple.org", telephone: null, etiquettes: [] }], creer_url: `/academio/contacts/new?q=${q}` }
+    ? { total: 1, contacts: [{ id: 9, nom: "Eva EXEMPLE", initiales: "EE", organisation: false, email: "eva@exemple.org", telephone: null, etiquettes: [] }], creer_url: `/app/academy/contacts/new?q=${q}` }
     : null,
 });
 
@@ -142,7 +142,7 @@ describe("Academy, Annuaire", () => {
     expect(within(sous).getByRole("link", { name: "Participant·es" })).toHaveAttribute("aria-current", "page");
 
     const alice = lignes[0]!;
-    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/academio/contacts/5");
+    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/academy/contacts/5");
     expect(alice).toHaveTextContent("alice@exemple.org");
     expect(within(alice).getByRole("link", { name: "Taille d'hiver" })).toHaveAttribute("href", "/participant_lists/4/overview");
     expect(within(alice).getByTestId("participant-activites")).toHaveTextContent("+2 autres");
@@ -228,7 +228,7 @@ describe("Academy, Annuaire", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
   });
 
-  it("Formateur·rices : prochaine session, sessions animées, types ; l'ajout reste en v1", async () => {
+  it("Formateur·rices : prochaine session, sessions animées, types ; l'ajout ouvre le formulaire React", async () => {
     stub();
     renderPage("/academy/annuaire/formateurs");
     const ligne = (await screen.findAllByTestId("formateur"))[0]!;
@@ -236,7 +236,7 @@ describe("Academy, Annuaire", () => {
     expect(within(ligne).getByTestId("formateur-prochaine")).toHaveTextContent("6 au 7 mars 2027");
     expect(within(ligne).getByTestId("formateur-animees")).toHaveTextContent("1 à venir · 2 passées");
     expect(ligne).toHaveTextContent("Taille");
-    expect(screen.getByRole("link", { name: "Ajouter un·e formateur·rice" })).toHaveAttribute("href", "/academio/contacts/new?role=facilitator");
+    expect(screen.getByRole("link", { name: "Ajouter un·e formateur·rice" })).toHaveAttribute("href", "/academy/contacts/new?role=facilitator");
     expect(screen.getByTestId("formateurs-compte")).toHaveTextContent("1 formateur·rice");
   });
 
@@ -258,7 +258,7 @@ describe("Academy, Annuaire", () => {
     expect(within(denis).getByTestId("contact-commentaires")).toHaveTextContent("2");
     expect(denis).toHaveTextContent("lieu de formation");
     expect(within(section).getByText("eva@exemple.org")).toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: "Créer « eva »" })).toHaveAttribute("href", "/academio/contacts/new?q=eva");
+    expect(within(section).getByRole("link", { name: "Créer « eva »" })).toHaveAttribute("href", "/academy/contacts/new?q=eva");
 
     const bouton = within(section).getByRole("button", { name: /Ajouter à Academy\s*: Eva EXEMPLE/ });
     fireEvent.click(bouton);

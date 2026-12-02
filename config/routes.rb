@@ -2729,6 +2729,9 @@ end
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
+      get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
+      post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
       # v2 : les « Types d'activité » de l'Academy (catalogue, fiche, workflow), lentille `academio`.
       get "my/academy/types", to: "my_academy_types#index"
       get "my/academy/types/:id", to: "my_academy_types#show"
@@ -2740,6 +2743,11 @@ end
       get "my/academy/annuaire/lieux", to: "my_academy_annuaire#lieux"
       get "my/academy/annuaire/reseau", to: "my_academy_annuaire#reseau"
       post "my/academy/annuaire/reseau/:id/ajouter", to: "my_academy_annuaire#ajouter_au_reseau"
+      # v2 : la fiche d'un contact vue depuis l'Academy, sa création et ses commentaires.
+      get "my/academy/contacts/new", to: "my_academy_contacts#new"
+      post "my/academy/contacts", to: "my_academy_contacts#create"
+      get "my/academy/contacts/:id", to: "my_academy_contacts#show", constraints: { id: /\d+/ }
+      post "my/academy/contacts/:id/comments", to: "my_academy_contacts#comment", constraints: { id: /\d+/ }
       # v2 : les présences d'une session (la matrice) et son Jour J.
       get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
       get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"

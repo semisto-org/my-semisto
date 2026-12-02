@@ -73,9 +73,9 @@ export function Activites() {
             <a href={accueil.data.actions.ajouter_type} className={`${bouton} border border-loam-900/20 text-loam-900`}>
               Ajouter un type d'activité
             </a>
-            <a href={accueil.data.actions.ajouter_activite} className={`${bouton} bg-encre text-white`}>
+            <Lien url={accueil.data.actions.ajouter_activite} className={`${bouton} bg-encre text-white`}>
               Ajouter une activité
-            </a>
+            </Lien>
           </div>
         )}
       </header>
@@ -481,9 +481,9 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
           Aucune session pour l'instant
         </h2>
         <p className="mb-4 mt-2 text-loam-700">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <a href={ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={ajouter} className={`${bouton} bg-encre text-white`}>
           Ajouter une activité
-        </a>
+        </Lien>
       </section>
     );
   }
