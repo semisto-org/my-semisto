@@ -60,7 +60,8 @@ const LANCE: PageWorkflow = {
 
 type Ecriture = { methode: string; url: string; corps: unknown };
 
-function stub({ page = AVANT, reponse = [{}, 200] as [unknown, number] } = {}) {
+// `apres` : la page que relit l'écran une fois un geste réussi.
+function stub({ page = AVANT, reponse = [{}, 200] as [unknown, number], apres = undefined as PageWorkflow | undefined } = {}) {
   const ecritures: Ecriture[] = [];
   vi.stubGlobal(
     "fetch",
@@ -71,6 +72,7 @@ function stub({ page = AVANT, reponse = [{}, 200] as [unknown, number] } = {}) {
       if (sommaire) return sommaire;
       if (init?.method && init.method !== "GET") {
         ecritures.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        if (apres && reponse[1] < 300) page = apres;
         return ok(reponse[0], reponse[1]);
       }
       if (url.includes("/my/academy/sessions/3/workflow")) return ok({ academy_session_workflow: page });
@@ -127,7 +129,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
   it("décaler d'un jour, passer : chacun par sa porte", async () => {
     const { ecritures } = stub({ page: LANCE });
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "« Infos pratiques », 1 jour plus tard" }));
+    fireEvent.click(await screen.findByRole("button", { name: "1 jour plus tard : « Infos pratiques »" }));
     expect(await screen.findByText("« Infos pratiques » : échéance décalée.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Passer « Choisir le lieu »" }));
     await waitFor(() => expect(ecritures).toHaveLength(2));
@@ -164,6 +166,39 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     await screen.findByRole("heading", { level: 3, name: "Avant" });
     expect(screen.queryAllByRole("button", { name: /Envoyer|Passer|jour plus|Publier|Enregistrer/ })).toHaveLength(0);
     expect(screen.getByText("Léa Martin")).toBeInTheDocument();
+  });
+
+  it("le bouton du geste disparaît à la relecture : le focus ne tombe jamais sur la page", async () => {
+    stub({ apres: LANCE });
+    renderPage();
+    const lancer = await screen.findByRole("button", { name: "Lancer le workflow" });
+    lancer.focus();
+    fireEvent.click(lancer);
+    await screen.findByRole("heading", { level: 3, name: "Préparer" });
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Workflow" })).toHaveFocus());
+    cleanup();
+
+    const parti = structuredClone(LANCE);
+    const ligne = parti.phases[1]!.echeances[0]!;
+    Object.assign(ligne, { statut: "done", statut_libelle: "Envoyé", apercu: null, gestes: { envoyer: null, decaler: false, passer: false, retablir: false } });
+    stub({ page: LANCE, apres: parti });
+    renderPage();
+    const envoyer = await screen.findByRole("button", { name: "Envoyer « Détails pour l'équipe »" });
+    envoyer.focus();
+    fireEvent.click(envoyer);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Envoyer « Détails pour l'équipe »" })).toBeNull());
+    await waitFor(() => expect(document.getElementById("echeance-22")).toHaveFocus());
+  });
+
+  it("l'aperçu est assaini à l'écran aussi", async () => {
+    const piege = structuredClone(LANCE);
+    piege.phases[1]!.echeances[0]!.apercu = { sujet: "S", corps_html: '<p>Bonjour</p><img src=x onerror="alert(1)"><a href="javascript:alert(1)">lien</a><pre>une très longue ligne</pre>' };
+    stub({ page: piege });
+    renderPage();
+    const apercu = (await screen.findByText("Aperçu de l'email")).closest("details")!;
+    expect(apercu.innerHTML).not.toContain("onerror");
+    expect(apercu.innerHTML).not.toContain("javascript:");
+    expect(apercu.querySelector("pre")).not.toBeNull();
   });
 
   it("une session introuvable", async () => {

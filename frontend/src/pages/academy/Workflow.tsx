@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteWorkflow, useWorkflow, type EcheanceWorkflow, type GesteWorkflow, type PageWorkflow } from "../../api/academyWorkflow";
 import { ouvrirRecording } from "../../lib/v1";
+import { assainir } from "../messagerie/riche";
 import { EnteteSession } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
@@ -19,7 +20,7 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const petit = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const corpsRiche =
-  "min-w-0 text-sm leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-sm leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]";
 
 const GENRE: Record<string, string> = {
   task: "bg-loam-100 text-loam-800",
@@ -108,6 +109,21 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(minuteur.current), []);
 
+  // Le geste réussi, la page se relit et son bouton peut disparaître (« Lancer
+  // le workflow », « Envoyer », « Passer »…) APRÈS la fin du geste : la cible
+  // est gardée, puis posée au rendu suivant si le focus est tombé sur la page.
+  // Elle se lâche une fois la relecture rendue, que le focus ait dû bouger ou non.
+  const cible = useRef<{ id: string; page: PageWorkflow } | null>(null);
+  const [tour, setTour] = useState(0);
+  useEffect(() => {
+    const c = cible.current;
+    if (!c) return;
+    const actif = document.activeElement;
+    const perdu = !actif || actif === document.body || !actif.isConnected;
+    if (perdu) (document.getElementById(c.id) ?? titre.current)?.focus();
+    if (perdu || page !== c.page) cible.current = null;
+  }, [page, tour]);
+
   const annoncer = (m: string) => {
     setAnnonce("");
     clearTimeout(minuteur.current);
@@ -120,13 +136,15 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
     if (geste.isPending) return;
     setErreur(null);
     geste.mutate(g, {
-      onSuccess: () => annoncer(nom ? `${nom} : ${REUSSITE[g.geste].toLowerCase()}` : REUSSITE[g.geste]),
-      onError: (e) => setErreur(messageEchec(g, e, page)),
-      onSettled: () => {
+      onSuccess: () => {
+        annoncer(nom ? `${nom} : ${REUSSITE[g.geste].toLowerCase()}` : REUSSITE[g.geste]);
+        cible.current = { id: "run" in g ? `echeance-${g.run}` : "titre-workflow", page };
+        setTour((t) => t + 1);
+      },
+      onError: (e) => {
+        setErreur(messageEchec(g, e, page));
         const actif = document.activeElement;
-        if (actif && actif !== document.body && actif.isConnected) return;
-        const ligne = "run" in g ? document.getElementById(`echeance-${g.run}`) : null;
-        (ligne ?? titre.current)?.focus();
+        if (!actif || actif === document.body || !actif.isConnected) titre.current?.focus();
       },
     });
   };
@@ -360,9 +378,9 @@ function Echeance({
         {e.remarque && <p className={`m-0 mt-1 text-sm ${e.statut === "done" ? "text-loam-600" : "text-danger-700"}`}>{e.remarque}</p>}
         {e.apercu && (
           <details className="mt-2 rounded-lg border border-loam-200 bg-loam-50 px-3 text-sm">
-            <summary className={`flex min-h-11 cursor-pointer items-center font-bold text-loam-800 ${focus}`}>Voir l'email</summary>
+            <summary className={`flex min-h-11 cursor-pointer items-center font-bold text-loam-800 ${focus}`}>Aperçu de l'email</summary>
             <p className="m-0 font-semibold text-encre">{e.apercu.sujet}</p>
-            <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: e.apercu.corps_html }} />
+            <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: assainir(e.apercu.corps_html) }} />
           </details>
         )}
       </div>
@@ -396,7 +414,7 @@ function Echeance({
                 key={jours}
                 type="button"
                 aria-disabled={occupe}
-                aria-label={`${nom}, ${jours < 0 ? "1 jour plus tôt" : "1 jour plus tard"}`}
+                aria-label={`${jours < 0 ? "1 jour plus tôt" : "1 jour plus tard"} : ${nom}`}
                 onClick={() => agir({ geste: "shift", run: e.id, jours }, nom)}
                 className={`${petit} border border-loam-900/15 bg-white text-loam-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}
               >
