@@ -6,6 +6,8 @@ import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { JourJ as AcademyJourJ } from "../pages/academy/JourJ";
+import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
@@ -51,6 +53,8 @@ export const routes = [
       { path: "academy/types", element: <AcademyTypes /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },

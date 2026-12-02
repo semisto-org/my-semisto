@@ -2730,6 +2730,9 @@ end
       get "my/academy/types", to: "my_academy_types#index"
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
+      # v2 : les présences d'une session (la matrice) et son Jour J.
+      get "my/academy/sessions/:id/presences", to: "my_academy_presences#show"
+      get "my/academy/sessions/:id/jour-j", to: "my_academy_presences#jour_j"
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"
