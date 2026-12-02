@@ -1,7 +1,8 @@
 # v2 : l'accueil « Activités » de l'Academy (`GET /api/v1/my/academy/activities`),
-# sérialisé depuis `Academio::AccueilActivites`. Les liens mènent aux écrans
-# v1 tant que leur version React n'existe pas (la page d'une session, d'un
-# type d'activité, le workflow, les autres onglets de la lentille).
+# sérialisé depuis `Academio::AccueilActivites`. La page d'une session mène à
+# sa version React ; les autres liens mènent aux écrans v1 tant que leur
+# version React n'existe pas (un type d'activité, le workflow, les autres
+# onglets de la lentille).
 #
 # Les libellés qui viennent de la v1 (phases du workflow, conflits, genres
 # d'échéance) sortent déjà traduits : l'écran ne réinvente pas le vocabulaire.
@@ -62,10 +63,11 @@ class AcademyActivitiesResource
 
   def self.couleur(projet) = projet.training_type&.color.presence || ApplicationHelper::POLE_HEX[projet.kind.to_s] || "#5b5781"
 
-  # La page d'une session : l'outil « Formation » du projet (v1).
+  # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
+  # « Formation » du projet) ; sans outil Formation, le projet en v1.
   def self.lien_session(projet)
     racine = projet.training_root
-    racine ? CHEMINS.participant_list_overview_path(racine) : CHEMINS.project_path(projet)
+    racine ? "/app/academy/sessions/#{racine.id}" : CHEMINS.project_path(projet)
   end
 
   def self.session(accueil, projet)
