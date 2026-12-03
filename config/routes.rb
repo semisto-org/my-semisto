@@ -2746,6 +2746,7 @@ end
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
       post "my/administratif/depenses", to: "my_administratif#creer_depense"
       get "my/administratif/depenses/:id", to: "my_administratif#depense"
+      get "my/administratif/frais-km", to: "my_administratif#frais_km"
       get "my/administratif/fournisseurs", to: "my_administratif#fournisseurs"
       get "my/administratif/fournisseurs/par-nom", to: "my_administratif#fournisseur_par_nom"
       get "my/administratif/fournisseurs/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
