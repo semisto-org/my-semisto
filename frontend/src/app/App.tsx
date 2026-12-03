@@ -78,6 +78,7 @@ import { ExperienceConvention as AcademyExperienceConvention } from "../pages/ac
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
+import { MesHeures } from "../pages/MesHeures";
 import { MonActivite } from "../pages/MonActivite";
 import { Signets } from "../pages/Signets";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
@@ -182,6 +183,7 @@ export const routes = [
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "account", element: <CompteProfil /> },
