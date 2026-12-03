@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
+import { Echeancier as AdministratifEcheancier } from "../pages/administratif/Echeancier";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
@@ -135,6 +136,7 @@ export const routes = [
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

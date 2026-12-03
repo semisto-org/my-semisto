@@ -1562,6 +1562,47 @@ class OpenapiGenerator
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
         ]
       } },
+      # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
+      "/my/administratif/echeancier" => {
+        "get" => {
+          "summary" => "The administrative deadlines of ONE structure for ONE fiscal year, as the v1 /administratio/deadlines screen computes them " \
+                       "(AdministrativeCalendar). Requires administratio (403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's " \
+                       "default structure), exercice (a year; tous or none: the remembered one, else the current year). echeancier {contexte, barre (the " \
+                       "Administratif shell), structure {id, nom} or null, exercice {annee, libelle, du, au}, sous_titre, aucune_structure (message when the hub " \
+                       "has no structure, else null), franchise (VAT exemption note) or null, compteurs {faites, a_faire, en_retard, sans_objet, progression}, " \
+                       "prochaine {id, titre, echeance} or null, mois [{cle (YYYY-MM or sans-date), libelle, echeances [{id, cle, periode, titre, detail, aide, " \
+                       "echeance, etat (done|late|soon|todo|not_applicable), etat_libelle, source (data|manual|null), provenance, fait_le, fait_par, note, propre " \
+                       "(custom deadline), ligne_id (the AdministrativeDeadline row, if any), lien (screen to open, v2 when rebuilt), gestes {fait, sans_objet, " \
+                       "ecarter, rouvrir, supprimer, modifier}}]}], ecartees [{cle, libelle, ligne_id}] (obligations excluded for the structure, every year)}.",
+          "parameters" => %w[structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Set the state of a catalogue obligation (key, year, period, status done|not_applicable, done_on, notes; year 0 with not_applicable " \
+                       "excludes it for the structure, every year; the same key/year/period updates the existing row) or add a custom deadline " \
+                       "(key custom, year, title, due_on, notes; starts todo). structure_id of the current hub (404 otherwise). exercice: the year to " \
+                       "recompute after an exclusion. Returns {echeancier (as GET, without contexte and barre), message}; 201 when a row is created; " \
+                       "422 invalid {messages, champs}. Requires administratio.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+            %w[structure_id key year period status done_on notes title due_on exercice].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+        }
+      },
+      "/my/administratif/echeancier/{id}" => {
+        "patch" => {
+          "summary" => "Change a row of this hub (404 otherwise): a custom deadline done (status done, done_on), back to todo, or its title, due_on, " \
+                       "notes; a catalogue row its done_on or notes. key, year and period do not change. Returns {echeancier, message}; 422 invalid " \
+                       "{messages, champs}. Requires administratio.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+            %w[status done_on notes title due_on].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+        },
+        "delete" => {
+          "summary" => "Remove a row of this hub (404 otherwise): a catalogue obligation goes back to what the records say (reopened, or an " \
+                       "exclusion lifted), a custom deadline is deleted. exercice: the year to recompute after lifting an exclusion. Returns " \
+                       "{echeancier, message}. Requires administratio.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                            { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/sondages" => {
         "get" => {
           "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \

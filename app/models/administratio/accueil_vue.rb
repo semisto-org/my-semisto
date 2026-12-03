@@ -44,6 +44,10 @@ class Administratio::AccueilVue
   # La coquille seule (barre, structures, exercices), pour les autres écrans.
   def cadre = { contexte: contexte, barre: barre }
 
+  # Un écran de la lentille (v2 s'il est refait, v1 sinon), avec la structure
+  # regardée et l'exercice : pour les liens que composent les autres vues.
+  def lien(chemin, **args) = v1(chemin, **args)
+
   # La plage de l'exercice choisi (nil : tous), la même règle que
   # `Administratio::Exercice#exercice_periode` : l'exercice propre de la
   # structure regardée quand il commence cette année-là, sinon l'année civile.
@@ -326,7 +330,8 @@ class Administratio::AccueilVue
   # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
-         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements" }.freeze
+         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements",
+         administratio_deadlines_path: "/app/administratif/echeancier" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

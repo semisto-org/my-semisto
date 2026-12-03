@@ -2730,6 +2730,11 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
+      get "my/administratif/echeancier", to: "my_administratif_echeancier#index"
+      post "my/administratif/echeancier", to: "my_administratif_echeancier#create"
+      patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
+      delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
