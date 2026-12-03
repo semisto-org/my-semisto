@@ -64,7 +64,7 @@ class MessagerieArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "qui ne peut pas écrire dans le projet lit à qui demander, sans bouton" do
-    Membership.find_by(user: @moi, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @moi, hub: @hub).update_column(:role, "member")
     @projet.update_columns(access: "invite_only")
     @projet.project_memberships.find_by(user: @moi).destroy!
     get messagerie_salon_path(@salon)

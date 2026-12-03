@@ -93,7 +93,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
 
   # ISC-62 — a member cannot ping someone they share no project with
   test "a member cannot ping someone they share no project with" do
-    Membership.find_or_create_by!(user: @one, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @one, hub: @hub).update_column(:role, "member")
     assert_no_difference -> { PingConversation.count } do
       post pings_path(user_id: @three.id)
     end
@@ -211,7 +211,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
 
   # ISC-83 — Nova est pingable par n'importe quel membre du hub, même non-admin.
   test "a non-admin member can see and ping Nova" do
-    Membership.find_or_create_by!(user: User.nova, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: User.nova, hub: @hub).update_column(:role, "member")
     sign_in_as @two # membre non-admin de Wallonie
     post switch_hub_path(@hub)
 

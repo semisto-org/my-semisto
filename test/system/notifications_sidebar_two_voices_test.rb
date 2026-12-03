@@ -18,7 +18,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
     @autre = users(:two)
     memberships = @moi.memberships.order(:created_at, :id)
     @hub = memberships.first.hub
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
 
     @conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     # LE FIL À DEUX VOIX. Sans un message reçu ET un message envoyé, la capture

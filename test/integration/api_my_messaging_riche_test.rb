@@ -19,7 +19,7 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     @autre.update!(first_name: "Julie", last_name: "Exemple")
     @dehors = User.create!(email_address: "dehors-riche@exemple.org", password: "motdepasse-123", first_name: "Hors", last_name: "Projet")
     Membership.create!(user: @dehors, hub: @hub, role: "member")

@@ -111,7 +111,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
 
   test "seulement les sessions que je peux ouvrir, comme la v1 (simple membre du hub)" do
     session!("Taille de l'équipe", jours: [ Date.current + 10 ], membre: false)
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     p = lire
     assert_empty p["a_venir"]
     assert_empty p["prochaines_seances"]

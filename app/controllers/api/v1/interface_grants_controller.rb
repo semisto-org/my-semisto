@@ -29,6 +29,10 @@ module Api
         raise ActiveRecord::RecordInvalid, grant unless grant.persisted?
 
         render json: InterfaceGrantResource.new(grant).serialize, status: :created
+      rescue InterfaceGrant::LentilleInconnue
+        # Comme l'écran : seules les lentilles gérables d'ici. Les grants gelés
+        # existants restent révocables (`destroy`, `governed_scope`).
+        render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB)
       end
 
       def destroy

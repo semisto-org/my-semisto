@@ -95,7 +95,7 @@ class ConceptioSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "a member reads the settings but cannot write them" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get conceptio_settings_path
     assert_response :success
@@ -109,7 +109,7 @@ class ConceptioSettingsTest < ActionDispatch::IntegrationTest
 
   test "without the conceptio grant the settings are refused" do
     InterfaceGrant.where(user: @user, hub: @hub, interface: "conceptio").destroy_all
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get conceptio_settings_path
 

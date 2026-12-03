@@ -12,7 +12,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
-    memberships(:one_wallonie).update!(role: "member") # un admin du hub voit tout le hub
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout le hub
     @verger = projet("Verger", membre: true)
     sign_in_as @moi
   end
@@ -185,7 +185,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   test "un admin du hub A ne voit pas le contenu sur invitation du hub B" do
     memberships(:one_wallonie).update!(role: "admin")
-    memberships(:one_catalunya).update!(role: "member")
+    memberships(:one_catalunya).update_column(:role, "member")
     poster(projet("Fermé en Wallonie", access: "invite_only"), "Pommiers wallons")
     poster(projet("Fermé en Catalunya", hub: hubs(:catalunya), access: "invite_only"), "Pommiers catalans")
     corps = chercher(q: "pommiers")

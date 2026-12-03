@@ -93,7 +93,7 @@ class ContactoContactsTest < ActionDispatch::IntegrationTest
     grant_contacto!
     person = @hub.contacts.create!(kind: "person", first_name: "Léa")
     other = users(:two)
-    Membership.find_or_create_by!(user: other, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: other, hub: @hub).update_column(:role, "member")
 
     assert_difference -> { Recording.where(recordable_type: "Comment").count }, 1 do
       post comment_contacto_contact_path(person), params: { comment: { body: "<div>Bienvenue @#{other.handle}</div>" } }

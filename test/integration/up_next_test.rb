@@ -90,7 +90,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
     secrete = Recording.compose!(bucket: ferme, creator: users(:two), parent: liste,
                                  recordable: Todo.new, title: "Secrète")
     UpNextItem.create!(user: @user, recording: secrete, position: 0)
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     assert_empty UpNextItem.recordings_for(@user, @hub),
       "la liste est bornée par `visible_to`, pas par ce qu'on y a mis un jour"
@@ -102,7 +102,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
     todoset = ferme.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
     secrete = Recording.compose!(bucket: ferme, creator: users(:two), parent: todoset,
                                  recordable: Todolist.new, title: "Privée")
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     patch toggle_up_next_path(secrete)
     assert_response :not_found

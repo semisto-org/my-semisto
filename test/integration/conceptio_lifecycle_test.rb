@@ -158,7 +158,7 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
   # n'en est pas un (c'est un fait du chantier, pas une décision de réunion).
   # Le test disait 404 aux deux ; il dit maintenant oui à l'un, non à l'autre.
   test "sur un chantier coordonné : la phase passe, la surface du terrain non" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
 

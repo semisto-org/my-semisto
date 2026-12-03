@@ -144,7 +144,7 @@ class MessageSchedulingTest < ActionDispatch::IntegrationTest
     draft = Draft.order(:id).last
     # On le sort du projet ET de l'administration du hub, sinon il voit tout.
     @project.project_memberships.where(user: @user).destroy_all
-    @hub.memberships.find_by(user: @user).update!(role: "member")
+    @hub.memberships.find_by(user: @user).update_column(:role, "member")
 
     assert_no_difference -> { Message.count } do
       ScheduledDraftPublishJob.new.perform(now: draft.publish_at + 1.minute)

@@ -19,7 +19,7 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
-    memberships(:one_wallonie).update!(role: "member") # un admin du hub écrit partout
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
     sign_in_as @moi
   end
 

@@ -94,7 +94,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache = Recording.compose!(bucket: ferme, creator: @user, parent: todoset,
                                recordable: Todo.new, title: "Dans le cercle fermé")
     tache.recordable.assignees << @autre
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get my_assigned_tasks_path
     assert_select "[data-testid=assigned-task]", 0,
@@ -204,7 +204,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new, title: "Dans le cercle fermé")
     Current.set(user: @user) { tache.recordable.assignees << @autre }
     tache.recordable.complete!(by: @autre)
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get my_assigned_tasks_path(completed: "1")
     assert_select "[data-testid=assigned-task-completed]", 0,

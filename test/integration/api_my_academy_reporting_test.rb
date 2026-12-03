@@ -180,7 +180,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     fermee = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", registration_mode: "closed",
                              creator: users(:two), access: "invite_only")
     fermee.project_memberships.create!(user: users(:two))
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     r = lire("remplissage")
     assert_not_includes response.body, "Session fermée"
     assert_equal 0, r.dig("totaux", "activites")

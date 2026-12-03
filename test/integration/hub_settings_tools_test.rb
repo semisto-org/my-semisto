@@ -98,7 +98,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre ordinaire n'accède pas à l'écran" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get hub_settings_tools_path
     assert_redirected_to root_path
@@ -191,7 +191,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre ordinaire ne bascule rien" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "0" }
     assert_redirected_to root_path

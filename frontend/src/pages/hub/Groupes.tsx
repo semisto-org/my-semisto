@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
   useAjouterMembres,
   useCreerGroupe,
@@ -114,15 +114,35 @@ export function Groupes() {
   );
 }
 
+// Un refus porte son numéro : le même message répété se rejoue (clé n) et
+// reprend le focus, dans un effet qui suit le rendu de l'alerte.
+type Refus = { texte: string; n: number } | null;
+function useRefus(): [Refus, (texte: string | null) => void, RefObject<HTMLParagraphElement | null>] {
+  const [refus, poser] = useState<Refus>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const tour = refus?.n;
+  useEffect(() => {
+    if (tour !== undefined) alerte.current?.focus();
+  }, [tour]);
+  const setRefus = useCallback((texte: string | null) => poser((av) => (texte ? { texte, n: (av?.n ?? 0) + 1 } : null)), []);
+  return [refus, setRefus, alerte];
+}
+
 function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; annoncer: (t: string) => void }) {
   const creer = useCreerGroupe();
   const [nom, setNom] = useState("");
-  const [erreur, setErreur] = useState<{ champ: boolean; message: string } | null>(null);
+  // Chaque refus porte son numéro : le même refus répété se rejoue, et le
+  // focus ne part qu'après le rendu qui pose aria-invalid et aria-describedby.
+  const [erreur, poserErreur] = useState<{ champ: boolean; message: string; n: number } | null>(null);
+  const setErreur = (e: { champ: boolean; message: string } | null) => poserErreur((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
   const saisie = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
+  const tour = erreur?.n;
   useEffect(() => {
-    if (erreur && !erreur.champ) alerte.current?.focus();
-  }, [erreur]);
+    if (tour === undefined) return;
+    (erreur?.champ ? saisie.current : alerte.current)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
@@ -130,7 +150,6 @@ function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; 
     const n = nom.trim();
     if (!n) {
       setErreur({ champ: true, message: "Nom du groupe : à remplir." });
-      saisie.current?.focus();
       return;
     }
     setErreur(null);
@@ -169,7 +188,7 @@ function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; 
             className={champ}
           />
           {erreur?.champ && (
-            <p id="groupe-creer-erreur" className="m-0 text-sm font-bold text-brand-700">
+            <p key={erreur.n} id="groupe-creer-erreur" role="alert" className="m-0 text-sm font-bold text-brand-700">
               {erreur.message}
             </p>
           )}
@@ -178,7 +197,7 @@ function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; 
           {creer.isPending ? "Création…" : "Créer le groupe"}
         </button>
         {erreur && !erreur.champ && (
-          <p ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
+          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
             {erreur.message}
           </p>
         )}
@@ -203,18 +222,14 @@ function CarteGroupe({
   const [nom, setNom] = useState(g.nom);
   const [modeRenommer, setModeRenommer] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur, alerte] = useRefus();
   const titre = useRef<HTMLHeadingElement>(null);
   const boutonRenommer = useRef<HTMLButtonElement>(null);
   const boutonSupprimer = useRef<HTMLButtonElement>(null);
   const saisie = useRef<HTMLInputElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
   const idT = `groupe-${g.id}-titre`;
 
-  useEffect(() => {
-    if (erreur) alerte.current?.focus();
-  }, [erreur]);
   useEffect(() => {
     if (modeRenommer) saisie.current?.focus();
   }, [modeRenommer]);
@@ -362,8 +377,8 @@ function CarteGroupe({
       )}
 
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
-          {erreur}
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          {erreur.texte}
         </p>
       )}
 
@@ -376,18 +391,14 @@ function CarteGroupe({
 function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string) => void; retourFocus: () => HTMLElement | null }) {
   const retirer = useRetirerMembre();
   const [aConfirmer, setAConfirmer] = useState<PersonneCourte | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur, alerte] = useRefus();
   const [retire, setRetire] = useState<{ userId: number; index: number } | null>(null);
   const question = useRef<HTMLParagraphElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
   const idListe = `groupe-${g.id}-membres`;
 
   useEffect(() => {
     if (aConfirmer) question.current?.focus();
   }, [aConfirmer]);
-  useEffect(() => {
-    if (erreur) alerte.current?.focus();
-  }, [erreur]);
   // Une fois la personne partie de la liste relue : le bouton de la voisine, sinon le titre du groupe.
   useEffect(() => {
     if (!retire || g.membres.some((m) => m.user_id === retire.userId)) return;
@@ -468,8 +479,8 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
         </div>
       )}
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
-          {erreur}
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          {erreur.texte}
         </p>
       )}
     </div>
@@ -481,18 +492,14 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
   const [ouvert, setOuvert] = useState(false);
   const [recherche, setRecherche] = useState("");
   const [choisis, setChoisis] = useState<number[]>([]);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur, alerte] = useRefus();
   const declencheur = useRef<HTMLButtonElement>(null);
   const champRecherche = useRef<HTMLInputElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
   const idT = `groupe-${g.id}-ajouter`;
 
   useEffect(() => {
     if (ouvert) champRecherche.current?.focus();
   }, [ouvert]);
-  useEffect(() => {
-    if (erreur) alerte.current?.focus();
-  }, [erreur]);
 
   const candidats = personnes.filter((p) => !g.membres.some((m) => m.user_id === p.user_id));
   const q = sansAccents(recherche.trim());
@@ -602,8 +609,8 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
         </button>
       </div>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
-          {erreur}
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          {erreur.texte}
         </p>
       )}
     </form>

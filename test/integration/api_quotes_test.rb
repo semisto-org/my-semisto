@@ -275,7 +275,7 @@ class ApiQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "un coordinateur non-membre du projet reçoit 403 coordination_read_only, jamais un 404" do
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
     InterfaceGrant.find_or_create_by!(user: @autre, hub: @hub, interface: "conceptio")
     prive = Project.create!(hub: @hub, name: "Jardin-forêt Dupont", kind: "design",
                             creator: @user, access: "invite_only")

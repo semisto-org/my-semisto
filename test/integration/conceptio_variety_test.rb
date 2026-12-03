@@ -128,7 +128,7 @@ class ConceptioVarietyTest < ActionDispatch::IntegrationTest
     ailleurs = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
     item = Recording.compose!(bucket: ailleurs, creator: users(:two),
                               recordable: PaletteItem.new(name: "Malus domestica", strata: "canopy"), title: "Pommier")
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get variety_conception_palette_item_path(item)
     assert_response :success

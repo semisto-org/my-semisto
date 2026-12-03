@@ -185,7 +185,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     # admin, ne voit ni le projet ni le dossier qui ne contient que lui.
     autre = users(:two)
     autre_membership = @hub.memberships.find_by(user: autre) || @hub.memberships.create!(user: autre, role: "member")
-    autre_membership.update!(role: "member")
+    autre_membership.update_column(:role, "member")
     delete session_path rescue nil
     sign_in_as autre
     post switch_hub_path(@hub)
@@ -226,7 +226,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
 
     autre = users(:two)
     (@hub.memberships.find_by(user: autre) || @hub.memberships.create!(user: autre, role: "member"))
-      .update!(role: "member")
+      .update_column(:role, "member")
     sign_in_as autre
     post switch_hub_path(@hub)
 

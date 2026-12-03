@@ -107,7 +107,7 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
     transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
     transcription.mark_failed!(:whisper_failed, "sortie brute de whisper-cli")
 
-    @hub.memberships.find_by(user: @un).update!(role: "member")
+    @hub.memberships.find_by(user: @un).update_column(:role, "member")
     get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
     assert_nil JSON.parse(response.body)["transcript"]["error_detail"]
     assert_equal "whisper_failed", JSON.parse(response.body)["transcript"]["error_code"]

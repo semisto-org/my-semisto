@@ -510,7 +510,10 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
   const [rangees, setRangees] = useState<Rangee[]>([vide(0)]);
   const [note, setNote] = useState("");
   const [role, setRole] = useState<"admin" | "member">("member");
-  const [erreur, setErreur] = useState<{ cle: number | null; message: string } | null>(null);
+  // Chaque refus porte son numéro (n) : répété, il se rejoue, et le focus
+  // part dans un effet, après le rendu qui pose aria-invalid et le message.
+  const [erreur, poserErreur] = useState<{ cle: number | null; message: string; n: number } | null>(null);
+  const setErreur = (e: { cle: number | null; message: string } | null) => poserErreur((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
   const [etape, setEtape] = useState<{ ids: number[]; noms: string[]; resume: string } | null>(null);
   const prochaine = useRef(1);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -522,9 +525,13 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
     document.getElementById(aFocaliser.current)?.focus();
     aFocaliser.current = null;
   });
+  const tour = erreur?.n;
   useEffect(() => {
-    if (erreur?.cle === null) alerte.current?.focus();
-  }, [erreur]);
+    if (!erreur) return;
+    const fautive = erreur.cle === null ? undefined : rangees.find((r) => r.cle === erreur.cle);
+    (fautive ? document.getElementById(`${champs(fautive)}-email`) : alerte.current)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
 
   const champs = (r: Rangee) => `invite-${r.cle}`;
   const modifier = (cle: number, k: keyof Omit<Rangee, "cle">, v: string) => {
@@ -550,13 +557,11 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
     const sansAdresse = remplies.find((r) => !r.email_address.trim()) ?? (remplies.length === 0 ? rangees[0] : undefined);
     if (sansAdresse) {
       setErreur({ cle: sansAdresse.cle, message: "E-mail : à remplir." });
-      document.getElementById(`${champs(sansAdresse)}-email`)?.focus();
       return;
     }
     const malFormee = remplies.find((r) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email_address.trim()));
     if (malFormee) {
       setErreur({ cle: malFormee.cle, message: "E-mail : cette adresse n'a pas la bonne forme." });
-      document.getElementById(`${champs(malFormee)}-email`)?.focus();
       return;
     }
     setErreur(null);
@@ -639,7 +644,7 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
                     className={champ}
                   />
                   {enErreur && (
-                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-brand-700">
+                    <p key={erreur?.n} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-brand-700">
                       {erreur?.message}
                     </p>
                   )}
@@ -689,7 +694,7 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
             : "Chaque nouvelle personne reçoit une invitation avec un lien pour choisir son mot de passe. Un compte qui existe déjà est simplement ajouté au hub."}
         </p>
         {erreur && erreur.cle === null && (
-          <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
             {erreur.message}
           </p>
         )}

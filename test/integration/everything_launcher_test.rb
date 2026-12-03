@@ -62,7 +62,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   end
 
   test "un autre hub ne fuit sur AUCUN des quatre écrans" do
-    Membership.find_or_create_by!(user: @user, hub: @autre_hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @autre_hub).update_column(:role, "member")
     ailleurs = Project.create!(hub: @autre_hub, name: "Bosc Català", kind: "circle", creator: @user)
     ailleurs.project_memberships.find_or_create_by!(user: @user)
     remplir!(ailleurs, @user, "CATALAN")

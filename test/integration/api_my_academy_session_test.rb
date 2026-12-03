@@ -141,7 +141,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
     fermee = session!("Session fermée", membre: @autre)
     inscrire!("Secret", "confirmed", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Adulte", 10_000))
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     get "/api/v1/my/academy/sessions/#{fermee.training_root.id}"
     assert_response :not_found
     assert_not_includes response.body, "Secret"
@@ -290,7 +290,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   test "les gestes suivent la garde v1 : une session d'un autre projet fermé reste hors d'atteinte" do
     fermee = session!("Session fermée", membre: @autre)
     secret = inscrire!("Secret", "registered", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Tarif", 10_000))
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     post "/api/v1/participant_lists/#{fermee.training_root.id}/participants", headers: ORIGINE, params: { first_name: "X", last_name: "Y", email: "x@exemple.org" }
     assert_response :not_found
     patch "/api/v1/participants/#{secret.id}", headers: ORIGINE, params: { status: "cancelled" }

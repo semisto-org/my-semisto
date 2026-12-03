@@ -22,6 +22,11 @@ module Api
     #     hors de l'API.
     class MyHubReglagesController < Api::V1::HubSettings::BaseController
       before_action :set_membership, only: %i[accorder_lentille retirer_lentille avatar lien_connexion]
+      # Un lien de connexion est un e-mail : trois par personne et par quart
+      # d'heure suffisent, au-delà c'est un clic répété ou un envoi en boucle.
+      rate_limit to: 3, within: 15.minutes, only: :lien_connexion,
+                 by: -> { "hub-reglages-lien:#{Current.hub&.id}:#{params[:id]}" },
+                 with: -> { render_error("too_many_requests", :too_many_requests) }
 
       def personnes
         render json: { hub_reglages_personnes: vue.cadre.merge(vue.personnes) }
