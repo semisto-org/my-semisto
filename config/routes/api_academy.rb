@@ -80,6 +80,8 @@ resources :participant_lists, only: [] do
   resources :messages, only: %i[index show create], controller: "participant_lists/messages" do
     post :retry, on: :member
   end
+  # v2 : clôturer le bilan de la formation (fige la contribution) ou le rouvrir.
+  resource :finance_closing, only: %i[create destroy], controller: "participant_lists/finance_closings"
   resource :attendance, only: [], controller: "participant_lists/attendances" do
     post :toggle
   end

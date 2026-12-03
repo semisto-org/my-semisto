@@ -58,6 +58,17 @@ module Api
         render_seance(list, recording.parent, recording, recording.recordable)
       end
 
+      # L'onglet « Bilan » (v1 `ParticipantLists::FinancesController#show`) : même
+      # garde que l'onglet « Inscrit·es », SANS grant (le coordinateur lit le
+      # bilan de SA formation par appartenance au projet). Lecture pure.
+      def finances
+        list = session_list!
+        page = ::Academio::PageSession.new(list)
+        report = ::Academio::ActivityFinancialReport.for(list.bucket)
+        render json: AcademySessionFinancesResource.call(page, report, user: Current.user, hub: current_hub,
+                                                                writable: list.bucket.writable_by?(Current.user))
+      end
+
       # La fiche d'UNE inscription de la session (v1 `participants#edit`) : une
       # inscription de CETTE liste que la personne peut ouvrir, 404 sinon (un id
       # d'une autre session ou d'un autre hub). Simplement lisible : `writable`
