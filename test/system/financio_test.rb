@@ -33,11 +33,11 @@ class FinancioTest < ApplicationSystemTestCase
     visit financio_decide_path
     assert_current_path "/app/finances/decide", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=finances-simulator]", wait: ATTENTE_SERVEUR
-    marge = find("[data-testid=finances-simulator-margin] [role=status]")
+    marge = find("[data-testid=finances-simulator-margin] output")
     avant = marge.text
     assert_no_difference -> { @hub.expenses.count + @hub.revenues.count } do
       glisser(find("[data-testid=finances-simulator-extra]"), 15_000)
-      assert_no_selector "[data-testid=finances-simulator-margin] [role=status]", exact_text: avant, wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-testid=finances-simulator-margin] output", exact_text: avant, wait: ATTENTE_SERVEUR
     end
     assert_equal "ok", find("[data-testid=finances-simulator-margin]")["data-state"]
     screenshot_responsive("financio-decider")
@@ -111,8 +111,11 @@ class FinancioTest < ApplicationSystemTestCase
         if (r.right > edge + 0.5) out.push(`${e.tagName}.${String(e.className).slice(0, 60)} → ${Math.round(r.right)} > ${Math.round(edge)}`)
         // Le TEXTE aussi : un mot trop long pour sa boîte (« CONTRIBUTION » en
         // capitales espacées, 112 px dans 84) déborde sans que la boîte bouge.
+        // Seulement pour une feuille : le débord d'une boîte enfant est mesuré
+        // au-dessus, contre sa carte (la barre d'onglets v2 déborde exprès
+        // dans la marge du panneau pour défiler jusqu'au bord).
         const cs = getComputedStyle(e)
-        if (cs.display !== "inline" && cs.overflowX === "visible" && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
+        if (cs.display !== "inline" && cs.overflowX === "visible" && e.children.length === 0 && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1)
           out.push(`${e.tagName}.${String(e.className).slice(0, 60)} : texte ${e.scrollWidth} > ${e.clientWidth}`)
       })
       return out.slice(0, 5)

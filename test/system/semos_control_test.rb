@@ -38,6 +38,15 @@ class SemosControlSystemTest < ApplicationSystemTestCase
 
   def cliquer(element) = element.execute_script("this.click()")
 
+  # Le champ est contrôlé par React : la valeur passe par le setter natif, puis
+  # l'événement que React écoute.
+  def ecrire(champ, texte)
+    champ.execute_script(<<~JS, texte)
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(this, arguments[0])
+      this.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+  end
+
   test "Finances › Semos : relire, valider, écarter avec un mot" do
     sign_in_as @admin
     visit financio_semos_path
@@ -51,16 +60,16 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     # écran frais pour les gestes.
     visit financio_semos_path
     assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: ATTENTE_SERVEUR
-    # Sous `travel_to`, le clic natif de Selenium n'atteint pas la page v2
-    # (aucun pointerdown, mesuré) : les gestes passent par le DOM, qui
-    # déclenche le même gestionnaire React.
+    # Sous `travel_to`, ni le clic ni la frappe natifs de Selenium n'atteignent
+    # la page v2 (aucun pointerdown, mesuré) : les gestes passent par le DOM,
+    # qui déclenche les mêmes gestionnaires React.
     cliquer(first("[data-testid=finances-semos-flag-clear]"))
     assert_selector "[data-testid=finances-semos-flag]", count: 1, wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=finances-semos-flag-reviewed]", count: 1
     assert_selector "[data-testid=finances-semos-status]", text: "Ligne validée", visible: :all
     within("[data-testid=finances-semos-flag]") do
       cliquer(find("[data-testid=finances-semos-flag-reject]"))
-      fill_in "Un mot pour la personne", with: "Deux fois la même taille ? Je t'appelle."
+      ecrire(find_field("Un mot pour la personne"), "Deux fois la même taille ? Je t'appelle.")
       cliquer(find("[data-testid=finances-semos-flag-reject-submit]"))
     end
     assert_selector "[data-testid=finances-semos-status]", text: "Ligne écartée", visible: :all, wait: ATTENTE_SERVEUR
