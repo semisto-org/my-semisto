@@ -154,7 +154,9 @@ export const euros = (cents: number) =>
 
 // La cellule « Contact » : pastille (personne ou organisation), nom qui mène à
 // la fiche (v2), e-mail ou téléphone en dessous.
-export function CelluleContact({ contact }: { contact: Identite }) {
+// `action`: an optional control shown right after the name (the contact list
+// puts its « Aperçu » button there on phones).
+export function CelluleContact({ contact, action }: { contact: Identite; action?: ReactNode }) {
   return (
     <td className="px-3 py-2 align-top">
       <div className="flex items-center gap-3">
@@ -165,11 +167,12 @@ export function CelluleContact({ contact }: { contact: Identite }) {
           {contact.initiales}
         </span>
         <span className="min-w-0">
-          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-center break-words font-bold text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-end break-words font-bold text-loam-900 no-underline hover:underline ${focus}`}>
             {contact.nom}
           </Lien>
-          {contact.ligne && <span className="-mt-2 block break-all text-xs text-loam-600">{contact.ligne}</span>}
+          {contact.ligne && <span className="block break-all text-xs text-loam-600">{contact.ligne}</span>}
         </span>
+        {action}
       </div>
     </td>
   );
@@ -202,10 +205,10 @@ export function CelluleProchaine({ prochaine, testId }: { prochaine: { nom: stri
     <td className="px-3 py-2 align-top" data-testid={testId}>
       {prochaine ? (
         <>
-          <a href={prochaine.url} className={`flex min-h-11 items-center font-medium text-loam-800 no-underline hover:underline ${focus}`}>
+          <a href={prochaine.url} className={`flex min-h-11 items-end font-medium text-loam-800 no-underline hover:underline ${focus}`}>
             {prochaine.nom}
           </a>
-          <span className="-mt-2 block text-xs text-loam-600">{plageCourte(prochaine.du, prochaine.au) ?? "date à fixer"}</span>
+          <span className="block text-xs text-loam-600">{plageCourte(prochaine.du, prochaine.au) ?? "date à fixer"}</span>
         </>
       ) : (
         <span className="text-xs text-loam-600">Aucune à venir</span>
