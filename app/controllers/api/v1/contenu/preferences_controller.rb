@@ -161,14 +161,22 @@ module Api
           { note: tab_json(pad) }
         end
 
+        # Le corps passé au même assainisseur qu'ActionText, jamais brut : il
+        # peut porter un `<script>`, un `onerror` ou un lien `javascript:`
+        # écrit par un autre client de l'API (même règle que la Marketplace).
         def tab_json(pad)
           editable = pad.editable_in_app?
           { id: pad.id, title: pad.display_title, position: pad.position,
-            body: pad.body&.to_trix_html.to_s, updated_at: pad.updated_at&.iso8601,
+            body: note_html(pad), updated_at: pad.updated_at&.iso8601,
             # Cases à cocher ou pièces jointes de la v1 : l'app la montre en
             # lecture (le rendu ActionText, assaini) et renvoie à la v1 pour l'écrire.
             editable_here: editable,
             html: (pad.body.to_s unless editable) }
+        end
+
+        def note_html(pad)
+          contenu = pad.body&.body
+          contenu ? ApplicationController.helpers.sanitize_action_text_content(contenu).to_s : ""
         end
       end
     end

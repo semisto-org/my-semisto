@@ -21,7 +21,8 @@ module Api
     # (des portes d'authentification), le dépôt d'un avatar (un fichier), et
     # l'ADRESSE E-MAIL — la changer par jeton suffirait à prendre le compte,
     # puisque le lien de réinitialisation partirait à la nouvelle adresse. Un
-    # jeton volé ne doit pas pouvoir se convertir en compte volé.
+    # jeton volé ne doit pas pouvoir se convertir en compte volé. Ces gestes-là
+    # vivent dans `AccountSecurityController`, à l'écran seulement.
     class AccountController < BaseController
       CHEMINS = Rails.application.routes.url_helpers
 
@@ -31,7 +32,7 @@ module Api
       # leurs libellés (langues, formats d'heure, fuseaux, mois, portée, types
       # de notification, jours) : rien de plus que ce que montre l'écran v1.
       def show
-        render json: { account: account_json, choices: choices }
+        render json: { account: account_json, choices: choices, timesheet_ratio: timesheet_ratio }
       end
 
       def update
@@ -108,16 +109,42 @@ module Api
 
       private
 
+      # #747 : le ratio facturé/bénévole du profil v1, sur l'année en cours, en
+      # lecture seule : la même requête que l'écran (`Reports::TimesheetQuery`,
+      # mêmes droits, heures de démo et projets sans suivi du temps exclus).
+      # Hors d'un hub, pas de périmètre où compter : `nil`, comme la v1 qui ne
+      # rend pas la section.
+      def timesheet_ratio
+        return nil if Current.hub.nil?
+
+        today = Time.use_zone(user.timezone.presence || Time.zone) { Date.current }
+        from = today.beginning_of_year
+        q = Reports::TimesheetQuery.new(user: user, hub: Current.hub, from: from, to: today, person: user, tracked_only: true)
+        {
+          from: from.iso8601, to: today.iso8601,
+          share: q.billable_share,
+          total_hours: q.total_hours,
+          within_package_hours: q.within_package_hours,
+          beyond_package_hours: q.beyond_package_hours,
+          volunteer_hours: q.volunteer_hours,
+          billable_hours: q.billable_hours,
+          # Pas de « 0 € » sur du travail non chiffré : la valorisation n'existe que s'il y a un taux.
+          value_cents: q.valued? ? q.billable_value_cents : nil,
+          valued_hours: q.valued? ? q.valued_hours : nil
+        }
+      end
+
       def user = Current.user
 
       def boolean(value) = ActiveModel::Type::Boolean.new.cast(value) ? true : false
 
       def choices
-        now = Time.current
+        # L'aperçu à l'heure de la personne (son fuseau), pas à celle de la requête.
+        now = user.timezone.present? ? Time.current.in_time_zone(user.timezone) : Time.current
         {
           locales: User::LOCALES.map { |code| { key: code, label: I18n.t("account.locales.#{code}") } },
           time_formats: User::TIME_FORMATS.map do |code|
-            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(code == "12h" ? "%-I:%M %p" : "%H:%M") }
+            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(User.new(time_format: code).time_format_pattern) }
           end,
           timezones: ActiveSupport::TimeZone.all.map { |z| { key: z.name, label: z.to_s } },
           months: (1..12).map { |m| { key: m, label: I18n.t("date.month_names")[m].capitalize } },

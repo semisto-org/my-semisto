@@ -130,7 +130,7 @@ export function CalculPopover({
           setHover(false);
           setPoseBulle(null);
         }}
-        className={`min-h-11 cursor-pointer rounded-sm text-left underline decoration-loam-300 decoration-dotted underline-offset-4 hover:decoration-brand-500 ${focus} ${className}`}
+        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline decoration-loam-300 decoration-dotted underline-offset-4 hover:decoration-brand-500 ${focus} ${className}`}
       >
         {value}
         <span className="sr-only">, {calcul.open_label}</span>

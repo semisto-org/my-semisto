@@ -1,0 +1,4 @@
+en:
+  account:
+    security:
+      impersonation_refused: "While impersonating, you cannot change someone's password, addresses, avatar or tokens."

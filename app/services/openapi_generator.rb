@@ -874,7 +874,8 @@ class OpenapiGenerator
       "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
-      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
+                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
@@ -1296,6 +1297,20 @@ class OpenapiGenerator
                      "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back for the next slice.",
         "parameters" => [
           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/activity" => { "get" => {
+        "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
+                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "q filters on the item's title or the project's name. Requires projecto. Read only. " \
+                     "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
+                     "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
