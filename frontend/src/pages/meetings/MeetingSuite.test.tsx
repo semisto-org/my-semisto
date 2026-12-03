@@ -42,7 +42,7 @@ const LAST: NonNullable<MeetingPage["last_time"]> = {
   tallies_title: "Les tâches de novembre 2026, par personne",
   tallies: [
     {
-      owner_id: 2, owner: "Tom Exemple", total: 2, settled: 1, outstanding: 1, percent: 50, count_label: "1 faite sur 2", open_label: "1 ouverte",
+      owner_id: 2, owner: "Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière", total: 2, settled: 1, outstanding: 1, percent: 50, count_label: "1 faite sur 2", open_label: "1 ouverte",
       actions: [
         { id: 7, body: "Relire le budget", settled: true, state_label: "Réglée en séance" },
         { id: 8, body: "Écrire le protocole d'accueil", settled: false, state_label: "Encore ouverte" },
@@ -51,11 +51,13 @@ const LAST: NonNullable<MeetingPage["last_time"]> = {
     { owner_id: null, owner: null, total: 1, settled: 0, outstanding: 1, percent: 0, count_label: "aucune faite sur 1", open_label: "1 ouverte", actions: [] },
   ],
   outstanding: [
-    { id: 8, body: "Écrire le protocole d'accueil", owner: "Tom Exemple", carried: false },
+    { id: 8, body: "Écrire le protocole d'accueil", owner: "Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière", carried: false },
     { id: 9, body: "Planifier la fête", owner: null, carried: false },
   ],
   can_carry: true,
 };
+
+let transcriptKo = false;
 
 function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {}) {
   const state: MeetingPage = structuredClone(base);
@@ -73,6 +75,7 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
       const refus = refuse[`${method} ${path}`];
       if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
+      if (method === "GET" && path === "/recordings/40/transcript" && transcriptKo) return ok({ error: { code: "boom" } }, 500);
       if (method === "GET" && path === "/recordings/40/transcript")
         return ok({ transcript: { voices_total: 2, lines: [{ speaker: "A", speaker_name: "Léa Martin", text: "On commence." }, { speaker: "B", speaker_name: "Tom Exemple", text: "Le budget d'abord." }] } });
       const carry = path.match(/^\/recordings\/40\/last_time\/carry\/(\d+)$/);
@@ -146,7 +149,8 @@ describe("Meeting page, the rest of v1", () => {
     expect(encart.getByRole("link", { name: "Réunion d'équipe : octobre · 3 novembre →" })).toHaveAttribute("href", "/meetings/39");
     expect(encart.getByRole("link", { name: "Voir le compte rendu" })).toHaveAttribute("href", "/meetings/39");
 
-    const tom = encart.getByRole("button", { name: /^Les tâches de Tom Exemple/ });
+    const tom = encart.getByRole("button", { name: "Les tâches de Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière 1 faite sur 2, 1 ouverte" });
+    expect(encart.getByText("(Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière)")).not.toHaveClass("whitespace-nowrap");
     expect(tom).toHaveAttribute("aria-expanded", "false");
     press(tom);
     expect(tom).toHaveAttribute("aria-expanded", "true");
@@ -218,6 +222,16 @@ describe("Meeting page, the rest of v1", () => {
     await waitFor(() => expect(document.activeElement).toBe(titre));
     expect(section.getByText("Le budget d'abord.")).toBeInTheDocument();
     expect(lire).toHaveAttribute("aria-expanded", "true");
+
+    // A later reread that fails keeps the lines already read.
+    transcriptKo = true;
+    press(section.getByRole("button", { name: "Refermer le transcript" }));
+    press(section.getByRole("button", { name: "Lire le transcript" }));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Le transcript · 2 répliques"));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(section.getByText("Le budget d'abord.")).toBeInTheDocument();
+    expect(section.queryByRole("alert")).not.toBeInTheDocument();
+    transcriptKo = false;
   });
 
   it("an ended meeting without a transcript says so; a failure says what went wrong", async () => {

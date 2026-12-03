@@ -127,7 +127,7 @@ function Body({ m, recap, feedback }: { m: MeetingPage; recap: LastTime; feedbac
                   {recap.outstanding.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <p className="m-0 min-w-0 flex-1 break-words text-loam-800">
-                        {a.body} <span className="whitespace-nowrap text-loam-600">({a.owner ?? "Sans porteur"})</span>
+                        {a.body} <span className="text-loam-600 [overflow-wrap:anywhere]">({a.owner ?? "Sans porteur"})</span>
                       </p>
                       {a.carried ? (
                         <span data-focus={`last-time-carried-${a.id}`} tabIndex={-1} className="inline-flex min-h-11 items-center text-sm font-bold text-success-700 outline-none">
@@ -171,11 +171,12 @@ function Tally({ t }: { t: LastTime["tallies"][number] }) {
   const detail = useId();
   const ligne = (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className={`min-w-24 ${t.owner ? "text-loam-800" : "italic text-loam-600"}`}>{t.owner ?? "Sans porteur"}</span>
+      <span className={`min-w-24 [overflow-wrap:anywhere] ${t.owner ? "text-loam-800" : "italic text-loam-600"}`}>{t.owner ?? "Sans porteur"}</span>{" "}
       <span aria-hidden="true" className="h-1.5 w-28 flex-none overflow-hidden rounded-full bg-loam-200">
         <span className="block h-full rounded-full bg-success-500" style={{ width: `${t.percent}%` }} />
       </span>
       <span className="text-loam-700">{t.count_label}</span>
+      {t.open_label && <span className="sr-only">,</span>}{" "}
       {t.open_label && <span className="rounded-full bg-humus-100 px-2.5 py-0.5 text-xs font-bold text-humus-700">{t.open_label}</span>}
     </span>
   );
