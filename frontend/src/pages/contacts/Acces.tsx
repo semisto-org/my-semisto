@@ -128,6 +128,7 @@ function MySemisto({ a, annoncer }: Props) {
   const prise = usePriseIdentite(a.contact.id);
   const [confirmer, setConfirmer] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
   const [alerte, setErreur] = useAlerte();
   const etat = a.my_semisto.etat;
 
@@ -136,6 +137,8 @@ function MySemisto({ a, annoncer }: Props) {
       onSuccess: () => {
         setConfirmer(false);
         annoncer(`${a.contact.nom} est maintenant membre de l'ASBL.`);
+        // Le bouton disparaît avec la confirmation : le focus va au titre du bloc.
+        titre.current?.focus();
         void client.invalidateQueries({ queryKey: accesKey(a.contact.id) });
         void client.invalidateQueries({ queryKey: ["contacts", "fiche", a.contact.id] });
       },
@@ -163,7 +166,7 @@ function MySemisto({ a, annoncer }: Props) {
   };
 
   return (
-    <Bloc titre="Espace membre My Semisto" id="t-acces-my-semisto" testId="acces-my-semisto">
+    <Bloc titre="Espace membre My Semisto" id="t-acces-my-semisto" titreRef={titre} testId="acces-my-semisto">
       {etat === "membre" ? (
         <p className="m-0 text-loam-800">
           <span className="font-bold text-feuille-700">Membre de l'ASBL.</span> Son espace membre est ouvert.

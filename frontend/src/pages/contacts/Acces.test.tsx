@@ -218,6 +218,17 @@ describe("Contacts, l'onglet Accès", () => {
     await waitFor(() => expect(document.activeElement).toHaveAttribute("role", "alert"));
   });
 
+  it("promouvoir en membre : confirmé dans la page, puis le focus va au titre du bloc", async () => {
+    const appels = stub({ acces: INACTIVE, apres: { ...INACTIVE, my_semisto: { etat: "membre" } } });
+    renderPage();
+    fireEvent.click(await screen.findByTestId("promouvoir"));
+    fireEvent.click(within(screen.getByTestId("confirmer-promotion")).getByRole("button", { name: "Promouvoir" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/contacto/contacts/5/portal_access"))).toBe(true));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Espace membre My Semisto"));
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(await screen.findByText("Membre de l'ASBL.")).toBeInTheDocument();
+  });
+
   it("pas dans le hub : sans compte, l'activation crée et invite après confirmation", async () => {
     const appels = stub({ acces: INACTIVE, apres: ACTIVE });
     renderPage();
