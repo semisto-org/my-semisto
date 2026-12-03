@@ -321,7 +321,7 @@ function DepuisUnModele({ f }: { f: FormulaireNouveauProjet }) {
         {visibles.length === 0 ? (
           <p className="m-0 text-loam-700">Aucun modèle ne correspond à « {motif} ».</p>
         ) : (
-          <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-y-auto p-0">
+          <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-y-auto p-0.5">
             {visibles.map((x) => (
               <li key={x.id}>
                 <label
@@ -333,6 +333,8 @@ function DepuisUnModele({ f }: { f: FormulaireNouveauProjet }) {
                     value={x.id}
                     checked={choisi === x.id}
                     onChange={() => (setChoisi(x.id), setErreurModele(null))}
+                    aria-invalid={erreurModele ? true : undefined}
+                    aria-describedby={erreurModele ? `${ids}-modele-erreur` : undefined}
                     className="h-5 w-5 flex-none accent-brand-600"
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{x.name}</span>

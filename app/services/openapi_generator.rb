@@ -3698,7 +3698,8 @@ class OpenapiGenerator
           "parameters" => [
             { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },
-            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::KINDS, "default" => "circle" } },
+            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::KINDS, "default" => "circle" },
+              "description" => "academy needs the academio right (403 academy_from_academy otherwise), as v1 offers it from Academy only." },
             {
               "name" => "tools", "in" => "query",
               "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => Project::PICKABLE_TOOLS.keys } },

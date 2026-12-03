@@ -41,6 +41,12 @@ module Api
         # ISC-1131 — le projet du Terranova Builder non plus : il est le
         # singleton GLOBAL du produit, composé par `Project.builder`.
         return render_error("builder_reserved", :unprocessable_content) if params[:kind].to_s == "builder"
+        # Une formation naît depuis Academy, comme en v1 (`projects#new` ne
+        # propose « Formation » que depuis la lentille Academio) : il faut en
+        # porter le droit.
+        if params[:kind].to_s == "academy" && !@current_api_token.scope?(:academio, Current.hub)
+          return render_error("academy_from_academy", :forbidden)
+        end
         # Pas de garde du suivi du temps ICI : à la création, tout membre coche
         # les timesheets (Michael, 2026-10-28, `projects/new` en v1). Basculer
         # ensuite reste un geste d'admin du hub (`update`).
@@ -115,14 +121,15 @@ module Api
 
       private
 
-      # #1138 — LE SUIVI DU TEMPS EST UN GESTE D'ADMIN, et l'API le DIT.
+      # #1138 : BASCULER LE SUIVI DU TEMPS EST UN GESTE D'ADMIN, et l'API le DIT.
       #
-      # Côté web, `projects_controller.rb` retire simplement `:time_tracking_enabled`
-      # du `permit` quand l'auteur n'est pas admin : le formulaire n'offre pas la
-      # bascule, il n'y a donc rien à expliquer à l'écran (comportement inchangé).
-      # Une cliente de l'API, elle, n'a pas de formulaire : un champ avalé en silence
-      # lui ferait croire que le projet est devenu pointable. Elle reçoit un refus
-      # nommé, dans le style des codes existants (`hq_reserved`, `status_not_settable`).
+      # La garde ne vaut que pour `update` (PATCH) : à la création, tout membre
+      # coche les timesheets, comme le formulaire v1 `projects/new`. Côté web,
+      # `projects_controller.rb#update` retire le champ du `permit` pour un
+      # non-admin, faute de bascule à l'écran. Une cliente de l'API n'a pas de
+      # formulaire : un champ avalé en silence lui ferait croire que le projet est
+      # devenu pointable. Elle reçoit un refus nommé, dans le style des codes
+      # existants (`hq_reserved`, `status_not_settable`).
       def time_tracking_refused? = params.key?(:time_tracking_enabled) && !hub_admin?
 
       def refuse_time_tracking = render_error("time_tracking_admin_only", :forbidden)

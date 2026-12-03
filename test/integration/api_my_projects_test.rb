@@ -210,6 +210,38 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "depuis un modèle : un template_id qui n'est pas un identifiant est un 404, un nom qui n'est pas un texte est refusé" do
+    modele = projet("Modèle verger", is_template: true)
+    entete = ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    assert_no_difference -> { Project.count } do
+      post "/api/v1/projects/from_template", params: { template_id: [ modele.id ], name: "Tableau" }, headers: entete, as: :json
+      assert_response :not_found
+      post "/api/v1/projects/from_template", params: { template_id: { id: modele.id }, name: "Objet" }, headers: entete, as: :json
+      assert_response :not_found
+      post "/api/v1/projects/from_template", params: { template_id: modele.id, name: { a: 1 } }, headers: entete, as: :json
+      assert_response :unprocessable_content
+      post "/api/v1/projects/from_template", params: { template_id: modele.id, name: [ "x" ] }, headers: entete, as: :json
+      assert_response :unprocessable_content
+    end
+    post "/api/v1/projects/from_template", params: { template_id: modele.id }, headers: entete, as: :json
+    assert_response :created
+    assert_equal "Modèle verger (copie)", JSON.parse(response.body)["project"]["name"]
+  end
+
+  test "une formation ne se crée que par qui porte Academy, comme en v1" do
+    entete = ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    assert_no_difference -> { Project.count } do
+      post "/api/v1/projects", params: { name: "Session", kind: "academy" }, headers: entete, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "academy_from_academy", JSON.parse(response.body).dig("error", "code")
+
+    InterfaceGrant.create!(user: @moi, hub: @hub, interface: "academio", granted_by: @moi)
+    post "/api/v1/projects", params: { name: "Session", kind: "academy" }, headers: entete, as: :json
+    assert_response :created
+  end
+
   test "nouveau projet : sans session, 401" do
     sign_out
     get "/api/v1/my/projects/new"

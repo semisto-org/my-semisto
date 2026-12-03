@@ -177,6 +177,9 @@ describe("NouveauProjet", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Choisis le modèle dont partir.");
     await attendreFocus("radio", { name: "Verger type" });
     expect(screen.getByRole("group", { name: "Modèle" })).toHaveAccessibleDescription("Choisis le modèle dont partir.");
+    const radio = screen.getByRole("radio", { name: "Verger type" });
+    expect(radio).toHaveAttribute("aria-invalid", "true");
+    expect(radio).toHaveAccessibleDescription("Choisis le modèle dont partir.");
     expect(appels.some((a) => a.method === "POST")).toBe(false);
   });
 
