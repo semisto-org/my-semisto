@@ -110,6 +110,7 @@ import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingF
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
+import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
@@ -139,6 +140,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "notes", element: <MesNotes /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },

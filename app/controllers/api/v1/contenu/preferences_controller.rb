@@ -82,7 +82,49 @@ module Api
           render json: notes_json(pad)
         end
 
+        # Les onglets, comme les gestes v1 de `NotesController` (create, update,
+        # destroy, move) : toujours parmi MES notes de CE hub (une autre est un
+        # 404). La dernière note ne se supprime pas : le carnet a toujours un
+        # onglet.
+        def create_note_tab
+          title = params[:title].to_s.squish.first(Note::TITLE_MAX).presence || I18n.t("my_bar.notes_new_tab")
+          render json: notes_json(Note.add_tab!(Current.user, current_hub, title: title)), status: :created
+        end
+
+        def update_note_tab
+          note = my_note
+          attrs = {}
+          if params.key?(:title)
+            title = params[:title].to_s.squish.first(Note::TITLE_MAX)
+            return render_error("title_blank", :unprocessable_content, message: I18n.t("my_bar.notes_title_blank")) if title.blank?
+
+            attrs[:title] = title
+          end
+          attrs[:body] = params[:body].to_s if params.key?(:body)
+          note.update!(attrs) if attrs.any?
+          render json: notes_json(note)
+        end
+
+        def destroy_note_tab
+          note = my_note
+          unless my_notes.where.not(id: note.id).exists?
+            return render_error("last_note", :unprocessable_content, message: I18n.t("my_bar.notes_last"))
+          end
+
+          note.destroy!
+          render json: { tabs: my_tabs_json }
+        end
+
+        def move_note_tab
+          my_note.move_to!(params.require(:position))
+          render json: { tabs: my_tabs_json }
+        end
+
         private
+
+        def my_notes = Note.where(user: Current.user, hub: current_hub)
+        def my_note = my_notes.find(params[:id])
+        def my_tabs_json = Note.tabs_for(Current.user, current_hub).map { |tab| tab_json(tab) }
 
         def canal_demande
           case params.require(:kind)
