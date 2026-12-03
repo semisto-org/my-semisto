@@ -72,7 +72,9 @@ function FormType({
   envoyer,
   annuler,
   refus,
+  aideNom,
 }: {
+  aideNom?: string;
   prefixe: string;
   depart: ChampsType;
   libelle: string;
@@ -131,9 +133,14 @@ function FormType({
               setV({ ...v, name: e.target.value });
               if (refus.fautif(idNom)) refus.poser(null);
             }}
-            {...refus.marque(idNom)}
+            {...(refus.fautif(idNom) || !aideNom ? refus.marque(idNom) : { "aria-describedby": `${idNom}-aide` })}
             className={champ}
           />
+          {aideNom && (
+            <span id={`${idNom}-aide`} className="text-sm text-loam-600">
+              {aideNom}
+            </span>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-1">
           <label htmlFor={`${prefixe}-description`} className={etiquette}>
@@ -331,6 +338,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
             prefixe={`type-${type.id}`}
             depart={{ name: type.nom, description: type.description, topics_call_enabled: type.appel_sujets, organizer_reminder_enabled: type.rappel_organisateurs }}
             libelle="Enregistrer"
+            aideNom="Toutes les réunions de ce type suivent le nouveau nom."
             enCours={modifier.isPending}
             envoyer={enregistrer}
             annuler={() => {

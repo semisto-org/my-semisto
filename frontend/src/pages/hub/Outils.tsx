@@ -29,7 +29,7 @@ export function Outils() {
             </h2>
             <p className="m-0 text-sm text-loam-600">
               Un nouveau nom vaut pour les prochains projets. Désactiver un outil le retire tout de suite de tous les projets du hub, y compris ceux qui
-              l'ont déjà. Rien n'est supprimé : le réactiver le ramène avec son contenu.
+              l'ont déjà, et il cesse d'être proposé à l'installation. Rien n'est supprimé : le réactiver le ramène avec son contenu.
             </p>
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {d.outils.map((o) => (

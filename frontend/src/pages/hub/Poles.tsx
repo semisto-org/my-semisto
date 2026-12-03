@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError } from "../../api/client";
 import { useCreerPole, useModifierPole, usePoserRegle, useReglagesPoles, useRetirerRegle, type Pole, type Regle } from "../../api/hubReglages";
 import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
 
@@ -31,7 +32,7 @@ export function Poles() {
             </h2>
             <p className="m-0 text-sm text-loam-600">
               Un projet peut être rattaché à un pôle. La contribution au pot commun est la part du bénéfice net de chaque activité du pôle qui va au pot commun de
-              Semisto ; le reste va au pot du pôle. Une règle vaut pour les activités dont la première séance tombe à partir de sa date.
+              Semisto ; le reste va au pot du pôle. Une règle vaut pour les activités dont la première séance tombe à partir de sa date. Pour changer de taux, pose une nouvelle règle à une nouvelle date.
             </p>
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
               {d.poles.map((p) => (
@@ -91,6 +92,7 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
           <h3 id={idT} className="m-0 break-words text-lg font-bold text-loam-900">
             {pole.libelle}
           </h3>
+          {pole.cle && <span className="text-sm text-loam-600">Clé : {pole.cle}</span>}
           <span className={`text-sm font-bold ${pole.actif ? "text-feuille-700" : "text-loam-600"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
         </div>
         <button
@@ -231,9 +233,13 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
         annoncer(`Règle retirée pour ${pole.libelle}.`);
         document.getElementById(`pole-${pole.id}-regle-titre`)?.focus();
       },
-      () => {
+      (x) => {
         setConfirmer(false);
-        setErreur("Cette règle a servi à clôturer un bilan : elle ne se retire plus. Pose une nouvelle règle à une nouvelle date.");
+        setErreur(
+          x instanceof ApiError && (x.details as { error?: { code?: string } }).error?.code === "rule_in_use"
+            ? "Cette règle a servi à clôturer un bilan : elle ne se retire plus. Pose une nouvelle règle à une nouvelle date."
+            : `Règle pas retirée : ${raison(x, "réessaie.")}`,
+        );
       },
     );
   };
