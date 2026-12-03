@@ -1796,7 +1796,7 @@ fr:
     annuaire_badge_lecture_seule: Lecture seule
     annuaire_badge_archive: Archivé
     annuaire_vide_heading: Aucun projet dans ce hub
-    annuaire_vide_body: "Dès qu'un projet sera créé, il apparaîtra ici : même ceux dont vous n'êtes pas membre."
+    annuaire_vide_body: Dès qu'un projet sera créé, il apparaîtra ici, même ceux dont vous n'êtes pas membre.
     reglages_projet: Réglages du projet
     image_du_projet: Image du projet
     image_projet_changer: Choisir une image pour ce projet

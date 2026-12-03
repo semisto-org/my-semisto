@@ -1342,6 +1342,23 @@ class OpenapiGenerator
                      "[{id, name, email}] (Members enrolled in the hub), moderator_ids, monthly_reward_cap, pending_rewards, pending_rewards_label " \
                      "(null when none)}. Write with PATCH /hub_settings/marketplace. Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/notebooks" => { "get" => {
+        "summary" => "Hub settings, Carnets (v1 /hub_settings/carnets): hub_reglages_notebooks {hub, navigation, candidates [{id, name, email}] " \
+                     "(possible authors, Members enrolled in the hub), open_requests, proposals (members' proposals in the editorial circuit, with " \
+                     "stage_label and workshop_url), carnets (drafts then online, with stats_label) and declined (with decline_note); each " \
+                     "{id, title, description (HTML), description_text, published, state_label, author_ids (ordered), authors_label, proposed_label, " \
+                     "pdf {filename, byte_size, size_label, download_url…} or null}}. Write with /hub_settings/notebooks. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/notebook-team" => { "get" => {
+        "summary" => "Hub settings, Carnets editorial team (v1 /hub_settings/carnet_team): hub_reglages_notebook_team {hub, navigation, " \
+                     "candidates [{id, name, email}], reviewer_ids, designer_ids}. Write with PATCH /hub_settings/notebook_team. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/notebook-requests" => { "get" => {
+        "summary" => "Hub settings, Carnet topic requests (v1 /hub_settings/carnet_requests): hub_reglages_notebook_requests {hub, navigation, " \
+                     "open [{id, title, votes, votes_label, asked_label, description_text}] (most voted first), resolved [{id, title, state_label}], " \
+                     "published_carnets [{id, title}]}. Write with /hub_settings/notebook_requests/{id}/fulfill|close|reopen and DELETE. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \
@@ -1365,6 +1382,34 @@ class OpenapiGenerator
       "/my/hub/reglages/personnes/{id}/lien-connexion" => { "post" => {
         "summary" => "E-mail a login link to a member (v1 login_link, the password reset e-mail sent by an admin). An authentication door: only from " \
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      "/my/hub/settings/simple" => { "get" => {
+        "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
+                     "hub_simple_settings {hub, navigation (as /my/hub/reglages/personnes), language {current, choices [{key, label}]}, " \
+                     "finances {safety_months, hourly_rate (\"85,00\" or null)}, taxes {vat_rates (\"0, 6, 12, 21\"), mileage_rate (\"0,42\"), mileage_ceiling (the legal " \
+                     "ceiling in force, or null), above_ceiling}, google_calendar {enabled, configured, missing [missing settings], account}, welcome_screen {enabled, address " \
+                     "(the public address, when on), waiting [{id, name}] (members who never joined)}}. Write with PATCH /hub_settings/locale, finances, " \
+                     "fiscality, google_calendar and welcome_screen. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/settings/nova" => { "get" => {
+        "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_nova_settings {hub, navigation, proposals " \
+                     "(knowledge Nova proposed, waiting for approval), skills (approved knowledge), templates (meeting minutes templates), each " \
+                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, v1_edit_url " \
+                     "(the v1 edit address when the body holds attachments, else null)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
+                     "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
+                     "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
+                     "Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens" => { "get" => {
+        "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
+                     "scopes, created_on, last_used (label), revoked, expired}], issue_url (where each person issues their own token)}. Never the " \
+                     "token secret. Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens/{id}" => { "delete" => {
+        "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/hub/reglages/exports" => {
@@ -2284,13 +2329,13 @@ class OpenapiGenerator
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
-                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle}], reste_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
-                     "genres_paiement [{cle, libelle}]} or null when lecture. The gestures go through the existing endpoints: " \
+                     "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
