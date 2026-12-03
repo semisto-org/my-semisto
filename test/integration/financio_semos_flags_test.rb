@@ -115,13 +115,15 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", headers: auth
     assert_response :unprocessable_entity
-    assert_equal "note_required", JSON.parse(response.body)["code"]
+    assert_equal "note_required", JSON.parse(response.body).dig("error", "code")
+    assert_equal I18n.t("semos.flags.errors.note_required").upcase_first, JSON.parse(response.body).dig("error", "message")
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: "On en parle" }, headers: auth
     assert_response :success
     assert_equal "rejected", @flag.reload.status
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: "Encore" }, headers: auth
     assert_response :conflict
+    assert_equal "already_reviewed", JSON.parse(response.body).dig("error", "code")
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/clear", headers: auth
     assert_response :success
@@ -130,5 +132,32 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     plain = ApiToken.create!(user: @reviewer, hub: @hub, name: "sans", scopes: %w[projecto])
     get "/api/v1/financio/semos/flags", headers: { "Authorization" => "Bearer #{plain.raw_token}" }
     assert_response :forbidden
+  end
+
+  test "un mot qui n'est pas une chaîne est refusé, à l'écran comme par l'API, et rien ne part" do
+    sign_in_reviewer
+    assert_no_enqueued_emails do
+      patch financio_reject_semos_flag_path(@flag), params: { note: { a: "1" } }
+    end
+    assert_equal [ "pending", nil ], [ @flag.reload.status, @flag.review_note ]
+    assert_equal I18n.t("semos.flags.errors.note_required").upcase_first, flash[:alert]
+
+    token = ApiToken.create!(user: @reviewer, hub: @hub, name: "test", scopes: %w[projecto financio])
+    auth = { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_no_enqueued_emails do
+      patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: { a: "1" } }, headers: auth
+    end
+    assert_response :unprocessable_entity
+    assert_equal "note_required", JSON.parse(response.body).dig("error", "code")
+    patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: [ "On en parle" ] }, headers: auth
+    assert_response :unprocessable_entity
+    assert_equal [ "pending", nil ], [ @flag.reload.status, @flag.review_note ]
+  end
+
+  test "l'API : un statut qui n'est pas une chaîne ne filtre rien et ne lève pas" do
+    token = ApiToken.create!(user: @reviewer, hub: @hub, name: "test", scopes: %w[projecto financio])
+    get "/api/v1/financio/semos/flags?status[a]=1", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :success
+    assert_equal [ @flag.id ], JSON.parse(response.body)["semos_flags"].map { _1["id"] }
   end
 end

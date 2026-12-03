@@ -2234,6 +2234,17 @@ class OpenapiGenerator
                             { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
         }
       },
+      "/my/finances/semos" => {
+        "get" => {
+          "summary" => "The Finances Semos screen (/financio/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
+                       "not_open (when the hub has not opened Semos), and once open: kpis [{key circulation|pot|ratio|floor, label, value, sub, good}], " \
+                       "chain {ok, text}, flags {labels, cleared, rejected, note_required, to_review [{id, user, line, reason}], reviewed [{id, user, line, " \
+                       "cleared, decision}]} (review with PATCH /financio/semos/flags/{id}/clear or /reject {note}), months {title, hint, columns, rows [{month, " \
+                       "created, created_parts, exchanged, melted, absorbed, ratio}], total}, poles {title, empty, items [{label, color, value}]}, history " \
+                       "(null without recognised history hours). Totals only, no personal balance. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \

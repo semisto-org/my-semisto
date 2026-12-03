@@ -39,6 +39,12 @@ module Api
         render json: { finances_poles: page.as_json }
       end
 
+      # GET /my/finances/semos (F5) : tout le hub, les Semos n'ont pas de structure.
+      def semos
+        page = ::Financio::SemosPage.new(hub: current_hub, structure_id: params[:structure_id])
+        render json: { finances_semos: page.as_json }
+      end
+
       # GET /my/finances/planned_expense_form?structure_id= (F2) : ce que le
       # formulaire « Signaler une dépense prévue » propose. L'envoi passe par
       # POST /financio/planned_expenses.

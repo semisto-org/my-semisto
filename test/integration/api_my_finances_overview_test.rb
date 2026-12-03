@@ -42,6 +42,7 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     assert_equal "/app/finances/ledger?structure_id=#{structure.id}", frame["nav"].third["url"]
     assert_equal "/app/finances/poles?structure_id=#{structure.id}", frame["nav"].fourth["url"]
     assert_equal "/financio/mileage?structure_id=#{structure.id}", frame["nav"].fifth["url"]
+    assert_equal "/app/finances/semos?structure_id=#{structure.id}", frame["nav"][5]["url"]
     assert_equal [ true ], frame["nav"].map { _1["current"] }.uniq.select(&:itself)
 
     assert_equal I18n.t("financio.home.show.title"), page["title"]
