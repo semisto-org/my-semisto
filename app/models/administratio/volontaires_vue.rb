@@ -37,7 +37,7 @@ class Administratio::VolontairesVue
       colonnes: Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
       lignes: rows.map { |row| ligne(row) },
       vide: rows.empty? ? t("empty", year: annee) : nil,
-      csv: Rails.application.routes.url_helpers.administratio_volunteers_path(format: :csv, structure_id: structure&.id),
+      csv: Rails.application.routes.url_helpers.administratio_volunteers_path(format: :csv, structure_id: structure&.id, exercice: annee),
       gestes: { ajouter: admin },
       formulaire: admin ? formulaire : nil
     }

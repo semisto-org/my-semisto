@@ -75,7 +75,11 @@ class VolunteerAllowance < ApplicationRecord
   def same_person_kilometers
     claims = hub.mileage_claims.where(status: VolontariatAnnuel::COUNTED_STATUSES)
                 .where("COALESCE(paid_on, created_at::date) BETWEEN ? AND ?", Date.new(on.year, 1, 1), Date.new(on.year, 12, 31))
-    claims = user_id ? claims.where(user_id: user_id) : claims.where(user_id: nil, external_requester_name: volunteer_name)
+    claims = if user_id then claims.where(user_id: user_id)
+    # Une personne extérieure : par son e-mail quand il est donné, comme ses forfaits.
+    elsif volunteer_email.present? then claims.where(user_id: nil).where("LOWER(external_requester_email) = ?", volunteer_email.downcase)
+    else claims.where(user_id: nil, external_requester_name: volunteer_name)
+    end
     claims.sum(:kilometers).to_d
   end
 

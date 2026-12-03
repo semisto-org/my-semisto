@@ -440,6 +440,7 @@ function Fiche({
         {erreur && (
           <p
             ref={alerte}
+            role="alert"
             tabIndex={-1}
             className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700 focus:outline-none"
             data-testid="erreur-retrait"
@@ -475,7 +476,7 @@ function Fiche({
                       setErreur(null);
                       setRetrait(p.forfait_id);
                     }}
-                    className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-danger-700 underline ${focus}`}
+                    className={`inline-flex min-h-11 min-w-11 items-center self-start text-sm font-bold text-danger-700 underline ${focus}`}
                   >
                     Retirer
                   </button>
@@ -720,7 +721,7 @@ function TiroirForfait({
           </label>
           <label className={etiquette}>
             Jours
-            <input type="number" min={1} inputMode="numeric" value={v.days} onChange={(e) => setV({ ...v, days: e.target.value })} {...proprietes("jours")} />
+            <input type="text" inputMode="numeric" value={v.days} onChange={(e) => setV({ ...v, days: e.target.value })} {...proprietes("jours")} />
             {message("jours")}
           </label>
           <label className={etiquette}>
