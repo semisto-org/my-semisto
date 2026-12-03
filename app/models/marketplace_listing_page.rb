@@ -58,7 +58,7 @@ class MarketplaceListingPage
       location: helpers.marketplace_location_label(listing),
       online: listing.online?,
       stock: helpers.marketplace_stock_label(listing),
-      description_html: listing.description&.body&.to_html.presence,
+      description_html: description_html(listing).presence,
       photos: listing.photos.map { photo_json(_1, [ 1200, 1200 ], :limit) },
       author: author_json(listing.member),
       mine: mine,
@@ -85,7 +85,7 @@ class MarketplaceListingPage
   def listing_values(listing)
     {
       id: listing.id, hub_id: listing.hub_id, kind: listing.kind, title: listing.title, status: listing.status,
-      description_html: listing.description&.body&.to_html.to_s,
+      description_html: description_html(listing),
       price_semos: listing.price_semos.to_s, donation_euros: listing.donation_euros.to_s,
       unit: listing.unit.to_s, unlimited: listing.unlimited_stock?, stock: listing.stock,
       location_kind: listing.location_kind, location: listing.location.to_s,
@@ -100,6 +100,14 @@ class MarketplaceListingPage
   def routes = Rails.application.routes.url_helpers
 
   def hub_json(hub) = { id: hub.id, name: hub.name }
+
+  # Le corps de la description passé au même assainisseur qu'ActionText,
+  # jamais brut : il peut porter `<script>`, un `onerror` ou un lien
+  # `javascript:` écrit par un autre client de l'API.
+  def description_html(listing)
+    body = listing.description&.body
+    body ? helpers.sanitize_action_text_content(body).to_s : ""
+  end
 
   def author_json(author)
     {

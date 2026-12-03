@@ -98,6 +98,24 @@ class ApiMyMarketplaceListingsTest < ActionDispatch::IntegrationTest
     assert body.dig("marketplace_listing_page", "moderator"), "a moderator gets the moderation link on a published listing"
   end
 
+  test "the description never comes out with a script, an event handler or a javascript: link" do
+    evil = '<div>Bon<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">lien</a></div>'
+    # Written by another client, straight into the stored body.
+    @mine.description = evil
+    @mine.save!(validate: false)
+    sign_in_as @me
+    read @mine.id
+    shown = body.dig("marketplace_listing_page", "description_html")
+    get "/api/v1/my/marketplace/listings/#{@mine.id}/edit"
+    edited = body.dig("marketplace_listing_form", "listing", "description_html")
+    [ shown, edited ].each do |html|
+      assert_includes html, "Bon"
+      assert_no_match(/<script/i, html)
+      assert_no_match(/onerror/i, html)
+      assert_no_match(/javascript:/i, html)
+    end
+  end
+
   test "a hub where I am not a member stays closed" do
     catalan = listing!(hub: @catalunya, title: "Oliviers en godet", location: "Girona")
     sign_in_as @me
