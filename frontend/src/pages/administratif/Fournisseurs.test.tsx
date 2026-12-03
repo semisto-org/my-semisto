@@ -271,6 +271,18 @@ describe("Administratif, Fournisseurs", () => {
     expect(screen.getByTestId("annonce")).toHaveTextContent("Fiche de facturation enregistrée.");
   });
 
+  it("le tiroir : « Annuler » referme le formulaire et rend le focus à « Modifier »", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs?contact=3");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    const modifier = within(fiche).getByRole("button", { name: "Modifier" });
+    fireEvent.click(modifier);
+    const form = screen.getByRole("form", { name: "Modifier la fiche de facturation" });
+    fireEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Modifier la fiche de facturation" })).toBeNull());
+    expect(document.activeElement).toBe(modifier);
+  });
+
   it("le tiroir : un refus marque le champ et le dit", async () => {
     stub({ refus: true });
     renderPage("/administratif/fournisseurs?contact=3");

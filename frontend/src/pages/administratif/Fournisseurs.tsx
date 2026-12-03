@@ -404,6 +404,16 @@ function Fiche({
   relire: () => Promise<unknown>;
 }) {
   const [modifier, setModifier] = useState(false);
+  // Le formulaire refermé rend le focus : au bouton « Modifier » (Annuler),
+  // au titre de la fiche (enregistré). Après le rendu, jamais sur la page.
+  const [retour, setRetour] = useState<"bouton" | "titre" | null>(null);
+  const boutonModifier = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (modifier || !retour) return;
+    const cible = retour === "bouton" && boutonModifier.current?.isConnected ? boutonModifier.current : document.getElementById(titreId);
+    cible?.focus();
+    setRetour(null);
+  }, [modifier, retour, titreId]);
   const c = fiche.chiffres;
   const dt = "text-xs text-loam-600";
   const dd = "m-0 font-bold tabular-nums text-loam-900";
@@ -429,6 +439,7 @@ function Fiche({
         <div className="mt-3 flex flex-wrap gap-2">
           {fiche.contact && fiche.contact_id !== null && (
             <button
+              ref={boutonModifier}
               type="button"
               aria-expanded={modifier}
               onClick={() => setModifier(!modifier)}
@@ -447,13 +458,16 @@ function Fiche({
           <FormFacturation
             id={fiche.contact_id}
             contact={fiche.contact}
-            onAnnuler={() => setModifier(false)}
+            onAnnuler={() => {
+              setModifier(false);
+              setRetour("bouton");
+            }}
+            onRefus={() => annoncer("")}
             onEnregistre={async () => {
               await relire();
               setModifier(false);
+              setRetour("titre");
               annoncer("Fiche de facturation enregistrée.");
-              // Le formulaire se ferme : le focus va au titre de la fiche.
-              requestAnimationFrame(() => document.getElementById(titreId)?.focus());
             }}
           />
         </div>
@@ -554,11 +568,14 @@ function FormFacturation({
   id,
   contact,
   onAnnuler,
+  onRefus,
   onEnregistre,
 }: {
   id: number;
   contact: NonNullable<FicheFournisseur["contact"]>;
   onAnnuler: () => void;
+  // Un refus efface l'annonce d'un enregistrement précédent.
+  onRefus: () => void;
   onEnregistre: () => Promise<void>;
 }) {
   const champs: ChampContact[] = [
@@ -578,6 +595,11 @@ function FormFacturation({
   const premier = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
   useEffect(() => premier.current?.focus(), []);
+  // Chaque refus met le focus sur l'alerte, après le rendu qui la montre.
+  const [nbRefus, setNbRefus] = useState(0);
+  useEffect(() => {
+    if (nbRefus) alerte.current?.focus();
+  }, [nbRefus]);
 
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
@@ -590,9 +612,10 @@ function FormFacturation({
       await onEnregistre();
     } catch (err) {
       const refus = refusDe(err);
+      onRefus();
       setInvalides(refus.champs ?? {});
       setErreur(messageRefus(refus, "La fiche n'a pas pu être enregistrée. Réessaie."));
-      requestAnimationFrame(() => alerte.current?.focus());
+      setNbRefus((n) => n + 1);
     } finally {
       setEnvoi(false);
     }
