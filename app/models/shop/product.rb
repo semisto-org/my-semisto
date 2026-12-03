@@ -5,8 +5,7 @@
 module Shop
   class Product < ApplicationRecord
     self.table_name = "shop_products"
-    require "bigdecimal"
-    require "bigdecimal/util"
+    include MontantsSaisis
 
     STOCK_KINDS = %w[owned consignment].freeze
 
@@ -30,10 +29,11 @@ module Shop
     # ── Prix TTC en euros (affichage/saisie FR ; stockage en cents) ─────────────
     def price_euros = price_cents ? price_cents / 100.0 : nil
 
+    # « 12,50 », « 1 234,56 », « 12.345,67 » se lisent (`MontantSaisi`) ; une
+    # saisie qui ne se lit pas est refusée (`montant_illisible`), jamais à 0.
     def price_euros=(value)
-      self.price_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-    rescue ArgumentError
-      self.price_cents = 0
+      cents = lire_montant(:price_euros, value)
+      self.price_cents = cents if cents
     end
   end
 end
