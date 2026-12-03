@@ -47,6 +47,9 @@ module Api
           list = find_list!(params[:participant_list_id], academy_only: true)
           activity = list.bucket
           source = TrainingMessage.reusable_for(activity).find_by(id: params[:source_message_id]) if params[:source_message_id].present?
+          # Un fichier de l'ordinateur n'est joint que s'il a été envoyé par MOI pour
+          # CE hub (`/direct_uploads`) : un `signed_id` lu ailleurs ne part pas.
+          uploads = Array(params[:files]).compact_blank.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
           message = ::Academio::TrainingMessages.compose!(
             project: activity, author: Current.user,
             attributes: { subject: params[:subject], body: params[:body],
@@ -54,19 +57,24 @@ module Api
                           source_message_id: source&.id },
             participant_ids: participant_ids(activity),
             cc_facilitators: ActiveModel::Type::Boolean.new.cast(params.fetch(:cc_facilitators, true)),
-            files: Array(params[:files]).compact_blank + document_blobs(activity) + carried_blobs(source)
+            files: uploads + document_blobs(activity) + carried_blobs(source)
           )
           return render_error("invalid", :unprocessable_content, messages: message.errors.full_messages) unless message.persisted?
 
           render json: { message: detail(message) }, status: :created
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content)
         end
 
         def retry
           list = find_list!(params[:participant_list_id], academy_only: true)
           message = list.bucket.training_messages.find(params[:id])
-          return render_error("not_failed", :unprocessable_content) unless message.failed?
+          # Passer d'« échec » à « en cours » en une seule écriture conditionnelle :
+          # deux relances simultanées n'en mettent qu'une en file.
+          relance = TrainingMessage.where(id: message.id, status: "failed").update_all(status: "sending", error: nil, updated_at: Time.current)
+          return render_error("not_failed", :unprocessable_content) unless relance == 1
 
-          message.update!(status: "sending", error: nil)
+          message.reload
           TrainingMessageDeliveryJob.perform_later(message.id)
           render json: { message: summary(message) }
         end

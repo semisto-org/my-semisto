@@ -60,10 +60,9 @@ module ParticipantLists
 
     def retry
       message = @activity.training_messages.find(params[:id])
-      if message.failed?
-        message.update!(status: "sending", error: nil)
-        TrainingMessageDeliveryJob.perform_later(message.id)
-      end
+      # Une seule écriture conditionnelle : deux relances simultanées n'en mettent qu'une en file.
+      relance = TrainingMessage.where(id: message.id, status: "failed").update_all(status: "sending", error: nil, updated_at: Time.current)
+      TrainingMessageDeliveryJob.perform_later(message.id) if relance == 1
       redirect_to participant_list_message_path(@list, message), notice: t("training_messages.queued")
     end
 

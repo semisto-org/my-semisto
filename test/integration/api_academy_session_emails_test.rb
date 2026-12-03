@@ -193,6 +193,43 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     assert_equal [ "ada@exemple.org" ], message.recipients.reject(&:excluded).map(&:email)
   end
 
+  test "a file joins only if I uploaded it for this hub: a signed_id read elsewhere is refused, nothing sent" do
+    a_moi = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF"), filename: "plan.pdf",
+                                                   metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => @hub.id } })
+    vu_ailleurs = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "facture.pdf")
+    a_autrui = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "autrui.pdf",
+                                                      metadata: { "api_upload" => { "user_id" => users(:one).id, "hub_id" => @hub.id } })
+    autre_hub = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf",
+                                                       metadata: { "api_upload" => { "user_id" => @user.id, "hub_id" => hubs(:catalunya).id } })
+    corps = { subject: "Infos", body: "<p>Bottes.</p>", participant_ids: [ @ada.id ] }
+
+    [ vu_ailleurs, a_autrui, autre_hub ].each do |blob|
+      assert_no_enqueued_jobs only: TrainingMessageDeliveryJob do
+        post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: corps.merge(files: [ a_moi.signed_id, blob.signed_id ])
+      end
+      assert_response :unprocessable_content
+      assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code"), blob.filename.to_s
+    end
+    assert_equal 0, @activity.training_messages.count
+
+    post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json, params: corps.merge(files: [ a_moi.signed_id ])
+    assert_response :created
+    assert_equal [ "plan.pdf" ], @activity.training_messages.sole.files.map { |f| f.filename.to_s }
+  end
+
+  test "retrying twice enqueues one send; the second is told there is nothing to retry" do
+    message = ecrire!
+    message.update!(status: "failed", error: "Refusé.")
+    assert_enqueued_jobs 1, only: TrainingMessageDeliveryJob do
+      post "/api/v1/participant_lists/#{@list.id}/messages/#{message.id}/retry", headers: ORIGIN
+      assert_response :success
+      post "/api/v1/participant_lists/#{@list.id}/messages/#{message.id}/retry", headers: ORIGIN
+      assert_response :unprocessable_content
+      assert_equal "not_failed", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal [ "sending", nil ], message.reload.values_at(:status, :error)
+  end
+
   test "the form and the send are for who writes in the session; a Bearer token sends nothing" do
     ecrire!
     message = @activity.training_messages.last

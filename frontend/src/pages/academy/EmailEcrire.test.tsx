@@ -51,7 +51,7 @@ const FORM: FormulaireMessage = {
 
 const SOURCE: FormulaireMessage = {
   ...FORM,
-  reusable: [],
+  reusable: [{ id: 61, label: "Infos d'automne, Session d'automne (3 oct. 2026)" }],
   source: {
     id: 60, subject: "Infos de l'an passé", body_html: "<p>Rendez-vous à la ferme.</p>", recipients_mode: "visible",
     reused_from: "Repris de « Infos de l'an passé » (Session de printemps, 3 mars 2026). Relis les dates et les lieux avant d'envoyer.",
@@ -164,17 +164,34 @@ describe("Academy, écrire aux participant·es", () => {
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Coche au moins une personne à qui écrire.");
     await waitFor(() => expect(screen.getByRole("checkbox", { name: /Ada EXEMPLE/ })).toHaveFocus());
+    const groupe = screen.getByRole("group", { name: /^Destinataires/ });
+    expect(groupe).toHaveAttribute("aria-invalid", "true");
+    expect(groupe).toHaveAccessibleDescription(/Coche au moins une personne/);
 
     fireEvent.click(screen.getByRole("button", { name: "Tout cocher" }));
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("L'objet manque."));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Objet" })).toHaveFocus());
+    expect(screen.getByRole("textbox", { name: "Objet" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("textbox", { name: "Objet" })).toHaveAccessibleDescription("L'objet manque.");
 
     fireEvent.change(screen.getByRole("textbox", { name: "Objet" }), { target: { value: "Infos" } });
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Le message est vide."));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription(/Le message est vide\./);
+    expect(screen.getByRole("textbox", { name: "Objet" })).not.toHaveAttribute("aria-invalid");
     expect(ecritures).toEqual([]);
+  });
+
+  it("with nobody checked, the focus goes to the first checkable person, never a row without an address", async () => {
+    stub({ form: { ...FORM, candidates: [FORM.candidates[2]!, ...FORM.candidates.slice(0, 2)] } });
+    renderPage();
+    await screen.findByTestId("message-form");
+    fireEvent.click(screen.getByRole("button", { name: "Tout décocher" }));
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Ada EXEMPLE/ })).toHaveFocus());
   });
 
   it("starting from another email prefills it, and carries its files unless unchecked", async () => {
@@ -195,6 +212,19 @@ describe("Academy, écrire aux participant·es", () => {
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(ecritures).toHaveLength(1));
     expect(ecritures[0]!.corps).toMatchObject({ source_message_id: 60, carried_file_ids: [900], body: "<p>Rendez-vous à la ferme.</p>" });
+  });
+
+  it("the reuse list shows the email reused, and « Aucun » goes back to a blank page", async () => {
+    stub({ form: { ...FORM } });
+    const router = renderPage("/academy/sessions/4/messages/new?from=60");
+    await screen.findByTestId("message-reused-from");
+    const choix = screen.getByRole("combobox", { name: "Repartir d'un e-mail déjà envoyé" });
+    expect(choix).toHaveValue("Infos de l'an passé");
+    fireEvent.click(choix);
+    fireEvent.click(await screen.findByRole("option", { name: "Aucun, partir d'une page blanche" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Objet" })).toHaveValue(""));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Écrire aux participant·es" })).toHaveFocus());
   });
 
   it("a refusal from the server is said in an alert that takes the focus; the button can be pressed again", async () => {

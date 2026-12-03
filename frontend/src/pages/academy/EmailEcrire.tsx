@@ -132,9 +132,15 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
     else alerte.current?.focus();
   }, [erreur]);
   const dire = (texte: string, cible: Erreur["cible"] = "alerte") => setErreur((x) => ({ texte, cible, n: (x?.n ?? 0) + 1 }));
+  // Le champ fautif le dit, et nomme l'alerte qui explique pourquoi.
+  const idErreur = `${ids}-erreur`;
+  const fautif = (cible: Erreur["cible"]) => erreur?.cible === cible;
+  const decrit = (cible: Erreur["cible"], autres?: string) => [autres, fautif(cible) ? idErreur : null].filter(Boolean).join(" ") || undefined;
 
   const joignables = f.candidates.filter((c) => c.email);
   const visibles = cherche.trim() ? f.candidates.filter((c) => sansAccents(`${c.name ?? ""} ${c.email ?? ""}`).includes(sansAccents(cherche.trim()))) : f.candidates;
+  // Le focus d'un refus « personne n'est coché » va à la première case cochable affichée.
+  const premierJoignable = visibles.find((c) => c.email);
   const nbCoches = joignables.filter((c) => coches.has(c.registration_id)).length;
   const basculer = <T,>(ensemble: Set<T>, valeur: T) => {
     const n = new Set(ensemble);
@@ -228,8 +234,12 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
               </span>
               <ListeCherchable
                 etiquette="Repartir d'un e-mail déjà envoyé"
-                options={[{ valeur: "", libelle: f.source ? "Un e-mail vierge" : "Aucun, partir d'une page blanche" }, ...f.reusable.map((r) => ({ valeur: String(r.id), libelle: r.label }))]}
-                valeur=""
+                options={[
+                  { valeur: "", libelle: "Aucun, partir d'une page blanche" },
+                  ...(f.source ? [{ valeur: String(f.source.id), libelle: f.source.subject }] : []),
+                  ...f.reusable.map((r) => ({ valeur: String(r.id), libelle: r.label })),
+                ]}
+                valeur={f.source ? String(f.source.id) : ""}
                 onChoisir={repartir}
                 testId="message-reuse-select"
               />
@@ -244,12 +254,17 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       )}
 
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 focus:outline-none" data-testid="ecrire-erreur">
+        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 focus:outline-none" data-testid="ecrire-erreur">
           {erreur.texte}
         </p>
       )}
 
-      <fieldset className={`${carte} m-0 flex min-w-0 flex-col gap-3 border-0 p-5`} data-testid="message-recipients" aria-describedby={`${ids}-dest-aide`}>
+      <fieldset
+        className={`${carte} m-0 flex min-w-0 flex-col gap-3 border-0 p-5`}
+        data-testid="message-recipients"
+        aria-describedby={decrit("destinataires", `${ids}-dest-aide`)}
+        aria-invalid={fautif("destinataires") || undefined}
+      >
         <legend className={`${legende} float-left w-full`}>
           Destinataires · {nbCoches} {nbCoches > 1 ? "personnes" : "personne"}
         </legend>
@@ -272,17 +287,15 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
                 {cherche.trim() ? "Décocher celles-ci" : "Tout décocher"}
               </button>
             </div>
-            {cherche.trim() !== "" && (
-              <p className={aide} aria-live="polite">
-                {visibles.length === 0 ? "Personne ne correspond." : visibles.length === 1 ? "1 personne affichée" : `${visibles.length} personnes affichées`}
-              </p>
-            )}
+            <p className={cherche.trim() ? aide : "sr-only"} aria-live="polite">
+              {!cherche.trim() ? "" : visibles.length === 0 ? "Personne ne correspond." : visibles.length === 1 ? "1 personne affichée" : `${visibles.length} personnes affichées`}
+            </p>
             <ul className="m-0 grid list-none gap-x-6 p-0 sm:grid-cols-2">
-              {visibles.map((c, i) => (
+              {visibles.map((c) => (
                 <li key={c.registration_id}>
                   <label className={`${ligneCase} ${c.email ? "text-loam-900" : "text-loam-500"}`} data-testid="message-recipient">
                     <input
-                      ref={i === 0 ? premierDestinataire : undefined}
+                      ref={c.registration_id === premierJoignable?.registration_id ? premierDestinataire : undefined}
                       type="checkbox"
                       className={caseACocher}
                       checked={Boolean(c.email) && coches.has(c.registration_id)}
@@ -338,7 +351,8 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
             onChange={(e) => setObjet(e.target.value)}
             maxLength={200}
             required
-            aria-invalid={erreur?.cible === "objet" || undefined}
+            aria-invalid={fautif("objet") || undefined}
+            aria-describedby={decrit("objet")}
             placeholder={f.subject_placeholder}
             className={champ}
             data-testid="message-subject"
@@ -356,7 +370,8 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
               labelledBy={`${ids}-corps-label`}
               placeholder={f.body_placeholder}
               initial={f.source?.body_html ?? ""}
-              describedBy={`${ids}-pied`}
+              describedBy={decrit("message", `${ids}-pied`)}
+              invalid={fautif("message")}
               onChange={setCorps}
             />
           </div>
@@ -376,6 +391,8 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           <input
             ref={choixFichiers}
             type="file"
+            aria-invalid={fautif("fichiers") || undefined}
+            aria-describedby={decrit("fichiers")}
             multiple
             onChange={(e) => {
               const choisis = Array.from(e.target.files ?? []);
