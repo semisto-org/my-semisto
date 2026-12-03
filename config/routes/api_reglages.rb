@@ -65,8 +65,17 @@ namespace :hub_settings do
       patch :cancel
     end
   end
+  # C8: the members' marketplace: moderators and the monthly reward cap.
+  resource :marketplace, only: %i[show update], controller: "marketplace"
 
-  resources :templates, only: %i[index create update] do
+  # C6 (partie B) : les gestes de « Projets du hub » (v1 /hub_settings/projects).
+  resources :projects, only: %i[update] do
+    member do
+      post :archive
+      post :unarchive
+    end
+  end
+  resources :templates, only: %i[index create update destroy] do
     member do
       post :duplicate
       post :archive

@@ -1,0 +1,11 @@
+<%# The illustrated half of the account screens (C10 password screens, C11
+    welcome screen): hidden on phones, half the page from `lg`. Decorative
+    (`alt` empty, `aria-hidden`): it says nothing the title does not.
+    `extra_class` lets a long page keep it in view (`lg:sticky …`). %>
+<div class="relative hidden overflow-hidden rounded-[30px] bg-humus-50 lg:block <%= local_assigns[:extra_class] %>" aria-hidden="true">
+  <%= image_tag "compte/sol.webp", alt: "", class: "absolute inset-0 h-full w-full object-cover", width: 900, height: 1200 %>
+  <span class="absolute left-6 top-6 inline-flex items-center gap-2.5 rounded-full bg-white/95 py-1.5 pl-1.5 pr-4 text-lg font-black tracking-tight text-brand-900">
+    <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-xl font-semibold text-canvas">S</span>
+    <%= t("ui.compte.marque") %>
+  </span>
+</div>

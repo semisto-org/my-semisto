@@ -1,4 +1,4 @@
-# Journal des emails envoyés (2026-10-27) — Réglages du hub › Emails envoyés.
+# Journal des emails envoyés (2026-10-27) : Réglages du hub › Emails envoyés.
 fr:
   email_deliveries:
     title: Emails envoyés
@@ -30,21 +30,21 @@ fr:
     reasons:
       no_portal_access: "Lien demandé, mais cette personne n'a pas accès à My Semisto (ni adhésion, ni jardin) : rien n'est parti."
       no_account: "Code demandé sur l'écran de connexion de l'app, mais cette personne n'a pas de compte : son accès est le lien My Semisto."
-      rate_limited: Trop de demandes en peu de temps (plafond anti-abus) — rien n'est parti.
+      rate_limited: "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti."
     kinds:
       academy_mailer:
-        registration_confirmation: Academy — confirmation d'inscription
-        payment_link: Academy — lien de paiement
-        deposit_reminder: Academy — rappel d'acompte
-        payment_plan: Academy — échéancier de paiement
-        installment_reminder: Academy — rappel d'échéance
-        session_reminder: Academy — rappel avant la formation
-        balance_reminder: Academy — rappel du solde
-        feedback_request: Academy — demande d'avis
+        registration_confirmation: "Academy : confirmation d'inscription"
+        payment_link: "Academy : lien de paiement"
+        deposit_reminder: "Academy : rappel d'acompte"
+        payment_plan: "Academy : échéancier de paiement"
+        installment_reminder: "Academy : rappel d'échéance"
+        session_reminder: "Academy : rappel avant la formation"
+        balance_reminder: "Academy : rappel du solde"
+        feedback_request: "Academy : demande d'avis"
       carnets_mailer:
-        editorial_team: Carnets — à l'équipe éditoriale
-        editorial_author: Carnets — à l'auteur·rice
-        proposal_published: Carnets — carnet publié
+        editorial_team: "Carnets : à l'équipe éditoriale"
+        editorial_author: "Carnets : à l'auteur·rice"
+        proposal_published: "Carnets : carnet publié"
       event_registration_mailer:
         confirmation: "Événement : confirmation d'inscription"
         reminder: "Événement : rappel de la veille"
@@ -67,21 +67,21 @@ fr:
         withdrawn: "Marketplace : annonce retirée par la modération"
         order_event: "Marketplace : étape d'un échange"
       conceptio_mailer:
-        quote_to_holder: Design — devis au porteur du jardin
+        quote_to_holder: "Design : devis au porteur du jardin"
       digest_mailer:
         daily: Résumé quotidien
       experience_mailer:
-        invitation: Semisto Experience — invitation
-        proposal_received: Semisto Experience — proposition reçue
-        proposal_acknowledged: Semisto Experience — accusé de réception
-        proposal_decided: Semisto Experience — décision sur la proposition
-        broadcast: Semisto Experience — message aux formateur·rices
-        relay: Semisto Experience — message relayé
-        unplanned_expense: Semisto Experience — dépense imprévue
-        cancelled_participant: Semisto Experience — annulation (participant·e)
-        cancelled_trainer: Semisto Experience — annulation (formateur·rice)
-        below_min: Semisto Experience — minimum non atteint
-        cancelled_summary: Semisto Experience — récapitulatif d'annulation
+        invitation: "Semisto Experience : invitation"
+        proposal_received: "Semisto Experience : proposition reçue"
+        proposal_acknowledged: "Semisto Experience : accusé de réception"
+        proposal_decided: "Semisto Experience : décision sur la proposition"
+        broadcast: "Semisto Experience : message aux formateur·rices"
+        relay: "Semisto Experience : message relayé"
+        unplanned_expense: "Semisto Experience : dépense imprévue"
+        cancelled_participant: "Semisto Experience : annulation (participant·e)"
+        cancelled_trainer: "Semisto Experience : annulation (formateur·rice)"
+        below_min: "Semisto Experience : minimum non atteint"
+        cancelled_summary: "Semisto Experience : récapitulatif d'annulation"
       forward_reply_mailer:
         reply: Réponse à un email transféré
       invitation_mailer:
@@ -92,36 +92,36 @@ fr:
         confirmation: Confirmation d'une adresse secondaire
         added_notice: Avis d'ajout d'une adresse
       membership_mailer:
-        welcome: Adhésion — bienvenue
-        welcome_paid: Adhésion — bienvenue (cotisation payée)
-        academy_welcome: Adhésion — bienvenue via l'Academy
-        renewal: Adhésion — renouvellement
-        reminder: Adhésion — rappel de cotisation
+        welcome: "Adhésion : bienvenue"
+        welcome_paid: "Adhésion : bienvenue (cotisation payée)"
+        academy_welcome: "Adhésion : bienvenue via l'Academy"
+        renewal: "Adhésion : renouvellement"
+        reminder: "Adhésion : rappel de cotisation"
         nouvelle_du_mois: Nouvelles du mois
-        conversion_value: Adhésion offerte — ce qu'elle a rendu possible
-        conversion_invitation: Adhésion offerte — invitation à cotiser
-        effectif_request_confirmation: Demande de membre effectif — confirmation
-        effectif_request_admin_alert: Demande de membre effectif — avis aux admins
-        payment_confirmation: Adhésion — confirmation de paiement
+        conversion_value: "Adhésion offerte : ce qu'elle a rendu possible"
+        conversion_invitation: "Adhésion offerte : invitation à cotiser"
+        effectif_request_confirmation: "Demande de membre effectif : confirmation"
+        effectif_request_admin_alert: "Demande de membre effectif : avis aux admins"
+        payment_confirmation: "Adhésion : confirmation de paiement"
       my_semisto_mailer:
         login_link: Lien de connexion My Semisto
         carpooling_message: Message de covoiturage
         semos_received: Semos reçus
-        semos_flagged: Semos — lignes d'heures retenues
-        semos_flag_reviewed: Semos — décision sur une ligne retenue
+        semos_flagged: "Semos : lignes d'heures retenues"
+        semos_flag_reviewed: "Semos : décision sur une ligne retenue"
         internship_invitation: Invitation à un stage au Design Labs
       my_tasks_mailer:
         weekly: Mes tâches de la semaine
       nurserio_mailer:
-        order_received: Pépinière — commande reçue
-        confirmation: Pépinière — commande confirmée
-        ready: Pépinière — commande prête
+        order_received: "Pépinière : commande reçue"
+        confirmation: "Pépinière : commande confirmée"
+        ready: "Pépinière : commande prête"
       passwords_mailer:
         reset: Mot de passe (réinitialisation ou premier accès)
       project_invitation_mailer:
         invite: Invitation à un projet
       semos_mailer:
-        flags_to_review: Semos — lignes à relire
+        flags_to_review: "Semos : lignes à relire"
       sales_invoice_mailer:
         to_client: "Administratif : facture envoyée à un particulier"
       training_message_mailer:

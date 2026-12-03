@@ -26,11 +26,6 @@ export function raison(x: unknown, repli: string) {
   return repli;
 }
 
-// Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
-// Un refus d'un formulaire des Réglages. Il porte son numéro (n) : le même
-// refus répété se rejoue, et le focus part dans un effet, après le rendu qui
-// pose aria-invalid et le message. Avec un champ fautif (son id), c'est le
-// champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
 // Rend le focus APRÈS le rendu qui fait réapparaître la cible (bouton « Modifier » revenu en
 // mode lecture, etc.) : un effet post-commit, déclenché par un compteur, plutôt qu'un
 // requestAnimationFrame lancé depuis le rappel d'une mutation, où la cible n'existe pas encore.
@@ -46,6 +41,10 @@ export function useFocusApres() {
   );
 }
 
+// Un refus d'un formulaire des Réglages. Il porte son numéro (n) : le même
+// refus répété se rejoue, et le focus part dans un effet, après le rendu qui
+// pose aria-invalid et le message. Avec un champ fautif (son id), c'est le
+// champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
 export function useRefus(idMessage: string) {
   const [refus, set] = useState<{ texte: string; champ: string | null; n: number } | null>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
@@ -74,6 +73,7 @@ export function useRefus(idMessage: string) {
   return { refus, poser, fautif, marque, message };
 }
 
+// Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
 export function useAdminDuHub() {
   const me = useMe();
   return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;

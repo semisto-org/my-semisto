@@ -204,3 +204,154 @@ export const useDeplacerLien = () =>
   useEcriture<{ typeId: number; id: number; direction: "up" | "down" }, unknown>(({ typeId, id, direction }) =>
     api(`/meeting_types/${typeId}/links/${id}/move`, { method: "PATCH", body: { direction } }),
   );
+
+// C6 (partie B) : Projets du hub, Modèles de projet, Modèles de liste.
+export type MembreProjet = { id: number; nom: string };
+export type ProjetHub = {
+  id: number;
+  nom: string;
+  page: string;
+  reglages_url: string;
+  pole: string | null;
+  acces: "all_access" | "invite_only";
+  membres: MembreProjet[];
+  nova_watch: boolean;
+  suivi_temps: boolean;
+  mis_en_avant: boolean | null;
+  archivable: boolean;
+};
+export type ProjetArchive = { id: number; nom: string; page: string; pole: string | null };
+export type ReglagesProjets = CadreReglages & { ouverts: ProjetHub[]; invitation: ProjetHub[]; archives: ProjetArchive[] };
+
+export type ModeleProjet = { id: number; nom: string; page: string; outils: string[] };
+export type ReglagesModeles = CadreReglages & { modeles: ModeleProjet[]; archives: ModeleProjet[] };
+
+export type ModeleListe = { id: number; nom: string; description: string; taches: number; lignes: string };
+export type ReglagesModelesListes = CadreReglages & { modeles: ModeleListe[] };
+
+export const useReglagesProjets = (enabled = true) => useQuery(lecture<ReglagesProjets>("projets", "hub_reglages_projets", enabled));
+export const useReglagesModeles = (enabled = true) => useQuery(lecture<ReglagesModeles>("modeles", "hub_reglages_modeles", enabled));
+export const useReglagesModelesListes = (enabled = true) => useQuery(lecture<ReglagesModelesListes>("modeles-listes", "hub_reglages_modeles_listes", enabled));
+
+export type ReglageProjet = { access?: "all_access" | "invite_only"; time_tracking_enabled?: boolean; featured?: boolean; nova_watch?: boolean };
+export const useReglerProjet = () =>
+  useEcriture<{ id: number } & ReglageProjet, unknown>(({ id, ...project }) => api(`/hub_settings/projects/${id}`, { method: "PATCH", body: { project } }));
+export const useArchiverProjet = () => useEcriture<number, unknown>((id) => api(`/hub_settings/projects/${id}/archive`, { method: "POST" }));
+export const useDesarchiverProjet = () => useEcriture<number, unknown>((id) => api(`/hub_settings/projects/${id}/unarchive`, { method: "POST" }));
+
+export const useCreerModele = () => useEcriture<string, { template: { id: number } }>((name) => api("/hub_settings/templates", { method: "POST", body: { name } }));
+export const useRenommerModele = () =>
+  useEcriture<{ id: number; name: string }, unknown>(({ id, name }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body: { name } }));
+export const useDupliquerModele = () =>
+  useEcriture<number, { template: { id: number } }>((id) => api(`/hub_settings/templates/${id}/duplicate`, { method: "POST" }));
+export const useArchiverModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/archive`, { method: "POST" }));
+export const useRestaurerModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/restore`, { method: "POST" }));
+export const useJeterModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}`, { method: "DELETE" }));
+export const useProjetDepuisModele = () =>
+  useEcriture<{ template_id: number; name: string }, { project: { id: number } }>((body) => api("/projects/from_template", { method: "POST", body }));
+
+export type ChampsModeleListe = { name: string; description: string; items: string };
+export const useCreerModeleListe = () =>
+  useEcriture<ChampsModeleListe, { todolist_template: { id: number } }>(({ items, ...todolist_template }) =>
+    api("/hub_settings/todolist_templates", { method: "POST", body: { todolist_template, items } }),
+  );
+export const useModifierModeleListe = () =>
+  useEcriture<{ id: number } & ChampsModeleListe, unknown>(({ id, items, ...todolist_template }) =>
+    api(`/hub_settings/todolist_templates/${id}`, { method: "PATCH", body: { todolist_template, items } }),
+  );
+export const useSupprimerModeleListe = () => useEcriture<number, unknown>((id) => api(`/hub_settings/todolist_templates/${id}`, { method: "DELETE" }));
+
+// C8: the members' space. Every Semos amount and label comes formatted by the
+// server (`Semos.amount`, the v1 translations): the screen never formats one.
+export type SemosOutlet = {
+  id: number;
+  pole_id: number;
+  title: string;
+  description: string;
+  price_cents: number;
+  price_label: string;
+  price_text: string;
+  promo_amount_cents: number | null;
+  promo_amount_text: string | null;
+  member_yearly_cap: number | null;
+  pole_wide_cap: boolean;
+  stock: number | null;
+  cap_label: string;
+  stock_label: string;
+  available_from: string | null;
+  available_until: string | null;
+  active: boolean;
+  sale: "on_sale" | "out_of_window" | "off_sale";
+  sale_label: string;
+  training_type_id: number | null;
+  training_type: string | null;
+};
+export type SemosRedemption = {
+  id: number;
+  code: string;
+  status: "pending" | "honored" | "cancelled";
+  quantity: number;
+  title: string;
+  pole: string;
+  member: string;
+  created_on: string;
+  amount_cents: number;
+  amount_label: string;
+  cancel_confirm: string | null;
+  closed_label: string | null;
+};
+export type SemosOutletsSettings = CadreReglages & {
+  open: boolean;
+  poles: { id: number; label: string }[];
+  training_types: { id: number; name: string }[];
+  catalogue: { pole: { id: number; label: string }; outlets: SemosOutlet[] }[];
+  pending: SemosRedemption[];
+  closed: SemosRedemption[];
+};
+// What the outlet form sends: amounts as TYPED TEXT (price in Semos, promo in
+// euros), read by the server with the same rule as v1 (`Semos.cents_from_text`).
+export type SemosOutletFields = {
+  title: string;
+  description: string;
+  price: string;
+  stock: string;
+  member_yearly_cap: string;
+  pole_wide_cap: boolean;
+  available_from: string;
+  available_until: string;
+  training_type_id: string;
+  promo_amount: string;
+  active: boolean;
+};
+
+export const useSemosOutletsSettings = (enabled = true) =>
+  useQuery(lecture<SemosOutletsSettings>("semos-outlets", "hub_reglages_semos_outlets", enabled));
+export const useCreateSemosOutlet = () =>
+  useEcriture<SemosOutletFields & { pole_id: number }, { semos_outlet: { id: number } }>((semos_outlet) =>
+    api("/hub_settings/semos_outlets", { method: "POST", body: { semos_outlet } }),
+  );
+export const useUpdateSemosOutlet = () =>
+  useEcriture<SemosOutletFields & { id: number }, unknown>(({ id, ...semos_outlet }) =>
+    api(`/hub_settings/semos_outlets/${id}`, { method: "PATCH", body: { semos_outlet } }),
+  );
+export const useSeedSemosOutlets = () =>
+  useEcriture<void, { semos_outlets: unknown[] }>(() => api("/hub_settings/semos_outlets/seed_ratified", { method: "POST" }));
+export const useHonorRedemption = () =>
+  useEcriture<number, unknown>((id) => api(`/hub_settings/semos_redemptions/${id}/honor`, { method: "PATCH" }));
+export const useCancelRedemption = () =>
+  useEcriture<number, unknown>((id) => api(`/hub_settings/semos_redemptions/${id}/cancel`, { method: "PATCH" }));
+
+export type MemberCandidate = { id: number; name: string; email: string };
+export type MarketplaceSettings = CadreReglages & {
+  candidates: MemberCandidate[];
+  moderator_ids: number[];
+  monthly_reward_cap: number;
+  pending_rewards: number;
+  pending_rewards_label: string | null;
+};
+export const useMarketplaceSettings = (enabled = true) =>
+  useQuery(lecture<MarketplaceSettings>("marketplace", "hub_reglages_marketplace", enabled));
+export const useUpdateMarketplace = () =>
+  useEcriture<{ moderator_ids: number[]; monthly_reward_cap: string }, unknown>((body) =>
+    api("/hub_settings/marketplace", { method: "PATCH", body }),
+  );

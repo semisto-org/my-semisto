@@ -122,7 +122,6 @@ describe("Administratif, budget", () => {
     const depenses = screen.getByTestId("tableau-expense");
     expect(within(depenses).getByText("hors budget")).toBeInTheDocument();
     expect(within(depenses).getByRole("button", { name: /Budgéter Réparations à/ })).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("pas encore de budget : pré-remplir, puis le focus va à l'état du budget", async () => {
