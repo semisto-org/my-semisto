@@ -953,7 +953,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "listing_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace/orders/{id}/accept" => { "patch" => {
         "summary" => "The seller accepts a requested exchange, with an optional seller_note; the stock is reserved (a rental's dates are " \
-                     "checked again). The buyer is told by email. Answers the exchange with message. 422 order_refused, 404 for anyone else. Same guards as POST.",
+                     "checked again). The buyer is told by email. Answers the exchange as GET does, plus flash (the v1 sentence). 422 order_refused, 404 for anyone else. Same guards as POST.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace/orders/{id}/refuse" => { "patch" => {
         "summary" => "The seller refuses a requested exchange, with an optional seller_note. The buyer is told by email. Same guards and answers as accept.",

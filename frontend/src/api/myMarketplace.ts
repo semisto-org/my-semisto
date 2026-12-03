@@ -67,7 +67,6 @@ export function useMaMarketplace(filtres: FiltresMarketplace) {
 export const V1Marketplace = {
   annonce: (id: number) => `/my/marketplace/${id}`,
   debouche: (id: number) => `/my/marketplace/semisto/${id}`,
-  echanges: "/my/marketplace/orders",
   moderation: "/my/marketplace/review",
   toute: "/my/marketplace",
 } as const;

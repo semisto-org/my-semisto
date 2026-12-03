@@ -134,7 +134,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
       write :patch, "orders/#{order.id}/accept", seller_note: "Passe samedi matin."
     end
     assert_response :success
-    assert_equal [ "accepted", "Tu as accepté. L'acheteur est prévenu par email." ], body["marketplace_order"].values_at("status", "message")
+    assert_equal [ "accepted", "Tu as accepté. L'acheteur est prévenu par email." ], body["marketplace_order"].values_at("status", "flash")
     assert_equal 1, @listing.reload.stock
     assert_equal "Passe samedi matin.", order.reload.seller_note
     write :patch, "orders/#{order.id}/refuse"
@@ -171,7 +171,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
       assert_enqueued_emails 1 do
         receive(order, key: key)
         assert_response :success
-        assert_equal [ "received", "C'est fait : les Semos sont versés. Merci !" ], [ body.dig("marketplace_order", "status"), plain(body.dig("marketplace_order", "message")) ]
+        assert_equal [ "received", "C'est fait : les Semos sont versés. Merci !" ], [ body.dig("marketplace_order", "status"), plain(body.dig("marketplace_order", "flash")) ]
         receive(order, key: key)
         assert_response :success, "a replay answers with the first result"
         assert_equal "received", body.dig("marketplace_order", "status")
@@ -203,7 +203,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :success
-    assert_equal first.except("message"), body["marketplace_order"].except("message")
+    assert_equal first, body["marketplace_order"]
   end
 
   test "« Reçu » without a key, a key from another exchange, or refused by the ledger: nothing leaves" do

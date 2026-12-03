@@ -125,7 +125,8 @@ module Api
 
       def done(flash_key)
         @order.reload
-        render json: { marketplace_order: @page.show_json(@order).merge(message: t("flash.#{flash_key}")) }
+        # `flash` : la phrase de la v1 après le geste (`message` est le mot de l'acheteur).
+        render json: { marketplace_order: @page.show_json(@order).merge(flash: t("flash.#{flash_key}")) }
       end
 
       # Le premier résultat d'une clé déjà servie : seulement si c'est bien le
