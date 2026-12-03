@@ -443,8 +443,9 @@ class OpenapiGenerator
             "patch" => {
               "summary" => "Edit a mileage claim — hub admin, or its author while submitted (403 not_editable). Only the keys sent are written; the amount is recomputed (kilometers × rate). Kilometers and rate are frozen once an expense is linked (422)",
               "parameters" => [
-                param("kilometers", "number", "Decimal allowed (one decimal)"),
+                param("kilometers", "number", "95.5 or « 95,5 », « 1 234,5 »: one decimal at most; anything else is refused (422 invalid), never rounded"),
                 param("rate_cents", "integer", "Rate per km, in cents"),
+                param("rate_euros", "string", "Rate per km in euros (« 0,42 »), when rate_cents is not sent: two decimals at most, refused otherwise"),
                 param("period", "string"), param("journey", "string", "Journey / purpose, plain text"),
                 param("external_requester_name", "string", "Only for a claim without a user account"),
                 param("external_requester_email", "string", "Only for a claim without a user account")
