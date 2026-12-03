@@ -49,13 +49,14 @@ describe("Compte et réglages", () => {
     renderPage("/account");
     const bloc = await screen.findByRole("region", { name: "Facturé vs bénévole" });
     expect(within(bloc).getByText("Tes heures depuis le 1er janvier 2026.")).toBeInTheDocument();
-    expect(within(bloc).getByTestId("compte-ratio-part")).toHaveTextContent("75 % facturé");
+    expect(within(bloc).getByTestId("ratio-part")).toHaveTextContent("75 % facturé");
     expect(within(bloc).getByText("sur 8 h")).toBeInTheDocument();
     const volumes = within(bloc).getAllByRole("definition").map((d) => d.textContent);
     expect(volumes).toEqual(["5 h", "1 h", "2 h"]);
-    expect(within(bloc).getByTestId("compte-ratio-valeur")).toHaveTextContent("250,00 €");
+    expect(within(bloc).getByTestId("ratio-valeur")).toHaveTextContent("250,00 €");
     expect(within(bloc).getByText("Valorisation de 5 h tarifées")).toBeInTheDocument();
     expect(within(bloc).getByRole("link", { name: "Voir mes heures sur une autre période" })).toHaveAttribute("href", "/my/timesheets");
+    expect(within(bloc).getByRole("heading", { level: 3, name: "Facturé vs bénévole" })).toBeInTheDocument();
   });
 
   it("comme le menu « Mon compte » de la v1, la page mène à mes signets et à mon activité", async () => {
