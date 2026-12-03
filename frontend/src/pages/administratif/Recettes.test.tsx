@@ -345,6 +345,8 @@ describe("Administratif, Recettes", () => {
     await waitFor(() => expect(router.state.location.search).not.toContain("q=zzz"));
     await screen.findByTestId("tableau");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Recherche" })));
+    // Le formulaire suit l'adresse, pas la réponse précédente encore affichée.
+    expect(screen.getByRole("searchbox", { name: "Recherche" })).toHaveValue("");
   });
 
   it("Nouvelle recette : client, montant TVA comprise avec ses milliers, contribution, puis la fiche", async () => {

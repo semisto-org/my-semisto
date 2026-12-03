@@ -367,7 +367,7 @@ function Champs({
           {v.allocations.map((a, i) =>
             a._destroy ? null : (
               <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
-                <ChoixProjet ventilation={a} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
+                <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
                 <label className={etiquette}>
                   Montant HT
                   <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />

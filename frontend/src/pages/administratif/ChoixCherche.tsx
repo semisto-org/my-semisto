@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { messageRefus, refusDe, type GroupeOptions, type Option } from "../../api/administratif";
 import { focus } from "../academy/CadreAcademy";
 
@@ -54,6 +54,28 @@ export function ChoixCherche({
   const [erreur, setErreur] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const champ = useRef<HTMLInputElement>(null);
+  // La liste tient dans la fenêtre : on mesure le champ à l'ouverture. Trop
+  // peu de place dessous (dernière ligne d'un tableau, panneau fixe), elle
+  // s'ouvre au-dessus.
+  const [place, setPlace] = useState<{ haut: boolean; max: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!ouverte || !champ.current) return;
+    const mesurer = () => {
+      const r = champ.current?.getBoundingClientRect();
+      if (!r) return;
+      const dessous = window.innerHeight - r.bottom - 8;
+      const dessus = r.top - 8;
+      const haut = dessous < 160 && dessus > dessous;
+      setPlace({ haut, max: Math.max(Math.min(288, haut ? dessus : dessous), 88) });
+    };
+    mesurer();
+    window.addEventListener("resize", mesurer);
+    window.addEventListener("scroll", mesurer, true);
+    return () => {
+      window.removeEventListener("resize", mesurer);
+      window.removeEventListener("scroll", mesurer, true);
+    };
+  }, [ouverte]);
 
   // La recherche suit la frappe, un peu après la dernière touche ; une réponse
   // dépassée est abandonnée.
@@ -194,7 +216,9 @@ export function ChoixCherche({
         role="listbox"
         aria-label={etiquette}
         hidden={!ouverte}
-        className="absolute left-0 right-0 z-40 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]"
+        style={place ? { maxHeight: place.max } : undefined}
+        data-sens={place?.haut ? "haut" : "bas"}
+        className={`absolute left-0 right-0 z-40 m-0 ${place?.haut ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
       >
         {avecVide && option({ cle: "", libelle: vide }, 0)}
         {(groupes ?? []).map((g, n) =>
