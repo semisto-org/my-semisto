@@ -6,7 +6,7 @@ class TransactionResource
 
   root_key :transaction, :transactions
 
-  attributes :id, :date, :amount_cents, :currency, :counterpart, :memo,
+  attributes :id, :date, :amount_cents, :currency, :counterpart, :memo, :category,
              :status, :source, :cash_account_id,
              :reconciled_document_type, :reconciled_document_id,
              :coda_import_id, :bank_ref,
