@@ -7,13 +7,14 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, carte, focus, Lien } from "../academy/annuaire/Cadre";
 import { Activite, dateEtHeure, Historique } from "../academy/contacts/Fiche";
+import { Acces } from "./Acces";
 import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Commun";
 
 // v2 (C2) : la fiche d'un contact, d'après l'écran v1 `/contacto/contacts/:id`
 // (`contacts/_detail`), en page à onglets (?onglet=) : la Fiche (coordonnées,
 // étiquettes, organisations ou personnes liées, notes), l'Academy (pour qui a
 // aussi cette lentille), les Commentaires, l'Activité et, pour une personne,
-// l'Accès (refait en C4 : il ouvre la fiche v1 en attendant). En tête :
+// l'Accès (C4, admins du hub : `Acces.tsx`). En tête :
 // Modifier (v2), Fusionner (v1) et Supprimer (confirmé dans la page).
 
 type Onglet = "fiche" | "academy" | "commentaires" | "activite" | "acces";
@@ -80,7 +81,7 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
           { cle: "activite" as const, libelle: "Activité" },
         ]
       : []),
-    ...(d.liens.acces_v1 ? [{ cle: "acces" as const, libelle: "Accès" }] : []),
+    ...(d.onglet_acces ? [{ cle: "acces" as const, libelle: "Accès" }] : []),
   ];
   const demande = params.get("onglet");
   const actif: Onglet = onglets.find((o) => o.cle === demande)?.cle ?? "fiche";
@@ -134,22 +135,7 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
       {actif === "commentaires" && <Commentaires d={d} />}
       {actif === "activite" &&
         (d.activite.length > 0 ? <Activite activite={d.activite} /> : <p className="m-0 text-loam-700">Aucune activité pour l'instant.</p>)}
-      {actif === "acces" && d.liens.acces_v1 && (
-        <section aria-labelledby="t-acces" className={`${carte} flex flex-col gap-2 p-5 sm:p-6`}>
-          <h2 id="t-acces" className="m-0 text-lg font-black text-loam-900">
-            Accès à My Semisto
-          </h2>
-          <p className="m-0 text-loam-700">
-            La gestion des accès arrive bientôt dans cette fiche. En attendant, la promotion en membre de l'ASBL et l'ouverture de My Semisto au nom de la
-            personne se font dans l'ancienne fiche.
-          </p>
-          <div>
-            <a href={d.liens.acces_v1} className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="acces-v1">
-              Ouvrir l'ancienne fiche
-            </a>
-          </div>
-        </section>
-      )}
+      {actif === "acces" && d.onglet_acces && <Acces id={c.id} />}
     </>
   );
 }

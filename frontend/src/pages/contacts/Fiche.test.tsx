@@ -42,7 +42,8 @@ const FICHE: FicheContactCrm = {
     liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20" }] },
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
-  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5", acces_v1: "/contacto/contacts/5" },
+  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5" },
+  onglet_acces: true,
   academy: null,
   commentable: true,
   commentaires: [],
@@ -89,6 +90,19 @@ const EDITION: FormulaireContact = {
   edition_v1: "/contacto/contacts/5/edit",
 };
 
+const ACCES = {
+  contact: { id: 5, nom: "Alice EXEMPLE", prenom: "Alice" },
+  my_semisto: { etat: "promouvoir" },
+  compte: false,
+  hub: { id: 1, nom: "Semisto Wallonie", actif: false },
+  lentilles: [],
+  projets: [],
+  projets_ajoutables: [],
+  activer: { possible: true, nouveau_compte: true },
+  prise_identite: { possible: false },
+  voit: { espace_membre: false, application: false, admin: false, projets: 0, projets_lisibles: 0, lentilles: [] },
+};
+
 type Appel = { url: string; method: string; body: unknown };
 
 function stub({ grants = ["contacto"], fiche = 200 }: { grants?: string[]; fiche?: number } = {}) {
@@ -109,6 +123,7 @@ function stub({ grants = ["contacto"], fiche = 200 }: { grants?: string[]; fiche
         return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/contacts/5" }, message: "Contact mis à jour." });
       if (url.endsWith("/my/contacts") && method === "POST")
         return ok({ contact: { id: 9, nom: "Ferme Nouvelle", url: "/app/contacts/9" }, message: "Contact créé." }, 201);
+      if (url.endsWith("/my/contacts/5/acces")) return ok({ contact_acces: ACCES });
       if (url.endsWith("/my/contacts/5")) return fiche === 200 ? ok({ contacts_fiche: FICHE }) : ok({ error: { code: "not_found" } }, fiche);
       if (url.endsWith("/my/contacts/9")) return ok({ contacts_fiche: { ...FICHE, contact: { ...FICHE.contact, id: 9, nom: "Ferme Nouvelle" } } });
       if (url.includes("/my/contacts")) return ok({ contacts_liste: null }, 500);
@@ -135,7 +150,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     vi.restoreAllMocks();
   });
 
-  it("la fiche : fil d'Ariane, coordonnées, liens, onglets dans l'adresse, Accès vers la v1", async () => {
+  it("la fiche : fil d'Ariane, coordonnées, liens, onglets dans l'adresse, l'onglet Accès", async () => {
     stub();
     const router = renderPage("/contacts/5");
     expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
@@ -153,7 +168,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     expect(onglets[0]).toHaveAttribute("aria-current", "true");
     fireEvent.click(onglets[3]!);
     await waitFor(() => expect(router.state.location.search).toBe("?onglet=acces"));
-    expect(await screen.findByTestId("acces-v1")).toHaveAttribute("href", "/contacto/contacts/5");
+    expect(await screen.findByTestId("acces-hub")).toHaveTextContent("Hub Semisto Wallonie");
     expect(document.body.textContent).not.toContain("\u2014");
   });
 
