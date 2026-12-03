@@ -28,49 +28,15 @@ module Administratio::EditionEnLigne
   # L'écriture d'un champ : par défaut un attribut de la pièce. La page TVA y
   # ajoute des champs composés (contrepartie, n° TVA du contact).
   # 2026-11-01 (tableau « façon Airtable ») : les montants et le projet de la
-  # ventilation sont des champs composés eux aussi.
+  # ventilation sont des champs composés eux aussi. Le geste lui-même vit dans
+  # `Administratio::ChampDePiece`, partagé avec l'écran v2.
   def appliquer_en_ligne(piece, field, brut)
+    ecriture = Administratio::ChampDePiece.new(piece, hub: current_hub)
     case field
-    when "amount_excl_vat", "total_incl_vat" then appliquer_montant(piece, field, brut)
-    when "project_id" then appliquer_projet(piece, brut)
+    when *Administratio::ChampDePiece::MONTANTS then ecriture.montant!(field, brut)
+    when "project_id" then ecriture.projet!(brut)
     else piece.update!(field => valeur_en_ligne(field, brut))
     end
-  end
-
-  # Le HTVA ou le TTC d'une pièce à UN taux : le montant saisi fait foi (comme
-  # au formulaire, `vat_included` dit lequel) et la TVA s'en déduit. Une
-  # ventilation unique qui portait tout le HT le suit. Plusieurs taux : les
-  # lignes font foi, refusé ici (la cellule est figée).
-  def appliquer_montant(piece, field, brut)
-    texte = brut.to_s.gsub(/[[:space:]€]/, "")
-    unless texte.match?(/\A-?\d+([.,]\d{1,2})?\z/) && !piece.multi_rate?
-      cle = piece.multi_rate? ? t("administratio.liste.en_ligne.multi_taux") : t("administratio.liste.en_ligne.montant_invalide")
-      piece.errors.add(field.to_sym, cle)
-      raise ActiveRecord::RecordInvalid, piece
-    end
-    ancien_ht = piece.amount_excl_vat_cents
-    allocations = piece.allocations.to_a # chargées : l'autosave verra le montant changé
-    unique = allocations.size == 1 ? allocations.first : nil
-    piece.assign_attributes(vat_included: field == "total_incl_vat", amount_euros: texte)
-    piece.valid? # calcule HT / TVA / TTC (`compute_totals`), sans rien écrire
-    unique.amount_cents = piece.amount_excl_vat_cents if unique && unique.amount_cents == ancien_ht && piece.amount_excl_vat_cents >= 0
-    piece.save!
-  end
-
-  # Le projet de la ventilation : UN projet porte tout le HT ; « Aucun projet »
-  # retire la ventilation. Plusieurs projets se répartissent depuis la fiche.
-  def appliquer_projet(piece, brut)
-    allocations = piece.allocations.to_a
-    if allocations.size > 1
-      piece.errors.add(:project_id, t("administratio.liste.en_ligne.plusieurs_projets"))
-      raise ActiveRecord::RecordInvalid, piece
-    end
-    projet = brut.presence && current_hub.projects.find(brut)
-    attributs = if projet.nil? then allocations.map { |a| { id: a.id, _destroy: "1" } }
-    elsif allocations.first then [ { id: allocations.first.id, project_id: projet.id } ]
-    else [ { project_id: projet.id, amount_cents: [ piece.amount_excl_vat_cents.to_i, 0 ].max } ]
-    end
-    piece.update!(allocations_attributes: attributs)
   end
 
   # La rangée rendue et sa cible : celles de la liste par défaut ; la page TVA
@@ -79,30 +45,9 @@ module Administratio::EditionEnLigne
   def cible_en_ligne(piece) = helpers.dom_id(piece, :rangee)
   def flux_en_ligne(_piece) = []
 
-  def valeur_en_ligne(field, brut)
-    case field
-    when "category" then brut.to_s.strip # colonne NOT NULL, vide = ""
-    when "payment_date", "received_at", "invoice_date", "date" then brut.presence && Date.iso8601(brut.to_s)
-    when "name" then brut.to_s.strip
-    when "pole_id" then brut.presence && current_hub.poles.find(brut).id
-    when "pole_ids" then current_hub.poles.where(id: Array(brut).compact_blank).pluck(:id)
-    # 2026-11-01 : le client / fournisseur : un contact DU HUB, ou aucun.
-    when "contact_id", "supplier_contact_id" then brut.presence && current_hub.contacts.find(brut).id
-    else brut
-    end
-  rescue Date::Error
-    piece_en_ligne.errors.add(field.to_sym, :invalid)
-    raise ActiveRecord::RecordInvalid, piece_en_ligne
-  end
+  def valeur_en_ligne(field, brut) = Administratio::ChampDePiece.new(piece_en_ligne, hub: current_hub).valeur(field, brut)
 
-  # Le libellé de la COLONNE (« Statut : … »), pas le nom anglais de l'attribut ;
-  # une erreur portée par un autre champ garde son message complet.
-  def message_en_ligne(record, field)
-    attribut = field == "pole_ids" ? :poles : field.to_sym
-    propres = record.errors.messages_for(attribut)
-    return record.errors.full_messages.to_sentence if propres.empty?
-    "#{t("administratio.liste.en_ligne.champs.#{field}")} : #{propres.to_sentence}"
-  end
+  def message_en_ligne(record, field) = Administratio::ChampDePiece.message(record, field)
 
   def rendre_rangee(piece, status: :ok, **etat)
     flux = [ turbo_stream.replace(cible_en_ligne(piece), partial: partial_en_ligne(piece),

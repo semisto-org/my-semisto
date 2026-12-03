@@ -30,6 +30,7 @@ class Expense < ApplicationRecord
   # saisie ; le régime TVA de la structure pilote la déclaration périodique.
   belongs_to :structure
   validate :structure_in_hub
+  include MontantsSaisis
   belongs_to :supplier_contact, class_name: "Contact", optional: true
   # Semisto Experience (2026-10-08) — à QUI rembourser (`paid_by` reste un texte
   # libre), et le formateur qui l'a encodée depuis My Semisto.
@@ -251,11 +252,13 @@ class Expense < ApplicationRecord
   def amount_excl_vat_euros = amount_excl_vat_cents ? amount_excl_vat_cents / 100.0 : nil
 
   # Saisir le HT, c'est dire que le HT fait foi (les scripts, l'API, l'espace formateur).
+  # Un montant illisible n'est jamais lu 0 : il laisse le montant tel quel et
+  # la pièce refuse de s'enregistrer (`montants_lisibles`). Les milliers se
+  # lisent (« 12.345,67 », « 1 234,56 ») : voir `MontantSaisi`.
   def amount_excl_vat_euros=(value)
     self.vat_included = false
-    self.amount_excl_vat_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    self.amount_excl_vat_cents = 0
+    cents = lire_montant(:amount_excl_vat_euros, value)
+    self.amount_excl_vat_cents = cents if cents
   end
 
   # Montant SAISI au formulaire (arrondi TVA, 2026-10-20) : HT ou TTC selon
@@ -267,9 +270,8 @@ class Expense < ApplicationRecord
   end
 
   def amount_euros=(value)
-    @entered_amount_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    @entered_amount_cents = 0
+    cents = lire_montant(:amount_euros, value)
+    @entered_amount_cents = cents if cents
   end
 
   def vat_euros = vat_cents / 100.0
