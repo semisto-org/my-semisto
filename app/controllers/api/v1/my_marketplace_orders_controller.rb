@@ -45,7 +45,7 @@ module Api
                                           starts_on: params[:starts_on], ends_on: params[:ends_on])
         render json: { marketplace_order: { id: order.id, message: t("flash.requested", name: listing.member.display_name) } }, status: :created
       rescue MarketplaceOrder::Refused => e
-        render_error("order_refused", :unprocessable_content, message: e.message.upcase_first)
+        render_error("order_refused", :unprocessable_content, **{ message: e.message.upcase_first, field: e.field }.compact)
       end
 
       def accept = seller_gesture { @order.accept!(note: params[:seller_note]) }

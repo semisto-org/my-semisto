@@ -93,8 +93,10 @@ describe("Mes échanges", () => {
   it("the list in two, as in v1: what I am asked, what I asked, each row opens the exchange", async () => {
     stub();
     renderAt("/marketplace/orders");
-    expect(await screen.findByRole("heading", { level: 1, name: "Mes échanges" })).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Mes échanges" });
     const incoming = await screen.findByRole("region", { name: "On me demande" });
+    // Arriving on the page, the focus is on its title, never left on <body>.
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(incoming).toHaveTextContent("Personne ne t'a encore rien demandé.");
     const outgoing = screen.getByRole("region", { name: "J'ai demandé" });
     const row = within(outgoing).getByRole("link", { name: /2 × Figuier greffé/ });
@@ -114,6 +116,13 @@ describe("Mes échanges", () => {
     expect(screen.getByTestId("marketplace-order-message")).toHaveTextContent("Samedi ?");
     expect(screen.queryByRole("button", { name: "Accepter" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "‹ Mes échanges" })).toHaveAttribute("href", "/marketplace/orders");
+  });
+
+  it("opening an exchange from the list, without a message: the title takes the focus", async () => {
+    stub();
+    renderAt("/marketplace/orders");
+    fireEvent.click(await screen.findByRole("link", { name: /2 × Figuier greffé/ }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "2 × Figuier greffé" })).toHaveFocus());
   });
 
   it("the seller accepts with a word: the v1 sentence is said and the focus goes to the title", async () => {
@@ -152,14 +161,14 @@ describe("Mes échanges", () => {
     expect(keys[1]).toBe(keys[0]);
   });
 
-  it("cancel asks first; « Annuler » puts the focus back on the button", async () => {
+  it("cancel asks first; « Garder l'échange » puts the focus back on the button", async () => {
     const calls = stub();
     renderAt("/marketplace/orders/77");
     const cancel = await screen.findByRole("button", { name: "Annuler l'échange" });
     fireEvent.click(cancel);
     const confirm = screen.getByTestId("marketplace-order-cancel-confirm");
     expect(confirm).toHaveTextContent("Annuler cet échange ? L'autre personne est prévenue par email.");
-    fireEvent.click(within(confirm).getByRole("button", { name: "Annuler" }));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Garder l'échange" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Annuler l'échange" })).toHaveFocus());
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
 
@@ -192,7 +201,9 @@ describe("Mes échanges", () => {
 
     const back = stub({ page: { ...page, payment_pending: "Merci ! Le paiement est en cours de confirmation." } });
     renderAt("/marketplace/orders/77?paid=1");
-    expect(await screen.findByTestId("marketplace-order-payment-pending")).toHaveTextContent("Merci ! Le paiement est en cours de confirmation.");
+    const pending = await screen.findByTestId("marketplace-order-payment-pending");
+    await waitFor(() => expect(pending).toHaveTextContent("Merci ! Le paiement est en cours de confirmation."));
+    expect(pending).toHaveAttribute("role", "status");
     expect(back.some((c) => c.url.endsWith("/my/marketplace/exchanges/77?paid=1"))).toBe(true);
   });
 

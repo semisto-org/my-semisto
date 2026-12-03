@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMarketplaceOrders, type OrderRow, type OrderStatus } from "../../api/myMarketplaceOrders";
@@ -28,6 +29,15 @@ export function OrderStatusPill({ status, label }: { status: OrderStatus; label:
 
 export function MarketplaceOrders() {
   const query = useMarketplaceOrders();
+  // Arriving on the page, the focus goes to its title once the list (or its
+  // refusal) is there, never left on <body>.
+  const title = useRef<HTMLHeadingElement>(null);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (query.isPending || focused.current) return;
+    focused.current = true;
+    title.current?.focus();
+  }, [query.isPending]);
   const notMember = query.error instanceof ApiError && query.error.code === "not_a_member";
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
@@ -37,7 +47,9 @@ export function MarketplaceOrders() {
         </Link>
       </p>
       <div>
-        <h1 className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-brand-700">Mes échanges</h1>
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-brand-700 focus:outline-none">
+          Mes échanges
+        </h1>
         <p className="m-0 mt-1 max-w-2xl text-sm text-loam-700">
           Ce qu'on te demande et ce que tu as demandé. Le vendeur accepte d'abord ; à la remise, l'acheteur confirme « Reçu » : les Semos partent à ce moment-là, ou
           le don à Semisto se paie en ligne.

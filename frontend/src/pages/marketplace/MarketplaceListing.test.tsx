@@ -150,6 +150,23 @@ describe("Marketplace listing page", () => {
     await waitFor(() => expect(within(request).getByRole("alert")).toHaveFocus());
   });
 
+  it("a refusal about the quantity is said under it, the field takes the focus, again on a second refusal", async () => {
+    stub({ order: { status: 422, body: { error: { code: "order_refused", message: "Il n'en reste que 2", field: "quantity" } } } });
+    renderPage();
+    const request = await screen.findByRole("region", { name: "Je prends" });
+    const quantity = within(request).getByRole("spinbutton", { name: "Quantité" });
+    fireEvent.change(quantity, { target: { value: "4" } });
+    fireEvent.click(within(request).getByRole("button", { name: "Envoyer ma demande" }));
+    await waitFor(() => expect(quantity).toHaveAttribute("aria-invalid", "true"));
+    expect(quantity).toHaveAccessibleDescription("Il n'en reste que 2.");
+    const first = within(request).getByRole("alert");
+    await waitFor(() => expect(quantity).toHaveFocus());
+    fireEvent.submit(quantity.closest("form")!);
+    await waitFor(() => expect(within(request).getByRole("alert")).not.toBe(first));
+    expect(within(request).getByRole("alert")).toHaveTextContent("Il n'en reste que 2.");
+    await waitFor(() => expect(quantity).toHaveFocus());
+  });
+
   it("my request still open: its state and a link to it, no second form", async () => {
     stub({ page: { ...PAGE, request: { ...PAGE.request!, open_order: { id: 77, text: "Tu as déjà une demande pour cette annonce : en attente du vendeur." } } } });
     renderPage();

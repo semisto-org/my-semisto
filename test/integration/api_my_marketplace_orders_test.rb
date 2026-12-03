@@ -86,11 +86,18 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     sign_in_as @buyer_user
     write :post, "listings/#{@listing.id}/exchanges", quantity: 4, payment_kind: "semos"
     assert_response :unprocessable_content
-    assert_equal [ "order_refused", "Il n'en reste que 3" ], body["error"].values_at("code", "message")
+    assert_equal [ "order_refused", "Il n'en reste que 3", "quantity" ], body["error"].values_at("code", "message", "field"),
+                 "the screen says it next to the quantity"
+
+    rental = MarketplaceListing.create!(hub: @hub, member: @seller, kind: "rental", title: "Grelinette", price_semos: "1",
+                                        location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true)
+    write :post, "listings/#{rental.id}/exchanges", starts_on: (Date.current - 1).iso8601, payment_kind: "semos"
+    assert_equal "dates", body.dig("error", "field")
 
     sign_in_as @seller_user
     write :post, "listings/#{@listing.id}/exchanges", quantity: 1, payment_kind: "semos"
     assert_equal "C'est ton annonce", body.dig("error", "message")
+    assert_nil body.dig("error", "field"), "a refusal of no field names none"
     assert_equal 0, MarketplaceOrder.count
   end
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMarketplaceOrder, useOrderGesture, usePayOrder, type OrderPage } from "../../api/myMarketplaceOrders";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
@@ -28,11 +28,11 @@ export function MarketplaceOrder() {
   const paid = useSearchParams()[0].get("paid") != null;
   const query = useMarketplaceOrder(id, paid);
   const title = useRef<HTMLHeadingElement>(null);
-  const location = useLocation();
   const [message, announce] = useAnnouncer();
-  // The title takes the focus: arriving with a message (the request just
-  // left), and after each gesture (the button pressed is gone).
-  const [focusN, setFocusN] = useState(() => ((location.state as { message?: string } | null)?.message ? 1 : 0));
+  // The title takes the focus once the exchange is there, however one
+  // arrives (from the list, from « Je prends »), and after each gesture (the
+  // button pressed is gone).
+  const [focusN, setFocusN] = useState(1);
   const data = query.data;
   useEffect(() => {
     if (focusN && data) title.current?.focus();
@@ -92,11 +92,10 @@ export function MarketplaceOrder() {
           <p className="m-0 text-sm text-loam-700" data-testid="marketplace-order-next">
             {data.next_step}
           </p>
-          {data.payment_pending && (
-            <p className="m-0 text-sm text-loam-700" data-testid="marketplace-order-payment-pending">
-              {data.payment_pending}
-            </p>
-          )}
+          {/* Back from Stripe the page looks again until the payment is confirmed: said as a status. */}
+          <p role="status" className={data.payment_pending ? "m-0 text-sm text-loam-700" : "sr-only"} data-testid="marketplace-order-payment-pending">
+            {data.payment_pending ?? ""}
+          </p>
 
           {[data.message && { ...data.message, testId: "marketplace-order-message" }, data.seller_note && { ...data.seller_note, testId: "marketplace-order-seller-note" }].map(
             (w) =>
@@ -277,6 +276,7 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
             <ConfirmationEnLigne
               texte="Annuler cet échange ? L'autre personne est prévenue par email."
               libelle="Annuler l'échange"
+              libelleRetour="Garder l'échange"
               danger
               envoi={gesture.isPending}
               onConfirmer={() => run({ kind: "cancel" })}
