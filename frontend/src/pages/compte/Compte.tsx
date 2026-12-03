@@ -23,6 +23,7 @@ import { Lien } from "../academy/CadreAcademy";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { EmailsBloc } from "./CompteSecurite";
 import { RatioHeures } from "../../ui/RatioHeures";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // « Compte et réglages » (v2), d'après les écrans v1 `/account/…` : le profil,
 // la langue, les préférences (format de l'heure, absence) et les notifications,
@@ -65,6 +66,9 @@ export function CadreCompte({ section, children }: { section: Section; children:
     if (venuDuneSection) h1.current?.focus();
   }, [pathname]);
   const libelle = SECTIONS.find((s) => s.cle === section)?.libelle ?? "";
+  // Une arrivée directe (adresse tapée, lien d'ailleurs) ne laisse pas le focus
+  // sur BODY : le titre le prend dès que le compte est là.
+  useFocusALArrivee(requete.data ? "compte" : null, h1);
 
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">

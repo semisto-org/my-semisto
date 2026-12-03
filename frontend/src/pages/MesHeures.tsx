@@ -608,7 +608,7 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
           )}
         </>,
       )}
-      {champ("description", "Note", <input id={ids.description} type="text" value={v.description} onChange={(e) => changer("description", e.target.value)} {...erreurs.decrit(ids.description)} className={saisie} />, true)}
+      {champ("description", "Notes ou phase", <input id={ids.description} type="text" value={v.description} onChange={(e) => changer("description", e.target.value)} {...erreurs.decrit(ids.description)} className={saisie} />, true)}
       {general && (
         <p key={general.n} role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-2">
           {general.texte}
@@ -661,8 +661,9 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
           <div role="note" className="rounded-xl bg-loam-50 p-3 text-sm" data-testid="nouveau-timesheet-terranova">
             <p className="m-0 font-bold text-loam-800">Projets de design</p>
             <p className="m-0 text-loam-700">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
-            <a href={f.designer_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-              Pointer dans Terranova
+            {/* Comme en v1 : Terranova s'ouvre dans un nouvel onglet, et le lien le dit. */}
+            <a href={f.designer_url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              Pointer dans Terranova<span className="sr-only"> (nouvel onglet)</span>
             </a>
           </div>
           {f.today_entries.length > 0 && (
