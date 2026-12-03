@@ -1401,6 +1401,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
+      } },
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
         "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
