@@ -1,0 +1,148 @@
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useBookmarks, useRemoveBookmark, type Bookmark } from "../api/bookmarks";
+import { ApiError } from "../api/client";
+import { useAlertText, useAnnouncer } from "../lib/announce";
+import { ouvrirRecording } from "../lib/v1";
+import { carte, focus } from "./academy/CadreAcademy";
+import { useFocusALArrivee } from "./projet/annonceDArrivee";
+
+// « Signets » (v2), d'après la v1 `/my/bookmarks` : ce que j'ai mis en signet
+// dans ce hub, le plus récent d'abord. Chaque ligne mène à l'élément lui-même
+// (jamais à son projet, défaut #1040), et se retire d'un geste. La liste se
+// filtre en tapant (toute liste dynamique se cherche).
+
+const sansAccents = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+const nom = (b: Bookmark) => b.title?.trim() || b.type_label;
+
+export function Signets() {
+  const requete = useBookmarks();
+  const retirer = useRemoveBookmark();
+  const [texte, setTexte] = useState("");
+  const [annonce, annoncer] = useAnnouncer();
+  const [refus, setRefus, refusKey] = useAlertText();
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const [cible, setCible] = useState<{ id: string; n: number } | null>(null);
+  const idFiltre = useId();
+  useFocusALArrivee(requete.data ? "signets" : null, h1);
+
+  // Le focus suit le retrait, dans un effet (la ligne voisine existe alors).
+  useEffect(() => {
+    if (!cible) return;
+    (document.getElementById(cible.id) ?? h1.current)?.focus();
+  }, [cible]);
+
+  const signets = requete.data;
+  const visibles = useMemo(() => {
+    if (!signets) return [];
+    const cherche = sansAccents(texte.trim());
+    if (!cherche) return signets;
+    return signets.filter((b) => sansAccents(`${nom(b)} ${b.type_label} ${b.project ?? ""}`).includes(cherche));
+  }, [signets, texte]);
+
+  const lien = (b: Bookmark) => `signet-${b.id}`;
+  const retirerSignet = (b: Bookmark) => {
+    if (retirer.isPending) return;
+    const i = visibles.findIndex((x) => x.id === b.id);
+    const voisin = visibles[i + 1] ?? visibles[i - 1];
+    retirer.mutate(b.id, {
+      onSuccess: () => {
+        setRefus(null);
+        annoncer(`« ${nom(b)} » est retiré de tes signets.`);
+        // Le bouton disparaît avec sa ligne : le focus va au signet voisin, sinon au filtre ou au titre.
+        setCible((c) => ({ id: voisin ? lien(voisin) : signets && signets.length > 1 ? idFiltre : "", n: (c?.n ?? 0) + 1 }));
+      },
+      onError: (x) => setRefus(x instanceof ApiError && x.status === 404 ? "Ce signet n'existe plus." : "Le signet n'a pas pu être retiré. Réessaie dans un instant."),
+    });
+  };
+
+  return (
+    <div className="flex min-w-0 max-w-3xl flex-col gap-5">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        Signets
+      </h1>
+      <p role="status" className="m-0 text-[15px] font-bold text-lichen-700 empty:sr-only" data-testid="signets-annonce">
+        {annonce}
+      </p>
+      {refus && (
+        <p key={refusKey} role="alert" className="m-0 font-bold text-danger-700">
+          {refus}
+        </p>
+      )}
+
+      {requete.isPending ? (
+        <p role="status" className="m-0 text-loam-600">
+          Chargement…
+        </p>
+      ) : !signets ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger tes signets.</p>
+          <button
+            type="button"
+            onClick={() => void requete.refetch()}
+            className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white ${focus}`}
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : signets.length === 0 ? (
+        <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="signets-vide">
+          Aucun signet. Pose-en un depuis le menu ••• d'un message, d'une tâche ou d'un commentaire : il t'attendra ici.
+        </p>
+      ) : (
+        <>
+          {signets.length > 1 && (
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
+                Chercher dans mes signets
+              </label>
+              <input
+                id={idFiltre}
+                type="search"
+                value={texte}
+                onChange={(e) => setTexte(e.target.value)}
+                aria-describedby={`${idFiltre}-compte`}
+                className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+                data-testid="signets-filtre"
+              />
+              <p id={`${idFiltre}-compte`} className="m-0 text-sm text-loam-600" aria-live="polite">
+                {texte.trim() ? `${visibles.length} signet${visibles.length > 1 ? "s" : ""} sur ${signets.length}` : `${signets.length} signets`}
+              </p>
+            </div>
+          )}
+          {visibles.length === 0 ? (
+            <p className="m-0 text-loam-700">Aucun signet ne correspond à « {texte.trim()} ».</p>
+          ) : (
+            <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label="Mes signets" data-testid="signets-liste">
+              {visibles.map((b) => (
+                <li key={b.id} className="flex min-w-0 items-center gap-2 border-b border-loam-900/5 px-2 py-1 last:border-0" data-testid="signet">
+                  <a
+                    id={lien(b)}
+                    href={ouvrirRecording(b.id)}
+                    className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-loam-900/5 ${focus}`}
+                  >
+                    <span className="break-words font-bold text-loam-900">{nom(b)}</span>
+                    <span className="text-sm text-loam-600">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => retirerSignet(b)}
+                    aria-disabled={retirer.isPending}
+                    aria-label={`Retirer « ${nom(b)} » des signets`}
+                    className={`inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-sm font-bold text-loam-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 hover:text-danger-700 aria-disabled:opacity-60 ${focus}`}
+                  >
+                    Retirer
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
