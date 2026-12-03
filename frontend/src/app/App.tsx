@@ -79,6 +79,7 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
+import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
@@ -123,8 +124,11 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
+import { ModifierDossier, NouveauDossier } from "../pages/projet/DossierEcrire";
 import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
 import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
+import { LienCloud } from "../pages/projet/LienCloud";
+import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
@@ -169,9 +173,17 @@ export const routes = [
       { path: "projets/:id/documents/document/:documentId/modifier", element: <ModifierDocument /> },
       { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
+      { path: "projets/:id/documents/lien/:linkId", element: <LienCloud /> },
+      { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
+      { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
+      { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
+      { path: "account", element: <CompteProfil /> },
+      { path: "account/language", element: <CompteLangue /> },
+      { path: "account/preferences", element: <ComptePreferences /> },
+      { path: "account/notifications", element: <CompteNotifications /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },

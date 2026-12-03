@@ -2737,6 +2737,14 @@ end
       get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
       patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
+      get "my/projects/:project_id/cloud_links/new", to: "my_project_cloud_links#new"
+      post "my/projects/:project_id/cloud_links", to: "my_project_cloud_links#create"
+      get "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#show"
+      patch "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#update"
+      post "my/projects/:project_id/folders", to: "my_project_folders#create"
+      patch "my/projects/:project_id/folders/:id", to: "my_project_folders#update"
+      get "my/projects/:project_id/folders/:id/destinations", to: "my_project_folders#destinations"
+      patch "my/projects/:project_id/folders/:id/move", to: "my_project_folders#move"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).

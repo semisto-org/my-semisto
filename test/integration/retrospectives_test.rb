@@ -136,6 +136,18 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=retro-actions-full]"
   end
 
+  test "une action ne se pose pas sur quelqu'un qui ne voit pas le projet, même par un formulaire forgé" do
+    recording = nouvelle_retro(title: "Rétro École")
+    ailleurs = User.create!(email_address: "catalunya-seulement@exemple.org", full_name: "Jordi Exemple", password: SecureRandom.hex(16))
+    hubs(:catalunya).memberships.create!(user: ailleurs, role: "member")
+    assert_no_difference -> { Recording.where(recordable_type: "Todo").count } do
+      post retrospective_retro_actions_path(recording),
+           params: { retro_action: { title: "Fuite", assignee_ids: [ ailleurs.id ], due_on: "2026-12-01" } }
+    end
+    assert_equal I18n.t("retrospectives.flash.action_assignee_not_member"), flash[:alert]
+    assert_empty recording.reload.recordable.actions
+  end
+
   test "la rétro de suivi reprend la trame à la date de la visite" do
     recording = nouvelle_retro
     recording.recordable.update!(follow_up_on: Date.new(2027, 10, 1))

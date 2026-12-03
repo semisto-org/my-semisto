@@ -17,6 +17,10 @@ const PATHS = {
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  // « Plus » de la barre mobile : trois points.
+  plus: "M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
+  // « Mon compte ».
+  compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -14,7 +14,7 @@ export type Cible = FilDuRecording & {
   recordingId: number;
   cles: readonly QueryKey[];
   // « Suivre ce message », « Suivre ce document », « Suivre ce fichier ».
-  genre: "message" | "document" | "fichier";
+  genre: "message" | "document" | "fichier" | "lien";
 };
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";

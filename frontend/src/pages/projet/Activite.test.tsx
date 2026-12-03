@@ -108,7 +108,7 @@ describe("Activité d'un projet", () => {
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Accueil du projet", "Activité", "Messages", "Tâches"]);
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" }).getAttribute("href")).toBe("/ouvrir/projet/7");
     // Lecture seule : aucun bouton d'écriture, seulement « Voir plus ».
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Voir plus"]);
+    expect(within(screen.getByRole("main")).getAllByRole("button").map((b) => b.textContent)).toEqual(["Voir plus"]);
   });
 
   it("les journées, le silence, les personnes actives, le pointage et qui a fait quoi", async () => {

@@ -123,9 +123,25 @@ class Retrospective < ApplicationRecord
 
   def actions_full? = actions.size >= MAX_ACTIONS
 
+  # Le plafond, tenu sous verrou : deux ajouts simultanés ne font pas une 4e.
+  class ActionsFull < StandardError; end
+
+  # Les responsables demandés qui ne peuvent pas voir le projet
+  # (`Project#assignable_users`, la même borne que l'assignation d'une tâche) :
+  # leur poser une action leur notifierait le titre d'un projet fermé, voire
+  # d'un autre hub. Les deux portes (écran v1 et API) refusent avant d'écrire.
+  def foreign_assignee_ids(ids)
+    demandes = Array(ids).reject(&:blank?).map(&:to_i).uniq
+    demandes - recording.bucket.assignable_users.where(id: demandes).pluck(:id)
+  end
+
   def add_action!(title:, creator:, assignee_ids: [], due_on: nil)
-    TodoComposer.add!(actions_list!(creator), creator: creator,
-                      attrs: { title: title, due_on: due_on, assignee_ids: Array(assignee_ids).reject(&:blank?) })
+    with_lock do
+      raise ActionsFull if actions_full?
+
+      TodoComposer.add!(actions_list!(creator), creator: creator,
+                        attrs: { title: title, due_on: due_on, assignee_ids: Array(assignee_ids).reject(&:blank?) })
+    end
   end
 
   def actions_list!(creator)
