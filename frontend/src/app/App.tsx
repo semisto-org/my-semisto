@@ -78,6 +78,7 @@ import { ExperienceConvention as AcademyExperienceConvention } from "../pages/ac
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
+import { MesHeures } from "../pages/MesHeures";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
@@ -170,6 +171,7 @@ export const routes = [
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "my/timesheets", element: <MesHeures /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },

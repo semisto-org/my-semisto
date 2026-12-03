@@ -874,6 +874,21 @@ class OpenapiGenerator
       "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
+      "/my/timesheets/report" => { "get" => {
+        "summary" => "« Mes heures » (#747), as the v1 screen reads it: my timesheets in the current hub over a range, from the same " \
+                     "query as the v1 screen, Reporting and the profile (Reports::TimesheetQuery, time-tracking-enabled projects only). " \
+                     "Range: preset (month|quarter|year|all, default year) or from/to (ISO dates, they win). Requires projecto. Read only. " \
+                     "from, to, preset; ratio {share (whole percent, null without hours), total_hours, within_package_hours, " \
+                     "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
+                     "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
+                     "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
+                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
