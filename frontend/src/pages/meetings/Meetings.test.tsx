@@ -27,7 +27,9 @@ const MEETING: MeetingPage = {
   cancelled: null,
   meeting_mode: true,
   can_organize: false,
+  can_write: false,
   owner_options: [],
+  people: [],
   status: "running",
   type: { id: 7, name: "Réunion d'équipe", url: "/app/meetings/types/7" },
   previous: { id: 39, title: "Réunion d'équipe : octobre", date_label: "3 novembre 2026", url: "/app/meetings/39" },
@@ -39,12 +41,15 @@ const MEETING: MeetingPage = {
     { id: 1, kind: "point", title: "Budget 2027", duration_minutes: 20, owner: "Léa Martin", owner_id: 1, state: "covered", description_html: "<div>Les <strong>chiffres</strong></div>", note_html: "<div>On garde l'enveloppe.<script>alert(1)</script></div>" },
     { id: 2, kind: "pause", title: "Pause", duration_minutes: 10, owner: null, owner_id: null, state: "pause", description_html: null, note_html: null },
   ],
-  meeting_notes: [{ id: 5, author: "Tom Exemple", html: "<div>Mes notes</div>", updated_label: "1 décembre 2026 à 10:12" }],
+  meeting_notes: [{ id: 5, author: "Tom Exemple", mine: false, html: "<div>Mes notes</div>", updated_label: "1 décembre 2026 à 10:12" }],
   actions: [
-    { id: 8, body: "Demander un second devis", assignees: [], state: "outstanding", carried: true, todo: null },
-    { id: 9, body: "Relancer la commune", assignees: ["Tom Exemple"], state: "todo_open", carried: false, todo: { location: "Bureau · Suivis", url: "/app/projets/12/taches" } },
+    { id: 8, body: "Demander un second devis", assignees: [], assignee_ids: [], added_by: null, state: "outstanding", carried: true, todo: null, no_access: null },
+    { id: 9, body: "Relancer la commune", assignees: ["Tom Exemple"], assignee_ids: [2], added_by: null, state: "todo_open", carried: false, todo: { location: "Bureau · Suivis", list_id: 30, url: "/app/projets/12/todos/31" }, no_access: null },
   ],
+  my_note: null,
+  task_targets: null,
   minutes: null,
+  minutes_gestures: null,
 };
 
 const TYPE: MeetingTypeDetail = {
@@ -122,10 +127,11 @@ describe("Meetings", () => {
     const tasks = within(screen.getByTestId("meeting-tasks"));
     expect(tasks.getByText("porteur à définir")).toBeInTheDocument();
     expect(tasks.getByText("Reprise de la dernière fois")).toBeInTheDocument();
-    expect(tasks.getByRole("link", { name: "Tâche créée dans Bureau · Suivis" })).toHaveAttribute("href", "/projets/12/taches");
+    expect(tasks.getByRole("link", { name: "Tâche créée dans Bureau · Suivis" })).toHaveAttribute("href", "/projets/12/todos/31");
     // The minutes come once the meeting has ended (v1); a reader gets no gesture.
     expect(screen.queryByRole("heading", { name: "Compte rendu" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Terminer la réunion|Ajouter un point|Marquer/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Terminer la réunion|Ajouter un point|Marquer|Ajouter une tâche|Réglé|Ranger/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Mes notes" })).not.toBeInTheDocument();
   });
 
   it("an ended meeting without minutes says so", async () => {
@@ -142,7 +148,7 @@ describe("Meetings", () => {
           ...MEETING,
           status: "ended",
           meeting_notes: [{ id: 5, author: "Tom Exemple", html: `<div>Voir <a href="${url}">${url}</a></div>`, updated_label: "1 décembre 2026 à 10:12" }],
-          minutes: { html: "<h1>Décisions</h1><ul><li>On garde l'enveloppe.</li></ul>", by_nova: false, template: null, edited_by: "Léa Martin" },
+          minutes: { html: "<h1>Décisions</h1><ul><li>On garde l'enveloppe.</li></ul>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: null, nova_stamp: null, edit_stamp: null },
         },
       },
     });

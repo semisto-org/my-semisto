@@ -27,12 +27,16 @@ const BASE: MeetingPage = {
   when_label: null, location: null, video_url: null, notes_html: null, cancelled: null,
   meeting_mode: true,
   can_organize: true,
+  can_write: true,
+  people: [],
+  my_note: null,
+  task_targets: null,
   owner_options: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
   status: "upcoming",
   type: null, previous: null, next: null,
   organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
   agenda: [point(1, "Budget"), point(2, "Verger"), { ...point(3, "Pause"), kind: "pause", state: "pause" }],
-  meeting_notes: [], actions: [], minutes: null,
+  meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
 };
 
 type Call = { method: string; path: string; body: unknown };

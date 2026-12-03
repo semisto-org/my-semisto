@@ -61,7 +61,8 @@ export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date
 // fill it on the next tick, so the same sentence twice is read twice. A refusal
 // is an alert keyed by a counter (a repeat is a new node, read again) that
 // takes the focus once rendered.
-export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; clear: () => void };
+// `refuse` takes a refusal already put into words by the screen that knows its context.
+export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; refuse: (text: string) => void; clear: () => void };
 
 export function useFeedback() {
   const [said, setSaid] = useState("");
@@ -81,6 +82,7 @@ export function useFeedback() {
         timer.current = window.setTimeout(() => setSaid(text), 50);
       },
       fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
+      refuse: (text) => setAlert((x) => ({ text, n: (x?.n ?? 0) + 1 })),
       clear: () => setAlert(null),
     }),
     [],
@@ -117,6 +119,18 @@ export function refusal(error: unknown): string {
       return "Ce point n'existe plus : la page vient d'être relue.";
     case "invalid":
       return "Ce point n'a pas pu être enregistré : vérifie le titre, la durée et le porteur.";
+    case "author_only":
+      return "Chacun n'écrit que ses propres notes : celles-ci ne sont pas les tiennes.";
+    case "project_off_limits":
+      return "Ce projet n'accepte pas de tâche de ta part : choisis-en un autre.";
+    case "already_promoted":
+      return "Cette tâche existe déjà : la page vient d'être relue.";
+    case "no_todolist":
+      return "Ce projet n'a pas de liste de tâches : choisis-en un autre ou crée une liste.";
+    case "no_todo":
+      return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
+    case "name_missing":
+      return "Donne un nom à la nouvelle liste.";
     default:
       return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
   }
@@ -127,6 +141,8 @@ export function refusal(error: unknown): string {
 // remounts (a point that changes place, a button that comes back after the
 // refetch) gets the focus back instead of leaving it on the body. The target is
 // dropped as soon as the focus goes anywhere else once it has been reached.
+const FOCUSABLE = "input, button, select, textarea, a[href], [tabindex]";
+
 export function useRefocus() {
   const cible = useRef<{ name: string; force: boolean } | null>(null);
   const [, tick] = useState(0);
@@ -143,8 +159,10 @@ export function useRefocus() {
   useEffect(() => {
     const c = cible.current;
     if (!c) return;
-    const el = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
-    if (!el) return;
+    const marque = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
+    if (!marque) return;
+    // A mark on a wrapper (a searchable list) gives the focus to its field.
+    const el = marque.matches(FOCUSABLE) ? marque : (marque.querySelector<HTMLElement>(FOCUSABLE) ?? marque);
     const actif = document.activeElement;
     const perdu = !actif || actif === document.body || !actif.isConnected;
     if (actif !== el && (c.force || perdu)) {

@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// Meetings, read side. The page of one meeting (GET /my/meetings/:id, v1
+// Meetings. The page of one meeting (GET /my/meetings/:id, v1
 // `schedule_entries#show`), and the recurring meeting types with their editions
 // and decisions register (GET /meeting_types, GET /meeting_types/:id, v1
-// `meeting_types#show`). The gestures still live on the v1 screen (`url_v1`).
+// `meeting_types#show`), and the gestures of the meeting page.
 
 export type MeetingLink = { id: number; label: string; url: string; internal: boolean };
 
@@ -46,10 +46,23 @@ export type MeetingAction = {
   id: number;
   body: string;
   assignees: string[];
+  assignee_ids: number[];
+  added_by: string | null;
   state: "outstanding" | "todo_open" | "todo_done" | "done_inline";
   carried: boolean;
-  todo: { location: string | null; url: string | null } | null;
+  todo: { location: string | null; list_id: number | null; url: string | null } | null;
+  no_access: string | null;
 };
+
+export type Person = { id: number; name: string };
+
+export type TaskTargets = {
+  projects: Person[];
+  lists: { id: number; label: string }[];
+  list_projects: Person[];
+};
+
+export type MeetingNote = { id: number; author: string; mine: boolean; html: string; updated_label: string };
 
 export type MeetingPage = {
   id: number;
@@ -63,7 +76,9 @@ export type MeetingPage = {
   cancelled: { reason: string | null; by: string | null } | null;
   meeting_mode: boolean;
   can_organize: boolean;
-  owner_options: { id: number; name: string }[];
+  can_write: boolean;
+  owner_options: Person[];
+  people: Person[];
   status: "upcoming" | "running" | "ended" | null;
   type: { id: number; name: string; url: string } | null;
   previous: Neighbour | null;
@@ -72,9 +87,21 @@ export type MeetingPage = {
   participants: string[];
   attendees: string[];
   agenda: AgendaPoint[];
-  meeting_notes: { id: number; author: string; html: string; updated_label: string }[];
+  meeting_notes: MeetingNote[];
+  my_note: { id: number; html: string; updated_label: string } | null;
   actions: MeetingAction[];
-  minutes: { html: string; by_nova: boolean; template: string | null; edited_by: string | null } | null;
+  task_targets: TaskTargets | null;
+  minutes: {
+    html: string;
+    by_nova: boolean;
+    retouched: boolean;
+    template: string | null;
+    edited_by: string | null;
+    edited_at: string | null;
+    nova_stamp: string | null;
+    edit_stamp: string | null;
+  } | null;
+  minutes_gestures: { source: string; by_hand: boolean; can_request: boolean; can_share: boolean } | null;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
@@ -107,7 +134,8 @@ export function useMeetingType(id: string | undefined) {
 
 // The gestures go through the existing doors, nested under the event's
 // recording: meeting_start / meeting_end, agenda_items (create, update,
-// destroy, reorder, cover). Each one rereads the page when it settles.
+// destroy, reorder, cover), meeting_notes (my note) and meeting_actions (add,
+// edit, settle, file, remove). Each one rereads the page when it settles.
 function useGesture<V, R = unknown>(meetingId: number, call: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
@@ -133,3 +161,42 @@ export const useCoverPoint = (id: number) =>
   useGesture(id, ({ pointId, covered }: { pointId: number; covered: boolean }) =>
     api(`/recordings/${id}/agenda_items/${pointId}/cover`, { method: covered ? "PATCH" : "DELETE" }),
   );
+
+// My note: POST creates it or rewrites it (the API only ever writes the bearer's own).
+export const useSaveMyNote = (id: number) => useGesture(id, (body: string) => api(`/recordings/${id}/meeting_notes`, { method: "POST", body: { body } }));
+
+export type ActionFields = { body: string; assignee_ids: number[]; project_id?: number | null };
+
+const actions = (id: number) => `/recordings/${id}/meeting_actions`;
+export const useAddAction = (id: number) => useGesture(id, (f: ActionFields) => api(actions(id), { method: "POST", body: f }));
+export const useEditAction = (id: number) =>
+  useGesture(id, ({ actionId, ...f }: ActionFields & { actionId: number }) => api(`${actions(id)}/${actionId}`, { method: "PATCH", body: f }));
+export const useRemoveAction = (id: number) => useGesture(id, (actionId: number) => api(`${actions(id)}/${actionId}`, { method: "DELETE" }));
+export const useSettleAction = (id: number) =>
+  useGesture(id, ({ actionId, settled }: { actionId: number; settled: boolean }) =>
+    api(`${actions(id)}/${actionId}/done_inline`, { method: settled ? "POST" : "DELETE" }),
+  );
+
+// Filing the task born with the action (v1 « Ranger la tâche »): into an
+// existing list, into a new list of a project, or, when no task was born (a
+// meeting project without to-dos), by promoting it with its assignee and date.
+export type FileTask =
+  | { kind: "move"; actionId: number; todolist_recording_id: number }
+  | { kind: "promote"; actionId: number; todolist_recording_id: number; assignee_id: number | null; due_on: string | null }
+  | { kind: "new_list"; actionId: number; project_id: number; name: string; assignee_id?: number | null; due_on?: string | null };
+
+export const useFileTask = (id: number) =>
+  useGesture(id, (f: FileTask) => {
+    const { kind, actionId, ...body } = f;
+    const path = `${actions(id)}/${actionId}`;
+    if (kind === "move") return api(`${path}/todo`, { method: "PATCH", body });
+    if (kind === "promote") return api(`${path}/promote`, { method: "POST", body });
+    return api(`${path}/new_todolist`, { method: "POST", body });
+  });
+
+// The minutes: written by hand (PATCH, an empty string empties them), asked of
+// Nova (POST, a job; `force` acknowledges replacing minutes written by hand),
+// and shared again with the participants.
+export const useWriteMinutes = (id: number) => useGesture(id, (minutes: string) => api(`/recordings/${id}/minutes`, { method: "PATCH", body: { minutes } }));
+export const useAskNova = (id: number) => useGesture(id, (force: boolean) => api(`/recordings/${id}/minutes`, { method: "POST", body: force ? { force: true } : {} }));
+export const useShareMinutes = (id: number) => useGesture(id, () => api(`/recordings/${id}/minutes/share`, { method: "POST" }));

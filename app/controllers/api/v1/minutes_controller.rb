@@ -21,6 +21,12 @@ module Api
       # la nature d'un événement à un jeton qui n'a pas le droit de le lire.
       include MeetingModeGuarded
 
+      # Chaque demande met Nova au travail : au-delà de 5 en 10 minutes par
+      # personne, c'est une boucle, pas un geste.
+      rate_limit to: 5, within: 10.minutes, only: :create, store: MeetingMinutesJob::Cadence, name: "minutes",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
       rescue_from ScheduleEntry::NotOrganizerError, with: :organizers_only
       rescue_from ScheduleEntry::MeetingStateError, with: :wrong_state
       rescue_from ScheduleEntry::MinutesOverwriteError, with: :minutes_by_hand

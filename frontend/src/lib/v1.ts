@@ -18,7 +18,6 @@ export const V1 = {
   // « Mes Semos » v1 : l'activation et l'accord à une nouvelle charte s'y font.
   semos: "/my/semos",
   semosCharte: "/my/semos/charter",
-  semosEnvoyer: "/my/semos/send",
   semosDepenser: "/app/marketplace?filter=semisto",
   semosGuide: "/my/semos/guide",
   notifications: "/notifications",

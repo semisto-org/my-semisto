@@ -2374,6 +2374,25 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Documents » d'une session.
+      "/my/academy/sessions/{id}/documents" => {
+        "get" => {
+          "summary" => "The « Documents » tab of an Academy session, as the v1 /participant_lists/{id}/documents screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, can_write (the bearer writes in the project), " \
+                       "total, max_bytes (largest file accepted), sessions [{id (ScheduleEntry id), label}] (what a document can be attached to, chronological; empty when read only), " \
+                       "groups [{key, title, dates, documents [{recording_id, name, origin (team|trainer), origin_label, bytes, uploaded_on, download_url}]}]: the general documents first " \
+                       "(with those of a session no longer visible), then one group per session that has documents, chronologically; newest first in each group. " \
+                       "Rename through PATCH /participant_lists/{id}/documents/{recording_id}, remove (to the project trash) through DELETE /recordings/{recording_id}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub), " \
+                       "session_id (a ScheduleEntry of this session, optional: general otherwise), name (optional: the file name otherwise). Same deposit as the v1 screen and the " \
+                       "My Semisto portal (uploaded_by team). 201 {count, documents [{recording_id, name}]}. 403 read_only_project for a reader; 422 invalid_signed_id or " \
+                       "upload_incomplete for a file, 422 deposit_refused {message} (no file, a session of another activity, a file over the limit).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
       # v2 : la sous-page « Réponses » d'une session.
       "/my/academy/sessions/{id}/answers" => { "get" => {
         "summary" => "The « Réponses » page of an Academy session, as the v1 /participant_lists/{id}/answers screen reads it ({id} = the ParticipantList recording). " \
