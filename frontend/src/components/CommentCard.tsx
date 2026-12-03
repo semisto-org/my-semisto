@@ -264,6 +264,8 @@ export function CommentCard({
 
         <div
           id={panneau}
+          role="group"
+          aria-label={`Actions sur le commentaire de ${author}`}
           hidden={!ouvert || edition}
           onKeyDown={(e) => {
             if (e.key === "Escape" && !jeter) {
