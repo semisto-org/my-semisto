@@ -176,6 +176,17 @@ export type MeetingProposals = {
 };
 
 export type MeetingComment = CommentMenuData & { author: string | null; created_at: string; created_label: string; voice_note: boolean };
+// What a page hands to the thread under it: the meeting, or a retrospective.
+export type ThreadData = {
+  id: number;
+  comments: MeetingComment[];
+  comments_closed: boolean;
+  can_comment: boolean;
+  thread_separators?: { label: string; at: string }[];
+  boosts: { id: number; content: string; author: string | null; mine: boolean }[];
+  can_boost: boolean;
+  subscription: SubscriptionData;
+};
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 
@@ -291,9 +302,20 @@ export function useTranscript(id: number, enabled: boolean) {
 }
 
 // The thread and the boosts of the meeting, through the doors every recording has.
-export const useCommentMeeting = (id: number) => useGesture(id, (html: string) => api(`/recordings/${id}/comments`, { method: "POST", body: { body: html } }));
-export const useBoostMeeting = (id: number) => useGesture(id, (content: string) => api(`/recordings/${id}/boost`, { method: "POST", body: { content } }));
-export const useUnboostMeeting = (id: number) => useGesture(id, (boostId: number) => api(`/recordings/${id}/boost`, { method: "DELETE", body: { boost_id: boostId } }));
+// The thread under a recording (comments, boosts), on the doors every recording
+// has. The page that holds it says which query to reread, and in which hub.
+export type ThreadPlace = { queryKey: readonly unknown[]; hubId?: number };
+const meetingPlace = (id: number): ThreadPlace => ({ queryKey: ["meetings", "page", String(id)] });
+function useThreadGesture<V>(place: ThreadPlace, call: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: call, onSettled: () => client.invalidateQueries({ queryKey: place.queryKey }) });
+}
+export const useCommentRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
+  useThreadGesture(place, (html: string) => api(`/recordings/${id}/comments`, { method: "POST", body: { body: html }, hubId: place.hubId }));
+export const useBoostRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
+  useThreadGesture(place, (content: string) => api(`/recordings/${id}/boost`, { method: "POST", body: { content }, hubId: place.hubId }));
+export const useUnboostRecording = (id: number, place: ThreadPlace = meetingPlace(id)) =>
+  useThreadGesture(place, (boostId: number) => api(`/recordings/${id}/boost`, { method: "DELETE", body: { boost_id: boostId }, hubId: place.hubId }));
 
 // Agenda proposals: propose, withdraw (author) or delete (organizers), add to the agenda, postpone.
 const proposals = (id: number) => `/recordings/${id}/agenda_proposals`;

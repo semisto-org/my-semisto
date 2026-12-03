@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { useBoostMeeting, useCommentMeeting, useUnboostMeeting, type MeetingComment, type MeetingPage } from "../../api/meetings";
+import { useBoostRecording, useCommentRecording, useUnboostRecording, type MeetingComment, type ThreadData, type ThreadPlace } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
 import { CommentCard } from "../../components/CommentCard";
@@ -32,9 +32,13 @@ function boostRefusal(error: unknown): string {
   return refusal(error);
 }
 
-export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const boost = useBoostMeeting(m.id);
-  const unboost = useUnboostMeeting(m.id);
+// `place` and `subject` let another page (a retrospective) hold the same thread.
+type ThreadProps = { m: ThreadData; feedback: Feedback; place?: ThreadPlace; subject?: string };
+const meetingKey = (id: number) => ["meetings", "page", String(id)] as const;
+
+export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: ThreadProps) {
+  const boost = useBoostRecording(m.id, place);
+  const unboost = useUnboostRecording(m.id, place);
   const refocus = useRefocus();
   const [ouvert, setOuvert] = useState(false);
   const [texte, setTexte] = useState("");
@@ -109,7 +113,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
                     type="button"
                     aria-disabled={occupe || undefined}
                     onClick={() => retirer(b.id, b.content)}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
                   >
                     <span aria-hidden="true">✕</span>
                     <span className="sr-only">Retirer ton boost {b.content}</span>
@@ -153,7 +157,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
           }}
         >
           <p id="boost-q" className="m-0 font-bold text-loam-900">
-            Booster la réunion
+            Booster {subject}
           </p>
           <div className="flex flex-wrap gap-1">
             {RAPIDES.map((emoji, i) => (
@@ -209,8 +213,8 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
   );
 }
 
-export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const comment = useCommentMeeting(m.id);
+export function MeetingComments({ m, feedback, place }: ThreadProps) {
+  const comment = useCommentRecording(m.id, place);
   const refocus = useRefocus();
   const editeur = useRef<EditeurHandle>(null);
   const liste = useRef<HTMLOListElement>(null);
@@ -262,7 +266,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
         <p className="m-0 text-loam-600">Aucun commentaire pour l'instant.</p>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
-          {avecSeparateurs(m.comments, m.thread_separators).map((x) =>
+          {avecSeparateurs(m.comments, m.thread_separators ?? []).map((x) =>
             x.kind === "separator" ? (
               // A presentational li keeps the separator out of the comment count;
               // its visible label is read as it is shown, the lines are decoration.
@@ -272,7 +276,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
               </li>
             ) : (
-              <Comment key={x.c.id} c={x.c} meetingId={m.id} announce={feedback.announce} onTrashed={() => refocus("meeting-comments")} />
+              <Comment key={x.c.id} c={x.c} place={place ?? { queryKey: meetingKey(m.id) }} announce={feedback.announce} onTrashed={() => refocus("meeting-comments")} />
             ),
           )}
         </ol>
@@ -309,14 +313,14 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
           </form>
         )
       )}
-      <SubscriptionBlock recordingId={m.id} s={m.subscription} queryKey={["meetings", "page", String(m.id)]} announce={feedback.announce} />
+      <SubscriptionBlock recordingId={m.id} s={m.subscription} hubId={place?.hubId} queryKey={place?.queryKey ?? meetingKey(m.id)} announce={feedback.announce} />
     </section>
   );
 }
 
 // `onTrashed` comes from the thread, which stays mounted: the card that asked
 // is already gone when the focus has to move.
-function Comment({ c, meetingId, announce, onTrashed }: { c: MeetingComment; meetingId: number; announce: (t: string) => void; onTrashed: () => void }) {
+function Comment({ c, place, announce, onTrashed }: { c: MeetingComment; place: ThreadPlace; announce: (t: string) => void; onTrashed: () => void }) {
   const auteur = c.author ?? "Quelqu'un";
   return (
     <CommentCard
@@ -325,7 +329,8 @@ function Comment({ c, meetingId, announce, onTrashed }: { c: MeetingComment; mee
       meta={<time dateTime={c.created_at}>{c.created_label}</time>}
       body={c.body_html && <RichText html={c.body_html} className="mt-1 break-words" />}
       extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
-      queryKey={["meetings", "page", String(meetingId)]}
+      queryKey={place.queryKey}
+      hubId={place.hubId}
       announce={announce}
       onTrashed={onTrashed}
     />
