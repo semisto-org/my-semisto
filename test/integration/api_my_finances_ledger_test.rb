@@ -45,12 +45,15 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     assert_includes page.dig("team", "columns").keys, "semos"
   end
 
-  test "les mêmes totaux que l'écran v1" do
+  # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le
+  # modèle que lisait son écran.
+  test "les mêmes totaux que le modèle de la v1" do
     financio_grant!(@user)
-    get financio_ledger_path
-    v1 = css_select("[data-testid=financio-total-revenues] summary").first.text.strip
+    ledger = Financio::Ledger.new(Financio::Scope.new(hub: @hub, structure: Structure.default_for(@hub)))
     get LEDGER, as: :json
-    assert_equal v1, json.dig("finances_ledger", "totals", 0, "value")
+    totals = json.dig("finances_ledger", "totals")
+    assert_equal ApplicationController.helpers.eur(ledger.revenues_cents), totals[0]["value"]
+    assert_equal ApplicationController.helpers.eur(ledger.expenses_cents), totals[1]["value"]
   end
 
   test "les pièces : sorte, catégorie, pôle, sans pôle, et le justificatif manquant" do

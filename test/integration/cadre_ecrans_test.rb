@@ -95,12 +95,11 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
   end
 
-  test "dans le cadre, la lentille Finances replie l'en-tête" do
+  # F8 : la lentille Finances est en v2 ; son adresse v1 y mène, requête comprise.
+  test "la lentille Finances v1 mène à la v2" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "financio", hub: @hub)
-    get financio_root_path
-    assert_response :success
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
-    assert_select "[data-testid=cadre-services]", 1
+    get financio_root_path(structure_id: "all")
+    assert_redirected_to "/app/finances?structure_id=all"
   end
 
   test "dans le cadre, la Gestion (Contacts, Réseau) replie l'en-tête" do

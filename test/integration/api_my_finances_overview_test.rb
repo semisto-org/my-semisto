@@ -66,12 +66,14 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     assert_equal page.dig("kpis", "result", "value"), page.dig("kpis", "result", "calcul", "result", "value")
   end
 
-  test "les mêmes chiffres que l'écran v1" do
+  # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le
+  # modèle que lisait son écran.
+  test "les mêmes chiffres que le modèle de la v1" do
     financio_grant!(@user)
-    get financio_root_path
-    v1 = css_select("[data-testid=kpi-available] summary").first.text.strip
+    scope = Financio::Scope.new(hub: @hub, structure: Structure.default_for(@hub))
+    treasury = Financio::Treasury.new(scope, freshness: Financio::Freshness.new(scope))
     get URL, as: :json
-    assert_equal v1, page.dig("kpis", "available", "value")
+    assert_equal ApplicationController.helpers.eur(treasury.available_cents), page.dig("kpis", "available", "value")
   end
 
   test "une structure vide : le cadre et l'explication, aucun zéro" do
