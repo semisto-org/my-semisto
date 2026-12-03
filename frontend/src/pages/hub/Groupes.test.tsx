@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ReglagesGroupes } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (role: string) => ({
   me: {
@@ -101,7 +102,7 @@ describe("Réglages du hub : Groupes", () => {
     expect(screen.getByText("Nom du groupe : à remplir.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Nom du groupe"), { target: { value: " Accueil " } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le groupe" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Accueil" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Accueil" });
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({ name: "Accueil" });
     expect(annonce()).toHaveTextContent("Groupe « Accueil » créé.");
   });
@@ -166,7 +167,7 @@ describe("Réglages du hub : Groupes", () => {
 
     fireEvent.click(within(carte("Design")).getByRole("button", { name: "Supprimer Design" }));
     fireEvent.click(within(carte("Design")).getByRole("button", { name: "Supprimer le groupe" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Pépinière" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Pépinière" });
     expect(annonce()).toHaveTextContent("Groupe « Design » supprimé.");
   });
 

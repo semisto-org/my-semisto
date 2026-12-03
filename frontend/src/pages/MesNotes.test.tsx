@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { NoteTab } from "../api/myNotes";
+import { attendreFocus } from "../test/attentes";
 
 // Fictitious person.
 const ME = {
@@ -159,7 +160,7 @@ describe("Mes notes", () => {
     const question = "Supprimer l'onglet « Pépinière » et tout son contenu ? Cette action est définitive.";
     const confirm = screen.getByRole("group", { name: question });
     fireEvent.click(within(confirm).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer" });
     expect(writes(calls)).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
@@ -180,7 +181,7 @@ describe("Mes notes", () => {
     await waitFor(() => expect(said()).toHaveTextContent("« Mes notes » déplacé en position 2 sur 2."));
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Pépinière", "Mes notes"]);
     // At the end, the focus stays on a gesture that still works.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Déplacer à gauche" })).toHaveFocus());
+    await attendreFocus("button", { name: "Déplacer à gauche" });
     expect(screen.getByRole("button", { name: "Déplacer à droite" })).toHaveAttribute("aria-disabled", "true");
 
     const data = new Map<string, string>();

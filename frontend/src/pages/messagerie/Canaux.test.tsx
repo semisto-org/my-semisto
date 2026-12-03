@@ -47,6 +47,7 @@ const canal = (id: number, extra: Partial<Fenetre["conversation"]> = {}): Fenetr
   plus_anciens: false,
   frontiere_id: null,
 });
+import { trouverDialogue } from "../../test/attentes";
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | undefined };
 
@@ -114,7 +115,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     const appels = stub();
     const router = renderPage("/messagerie");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
-    const boite = await screen.findByRole("dialog", { name: "Nouveau canal" });
+    const boite = await trouverDialogue("Nouveau canal");
     const projet = await within(boite).findByRole("combobox", { name: /Projet/ });
     // Les projets arrivés, le focus passe du titre au choix du projet.
     await waitFor(() => expect(projet).toHaveFocus());
@@ -137,7 +138,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     stub({ projets: [] });
     renderPage("/messagerie");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
-    const boite = await screen.findByRole("dialog", { name: "Nouveau canal" });
+    const boite = await trouverDialogue("Nouveau canal");
     expect(await within(boite).findByText(/Tu n'es membre d'aucun projet actif/)).toBeInTheDocument();
     expect(within(boite).queryByRole("button", { name: "Créer le canal" })).toBeNull();
   });
@@ -204,7 +205,7 @@ describe("Messagerie : les canaux et la recherche", () => {
     const router = renderPage("/messagerie/canal/40");
     await screen.findByRole("heading", { level: 2, name: /Verger d'Erpent/ });
     fireEvent.click(screen.getByRole("button", { name: "Rechercher dans ce canal" }));
-    const boite = await screen.findByRole("dialog", { name: "Rechercher dans ce canal" });
+    const boite = await trouverDialogue("Rechercher dans ce canal");
     expect(within(boite).getByText("Tape un ou plusieurs mots. Les accents et les majuscules ne comptent pas.")).toBeInTheDocument();
     fireEvent.change(within(boite).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     const liste = await within(boite).findByRole("list", { name: "Résultats" });
@@ -228,7 +229,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
     // Une réponse dans un fil ouvre le fil, sur ce message.
     fireEvent.click(screen.getByRole("button", { name: "Rechercher dans ce canal" }));
-    const encore = await screen.findByRole("dialog", { name: "Rechercher dans ce canal" });
+    const encore = await trouverDialogue("Rechercher dans ce canal");
     fireEvent.change(within(encore).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     fireEvent.click(await within(encore).findByRole("button", { name: /Des pommes dans le fil/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40/fil/11"));
@@ -236,7 +237,7 @@ describe("Messagerie : les canaux et la recherche", () => {
 
     // Une réponse envoyée aussi dans le canal s'ouvre dans le canal, au message.
     fireEvent.click(screen.getByRole("button", { name: "Rechercher dans ce canal" }));
-    const aussi = await screen.findByRole("dialog", { name: "Rechercher dans ce canal" });
+    const aussi = await trouverDialogue("Rechercher dans ce canal");
     fireEvent.change(within(aussi).getByRole("searchbox", { name: "Mots à chercher" }), { target: { value: "pommes" } });
     fireEvent.click(await within(aussi).findByRole("button", { name: /Des pommes aussi au canal/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));

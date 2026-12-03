@@ -38,6 +38,7 @@ const ligne = (id: number, nom: string, reste: Partial<LigneContact> = {}): Lign
   mis_a_jour: new Date().toISOString(),
   ...reste,
 });
+import { trouverDialogue } from "../../test/attentes";
 
 function liste(
   p: URLSearchParams,
@@ -348,7 +349,7 @@ describe("Contacts, la liste", () => {
     oeil.focus();
     fireEvent.click(oeil);
     await waitFor(() => expect(router.state.location.search).toBe("?page=2&apercu=6"));
-    const tiroir = await screen.findByRole("dialog", { name: "Bruno EXEMPLE" });
+    const tiroir = await trouverDialogue("Bruno EXEMPLE");
     expect(tiroir).toHaveTextContent("bruno@exemple.org");
     expect(tiroir).toHaveTextContent("bénévole");
     expect(within(tiroir).getByRole("link", { name: "Coopérative Exemple" })).toHaveAttribute("href", "/contacts/20");

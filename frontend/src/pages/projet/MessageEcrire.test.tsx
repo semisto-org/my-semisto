@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { ComposeurMessage, MessageDuProjet } from "../../api/projectMessage";
 import type { MessagesDuProjet } from "../../api/projectMessages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -222,7 +223,7 @@ describe("Nouveau message", () => {
     const router = renderPage("/projets/7/messages/nouveau");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+    await attendreFocus("textbox", { name: "Message" });
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription("Écris ton message avant de l'enregistrer.");
 
     ecrire("<p>Premier jet</p>");
@@ -230,7 +231,7 @@ describe("Nouveau message", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
     expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ commit_action: "draft", notify: "subscribers", notify_user_ids: [] });
     await waitFor(() => expect(statut()).toHaveTextContent("Brouillon enregistré."));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
   });
 
   it("programmer : la date est exigée, puis l'heure est dite à l'arrivée", async () => {

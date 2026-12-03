@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, FilDeDiscussion, FilSuivi, Garde, Message } from "../../api/messagerie";
+import { attendreFocus } from "../../test/attentes";
 
 // Les fils de discussion et les « Gardés de côté » : le panneau d'un fil, la
 // vue « Fils », la vue « Gardés de côté » et la marque posée depuis le menu ···.
@@ -172,7 +173,7 @@ describe("Messagerie : les fils de discussion", () => {
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/channels/40/threads/11/read"))).toBe(true));
     fireEvent.click(screen.getByRole("link", { name: "Fermer le fil" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/messagerie/canal/40"));
-    await waitFor(() => expect(screen.getByRole("link", { name: /^2 réponses/ })).toHaveFocus());
+    await attendreFocus("link", { name: /^2 réponses/ });
   });
 
   it("répondre : aussi dans le canal par défaut, la case décochée le garde dans le fil ; le brouillon du fil est celui de la v1", async () => {
@@ -293,12 +294,12 @@ describe("Messagerie : gardés de côté", () => {
     expect(await screen.findByText("Tâche créée dans Mes tâches.")).toBeInTheDocument();
     // La marque devenue tâche est traitée : elle quitte l'onglet, le focus va à la voisine.
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Voir le message" })).toHaveLength(1));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Voir le message" })).toHaveFocus());
+    await attendreFocus("link", { name: "Voir le message" });
     fireEvent.click(screen.getByRole("button", { name: /Fait/ }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toMatchObject({ url: "/api/v1/my/saved_messages/6", body: { saved_message: { completed: true } } }));
     expect(await screen.findByText("Message rangé dans les traités.")).toBeInTheDocument();
     expect(await screen.findByText("Aucun message à traiter.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Gardés de côté" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Gardés de côté" });
   });
 
   it("l'onglet Traités : remettre à traiter, ne plus garder de côté ; vide, il le dit", async () => {
@@ -310,11 +311,11 @@ describe("Messagerie : gardés de côté", () => {
     expect(screen.getByText("Tu es seul·e à les voir.", { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Ne plus garder de côté" })[1]!);
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/saved_messages/8"))).toBe(true));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Voir le message" })).toHaveFocus());
+    await attendreFocus("link", { name: "Voir le message" });
     fireEvent.click(screen.getByRole("button", { name: "Ne plus garder de côté" }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/my/saved_messages/5"))).toBe(true));
     expect(await screen.findByText("Aucun message traité pour l'instant.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Gardés de côté" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Gardés de côté" });
   });
 
   it("« Voir le message » ouvre la conversation sur ce message, focus posé", async () => {

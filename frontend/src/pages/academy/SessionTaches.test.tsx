@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { TachesSession } from "../../api/academySessionTaches";
 import type { TacheProjet } from "../../api/projectTodoset";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -132,7 +133,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
 
     await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Tâche ajoutée : Prévoir le pique-nique. Tom Exemple est absent·e, de retour le 9 janv."));
     expect(appels).toEqual([{ url: "/my/academy/sessions/4/tasks", method: "POST", body: { title: "Prévoir le pique-nique", due_on: "2027-01-08", assignee_ids: [6] } }]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter une tâche" })).toHaveFocus());
+    await attendreFocus("button", { name: "Ajouter une tâche" });
     expect(await screen.findByRole("checkbox", { name: "Prévoir le pique-nique" })).toBeInTheDocument();
 
     // La même tâche une seconde fois : l'annonce se vide puis revient, pour être relue.
@@ -150,7 +151,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ajouter une tâche" }));
     const champ = within(screen.getByTestId("session-task-form")).getByRole("textbox", { name: "Tâche" });
     fireEvent.keyDown(champ, { key: "Escape" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter une tâche" })).toHaveFocus());
+    await attendreFocus("button", { name: "Ajouter une tâche" });
     expect(screen.queryByTestId("session-task-form")).not.toBeInTheDocument();
   });
 
@@ -161,7 +162,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     expect(screen.queryByRole("button", { name: "Ajouter une tâche" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Activer les tâches" }));
     await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Les tâches sont activées pour cette session."));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Tâches", level: 2 })).toHaveFocus());
+    await attendreFocus("heading", { name: "Tâches", level: 2 });
     expect(await screen.findByRole("button", { name: "Ajouter une tâche" })).toBeInTheDocument();
     expect(appels.map((a) => a.url)).toEqual(["/my/academy/sessions/4/tasks/seed"]);
   });
@@ -171,7 +172,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Activer les tâches" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Tu ne fais que lire cette session"));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    await attendreFocus("alert");
   });
 
   it("who only reads gets neither the add button nor the enable button", async () => {

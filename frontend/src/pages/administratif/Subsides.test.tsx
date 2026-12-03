@@ -37,6 +37,7 @@ const LIGNE: LigneSubside = {
   report_due_on: "2027-03-31",
   report: { etat: "later", libelle: "Justification pour le 31/03/2027" },
 };
+import { trouverDialogue } from "../../test/attentes";
 
 const LISTE: ListeSubsides = {
   contexte: {
@@ -192,7 +193,7 @@ const corps = (a: Appel) => JSON.parse(a.body!);
 
 async function ouvrirFiche(entree = "/administratif/subsides?piece=7") {
   const router = renderPage(entree);
-  const tiroir = await screen.findByRole("dialog", { name: "Haies 2026" });
+  const tiroir = await trouverDialogue("Haies 2026");
   await within(tiroir).findByTestId("fiche-subside");
   return { router, tiroir };
 }
@@ -319,7 +320,7 @@ describe("Administratif, Subsides", () => {
       ],
     });
     const router = renderPage("/administratif/subsides?piece=nouveau");
-    const tiroir = await screen.findByRole("dialog", { name: "Nouveau subside" });
+    const tiroir = await trouverDialogue("Nouveau subside");
     await waitFor(() => expect(within(tiroir).getByRole("heading", { name: "Nouveau subside" })).toHaveFocus());
     fireEvent.click(within(tiroir).getByRole("button", { name: "Enregistrer" }));
     const intitule = within(tiroir).getByLabelText(/Intitulé/);

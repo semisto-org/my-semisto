@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { PageApercu } from "../../api/academyApercu";
 import type { PageSeance } from "../../api/academySeance";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -268,7 +269,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
     fireEvent.change(within(panneau).getByLabelText("Motif (facultatif)"), { target: { value: " Météo " } });
     fireEvent.click(within(panneau).getByRole("button", { name: "Oui, annuler la séance" }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Rétablir la séance" })).toHaveFocus());
+    await attendreFocus("button", { name: "Rétablir la séance" });
     expect(ecritures).toEqual([{ methode: "POST", url: "/recordings/42/cancel", corps: { reason: "Météo" } }]);
     expect(await screen.findByText("Séance annulée.")).toBeInTheDocument();
     expect(screen.getByTestId("seance-annulee")).toHaveTextContent("Cette séance est annulée.Motif : Météo");

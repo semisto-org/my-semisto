@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import { requeteBudget, type Budget, type EcranBudget, type RangeeBudget, type VueBudget } from "../../api/administratifBudget";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -133,7 +134,7 @@ describe("Administratif, budget", () => {
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/my/administratif/budget");
     expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, annee: 2026, preremplir: true });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Brouillon" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Brouillon" });
   });
 
   it("corriger un montant : il part en quittant le champ ; un refus est annoncé sans voler le focus", async () => {
@@ -176,7 +177,7 @@ describe("Administratif, budget", () => {
     fireEvent.click(oui);
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Ligne retirée."));
     expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administratif/budget/lignes/1");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Recettes" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Recettes" });
     expect(document.activeElement).not.toBe(document.body);
   });
 
@@ -227,7 +228,7 @@ describe("Administratif, budget", () => {
     fireEvent.click(within(bloc).getByRole("button", { name: "Approuvé par cette AG" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget approuvé"));
     expect(JSON.parse(appels.find((a) => a.method === "PATCH")!.body!)).toEqual({ assemblee_id: "5" });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Approuvé" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Approuvé" });
     expect(screen.queryByLabelText("Budget de Formations, en euros")).not.toBeInTheDocument();
     expect(screen.queryByTestId("nouvelle-ligne")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Notes du budget")).toHaveAttribute("readonly");
@@ -244,7 +245,7 @@ describe("Administratif, budget", () => {
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
     fireEvent.click(within(bloc).getByRole("button", { name: "Retirer l'approbation" }));
     fireEvent.click(within(bloc).getByRole("button", { name: "Oui, retirer l'approbation" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Brouillon" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Brouillon" });
     expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/my/administratif/budget/4/approbation");
   });
 

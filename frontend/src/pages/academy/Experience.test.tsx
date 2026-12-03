@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Calendrier, DateDuCalendrier, PageDate, Proposition } from "../../api/academyExperience";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -156,7 +157,7 @@ describe("Academy, Semisto Experience", () => {
     const declencheur = screen.getByRole("button", { name: "Ouvrir une date", expanded: false });
     fireEvent.click(declencheur);
     const formulaire = screen.getByRole("form", { name: "Ouvrir une date" });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Ouvrir une date" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Ouvrir une date" });
     expect(within(formulaire).getByLabelText("Date")).toHaveValue("2027-01-09");
     expect(within(formulaire).getByLabelText("Lieu")).toHaveValue("9");
     expect(within(formulaire).queryByLabelText("Type d'activité")).not.toBeInTheDocument();
@@ -267,7 +268,7 @@ describe("Academy, Semisto Experience", () => {
     fireEvent.click(screen.getByRole("button", { name: "Décliner « Tailler en hiver »" }));
     expect(await screen.findByText("« Tailler en hiver » est déclinée.")).toBeInTheDocument();
     expect(appels.some((a) => a.method === "POST" && a.url === "/api/v1/academio/experience_proposals/32/decline")).toBe(true);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Tailler en hiver" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Tailler en hiver" });
   });
 
   it("un refus du serveur sur Retenir est dit dans les mots de la v1", async () => {
@@ -294,7 +295,7 @@ describe("Academy, Semisto Experience", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Annuler la session" }));
     await waitFor(() => expect(screen.getByText(/Les 2 inscriptions sont annulées/)).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Garder la session" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Annuler la session" })).toHaveFocus());
+    await attendreFocus("button", { name: "Annuler la session" });
     fireEvent.click(screen.getByRole("button", { name: "Annuler la session" }));
     const confirmer = screen.getAllByRole("button", { name: "Annuler la session" }).at(-1)!;
     fireEvent.click(confirmer);
@@ -324,15 +325,15 @@ describe("Academy, Semisto Experience", () => {
     const router = renderPage("/academy/experience/21");
     expect(await screen.findByText("Aucune proposition sur cette date pour l'instant.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la date" }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Supprimer cette date ?" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Supprimer cette date ?" });
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer la date" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer la date" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la date" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la date" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/experience"));
     expect(appels.some((a) => a.method === "DELETE")).toBe(true);
     expect(await screen.findByText("Date du 13 mars 2027 supprimée.")).toHaveAttribute("role", "status");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
   });
 
   it("sans la lentille, ni requête ni écran ; une date d'ailleurs est introuvable", async () => {

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { RetrospectivePage, RetrospectivesPage } from "../../api/projectRetrospectives";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -253,7 +254,7 @@ describe("Rétrospectives", () => {
     await screen.findByRole("heading", { level: 2, name: "Préparation" });
     const agenda = screen.getAllByRole("link", { name: "3. KISS" }).find((l) => !l.closest("[data-testid='retro-steps']"))!;
     fireEvent.click(agenda);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "3. KISS" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "3. KISS" });
   });
 
   it("a failed save says so without marking the field invalid", async () => {

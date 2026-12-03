@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { Inscription, PageSession } from "../../api/academySession";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { dates, euros as eurosBrut } from "./Session";
+import { attendreFocus } from "../../test/attentes";
 
 // toHaveTextContent ramène les espaces insécables à une espace simple.
 const euros = (c: number) => eurosBrut(c).replace(/\s/g, " ");
@@ -269,7 +270,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     await waitFor(() => expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull());
     expect(await screen.findByText("Hugo Exemple est inscrit·e.")).toBeInTheDocument();
     // La nouvelle ligne n'est pas dans la page relue du test : le focus revient au bouton, jamais au corps.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus());
+    await attendreFocus("button", { name: "Inscrire quelqu'un" });
   });
 
   it("« Annuler » referme le formulaire et rend le focus au bouton", async () => {
@@ -277,7 +278,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Inscrire quelqu'un" }));
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Inscrire quelqu'un" })).toHaveFocus());
+    await attendreFocus("button", { name: "Inscrire quelqu'un" });
     expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull();
   });
 
@@ -300,7 +301,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Changer le statut de Bruno EXEMPLE en Liste d'attente" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }]));
     expect(await screen.findByText("Bruno EXEMPLE : Liste d'attente.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("link", { name: "Bruno EXEMPLE" })).toHaveFocus());
+    await attendreFocus("link", { name: "Bruno EXEMPLE" });
   });
 
   it("annuler une inscription demande une confirmation ; « Garder » ne change rien", async () => {

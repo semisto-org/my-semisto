@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ActionWorkflow, EtapeType, WorkflowDuType } from "../../api/academyTypes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -170,7 +171,7 @@ describe("Academy, éditeur du workflow d'un type", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copier" }));
     expect(await screen.findByText("Le workflow de « Taille douce » a été copié.")).toHaveAttribute("role", "status");
     expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/academio/types/4/workflow/copy", body: { from: 8 } });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Workflow" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Workflow" });
     expect(await screen.findByRole("heading", { level: 3, name: "Définir l'essentiel" })).toBeInTheDocument();
   });
 
@@ -196,7 +197,7 @@ describe("Academy, éditeur du workflow d'un type", () => {
     fireEvent.click(descendre);
     await waitFor(() => expect(titres()).toEqual(["Confirmer", "Annoncer", "Relancer"]));
     expect(appels.find((a) => a.url.endsWith("/move"))).toMatchObject({ url: "/api/v1/academio/types/4/workflow/steps/1/move", method: "PATCH", body: { direction: "down" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Descendre « Annoncer »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Descendre « Annoncer »" });
     expect(screen.getByText("« Annoncer » descend d'un cran.")).toHaveAttribute("role", "status");
     expect(document.activeElement).not.toBe(document.body);
   });
@@ -236,7 +237,7 @@ describe("Academy, éditeur du workflow d'un type", () => {
         { id: 51, _destroy: true },
       ],
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier « Infos pratiques et covoiturage »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier « Infos pratiques et covoiturage »" });
   });
 
   it("un email avec pièce jointe : le message se lit, se modifie en v1, et ne repart pas", async () => {
@@ -276,7 +277,7 @@ describe("Academy, éditeur du workflow d'un type", () => {
       url: "/api/v1/academio/types/4/workflow/steps",
       body: { title: "Fin de journée", phase: "before", actions: [{ kind: "task", title: "Ranger le matériel", position: 0 }] },
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier « Fin de journée »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier « Fin de journée »" });
   });
 
   it("supprimer une étape : une confirmation sur place, Garder rend le focus, confirmer supprime", async () => {
@@ -295,7 +296,7 @@ describe("Academy, éditeur du workflow d'un type", () => {
     fireEvent.click(within(confirmation).getByRole("button", { name: "Supprimer l'étape" }));
     expect(await screen.findByText("Étape supprimée.")).toBeInTheDocument();
     expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/academio/types/4/workflow/steps/31")).toBe(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter une étape à la phase Avant" })).toHaveFocus());
+    await attendreFocus("button", { name: "Ajouter une étape à la phase Avant" });
   });
 
   it("un email déjà en place s'allume par le réglage du type", async () => {

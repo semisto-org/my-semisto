@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Registration } from "../../api/academyRegistration";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -173,7 +174,7 @@ describe("Academy, la fiche d'une inscription", () => {
     fireEvent.click(geste);
     await waitFor(() => expect(screen.getByTestId("fiche-annonce")).toHaveTextContent(/^100.€ remboursé\.$/));
     expect(ecritures.find((x) => x.url.endsWith("/refund_payment"))?.corps).toEqual({ payment_id: 501, amount_cents: 10000, manual: false });
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Paiements" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Paiements" });
     expect(within(screen.getByTestId("paiements")).queryByRole("button", { name: "Rembourser via Stripe" })).toBeNull();
   });
 
@@ -182,7 +183,7 @@ describe("Academy, la fiche d'une inscription", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Marquer remboursé" }));
     fireEvent.click(within(screen.getByTestId("confirmer-remboursement")).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Marquer remboursé" })).toHaveFocus());
+    await attendreFocus("button", { name: "Marquer remboursé" });
     expect(ecritures).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Marquer remboursé" }));
@@ -219,7 +220,7 @@ describe("Academy, la fiche d'une inscription", () => {
     expect(confirmation).toHaveTextContent("Nina EXEMPLE (nina@exemple.org)");
     fireEvent.click(within(confirmation).getByRole("button", { name: "Renvoyer la confirmation" }));
     await waitFor(() => expect(screen.getByTestId("fiche-annonce")).toHaveTextContent("Confirmation d'inscription renvoyée à nina@exemple.org."));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Renvoyer la confirmation" })).toHaveFocus());
+    await attendreFocus("button", { name: "Renvoyer la confirmation" });
     expect(ecritures.map((x) => x.url)).toEqual(["/participants/101/create_payment", "/participants/101/send_payment_link", "/participants/101/resend_confirmation"]);
   });
 
