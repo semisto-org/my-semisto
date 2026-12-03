@@ -549,4 +549,42 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil response.parsed_body.dig("sales_invoice", "sent_at")
   end
+
+  # Relecture compta #81 : l'écran v1 voit les mêmes bloquants que l'API, et une
+  # recette refusée en cours d'émission ne finit pas en erreur 500.
+  test "émettre depuis l'écran : exercice clôturé, date antérieure, recette refusée" do
+    invoice = @hub.sales_invoices.create!(structure: @structure, contact: @client, title: "Conception", issue_date: Date.new(2025, 12, 20),
+                                          lines_attributes: [ { description: "Conception", quantity: 1, unit_price_euros: "100,00", vat_rate: "21" } ])
+    @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31)).update_column(:status, "closed")
+    post issue_administratio_sales_invoice_path(invoice)
+    assert_redirected_to administratio_sales_invoice_path(invoice)
+    assert_match(/clôturé/, flash[:alert])
+    assert_nil invoice.reload.number
+
+    invoice.update!(issue_date: Date.new(2026, 11, 20))
+    post issue_administratio_sales_invoice_path(invoice)
+    assert invoice.reload.issued?
+
+    avant = @hub.sales_invoices.create!(structure: @structure, contact: @client, title: "Plants", issue_date: Date.new(2026, 11, 2),
+                                        lines_attributes: [ { description: "Plants", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
+    post issue_administratio_sales_invoice_path(avant)
+    assert_match(/20\/11\/2026/, flash[:alert])
+    assert_nil avant.reload.number
+
+    avant.update!(issue_date: Date.new(2026, 11, 25))
+    revenue = Revenue.new
+    revenue.errors.add(:base, "recette refusée (exemple)")
+    origine = SalesInvoice.instance_method(:record_revenue!)
+    prive = SalesInvoice.private_method_defined?(:record_revenue!)
+    begin
+      SalesInvoice.define_method(:record_revenue!) { raise ActiveRecord::RecordInvalid, revenue }
+      post issue_administratio_sales_invoice_path(avant)
+    ensure
+      SalesInvoice.define_method(:record_revenue!, origine)
+      SalesInvoice.send(:private, :record_revenue!) if prive
+    end
+    assert_redirected_to administratio_sales_invoice_path(avant)
+    assert_match(/recette refusée/, flash[:alert])
+    assert_equal [ nil, "draft" ], [ avant.reload.number, avant.status ]
+  end
 end
