@@ -36,10 +36,14 @@ module Api
           head :no_content
         end
 
+        # A proposal without its formatted PDF is refused by the model (v1 says
+        # so in a flash): 422 `invalid` with its messages, never a 500.
         def publish
           carnet = find_carnet
           carnet.publish!
           render json: { carnet: carnet_json(carnet) }
+        rescue ActiveRecord::RecordInvalid
+          render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages)
         end
 
         def unpublish

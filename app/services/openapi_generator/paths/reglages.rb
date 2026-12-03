@@ -159,7 +159,7 @@ class OpenapiGenerator
             "delete" => { "summary" => "Delete a carnet and its PDF. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}/publish" => {
-            "patch" => { "summary" => "Put a carnet online: members see it in My Semisto. #{ADMIN}" }
+            "patch" => { "summary" => "Put a carnet online: members see it in My Semisto. 422 invalid (messages) when the model refuses, e.g. a proposal without its PDF. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}/unpublish" => {
             "patch" => { "summary" => "Take a carnet offline (back to draft). #{ADMIN}" }

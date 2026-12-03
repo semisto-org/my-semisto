@@ -41,6 +41,11 @@ class HubReglagesVue
           entree("debouches", "/app/hub/reglages/semos-outlets"),
           entree("marketplace", "/app/hub/reglages/marketplace")
         ]),
+        groupe("notebooks", [
+          entree("notebooks", "/app/hub/reglages/notebooks"),
+          entree("notebook_team", "/app/hub/reglages/notebook-team"),
+          entree("notebook_requests", "/app/hub/reglages/notebook-requests")
+        ]),
         groupe("connexions", [
           entree("google", CHEMINS.hub_settings_google_calendar_path),
           entree("jetons", CHEMINS.hub_settings_api_tokens_path),
@@ -219,7 +224,83 @@ class HubReglagesVue
     }
   end
 
+  # C8 (part B) — « Carnets » (v1 `HubSettings::CarnetsController#index`):
+  # members' proposals in the editorial circuit first (their gestures live in
+  # the My Semisto workshop), then drafts and online carnets with their reading
+  # stats, then the declined proposals. Writes: `/hub_settings/notebooks`
+  # (`Carnet#apply`, publish, unpublish, destroy).
+  def notebooks
+    all = hub.carnets.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
+    proposals = all.select(&:pending_proposal?)
+    declined = all.select(&:declined?)
+    carnets = all - proposals - declined
+    stats = Carnet.read_stats(carnets)
+    {
+      candidates: member_candidates,
+      open_requests: hub.carnet_requests.unresolved.count,
+      proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/my/notebooks/workshop#carnet-#{c.id}") },
+      carnets: carnets.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
+      declined: declined.map { |c| notebook(c).merge(decline_note: c.decline_note.to_s) }
+    }
+  end
+
+  # « Équipe éditoriale » (v1 `HubSettings::CarnetTeamController#show`).
+  # Writes: `PATCH /hub_settings/notebook_team`.
+  def notebook_team
+    {
+      candidates: member_candidates,
+      reviewer_ids: CarnetTeamMember.members_for(hub, "reviewer").pluck(:id),
+      designer_ids: CarnetTeamMember.members_for(hub, "designer").pluck(:id)
+    }
+  end
+
+  # « Sujets demandés » (v1 `HubSettings::CarnetRequestsController#index`):
+  # open requests most voted first, then the resolved ones. Writes:
+  # `/hub_settings/notebook_requests/{id}/fulfill|close|reopen`, `DELETE`.
+  def notebook_requests
+    open = hub.carnet_requests.unresolved.by_votes.includes(:member, :rich_text_description).to_a
+    resolved = hub.carnet_requests.resolved.order(resolved_at: :desc).includes(:member, :carnet).to_a
+    {
+      open: open.map do |r|
+        { id: r.id, title: r.title, votes: r.votes_count,
+          votes_label: "#{r.votes_count} #{I18n.t("carnets.admin.requests.votes", count: r.votes_count)}",
+          asked_label: I18n.t("carnets.requests.asked_by", name: r.member&.display_name || I18n.t("carnets.requests.former_member"),
+                                                           date: I18n.l(r.created_at.to_date, format: :long)),
+          description_text: r.description&.to_plain_text.to_s }
+      end,
+      resolved: resolved.map do |r|
+        state = r.fulfilled? && r.carnet ? I18n.t("carnets.admin.requests.state_fulfilled", title: r.carnet.title) : I18n.t("carnets.admin.requests.state_closed")
+        { id: r.id, title: r.title, state_label: state }
+      end,
+      published_carnets: hub.carnets.published.order(:title).map { |c| { id: c.id, title: c.title } }
+    }
+  end
+
   private
+
+  def notebook(carnet)
+    pdf = carnet.pdf.attached? ? FileDownload.payload(carnet.pdf.blob) : nil
+    {
+      id: carnet.id, title: carnet.title,
+      description: carnet.description&.body&.to_html.to_s,
+      description_text: carnet.description&.to_plain_text.to_s,
+      published: carnet.published?,
+      state_label: carnet.published? ? I18n.t("carnets.admin.state_published", date: I18n.l(carnet.published_at.to_date, format: :long)) : I18n.t("carnets.admin.state_draft"),
+      author_ids: carnet.authors.map(&:id),
+      authors_label: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : I18n.t("carnets.admin.no_author"),
+      proposed_label: carnet.proposal? ? I18n.t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || I18n.t("carnets.requests.former_member"),
+                                                                              date: I18n.l(carnet.created_at.to_date, format: :long)) : nil,
+      pdf: pdf && pdf.merge(size_label: ActiveSupport::NumberHelper.number_to_human_size(pdf[:byte_size], locale: :fr))
+    }
+  end
+
+  def notebook_stats_label(stats, carnet)
+    return nil unless carnet.published?
+    return I18n.t("carnets.admin.stats.none") unless stats
+
+    [ I18n.t("carnets.admin.stats.readers", count: stats[:readers]), I18n.t("carnets.admin.stats.opens", count: stats[:opens]),
+      I18n.t("carnets.admin.stats.last", date: I18n.l(stats[:last_read_at], format: :short)) ].join(" · ")
+  end
 
   # The members a hub admin may name (moderators, editorial team, authors):
   # the hub's enrolled members, as v1 offers them (`Carnet.author_candidates`).

@@ -59,7 +59,7 @@
   <%# 2026-10-23 — les carnets des membres. La tuile dit combien de brouillons
       attendent d'être mis en ligne. %>
   <% carnets_drafts = current_hub.carnets.drafts.count %>
-  <%= link_to hub_settings_carnets_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-carnets-link" } do %>
+  <%= link_to "/app/hub/reglages/notebooks", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-carnets-link" } do %>
     <div class="text-loam-700"><%= nav_icon("document", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("carnets.admin.tile") %>
