@@ -279,8 +279,9 @@ describe("Academy, nouveau contact", () => {
     const post = appels.find((a) => a.method === "POST");
     expect(post?.url).toBe("/api/v1/my/academy/contacts");
     expect(post?.body).toMatchObject({
-      contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org", tag_list: "academy, formateur·rice", notes: "<p>Vue au salon</p>", organisation_name: "" },
+      contact: { kind: "person", first_name: "Zoé", last_name: "Exemple", email: "zoe@exemple.org", tag_list: "academy, formateur·rice", notes: "<p>Vue au salon</p>" },
     });
+    expect((post?.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("organisation_name");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Zoé EXEMPLE" })));
     // Le Shell dit le message de la v1, une seule fois, et l'historique ne le garde pas.
     expect(screen.getByTestId("message-navigation")).toHaveTextContent("Contact créé.");
@@ -370,7 +371,7 @@ describe("Academy, nouveau contact", () => {
     expect(within(liees).queryByRole("checkbox", { name: "Ferme Exemple" })).toBeNull();
   });
 
-  it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent", async () => {
+  it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent (ils restent en base)", async () => {
     const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], organisations_liees: [] } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByLabelText("Organisation")).toHaveValue("Ferme Exemple");
@@ -378,8 +379,22 @@ describe("Academy, nouveau contact", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
-    expect(corps).toMatchObject({ first_name: "", region: "", internship_invited: false });
-    expect(corps).not.toHaveProperty("organisation_ids");
+    expect(corps).toMatchObject({ kind: "organisation", organisation_name: "Ferme Exemple" });
+    // Ni effacés ni envoyés : la v1 garde ce que l'écran ne montre pas.
+    for (const champ of ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "organisation_ids"]) {
+      expect(corps).not.toHaveProperty(champ);
+    }
+  });
+
+  it("modifier une personne : le nom d'organisation gardé en base ne part pas", async () => {
+    const appels = stub({ edition: { ...EDITION, valeurs: { ...EDITION.valeurs, organisation_name: "Ancienne Raison Sociale" } } });
+    renderPage("/academy/contacts/5/edit");
+    await screen.findByLabelText("Prénom");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact;
+    expect(corps).toMatchObject({ kind: "person", first_name: "Alice", region: "Namur" });
+    expect(corps).not.toHaveProperty("organisation_name");
   });
 
   it("modifier : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {

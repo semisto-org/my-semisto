@@ -194,11 +194,11 @@ export type RegistreTva = {
   peppol_address: string | null;
 };
 
-export function useRegistreTva(numero: string | null) {
+// `base` : le registre lu par la lentille Academy, ou par la lentille Contacts.
+export function useRegistreTva(numero: string | null, base: "/my/academy/contacts" | "/my/contacts" = "/my/academy/contacts") {
   return useQuery({
-    queryKey: ["academy", "tva", numero],
-    queryFn: ({ signal }) =>
-      api<{ vat_lookup: RegistreTva }>(`/my/academy/contacts/tva?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
+    queryKey: ["academy", "tva", base, numero],
+    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${base}/tva?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
     enabled: !!numero,
     retry: false,
     staleTime: 5 * 60 * 1000,

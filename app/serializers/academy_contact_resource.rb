@@ -134,7 +134,8 @@ class AcademyContactResource
       }
     end
 
-    private
+    # Les pièces que la fiche Contacts (`ContactFicheResource`) partage avec
+    # celle-ci : la même lecture, écrite une fois.
 
     def participation(pa)
       plan = pa.payment_plan
@@ -233,5 +234,7 @@ class AcademyContactResource
       titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
       fragment.to_html
     end
+
+    private :echeance, :encaisser_url, :membre_effectif, :euros
   end
 end

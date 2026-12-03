@@ -30,7 +30,7 @@
     <div>
       <%= form.label :password, t("ui.enter_new_password"), class: "form-label" %>
       <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password",
-            maxlength: 72, class: "input rounded-2xl", aria: { describedby: "conseil_mot_de_passe" } %>
+            maxlength: 72, class: "input rounded-2xl", aria: { describedby: [ ("alert" if flash[:alert]), "conseil_mot_de_passe" ].compact.join(" ") } %>
       <p class="form-help" id="conseil_mot_de_passe"><%= t("ui.compte.conseil_mot_de_passe") %></p>
     </div>
 

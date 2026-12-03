@@ -198,6 +198,113 @@ class ContactMergeTest < ActiveSupport::TestCase
   # 2026-10-24 — fusion de Clément Lecomte en 500 juste après un déploiement :
   # le vieux plan préparé refusé en pleine transaction. Le geste est rejoué une
   # fois, sur une base intacte, et la fusion passe.
+  # C3 (v2) : rien ne se perd. Le financeur d'un subside et le fil de la fiche
+  # absorbée (ses commentaires, ses abonnés) suivent la fiche gardée.
+  test "merge moves the subsidies the loser funded to the winner" do
+    winner = @hub.contacts.create!(kind: "organisation", organisation_name: "Région Exemple")
+    loser = @hub.contacts.create!(kind: "organisation", organisation_name: "Region Exemple (doublon)")
+    subside = @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: loser, title: "Haies (essai)", status: "granted",
+                                     granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
+    winner.merge_into!(loser, actor: @actor)
+    assert_equal winner.id, subside.reload.funder_id
+  end
+
+  test "merge moves the loser's comments and subscribers under the winner's recording" do
+    autre = users(:two)
+    commentaire = @loser.recording_for_spine.comment!(creator: autre, body: "<p>Vue au marché</p>", summon: false)
+    @winner.recording_for_spine.subscribe!(@actor)
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal @winner.recording.id, commentaire.reload.parent_id
+    assert_equal "Vue au marché", commentaire.recordable.body.to_plain_text.strip, "le texte du commentaire est intact"
+    assert @winner.recording.subscriptions.exists?(user_id: autre.id)
+    assert_equal 1, @winner.recording.subscriptions.where(user_id: @actor.id).count
+  end
+
+  # C3 (relecture migration de données) : les rôles Academy sont des listes
+  # d'ids en jsonb, sans clé étrangère. La fiche gardée les reprend.
+  test "merge moves the loser out of a project's access and facilitator lists, without duplicates" do
+    projet = Project.create!(hub: @hub, name: "Stage taille (essai)", kind: "academy", creator: @actor)
+    projet.update_columns(access_contact_ids: [ @loser.id, 999_999 ], facilitator_ids: [ @winner.id, @loser.id ])
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs (essai)", kind: "academy", creator: @actor)
+    ailleurs.update_columns(access_contact_ids: [ @loser.id ])
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    projet.reload
+    assert_equal [ @winner.id, 999_999 ], projet.access_contact_ids
+    assert_equal [ @winner.id ], projet.facilitator_ids, "la fiche gardée y était déjà : pas de doublon"
+    assert_equal [ @loser.id ], ailleurs.reload.access_contact_ids, "un projet d'un autre hub n'est pas touché"
+  end
+
+  test "merge moves the loser out of a session's facilitators" do
+    projet = Project.create!(hub: @hub, name: "Formation (essai)", kind: "academy", creator: @actor)
+    seance = Recording.compose!(bucket: projet, creator: @actor, parent: nil,
+                                recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 10), ends_at: 3.days.from_now.change(hour: 12)),
+                                title: "Séance (essai)").recordable
+    seance.update_columns(facilitator_ids: [ @loser.id ])
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal [ @winner.id ], seance.reload.facilitator_ids
+  end
+
+  test "merge moves the loser out of a training type's trainers, keeping strings and order" do
+    type = @hub.training_types.create!(name: "Stage (essai)")
+    type.update_columns(trainer_ids: [ @loser.id.to_s, @winner.id ])
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal [ @winner.id ], type.reload.trainer_ids
+  end
+
+  test "merge notes a different member of the loser" do
+    @winner.update!(member: members(:one_member))
+    @loser.update!(member: members(:two_member))
+    nom = members(:two_member).name
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal members(:one_member).id, @winner.reload.member_id
+    assert_includes @winner.notes.to_plain_text, "Autre membre (fiche fusionnée) : #{nom}"
+  end
+
+  test "merge moves the boosts, bookmarks and incoming references of the loser's record" do
+    autre = users(:two)
+    theirs = @loser.recording_for_spine
+    mine = @winner.recording_for_spine
+    theirs.boosts.create!(booster: autre, content: "👍")
+    theirs.bookmarks.create!(user: autre)
+    theirs.bookmarks.create!(user: @actor)
+    mine.bookmarks.create!(user: @actor)
+    source = Recording.compose!(bucket: mine.bucket, creator: @actor, parent: nil, recordable: Message.new(body: "<p>x</p>"), title: "Renvoi (essai)")
+    RecordingReference.create!(source_recording: source, target_recording: theirs)
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal 1, mine.boosts.count
+    assert_equal [ @actor.id, autre.id ].sort, mine.bookmarks.pluck(:user_id).sort
+    assert RecordingReference.exists?(source_recording_id: source.id, target_recording_id: mine.id)
+  end
+
+  test "liens_par_contact counts Academy roles, funded subsidies and comments, so the screen proposes the right record" do
+    projet = Project.create!(hub: @hub, name: "Stage (compte)", kind: "academy", creator: @actor)
+    projet.update_columns(access_contact_ids: [ @loser.id ], facilitator_ids: [ @loser.id.to_s ])
+    @hub.training_types.create!(name: "Type (compte)").update_columns(trainer_ids: [ @loser.id ])
+    @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: @loser, title: "Haies (compte)", status: "granted",
+                           granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
+    @loser.recording_for_spine.comment!(creator: users(:two), body: "<p>Vue</p>", summon: false)
+
+    liens = ContactDoublons.liens_par_contact([ @winner.id, @loser.id ])
+
+    assert_equal 3, liens[@loser.id][:roles]
+    assert_equal 1, liens[@loser.id][:subsides]
+    assert_equal 1, liens[@loser.id][:commentaires]
+    assert_equal 0, liens[@winner.id][:roles]
+    assert_equal 0, liens[@winner.id][:factures]
+  end
+
   test "transaction_rejouable rejoue une fois après un plan préparé périmé" do
     tentatives = 0
     Contact.transaction_rejouable do

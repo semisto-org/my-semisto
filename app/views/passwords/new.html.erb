@@ -8,7 +8,8 @@
     <div>
       <%= form.label :email_address, t("ui.enter_your_email_address"), class: "form-label" %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username",
-            value: params[:email_address], class: "input rounded-2xl" %>
+            value: params[:email_address], class: "input rounded-2xl",
+            aria: { describedby: ("alert" if flash[:alert]) } %>
     </div>
 
     <%= render "passwords/gros_bouton", libelle: t("ui.email_reset_instructions") %>
