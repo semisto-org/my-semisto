@@ -10,7 +10,7 @@ class MeetingPageResource
       entry = recording.recordable
       project = recording.bucket
       reunion = entry.meeting_mode?
-      organise = reunion && entry.organized_by?(viewer) && project&.writable_by?(viewer) ? true : false
+      organise = reunion && entry.actionable_by?(viewer) && project&.writable_by?(viewer) ? true : false
       {
         id: recording.id,
         title: recording.title,
@@ -33,8 +33,8 @@ class MeetingPageResource
         participants: entry.participants.map(&:display_name),
         attendees: entry.attended_users.map(&:display_name),
         agenda: reunion ? ordre_du_jour(entry) : [],
-        # Le sélecteur de porteur offre ce que le modèle accepte : les humains du hub.
-        owner_options: organise ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
+        # Le sélecteur de porteur offre ce que l'écran v1 offre : les personnes du projet.
+        owner_options: organise ? project.people_candidates.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n) },
         actions: entry.meeting_actions.includes(:owner, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?)

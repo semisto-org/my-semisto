@@ -11,6 +11,7 @@ import {
   type PointFields,
 } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { useRefocus, type Feedback } from "./Common";
 
@@ -167,10 +168,24 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                       Modifier{" "}<span className="sr-only">« {p.title} »</span>
                     </button>
                     {suppression === p.id ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-loam-800">Supprimer cette ligne de l'ordre du jour ?</span>
+                      <span
+                        role="group"
+                        aria-labelledby={`point-${p.id}-remove-q`}
+                        className="flex flex-wrap items-center gap-2"
+                        data-testid="point-remove-confirm"
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.preventDefault();
+                            setSuppression(null);
+                            refocus(`${p.id}-remove`);
+                          }
+                        }}
+                      >
+                        <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-loam-800">
+                          Supprimer cette ligne de l'ordre du jour ?
+                        </span>
                         <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={`${petit} border-danger-700 text-danger-700`}>
-                          Oui, supprimer
+                          Oui, supprimer{" "}<span className="sr-only">« {p.title} »</span>
                         </button>
                         <button
                           type="button"
@@ -295,7 +310,8 @@ function PointForm({ m, point, feedback, onDone }: { m: MeetingPage; point?: Age
       noValidate
       onSubmit={envoyer}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        // Escape in an open list closes the list, not the form.
+        if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
           e.preventDefault();
           onDone(null);
         }
@@ -313,29 +329,28 @@ function PointForm({ m, point, feedback, onDone }: { m: MeetingPage; point?: Age
           </label>
         ))}
       </fieldset>
-      <label className={`${etiquette} sm:col-span-2`}>
-        {kind === "point" ? "Titre du point" : "Titre de la pause (optionnel)"}
-        <input ref={champTitre} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={500} autoComplete="off" className={champ} {...err("title")} />
+      <div className={`${etiquette} sm:col-span-2`}>
+        <label htmlFor={`${ident}-title`}>{kind === "point" ? "Titre du point" : "Titre de la pause (optionnel)"}</label>
+        <input id={`${ident}-title`} ref={champTitre} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={500} autoComplete="off" className={champ} {...err("title")} />
         {message("title")}
-      </label>
+      </div>
       {kind === "point" && (
-        <label className={etiquette}>
-          Porteur (optionnel)
-          <select value={owner} onChange={(e) => setOwner(e.target.value)} className={champ}>
-            <option value="">Personne</option>
-            {m.owner_options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={etiquette}>
+          <span aria-hidden="true">Porteur (optionnel)</span>
+          <ListeCherchable
+            etiquette="Porteur (optionnel)"
+            options={[{ valeur: "", libelle: "Personne" }, ...m.owner_options.map((o) => ({ valeur: String(o.id), libelle: o.name }))]}
+            valeur={owner}
+            onChoisir={setOwner}
+            testId="point-owner"
+          />
+        </div>
       )}
-      <label className={etiquette}>
-        Durée en minutes (optionnel)
-        <input ref={champDuree} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} autoComplete="off" className={champ} {...err("duration")} />
+      <div className={etiquette}>
+        <label htmlFor={`${ident}-duration`}>Durée en minutes (optionnel)</label>
+        <input id={`${ident}-duration`} ref={champDuree} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} autoComplete="off" className={champ} {...err("duration")} />
         {message("duration")}
-      </label>
+      </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
         <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {enCours ? "Enregistrement…" : point ? "Enregistrer" : "Ajouter"}
