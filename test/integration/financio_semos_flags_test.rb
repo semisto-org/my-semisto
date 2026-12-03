@@ -44,12 +44,14 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     assert_match users(:one).full_name, review_mail.text_part.body.to_s
   end
 
+  # F8 : l'écran est en v2 (son API dit la ligne retenue) ; le geste v1 reste
+  # et ramène à l'écran, que son adresse v1 ouvre en v2.
   test "Finances › Semos montre la ligne retenue ; valider la libère et prévient la personne" do
     sign_in_reviewer
-    get financio_semos_path
-    assert_select "[data-testid=financio-semos-flag]", 1 do
-      assert_select "*", text: /14 h pointées le 14 octobre 2026/
-    end
+    get "/api/v1/my/finances/semos", as: :json
+    a_relire = JSON.parse(response.body).dig("finances_semos", "flags", "to_review")
+    assert_equal [ @flag.id ], a_relire.map { _1["id"] }
+    assert_match(/14 h pointées le 14 octobre 2026/, a_relire.sole["reason"])
 
     assert_enqueued_email_with MySemistoMailer, :semos_flag_reviewed, params: nil, args: [ { flag_id: @flag.id, member: members(:one_member) } ] do
       patch financio_clear_semos_flag_path(@flag)
@@ -58,8 +60,11 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     assert_equal [ "cleared", @reviewer ], [ @flag.reload.status, @flag.reviewed_by ]
 
     follow_redirect!
-    assert_select "[data-testid=financio-semos-flags-empty]"
-    assert_select "[data-testid=financio-semos-flag-reviewed]", text: /validée par/
+    assert_redirected_to "/app/finances/semos"
+    get "/api/v1/my/finances/semos", as: :json
+    flags = JSON.parse(response.body).dig("finances_semos", "flags")
+    assert_empty flags["to_review"]
+    assert_match(/validée par/, flags["reviewed"].sole["decision"])
 
     assert_equal 1, Semos::Emission.run!(on: Date.current).granted
     assert_equal 500 + 1400, @wallet.balance_cents

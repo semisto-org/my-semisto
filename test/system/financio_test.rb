@@ -1,14 +1,25 @@
 require "application_system_test_case"
 
-# Phase 16 — la lentille Finances dans un vrai navigateur.
+# Phase 16 — la lentille Finances dans un vrai navigateur. Depuis F8, ses
+# écrans sont en v2 (/app/finances) ; l'adresse v1 y mène.
 #   • ISC-1543 : « Et si… ? » — le curseur déplace la marge avant le seuil, sans
 #     rien enregistrer.
 #   • ISC-1515 : à 390 px, aucun écran ne défile de côté.
 class FinancioTest < ApplicationSystemTestCase
   include FinancioTestHelper
 
-  SCREENS = %i[financio_root_path financio_treasury_path financio_ledger_path financio_pieces_path financio_poles_path
-               financio_mileage_path financio_semos_path financio_decide_path financio_unit_costs_path financio_method_path].freeze
+  SCREENS = %w[/app/finances /app/finances/treasury /app/finances/ledger /app/finances/pieces /app/finances/poles
+               /app/finances/mileage /app/finances/semos /app/finances/decide /app/finances/costs-and-budget /app/finances/method].freeze
+
+  # Le curseur est un champ contrôlé par React : sa valeur passe par le setter
+  # natif, puis l'événement que React écoute.
+  def glisser(curseur, valeur)
+    page.execute_script(<<~JS, curseur, valeur.to_s)
+      const [el, v] = arguments
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)
+      el.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+  end
 
   setup do
     @user = users(:one)
@@ -20,18 +31,15 @@ class FinancioTest < ApplicationSystemTestCase
   test "« Et si… ? » : une recette en plus relève la marge, et rien n'est enregistré" do
     sign_in_as @user
     visit financio_decide_path
-    assert_selector "[data-testid=financio-simulator]"
-    marge = find("[data-financio-simulator-target=margin]")
+    assert_current_path "/app/finances/decide", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-simulator]", wait: ATTENTE_SERVEUR
+    marge = find("[data-testid=finances-simulator-margin] [role=status]")
     avant = marge.text
     assert_no_difference -> { @hub.expenses.count + @hub.revenues.count } do
-      page.execute_script(<<~JS)
-        const s = document.getElementById("financio-extra")
-        s.value = "15000"
-        s.dispatchEvent(new Event("input", { bubbles: true }))
-      JS
-      assert_no_text avant, wait: ATTENTE_SERVEUR
+      glisser(find("[data-testid=finances-simulator-extra]"), 15_000)
+      assert_no_selector "[data-testid=finances-simulator-margin] [role=status]", exact_text: avant, wait: ATTENTE_SERVEUR
     end
-    assert_equal "ok", find("[data-testid=financio-simulator-margin]")["data-state"]
+    assert_equal "ok", find("[data-testid=finances-simulator-margin]")["data-state"]
     screenshot_responsive("financio-decider")
   end
 
@@ -50,9 +58,9 @@ class FinancioTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit financio_semos_path
-    assert_selector "[data-testid=financio-semos-circulation]", text: "16,49 Semos"
-    assert_selector "[data-testid=financio-semos-pot]", text: "7,5 Semos"
-    assert_selector "[data-testid=financio-semos-month]", minimum: 2
+    assert_selector "[data-testid=finances-semos-circulation]", text: "16,49 Semos", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-pot]", text: "7,5 Semos"
+    assert_selector "[data-testid=finances-semos-month]", minimum: 2
     screenshot_responsive("financio-semos")
   end
 
@@ -64,11 +72,12 @@ class FinancioTest < ApplicationSystemTestCase
     sign_in_as @user
     en_mobile do
       SCREENS.each do |screen|
-        visit public_send(screen)
-        assert_selector "[data-testid=financio-nav]"
+        visit screen
+        assert_selector "[data-testid=finances-nav]", wait: ATTENTE_SERVEUR
+        assert_selector "h2", wait: ATTENTE_SERVEUR # le contenu, pas seulement le cadre
         largeurs = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
         assert largeurs[0] <= largeurs[1], "#{screen} déborde : scrollWidth #{largeurs[0]} > innerWidth #{largeurs[1]}"
-        assert_empty page.evaluate_script(HORS_DU_PANNEAU), "#{screen} : un bloc sort de sa carte"
+        assert_empty page.evaluate_script(hors_du_panneau("main#contenu")), "#{screen} : un bloc sort de sa carte"
       end
     end
   end
@@ -82,9 +91,12 @@ class FinancioTest < ApplicationSystemTestCase
   # se fait donc contre le bord de la carte la plus proche (`rounded-2xl`), à
   # défaut celui du panneau — et un conteneur qui défile ou rogne absout ce
   # qu'il contient : c'est le geste voulu pour les grands tableaux.
+  # Le panneau : `main > [data-panel]` pour un écran Rails, `main#contenu` en v2.
+  def hors_du_panneau(panneau) = HORS_DU_PANNEAU.sub("PANNEAU", panneau)
+
   HORS_DU_PANNEAU = <<~JS.freeze
     (() => {
-      const panel = document.querySelector("main > [data-panel]")
+      const panel = document.querySelector("PANNEAU")
       if (!panel) return []
       const out = []
       panel.querySelectorAll("*").forEach(e => {
@@ -115,7 +127,7 @@ class FinancioTest < ApplicationSystemTestCase
     en_mobile do
       visit project_reporting_path(@world[:project])
       assert_selector "[data-testid=reporting-design-money]"
-      assert_empty page.evaluate_script(HORS_DU_PANNEAU)
+      assert_empty page.evaluate_script(hors_du_panneau("main > [data-panel]"))
     end
   end
 end

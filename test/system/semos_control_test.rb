@@ -36,25 +36,36 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     JS
   end
 
+  def cliquer(element) = element.execute_script("this.click()")
+
   test "Finances › Semos : relire, valider, écarter avec un mot" do
     sign_in_as @admin
     visit financio_semos_path
-    assert_selector "[data-testid=financio-semos-flag]", count: 2
-    assert_selector "[data-testid=financio-semos-flag]", text: "au-delà de 12 h dans une journée"
-    assert_selector "[data-testid=financio-semos-flag]", text: "La même ligne existe déjà"
+    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-flag]", text: "au-delà de 12 h dans une journée"
+    assert_selector "[data-testid=finances-semos-flag]", text: "La même ligne existe déjà"
     freeze_animations
     screenshot_fullpage "financio-semos-a-relire"
 
-    within(first("[data-testid=financio-semos-flag]")) { click_on "Valider" }
-    assert_text "Ligne validée"
-    within("[data-testid=financio-semos-flag]") do
-      find("summary", text: "Écarter").click
+    # Les captures émulent un téléphone puis rendent la main : on repart d'un
+    # écran frais pour les gestes.
+    visit financio_semos_path
+    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: ATTENTE_SERVEUR
+    # Sous `travel_to`, le clic natif de Selenium n'atteint pas la page v2
+    # (aucun pointerdown, mesuré) : les gestes passent par le DOM, qui
+    # déclenche le même gestionnaire React.
+    cliquer(first("[data-testid=finances-semos-flag-clear]"))
+    assert_selector "[data-testid=finances-semos-flag]", count: 1, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-flag-reviewed]", count: 1
+    assert_selector "[data-testid=finances-semos-status]", text: "Ligne validée", visible: :all
+    within("[data-testid=finances-semos-flag]") do
+      cliquer(find("[data-testid=finances-semos-flag-reject]"))
       fill_in "Un mot pour la personne", with: "Deux fois la même taille ? Je t'appelle."
-      click_on "Écarter la ligne"
+      cliquer(find("[data-testid=finances-semos-flag-reject-submit]"))
     end
-    assert_text "Ligne écartée"
-    assert_selector "[data-testid=financio-semos-flags-empty]"
-    assert_selector "[data-testid=financio-semos-flag-reviewed]", count: 2
+    assert_selector "[data-testid=finances-semos-status]", text: "Ligne écartée", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-flags-empty]"
+    assert_selector "[data-testid=finances-semos-flag-reviewed]", count: 2
     freeze_animations
     screenshot_fullpage "financio-semos-decisions"
   end

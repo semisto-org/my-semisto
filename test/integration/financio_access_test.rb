@@ -16,25 +16,30 @@ class FinancioAccessTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
+  OVERVIEW = "/api/v1/my/finances/overview".freeze
+
+  # F8 : les écrans sont en v2 ; la garde se lit sur l'API de l'écran, et
+  # l'adresse v1 ne mène qu'à la v2 (qui refuse de même).
   test "sans le droit financio, un membre est refusé" do
     enter_as @member
-    get financio_root_path
-    assert_response :redirect
+    get OVERVIEW, as: :json
+    assert_response :forbidden
   end
 
   test "sans le droit financio, un admin est refusé aussi (droit explicite pour tous)" do
     enter_as @admin
-    get financio_root_path
-    assert_response :redirect
+    get OVERVIEW, as: :json
+    assert_response :forbidden
   end
 
-  test "avec le droit, un simple membre entre" do
+  test "avec le droit, un simple membre entre ; l'adresse v1 mène à la v2" do
     InterfaceGrant.create!(user: @member, interface: "financio", hub: @hub)
     enter_as @member
-    get financio_root_path
+    get OVERVIEW, as: :json
     assert_response :success
-    assert_select "h1", text: I18n.t("financio.home.show.title")
-    assert_select "[data-testid=financio-nav]"
+    assert_equal I18n.t("financio.home.show.title"), JSON.parse(response.body).dig("finances_overview", "title")
+    get financio_root_path
+    assert_redirected_to "/app/finances"
   end
 
   test "la lentille apparaît dans le sélecteur de celui qui a le droit, et seulement lui" do
@@ -52,12 +57,11 @@ class FinancioAccessTest < ActionDispatch::IntegrationTest
 
   test "une structure sans aucune pièce le dit, sans afficher de zéros" do
     InterfaceGrant.create!(user: @member, interface: "financio", hub: @hub)
-    ygg = structures(:yggdrasil)
     enter_as @member
-    get financio_root_path(structure_id: ygg.id)
-    assert_response :success
-    assert_select "[data-testid=financio-empty-structure]"
-    assert_select "[data-testid=kpi-available]", count: 0
+    get OVERVIEW, params: { structure_id: structures(:yggdrasil).id }, as: :json
+    page = JSON.parse(response.body)["finances_overview"]
+    assert_equal "empty", page.dig("frame", "freshness", "state")
+    assert_nil page["kpis"]
   end
 
   test "la fraîcheur : discrète quand les relevés sont récents, en bannière au-delà de 14 jours" do
@@ -65,12 +69,13 @@ class FinancioAccessTest < ActionDispatch::IntegrationTest
     account = @hub.cash_accounts.create!(name: "Triodos", kind: "bank", iban: "BE00 0000 0000 0000", structure: Structure.default_for(@hub))
     account.transactions.create!(date: Date.current - 3, amount_cents: 10_000, counterpart: "Client")
     enter_as @member
-    get financio_root_path
-    assert_select "[data-testid=financio-fresh]"
-    assert_select "[data-testid=financio-stale]", count: 0
+    get OVERVIEW, as: :json
+    assert_equal "fresh", JSON.parse(response.body).dig("finances_overview", "frame", "freshness", "state")
 
     account.transactions.update_all(date: Date.current - 65)
-    get financio_root_path
-    assert_select "[data-testid=financio-stale]", text: /#{I18n.l(Date.current - 65, format: :long)}/
+    get OVERVIEW, as: :json
+    fraicheur = JSON.parse(response.body).dig("finances_overview", "frame", "freshness")
+    assert_equal "stale", fraicheur["state"]
+    assert_includes fraicheur["title"], I18n.l(Date.current - 65, format: :long)
   end
 end
