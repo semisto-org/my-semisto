@@ -36,7 +36,22 @@ export type ListeMembres = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   totaux: { fee_due: number };
   aucun: boolean;
   options: { types: Option[]; cotisations: Option[]; sorties: Option[] };
-  liens: { nouveau: string; promouvoir: string; bareme: string; envois: string };
+  // A17 : l'admin du hub décide les demandes et lance les envois groupés.
+  admin: boolean;
+  demandes: DemandeEffectif[];
+  prochaine_ag: string | null;
+  // null : pas admin du hub (seul un admin envoie).
+  envois: EnvoisGroupes | null;
+  liens: { nouveau: string; promouvoir: string; bareme: string };
+};
+
+export type DemandeEffectif = { id: number; nom: string; demandee_le: string; motivation: string | null };
+
+export type EnvoisGroupes = {
+  campagne: { jusqu_au: string };
+  valeur: number;
+  invitation: number;
+  invitation_en_attente: number;
 };
 
 export type FicheMembre = {
@@ -125,3 +140,65 @@ export const renvoyerLien = (id: number, emailId: number) =>
   api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/renvoyer`), { method: "POST" }).then((r) => r.membre);
 export const rendrePrincipale = (id: number, emailId: number) =>
   api<{ membre: FicheMembre }>(adresses(id, `/${emailId}/principale`), { method: "PATCH" }).then((r) => r.membre);
+
+// ── A17 : les gestes de masse (réservés aux admins du hub) ───────────────────
+
+// Une demande « devenir effectif » se décide : acceptée à une date (par défaut
+// celle de la prochaine AG), ou déclinée (la personne reste adhérente).
+export const accepterDemande = (id: number, date: string) =>
+  api<unknown>(`/administratio/full-member-requests/${id}/accept`, { method: "PATCH", body: { effective_on: date } });
+export const declinerDemande = (id: number) => api<unknown>(`/administratio/full-member-requests/${id}/decline`, { method: "PATCH" });
+
+// Les trois envois groupés : idempotents, chacun dit combien sont partis.
+export type Envoi = "fee_campaign" | "conversion_value_emails" | "conversion_invitations";
+export const envoyerGroupe = (envoi: Envoi) => api<{ sent: number }>(`/administratio/members/${envoi}`, { method: "POST" }).then((r) => r.sent);
+
+export type Promotion = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  admin: boolean;
+  // null : pas admin du hub (les adresses des contacts ne sortent pas).
+  contacts: { id: number; nom: string; email: string }[] | null;
+};
+
+export function usePromotion(actif: boolean) {
+  return useQuery<Promotion>({
+    queryKey: ["administratif", "promotion"],
+    queryFn: ({ signal }) => api<{ administratif_promotion: Promotion }>("/my/administratif/membres/contacts", { signal }).then((r) => r.administratif_promotion),
+    enabled: actif,
+  });
+}
+
+export const promouvoirContacts = (ids: number[], bienvenue: boolean) =>
+  api<{ promoted: number }>("/administratio/members/promote_contacts", { method: "POST", body: { contact_ids: ids, send_welcome: bienvenue } }).then((r) => r.promoted);
+
+export type LigneBareme = {
+  id: number;
+  type: Option;
+  structure: string | null;
+  montant_cents: number;
+  du: string;
+  au: string | null;
+  commencee: boolean;
+};
+
+export type Bareme = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  admin: boolean;
+  lignes: LigneBareme[];
+  options: { types: Option[]; structures: Option[]; structure_defaut: string | null };
+  nouvelle: { type: string; du: string };
+};
+
+export function useBareme(actif: boolean) {
+  return useQuery<Bareme>({
+    queryKey: ["administratif", "bareme"],
+    queryFn: ({ signal }) => api<{ administratif_bareme: Bareme }>("/my/administratif/membres/bareme", { signal }).then((r) => r.administratif_bareme),
+    enabled: actif,
+  });
+}
+
+export type NouvellePeriode = { membership_type: string; amount_euros: string; valid_from: string; valid_until: string; structure_id: string };
+export const ajouterPeriode = (p: NouvellePeriode) =>
+  api<{ rate: { id: number } }>("/administratio/membership_fee_rates", {
+    method: "POST",
+    body: { ...p, valid_until: p.valid_until || undefined, structure_id: p.structure_id || undefined },
+  }).then((r) => r.rate);
+export const supprimerPeriode = (id: number) => api<unknown>(`/administratio/membership_fee_rates/${id}`, { method: "DELETE" });

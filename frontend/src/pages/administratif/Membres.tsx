@@ -19,9 +19,10 @@ import {
   type LigneMembre,
   type ListeMembres,
 } from "../../api/administratifMembres";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
+import { DemandesEffectif, EnvoisGroupes } from "./MembresMasse";
 import {
   ChargementFiche,
   Fermer,
@@ -44,7 +45,9 @@ import { Tiroir } from "./Tiroir";
 // au journal, l'histoire ne se réécrit pas : c'est le registre légal de
 // l'ASBL), marquer la cotisation payée, envoyer un rappel à CE membre, tenir
 // le registre (domicile, sortie datée), créer le compte et gérer ses adresses.
-// Les envois groupés et les demandes « devenir effectif » restent en v1 (A17).
+// Au-dessus du tableau (A17, `MembresMasse`) : les demandes « devenir
+// effectif » et les envois groupés ; la promotion de contacts et le barème
+// ont leur page (`Promouvoir`, `Bareme`).
 
 const ECRAN: Ecran = {
   base: "/administratif/membres",
@@ -114,12 +117,14 @@ export function Membres() {
       sousTitre={(l) => `Adhérents et effectifs de l'ASBL · ${membres(l.total)}`}
       actions={(l) => (
         <>
-          <a href={l.liens.bareme} className={secondaire}>
+          <Lien url={l.liens.bareme} className={secondaire}>
             Barème des cotisations
-          </a>
-          <a href={l.liens.promouvoir} className={secondaire}>
-            Promouvoir des contacts
-          </a>
+          </Lien>
+          {l.admin && (
+            <Lien url={l.liens.promouvoir} className={secondaire}>
+              Promouvoir des contacts
+            </Lien>
+          )}
           <a href={l.liens.nouveau} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Ajouter un membre
           </a>
@@ -134,15 +139,11 @@ export function Membres() {
           <p role="status" className="sr-only" data-testid="annonce">
             {t.annonce}
           </p>
+          <DemandesEffectif liste={l} />
+          <EnvoisGroupes liste={l} />
           <div ref={filtres}>
             <Filtres liste={l} />
           </div>
-          <p className="m-0 text-sm text-loam-700">
-            Campagne de cotisation, envois de conversion et demandes pour devenir effectif :{" "}
-            <a href={l.liens.envois} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
-              envois groupés et demandes
-            </a>
-          </p>
           {l.lignes.length === 0 ? (
             <div className={`${carte} p-6`} data-testid="liste-vide">
               {l.aucun ? (

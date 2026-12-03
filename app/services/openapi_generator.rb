@@ -1143,8 +1143,22 @@ class OpenapiGenerator
                      "Requires administratio (403 insufficient_scope otherwise). administratif_membres {contexte, barre, colonnes {table: members, …}, filtres, " \
                      "compteurs {types, cotisations}, lignes [{id, member, autres_adresses, email, type {cle, libelle}, joined_on, effectif_since, " \
                      "fee {cle, libelle, demande_le, payee_le, rappel_le}, fee_due (cents or null), account, address, address_multiligne, left_on, valeurs}], " \
-                     "total, totaux {fee_due}, aucun, options {types, cotisations, sorties}, liens {nouveau, promouvoir, bareme, envois}}.",
+                     "total, totaux {fee_due}, aucun, options {types, cotisations, sorties}, admin (hub admin), demandes [{id, nom, demandee_le, motivation}] " \
+                     "(pending « become effectif » requests of the hub; decided by admins at /administratio/full-member-requests/{id}/…), prochaine_ag (date or null), " \
+                     "envois {campagne {jusqu_au}, valeur, invitation, invitation_en_attente} (how many each bulk send would reach today; null unless hub admin), " \
+                     "liens {nouveau, promouvoir, bareme}}.",
         "parameters" => %w[structure_id exercice membership_type fee_status].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/membres/contacts" => { "get" => {
+        "summary" => "The hub contacts that can be promoted to adherent members (v1 /administratio/members/from_contacts): an e-mail, not yet a member. " \
+                     "Requires administratio. administratif_promotion {contexte, barre, admin, contacts [{id, nom, email}] or null}: contacts is null unless " \
+                     "the user is a hub admin (only admins promote: POST /administratio/members/promote_contacts)."
+      } },
+      "/my/administratif/membres/bareme" => { "get" => {
+        "summary" => "The membership fee rates of the hub (v1 /administratio/membership_fee_rates). Requires administratio. administratif_bareme {contexte, barre, " \
+                     "admin, lignes [{id, type {cle, libelle}, structure (name or null), montant_cents, du, au (null: open-ended), commencee}], " \
+                     "options {types, structures [{cle, libelle}], structure_defaut}, nouvelle {type, du}}. Adding or deleting a period is for hub admins " \
+                     "(POST/DELETE /administratio/membership_fee_rates)."
       } },
       "/my/administratif/membres/{id}" => { "get" => {
         "summary" => "The member drawer (v1 /administratio/members/:id): membre {id, nom, email, type, cotisation, joined_on, effectif_since, compte, compte_en_silence, structure, " \
