@@ -1837,6 +1837,38 @@ class OpenapiGenerator
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
         ]
       } },
+      # v2 : les Volontaires d'Administratif (A19), lentille administratio.
+      "/my/administratif/volontaires" => { "get" => {
+        "summary" => "The yearly nominative list of volunteer allowances, as the v1 /administratio/volunteers screen (VolontariatAnnuel, BaremeVolontariat). " \
+                     "Requires administratio (403 insufficient_scope otherwise). A hub admin sees every person; a member only their own mileage claims and allowances. " \
+                     "structure_id (another hub's is ignored), exercice (a year; tous: the current year). administratif_volontaires {contexte, barre, annee, sous_titre, " \
+                     "bareme {km_voiture, km_voiture_du, km_voiture_au, taux_hub_cents, taux_hub_au_dessus, forfait {jour_cents, an_cents, an_majore_cents, velo} or null, " \
+                     "forfait_inconnu, km_cumul_max, cumul}, obligations [text], totaux {personnes, km, montant_cents, forfait_cents, paiements}, colonnes {table: volunteers, ...}, " \
+                     "lignes [{cle, nom, email, paiements, forfait_cents, km, montant_cents, controles [{cle (tarif|plafond_annuel|cumul|km|ok), libelle, ton}]}], vide, csv (v1 export), " \
+                     "gestes {ajouter (hub admin)}, formulaire {membres [{id, nom}], structures [{id, nom}], structure_id, jour_cents} or null (non-admins)}.",
+        "parameters" => %w[structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/volontaires/personne" => { "get" => {
+        "summary" => "One person of that list, for the drawer: volontaire {cle, nom, email, annee, faits {km, montant_cents, forfait_cents, paiements}, controles, " \
+                     "paiements [{date, reference, regime (km|forfait), jours, km, taux_cents, montant_cents, au_dessus, objet, categorie_speciale, forfait_id, retirable}]}. " \
+                     "404 when the person is not in the list the viewer may see. Requires administratio.",
+        "parameters" => %w[cle structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => n == "cle", "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/volontaires/forfaits" => { "post" => {
+        "summary" => "Record a flat volunteer allowance (hub admins only, 403 forbidden): user_id (a member of this hub) or volunteer_name (and volunteer_email, " \
+                     "lowercased: an external person is the same person by e-mail alone when given), " \
+                     "on, days, amount_euros (« 44,02 »; unreadable amounts are refused, never rounded), special_category, purpose, structure_id. The legal ceilings " \
+                     "are enforced exactly as v1 (per day x days, per year for the same person, raised for special categories, none after 2 000 km of real travel); " \
+                     "its expense « prête au paiement » is created with it. 201 {forfait {id, cle, annee}, message}; 422 invalid {messages, champs}; " \
+                     "422 fiscal_year_closed when its date falls in a closed fiscal year.",
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+          %w[user_id volunteer_name volunteer_email on days amount_euros special_category purpose structure_id].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+      } },
+      "/my/administratif/volontaires/forfaits/{id}" => { "delete" => {
+        "summary" => "Remove a flat allowance of this hub (hub admins only, 403 forbidden; 404 for another hub) and its unpaid expense, logged with a reason. " \
+                     "422 allowance_paid {messages} once its expense is paid or reconciled; 422 fiscal_year_closed in a closed fiscal year. 200 {message}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
       "/my/administratif/echeancier" => {
         "get" => {

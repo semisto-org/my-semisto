@@ -81,6 +81,8 @@ fr:
         "on": "La date"
         days: "Le nombre de jours"
         amount_cents: "Le montant"
+        amount_euros: "Le montant"
+        volunteer_email: "L'e-mail"
         user: "Le membre"
         structure: "La structure"
     errors:

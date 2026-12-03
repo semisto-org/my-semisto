@@ -338,7 +338,8 @@ class Administratio::AccueilVue
          administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
          administratio_fiscal_years_path: "/app/administratif/exercices",
          administratio_members_path: "/app/administratif/membres",
-         administratio_deadlines_path: "/app/administratif/echeancier" }.freeze
+         administratio_deadlines_path: "/app/administratif/echeancier",
+         administratio_volunteers_path: "/app/administratif/volontaires" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
