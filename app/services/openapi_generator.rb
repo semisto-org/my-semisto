@@ -1119,6 +1119,12 @@ class OpenapiGenerator
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
         } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
+      "/my/administratif/rapprochement" => { "get" => {
+        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
+                     "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
+                     "/administratio/transactions/{id}. Requires administratio (403 insufficient_scope otherwise).",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/mouvements" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
                      "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
