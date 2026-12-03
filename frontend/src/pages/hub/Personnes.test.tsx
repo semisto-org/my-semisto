@@ -152,13 +152,15 @@ describe("Réglages du hub : Personnes et rôles", () => {
     });
     renderPage();
     await screen.findByText("Tom Dupont");
-    const select = within(ligne("Tom Dupont")).getByRole("combobox", { name: "Projets de Tom Dupont" });
-    expect(select).toHaveValue("all");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ses projets", "Tous les projets"]);
-    fireEvent.change(select, { target: { value: "own" } });
+    const groupe = within(ligne("Tom Dupont")).getByRole("group", { name: "Niveau Projets de Tom Dupont" });
+    expect(within(groupe).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["Ses projets", "Tous les projets"]);
+    expect(within(groupe).getByRole("radio", { name: "Tous les projets" })).toBeChecked();
+    fireEvent.click(within(groupe).getByRole("radio", { name: "Ses projets" }));
     await waitFor(() => expect(annonce()).toHaveTextContent("Projets de Tom Dupont : Ses projets."));
     expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ projects_access: "own" });
-    await waitFor(() => expect(within(ligne("Tom Dupont")).getByRole("combobox", { name: "Projets de Tom Dupont" })).toHaveValue("own"));
+    await waitFor(() =>
+      expect(within(within(ligne("Tom Dupont")).getByRole("group", { name: "Niveau Projets de Tom Dupont" })).getByRole("radio", { name: "Ses projets" })).toBeChecked(),
+    );
   });
 
   it("le dernier admin ne redevient pas membre : l'alerte prend le focus", async () => {

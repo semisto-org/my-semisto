@@ -143,7 +143,7 @@ module Api
         project = current_hub.projects.where(is_template: false).where.not(status: "trashed").find(params[:project_id])
         membership = project.project_memberships.find_by!(user_id: params[:user_id])
         unless membership.update(role: role)
-          return render_error("last_project_admin", :unprocessable_content, messages: membership.errors.full_messages)
+          return render_error("last_project_admin", :unprocessable_content, messages: membership.errors.map(&:message))
         end
 
         render json: { projet: vue.projet(project.reload) }

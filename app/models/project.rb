@@ -689,20 +689,25 @@ class Project < ApplicationRecord
   def read_only_for?(user) = !writable_by?(user)
 
   # C0 (v2 access model): WHO CHANGES THE PROJECT'S SETTINGS (name, access,
-  # pole, dates, archive). A hub admin always; otherwise anyone who can write
-  # it, unless their project membership says « Membre ». Only an explicit
-  # "member" role narrows, so writers of an all_access project who are not
-  # members keep what they had.
-  def manageable_by?(user) = writable_by?(user) && !settings_restricted_for?(user)
-
-  # The narrowing alone, for the settings doors: true only for a « Membre » of
-  # this project who is not a hub admin. Every other path (writers, the design
-  # coordination of #1059 and its own field guards) is left exactly as it was.
-  def settings_restricted_for?(user)
+  # pole, dates, folder, archive, tools, chat, template copy). A hub admin, or
+  # an « Admin du projet ». Nobody else: not a « Membre », and not a hub member
+  # who writes an all_access project without belonging to it (leaving the
+  # project never lifts the restriction).
+  def manageable_by?(user)
     return false if user.nil?
-    return false if Membership.exists?(user_id: user.id, hub_id: hub_id, role: "admin")
+    return true if Membership.exists?(user_id: user.id, hub_id: hub_id, role: "admin")
 
-    project_memberships.exists?(user_id: user.id, role: "member")
+    project_memberships.exists?(user_id: user.id, role: "admin")
+  end
+
+  # The refusal, for the settings doors.
+  def settings_restricted_for?(user) = !manageable_by?(user)
+
+  # Last-admin guard for a REMOVAL: true when `user` is the only human
+  # « Admin du projet » left. Nova does not count.
+  def last_human_admin?(user)
+    admins = project_memberships.where(role: "admin").joins(:user).merge(User.where.not(kind: "ai"))
+    admins.exists?(user_id: user.id) && !admins.where.not(user_id: user.id).exists?
   end
 
   # #814 — « il reste quelqu'un d'autre ? ». La garde qui remplace « pas le

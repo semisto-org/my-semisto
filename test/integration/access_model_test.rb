@@ -1,4 +1,5 @@
 require "test_helper"
+require Rails.root.join("db/migrate/20261203120100_add_role_to_project_memberships")
 
 # C0 (v2 access model, decisions of 2026-11-30): the projects level of a hub
 # membership (« Ses projets » / « Tous les projets ») and the role of a project
@@ -68,7 +69,12 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     bruno = person!("Bruno")
     @other_hub.memberships.create!(user: bruno, role: "member")
 
-    # Project memberships written as before C0: no role column in the insert.
+    # Project memberships written as before C0: the role column does not exist
+    # yet. The migration is played down, the rows written, then played up: the
+    # backfill under test is the real one.
+    role_migration = AddRoleToProjectMemberships.new
+    ActiveRecord::Migration.suppress_messages { role_migration.migrate(:down) }
+    ProjectMembership.reset_column_information
     now = Time.current
     ProjectMembership.insert_all([
       { project_id: closed.id, user_id: lea.id, created_at: now, updated_at: now },
@@ -76,6 +82,8 @@ class AccessModelTest < ActionDispatch::IntegrationTest
       { project_id: elsewhere.id, user_id: bruno.id, created_at: now, updated_at: now },
       { project_id: trashed.id, user_id: lea.id, created_at: now, updated_at: now }
     ])
+    ActiveRecord::Migration.suppress_messages { role_migration.migrate(:up) }
+    ProjectMembership.reset_column_information
     trashed.trash!
     # Hub memberships written as before C0: no projects_access in the insert.
     carla = User.create!(email_address: "carla@exemple.org", first_name: "Carla", last_name: "Exemple", password: "secret-secret-1")
@@ -91,8 +99,12 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
         assert_equal pre_c0_readable(user, hub), Project.readable_in_hub(user, hub).pluck(:id).sort, "#{user.first_name} reads the same in #{hub.name}"
         assert_equal pre_c0_writable(user, hub), Project.accessible_to(user, hub).pluck(:id).sort, "#{user.first_name} writes the same in #{hub.name}"
+        # Every hub admin and every existing project member keeps the settings.
+        # The one narrowing, chosen in review (#122): a writer of an all_access
+        # project who never belonged to it does not get them.
         hub.projects.where.not(status: "trashed").find_each do |project|
-          assert_equal project.writable_by?(user), project.manageable_by?(user), "#{user.first_name} manages #{project.name} as before"
+          before = Membership.exists?(user: user, hub: hub, role: "admin") || project.project_memberships.exists?(user: user)
+          assert_equal before, project.manageable_by?(user), "#{user.first_name} manages #{project.name}"
         end
       end
     end
@@ -151,7 +163,8 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     assert_not project.manageable_by?(@member)
     assert project.manageable_by?(lea)
     assert project.manageable_by?(@admin)
-    assert open_project.manageable_by?(@member), "writing an all_access project without a membership keeps its settings, as before"
+    assert open_project.writable_by?(@member)
+    assert_not open_project.manageable_by?(@member), "writing an all_access project without belonging to it gives no settings"
 
     sign_in_as @member
     post switch_hub_path(@hub)
@@ -215,6 +228,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     patch "#{BASE}/projets/#{project.id}/members/#{lea.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "last_project_admin", json.dig("error", "code")
+    assert_equal [ I18n.t("project_memberships.last_admin") ], json.dig("error", "messages"), "the model's sentence, without the attribute name"
     assert_equal "admin", project.project_memberships.find_by(user: lea).role
 
     patch "#{BASE}/projets/#{project.id}/members/#{@member.id}/role", params: { role: "owner" }, headers: SAME_ORIGIN
@@ -240,5 +254,136 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
   test "the database refuses any other value" do
     assert_raises(ActiveRecord::StatementInvalid) { @membership.update_column(:projects_access, "some") }
+  end
+
+  # ── #122 review (B1, B2) ────────────────────────────────────────────────
+
+  test "a new membership is « Membre » unless a hub admin, a project admin or the creator adds it" do
+    project = project!("Haie Exemple")
+    lea = person!("Lea")
+    nina = person!("Nina")
+    tom = person!("Tom")
+
+    creator_row = Current.set(user: nil) { project.project_memberships.create!(user: @admin) }
+    assert creator_row.admin?, "the creator's own row is admin, whoever writes it"
+    assert_equal "member", Current.set(user: nil) { project.project_memberships.create!(user: lea) }.role, "no actor: member"
+    assert_equal "member", Current.set(user: lea) { project.project_memberships.create!(user: nina) }.role, "a « Membre » hands out « Membre »"
+    assert_equal "admin", Current.set(user: @admin) { project.project_memberships.create!(user: tom) }.role, "a hub admin (and the creator) hands out admin"
+    project.project_memberships.find_by(user: lea).update!(role: "admin")
+    other = person!("Olga")
+    assert_equal "admin", Current.set(user: lea) { project.project_memberships.create!(user: other) }.role, "a project admin hands out admin"
+    assert_equal "member", Current.set(user: @admin) { project.project_memberships.create!(user: person!("Paul"), role: "member") }.role, "an explicit role is kept"
+  end
+
+  test "leaving then joining again does not make a « Membre » admin again" do
+    project = project!("Mare Exemple", access: "all_access")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    project.project_memberships.create!(user: @member, role: "member")
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    delete project_project_membership_path(project, @member)
+    assert_not project.project_memberships.exists?(user: @member)
+    assert_not project.manageable_by?(@member), "leaving an all_access project does not lift the restriction"
+    patch "/api/v1/projects/#{project.id}", params: { name: "Renommé" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+
+    post project_project_memberships_path(project), params: { user_id: @member.id }
+    assert_equal "member", project.project_memberships.find_by(user: @member).role
+    post "/api/v1/projects/#{project.id}/people", params: { user_id: @member.id }, headers: SAME_ORIGIN
+    assert_equal "member", project.project_memberships.find_by(user: @member).role
+    patch "/api/v1/projects/#{project.id}", params: { name: "Renommé" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+    assert_equal "Mare Exemple", project.reload.name
+  end
+
+  test "nobody posts themself into an invite_only project they cannot write (« Ses projets » or not)" do
+    closed = project!("Haie Exemple")
+    @membership.update!(projects_access: "own")
+    sign_in_as @member
+    post switch_hub_path(@hub)
+
+    post project_project_memberships_path(closed), params: { user_id: @member.id }
+    assert_response :not_found
+    post "/api/v1/projects/#{closed.id}/people", params: { user_id: @member.id }, headers: SAME_ORIGIN
+    assert_response :not_found
+    @membership.update!(projects_access: "all")
+    post project_project_memberships_path(closed), params: { user_id: @member.id }
+    assert_response :not_found
+    assert_not closed.project_memberships.exists?(user: @member)
+  end
+
+  test "the last human « Admin du projet » cannot be removed, by the screen or the API" do
+    project = project!("Haie Exemple")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    project.project_memberships.create!(user: @member, role: "member")
+
+    sign_in_as lea
+    post switch_hub_path(@hub)
+    delete project_project_membership_path(project, lea)
+    assert_redirected_to project_path(project)
+    assert_equal I18n.t("flash.project_memberships.last_admin"), flash[:alert]
+    assert project.project_memberships.exists?(user: lea)
+
+    sign_in_admin!
+    delete "/api/v1/projects/#{project.id}/people/#{lea.id}", headers: SAME_ORIGIN
+    assert_response :unprocessable_content
+    assert_equal "last_project_admin", json.dig("error", "code")
+    delete "/api/v1/projects/#{project.id}/people/#{@member.id}", headers: SAME_ORIGIN
+    assert_response :no_content
+  end
+
+  test "a « Membre » gets none of the settings doors: template copy, image, tools, chat; the menu hides them" do
+    project = project!("Haie Exemple")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    project.project_memberships.create!(user: @member, role: "member")
+    tool = Current.set(user: lea) { project.install_tool!(kind: "todoset", creator: lea) }
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    get project_path(project)
+    assert_response :success
+    assert_select "[data-testid=project-rename]", count: 0
+    assert_select "[data-testid=project-save-as-template]", count: 0
+    assert_select "[data-testid=project-archive]", count: 0
+
+    assert_no_difference -> { Project.where(is_template: true).count } do
+      post save_as_template_project_path(project)
+    end
+    assert_redirected_to project_path(project)
+    patch project_tool_path(project, tool), params: { tool: { enabled: "0" } }
+    assert_response :forbidden
+    assert tool.reload.enabled
+    post project_tools_path(project), params: { kind: "vault" }
+    assert_response :forbidden
+    patch "/api/v1/projects/#{project.id}/tools/#{tool.id}", params: { enabled: false }, headers: SAME_ORIGIN
+    assert_response :forbidden
+    assert_equal "project_admins_only", json.dig("error", "code")
+    { "template" => :post, "icon" => :delete }.each do |door, verb|
+      send(verb, "/api/v1/projects/#{project.id}/#{door}", headers: SAME_ORIGIN)
+      assert_response :forbidden, door
+      assert_equal "project_admins_only", json.dig("error", "code")
+    end
+
+    sign_in_as lea
+    post switch_hub_path(@hub)
+    get project_path(project)
+    assert_select "[data-testid=project-rename]"
+  end
+
+  test "a project merge carries the role, the higher one when both projects had the person" do
+    source = project!("Source Exemple")
+    target = project!("Cible Exemple")
+    lea = person!("Lea")
+    nina = person!("Nina")
+    source.project_memberships.create!(user: lea, role: "admin")
+    target.project_memberships.create!(user: lea, role: "member")
+    source.project_memberships.create!(user: nina, role: "member")
+    ProjectMerge.new(source: source, target: target, actor: @admin).send(:merge_members!)
+    assert_equal "admin", target.project_memberships.find_by(user: lea).role
+    assert_equal "member", target.project_memberships.find_by(user: nina).role
   end
 end

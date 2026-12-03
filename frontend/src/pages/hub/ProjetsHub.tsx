@@ -10,6 +10,7 @@ import {
   type ProjetHub,
   type ReglageProjet,
 } from "../../api/hubReglages";
+import { ApiError } from "../../api/client";
 import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
@@ -21,6 +22,7 @@ import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, rai
 
 // C0: a member's role in a project, as the screen names it.
 const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = { admin: "Admin du projet", member: "Membre" };
+const LAST_PROJECT_ADMIN = "c'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet.";
 
 const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const membres = (n: number) => (n === 0 ? "Personne" : n === 1 ? "1 membre" : `${n} membres`);
@@ -152,7 +154,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
         annoncer(`${name} : ${PROJECT_ROLE_LABELS[role]} de « ${projet.nom} ».`);
         apresRelecture(`role-${userId}`);
       },
-      (x) => refus.poser(`Rôle inchangé : ${raison(x, "réessaie.")}`),
+      (x) => refus.poser(`Rôle inchangé : ${x instanceof ApiError && x.code === "last_project_admin" ? LAST_PROJECT_ADMIN : raison(x, "réessaie.")}`),
     );
   };
 
@@ -214,8 +216,8 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
                 className={`${champ} min-h-11 w-auto py-0 text-sm`}
                 data-testid="project-role"
               >
-                <option value="admin">{PROJECT_ROLE_LABELS.admin}</option>
                 <option value="member">{PROJECT_ROLE_LABELS.member}</option>
+                <option value="admin">{PROJECT_ROLE_LABELS.admin}</option>
               </select>
             </li>
           ))}

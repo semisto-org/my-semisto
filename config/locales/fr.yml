@@ -4156,6 +4156,8 @@ fr:
       added: "%{name} ajouté·e au projet."
       removed: "Membre retiré du projet."
       left: "Tu as quitté ce projet."
+      # C0 : un projet garde au moins un admin humain.
+      last_admin: "C'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet."
       # #1283 — le refus DIT SA RÈGLE. « Tu ne peux pas » nommait l'échec sans sa
       # cause : la personne repartait chercher ce qui lui manquait, et le retour
       # #1283 montre où elle cherche (la propriété du projet, qui n'y donne rien).

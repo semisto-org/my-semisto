@@ -3003,7 +3003,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
     t.boolean "starred", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
-    t.string "role", default: "admin", null: false
+    t.string "role", default: "member", null: false
     t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"

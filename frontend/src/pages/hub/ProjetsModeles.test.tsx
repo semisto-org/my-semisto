@@ -140,7 +140,7 @@ describe("Réglages du hub : Projets du hub", () => {
     const haie = carte("Haie nourricière");
     const tom = within(haie).getByRole("combobox", { name: "Rôle de Tom Dupont dans Haie nourricière" });
     expect(tom).toHaveValue("member");
-    expect(within(tom).getAllByRole("option").map((o) => o.textContent)).toEqual(["Admin du projet", "Membre"]);
+    expect(within(tom).getAllByRole("option").map((o) => o.textContent)).toEqual(["Membre", "Admin du projet"]);
     fireEvent.change(tom, { target: { value: "admin" } });
     await waitFor(() => expect(annonce()).toHaveTextContent("Tom Dupont : Admin du projet de « Haie nourricière »."));
     expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ role: "admin" });

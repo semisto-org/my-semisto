@@ -84,8 +84,15 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # C0 (#122) : l'image est un réglage, réservé à l'« Admin du projet ».
   test "remove_icon retire l'image ; un projet invite_only dont on n'est pas est un 404" do
     @projet.icon.attach(io: StringIO.new("png"), filename: "icone.png", content_type: "image/png")
+    delete "/api/v1/projects/#{@projet.id}/icon", headers: @auth_membre
+    assert_response :forbidden
+    assert_equal "project_admins_only", code
+    assert @projet.reload.icon.attached?
+
+    @projet.project_memberships.find_by(user: @membre).update!(role: "admin")
     delete "/api/v1/projects/#{@projet.id}/icon", headers: @auth_membre
     assert_response :success
     assert_not @projet.reload.icon.attached?
@@ -110,7 +117,15 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "PATCH /projects/{id} active la veille de Nova, ouverte à un membre du projet" do
+  # C0 (#122) : la veille de Nova est un réglage du projet, ouvert à son
+  # « Admin du projet » ; un « Membre » est refusé.
+  test "PATCH /projects/{id} active la veille de Nova, ouverte à un admin du projet" do
+    patch "/api/v1/projects/#{@projet.id}", params: { nova_watch: true }, headers: @auth_membre
+    assert_response :forbidden
+    assert_equal "project_admins_only", code
+    assert_not @projet.reload.nova_watch
+
+    @projet.project_memberships.find_by(user: @membre).update!(role: "admin")
     patch "/api/v1/projects/#{@projet.id}", params: { nova_watch: true }, headers: @auth_membre
     assert_response :success
     assert @projet.reload.nova_watch
@@ -167,6 +182,14 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
 
   test "tools : régler, réagencer, retirer un lien externe ; un outil non vide ne se retire pas" do
     lien = @projet.install_tool!(kind: "external_link", creator: @admin, name: "Drive", url: "https://exemple.be")
+    # C0 (#122) : régler le dock est un réglage, réservé à l'« Admin du projet » ;
+    # réagencer reste ouvert à tout membre.
+    patch "/api/v1/projects/#{@projet.id}/tools/#{lien.id}", params: { name: "Drive partagé" }, headers: @auth_membre
+    assert_response :forbidden
+    assert_equal "project_admins_only", code
+    assert_equal "Drive", lien.reload.name
+
+    @projet.project_memberships.find_by(user: @membre).update!(role: "admin")
     patch "/api/v1/projects/#{@projet.id}/tools/#{lien.id}", params: { name: "Drive partagé" }, headers: @auth_membre
     assert_response :success
     assert_equal "Drive partagé", lien.reload.name

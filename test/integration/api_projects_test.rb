@@ -309,8 +309,10 @@ class ApiProjectsTest < ActionDispatch::IntegrationTest
   # Le web RETIRE le champ du `permit` pour un non-admin : il n'a pas de formulaire à
   # expliquer. L'API, elle, ne peut pas avaler un champ en silence — la cliente
   # croirait le projet devenu pointable.
+  # C0 (#122) : renommer est un réglage, réservé à l'« Admin du projet » ; ce
+  # banc garde la règle du suivi du temps (admin du HUB) pour un admin du projet.
   test "a non-admin token that sends time_tracking_enabled gets 403 and writes nothing" do
-    @project.project_memberships.create!(user: @member)
+    @project.project_memberships.create!(user: @member, role: "admin")
     member_token = ApiToken.create!(user: @member, hub: @hub, name: "m", scopes: %w[projecto])
     member_auth = { "Authorization" => "Bearer #{member_token.raw_token}" }
 
@@ -329,9 +331,17 @@ class ApiProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "a non-admin token that stays away from the field works as before" do
-    @project.project_memberships.create!(user: @member)
+    membership = @project.project_memberships.create!(user: @member)
     member_token = ApiToken.create!(user: @member, hub: @hub, name: "m", scopes: %w[projecto])
     member_auth = { "Authorization" => "Bearer #{member_token.raw_token}" }
+
+    # C0 (#122) : un « Membre » du projet ne touche pas aux réglages.
+    patch "/api/v1/projects/#{@project.id}", params: { name: "Campagne radio" }, headers: member_auth
+    assert_response :forbidden
+    assert_equal "project_admins_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal "Campagne presse", @project.reload.name
+
+    membership.update!(role: "admin")
 
     patch "/api/v1/projects/#{@project.id}", params: { name: "Campagne radio" }, headers: member_auth
     assert_response :success

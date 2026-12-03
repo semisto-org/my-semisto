@@ -231,6 +231,8 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     post switch_hub_path(@hub)
 
+    # C0 (#122) : il reste un autre « Admin du projet ».
+    @project.project_memberships.find_by(user: @member).update!(role: "admin")
     assert_difference -> { @project.project_memberships.where(user: @admin).count }, -1 do
       delete project_project_membership_path(@project, @admin) # @admin est le creator
     end

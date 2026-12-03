@@ -6,16 +6,40 @@ class ProjectMembership < ApplicationRecord
 
   # C0 (v2 access model): « Admin du projet » or « Membre ». Both write the
   # project's content; only an admin (or a hub admin) changes its settings
-  # (`Project#manageable_by?`). "admin" is the column default: it is what
-  # every project member could do before roles existed.
+  # (`Project#manageable_by?`). Existing rows were backfilled "admin" (what
+  # every project member could do before roles existed); the column default is
+  # "member" since.
   ROLES = %w[admin member].freeze
   validates :role, inclusion: { in: ROLES }
 
   def admin? = role == "admin"
 
+  # A NEW membership is "member" unless whoever creates it may hand out the
+  # settings: a hub admin, an admin of this project, or the project's creator
+  # (the creator's own row is admin too, so a new project has its admin). Read
+  # from `Current.user` at the model, so every door gets the same rule: the
+  # screen, the API, invitations, groups, starring, imports. Without it a
+  # « Membre » who leaves and joins again would come back admin. A role passed
+  # explicitly (`role:`, the project merge) is kept as given.
+  before_validation :assign_role_from_actor, on: :create
+
+  def role=(value)
+    @role_given = true
+    super
+  end
+
   # Last-admin guard, as for the hub (`Membership#pas_le_dernier_admin`): a
   # project that has admins keeps at least one human admin. Nova does not count.
   validate :keeps_a_project_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
+
+  # The actor's power over THIS project, read before the row exists.
+  def self.grants_admin?(project, actor)
+    return false if actor.nil? || project.nil?
+    return true if actor.id == project.creator_id
+    return true if Membership.exists?(user_id: actor.id, hub_id: project.hub_id, role: "admin")
+
+    project.project_memberships.where(user_id: actor.id, role: "admin").exists?
+  end
 
   # #803 — l'étoile, nommée une fois. Elle était lue par `where(starred: true)`
   # recopié dans quatre appelants ; le résumé quotidien en ajoutait un cinquième,
@@ -149,5 +173,14 @@ class ProjectMembership < ApplicationRecord
     others = ProjectMembership.where(project_id: project_id, role: "admin").where.not(id: id)
                               .joins(:user).merge(User.where.not(kind: "ai"))
     errors.add(:role, :last_project_admin, message: I18n.t("project_memberships.last_admin")) unless others.exists?
+  end
+
+  private
+
+  def assign_role_from_actor
+    return if @role_given
+
+    admin = user_id.present? && user_id == project&.creator_id
+    write_attribute(:role, admin || self.class.grants_admin?(project, Current.user) ? "admin" : "member")
   end
 end

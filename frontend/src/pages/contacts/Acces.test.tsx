@@ -186,10 +186,14 @@ describe("Contacts, l'onglet Accès", () => {
     const appels = stub();
     renderPage();
     const hub = await screen.findByTestId("acces-hub");
-    const level = within(hub).getByRole("combobox", { name: "Projets" });
-    expect(level).toHaveValue("all");
-    expect(within(level).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ses projets", "Tous les projets"]);
-    fireEvent.change(level, { target: { value: "own" } });
+    const level = within(hub).getByRole("group", { name: "Niveau Projets" });
+    expect(within(level).getByRole("radio", { name: "Tous les projets" })).toBeChecked();
+    expect(
+      within(level)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["Ses projets", "Tous les projets"]);
+    fireEvent.click(within(level).getByRole("radio", { name: "Ses projets" }));
     await waitFor(() =>
       expect(
         appels.some(
@@ -206,7 +210,11 @@ describe("Contacts, l'onglet Accès", () => {
     const verger = within(projets).getByRole("combobox", { name: "Rôle dans Verger Exemple" });
     expect(verger).toHaveValue("admin");
     expect(within(projets).getByRole("combobox", { name: "Rôle dans Mare Exemple" })).toHaveValue("member");
-    expect(within(verger).getAllByRole("option").map((o) => o.textContent)).toEqual(["Admin du projet", "Membre"]);
+    expect(
+      within(verger)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Membre", "Admin du projet"]);
     fireEvent.change(verger, { target: { value: "member" } });
     await waitFor(() =>
       expect(
