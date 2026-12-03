@@ -165,4 +165,49 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/sessions/#{far_list.id}/finances"
     assert_response :not_found
   end
+
+  test "freezing the contribution is a screen gesture: a Bearer token gets 403 screen_only" do
+    token = ApiToken.create!(user: @admin, hub: @hub, name: "cli")
+    connecte!(@admin)
+    figures = lire.dig("contribution", "figures")
+    post "/api/v1/participant_lists/#{@list.id}/finance_closing", headers: { "Authorization" => "Bearer #{token.raw_token}" }, params: { figures: figures }, as: :json
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+    assert_nil ContributionClosing.find_by(project_id: @activity.id)
+  end
+
+  # Deux onglets, deux gestes au même instant : chacun a lu le bilan avant que
+  # l'autre n'écrive. Le second ne fige rien de plus et ne casse pas en 500.
+  test "a concurrent second closing answers 409 already_closed" do
+    connecte!(@admin)
+    figures = lire.dig("contribution", "figures")
+    report = Academio::ActivityFinancialReport.for(@activity)
+    assert_not report.contribution.closed?
+    Academio::ActivityFinancialReport.for(@activity).contribution.close!(by: @admin) # l'autre onglet, juste avant
+    stub_singleton(Academio::ActivityFinancialReport, :for, ->(*_a, **_k) { report }) { cloturer(figures) }
+    assert_response :conflict
+    assert_equal "already_closed", body.dig("error", "code")
+    assert_equal 1, ContributionClosing.where(project_id: @activity.id).count
+  end
+
+  test "a concurrent second reopening answers 409 not_closed" do
+    connecte!(@admin)
+    cloturer(lire.dig("contribution", "figures"))
+    report = Academio::ActivityFinancialReport.for(@activity)
+    assert report.contribution.closed?
+    ContributionClosing.where(project_id: @activity.id).delete_all # l'autre onglet, juste avant
+    stub_singleton(Academio::ActivityFinancialReport, :for, ->(*_a, **_k) { report }) do
+      delete "/api/v1/participant_lists/#{@list.id}/finance_closing", headers: ORIGIN
+    end
+    assert_response :conflict
+    assert_equal "not_closed", body.dig("error", "code")
+  end
+
+  test "can_close and can_reopen follow the project's write rule, not the grant alone" do
+    c = Academio::ActivityFinancialReport.for(@activity).contribution
+    assert AcademySessionFinancesResource.contribution(c, @admin, @hub, true)[:can_close]
+    assert_not AcademySessionFinancesResource.contribution(c, @admin, @hub, false)[:can_close], "only reads the project: the POST would be refused"
+    c.close!(by: @admin)
+    assert_not AcademySessionFinancesResource.contribution(c, @admin, @hub, false)[:can_reopen]
+  end
 end

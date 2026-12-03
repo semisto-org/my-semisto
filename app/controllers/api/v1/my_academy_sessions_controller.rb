@@ -65,7 +65,8 @@ module Api
         list = session_list!
         page = ::Academio::PageSession.new(list)
         report = ::Academio::ActivityFinancialReport.for(list.bucket)
-        render json: AcademySessionFinancesResource.call(page, report, user: Current.user, hub: current_hub)
+        render json: AcademySessionFinancesResource.call(page, report, user: Current.user, hub: current_hub,
+                                                                writable: list.bucket.writable_by?(Current.user))
       end
 
       private

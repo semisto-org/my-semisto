@@ -203,6 +203,27 @@ describe("Academy, le Bilan d'une session", () => {
     expect(screen.getByRole("link", { name: "Saisir une dépense" })).toBeInTheDocument();
   });
 
+  it("cancelling the confirmation gives the focus back to the button that opened it", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Clôturer le bilan" }));
+    fireEvent.click(within(screen.getByTestId("confirmer-cloture")).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Clôturer le bilan" })).toHaveFocus());
+  });
+
+  it("an empty balance that was closed, once reopened, keeps its section and the focus", async () => {
+    stub({
+      ...PAGE, anything: false, registrations: [], revenues: [], expenses: [],
+      contribution: { ...POLE, net_cents: 0, status: "closed", closed_on: "2026-11-20", closed_by: "Léa Martin", can_close: false, can_reopen: true, figures: null },
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Rouvrir le bilan" }));
+    fireEvent.click(within(screen.getByTestId("confirmer-reouverture")).getByRole("button", { name: "Rouvrir le bilan" }));
+    await waitFor(() => expect(screen.getByTestId("bilan-contribution")).toHaveAttribute("data-status", "open"));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Contribution au pot commun" })).toHaveFocus());
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it("an unknown session says so", async () => {
     stub();
     renderPage("/academy/sessions/99/finances");

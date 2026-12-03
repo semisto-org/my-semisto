@@ -94,7 +94,8 @@ function Bilan({ page }: { page: PageFinances }) {
             <p className="m-0 text-loam-700">Rien n'est encore entré ni sorti : ni inscription encaissée, ni recette, ni dépense rattachée.</p>
             {lienDepense}
           </section>
-          {page.contribution?.status === "closed" && <Cloture listId={page.id} c={page.contribution} annoncer={setAnnonce} />}
+          {/* La section reste montée après un geste (rouvrir un bilan vide) : le focus a toujours où aller. */}
+          {page.contribution && <Cloture listId={page.id} c={page.contribution} annoncer={setAnnonce} />}
         </>
       ) : (
         <>
@@ -307,12 +308,15 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
   const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
-  // Le focus part après le rendu qui a changé le bouton : le titre après un geste réussi, l'alerte après un refus.
-  const [viser, setViser] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
+  const ouvreur = useRef<HTMLButtonElement>(null);
+  // Le focus part après le rendu qui a changé le bouton : le titre après un geste réussi, l'alerte après un refus,
+  // le bouton qui l'avait ouverte quand on annule la confirmation.
+  type Cible = "titre" | "alerte" | "ouvreur";
+  const [viser, setViser] = useState<{ cible: Cible; n: number } | null>(null);
   useEffect(() => {
-    if (viser) (viser.cible === "titre" ? titre.current : alerte.current)?.focus();
+    if (viser) ({ titre: titre.current, alerte: alerte.current, ouvreur: ouvreur.current ?? titre.current })[viser.cible]?.focus();
   }, [viser]);
-  const focusSur = (cible: "titre" | "alerte") => setViser((v) => ({ cible, n: (v?.n ?? 0) + 1 }));
+  const focusSur = (cible: Cible) => setViser((v) => ({ cible, n: (v?.n ?? 0) + 1 }));
   const enCours = close.isPending || reopen.isPending;
   const ferme = c.status === "closed";
   const experience = c.kind === "experience" ? c.experience : undefined;
@@ -448,7 +452,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
           onConfirmer={cloturer}
           onAnnuler={() => {
             setOuvert(null);
-            focusSur("titre");
+            focusSur("ouvreur");
           }}
         />
       ) : ouvert === "reopen" ? (
@@ -461,18 +465,18 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
           onConfirmer={rouvrir}
           onAnnuler={() => {
             setOuvert(null);
-            focusSur("titre");
+            focusSur("ouvreur");
           }}
         />
       ) : c.can_close && c.figures ? (
         <div>
-          <button type="button" onClick={() => setOuvert("close")} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" ref={ouvreur} onClick={() => setOuvert("close")} className={`${bouton} bg-brand-600 text-white`}>
             Clôturer le bilan
           </button>
         </div>
       ) : c.can_reopen ? (
         <div>
-          <button type="button" onClick={() => setOuvert("reopen")} className={`${bouton} border border-loam-900/20 bg-white text-loam-900`}>
+          <button type="button" ref={ouvreur} onClick={() => setOuvert("reopen")} className={`${bouton} border border-loam-900/20 bg-white text-loam-900`}>
             Rouvrir le bilan
           </button>
         </div>

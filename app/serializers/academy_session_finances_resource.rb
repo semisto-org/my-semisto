@@ -10,7 +10,7 @@
 # qui le modèle l'autorise (`PoleContribution#closable_by?`/`reopenable_by?`).
 class AcademySessionFinancesResource
   class << self
-    def call(page_session, report, user:, hub:)
+    def call(page_session, report, user:, hub:, writable:)
       list = page_session.list
       {
         academy_session_finances: {
@@ -27,7 +27,7 @@ class AcademySessionFinancesResource
             net_cents: report.net_cents, expected_cents: report.expected_cents,
             outstanding_cents: report.outstanding_cents, discounts_cents: report.discounts_cents
           },
-          contribution: contribution(report.contribution, user, hub),
+          contribution: contribution(report.contribution, user, hub, writable),
           registrations: report.registration_rows.map { |row| registration(row, list) },
           revenues: report.revenue_rows.map { |a| revenue(a) },
           expenses: report.expense_rows.map { |a| expense(a) },
@@ -41,7 +41,7 @@ class AcademySessionFinancesResource
     # un « 0 € au pot commun » laisserait croire à une décision que personne n'a prise.
     # Une session Semisto Experience montre son décompte même sans répartition
     # publiée (la v1 le dit : « le décompte attend la coordination »).
-    def contribution(c, user, hub)
+    def contribution(c, user, hub, writable)
       return nil unless c.applicable? || c.experience?
 
       closing = c.closing
@@ -52,10 +52,12 @@ class AcademySessionFinancesResource
         closed_by: closing&.closed_by&.display_name,
         net_cents: c.basis_net_cents,
         drift_cents: c.closed? ? c.drift_cents : 0,
-        can_close: c.closable_by?(user, hub),
+        # Le droit du modèle ET l'écriture sur le projet : un grant ne suffit pas à
+        # qui ne fait que lire la session (le geste répondrait 403 `read_only_project`).
+        can_close: writable && c.closable_by?(user, hub),
         # Ce que la clôture fige, à renvoyer tel quel à POST /participant_lists/{id}/finance_closing.
         figures: c.applicable? && !c.closed? ? figures(c) : nil,
-        can_reopen: c.reopenable_by?(user, hub)
+        can_reopen: writable && c.reopenable_by?(user, hub)
       }
       return base.merge(experience: experience(c.statement)) if c.experience?
 

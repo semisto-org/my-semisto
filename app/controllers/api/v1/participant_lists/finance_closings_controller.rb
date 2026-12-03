@@ -15,7 +15,11 @@ module Api
       # `contribution_closings.project_id` interdit une double clôture : la
       # seconde répond 409 `already_closed`, comme un rouvrir rejoué répond 409
       # `not_closed`.
+      #
+      # Figer la contribution reste un geste de l'écran : jamais un jeton Bearer
+      # (403 `screen_only`). La lentille garde sa propre API.
       class FinanceClosingsController < TrainingToolController
+        before_action :require_screen!
         before_action :set_contribution
 
         def create
@@ -30,7 +34,14 @@ module Api
 
           @contribution.close!(by: Current.user)
           render json: { closed: true }, status: :created
-        rescue PoleContribution::AlreadyClosed
+        # Deux clôtures simultanées : l'index unique arrête la seconde.
+        rescue PoleContribution::AlreadyClosed, ActiveRecord::RecordNotUnique
+          render_error("already_closed", :conflict)
+        rescue ActiveRecord::RecordInvalid => e
+          # L'autre clôture a été écrite entre la lecture et ici : la validation
+          # d'unicité la voit avant l'index.
+          raise unless e.record.is_a?(ContributionClosing) && e.record.errors.of_kind?(:project_id, :taken)
+
           render_error("already_closed", :conflict)
         rescue PoleContribution::NotApplicable
           render_error("not_applicable", :unprocessable_content)
@@ -40,8 +51,16 @@ module Api
           return render_error("not_closed", :conflict) unless @contribution.closed?
           return render_error("forbidden", :forbidden) unless @contribution.reopenable_by?(Current.user, current_hub)
 
-          @contribution.reopen!
+          # Deux réouvertures simultanées : la ligne se relit sous verrou, et la
+          # seconde trouve le bilan déjà rouvert.
+          ContributionClosing.transaction do
+            raise PoleContribution::NotClosed unless ContributionClosing.lock.find_by(id: @contribution.closing&.id)
+
+            @contribution.reopen!
+          end
           render json: { closed: false }
+        rescue PoleContribution::NotClosed
+          render_error("not_closed", :conflict)
         end
 
         private

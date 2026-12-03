@@ -2231,7 +2231,7 @@ class OpenapiGenerator
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
                      "summary {collected_cents, pending_cents, other_revenue_cents, expenses_cents, net_cents, expected_cents, outstanding_cents, discounts_cents}, " \
-                     "contribution (null outside any rule) {kind (pole|experience), status (open|closed), closed_on, closed_by, net_cents, drift_cents, can_close, can_reopen, " \
+                     "contribution (null outside any rule) {kind (pole|experience), status (open|closed), closed_on, closed_by, net_cents, drift_cents, can_close, can_reopen (the model's right AND write access to the project), " \
                      "figures (what closing freezes, to send back to POST /participant_lists/{id}/finance_closing; null when closed or not applicable), " \
                      "pole {label, rate_percent, pole_rate_percent, common_pot_cents, pole_pot_cents} or experience {rule {effective_from, trainer_percent, pole_percent, project_percent} or null, " \
                      "pot_name, revenue_cents, reimbursed_cents, net_cents, trainer_cents, pole_cents, project_cents, invoice_cents, cancelled, uncovered_cents}}, " \
