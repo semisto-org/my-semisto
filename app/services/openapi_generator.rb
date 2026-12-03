@@ -2193,6 +2193,34 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/ledger" => {
+        "get" => {
+          "summary" => "The Finances ledger screen (/financio/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
+                       "label, current}]}, and unless the structure is empty: totals [{key revenues|expenses|result, label, value, negative, sub, calcul}], " \
+                       "hundred [{key, title, empty, parts [{label, share, unclassified}]}] (shares add up to 100), lines [{key, title, previous, all_pieces, " \
+                       "all_pieces_url, coverage, items [{label, unclassified, url, delta, delta_tone good|bad|neutral, value, calcul, bar, previous_bar}]}] " \
+                       "(10 categories at most), team {title, hint, empty, columns, not_member, rows [{name, member, paid, paid_calcul, billable, semos}]}. " \
+                       "Requires financio; an unknown period reads as ytd.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
+      "/my/finances/pieces" => {
+        "get" => {
+          "summary" => "The Finances pieces screen (/financio/documents, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+                       "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
+                       "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
+                       "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
+                       "missing}], pagination {label, page, pages, text}. common=1 is read as pole=none for expenses. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } },
+                            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[expenses revenues] } },
+                            { "name" => "category", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "pole", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "common", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "page", "in" => "query", "schema" => { "type" => "integer" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \
@@ -2740,6 +2768,28 @@ class OpenapiGenerator
       } },
       # v2 : la page d'une réunion, en lecture.
       # v2 : la page d'une réunion.
+      "/my/events/new" => { "get" => {
+        "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
+                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "The event is then created with POST /calendar/events.",
+        "parameters" => [
+          { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "target_project_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        ]
+      } },
+      "/my/events/{id}/edit" => { "get" => {
+        "summary" => "What the v2 event composer reads to edit an event, as the v1 /schedule_entries/{id}/edit screen does ({id} = the ScheduleEntry recording), looked up in all the bearer's hubs " \
+                     "(write guard visible_to; trashed, unknown or calendar tool off = 404). event {id, hub_id (pass it as X-Hub-Id to the writes), title, starts and ends {date, time} (ends null when open), all_day, " \
+                     "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
+                     "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
+                     "them, with the person's shift applied, never the occurrence's dates), " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
                      "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \

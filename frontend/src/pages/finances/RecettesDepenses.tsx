@@ -1,0 +1,207 @@
+import { useSearchParams } from "react-router";
+import { useFinancesLedger, type FinancesLedger } from "../../api/finances";
+import { focus, Lien } from "../academy/CadreAcademy";
+import { CadreFinances, Periodes, useLentilleFinances } from "./CadreFinances";
+import { CalculPopover } from "./CalculPopover";
+
+// « Recettes et dépenses » (v1 `financio/ledger`, ISC-1524 → ISC-1526,
+// ISC-1528) : les totaux de la période face à la même période de l'an
+// d'avant, « pour 100 € », les catégories (chacune ouvre ses pièces), et les
+// prestations à côté des heures, par personne.
+
+const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-loam-900";
+const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-loam-600";
+
+export function RecettesDepenses() {
+  const lentille = useLentilleFinances();
+  const [params] = useSearchParams();
+  const requete = useFinancesLedger(params, lentille === true);
+  return (
+    <CadreFinances titre="Recettes et dépenses" lentille={lentille} requete={requete}>
+      {(page) => <Contenu page={page} />}
+    </CadreFinances>
+  );
+}
+
+const TOTAL_TONS = { revenues: "text-feuille-700", expenses: "text-danger-700" } as const;
+const NUANCES = {
+  revenues: ["bg-feuille-600 text-white", "bg-feuille-400 text-loam-900", "bg-feuille-200 text-loam-900"],
+  expenses: ["bg-loam-600 text-white", "bg-loam-400 text-loam-900", "bg-loam-200 text-loam-900"],
+} as const;
+const PASTILLES = {
+  revenues: ["bg-feuille-600", "bg-feuille-400", "bg-feuille-200"],
+  expenses: ["bg-loam-600", "bg-loam-400", "bg-loam-200"],
+} as const;
+const DELTA_TONS = { good: "text-feuille-700", bad: "text-danger-700", neutral: "text-loam-600" } as const;
+
+function Contenu({ page }: { page: FinancesLedger }) {
+  const { totals, hundred, lines, team } = page;
+  if (!totals || !hundred || !lines || !team) return null;
+  return (
+    <>
+      <Periodes periods={page.periods} />
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="finances-totals">
+        {totals.map((t) => (
+          <div key={t.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid={`finances-total-${t.key}`}>
+            <span className={etiquette}>{t.label}</span>
+            <div
+              className={`text-3xl font-semibold tracking-tight tabular-nums ${
+                t.key === "result" ? (t.negative ? "text-danger-700" : "text-feuille-700") : TOTAL_TONS[t.key]
+              }`}
+            >
+              <CalculPopover calcul={t.calcul} value={t.value} align="left" />
+            </div>
+            <span className="text-sm leading-snug text-loam-600">{t.sub}</span>
+          </div>
+        ))}
+      </div>
+
+      <section className={`${section} flex flex-col gap-6`} data-testid="finances-hundred">
+        {hundred.map((h) => (
+          <div key={h.key}>
+            <h2 className={titre2}>{h.title}</h2>
+            {h.parts.length > 0 ? (
+              <>
+                <div
+                  className="mt-3 flex h-11 gap-0.5 overflow-hidden rounded-lg"
+                  role="img"
+                  aria-label={h.parts.map((p) => `${p.label} ${p.share} €`).join(", ")}
+                >
+                  {h.parts.map((p, i) => (
+                    <div
+                      key={p.label}
+                      className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap px-2.5 text-sm font-bold ${
+                        p.unclassified ? "bg-humus-200 text-humus-700" : NUANCES[h.key][i % 3]
+                      }`}
+                      style={{ flex: `${p.share} 1 0%` }}
+                    >
+                      {p.share} €
+                    </div>
+                  ))}
+                </div>
+                <ul aria-hidden="true" className="m-0 mt-2.5 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0">
+                  {h.parts.map((p, i) => (
+                    <li key={p.label} className="inline-flex items-center gap-1.5 text-sm text-loam-700">
+                      <span className={`h-2.5 w-2.5 rounded-sm ${p.unclassified ? "bg-humus-200" : PASTILLES[h.key][i % 3]}`} />
+                      {p.label} <span className="text-loam-600">{p.share} €</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="mb-0 mt-2 text-sm text-loam-600">{h.empty}</p>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {lines.map((l) => (
+          <Categories key={l.key} lignes={l} />
+        ))}
+      </div>
+
+      <Equipe team={team} />
+    </>
+  );
+}
+
+function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[number] }) {
+  const id = `finances-lines-${lignes.key}-title`;
+  const barre = lignes.key === "revenues" ? "bg-feuille-500" : "bg-danger-100";
+  return (
+    <section className={section} aria-labelledby={id} data-testid={`finances-lines-${lignes.key}`}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id={id} className={titre2}>
+          {lignes.title}
+        </h2>
+        <div className="flex-1" />
+        <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-loam-600">
+          <span className="h-1 w-4 rounded bg-loam-300" />
+          {lignes.previous}
+        </span>
+      </div>
+      <ul className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
+        {lignes.items.map((item) => (
+          <li key={item.label}>
+            <div className="flex items-center gap-3 text-sm">
+              <Lien url={item.url} className={`inline-flex min-h-11 min-w-11 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
+                {item.label}
+              </Lien>
+              <div className="flex-1" />
+              {item.delta && (
+                <span className={`text-xs font-semibold ${DELTA_TONS[item.delta_tone ?? "neutral"]}`}>
+                  {item.delta}
+                  <span className="sr-only"> par rapport à la même période l'an dernier</span>
+                </span>
+              )}
+              <span className="w-24 flex-none text-right font-semibold tabular-nums text-loam-900">
+                <CalculPopover calcul={item.calcul} value={item.value} />
+              </span>
+            </div>
+            <div aria-hidden="true" className="relative h-3">
+              <div className={`absolute left-0 top-0 h-2 rounded ${item.unclassified ? "bg-humus-300" : barre}`} style={{ width: `${item.bar}%` }} />
+              <div className="absolute left-0 top-2.5 h-0.5 rounded bg-loam-300" style={{ width: `${item.previous_bar}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {lignes.coverage && <p className="mb-0 mt-3 rounded-lg bg-humus-50 px-3 py-2 text-sm leading-snug text-humus-700">{lignes.coverage}</p>}
+      <Lien url={lignes.all_pieces_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}>
+        {lignes.all_pieces}
+      </Lien>
+    </section>
+  );
+}
+
+function Equipe({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
+  return (
+    <section className={section} aria-labelledby="finances-team-title" data-testid="finances-team">
+      <h2 id="finances-team-title" className={titre2}>
+        {team.title}
+      </h2>
+      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{team.hint}</p>
+      {team.rows.length > 0 ? (
+        <div role="region" aria-label={`Tableau : ${team.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
+          <table className="w-full min-w-[560px] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+                <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pr-3">
+                  {team.columns.person}
+                </th>
+                <th scope="col" className="px-3 py-2 text-right">
+                  {team.columns.paid}
+                </th>
+                <th scope="col" className="px-3 py-2 text-right">
+                  {team.columns.billable}
+                </th>
+                <th scope="col" className="py-2 pl-3 text-right">
+                  {team.columns.semos}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-loam-100">
+              {team.rows.map((r) => (
+                <tr key={r.name} data-testid="finances-team-row">
+                  <th scope="row" className="sticky left-0 z-[1] w-36 bg-white py-1 pr-3 text-left font-medium text-loam-900 sm:w-auto">
+                    {r.name}
+                    {!r.member && <span className="ml-2 text-xs font-normal text-loam-600">{team.not_member}</span>}
+                  </th>
+                  <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calcul ? "font-semibold text-loam-900" : "text-loam-600"}`}>
+                    <CalculPopover calcul={r.paid_calcul} value={r.paid} />
+                  </td>
+                  <td className="px-3 py-1 text-right tabular-nums text-loam-700">{r.billable}</td>
+                  <td className="py-1 pl-3 text-right tabular-nums text-humus-700">{r.semos}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mb-0 mt-3 text-sm text-loam-600">{team.empty}</p>
+      )}
+    </section>
+  );
+}

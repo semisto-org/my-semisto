@@ -190,6 +190,10 @@ fr:
           semos: "Heures en Semos"
           not_member: "fournisseur"
     pieces:
+      # v2 (F3) : les filtres se choisissent dans l'écran.
+      filters:
+        all_categories: "Toutes les catégories"
+        all_poles: "Tous les pôles"
       index:
         title: "Les pièces"
         subtitle: "Chaque recette et chaque dépense, avec son justificatif. En lecture : la correction d'une pièce passe par Administratif."
