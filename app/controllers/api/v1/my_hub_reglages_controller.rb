@@ -55,6 +55,21 @@ module Api
         render json: { hub_reglages_types_reunion: vue.cadre.merge(vue.types_reunion(request.host)) }
       end
 
+      # C6 (partie B) : les projets du hub et les modèles. Écritures :
+      # `/hub_settings/projects/{id}` (réglages en un geste, archiver,
+      # désarchiver), `/hub_settings/templates` et `/hub_settings/todolist_templates`.
+      def projets
+        render json: { hub_reglages_projets: vue.cadre.merge(vue.projets) }
+      end
+
+      def modeles
+        render json: { hub_reglages_modeles: vue.cadre.merge(vue.modeles) }
+      end
+
+      def modeles_listes
+        render json: { hub_reglages_modeles_listes: vue.cadre.merge(vue.modeles_listes) }
+      end
+
       def accorder_lentille
         lentille = params.require(:lentille).to_s
         return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)
