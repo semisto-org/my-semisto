@@ -728,6 +728,8 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
   if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
   if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
   return messageRefus(r, defaut);
+}
+
 // Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
 // données dynamiques se cherche, l'écran ne reçoit que ce qu'on tape.
 export type GroupeOptions = { libelle: string | null; options: Option[] };

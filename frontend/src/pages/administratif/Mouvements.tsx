@@ -20,7 +20,7 @@ import {
 } from "../../api/administratif";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
-import { Choix, champ, etiquette, secondaire } from "./FormulaireDepense";
+import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import {
   ChargementFiche,
   Fermer,
@@ -170,6 +170,10 @@ export function Mouvements() {
 
 // ── Filtres et liste vide ────────────────────────────────────────────────────
 
+// « Réinitialiser les filtres » disparaît avec eux : le focus va au champ de
+// recherche, à défaut au titre de la page (comme Dépenses et Recettes).
+const reinitialisation = { demandee: false };
+
 // La recherche et le compte (v1 `liste_filtres`) s'appliquent au bouton « Filtrer ».
 function Filtres({ liste }: { liste: ListeMouvements }) {
   const [params] = useSearchParams();
@@ -179,6 +183,12 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
   const initial = () => ({ q: f.q ?? "", cash_account_id: f.cash_account_id ?? "" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recherche = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!reinitialisation.demandee || f.actifs) return;
+    reinitialisation.demandee = false;
+    (recherche.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
+  }, [f.actifs]);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     naviguer(avec(params, { ...v, piece: null }));
@@ -188,7 +198,7 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-[2fr_1fr_auto]`}>
       <label className={etiquette}>
         Recherche
-        <input type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-loam-200`} />
+        <input ref={recherche} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-loam-200`} />
       </label>
       {liste.comptes.length > 1 ? (
         <label className={etiquette}>
@@ -210,7 +220,7 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
           Filtrer
         </button>
         {f.actifs && (
-          <Link to={avec(params, { q: null, cash_account_id: null, piece: null })} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
+          <Link to={avec(params, { q: null, cash_account_id: null, piece: null })} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -236,7 +246,7 @@ function Vide({ liste }: { liste: ListeMouvements }) {
         <>
           <p className="m-0 text-loam-700">Aucun mouvement dans ce filtre.</p>
           {liste.filtres.actifs && (
-            <Link to={avec(params, { q: null, cash_account_id: null })} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
+            <Link to={avec(params, { q: null, cash_account_id: null })} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
               Réinitialiser les filtres
             </Link>
           )}
@@ -488,7 +498,7 @@ function Alerte({ refus, uid, alerte }: { refus: Refus | null; uid: string; aler
 function Nouveau({ liste, titreId, aller, annoncer, onFermer }: { liste: ListeMouvements; titreId: string; aller: Aller; annoncer: (t: string) => void; onFermer: () => void }) {
   const uid = useId();
   const client = useQueryClient();
-  const compte = liste.filtres.cash_account_id ?? String(liste.comptes.find((c) => c.kind === "caisse")?.id ?? liste.comptes[0]?.id ?? "");
+  const compte = liste.filtres.cash_account_id ?? String(liste.comptes.find((c) => c.kind === "cash")?.id ?? liste.comptes[0]?.id ?? "");
   const [v, setV] = useState<Saisie>({ cash_account_id: compte, direction: "out", amount_euros: "", date: aujourdhui(), counterpart: "", memo: "", category: "" });
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState<Refus | null>(null);
