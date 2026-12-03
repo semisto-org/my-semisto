@@ -125,6 +125,7 @@ class Administratio::DepensesVue
       quarter: trimestre&.key,
       pole_id: sans_pole? ? "aucun" : pole&.id&.to_s,
       project_id: projet&.id&.to_s,
+      projet: projet && { cle: projet.id.to_s, libelle: projet.name },
       montant_min: min,
       montant_max: max,
       justificatif: justificatif_manquant? ? "manquant" : nil,
@@ -133,7 +134,9 @@ class Administratio::DepensesVue
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
-        projets: projets.map { |p| { cle: p.id.to_s, libelle: p.name } }
+        # Le filtre « Projet ventilé » se cherche (`/my/administratif/projets?ventiles=…`) :
+        # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
+        projets_ventiles: projets.any?
       }
     }
   end

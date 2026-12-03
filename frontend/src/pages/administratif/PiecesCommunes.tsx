@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { euros, messageRefus, refusDe, type Colonnes, type EvenementJournal, type JustificatifLigne, type ListePieces } from "../../api/administratif";
+import { chercherProjets, euros, messageRefus, refusDe, type Colonnes, type EvenementJournal, type JustificatifLigne, type ListePieces } from "../../api/administratif";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
+import { ChoixCherche } from "./ChoixCherche";
 import { LogoCompte, nomsDesComptes } from "./LogoCompte";
 
 // Ce que les écrans de pièces d'Administratif (Dépenses, Recettes) partagent :
@@ -26,6 +27,8 @@ export type Ecran = {
   vide: string;
   // « mouvement » : « le », « supprimé ».
   masculin?: boolean;
+  // Le côté des ventilations, pour le filtre « Projet ventilé ».
+  ventiles?: "depenses" | "recettes";
 };
 
 // Ce que l'écran attend d'une liste : ses rangées et ses colonnes.
@@ -178,7 +181,16 @@ export function editables<L extends { id: number }>(libelles: Record<string, str
     affichage: (d: L) => ReactNode,
     valeur: (d: L) => Valeur,
     editeur: Editeur | null,
-    { figee, declencheur }: { figee?: (d: L) => string | null; declencheur?: "crayon" } = {},
+    {
+      figee,
+      declencheur,
+      libelle: libelleDe,
+    }: {
+      figee?: (d: L) => string | null;
+      declencheur?: "crayon";
+      // Le libellé de la valeur, pour un éditeur « recherche » (le nom du client).
+      libelle?: (d: L) => string | null;
+    } = {},
   ) =>
     (d: L) => {
       const raison = figee?.(d);
@@ -196,6 +208,7 @@ export function editables<L extends { id: number }>(libelles: Record<string, str
           valeur={valeur(d)}
           editeur={editeur}
           declencheur={declencheur}
+          libelleValeur={libelleDe?.(d) ?? null}
           ouvert={cellule.edition?.id === d.id && cellule.edition.champ === champ}
           onOuvrir={() => cellule.ouvrir(d.id, champ)}
           onFermer={cellule.fermer}
@@ -262,10 +275,15 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
   );
 }
 
+// « Réinitialiser les filtres » (des filtres ou de la liste vide) disparaît
+// avec les filtres : le focus va alors au champ de recherche, à défaut au titre
+// de la page. Les filtres, toujours là, s'en chargent une fois la liste relue.
+const reinitialisation = { demandee: false };
+
 const SANS_FILTRES = { q: null, quarter: null, pole_id: null, project_id: null, montant_min: null, montant_max: null, justificatif: null };
 
 // Les filtres s'appliquent au bouton « Filtrer » (rien ne part en changeant
-// une liste) ; « Sans justificatif » est une bascule, un lien.
+// une liste ; le projet se cherche) ; « Sans justificatif » est une bascule, un lien.
 export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknown> }) {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
@@ -277,16 +295,24 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
     quarter: f.quarter ?? "",
     pole_id: f.pole_id ?? "",
     project_id: f.project_id ?? "",
+    projet: f.projet?.libelle ?? null,
     montant_min: params.get("montant_min") ?? saisie(f.montant_min),
     montant_max: params.get("montant_max") ?? saisie(f.montant_max),
   });
   const [v, setV] = useState(initial);
+  const recherche = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!reinitialisation.demandee || f.actifs) return;
+    reinitialisation.demandee = false;
+    (recherche.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
+  }, [f.actifs]);
   // L'adresse change (onglet, réinitialisation, retour) : le formulaire la suit.
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
-    naviguer(avec(ecran.base, params, { ...v, piece: null }));
+    const { projet: _libelle, ...filtres } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
+    naviguer(avec(ecran.base, params, { ...filtres, piece: null }));
   };
   const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
@@ -296,7 +322,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
     <form role="search" aria-label={`Filtrer les ${ecran.pluriel}`} onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]`}>
       <label className={etiquette}>
         Recherche
-        <input type="search" name="q" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ecran.recherche} className={champ} />
+        <input ref={recherche} type="search" name="q" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ecran.recherche} className={champ} />
       </label>
       <label className={etiquette}>
         Période
@@ -320,17 +346,18 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
           ))}
         </select>
       </label>
-      {f.options.projets.length > 0 ? (
+      {f.options.projets_ventiles ? (
         <label className={etiquette}>
           Projet ventilé
-          <select value={v.project_id} onChange={(e) => setV({ ...v, project_id: e.target.value })} className={champ}>
-            <option value="">Tous les projets</option>
-            {f.options.projets.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
-              </option>
-            ))}
-          </select>
+          <ChoixCherche
+            valeur={v.project_id}
+            libelle={v.projet}
+            chercher={(q, signal) => chercherProjets(q, signal, ecran.ventiles)}
+            vide="Tous les projets"
+            etiquette="Projet ventilé"
+            onChoisir={(cle, libelle) => setV({ ...v, project_id: cle, projet: libelle })}
+            testId="filtre-projet"
+          />
         </label>
       ) : (
         <span className="hidden xl:block" />
@@ -382,7 +409,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
           <span className="ml-2 text-xs tabular-nums">{f.sans_justificatif}</span>
         </Link>
         {f.actifs && (
-          <Link to={reinitialiser} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
+          <Link to={reinitialiser} onClick={() => (reinitialisation.demandee = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
             Réinitialiser les filtres
           </Link>
         )}
@@ -411,7 +438,7 @@ export function Vide({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknow
         <>
           <p className="m-0 text-loam-700">{message}</p>
           {f.actifs && (
-            <Link to={avec(ecran.base, params, SANS_FILTRES)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
+            <Link to={avec(ecran.base, params, SANS_FILTRES)} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
               Réinitialiser les filtres
             </Link>
           )}
@@ -798,3 +825,5 @@ export function Suppression({
     </section>
   );
 }
+
+export { ChoixCherche, type Chercheur } from "./ChoixCherche";

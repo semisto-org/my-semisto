@@ -104,7 +104,8 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     tva = a["echeances"].find { |e| e["cle"] == "tva" }
     assert_match(/\ADéclaration TVA T\d \d{4}\z/, tva["titre"])
     assert_equal @asbl.name, tva["detail"]
-    assert_match %r{\A/administratio/vat\?}, tva["url"]
+    assert_match %r{\A/app/administratif/tva\?}, tva["url"], "la TVA a son écran v2 (A14)"
+    assert_match "quarter=", tva["url"]
   end
 
   test "une structure choisie restreint chaque chiffre ; celle d'un autre hub ne sélectionne rien" do

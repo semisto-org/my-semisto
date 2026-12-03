@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
+  chercherContacts,
+  chercherProjets,
   enregistrerChampRecette,
   euros,
   supprimerRecette,
@@ -52,6 +54,7 @@ const ECRAN: Ecran = {
   base: "/administratif/recettes",
   singulier: "recette",
   pluriel: "recettes",
+  ventiles: "recettes",
   Nom: "Recette",
   recherche: "Libellé, client, catégorie",
   vide: "Enregistre ici les ventes, subsides, dons et autres entrées d'argent du hub.",
@@ -177,11 +180,15 @@ function definitions(liste: ListeRecettes, params: URLSearchParams, cellule: Cel
     category: { rendu: editable("category", "category", (d) => d.category, (d) => d.valeurs.category, { type: "texte", suggestions: o?.categories }) },
     name: { rendu: editable("name", "name", (d) => <LibelleOuvrant to={fiche(d)} nom={d.name} />, (d) => d.valeurs.name, { type: "texte" }, { declencheur: "crayon" }) },
     client: {
-      rendu: editable("client", "contact_id", client, (d) => d.valeurs.contact_id ?? "", o && { type: "choix", options: o.contacts, vide: "Aucun client" }, { declencheur: "crayon" }),
+      rendu: editable("client", "contact_id", client, (d) => d.valeurs.contact_id ?? "", { type: "recherche", chercher: chercherContacts, vide: "Aucun client" }, {
+        declencheur: "crayon",
+        libelle: (d) => (d.valeurs.contact_id ? (d.client?.nom ?? null) : null),
+      }),
     },
     project: {
-      rendu: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.valeurs.project_id ?? "", o && { type: "choix", options: o.projets, vide: "Aucun projet" }, {
+      rendu: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.valeurs.project_id ?? "", { type: "recherche", chercher: (q, signal) => chercherProjets(q, signal), vide: "Aucun projet" }, {
         figee: (d) => (d.valeurs.plusieurs_projets ? "plusieurs projets : se répartit depuis la fiche" : null),
+        libelle: (d) => (d.valeurs.project_id ? (d.project[0] ?? null) : null),
       }),
     },
     vat_rate: {

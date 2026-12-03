@@ -1009,8 +1009,8 @@ class OpenapiGenerator
       "/my/administratif/depenses" => { "get" => {
         "summary" => "The Administratif expenses list in the current hub, filtered like the v1 /administratio/expenses screen (same parameter names). " \
                      "Requires administratio (403 insufficient_scope otherwise). administratif_depenses {contexte, barre (as /my/administratif/accueil), " \
-                     "filtres {status, q, quarter, pole_id, project_id, montant_min, montant_max (cents), justificatif, sans_justificatif (count), actifs, " \
-                     "options {trimestres, poles (with « aucun »), projets}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
+                     "filtres {status, q, quarter, pole_id, project_id, projet {cle, libelle} or null, montant_min, montant_max (cents), justificatif, sans_justificatif (count), actifs, " \
+                     "options {trimestres, poles (with « aucun »), projets_ventiles (boolean; the list is searched at /my/administratif/projets)}}, onglets [{cle, libelle, nombre}] (counted in the other filters), " \
                      "colonnes {table, ordre, masquees, requises, defaut, libelles} (the person's choice), " \
                      "lignes [{id, date, number, allocation, supplier {nom, url} or null, especes, name, category, poles [{id, nom, couleur}], project [names], " \
                      "amount_excl_vat, vat_rate (label), multi_taux, status {cle, libelle}, payment_date, payment_type, piece {etat (present|manquant|interne|attendu), nombre, url}, " \
@@ -1025,12 +1025,24 @@ class OpenapiGenerator
                        "amount_euros typed HT, or TTC with vat_included (« 12.345,67 » reads; an unreadable amount is a 422, never 0), documents[] added. " \
                        "Requires administratio. 201 depense (the fiche); 422 {error {code invalid|fiscal_year_closed, messages, champs}}."
         } },
+      # Les listes cherchées des champs Client, Fournisseur et Projet (Dépenses, Recettes).
+      "/my/administratif/contacts" => { "get" => {
+        "summary" => "Search the contacts of the current hub for a Client or Fournisseur field (v1 contact typeahead: names and e-mail, display-name order). " \
+                     "Requires administratio. contacts [{cle, libelle}], at most 20; an empty q gives the first 20.",
+        "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/projets" => { "get" => {
+        "summary" => "Search the projects of the current hub for a Projet field, grouped by project type then sorted by name, accents folded (v1 shared/_project_field " \
+                     "group_by: :kind). Requires administratio. groupes [{libelle, options [{cle, libelle}]}]. Active non-template projects; ventiles=depenses|recettes: " \
+                     "the projects already allocated on that side (the « Projet ventilé » filter).",
+        "parameters" => %w[q ventiles].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/depenses/formulaire" => { "get" => {
         "summary" => "The expense form of the drawer (v1 administratio/expenses/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
-                     "name, structure_id, status, supplier, supplier_contact_id, vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
+                     "name, structure_id, status, supplier, supplier_contact_id, supplier_contact (its name or null), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
                      "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
-                     "allocations [{id, project_id, amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
-                     "natures, types, paiements, categories, poles, contacts, projets} (each [{cle, libelle}], this hub only)}. id: that expense; dupliquer: its copy " \
+                     "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
+                     "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
                      "(amounts empty, today's date); neither: a new expense with the v1 defaults. 404 for another hub.",
         "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
@@ -1101,10 +1113,10 @@ class OpenapiGenerator
         } },
       "/my/administratif/recettes/formulaire" => { "get" => {
         "summary" => "The revenue form of the drawer (v1 administratio/revenues/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
-                     "name, structure_id, status, contact_id, category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
+                     "name, structure_id, status, contact_id, contact (its name or null), category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
                      "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
-                     "allocations [{id, project_id, amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
-                     "encaissements, categories, poles, contacts, projets} (this hub only)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
+                     "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
+                     "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
                      "neither: a new revenue with the v1 defaults. 404 for another hub.",
         "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
@@ -1532,7 +1544,10 @@ class OpenapiGenerator
                      "pieces {onglet, a_corriger, onglets [{cle, libelle, nombre, a_corriger}], lignes (each with documents [{id, nom, url}] (the first " \
                      "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
-                     "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, liens (v1 urls).",
+                     "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, " \
+                     "liens {depenses (the v2 screen), recettes, listing, intervat (with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), depot, structures (v1 urls)}; pieces.colonnes is the person's column " \
+                     "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administratif/colonnes/{table}); contexte and barre are the " \
+                     "Administratif shell, as on the other screens.",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {

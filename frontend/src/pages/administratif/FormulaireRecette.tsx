@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  chercherContacts,
   enregistrerRecette,
   messageRefus,
   refusDe,
@@ -15,7 +16,8 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
-import { Choix, apresRetrait, champ, etiquette, secondaire } from "./FormulaireDepense";
+import { Choix, ChoixProjet, apresRetrait, champ, etiquette, secondaire } from "./FormulaireDepense";
+import { ChoixCherche } from "./ChoixCherche";
 
 // Le formulaire d'une recette dans le tiroir (v1 `administratio/revenues/_form`) :
 // Nouvelle recette, Modifier, Dupliquer. Le montant se saisit HT ou TVA
@@ -229,14 +231,20 @@ function Champs({
         </label>
         <label className={etiquette}>
           Client ou payeur
-          <select value={v.contact_id} onChange={(e) => poser("contact_id", e.target.value)} disabled={figee} className={`${champ} ${grise}`} {...aria("contact", "contact_id")}>
-            <option value="">Aucun client</option>
-            {options.contacts.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
-              </option>
-            ))}
-          </select>
+          <ChoixCherche
+            valeur={v.contact_id}
+            libelle={v.contact}
+            chercher={chercherContacts}
+            vide="Aucun client"
+            etiquette="Client ou payeur"
+            desactive={figee}
+            invalide={invalide("contact", "contact_id")}
+            decritPar={invalide("contact", "contact_id") ? `${uid}-refus` : undefined}
+            onChoisir={(cle, libelle) => {
+              poser("contact_id", cle);
+              poser("contact", libelle);
+            }}
+          />
         </label>
         <label className={etiquette}>
           Catégorie
@@ -352,20 +360,20 @@ function Champs({
         </label>
       </div>
 
-      {options.projets.length > 0 && (
+      {(
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-sm font-black text-loam-900">Ventilation par projet</legend>
           {ventilations.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun projet. Le plus souvent : une seule ligne avec tout le HT.</p>}
           {v.allocations.map((a, i) =>
             a._destroy ? null : (
               <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
-                <Choix libelle="Projet" valeur={a.project_id} options={options.projets} vide="Choisir un projet" onChange={(x) => changerVentilation(i, { project_id: x })} />
+                <ChoixProjet ventilation={a} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
                 <label className={etiquette}>
                   Montant HT
                   <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
                 </label>
                 <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerVentilation(i))} className={`${secondaire} self-end`}>
-                  Retirer<span className="sr-only"> ce projet</span>
+                  Retirer<span className="sr-only">{a.projet ? ` le projet « ${a.projet} »` : " ce projet"}</span>
                 </button>
               </div>
             ),

@@ -50,8 +50,8 @@ const LISTE: ListeRecettes = {
     reglages: [],
   },
   filtres: {
-    status: null, q: null, quarter: null, pole_id: null, project_id: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
-    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets: [] },
+    status: null, q: null, quarter: null, pole_id: null, project_id: null, projet: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
+    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets_ventiles: false },
   },
   onglets: [
     { cle: null, libelle: "Toutes", nombre: 2 },
@@ -98,7 +98,7 @@ const FICHE: FicheRecette = {
 
 const FORMULAIRE: FormulaireRecette = {
   valeurs: {
-    id: null, name: "", structure_id: "1", status: "draft", contact_id: "", category: "", legal_rubric: "", vat_included: false, amount_euros: "", vat_rate: "0",
+    id: null, name: "", structure_id: "1", status: "draft", contact_id: "", contact: null, category: "", legal_rubric: "", vat_included: false, amount_euros: "", vat_rate: "0",
     pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "",
     lines: [], allocations: [], justificatifs: [], verrouillee: false, peppol: false,
   },
@@ -121,10 +121,17 @@ const FORMULAIRE: FormulaireRecette = {
     ],
     categories: ["Ventes", "Subsides"],
     poles: [{ cle: "4", libelle: "Pépinière", couleur: "#88aa44" }],
-    contacts: [{ cle: "3", libelle: "Ferme Exemple" }],
-    projets: [{ cle: "9", libelle: "Forêt comestible d'Erpent" }],
   },
 };
+
+const CONTACTS = [
+  { cle: "3", libelle: "Ferme Exemple" },
+  { cle: "5", libelle: "Pépinière Exemple" },
+];
+const PROJETS = [
+  { libelle: "Design", options: [{ cle: "9", libelle: "Jardin Exemple" }] },
+  { libelle: "Standard", options: [{ cle: "10", libelle: "Forêt comestible d'Erpent" }] },
+];
 
 type Appel = { url: string; method: string; body?: string };
 type Ecriture = (url: string, init: RequestInit) => Promise<Response> | undefined;
@@ -136,7 +143,8 @@ function stub({
   formulaire = FORMULAIRE,
   ecrire,
   listeApres,
-}: { grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes } = {}) {
+  listePour,
+}: { grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes; listePour?: (url: string) => ListeRecettes } = {}) {
   const appels: Appel[] = [];
   let ecrit = false;
   vi.stubGlobal(
@@ -152,12 +160,17 @@ function stub({
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/contacts?")) {
+        const q = new URL(url, "http://x").searchParams.get("q") ?? "";
+        return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
+      }
+      if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
       if (url.includes("/my/administratif/recettes/formulaire")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ formulaire: id ? { ...formulaire, valeurs: { ...formulaire.valeurs, id: Number(id), name: "Vente de plants", amount_euros: "100,00" } } : formulaire });
       }
       if (/\/my\/administratif\/recettes\/\d+/.test(url)) return ok({ recette: fiche });
-      if (url.includes("/my/administratif/recettes")) return ok({ administratif_recettes: ecrit && listeApres ? listeApres : liste });
+      if (url.includes("/my/administratif/recettes")) return ok({ administratif_recettes: listePour ? listePour(url) : ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
   );
@@ -266,6 +279,74 @@ describe("Administratif, Recettes", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (pôle) pour « Vente de plants »."));
   });
 
+  it("le client d'une cellule se cherche : flèches, Entrée choisit, Échap rend le choix, Entrée enregistre", async () => {
+    const champs: unknown[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (!url.endsWith("/champ")) return undefined;
+        champs.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Vente de plants") })));
+      },
+    });
+    renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+    fireEvent.click(within(rangee).getByRole("button", { name: "Modifier client" }));
+    const panneau = screen.getByTestId("panneau-cellule");
+    const champ = await within(panneau).findByRole("combobox", { name: "Client" });
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+    expect(champ).toHaveValue("Ferme Exemple");
+    // La liste s'ouvre d'elle-même, « Aucun client » en tête.
+    await within(panneau).findByRole("option", { name: "Pépinière Exemple" });
+    expect(within(panneau).getByRole("option", { name: "Aucun client" })).toBeInTheDocument();
+
+    fireEvent.change(champ, { target: { value: "pép" } });
+    await waitFor(() => expect(within(panneau).queryByRole("option", { name: "Ferme Exemple" })).toBeNull());
+    expect(within(panneau).getByRole("status")).toHaveTextContent("1 résultat");
+    // Échap referme la liste et rend le choix, sans fermer le panneau.
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(champ).toHaveValue("Ferme Exemple");
+    expect(screen.getByTestId("panneau-cellule")).toBeInTheDocument();
+
+    fireEvent.change(champ, { target: { value: "pép" } });
+    await within(panneau).findByRole("option", { name: "Pépinière Exemple" });
+    fireEvent.keyDown(champ, { key: "ArrowDown" });
+    expect(champ.getAttribute("aria-activedescendant")).toBeTruthy();
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(champ).toHaveValue("Pépinière Exemple");
+    expect(champs).toHaveLength(0);
+    fireEvent.submit(panneau);
+    await waitFor(() => expect(champs).toEqual([{ field: "contact_id", value: "5" }]));
+  });
+
+  it("le filtre « Projet ventilé » se cherche, groupé par type de projet", async () => {
+    stub({ liste: { ...LISTE, filtres: { ...LISTE.filtres, options: { ...LISTE.filtres.options, projets_ventiles: true } } } });
+    const router = renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const champ = screen.getByRole("combobox", { name: "Projet ventilé" });
+    fireEvent.click(champ);
+    const groupe = await screen.findByRole("group", { name: "Standard" });
+    expect(within(groupe).getByRole("option", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Design" })).toBeInTheDocument();
+    fireEvent.click(within(groupe).getByRole("option", { name: "Forêt comestible d'Erpent" }));
+    expect(champ).toHaveValue("Forêt comestible d'Erpent");
+    // Rien ne part avant « Filtrer ».
+    expect(router.state.location.search).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
+    await waitFor(() => expect(router.state.location.search).toContain("project_id=10"));
+  });
+
+  it("« Réinitialiser les filtres » disparaît avec eux : le focus va au champ de recherche", async () => {
+    const filtree = { ...LISTE, filtres: { ...LISTE.filtres, q: "zzz", actifs: true }, lignes: [], total: 0 };
+    stub({ listePour: (url) => (url.includes("q=zzz") ? filtree : LISTE) });
+    const router = renderPage("/administratif/recettes?q=zzz");
+    const vide = await screen.findByTestId("liste-vide");
+    fireEvent.click(within(vide).getByRole("link", { name: "Réinitialiser les filtres" }));
+    await waitFor(() => expect(router.state.location.search).not.toContain("q=zzz"));
+    await screen.findByTestId("tableau");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Recherche" })));
+  });
+
   it("Nouvelle recette : client, montant TVA comprise avec ses milliers, contribution, puis la fiche", async () => {
     const envois: Record<string, unknown>[] = [];
     stub({
@@ -282,7 +363,14 @@ describe("Administratif, Recettes", () => {
     expect(screen.getByRole("dialog", { name: "Nouvelle recette" })).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("textbox", { name: "Objet" })));
     fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Subside 2026" } });
-    fireEvent.change(within(formulaire).getByRole("combobox", { name: "Client ou payeur" }), { target: { value: "3" } });
+    // Le client se cherche : on tape, l'API répond, Entrée choisit sans rien envoyer.
+    const client = within(formulaire).getByRole("combobox", { name: "Client ou payeur" });
+    fireEvent.change(client, { target: { value: "ferme" } });
+    await within(formulaire).findByRole("option", { name: "Ferme Exemple" });
+    fireEvent.keyDown(client, { key: "Enter" });
+    expect(client).toHaveValue("Ferme Exemple");
+    expect(client).toHaveAttribute("aria-expanded", "false");
+    expect(envois).toHaveLength(0);
     const montant = within(formulaire).getByRole("textbox", { name: "Montant, en euros" });
     expect(montant).toHaveAttribute("inputmode", "decimal");
     fireEvent.change(montant, { target: { value: "12.345,67" } });

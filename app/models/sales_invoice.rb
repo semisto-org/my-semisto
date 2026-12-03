@@ -207,11 +207,12 @@ class SalesInvoice < ApplicationRecord
   end
 
   # Ce qui empêche d'émettre, en clair (vide = émissible).
-  def issue_blockers = issue_blocker_entries.map(&:last)
+  def issue_blockers(on: nil) = issue_blocker_entries(on: on).map(&:last)
 
   # Les mêmes, avec leur clé (`no_lines`, `no_client`…) : l'API les rend comme
-  # codes nommés, l'écran n'en lit que le texte.
-  def issue_blocker_entries
+  # codes nommés, l'écran n'en lit que le texte. `on` : la date d'émission
+  # prévue quand le brouillon n'en porte pas (défaut aujourd'hui).
+  def issue_blocker_entries(on: nil)
     t = ->(key, **opts) { [ key.to_s, I18n.t("administratio.sales_invoices.blockers.#{key}", **opts) ] }
     reasons = []
     reasons << t.(:not_draft) unless draft?
@@ -237,7 +238,33 @@ class SalesInvoice < ApplicationRecord
     else
       reasons << t.(:no_iban) if structure&.iban.blank?
     end
+    if draft?
+      date = date_d_emission(on)
+      # L'exercice clôturé de la structure : la recette ne pourrait pas y entrer.
+      # Le même contrôle sert l'écran v1 et l'API.
+      if (exercice = FiscalYear.closed_covering(structure_id, date))
+        reasons << [ "fiscal_year_closed", I18n.t("activerecord.errors.messages.fiscal_year_closed",
+                                                  label: exercice.label, structure: exercice.structure.name) ]
+      end
+      # Pas d'émission datée dans le futur : une telle facture bloquerait toute
+      # la suite de la structure (date_anterieure) jusqu'à ce jour-là.
+      reasons << t.(:date_future, date: I18n.l(date)) if date > Date.current
+      # La numérotation suit les dates : pas d'émission datée avant la dernière
+      # facture (ou note de crédit) émise par la structure.
+      if (derniere = derniere_date_emise) && date < derniere
+        reasons << t.(:date_anterieure, date: I18n.l(date), derniere: I18n.l(derniere))
+      end
+    end
     reasons
+  end
+
+  # La date que prendra l'émission : celle du brouillon, sinon `on`, sinon aujourd'hui.
+  def date_d_emission(on = nil) = issue_date || on || Date.current
+
+  # La date de la dernière pièce émise par la même structure (suite continue).
+  def derniere_date_emise
+    return if structure_id.nil?
+    SalesInvoice.where(structure_id: structure_id, status: "issued").where.not(id: id).maximum(:issue_date)
   end
 
   def issuable? = issue_blockers.empty?
@@ -253,11 +280,16 @@ class SalesInvoice < ApplicationRecord
   # par le rollback : jamais de trou), client figé, recette créée ou complétée,
   # PDF attaché à la facture ET à la recette.
   def issue!(user, on: Date.current)
-    blockers = issue_blockers
+    blockers = issue_blockers(on: on)
     raise NotIssuable, blockers if blockers.any?
 
     transaction do
       structure.lock!
+      # Sous le verrou : une émission concurrente a pu dater plus tard entre-temps.
+      if (derniere = derniere_date_emise) && date_d_emission(on) < derniere
+        raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.date_anterieure",
+                                    date: I18n.l(date_d_emission(on)), derniere: I18n.l(derniere)) ]
+      end
       self.number = structure.next_invoice_number
       structure.update!(next_invoice_number: number + 1)
       assign_attributes(snapshot_attributes(buyer))

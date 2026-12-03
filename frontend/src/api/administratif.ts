@@ -201,12 +201,15 @@ export type FiltresPieces = {
   quarter: string | null;
   pole_id: string | null;
   project_id: string | null;
+  // Le projet retenu, pour le libellé du champ (la liste se cherche).
+  projet: Option | null;
   montant_min: number | null;
   montant_max: number | null;
   justificatif: string | null;
   sans_justificatif: number;
   actifs: boolean;
-  options: { trimestres: Option[]; poles: Option[]; projets: Option[] };
+  // projets_ventiles : le filtre « Projet ventilé » a lieu d'être.
+  options: { trimestres: Option[]; poles: Option[]; projets_ventiles: boolean };
 };
 
 // Une liste de pièces (dépenses, recettes) : filtres, onglets comptés dans le
@@ -333,12 +336,11 @@ export type OptionsDepense = {
   paiements: Option[];
   categories: string[];
   poles: (Option & { couleur: string })[];
-  contacts: Option[];
-  projets: Option[];
 };
 
 export type LigneSaisie = { id?: number | null; label: string; amount_euros: string; vat_rate: string; _destroy?: boolean };
-export type VentilationSaisie = { id?: number | null; project_id: string; amount_euros: string; note: string; _destroy?: boolean };
+// `projet` : le nom du projet choisi, pour le champ cherché (absent sur une ligne neuve).
+export type VentilationSaisie = { id?: number | null; project_id: string; projet?: string | null; amount_euros: string; note: string; _destroy?: boolean };
 
 export type ValeursDepense = {
   id: number | null;
@@ -347,6 +349,7 @@ export type ValeursDepense = {
   status: string;
   supplier: string;
   supplier_contact_id: string;
+  supplier_contact: string | null;
   vat_included: boolean;
   amount_euros: string;
   vat_rate: string;
@@ -519,8 +522,6 @@ export type OptionsRecette = {
   encaissements: Option[];
   categories: string[];
   poles: (Option & { couleur: string })[];
-  contacts: Option[];
-  projets: Option[];
 };
 
 export type ValeursRecette = {
@@ -529,6 +530,7 @@ export type ValeursRecette = {
   structure_id: string;
   status: string;
   contact_id: string;
+  contact: string | null;
   category: string;
   legal_rubric: string;
   vat_included: boolean;
@@ -726,4 +728,18 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
   if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
   if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
   return messageRefus(r, defaut);
+// Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
+// données dynamiques se cherche, l'écran ne reçoit que ce qu'on tape.
+export type GroupeOptions = { libelle: string | null; options: Option[] };
+
+export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
+  return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+}
+
+// `ventiles` : les seuls projets déjà ventilés sur les dépenses ou les recettes
+// (le filtre « Projet ventilé »).
+export function chercherProjets(q: string, signal?: AbortSignal, ventiles?: "depenses" | "recettes"): Promise<GroupeOptions[]> {
+  const params = new URLSearchParams({ q });
+  if (ventiles) params.set("ventiles", ventiles);
+  return api<{ groupes: GroupeOptions[] }>(`/my/administratif/projets?${params}`, { signal }).then((r) => r.groupes);
 }
