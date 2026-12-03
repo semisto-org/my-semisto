@@ -2748,6 +2748,7 @@ end
       get "my/administratif/fournisseurs", to: "my_administratif#fournisseurs"
       get "my/administratif/fournisseurs/par-nom", to: "my_administratif#fournisseur_par_nom"
       get "my/administratif/fournisseurs/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
+      patch "my/administratif/fournisseurs/:id", to: "my_administratif#modifier_fournisseur", constraints: { id: /\d+/ }
       patch "my/administratif/depenses/:id", to: "my_administratif#modifier_depense"
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"

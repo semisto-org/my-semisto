@@ -55,6 +55,23 @@ module Api
         contact ? fiche_fournisseur(contact: contact) : fiche_fournisseur(nom: nom)
       end
 
+      # Modifier la fiche de facturation d'un contact du hub (404 sinon), comme
+      # la v1 (`Administratio::SuppliersController#update` et la cellule
+      # `champ`) : seuls les champs de la fiche de facturation
+      # (`InvoiceBuyersController::FIELDS`) s'écrivent, un autre est ignoré ;
+      # mêmes validations et même normalisation du n° de TVA. Un contact ne
+      # porte pas de date de pièce : aucun exercice ne le verrouille. Rend la
+      # fiche du tiroir ; refusé, 422 `invalid` avec les messages par champ.
+      def modifier_fournisseur
+        contact = current_hub.contacts.find(params[:id])
+        attrs = params.require(:contact).permit(*::Administratio::SuppliersController::CHAMPS_CONTACT).to_h
+        attrs.transform_values! { |v| v.is_a?(String) ? v.strip : v }
+        contact.update!(attrs)
+        fiche_fournisseur(contact: contact)
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record)
+      end
+
       # Le formulaire du tiroir : les valeurs de la pièce (`id` : Modifier ;
       # `dupliquer` : sa copie ; rien : une pièce neuve) et les listes proposées,
       # que les cellules éditables du tableau reprennent aussi.

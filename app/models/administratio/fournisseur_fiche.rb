@@ -29,6 +29,8 @@ class Administratio::FournisseurFiche
         sans_justificatif: f.sans_justificatif_nb
       },
       facturation: c && facturation(c),
+      # Les valeurs de la fiche de facturation, pour le formulaire « Modifier ».
+      contact: c && { kind: c.kind, **Administratio::SuppliersController::CHAMPS_CONTACT.index_with { |k| c.public_send(k) } },
       pieces: pieces,
       liens: { page: c ? CHEMINS.administratio_fournisseur_path(c) : CHEMINS.par_nom_administratio_fournisseurs_path(nom: f.nom) }
     }

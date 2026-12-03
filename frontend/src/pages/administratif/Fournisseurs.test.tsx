@@ -65,6 +65,10 @@ const FICHE: FicheFournisseur = {
   contact_id: 3, nom: "Pépinière Exemple", role: ROLE.les_deux, premiere_piece: "2026-02-03", derniere_piece: "2026-11-20",
   chiffres: { depenses_ttc: 12_100, depenses_nb: 2, recettes_ttc: 5_000, recettes_nb: 1, a_payer: 12_100, a_encaisser: 0, sans_justificatif: 1 },
   facturation: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", adresse: "Rue des Saules 4, 4000 Liège, BE" },
+  contact: {
+    kind: "organisation", organisation_name: "Pépinière Exemple", first_name: null, last_name: null, vat_number: "BE0123456749",
+    email: "compta@pepiniere.exemple.org", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE",
+  },
   pieces: [
     { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/administratio/revenues/9" },
     { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", montant_cents: 12_100, url: "/app/administratif/depenses?piece=7" },
@@ -72,23 +76,33 @@ const FICHE: FicheFournisseur = {
   liens: { page: "/administratio/fournisseurs/3" },
 };
 
-type Appel = { url: string; method: string };
+type Appel = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], liste = LISTE, ficheEnAttente = false }: { grants?: string[]; liste?: ListeFournisseurs; ficheEnAttente?: boolean } = {}) {
+function stub({
+  grants = ["administratio"],
+  liste = LISTE,
+  ficheEnAttente = false,
+  refus = false,
+  filtree,
+}: { grants?: string[]; liste?: ListeFournisseurs; ficheEnAttente?: boolean; refus?: boolean; filtree?: ListeFournisseurs } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      appels.push({ url, method: init?.method ?? "GET" });
+      appels.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
       const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (init?.method === "PATCH" && /\/my\/administratif\/fournisseurs\/\d+$/.test(url))
+        return refus
+          ? ok({ error: { code: "invalid", messages: ["N° de TVA n'est pas valide"], champs: { vat_number: ["n'est pas valide"] } } }, 422)
+          : ok({ fournisseur: FICHE });
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
       if (url.includes("/my/administratif/fournisseurs/par-nom"))
-        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, liens: { page: "/administratio/fournisseurs/par-nom?nom=Papeterie+Exemple" } } });
+        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { page: "/administratio/fournisseurs/par-nom?nom=Papeterie+Exemple" } } });
       if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
-      if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: liste });
+      if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: filtree && url.includes("q=") ? filtree : liste });
       return ok({});
     }),
   );
@@ -206,6 +220,67 @@ describe("Administratif, Fournisseurs", () => {
     stub({ liste: { ...LISTE, lignes: [], total: 0, filtres: { ...LISTE.filtres, q: "zzz", actifs: true } } });
     renderPage("/administratif/fournisseurs?q=zzz");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun fournisseur ne correspond à ces filtres.");
+  });
+
+  it("Réinitialiser les filtres : le formulaire suit l'adresse, et le focus va à la recherche", async () => {
+    stub({ filtree: { ...LISTE, filtres: { ...LISTE.filtres, q: "pep", roles: ["client"], actifs: true } } });
+    const router = renderPage("/administratif/fournisseurs?q=pep&roles%5B%5D=client");
+    await screen.findByTestId("tableau");
+    expect(screen.getByRole("checkbox", { name: "Client" })).toBeChecked();
+    const lien = await screen.findByRole("link", { name: "Réinitialiser les filtres" });
+    fireEvent.click(lien);
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    // Pendant la relecture, la liste affichée est encore la filtrée : le formulaire, lui, suit déjà l'adresse.
+    expect(screen.getByRole("checkbox", { name: "Client" })).not.toBeChecked();
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Réinitialiser les filtres" })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox")));
+  });
+
+  it("le n° de TVA et l'e-mail se corrigent sur place ; un nom tapé n'a pas de cellule", async () => {
+    const appels = stub();
+    renderPage("/administratif/fournisseurs");
+    await screen.findByTestId("tableau");
+    const [pepiniere, papeterie] = screen.getAllByTestId("rangee");
+    expect(within(papeterie!).queryByRole("button", { name: /modifier n° de tva/ })).toBeNull();
+    fireEvent.click(within(pepiniere!).getByRole("button", { name: /modifier n° de tva/ }));
+    const panneau = screen.getByRole("group", { name: "Modifier n° de tva" });
+    fireEvent.change(within(panneau).getByRole("textbox"), { target: { value: "BE0999999999" } });
+    fireEvent.submit(panneau);
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const envoi = appels.find((a) => a.method === "PATCH")!;
+    expect(envoi.url).toContain("/my/administratif/fournisseurs/3");
+    expect(JSON.parse(envoi.body!)).toEqual({ contact: { vat_number: "BE0999999999" } });
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (n° de tva) pour « Pépinière Exemple »."));
+  });
+
+  it("le tiroir : « Modifier » la fiche de facturation, puis le focus au titre et l'annonce", async () => {
+    const appels = stub();
+    renderPage("/administratif/fournisseurs?contact=3");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
+    const form = screen.getByRole("form", { name: "Modifier la fiche de facturation" });
+    await waitFor(() => expect(document.activeElement).toBe(within(form).getByRole("textbox", { name: "Nom de l'organisation" })));
+    fireEvent.change(within(form).getByRole("textbox", { name: "E-mail de facturation" }), { target: { value: "factures@pepiniere.exemple.org" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Modifier la fiche de facturation" })).toBeNull());
+    const corps = JSON.parse(appels.find((a) => a.method === "PATCH")!.body!);
+    expect(corps.contact.email).toBe("factures@pepiniere.exemple.org");
+    expect(corps.contact.city).toBe("Liège");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Pépinière Exemple" })));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Fiche de facturation enregistrée.");
+  });
+
+  it("le tiroir : un refus marque le champ et le dit", async () => {
+    stub({ refus: true });
+    renderPage("/administratif/fournisseurs?contact=3");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Modifier" }));
+    const form = screen.getByRole("form", { name: "Modifier la fiche de facturation" });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("N° de TVA n'est pas valide");
+    expect(within(form).getByRole("textbox", { name: /N° de TVA/ })).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).getByRole("textbox", { name: /E-mail/ })).not.toHaveAttribute("aria-invalid");
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {

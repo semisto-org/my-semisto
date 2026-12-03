@@ -1086,11 +1086,21 @@ class OpenapiGenerator
       "/my/administratif/fournisseurs/{id}" => { "get" => {
         "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
                      "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_nb, recettes_ttc, " \
-                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, " \
-                     "pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
+                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
+                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] +
                         %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
-      } },
+      },
+        "patch" => {
+          "summary" => "Edit the billing record of a contact of the current hub (404 otherwise), as the v1 suppliers drawer and its vat_number / email cells: " \
+                       "contact {organisation_name, first_name, last_name, vat_number, email, street, postal_code, city, country} (InvoiceBuyersController::FIELDS; " \
+                       "any other key is ignored; values are stripped; same validations and VAT number normalisation as v1). Requires administratio. " \
+                       "Returns fournisseur (as GET, with contact {kind, ...fields}); 422 {error {code invalid, messages, champs}}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "contact" => { "type" => "object", "properties" => ::Administratio::SuppliersController::CHAMPS_CONTACT.to_h { |k| [ k.to_s, { "type" => "string" } ] } }
+          } } } } }
+        } },
       "/my/administratif/fournisseurs/par-nom" => { "get" => {
         "summary" => "A supplier known only by a name typed on expenses (v1 fournisseurs/par-nom): a name that designates a single contact of the hub returns " \
                      "that contact's record. Same body as /my/administratif/fournisseurs/{id} (facturation null for a typed name). 422 name_required without nom.",

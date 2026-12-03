@@ -338,6 +338,8 @@ export type FicheFournisseur = {
     sans_justificatif: number;
   };
   facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
+  contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
   pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
   liens: { page: string };
 };
@@ -365,6 +367,14 @@ export function useFournisseurs(params: URLSearchParams, actif: boolean) {
     enabled: actif,
     placeholderData: keepPreviousData,
   });
+}
+
+// La fiche de facturation d'un contact, comme la v1 (`InvoiceBuyersController::FIELDS`).
+export const CHAMPS_CONTACT = ["organisation_name", "first_name", "last_name", "vat_number", "email", "street", "postal_code", "city", "country"] as const;
+export type ChampContact = (typeof CHAMPS_CONTACT)[number];
+
+export function modifierFournisseur(id: number, champs: Partial<Record<ChampContact, string>>) {
+  return api<{ fournisseur: FicheFournisseur }>(`/my/administratif/fournisseurs/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
 }
 
 // Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.

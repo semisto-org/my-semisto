@@ -154,11 +154,43 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  test "modifier la fiche de facturation : les champs de la v1, un autre ignoré, jamais un contact d'un autre hub" do
+    patch "#{URL}/#{@brico.id}", params: { contact: { vat_number: " BE 0123.456.749 ", email: "factures@brico.exemple.org", city: "Namur",
+                                                      street: " ", hub_id: @other_hub.id, kind: "person" } },
+                                 as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    @brico.reload
+    assert_equal [ "factures@brico.exemple.org", "Namur", "", @hub.id, "organisation" ], [ @brico.email, @brico.city, @brico.street.to_s, @brico.hub_id, @brico.kind ]
+    f = response.parsed_body["fournisseur"]
+    assert_equal "factures@brico.exemple.org", f.dig("contact", "email")
+    assert_equal @brico.vat_number, f.dig("facturation", "vat_number")
+
+    # Un n° de TVA invalide est refusé comme en v1, avec le message du champ.
+    tva = @brico.reload.vat_number
+    patch "#{URL}/#{@brico.id}", params: { contact: { vat_number: "BE0123456700" } }, as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+    assert response.parsed_body.dig("error", "champs", "vat_number").present?
+    assert_equal tva, @brico.reload.vat_number
+
+    autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    patch "#{URL}/#{autre.id}", params: { contact: { email: "x@exemple.org" } }, as: :json, headers: MEME_ORIGINE
+    assert_response :not_found
+    assert_nil autre.reload.email
+
+    InterfaceGrant.where(user: @user, interface: "administratio").delete_all
+    patch "#{URL}/#{@brico.id}", params: { contact: { city: "Liège" } }, as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+  end
+
   test "l'OpenAPI décrit le répertoire et la fiche" do
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]
     assert_match(/no(ne)? per row/, paths.dig("/my/administratif/fournisseurs", "get", "summary"))
     assert paths.dig("/my/administratif/fournisseurs/{id}", "get")
+    assert paths.dig("/my/administratif/fournisseurs/{id}", "patch")
     assert paths.dig("/my/administratif/fournisseurs/par-nom", "get")
   end
 end
