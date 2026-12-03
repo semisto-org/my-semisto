@@ -47,7 +47,8 @@ function CadreCompte({ section, children }: { section: Section; children: (a: Ac
   const requete = useAccount();
   const h1 = useRef<HTMLHeadingElement>(null);
   const { pathname } = useLocation();
-  // D'une section à l'autre, le focus va au titre ; au premier chargement, rien ne bouge.
+  // D'une section à l'autre, le focus va au titre, qui nomme la section ouverte ;
+  // au premier chargement, rien ne bouge.
   useEffect(() => {
     const venuDuneSection = sectionPrecedente !== null && sectionPrecedente !== pathname;
     sectionPrecedente = pathname;
@@ -59,7 +60,7 @@ function CadreCompte({ section, children }: { section: Section; children: (a: Ac
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
-          Compte et réglages
+          Compte et réglages<span className="sr-only"> : {libelle}</span>
         </h1>
         <p className="m-0 text-loam-700">Gère ton profil, ton mot de passe, ta langue et tes préférences.</p>
       </div>
@@ -436,6 +437,33 @@ function FormatHeure({ a, c }: { a: Account; c: AccountChoices }) {
   );
 }
 
+// Une erreur de saisie posée sur UN champ : il la porte (aria-invalid, son
+// message en aria-describedby, juste dessous) et prend le focus, dans un effet
+// keyé par un compteur pour qu'une même erreur répétée se redise. Toucher au
+// champ l'efface.
+function useErreurChamp() {
+  const [erreur, setErreur] = useState<{ champ: string; texte: string; n: number } | null>(null);
+  const tour = erreur?.n;
+  useEffect(() => {
+    if (tour !== undefined && erreur) document.getElementById(erreur.champ)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
+  const poser = (champ: string, texte: string) => setErreur((e) => ({ champ, texte, n: (e?.n ?? 0) + 1 }));
+  const effacer = (champ: string) => setErreur((e) => (e?.champ === champ ? null : e));
+  const marque = (champ: string) =>
+    erreur?.champ === champ ? { "aria-invalid": true as const, "aria-describedby": `${champ}-erreur` } : { "aria-invalid": undefined, "aria-describedby": undefined };
+  const message = (champ: string) =>
+    erreur?.champ === champ ? (
+      <p id={`${champ}-erreur`} className="m-0 text-sm font-bold text-danger-700" data-testid="compte-erreur-champ">
+        {erreur.texte}
+      </p>
+    ) : null;
+  return { poser, effacer, marque, message };
+}
+
+// Une date ou une heure à moitié tapée : le navigateur la garde pour lui (valeur vide, `badInput`).
+const illisible = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.validity.badInput === true;
+
 function Absence({ a }: { a: Account }) {
   const [v, setV] = useState({ from: a.away.from ?? "", until: a.away.until ?? "", message: a.away.message ?? "" });
   const save = useSaveAway();
@@ -443,9 +471,22 @@ function Absence({ a }: { a: Account }) {
   const [message, announce, alertRef] = useAnnouncement();
   const focusApres = useFocusApres();
   const id = useId();
+  const erreur = useErreurChamp();
+  const du = `${id}-du`;
+  const au = `${id}-au`;
+  // Ce que le serveur refuserait, dit sur le bon champ avant l'envoi ; son alerte reste le repli.
+  const verifier = () => {
+    if (illisible(du)) return erreur.poser(du, "Cette date est incomplète : choisis le premier jour d'absence."), false;
+    if (illisible(au)) return erreur.poser(au, "Cette date est incomplète : choisis le dernier jour d'absence."), false;
+    if (!v.from && v.until) return erreur.poser(du, "Choisis aussi le premier jour d'absence."), false;
+    if (v.from && !v.until) return erreur.poser(au, "Choisis aussi le dernier jour d'absence."), false;
+    if (v.from && v.until && v.until < v.from) return erreur.poser(au, "Le dernier jour ne peut pas précéder le premier."), false;
+    if (!v.from && !v.until) return erreur.poser(du, "Choisis le premier et le dernier jour d'absence."), false;
+    return true;
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (save.isPending) return;
+    if (save.isPending || !verifier()) return;
     save.mutate(
       { away_from: v.from, away_until: v.until, away_message: v.message },
       {
@@ -461,7 +502,9 @@ function Absence({ a }: { a: Account }) {
         setV({ from: "", until: "", message: "" });
         announce("Bon retour ! Ton absence est effacée.");
         // Le bouton disparaît : le focus revient au premier champ.
-        focusApres(`${id}-du`);
+        erreur.effacer(du);
+        erreur.effacer(au);
+        focusApres(du);
       },
       onError: (x) => announce(raison(x, "L'absence n'a pas pu être effacée. Réessaie dans un instant."), true),
     });
@@ -478,19 +521,37 @@ function Absence({ a }: { a: Account }) {
           {a.away.text}
         </p>
       )}
-      <form onSubmit={submit} className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap gap-4">
+      <form onSubmit={submit} className="flex min-w-0 flex-col gap-4" noValidate>
+        <div className="flex flex-wrap items-start gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${id}-du`} className={etiquette}>
+            <label htmlFor={du} className={etiquette}>
               Du
             </label>
-            <input id={`${id}-du`} type="date" value={v.from} onChange={(e) => setV({ ...v, from: e.target.value })} className={`${champ} w-auto`} data-testid="compte-absence-du" />
+            <input
+              id={du}
+              type="date"
+              value={v.from}
+              onChange={(e) => (setV({ ...v, from: e.target.value }), erreur.effacer(du))}
+              {...erreur.marque(du)}
+              className={`${champ} w-auto`}
+              data-testid="compte-absence-du"
+            />
+            {erreur.message(du)}
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${id}-au`} className={etiquette}>
+            <label htmlFor={au} className={etiquette}>
               Au
             </label>
-            <input id={`${id}-au`} type="date" value={v.until} onChange={(e) => setV({ ...v, until: e.target.value })} className={`${champ} w-auto`} data-testid="compte-absence-au" />
+            <input
+              id={au}
+              type="date"
+              value={v.until}
+              onChange={(e) => (setV({ ...v, until: e.target.value }), erreur.effacer(au))}
+              {...erreur.marque(au)}
+              className={`${champ} w-auto`}
+              data-testid="compte-absence-au"
+            />
+            {erreur.message(au)}
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
@@ -639,9 +700,21 @@ function NotificationsFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
   const [message, announce, alertRef] = useAnnouncement();
   const id = useId();
   const basculer = <T,>(liste: T[], x: T, on: boolean) => (on ? [...liste.filter((y) => y !== x), x] : liste.filter((y) => y !== x));
+  const erreur = useErreurChamp();
+  const de = `${id}-de`;
+  const a_ = `${id}-a`;
+  // Les heures de travail demandent un début et une fin lisibles, dits sur le champ.
+  const verifier = () => {
+    if (!v.quiet_hours_enabled) return true;
+    if (illisible(de)) return erreur.poser(de, "Cette heure est incomplète : écris l'heure de début, par exemple 08:30."), false;
+    if (illisible(a_)) return erreur.poser(a_, "Cette heure est incomplète : écris l'heure de fin, par exemple 18:00."), false;
+    if (!v.quiet_hours_start) return erreur.poser(de, "Choisis l'heure où commence ta journée de travail."), false;
+    if (!v.quiet_hours_end) return erreur.poser(a_, "Choisis l'heure où finit ta journée de travail."), false;
+    return true;
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (save.isPending) return;
+    if (save.isPending || !verifier()) return;
     save.mutate(v, {
       onSuccess: () => announce("Préférences de notification enregistrées."),
       onError: (x) => announce(raison(x, "Les préférences n'ont pas pu être enregistrées. Réessaie dans un instant."), true),
@@ -650,7 +723,7 @@ function NotificationsFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
 
   return (
     <section aria-label="Préférences de notification" className={`${carte} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid="compte-notifications">
-      <form onSubmit={submit} className="flex min-w-0 flex-col gap-8">
+      <form onSubmit={submit} className="flex min-w-0 flex-col gap-8" noValidate>
         <Groupe titre="Portée des notifications" aideTexte="L'ampleur de ce qui te parvient, tous fils confondus." testId="compte-portee">
           {c.notification_scopes.map((s) => (
             <label key={s.key} className={ligneChoix}>
@@ -721,32 +794,36 @@ function NotificationsFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
           </label>
           {v.quiet_hours_enabled && (
             <div className="mt-3 flex min-w-0 flex-col gap-4 border-l-4 border-loam-900/10 pl-4" data-testid="compte-quand-details">
-              <div className="flex flex-wrap gap-4">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={`${id}-de`} className={etiquette}>
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label htmlFor={de} className={etiquette}>
                     De
                   </label>
                   <input
-                    id={`${id}-de`}
+                    id={de}
                     type="time"
                     value={v.quiet_hours_start ?? ""}
-                    onChange={(e) => setV({ ...v, quiet_hours_start: e.target.value || null })}
+                    onChange={(e) => (setV({ ...v, quiet_hours_start: e.target.value || null }), erreur.effacer(de))}
+                    {...erreur.marque(de)}
                     className={`${champ} w-auto`}
                     data-testid="compte-quand-de"
                   />
+                  {erreur.message(de)}
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={`${id}-a`} className={etiquette}>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <label htmlFor={a_} className={etiquette}>
                     À
                   </label>
                   <input
-                    id={`${id}-a`}
+                    id={a_}
                     type="time"
                     value={v.quiet_hours_end ?? ""}
-                    onChange={(e) => setV({ ...v, quiet_hours_end: e.target.value || null })}
+                    onChange={(e) => (setV({ ...v, quiet_hours_end: e.target.value || null }), erreur.effacer(a_))}
+                    {...erreur.marque(a_)}
                     className={`${champ} w-auto`}
                     data-testid="compte-quand-a"
                   />
+                  {erreur.message(a_)}
                 </div>
               </div>
               <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={`${id}-jours-aide`} data-testid="compte-jours">
