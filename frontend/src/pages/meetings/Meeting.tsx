@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useMeeting, type AgendaPoint, type MeetingAction, type MeetingPage } from "../../api/meetings";
-import { assainir } from "../messagerie/riche";
+import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState } from "./Common";
 
@@ -24,7 +24,6 @@ const POINT_STATE: Record<AgendaPoint["state"], string | null> = {
   pending: "à traiter",
 };
 
-const rich = "prose-sm max-w-none break-words text-loam-900 [overflow-wrap:anywhere] [&_h2]:mt-3 [&_h2]:text-lg [&_h2]:font-extrabold [&_h3]:mt-3 [&_h3]:font-extrabold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6";
 const lien = `underline ${focus}`;
 
 export function Meeting() {
@@ -126,7 +125,7 @@ function Page({ m }: { m: MeetingPage }) {
 
       {m.notes_html && (
         <Section id="meeting-description" title="Notes">
-          <div className={rich} dangerouslySetInnerHTML={{ __html: assainir(m.notes_html) }} />
+          <RichText html={m.notes_html} />
         </Section>
       )}
 
@@ -142,7 +141,7 @@ function Page({ m }: { m: MeetingPage }) {
                   {m.minutes.by_nova ? `Rédigé par Nova${m.minutes.template ? `, gabarit « ${m.minutes.template} »` : ""}.` : `Écrit par ${m.minutes.edited_by}.`}
                 </p>
               )}
-              <div className={`${carte} ${rich} p-5`} data-testid="meeting-minutes" dangerouslySetInnerHTML={{ __html: assainir(m.minutes.html) }} />
+              <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
             </>
           ) : (
             <p className="m-0 italic text-loam-600">Pas encore de compte rendu.</p>
@@ -201,11 +200,11 @@ function Agenda({ points }: { points: AgendaPoint[] }) {
                     )}
                   </span>
                 </div>
-                {p.description_html && <div className={`${rich} mt-1 text-loam-700`} dangerouslySetInnerHTML={{ __html: assainir(p.description_html) }} />}
+                {p.description_html && <RichText html={p.description_html} level={4} className="mt-1 text-loam-700" />}
                 {p.note_html && (
                   <div className="mt-3 border-l-4 border-brand-200 pl-3">
                     <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">Note du point</p>
-                    <div className={rich} dangerouslySetInnerHTML={{ __html: assainir(p.note_html) }} />
+                    <RichText html={p.note_html} level={4} />
                   </div>
                 )}
               </li>
@@ -223,14 +222,14 @@ function Notes({ notes }: { notes: MeetingPage["meeting_notes"] }) {
       {notes.length === 0 ? (
         <p className="m-0 italic text-loam-600">Rien encore.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {notes.map((n) => (
-            <article key={n.id} aria-labelledby={`note-${n.id}`} className={`${carte} p-4`}>
+            <article key={n.id} aria-labelledby={`note-${n.id}`} className={`${carte} min-w-0 p-4`}>
               <h3 id={`note-${n.id}`} className="m-0 text-base font-extrabold text-loam-800">
                 Notes de {n.author}
               </h3>
               <p className="m-0 text-xs text-loam-600">{n.updated_label}</p>
-              <div className={`${rich} mt-2`} dangerouslySetInnerHTML={{ __html: assainir(n.html) }} />
+              <RichText html={n.html} level={4} className="mt-2" />
             </article>
           ))}
         </div>

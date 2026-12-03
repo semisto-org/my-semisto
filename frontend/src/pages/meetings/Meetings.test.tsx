@@ -124,6 +124,27 @@ describe("Meetings", () => {
     expect(screen.getByText("Pas encore de compte rendu.")).toBeInTheDocument();
   });
 
+  it("rich text: its headings sit under the section, its links read as links, a long URL stays in its card", async () => {
+    const url = "https://pad.exemple.org/" + "un-tres-long-chemin-sans-espace-".repeat(6);
+    stub({
+      "/my/meetings/40": {
+        meeting: {
+          ...MEETING,
+          meeting_notes: [{ id: 5, author: "Tom Exemple", html: `<div>Voir <a href="${url}">${url}</a></div>`, updated_label: "1 décembre 2026 à 10:12" }],
+          minutes: { html: "<h1>Décisions</h1><ul><li>On garde l'enveloppe.</li></ul>", by_nova: false, template: null, edited_by: "Léa Martin" },
+        },
+      },
+    });
+    renderPage("/meetings/40");
+    expect(await screen.findByRole("heading", { name: "Décisions", level: 3 })).toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const lien = screen.getByRole("link", { name: url });
+    expect(lien.closest("article")).toHaveClass("min-w-0");
+    let porteur: HTMLElement | null = lien;
+    while (porteur && !porteur.className.includes("[&_a]:underline")) porteur = porteur.parentElement;
+    expect(porteur, "the rich text container styles its links").not.toBeNull();
+  });
+
   it("a cancelled event outside meeting mode: the banner, no agenda nor minutes", async () => {
     stub({ "/my/meetings/40": { meeting: { ...MEETING, cancelled: { reason: "Grève des trains.", by: "Léa Martin" }, meeting_mode: false, status: null, video_url: null, agenda: [], previous: null } } });
     renderPage("/meetings/40");
