@@ -106,12 +106,16 @@ describe("Meeting thread and boosts", () => {
     const calls = serve({ ...BASE, status: "ended", can_comment: true, comments: COMMENTS, thread_separators: SEPARATORS });
     renderPage();
     const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
+    // The separators are not counted as comments: three comments, two separators, in order.
     const items = fil.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toHaveLength(3);
     expect(items[0]).toContain("Je serai en retard.");
-    expect(items[1]).toBe("Pendant la réunion");
-    expect(items[2]).toContain("Le lien du tableau.");
-    expect(items[3]).toBe("Après la réunion");
-    expect(items[4]).toContain("note vocale");
+    expect(items[1]).toContain("Le lien du tableau.");
+    expect(items[2]).toContain("note vocale");
+    const seps = fil.getAllByRole("separator");
+    expect(seps.map((x) => x.getAttribute("aria-label"))).toEqual(["Pendant la réunion", "Après la réunion"]);
+    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => li.getAttribute("role") ?? "comment");
+    expect(ordre).toEqual(["comment", "separator", "comment", "separator", "comment"]);
 
     press(fil.getByRole("button", { name: "Commenter" }));
     const alerte = await fil.findByRole("alert");
@@ -177,6 +181,39 @@ describe("Meeting thread and boosts", () => {
     await waitFor(() => expect(said()).toHaveTextContent("Ton boost 🎉 est retiré."));
     expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/40/boost", body: { boost_id: 100 } });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Booster"));
+  });
+
+  it("removing one's boost while the composer is open keeps the focus in the composer", async () => {
+    serve({ ...BASE, can_boost: true, boosts: [{ id: 7, content: "🎉", author: "Léa Martin", mine: true }] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Booster" }));
+    const groupe = await screen.findByRole("group", { name: "Booster la réunion" });
+    press(screen.getByRole("button", { name: "Retirer ton boost 🎉" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Ton boost 🎉 est retiré."));
+    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Booster avec 🙌" })));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("a server refusal is said next to the field without marking it invalid", async () => {
+    serve({ ...BASE, can_boost: true, can_comment: true }, { "POST /recordings/40/boost": [500, ""], "POST /recordings/40/comments": [500, ""] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Booster" }));
+    const champ = await screen.findByRole("textbox", { name: "Ou écris un boost court" });
+    fireEvent.change(champ, { target: { value: "Bravo" } });
+    fireEvent.submit(champ.closest("form")!);
+    const alerte = await screen.findByRole("alert");
+    expect(champ).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    fireEvent.keyDown(champ, { key: "Escape" });
+
+    const fil = within(screen.getByRole("region", { name: "Commentaires" }));
+    const editeur = fil.getByRole("textbox", { name: "Ajouter un commentaire" });
+    editeur.innerHTML = "<p>Bonjour</p>";
+    fireEvent.input(editeur);
+    press(fil.getByRole("button", { name: "Commenter" }));
+    expect(await fil.findByRole("alert")).toHaveTextContent("Ton texte est gardé.");
+    expect(editeur).not.toHaveAttribute("aria-invalid");
+    expect(editeur).toHaveTextContent("Bonjour");
   });
 
   it("a reader of the project reads the boosts without a gesture", async () => {
