@@ -1,0 +1,648 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router";
+import { ApiError } from "../../api/client";
+import { useAddAction, useEditAction, useFileTask, useRemoveAction, useSettleAction, type FileTask, type MeetingAction, type MeetingPage, type Person } from "../../api/meetings";
+import { useAlertText } from "../../lib/announce";
+import { ListeCherchable } from "../../ui/ListeCherchable";
+import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { useRefocus, type Feedback } from "./Common";
+
+// The tasks of a meeting, after the v1 `meeting_actions/_section`: each action
+// with its assignees and where its task lives, then, for whoever writes in the
+// project, the gestures: settle it in session (and undo), file its task in the
+// right project (an existing list, or a new one), edit it, remove it with a
+// confirmation that names the task going to the trash, and add one. Once the
+// meeting has ended, the section becomes « Le tri des tâches ».
+
+const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+const lien = `underline ${focus}`;
+const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+
+const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done";
+
+type Mode = { id: number; kind: "edit" | "file" | "remove" } | null;
+
+export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const titre = useRef<HTMLHeadingElement>(null);
+  const refocus = useRefocus();
+  const [mode, setMode] = useState<Mode>(null);
+  const [ajout, setAjout] = useState(false);
+  const settle = useSettleAction(m.id);
+  const remove = useRemoveAction(m.id);
+  const occupe = settle.isPending || remove.isPending;
+  const ended = m.meeting_mode && m.status === "ended";
+  const n = m.actions.length;
+
+  const fermer = (a: MeetingAction, cible: string) => {
+    setMode(null);
+    refocus(`${a.id}-${cible}`);
+  };
+
+  const regler = (a: MeetingAction) => {
+    if (occupe) return;
+    const voulu = a.state !== "done_inline";
+    settle.mutate(
+      { actionId: a.id, settled: voulu },
+      {
+        onSuccess: () => {
+          feedback.announce(voulu ? `« ${a.body} » est réglé en séance.` : `« ${a.body} » n'est plus réglé en séance.`);
+          refocus(`${a.id}-settle`);
+        },
+        onError: feedback.fail,
+      },
+    );
+  };
+
+  const supprimer = (a: MeetingAction) => {
+    if (occupe) return;
+    remove.mutate(a.id, {
+      onSuccess: () => {
+        setMode(null);
+        feedback.announce(a.todo ? `« ${a.body} » est supprimée, sa tâche est à la corbeille.` : `« ${a.body} » est supprimée.`);
+        titre.current?.focus();
+      },
+      onError: feedback.fail,
+    });
+  };
+
+  return (
+    <section aria-labelledby="meeting-tasks" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
+            {ended ? "Le tri des tâches" : "Tâches"}
+          </h2>
+          {n > 0 && <span className="text-sm text-loam-600">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
+        </div>
+        {m.can_write && !ajout && (
+          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${bouton} bg-brand-600 text-white`}>
+            Ajouter une tâche
+          </button>
+        )}
+      </div>
+      {ended && m.can_write && n > 0 && <p className="m-0 text-loam-700">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
+
+      {n === 0 ? (
+        <p className="m-0 italic text-loam-600">Pas encore de tâche.</p>
+      ) : (
+        <ul className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`} data-testid="meeting-tasks">
+          {m.actions.map((a) => (
+            <li key={a.id} className="flex min-w-0 flex-col gap-2 px-4 py-3 sm:px-5" data-testid="meeting-task">
+              {mode?.id === a.id && mode.kind === "edit" ? (
+                <EditForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "edit")} />
+              ) : (
+                <>
+                  <Facts a={a} />
+                  {m.can_write && mode?.id === a.id && mode.kind === "file" && <FileForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "file")} />}
+                  {m.can_write && mode?.id === a.id && mode.kind === "remove" && (
+                    <div
+                      role="group"
+                      aria-labelledby={`task-${a.id}-remove-q`}
+                      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+                      data-testid="task-remove-confirm"
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.preventDefault();
+                          fermer(a, "remove");
+                        }
+                      }}
+                    >
+                      <p id={`task-${a.id}-remove-q`} className="m-0 font-bold text-loam-900">
+                        Supprimer cette tâche ?
+                      </p>
+                      {a.todo?.location && <p className="m-0 text-sm text-loam-700">La tâche créée dans {a.todo.location} sera mise à la corbeille.</p>}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          data-focus={`${a.id}-remove-yes`}
+                          aria-disabled={occupe || undefined}
+                          onClick={() => supprimer(a)}
+                          className={`${petit} border-danger-700 text-danger-700`}
+                        >
+                          Oui, supprimer <span className="sr-only">« {a.body} »</span>
+                        </button>
+                        <button type="button" onClick={() => fermer(a, "remove")} className={petit}>
+                          Non, la garder
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {m.can_write && mode?.id !== a.id && (
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Gestes sur « ${a.body} »`}>
+                      {a.state !== "todo_done" && (
+                        <button type="button" data-focus={`${a.id}-settle`} aria-disabled={occupe || undefined} onClick={() => regler(a)} className={petit}>
+                          {a.state === "done_inline" ? "Annuler « réglé en séance »" : "Réglé"}
+                          {a.state !== "done_inline" && (
+                            <>
+                              {" "}
+                              <span className="sr-only">en séance : « {a.body} »</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                      {a.state !== "done_inline" && (
+                        <button
+                          type="button"
+                          data-focus={`${a.id}-file`}
+                          onClick={() => {
+                            setMode({ id: a.id, kind: "file" });
+                            refocus(`${a.id}-file-first`);
+                          }}
+                          className={petit}
+                        >
+                          {a.todo ? "Ranger la tâche" : "En faire une tâche"} <span className="sr-only">« {a.body} »</span>
+                        </button>
+                      )}
+                      <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={petit}>
+                        Modifier <span className="sr-only">« {a.body} »</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-focus={`${a.id}-remove`}
+                        onClick={() => {
+                          setMode({ id: a.id, kind: "remove" });
+                          refocus(`${a.id}-remove-yes`);
+                        }}
+                        className={petit}
+                      >
+                        Supprimer <span className="sr-only">« {a.body} »</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {m.can_write && ajout && (
+        <div className={`${carte} p-4`}>
+          <AddForm
+            m={m}
+            feedback={feedback}
+            onClose={() => {
+              setAjout(false);
+              refocus("add-task");
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Facts({ a }: { a: MeetingAction }) {
+  let etat: ReactNode = "À trier";
+  if (a.state === "done_inline") etat = "Réglé en séance";
+  else if (a.state === "todo_done") etat = "Faite";
+  else if (a.todo)
+    etat = a.todo.url ? (
+      <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${lien}`}>
+        Tâche créée dans {a.todo.location ?? "un projet"}
+      </Link>
+    ) : (
+      `Tâche créée dans ${a.todo.location ?? "un projet"}`
+    );
+  return (
+    <>
+      <p className={`m-0 break-words ${settled(a) ? "text-loam-600 line-through" : "text-loam-900"}`}>{a.body}</p>
+      <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-loam-600">
+        <span>{a.assignees.length > 0 ? a.assignees.join(", ") : "porteur à définir"}</span>
+        <span>{etat}</span>
+        {a.carried && <span>Reprise de la dernière fois</span>}
+        {a.added_by && <span>ajoutée par {a.added_by}</span>}
+      </p>
+      {a.no_access && <p className="m-0 text-sm font-bold text-humus-700">{a.no_access}</p>}
+    </>
+  );
+}
+
+// A field error: marked on the field, said once by a keyed alert, and the field
+// takes the focus.
+function useFieldError() {
+  const [texte, setTexte, cle] = useAlertText();
+  const props = (id: string) => (texte ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
+  const message = (id: string) =>
+    texte ? (
+      <span key={cle} id={`${id}-erreur`} role="alert" className="text-sm font-bold text-danger-700">
+        {texte}
+      </span>
+    ) : null;
+  return { texte, setTexte, cle, props, message };
+}
+
+const personnes = (people: Person[], vide: string) => [{ valeur: "", libelle: vide }, ...people.map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+
+function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback; onClose: () => void }) {
+  const add = useAddAction(m.id);
+  const [body, setBody] = useState("");
+  const [projet, setProjet] = useState("");
+  const [porteur, setPorteur] = useState("");
+  const erreur = useFieldError();
+  const champBody = useRef<HTMLInputElement>(null);
+  useEffect(() => champBody.current?.focus(), []);
+  useEffect(() => {
+    if (erreur.texte) champBody.current?.focus();
+  }, [erreur.texte, erreur.cle]);
+
+  const envoyer = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (add.isPending) return;
+    const t = body.trim();
+    if (!t) return erreur.setTexte("Décris la tâche.");
+    erreur.setTexte(null);
+    add.mutate(
+      {
+        body: t,
+        assignee_ids: porteur ? [Number(porteur)] : [],
+        project_id: projet ? Number(projet) : null,
+      },
+      {
+        onSuccess: () => {
+          setBody("");
+          setPorteur("");
+          feedback.announce(`« ${t} » est ajoutée aux tâches.`);
+          champBody.current?.focus();
+        },
+        onError: (x) => {
+          if (x instanceof ApiError && x.code === "invalid") erreur.setTexte("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
+          else feedback.fail(x);
+        },
+      },
+    );
+  };
+
+  const projets = [
+    { valeur: "", libelle: "La liste de la réunion" },
+    ...(m.task_targets?.projects ?? []).map((p) => ({
+      valeur: String(p.id),
+      libelle: p.name,
+    })),
+  ];
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+      aria-label="Ajouter une tâche"
+      className="grid gap-3 sm:grid-cols-2"
+      data-testid="task-add-form"
+    >
+      <div className={`${etiquette} sm:col-span-2`}>
+        <label htmlFor={"task-add-body"}>Description de la tâche</label>
+        <input
+          id={"task-add-body"}
+          ref={champBody}
+          value={body}
+          onChange={(e) => {
+            setBody(e.target.value);
+            if (erreur.texte) erreur.setTexte(null);
+          }}
+          placeholder="Décris la tâche…"
+          autoComplete="off"
+          className={champ}
+          {...erreur.props("task-add-body")}
+        />
+        {erreur.message("task-add-body")}
+      </div>
+      <div className={etiquette}>
+        <span aria-hidden="true">Projet (optionnel)</span>
+        <ListeCherchable etiquette="Projet (optionnel)" options={projets} valeur={projet} onChoisir={setProjet} testId="task-add-project" />
+      </div>
+      <div className={etiquette}>
+        <span aria-hidden="true">Porteur (optionnel)</span>
+        <ListeCherchable etiquette="Porteur (optionnel)" options={personnes(m.people, "Personne pour l'instant")} valeur={porteur} onChoisir={setPorteur} testId="task-add-owner" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+        <button type="submit" aria-disabled={add.isPending || undefined} className={primaire}>
+          {add.isPending ? "Ajout…" : "Ajouter"}
+        </button>
+        <button type="button" onClick={onClose} className={secondaire}>
+          Fermer
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; onDone: () => void }) {
+  const edit = useEditAction(m.id);
+  const refocus = useRefocus();
+  const [body, setBody] = useState(a.body);
+  const [ids, setIds] = useState<number[]>(a.assignee_ids);
+  const erreur = useFieldError();
+  const champBody = useRef<HTMLInputElement>(null);
+  const ident = `task-${a.id}-edit`;
+  useEffect(() => champBody.current?.focus(), []);
+  useEffect(() => {
+    if (erreur.texte) champBody.current?.focus();
+  }, [erreur.texte, erreur.cle]);
+
+  const nom = (id: number) => m.people.find((p) => p.id === id)?.name ?? a.assignees[a.assignee_ids.indexOf(id)] ?? "Quelqu'un";
+  const restants = m.people.filter((p) => !ids.includes(p.id));
+
+  const envoyer = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (edit.isPending) return;
+    const t = body.trim();
+    if (!t) return erreur.setTexte("Décris la tâche.");
+    erreur.setTexte(null);
+    edit.mutate(
+      { actionId: a.id, body: t, assignee_ids: ids },
+      {
+        onSuccess: () => {
+          feedback.announce(`« ${t} » est enregistrée.`);
+          onDone();
+        },
+        onError: (x) => {
+          if (x instanceof ApiError && x.code === "invalid") erreur.setTexte("Cette tâche n'a pas pu être enregistrée : vérifie sa description.");
+          else feedback.fail(x);
+        },
+      },
+    );
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
+          e.preventDefault();
+          onDone();
+        }
+      }}
+      aria-label={`Modifier « ${a.body} »`}
+      className="flex flex-col gap-3"
+      data-testid="task-edit-form"
+    >
+      <div className={etiquette}>
+        <label htmlFor={`${ident}-body`}>Description de la tâche</label>
+        <input
+          id={`${ident}-body`}
+          ref={champBody}
+          value={body}
+          onChange={(e) => {
+            setBody(e.target.value);
+            if (erreur.texte) erreur.setTexte(null);
+          }}
+          autoComplete="off"
+          className={champ}
+          {...erreur.props(`${ident}-body`)}
+        />
+        {erreur.message(`${ident}-body`)}
+      </div>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+        <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Assignée à</legend>
+        {ids.length === 0 ? (
+          <p className="m-0 text-sm text-loam-600">Personne pour l'instant.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {ids.map((id, i) => (
+              <li key={id} className="inline-flex min-w-0 items-center gap-1 rounded-full bg-loam-100 pl-3 text-sm text-loam-800">
+                <span className="min-w-0 break-words">{nom(id)}</span>
+                <button
+                  type="button"
+                  data-focus={`${ident}-person-${id}`}
+                  onClick={() => {
+                    const reste = ids.filter((x) => x !== id);
+                    setIds(reste);
+                    feedback.announce(`${nom(id)} n'est plus assignée.`);
+                    const suivant = reste[i] ?? reste[i - 1];
+                    refocus(suivant ? `${ident}-person-${suivant}` : `${ident}-add-person`);
+                  }}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full font-bold text-loam-700 ${focus}`}
+                >
+                  <span aria-hidden="true">×</span>
+                  <span className="sr-only">Retirer {nom(id)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {restants.length > 0 && (
+          <div data-focus={`${ident}-add-person`} className="sm:max-w-sm">
+            <ListeCherchable
+              etiquette="Ajouter une personne"
+              options={personnes(restants, "Ajouter une personne…")}
+              valeur=""
+              onChoisir={(v) => {
+                if (!v) return;
+                setIds((x) => [...x, Number(v)]);
+                feedback.announce(`${nom(Number(v))} sera assignée.`);
+              }}
+              testId="task-edit-person"
+            />
+          </div>
+        )}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" aria-disabled={edit.isPending || undefined} className={primaire}>
+          {edit.isPending ? "Enregistrement…" : "Enregistrer"}
+        </button>
+        <button type="button" onClick={onDone} className={secondaire}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// v1 `promotion`: file the task in a list of a project the person writes in,
+// or create a list there. When no task was born yet, the assignee and the due
+// date are asked too (never pre-filled: an invented date would be a lie).
+function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; onDone: () => void }) {
+  const file = useFileTask(m.id);
+  const t = m.task_targets ?? { projects: [], lists: [], list_projects: [] };
+  const naissance = !a.todo;
+  const ident = `task-${a.id}-file`;
+  const actuelle = a.todo?.list_id && t.lists.some((l) => l.id === a.todo?.list_id) ? String(a.todo.list_id) : String(t.lists[0]?.id ?? "");
+  const [liste, setListe] = useState(actuelle);
+  const [neuve, setNeuve] = useState(t.lists.length === 0);
+  const [projet, setProjet] = useState(String(t.list_projects[0]?.id ?? ""));
+  const [nomListe, setNomListe] = useState("");
+  const [assigne, setAssigne] = useState(a.assignee_ids[0] ? String(a.assignee_ids[0]) : "");
+  const [echeance, setEcheance] = useState("");
+  const erreur = useFieldError();
+  const champNom = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (erreur.texte) champNom.current?.focus();
+  }, [erreur.texte, erreur.cle]);
+
+  if (t.lists.length === 0 && t.list_projects.length === 0)
+    return (
+      <div className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3">
+        <p className="m-0 text-loam-700">Aucun projet avec des tâches ne t'est accessible.</p>
+        <div>
+          <button type="button" data-focus={`${a.id}-file-first`} onClick={onDone} className={secondaire}>
+            Fermer
+          </button>
+        </div>
+      </div>
+    );
+
+  const envoyer = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (file.isPending) return;
+    const suite = {
+      assignee_id: assigne ? Number(assigne) : null,
+      due_on: echeance || null,
+    };
+    let geste: FileTask;
+    if (neuve) {
+      const nom = nomListe.trim();
+      if (!nom) return erreur.setTexte("Donne un nom à la nouvelle liste.");
+      geste = {
+        kind: "new_list",
+        actionId: a.id,
+        project_id: Number(projet),
+        name: nom,
+        ...(naissance ? suite : {}),
+      };
+    } else if (naissance)
+      geste = {
+        kind: "promote",
+        actionId: a.id,
+        todolist_recording_id: Number(liste),
+        ...suite,
+      };
+    else
+      geste = {
+        kind: "move",
+        actionId: a.id,
+        todolist_recording_id: Number(liste),
+      };
+    erreur.setTexte(null);
+    file.mutate(geste, {
+      onSuccess: () => {
+        const ou = neuve ? `la nouvelle liste « ${nomListe.trim()} »` : (t.lists.find((l) => String(l.id) === liste)?.label ?? "la liste choisie");
+        feedback.announce(`« ${a.body} » est rangée dans ${ou}.`);
+        onDone();
+      },
+      onError: (x) => {
+        if (x instanceof ApiError && x.code === "name_missing") erreur.setTexte("Donne un nom à la nouvelle liste.");
+        else feedback.fail(x);
+      },
+    });
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && (e.target as HTMLElement).getAttribute("aria-expanded") !== "true") {
+          e.preventDefault();
+          onDone();
+        }
+      }}
+      aria-label={`${naissance ? "En faire une tâche" : "Ranger la tâche"} : « ${a.body} »`}
+      className="flex flex-col gap-3 rounded-xl bg-loam-50 px-4 py-3"
+      data-testid="task-file-form"
+    >
+      {a.todo?.location && <p className="m-0 text-sm text-loam-700">Aujourd'hui dans {a.todo.location}.</p>}
+      {t.lists.length > 0 && (
+        <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-4 border-0 p-0">
+          <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Où la ranger ?</legend>
+          {t.list_projects.length > 0 &&
+            [false, true].map((v) => (
+              <label key={String(v)} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+                <input
+                  type="radio"
+                  name={`${ident}-where`}
+                  checked={neuve === v}
+                  onChange={() => setNeuve(v)}
+                  data-focus={v ? undefined : `${a.id}-file-first`}
+                  className={`h-5 w-5 accent-brand-600 ${focus}`}
+                />
+                {v ? "Dans une nouvelle liste" : "Dans une liste existante"}
+              </label>
+            ))}
+        </fieldset>
+      )}
+      {!neuve ? (
+        <div className={etiquette}>
+          <span aria-hidden="true">Projet et liste</span>
+          <div data-focus={t.list_projects.length > 0 ? undefined : `${a.id}-file-first`}>
+            <ListeCherchable
+              etiquette="Projet et liste"
+              options={t.lists.map((l) => ({
+                valeur: String(l.id),
+                libelle: l.label,
+              }))}
+              valeur={liste}
+              onChoisir={setListe}
+              testId="task-file-list"
+            />
+          </div>
+          <span className="text-xs font-normal text-loam-600">Seulement les projets auxquels tu as accès.</span>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className={etiquette}>
+            <span aria-hidden="true">Dans quel projet ?</span>
+            <div data-focus={t.lists.length === 0 ? `${a.id}-file-first` : undefined}>
+              <ListeCherchable
+                etiquette="Dans quel projet ?"
+                options={t.list_projects.map((p) => ({
+                  valeur: String(p.id),
+                  libelle: p.name,
+                }))}
+                valeur={projet}
+                onChoisir={setProjet}
+                testId="task-file-new-project"
+              />
+            </div>
+          </div>
+          <div className={etiquette}>
+            <label htmlFor={`${ident}-name`}>Nom de la liste</label>
+            <input
+              id={`${ident}-name`}
+              ref={champNom}
+              value={nomListe}
+              onChange={(e) => {
+                setNomListe(e.target.value);
+                if (erreur.texte) erreur.setTexte(null);
+              }}
+              placeholder="Ex. : Rentrée 2026"
+              autoComplete="off"
+              className={champ}
+              {...erreur.props(`${ident}-name`)}
+            />
+            {erreur.message(`${ident}-name`)}
+          </div>
+        </div>
+      )}
+      {naissance && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className={etiquette}>
+            <span aria-hidden="true">Assignée à</span>
+            <ListeCherchable etiquette="Assignée à" options={personnes(m.people, "Personne pour l'instant")} valeur={assigne} onChoisir={setAssigne} testId="task-file-assignee" />
+          </div>
+          <label className={etiquette}>
+            Pour quand ? (optionnel)
+            <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={champ} />
+          </label>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" aria-disabled={file.isPending || undefined} className={primaire}>
+          {file.isPending ? "Rangement…" : naissance ? "Créer la tâche" : "Ranger ici"}
+        </button>
+        <button type="button" onClick={onDone} className={secondaire}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}

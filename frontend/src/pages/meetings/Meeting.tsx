@@ -1,17 +1,20 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { useEndMeeting, useMeeting, useStartMeeting, type MeetingAction, type MeetingPage } from "../../api/meetings";
+import { useEndMeeting, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState, useFeedback, useRefocus, type Feedback } from "./Common";
 import { MeetingAgenda } from "./MeetingAgenda";
+import { MeetingNotes } from "./MeetingNotes";
+import { MeetingTasks } from "./MeetingTasks";
 
 // The page of a meeting, after the v1 `schedule_entries#show` screen: the header
 // and its facts, the neighbouring editions, the agenda with each point's
 // description and note, the meeting notes, the tasks and the minutes (once the
 // meeting has ended). Its organizers start and end the meeting and hold the
-// agenda here; the other gestures (notes, triage, minutes) still live on the v1
-// screen, which the page links to.
+// agenda here; whoever writes in the project keeps their notes and triages the
+// tasks. The remaining gestures (Word import, a task's description and
+// subtasks, the minutes) still live on the v1 screen, which the page links to.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -69,7 +72,7 @@ function Page({ m }: { m: MeetingPage }) {
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        Pour écrire des notes, trier les tâches ou rédiger le compte rendu :
+        Pour importer des notes depuis Word, décrire une tâche ou rédiger le compte rendu :
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -128,8 +131,8 @@ function Page({ m }: { m: MeetingPage }) {
       )}
 
       {m.meeting_mode && <MeetingAgenda m={m} feedback={feedback} />}
-      <Notes notes={m.meeting_notes} />
-      <Tasks actions={m.actions} />
+      <MeetingNotes m={m} feedback={feedback} />
+      <MeetingTasks m={m} feedback={feedback} />
       {m.meeting_mode && m.status === "ended" && (
         <Section id="meeting-minutes" title="Compte rendu">
           {m.minutes ? (
@@ -262,69 +265,5 @@ function Section({ id, title, count, children }: { id: string; title: string; co
       </div>
       {children}
     </section>
-  );
-}
-
-function Notes({ notes }: { notes: MeetingPage["meeting_notes"] }) {
-  return (
-    <Section id="meeting-notes" title="Notes de séance" count={notes.length > 0 ? `${notes.length} ${notes.length > 1 ? "prises de notes" : "prise de notes"}` : undefined}>
-      {notes.length === 0 ? (
-        <p className="m-0 italic text-loam-600">Rien encore.</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {notes.map((n) => (
-            <article key={n.id} aria-labelledby={`note-${n.id}`} className={`${carte} min-w-0 p-4`}>
-              <h3 id={`note-${n.id}`} className="m-0 text-base font-extrabold text-loam-800">
-                Notes de {n.author}
-              </h3>
-              <p className="m-0 text-xs text-loam-600">{n.updated_label}</p>
-              <RichText html={n.html} level={4} className="mt-2" />
-            </article>
-          ))}
-        </div>
-      )}
-    </Section>
-  );
-}
-
-function taskState(a: MeetingAction): ReactNode {
-  switch (a.state) {
-    case "done_inline":
-      return "Réglé en séance";
-    case "todo_done":
-      return "Faite";
-    case "todo_open":
-      return a.todo?.url ? (
-        <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${lien}`}>
-          Tâche créée dans {a.todo.location ?? "un projet"}
-        </Link>
-      ) : (
-        `Tâche créée dans ${a.todo?.location ?? "un projet"}`
-      );
-    default:
-      return "À trier";
-  }
-}
-
-function Tasks({ actions }: { actions: MeetingAction[] }) {
-  return (
-    <Section id="meeting-tasks" title="Tâches" count={actions.length > 0 ? `${actions.length} ${actions.length > 1 ? "tâches" : "tâche"}` : undefined}>
-      {actions.length === 0 ? (
-        <p className="m-0 italic text-loam-600">Pas encore de tâche.</p>
-      ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`} data-testid="meeting-tasks">
-          {actions.map((a) => (
-            <li key={a.id} className="flex flex-col gap-1 px-5 py-3">
-              <p className={`m-0 break-words ${a.state === "done_inline" || a.state === "todo_done" ? "text-loam-600 line-through" : "text-loam-900"}`}>{a.body}</p>
-              <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-loam-600">
-                <span>{a.assignees.length > 0 ? a.assignees.join(", ") : "porteur à définir"}</span>
-                <span>{taskState(a)}</span>
-                {a.carried && <span>Reprise de la dernière fois</span>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
   );
 }
