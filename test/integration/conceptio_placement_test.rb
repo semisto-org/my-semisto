@@ -94,7 +94,7 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
   # inter-projets, elle, ne dépend d'aucun accès — elle est au MODÈLE, et c'est
   # exactement pourquoi elle est encore là sans une ligne de retouche.
   test "placement routes of a coordinated design are refused, and the cross-project guard holds" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre.

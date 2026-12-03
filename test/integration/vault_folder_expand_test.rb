@@ -81,7 +81,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
       Recording.compose!(bucket: ferme, creator: users(:two), parent: vault,
                          recordable: Vault.new, title: "Privé")
     end
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get apercu_vault_path(dossier)
     assert_response :success

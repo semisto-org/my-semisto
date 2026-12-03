@@ -169,4 +169,47 @@ describe("Réglages du hub : Groupes", () => {
     await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Pépinière" })).toHaveFocus());
     expect(annonce()).toHaveTextContent("Groupe « Design » supprimé.");
   });
+
+  it("créer sans nom : le champ prend le focus après le rendu qui le marque, et l'erreur s'annonce", async () => {
+    stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 3, name: "Équipe design" });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le groupe" }));
+    const nom = screen.getByLabelText("Nom du groupe");
+    await waitFor(() => expect(nom).toHaveFocus());
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveAccessibleDescription("Nom du groupe : à remplir.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Nom du groupe : à remplir.");
+  });
+
+  it("un refus répété se rejoue : renommer à vide, puis ajouter sans personne cochée, deux fois chacun", async () => {
+    const appels = stub();
+    renderPage();
+    await screen.findByRole("heading", { level: 3, name: "Équipe design" });
+    fireEvent.click(within(carte("Équipe design")).getByRole("button", { name: "Renommer Équipe design" }));
+    const saisie = within(carte("Équipe design")).getByLabelText("Nouveau nom");
+    await waitFor(() => expect(saisie).toHaveFocus());
+    fireEvent.change(saisie, { target: { value: "  " } });
+    const renommer = within(carte("Équipe design")).getByRole("button", { name: "Renommer" });
+    fireEvent.click(renommer);
+    const premiere = await within(carte("Équipe design")).findByRole("alert");
+    expect(premiere).toHaveTextContent("Nom du groupe : à remplir.");
+    await waitFor(() => expect(premiere).toHaveFocus());
+    renommer.focus();
+    fireEvent.click(renommer);
+    await waitFor(() => expect(within(carte("Équipe design")).getByRole("alert")).toHaveFocus());
+    expect(within(carte("Équipe design")).getByRole("alert")).not.toBe(premiere);
+
+    fireEvent.click(within(carte("Pépinière")).getByRole("button", { name: "Ajouter des personnes au groupe Pépinière" }));
+    const ajouter = within(carte("Pépinière")).getByRole("button", { name: "Ajouter au groupe" });
+    fireEvent.click(ajouter);
+    const refus = await within(carte("Pépinière")).findByRole("alert");
+    expect(refus).toHaveTextContent("Coche au moins une personne.");
+    await waitFor(() => expect(refus).toHaveFocus());
+    ajouter.focus();
+    fireEvent.click(ajouter);
+    await waitFor(() => expect(within(carte("Pépinière")).getByRole("alert")).toHaveFocus());
+    expect(within(carte("Pépinière")).getByRole("alert")).not.toBe(refus);
+    expect(appels.some((a) => a.method !== "GET")).toBe(false);
+  });
 });

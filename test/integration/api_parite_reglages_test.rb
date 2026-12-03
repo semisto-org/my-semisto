@@ -188,7 +188,7 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_role", error_code
     assert_equal "admin", membre.reload.role
 
-    membre.update!(role: "member")
+    membre.update_column(:role, "member")
     delete "/api/v1/hub_settings/people/#{membre.id}", headers: @auth
     assert_response :no_content
     assert_not @hub.memberships.exists?(id: membre.id)

@@ -31,14 +31,27 @@ class ApiInterfaceGrantsTest < ActionDispatch::IntegrationTest
     assert @admin.granted?(:conceptio, hub: @hub)
   end
 
-  test "a planto grant carries no hub but records the source hub" do
-    post "/api/v1/interface_grants",
-      params: { interface_grant: { user_id: @member.id, interface: "planto" } },
-      headers: @admin_auth
-    assert_response :created
-    grant = InterfaceGrant.last
-    assert_nil grant.hub_id
-    assert_equal @hub.id, grant.source_hub_id
+  # Revue de sécurité (C5) : les lentilles gelées ne s'attribuent plus, ni à
+  # l'écran ni par l'API. Un admin de hub ne se fait pas bâtisseur du réseau.
+  test "frozen or global interfaces are refused: 422 unknown_lens, nothing written" do
+    %w[builder planto in_situ nurserio].each do |interface|
+      assert_no_difference -> { InterfaceGrant.count } do
+        post "/api/v1/interface_grants",
+          params: { interface_grant: { user_id: @admin.id, interface: interface } },
+          headers: @admin_auth
+      end
+      assert_response :unprocessable_content, interface
+      body = JSON.parse(response.body)
+      assert_equal "unknown_lens", body["error"]["code"]
+      assert_equal InterfaceGrant::GERABLES_DEPUIS_LE_HUB, body["error"]["allowed"]
+    end
+  end
+
+  test "a legacy planto grant governed by this hub can still be revoked" do
+    grant = InterfaceGrant.create!(user: @member, interface: "planto", source_hub: @hub, granted_by: @admin)
+    delete "/api/v1/interface_grants/#{grant.id}", headers: @admin_auth
+    assert_response :no_content
+    assert_not InterfaceGrant.exists?(grant.id)
   end
 
   test "a non-admin token cannot manage grants" do

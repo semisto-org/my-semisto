@@ -199,6 +199,30 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     assert_equal "member", seul.reload.role
   end
 
+  test "le dernier admin ne redevient pas membre par l'écran Personnes d'un projet (v1 et API)" do
+    seul = memberships(:one_wallonie)
+    projet = @hub.projects.create!(name: "Verger partagé", kind: "circle", creator: @admin, status: "active")
+    projet.project_memberships.create!(user: @admin)
+
+    patch "/projects/#{projet.id}/people/roles/#{seul.id}", params: { role: "member" }
+    assert_redirected_to "/projects/#{projet.id}/people"
+    assert_equal I18n.t("flash.people.last_admin_role"), flash[:alert]
+    assert seul.reload.admin?
+
+    patch "/api/v1/projects/#{projet.id}/people/#{@admin.id}/role", params: { role: "member" }, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "last_admin", corps["error"]["code"]
+    assert seul.reload.admin?
+  end
+
+  test "la garde vit dans le modèle : tout chemin d'écriture la rencontre" do
+    seul = memberships(:one_wallonie)
+    assert_not seul.update(role: "member")
+    assert seul.dernier_admin_refuse?
+    assert_raises(ActiveRecord::RecordInvalid) { seul.update!(role: "member") }
+    assert seul.reload.admin?
+  end
+
   test "/interface_grants n'attribue plus de lentille à quelqu'un d'un autre hub" do
     etranger = User.create!(email_address: "zoe@exemple.org", first_name: "Zoé", last_name: "Martin", password: "secret-secret-1")
     @autre_hub.memberships.create!(user: etranger, role: "member")

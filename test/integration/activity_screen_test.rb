@@ -74,7 +74,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
   # La règle de visibilité ne bouge pas : proposer un projet dont on ne verrait
   # aucun événement serait un filtre qui ment.
   test "le sélecteur ne propose pas un projet dont on ne verrait rien" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     secret = Project.create!(hub: @hub, name: "Projet confidentiel", kind: "circle",
                              creator: @autre, access: "invite_only")
 

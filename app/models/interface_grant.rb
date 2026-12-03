@@ -41,7 +41,15 @@ class InterfaceGrant < ApplicationRecord
   # et `/api/v1/interface_grants` : un grant tracé (`granted_by`, hub d'origine)
   # et un `Event` auditable. Rend le grant, enregistré ou porteur de ses erreurs
   # (déjà accordé, régime de hub) ; l'appelant choisit comment le dire.
+  #
+  # Seules les lentilles GÉRABLES d'ici s'attribuent : Planto, le Builder, In
+  # Situ et Nurserio sont gelés (2026-10-27), et un admin de hub ne se fait pas
+  # bâtisseur du réseau par l'API. Lève `LentilleInconnue` pour tout le reste.
+  class LentilleInconnue < StandardError; end
+
   def self.accorder_depuis_hub(hub:, user:, interface:, par:)
+    raise LentilleInconnue, interface.to_s unless GERABLES_DEPUIS_LE_HUB.include?(interface.to_s)
+
     grant = new(user: user, interface: interface.to_s, granted_by: par)
     if GLOBAL_INTERFACES.include?(grant.interface)
       grant.source_hub = hub # tracé réseau, hub null (contrainte DB)

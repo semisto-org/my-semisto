@@ -116,7 +116,7 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre ordinaire n'accède pas à l'écran" do
-    Membership.find_by(user: @partant, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @partant, hub: @hub).update_column(:role, "member")
 
     get hub_settings_new_reassignment_path(person_id: @partant.id)
     assert_redirected_to root_path

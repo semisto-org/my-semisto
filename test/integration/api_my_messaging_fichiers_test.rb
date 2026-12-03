@@ -19,7 +19,7 @@ class ApiMyMessagingFichiersTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     @projet = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre, access: "invite_only")
       [ @autre, @moi ].each { |u| p.project_memberships.create!(user: u) }

@@ -43,7 +43,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     # `visible_to` ouvre TOUT à un admin de hub, par conception (ISC-179/180) —
     # et `users(:one)` en est un. La règle qu'on éprouve ici est celle d'un
     # MEMBRE ordinaire : c'est lui qui ne doit rien voir du projet fermé.
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
     ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only")
     ferme.project_memberships.find_or_create_by!(user: @autre)
     # #1170 — le décor est posé par @autre, qui est membre du projet fermé : la

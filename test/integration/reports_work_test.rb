@@ -12,10 +12,10 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     # Rôle posé EXPLICITEMENT : un admin de hub voit tous les projets (c'est
     # voulu), ce qui rendrait le test d'isolation par projet vide de sens.
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     @other = users(:two)
     @other.update!(full_name: "Marie Dupont")
-    Membership.find_or_create_by!(user: @other, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @other, hub: @hub).update_column(:role, "member")
 
     @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
     @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording

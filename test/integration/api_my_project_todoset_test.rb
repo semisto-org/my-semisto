@@ -16,7 +16,7 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
-    memberships(:one_wallonie).update!(role: "member") # un admin du hub, lui, écrit partout
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub, lui, écrit partout
     @projet, @todoset = projet("Verger", membre: true)
     sign_in_as @moi
   end

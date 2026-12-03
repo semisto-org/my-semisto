@@ -160,7 +160,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     secrete = Recording.compose!(bucket: ferme, creator: users(:two), parent: todoset,
                                  recordable: Todo.new(due_on: Date.current), title: "Secrète")
     secrete.recordable.assignees << @user
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
     tache("Visible", due_on: Date.current)
     @user.update!(weekly_tasks_email_enabled: true)
 

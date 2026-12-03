@@ -30,7 +30,7 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
     @designer = users(:one)
     @autre = users(:two)
     Membership.find_or_create_by!(user: @designer, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
 
     @design = Project.create!(hub: @hub, name: "Beauvechain", kind: "design",
                               creator: @designer, access: "invite_only")

@@ -14,7 +14,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    Membership.find_by(user: @user, hub: @hub)&.update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub)&.update_column(:role, "member")
 
     @ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                              access: "invite_only", creator: users(:two))

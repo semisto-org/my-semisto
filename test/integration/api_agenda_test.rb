@@ -94,7 +94,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   test "une séance de vitrine Academy passe, sans porte vers la session" do
-    memberships(:one_wallonie).update!(role: "member") # un admin du hub, lui, ouvre la coordination
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub, lui, ouvre la coordination
     type = @hub.training_types.create!(name: "Taille", website_url: "https://exemple.org/taille")
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",
                               creator: @autre, access: "invite_only", training_type: type)
@@ -109,7 +109,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
   end
 
   test "une adresse ancienne hors http(s) sur l'activité ne sort pas comme lien de la séance" do
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     type = @hub.training_types.create!(name: "Taille", website_url: "https://exemple.org/taille")
     TrainingType.where(id: type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",

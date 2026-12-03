@@ -27,7 +27,7 @@ class ApiActivityTest < ActionDispatch::IntegrationTest
   test "activity : un projet invite_only d'autrui reste muet pour un non-admin" do
     autre = users(:two)
     Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    Membership.find_by(user: autre, hub: @hub).update!(role: "member")
+    Membership.find_by(user: autre, hub: @hub).update_column(:role, "member")
     prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: @user, access: "invite_only")
     prive.project_memberships.create!(user: @user)
     board = prive.install_tool!(kind: "message_board", name: "B", creator: @user).root_recording

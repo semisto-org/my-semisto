@@ -23,6 +23,8 @@ export function useAdminDuHub() {
   return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;
 }
 
+let sectionPrecedente: string | null = null;
+
 export function CadreReglages<T extends Cadre>({
   titre,
   ecran,
@@ -40,6 +42,15 @@ export function CadreReglages<T extends Cadre>({
 }) {
   const titreLocal = useRef<HTMLHeadingElement>(null);
   const refH1 = h1 ?? titreLocal;
+  const { pathname } = useLocation();
+  // Passer d'une section à l'autre depuis la navigation : le focus va au
+  // titre de la nouvelle section, pas sur BODY. Au premier chargement de la
+  // page, on ne déplace rien.
+  useEffect(() => {
+    const venuDuneSection = sectionPrecedente !== null && sectionPrecedente !== pathname;
+    sectionPrecedente = pathname;
+    if (venuDuneSection) refH1.current?.focus();
+  }, [pathname, refH1]);
   const refuse = admin === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const donnees = requete.data;
   const nomHub = donnees?.hub.nom;

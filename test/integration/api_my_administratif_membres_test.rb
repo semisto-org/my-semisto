@@ -201,7 +201,7 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
   # #98 (sécurité) — ajouter une adresse à quelqu'un qui a un compte, c'est
   # pouvoir s'y connecter à sa place (mot de passe oublié, « Rendre principale »).
   test "les adresses : un non-admin du hub n'y touche pas (403)" do
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     e = membre("jade@exemple.org", nom: "Jade Exemple")
     adresse = e.member.secondary_emails.create!(email: "jade.bis@exemple.org", confirmed_at: Time.current)
     post "#{URL}/#{e.id}/adresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE

@@ -115,7 +115,7 @@ class ConceptioCanvasFeaturesTest < ActionDispatch::IntegrationTest
     feature = Recording.compose!(bucket: ailleurs, creator: users(:two), parent: scene,
                                  recordable: CanvasFeature.new(kind: "animal", geometry: { "points" => [ [ 0.2, 0.2 ] ] }),
                                  title: "Faune")
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get conception_canvas_feature_path(feature)
     assert_response :success

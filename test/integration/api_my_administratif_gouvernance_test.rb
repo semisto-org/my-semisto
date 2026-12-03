@@ -20,7 +20,7 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
   end
 
   def admin! = Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
-  def membre! = Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+  def membre! = Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
 
   def televerse(nom)
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 exemple"), filename: nom, content_type: "application/pdf",

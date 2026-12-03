@@ -112,6 +112,11 @@ describe("Réglages du hub : Personnes et rôles", () => {
     expect(within(lea).getByRole("checkbox", { name: "Finances" })).not.toBeChecked();
     expect(within(ligne("Tom Dupont")).getByText("Vu en ligne : il y a 3 jours")).toBeInTheDocument();
     expect(within(ligne("Tom Dupont")).getByRole("combobox", { name: "Rôle de Tom Dupont" })).toHaveValue("member");
+
+    // Changer de section : le focus va au titre de la nouvelle, pas sur BODY.
+    expect(screen.getByRole("heading", { level: 1, name: "Personnes et rôles" })).not.toHaveFocus();
+    fireEvent.click(within(nav).getByRole("link", { name: "Groupes" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Groupes" })).toHaveFocus());
   });
 
   it("la recherche filtre par nom ou adresse, sans accents", async () => {
@@ -236,6 +241,33 @@ describe("Réglages du hub : Personnes et rôles", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter au hub" }));
     expect(within(form).getByText("E-mail : à remplir.")).toBeInTheDocument();
     expect(within(form).getByLabelText("E-mail")).toHaveAttribute("aria-invalid", "true");
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+  });
+
+  it("inviter : le champ fautif prend le focus après le rendu, décrit par l'erreur, à chaque refus", async () => {
+    const appels = stub();
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    const form = screen.getByRole("form", { name: "Ajouter des personnes au hub" });
+    const email = within(form).getByLabelText("E-mail");
+    const envoyer = within(form).getByRole("button", { name: "Ajouter au hub" });
+    fireEvent.click(envoyer);
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(email).toHaveAccessibleDescription("E-mail : à remplir.");
+    expect(within(form).getByRole("alert")).toHaveTextContent("E-mail : à remplir.");
+
+    fireEvent.change(email, { target: { value: "pas-une-adresse" } });
+    envoyer.focus();
+    fireEvent.click(envoyer);
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription("E-mail : cette adresse n'a pas la bonne forme.");
+    const premiere = within(form).getByRole("alert");
+
+    envoyer.focus();
+    fireEvent.click(envoyer);
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(within(form).getByRole("alert")).not.toBe(premiere);
     expect(appels.some((a) => a.method === "POST")).toBe(false);
   });
 });

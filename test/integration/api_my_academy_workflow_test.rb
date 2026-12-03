@@ -14,8 +14,8 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @moi = users(:two)
     @autre = users(:one)
-    memberships(:one_wallonie).update!(role: "member")
-    memberships(:two_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
+    memberships(:two_wallonie).update_column(:role, "member")
     @type = @hub.training_types.create!(name: "Concepteur·rice de forêts comestibles", color: "#EF4444")
     @activity = Project.create!(hub: @hub, name: "CFC 2027", kind: "academy", academy_status: "confirmed",
                                 registration_mode: "closed", creator: @moi, access: "invite_only", training_type: @type)
