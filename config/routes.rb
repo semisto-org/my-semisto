@@ -2746,6 +2746,11 @@ end
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
       post "my/administratif/depenses", to: "my_administratif#creer_depense"
       get "my/administratif/depenses/:id", to: "my_administratif#depense"
+      get "my/administratif/frais-km", to: "my_administratif#frais_km"
+      get "my/administratif/fournisseurs", to: "my_administratif#fournisseurs"
+      get "my/administratif/fournisseurs/par-nom", to: "my_administratif#fournisseur_par_nom"
+      get "my/administratif/fournisseurs/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
+      patch "my/administratif/fournisseurs/:id", to: "my_administratif#modifier_fournisseur", constraints: { id: /\d+/ }
       patch "my/administratif/depenses/:id", to: "my_administratif#modifier_depense"
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
@@ -2766,9 +2771,14 @@ end
       delete "my/administratif/recettes/:id", to: "my_administratif_recettes#destroy"
       patch "my/administratif/recettes/:id/champ", to: "my_administratif_recettes#champ"
       delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
+      get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
+      get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
+      get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
+      # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
+      get "my/administratif/caisse", to: "my_administratif#caisse"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
