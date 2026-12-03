@@ -5,8 +5,22 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 // ou par « Fermer », et rend le focus à ce qui l'avait ouvert. Il glisse de
 // la droite sur grand écran et prend toute la largeur sur téléphone.
 
-export function Tiroir({ titreId, onFermer, children }: { titreId: string; onFermer: () => void; children: ReactNode }) {
+export function Tiroir({
+  titreId,
+  onFermer,
+  retour,
+  children,
+}: {
+  titreId: string;
+  onFermer: () => void;
+  // Où rendre le focus quand l'ouvreur n'a plus lieu d'être (la pièce a été
+  // supprimée) : lu à la fermeture ; null garde la règle par défaut.
+  retour?: () => HTMLElement | null;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cible = useRef(retour);
+  cible.current = retour;
   const ouvreur = useRef<Element | null>(null);
   const fermer = useRef(onFermer);
   fermer.current = onFermer;
@@ -31,8 +45,11 @@ export function Tiroir({ titreId, onFermer, children }: { titreId: string; onFer
       if (d.open && typeof d.close === "function") d.close();
       const avant = ouvreur.current;
       // Le focus revient à l'ouvreur s'il est encore là, sinon au titre de l'écran.
+      const choisir = cible.current;
       requestAnimationFrame(() => {
-        if (avant instanceof HTMLElement && avant.isConnected && avant !== document.body) avant.focus();
+        const ailleurs = choisir?.();
+        if (ailleurs) ailleurs.focus();
+        else if (avant instanceof HTMLElement && avant.isConnected && avant !== document.body) avant.focus();
         else document.querySelector<HTMLElement>("main h1")?.focus();
       });
     };

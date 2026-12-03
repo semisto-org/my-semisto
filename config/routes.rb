@@ -2742,8 +2742,14 @@ end
       # v2 : l'accueil d'Administratif (lentille `administratio`).
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
+      get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
+      post "my/administratif/depenses", to: "my_administratif#creer_depense"
       get "my/administratif/depenses/:id", to: "my_administratif#depense"
       get "my/administratif/frais-km", to: "my_administratif#frais_km"
+      patch "my/administratif/depenses/:id", to: "my_administratif#modifier_depense"
+      delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
+      patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
+      delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

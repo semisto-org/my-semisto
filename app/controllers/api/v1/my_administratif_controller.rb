@@ -41,6 +41,72 @@ module Api
         render json: { depense: ::Administratio::DepenseFiche.new(expense).as_json }
       end
 
+      # Le formulaire du tiroir : les valeurs de la pièce (`id` : Modifier ;
+      # `dupliquer` : sa copie ; rien : une pièce neuve) et les listes proposées,
+      # que les cellules éditables du tableau reprennent aussi.
+      def formulaire_depense
+        expense = current_hub.expenses.find(params[:id]) if params[:id].present?
+        source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
+        render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source).as_json }
+      end
+
+      # Nouvelle dépense, ou copie d'une autre : les champs du formulaire v1
+      # (`amount_euros` saisi HT ou TTC selon `vat_included`), les justificatifs
+      # en multipart (`documents[]`) ou par `signed_id`.
+      def creer_depense
+        documents = piece_documents_param
+        expense = current_hub.expenses.new(depense_params)
+        documents.each { |file| expense.documents.attach(file) }
+        expense.save!
+        render json: { depense: fiche(expense) }, status: :created
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record)
+      end
+
+      def modifier_depense
+        expense = current_hub.expenses.find(params[:id])
+        documents = piece_documents_param
+        expense.update!(depense_params)
+        documents.each { |file| expense.documents.attach(file) }
+        render json: { depense: fiche(expense.reload) }
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record)
+      end
+
+      # Même garde que la v1 : refusée si la pièce est rapprochée, motif
+      # (`reason`) exigé si elle est numérotée, refusée dans un exercice clôturé.
+      def supprimer_depense
+        expense = current_hub.expenses.find(params[:id])
+        expense.deletion_reason = params[:reason]
+        expense.destroy!
+        head :no_content
+      rescue ActiveRecord::RecordNotDestroyed => e
+        render_undeletable(e.record)
+      end
+
+      # Retirer UN justificatif : il quitte la pièce, le fichier reste conservé
+      # et lisible depuis le journal.
+      def retirer_justificatif
+        expense = current_hub.expenses.find(params[:id])
+        expense.remove_document!(params[:attachment_id])
+        render json: { depense: fiche(expense.reload) }
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record)
+      end
+
+      # L'édition en ligne d'UNE cellule (v1 `PATCH /administratio/expenses/:id/champ`) :
+      # la même liste blanche, le même geste (`Administratio::ChampDePiece`).
+      # Rend la rangée à jour ; refusée, 422 avec le message du champ.
+      def champ_depense
+        expense = current_hub.expenses.find(params[:id])
+        field = params[:field].to_s
+        return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless CHAMPS_DEPENSE.include?(field)
+        ::Administratio::ChampDePiece.new(expense, hub: current_hub).appliquer!(field, params[:value])
+        render json: { ligne: ::Administratio::DepensesVue.ligne_seule(expense.reload) }
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record, field: field)
+      end
+
       # Les colonnes d'un tableau, choisies par personne (comme
       # `Administratio::TableColumnsController`) : PATCH order[] et hidden[],
       # DELETE pour revenir aux colonnes par défaut.
@@ -58,6 +124,45 @@ module Api
       end
 
       private
+
+      # La liste blanche de la v1 (`Administratio::ExpensesController#champs_en_ligne`).
+      CHAMPS_DEPENSE = %w[category status payment_date pole_ids supplier_contact_id invoice_date name
+                          amount_excl_vat total_incl_vat vat_rate project_id payment_type].freeze
+
+      def fiche(expense) = ::Administratio::DepenseFiche.new(expense).as_json
+
+      # Les champs du formulaire v1 (`Administratio::ExpensesController#expense_params`).
+      # Un identifiant d'un autre hub ne s'accroche à rien : 404.
+      def depense_params
+        attrs = params.permit(
+          :name, :supplier, :supplier_contact_id, :structure_id, :amount_euros, :vat_included, :vat_rate,
+          :billing_zone, :expense_type, :category, :status, :payment_type,
+          :invoice_date, :payment_date, :reimbursed, :eu_vat_rate, :supply_nature, :notes,
+          pole_ids: [],
+          lines_attributes: %i[id label amount_euros vat_rate _destroy],
+          allocations_attributes: %i[id project_id amount_euros note _destroy]
+        ).to_h
+        current_hub.contacts.find(attrs["supplier_contact_id"]) if attrs["supplier_contact_id"].present?
+        current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
+        attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
+        attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
+        attrs
+      end
+
+      # Les notes se saisissent en texte simple dans le tiroir : un paragraphe
+      # par bloc, les retours à la ligne gardés.
+      def texte_en_html(texte)
+        texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
+      end
+
+      # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
+      # `invalid` ; les messages, et pour une cellule le champ et son message.
+      def refus_piece(record, field: nil)
+        verrou = (record.errors.details[:base].map { |d| d[:error] } & VERROUS_EXERCICE).any?
+        code = verrou ? "fiscal_year_closed" : "invalid"
+        messages = field ? [ ::Administratio::ChampDePiece.message(record, field) ] : record.errors.full_messages
+        render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
+      end
 
       # `structure_id` d'un AUTRE hub ne sélectionne rien (ISC-204) : « toutes ».
       def structure_demandee
