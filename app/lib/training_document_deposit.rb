@@ -42,8 +42,8 @@ class TrainingDocumentDeposit
     session = resolve_session
     return failure(msg(:invalid_session)) if @session_id && session.nil?
 
-    if (too_big = @files.find { |f| f.size.to_i > TrainingDocument::MAX_FILE_BYTES })
-      return failure(msg(:too_large, name: too_big.original_filename))
+    if (too_big = @files.find { |f| size_of(f) > TrainingDocument::MAX_FILE_BYTES })
+      return failure(msg(:too_large, name: filename_of(too_big)))
     end
 
     documents = ActiveRecord::Base.transaction do
@@ -76,7 +76,7 @@ class TrainingDocumentDeposit
 
   def compose_document(file, session)
     document = TrainingDocument.new(
-      name: @name.presence || file.original_filename,
+      name: @name.presence || filename_of(file),
       schedule_entry_id: session&.id,
       uploaded_by: uploaded_by,
       uploaded_at: Time.current
@@ -93,6 +93,13 @@ class TrainingDocumentDeposit
       PdfCompressionJob.perform_later(document.id) if document.file.blob&.content_type == "application/pdf"
     end
   end
+
+  # Un fichier arrive de deux façons : un envoi de formulaire (l'écran v1, le
+  # portail) ou un blob déjà envoyé (l'API, par `POST /direct_uploads` puis
+  # `ApiDirectUpload.blob_for!`). Les deux s'attachent pareil ; seuls leur
+  # taille et leur nom se lisent autrement.
+  def size_of(file) = file.respond_to?(:byte_size) ? file.byte_size.to_i : file.size.to_i
+  def filename_of(file) = file.respond_to?(:original_filename) ? file.original_filename : file.filename.to_s
 
   def failure(message) = Result.new(ok: false, error_message: message, count: 0, documents: [])
 

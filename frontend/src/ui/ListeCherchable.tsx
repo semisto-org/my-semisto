@@ -74,14 +74,18 @@ export function ListeCherchable({
       const pas = e.key === "ArrowDown" ? 1 : -1;
       setActive((a) => Math.min(Math.max(a + pas, 0), Math.max(filtrees.length - 1, 0)));
     } else if (e.key === "Enter") {
-      if (ouverte && filtrees[active]) {
+      // An open list owns Enter, even when nothing matches: it never submits the form.
+      if (ouverte) {
         e.preventDefault();
-        choisir(filtrees[active]);
+        if (filtrees[active]) choisir(filtrees[active]);
       }
     } else if (e.key === "Escape") {
       if (ouverte) {
         e.preventDefault();
         fermer();
+        // The chosen label comes back selected, ready to be typed over.
+        const c = champ.current;
+        window.setTimeout(() => c?.select(), 0);
       }
     }
   };

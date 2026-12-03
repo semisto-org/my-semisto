@@ -2300,15 +2300,44 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Documents » d'une session.
+      "/my/academy/sessions/{id}/documents" => {
+        "get" => {
+          "summary" => "The « Documents » tab of an Academy session, as the v1 /participant_lists/{id}/documents screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, can_write (the bearer writes in the project), " \
+                       "total, max_bytes (largest file accepted), sessions [{id (ScheduleEntry id), label}] (what a document can be attached to, chronological; empty when read only), " \
+                       "groups [{key, title, dates, documents [{recording_id, name, origin (team|trainer), origin_label, bytes, uploaded_on, download_url}]}]: the general documents first " \
+                       "(with those of a session no longer visible), then one group per session that has documents, chronologically; newest first in each group. " \
+                       "Rename through PATCH /participant_lists/{id}/documents/{recording_id}, remove (to the project trash) through DELETE /recordings/{recording_id}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub), " \
+                       "session_id (a ScheduleEntry of this session, optional: general otherwise), name (optional: the file name otherwise). Same deposit as the v1 screen and the " \
+                       "My Semisto portal (uploaded_by team). 201 {count, documents [{recording_id, name}]}. 403 read_only_project for a reader; 422 invalid_signed_id or " \
+                       "upload_incomplete for a file, 422 deposit_refused {message} (no file, a session of another activity, a file over the limit).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      # v2 : la sous-page « Réponses » d'une session.
+      "/my/academy/sessions/{id}/answers" => { "get" => {
+        "summary" => "The « Réponses » page of an Academy session, as the v1 /participant_lists/{id}/answers screen reads it ({id} = the ParticipantList recording). " \
+                     "Same guard (project membership, no academio grant), read only. id, entete {session, onglets, reglages}, question (the activity type's free registration question, or null), " \
+                     "modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
+                     "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), question_posee (the question asked at registration when it differs, else null)}] " \
+                     "for every registration not cancelled, oldest first.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la page d'une réunion, en lecture.
+      # v2 : la page d'une réunion.
       "/my/meetings/{id}" => { "get" => {
-        "summary" => "A meeting page, read only, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
+        "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
                      "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
-                     "cancelled {reason, by} or null, meeting_mode, status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
+                     "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
-                     "agenda [{id, kind (point|pause), title, duration_minutes, owner, state (current|covered|pause|pending), description_html, note_html}], " \
+                     "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
-                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by} or null}. Rich text is sanitized HTML (the ActionText render).",
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by}, null until the meeting has ended}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.

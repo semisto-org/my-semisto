@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { ApiError } from "../../api/client";
 import { focus } from "../academy/CadreAcademy";
 
 // Shared bits of the meeting screens: the breadcrumb, the load states and the
@@ -55,3 +56,120 @@ export function LoadState({ query, what, children }: { query: Query; what: strin
 const longDate = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
 
 export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date(iso)) : null);
+
+// Gesture feedback for the whole page. Announcements clear the live region and
+// fill it on the next tick, so the same sentence twice is read twice. A refusal
+// is an alert keyed by a counter (a repeat is a new node, read again) that
+// takes the focus once rendered.
+export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; clear: () => void };
+
+export function useFeedback() {
+  const [said, setSaid] = useState("");
+  const [alert, setAlert] = useState<{ text: string; n: number } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (alert) alertRef.current?.focus();
+  }, [alert]);
+  const feedback = useMemo<Feedback>(
+    () => ({
+      announce: (text) => {
+        window.clearTimeout(timer.current);
+        setAlert(null);
+        setSaid("");
+        timer.current = window.setTimeout(() => setSaid(text), 50);
+      },
+      fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
+      clear: () => setAlert(null),
+    }),
+    [],
+  );
+  const regions = (
+    <>
+      <p role="status" className="sr-only" data-testid="meeting-announce">
+        {said}
+      </p>
+      {alert && (
+        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 outline-none" data-testid="meeting-alert">
+          {alert.text}
+        </p>
+      )}
+    </>
+  );
+  return { feedback, regions };
+}
+
+export function refusal(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : null;
+  switch (code) {
+    case "organizers_only":
+      return "Seuls les organisateurs tiennent l'ordre du jour et l'état de la réunion.";
+    case "read_only_project":
+      return "Tu ne fais que lire ce projet : la réunion ne se change pas d'ici.";
+    case "meeting_state":
+      return "La réunion a changé d'état entre-temps : la page vient d'être relue.";
+    case "not_a_meeting":
+      return "Cet événement n'est plus en mode réunion.";
+    case "pause_not_coverable":
+      return "Une pause ne se marque pas traitée.";
+    case "not_found":
+      return "Ce point n'existe plus : la page vient d'être relue.";
+    case "invalid":
+      return "Ce point n'a pas pu être enregistré : vérifie le titre, la durée et le porteur.";
+    case "author_only":
+      return "Chacun n'écrit que ses propres notes : celles-ci ne sont pas les tiennes.";
+    case "project_off_limits":
+      return "Ce projet n'accepte pas de tâche de ta part : choisis-en un autre.";
+    case "already_promoted":
+      return "Cette tâche existe déjà : la page vient d'être relue.";
+    case "no_todolist":
+      return "Ce projet n'a pas de liste de tâches : choisis-en un autre ou crée une liste.";
+    case "no_todo":
+      return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
+    case "name_missing":
+      return "Donne un nom à la nouvelle liste.";
+    default:
+      return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
+  }
+}
+
+// Puts the focus on the control named by its `data-focus` once it is rendered,
+// then keeps it there while the page is reread: a control that React moves or
+// remounts (a point that changes place, a button that comes back after the
+// refetch) gets the focus back instead of leaving it on the body. The target is
+// dropped as soon as the focus goes anywhere else once it has been reached.
+const FOCUSABLE = "input, button, select, textarea, a[href], [tabindex]";
+
+export function useRefocus() {
+  const cible = useRef<{ name: string; force: boolean } | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      // A target not yet reached stays: React itself gives the focus back to a
+      // node it has just moved, which is not the person going elsewhere.
+      if (cible.current && !cible.current.force && t?.dataset?.focus !== cible.current.name) cible.current = null;
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
+  useEffect(() => {
+    const c = cible.current;
+    if (!c) return;
+    const marque = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
+    if (!marque) return;
+    // A mark on a wrapper (a searchable list) gives the focus to its field.
+    const el = marque.matches(FOCUSABLE) ? marque : (marque.querySelector<HTMLElement>(FOCUSABLE) ?? marque);
+    const actif = document.activeElement;
+    const perdu = !actif || actif === document.body || !actif.isConnected;
+    if (actif !== el && (c.force || perdu)) {
+      c.force = false;
+      el.focus();
+    } else if (actif === el) c.force = false;
+  });
+  return useCallback((name: string) => {
+    cible.current = { name, force: true };
+    tick((x) => x + 1);
+  }, []);
+}
