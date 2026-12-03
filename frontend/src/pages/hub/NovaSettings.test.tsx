@@ -1,0 +1,178 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderPage, skill, stub } from "../../test/hubSettings";
+
+const announcement = () => screen.getByTestId("settings-announcement");
+const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
+
+describe("Réglages du hub : Nova", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("les propositions, les savoirs, ceux du réseau et les dépôts ; jamais le jeton d'un dépôt", async () => {
+    stub();
+    renderPage("/hub/settings/nova");
+    const proposals = await screen.findByTestId("nova-proposals");
+    expect(within(proposals).getByText("Proposé le 2 novembre 2026, en parlant avec Tom Dupont")).toBeInTheDocument();
+    expect(within(proposals).getByText("Tarif des stages : le détail")).toBeInTheDocument();
+    const skills = screen.getByTestId("nova-skills");
+    expect(within(skills).getByText("(coupé)")).toBeInTheDocument();
+    expect(within(skills).getByRole("link", { name: "Modifier « Ancien tarif » dans l'ancienne interface" })).toHaveAttribute("href", "/hub_settings/nova_skills/3/edit");
+    expect(screen.getByTestId("nova-network-skills")).toHaveTextContent("Semisto en bref");
+    expect(screen.getByText("Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel, Décisions, Par sujet).")).toBeInTheDocument();
+    expect(screen.getByTestId("nova-repos")).toHaveTextContent("(avec jeton)");
+  });
+
+  it("valider la dernière proposition : un appel, annoncé même quand la ligne disparaît ; le focus va à « Savoirs de ce hub »", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Valider « Tarif des stages »" }));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Tarif des stages » validé"));
+    await waitFor(() => expect(screen.queryByTestId("nova-proposals")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("heading", { name: /^Savoirs de ce hub/ })).toHaveFocus());
+    expect(document.activeElement).not.toBe(document.body);
+    expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/nova_skills/1/approve", method: "PATCH", body: undefined }]);
+  });
+
+  it("valider une proposition parmi d'autres : le focus va à « Proposés par Nova », qui reste", async () => {
+    const { state } = stub();
+    state.nova.proposals = [...state.nova.proposals, skill(5, "Accès au verger", { pending: true, enabled: false })];
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Valider « Accès au verger »" }));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Accès au verger » validé"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Valider « Accès au verger »" })).toBeNull());
+    await waitFor(() => expect(screen.getByRole("heading", { name: /^Proposés par Nova/ })).toHaveFocus());
+  });
+
+  it("refuser une proposition se confirme dans la page ; Échap annule et rend le focus", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    const reject = await screen.findByRole("button", { name: "Refuser « Tarif des stages »" });
+    fireEvent.click(reject);
+    const question = await screen.findByText("Refuser « Tarif des stages » ? Il sera supprimé.");
+    await waitFor(() => expect(question).toHaveFocus());
+    fireEvent.keyDown(question, { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Refuser « Tarif des stages »" })).toHaveFocus());
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refuser « Tarif des stages »" }));
+    fireEvent.click(await screen.findByTestId("nova-reject-yes"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Tarif des stages » refusé."));
+    expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/nova_skills/1", method: "DELETE", body: undefined }]);
+  });
+
+  it("ajouter un savoir : le formulaire prend le focus, un titre manquant est refusé, puis un seul appel ; Annuler rend le focus", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByTestId("nova-add-skill"));
+    const heading = await screen.findByRole("heading", { name: "Nouveau savoir" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.queryByLabelText("Type de réunion")).toBeNull();
+    fireEvent.click(screen.getByTestId("nova-save"));
+    const title = screen.getByLabelText("Titre");
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    expect(title).toHaveAccessibleDescription("Donne un titre.");
+    expect(screen.queryByTestId("nova-error")).toBeNull();
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Accès au site" } });
+    fireEvent.change(screen.getByLabelText("Quand l'utiliser (facultatif)"), { target: { value: "Pour venir" } });
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Accès au site » ajouté."));
+    expect(writes(calls)).toEqual([
+      {
+        url: "/api/v1/hub_settings/nova_skills",
+        method: "POST",
+        body: { nova_skill: { title: "Accès au site", usage: "Pour venir", kind: "savoir", meeting_type_id: null, body: "", enabled: true } },
+      },
+    ]);
+    await waitFor(() => expect(screen.getByTestId("nova-add-skill")).toHaveFocus());
+  });
+
+  it("un gabarit vise un type de réunion ; modifier une proposition ne l'active pas", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByTestId("nova-add-template"));
+    await screen.findByRole("heading", { name: "Nouveau gabarit de compte rendu" });
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Compte rendu Semisto Day" } });
+    fireEvent.change(screen.getByLabelText("Type de réunion"), { target: { value: "11" } });
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Gabarit « Compte rendu Semisto Day » ajouté."));
+    await waitFor(() => expect(screen.getByTestId("nova-add-template")).toHaveFocus());
+    expect((writes(calls)[0]!.body as { nova_skill: { kind: string; meeting_type_id: number } }).nova_skill).toMatchObject({ kind: "minutes_template", meeting_type_id: 11 });
+
+    fireEvent.click(within(screen.getByTestId("nova-proposals")).getByRole("button", { name: "Modifier « Tarif des stages »" }));
+    await screen.findByRole("heading", { name: "Modifier « Tarif des stages »" });
+    expect(screen.queryByLabelText("Actif")).toBeNull();
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(writes(calls)).toHaveLength(2));
+    const body = (writes(calls)[1]!.body as { nova_skill: Record<string, unknown> }).nova_skill;
+    expect(writes(calls)[1]!.url).toBe("/api/v1/hub_settings/nova_skills/1");
+    expect(body).not.toHaveProperty("enabled");
+    expect(body.body).toBe("<p>Tarif des stages : le détail</p>");
+  });
+
+  it("un dépôt sans adresse https est refusé sans appel ; sinon il part avec son jeton", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.change(await screen.findByLabelText("Adresse du dépôt"), { target: { value: "github.com/x" } });
+    fireEvent.click(screen.getByTestId("repo-add"));
+    const url = screen.getByLabelText("Adresse du dépôt");
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    expect(url).toHaveAccessibleDescription("Indique l'adresse https du dépôt.");
+    expect(screen.queryByTestId("settings-refusal")).toBeNull();
+    expect(writes(calls)).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("Adresse du dépôt"), { target: { value: "https://github.com/exemple/savoirs" } });
+    fireEvent.change(screen.getByLabelText("Jeton (dépôt privé)"), { target: { value: "jeton-essai" } });
+    fireEvent.click(screen.getByTestId("repo-add"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Dépôt ajouté."));
+    expect(writes(calls)).toEqual([
+      { url: "/api/v1/hub_settings/nova_skill_repos", method: "POST", body: { nova_skill_repo: { repo_url: "https://github.com/exemple/savoirs", access_token: "jeton-essai" } } },
+    ]);
+  });
+
+  it("retirer un dépôt : la ligne disparaît, le retrait est annoncé et le focus va à « Dépôts de savoirs »", async () => {
+    stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer le dépôt https://github.com/exemple/nova-skills" }));
+    fireEvent.click(await screen.findByTestId("repo-delete-yes"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Dépôt retiré."));
+    await waitFor(() => expect(screen.queryByTestId("nova-repos")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Dépôts de savoirs" })).toHaveFocus());
+  });
+
+  it("modifier puis retirer un savoir : Annuler et Échap rendent le focus à « Retirer » ; retiré, le focus va à « Ajouter un savoir »", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier « Horaires de la pépinière »" }));
+    await screen.findByRole("heading", { name: "Modifier « Horaires de la pépinière »" });
+    fireEvent.click(screen.getByTestId("nova-delete-open"));
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.getByTestId("nova-delete-open")).toHaveFocus());
+    fireEvent.click(screen.getByTestId("nova-delete-open"));
+    const question = await screen.findByText("Retirer « Horaires de la pépinière » ? Nova ne le saura plus.");
+    fireEvent.keyDown(question, { key: "Escape" });
+    await waitFor(() => expect(screen.getByTestId("nova-delete-open")).toHaveFocus());
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("nova-delete-open"));
+    fireEvent.click(await screen.findByTestId("nova-delete-yes"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("« Horaires de la pépinière » retiré."));
+    await waitFor(() => expect(screen.getByTestId("nova-add-skill")).toHaveFocus());
+    expect(screen.queryByRole("button", { name: "Modifier « Horaires de la pépinière »" })).toBeNull();
+  });
+
+  it("enregistrer un savoir modifié rend le focus à son « Modifier »", async () => {
+    stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier « Horaires de la pépinière »" }));
+    await screen.findByRole("heading", { name: "Modifier « Horaires de la pépinière »" });
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("« Horaires de la pépinière » enregistré."));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier « Horaires de la pépinière »" })).toHaveFocus());
+  });
+});

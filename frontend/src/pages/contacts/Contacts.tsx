@@ -53,6 +53,16 @@ export function Contacts() {
     );
   const requete = useContacts(params, lentille === true);
   const titre = useRef<HTMLHeadingElement>(null);
+  // Arriving after a deletion (the Shell shows the message): focus goes to the
+  // page title once the list is read, never to the body.
+  const location = useLocation();
+  const [arrivalMessage] = useState(() => (location.state as { message?: string } | null)?.message ?? "");
+  const arrivalFocused = useRef(false);
+  useEffect(() => {
+    if (!arrivalMessage || !requete.data || arrivalFocused.current) return;
+    arrivalFocused.current = true;
+    titre.current?.focus();
+  }, [arrivalMessage, requete.data]);
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const d = requete.data;
 
@@ -338,7 +348,10 @@ function Contenu({
           <Tableau nom={personnes ? "Personnes" : "Organisations"} testId="contacts-tableau" entetes={entetes}>
             {d.lignes.map((c) => (
               <tr key={c.id} className={ligneTableau} data-testid="contacts-ligne" data-contact-id={c.id}>
-                <CelluleContact contact={c} />
+                <CelluleContact
+                  contact={c}
+                  action={<PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
+                />
                 {personnes && (
                   <td className="px-3 py-2 align-top text-sm text-loam-700" data-testid="contact-organisations">
                     {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
@@ -379,17 +392,7 @@ function Contenu({
                   <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
                 </td>
                 <td className="px-1 py-1 text-right align-top">
-                  <button
-                    type="button"
-                    data-ouvre-tiroir
-                    onClick={() => onApercu(c.id)}
-                    aria-label={`Aperçu de ${c.nom}`}
-                    title="Aperçu"
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/5 hover:text-brand-700 ${focus}`}
-                    data-testid="contact-apercu"
-                  >
-                    <Icon name="oeil" />
-                  </button>
+                  <PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="max-sm:hidden" testId="contact-apercu" />
                 </td>
               </tr>
             ))}
@@ -572,5 +575,23 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
         )}
       </article>
     </Tiroir>
+  );
+}
+
+// The « Aperçu » eye. On phones it sits next to the name (the table scrolls
+// sideways and the last column is out of reach); from `sm` up, in its column.
+function PreviewButton({ name, onClick, className, testId }: { name: string; onClick: () => void; className: string; testId: string }) {
+  return (
+    <button
+      type="button"
+      data-ouvre-tiroir
+      onClick={onClick}
+      aria-label={`Aperçu de ${name}`}
+      title="Aperçu"
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/5 hover:text-brand-700 ${focus} ${className}`}
+      data-testid={testId}
+    >
+      <Icon name="oeil" />
+    </button>
   );
 }

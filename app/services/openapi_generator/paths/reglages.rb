@@ -27,13 +27,18 @@ class OpenapiGenerator
                                       "invalid_locale outside the shipped locales. #{ADMIN}" }
           },
           "/hub_settings/finances" => {
-            "patch" => { "summary" => "Finances lens settings. Body: {safety_months, reference_hourly_rate_euros} — only " \
-                                      "the keys sent are touched; an empty value resets the default; out-of-bounds values " \
-                                      "are clamped. #{ADMIN}" }
+            "patch" => { "summary" => "Finances lens settings. Body: {safety_months (0.5 to 24, in steps of 0.5), " \
+                                      "reference_hourly_rate_euros (an amount in euros, 1 to 1000, read like any typed amount: " \
+                                      "\"85,50\", \"1 000\")}. Only the keys sent are touched; an empty value resets the default " \
+                                      "(the rate becomes unset). Anything unreadable, zero, negative or out of bounds is refused, " \
+                                      "nothing written: 422 invalid_safety_months or invalid_hourly_rate with messages. #{ADMIN}" }
           },
           "/hub_settings/fiscality" => {
             "patch" => { "summary" => "Hub fiscality: {vat_rates_text: \"0, 6, 12, 21\", mileage_rate_euros: \"0,42\"}. " \
-                                      "422 invalid on a malformed rate. #{ADMIN}" }
+                                      "422 invalid (with messages) on a malformed rate, on a comma between two digits " \
+                                      "(\"5,5\": decimals take a point), or when a removed rate is still carried by documents " \
+                                      "of the hub (expenses, revenues and their lines, sales invoice lines, shop products): the message names " \
+                                      "the rate and the count. #{ADMIN}" }
           },
           "/hub_settings/google_calendar" => {
             "patch" => { "summary" => "Turn the hub's Google Calendar event sync on or off. Body: {enabled: true|false}. " \
@@ -149,17 +154,19 @@ class OpenapiGenerator
                                     "last_read_at) and pdf {filename, byte_size, download_url (signed, 30 min)…}. #{ADMIN}" },
             "post" => { "summary" => "Create a carnet. Body: {title, description (HTML), pdf (signed_id from POST /direct_uploads, " \
                                      "application/pdf, 100 MB max), author_ids (ordered Member ids enrolled in the hub; others " \
-                                     "are ignored), published (true = online now; default draft)}. 422 invalid. #{ADMIN}" }
+                                     "are ignored), published (true = online now; default draft)}. 422 invalid (messages, fields)." \
+                                     " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}" => {
             "get" => { "summary" => "One carnet, with readers [{member_id, name, opens, last_read_at}] (who opened " \
                                     "it in the reader, most recent first). #{ADMIN}" },
             "patch" => { "summary" => "Update a carnet: only the keys sent are written; pdf replaces the file, author_ids " \
-                                      "replaces the ordered list, published=false takes it back offline. #{ADMIN}" },
+                                      "replaces the ordered list, published=false takes it back offline. 422 invalid (messages, fields)." \
+                                      " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" },
             "delete" => { "summary" => "Delete a carnet and its PDF. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}/publish" => {
-            "patch" => { "summary" => "Put a carnet online: members see it in My Semisto. #{ADMIN}" }
+            "patch" => { "summary" => "Put a carnet online: members see it in My Semisto. 422 invalid (messages) when the model refuses, e.g. a proposal without its PDF. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}/unpublish" => {
             "patch" => { "summary" => "Take a carnet offline (back to draft). #{ADMIN}" }
@@ -173,7 +180,8 @@ class OpenapiGenerator
                                       "topic_approved → manuscript_submitted ⇄ changes_requested → in_design → published). Body " \
                                       "{step: approve_topic | request_changes | approve_manuscript (with optional note, emailed to " \
                                       "the author) | publish_design (with pdf = signed_id of the formatted PDF)}. Each step emails " \
-                                      "who acts next. 422 wrong_stage / unknown_step. #{ADMIN}" }
+                                      "who acts next. 422 wrong_stage / unknown_step." \
+                                      " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" }
           },
           "/hub_settings/notebook_team" => {
             "get" => { "summary" => "The carnets editorial team: reviewers [{id, name}] (validate topics and manuscripts) and " \

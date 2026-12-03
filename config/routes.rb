@@ -2844,10 +2844,18 @@ end
       get "my/hub/reglages/modeles-listes", to: "my_hub_reglages#modeles_listes"
       get "my/hub/reglages/semos-outlets", to: "my_hub_reglages#semos_outlets"
       get "my/hub/reglages/marketplace", to: "my_hub_reglages#marketplace"
+      get "my/hub/reglages/notebooks", to: "my_hub_reglages#notebooks"
+      get "my/hub/reglages/notebook-team", to: "my_hub_reglages#notebook_team"
+      get "my/hub/reglages/notebook-requests", to: "my_hub_reglages#notebook_requests"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
+      # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      get "my/hub/settings/simple", to: "my_hub_settings#simple"
+      get "my/hub/settings/nova", to: "my_hub_settings#nova"
+      get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
+      delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
       get "my/hub/reglages/exports", to: "my_hub_data#exports"
       post "my/hub/reglages/exports", to: "my_hub_data#start_export"

@@ -143,10 +143,11 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
     assert_match(/60,00/, chips.last.text)
     link = css_select("[data-testid=history-plan-manage]").first
     rec = Recording.find_by!(recordable: @inscription)
-    assert_includes link["href"], "collect=#{rec.id}"
-    assert_includes link["href"], "#participant-#{rec.id}"
+    # The v2 session screen opens « Encaisser » on that row (`?collect=`).
+    assert_equal "/app/academy/sessions/#{rec.parent_id}?collect=#{rec.id}", link["href"]
 
-    get link["href"]
+    # The v1 row still honours the same parameter, for an old link.
+    get participant_list_path(rec.parent_id, collect: rec.id)
     assert_response :success
     assert_select "#participant-#{rec.id}[data-disclosure-open-value=true]"
     assert_select "[data-testid=participant-row][data-disclosure-open-value=false]", 0

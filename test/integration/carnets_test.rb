@@ -215,9 +215,25 @@ class CarnetsTest < ActionDispatch::IntegrationTest
   # ── API ────────────────────────────────────────────────────────────────────
 
   test "l'API dépose un carnet par envoi direct, le publie, le liste et le supprime" do
-    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "greffe.pdf",
-                                                  content_type: "application/pdf")
     headers = bearer(@admin)
+    # A signed_id seen elsewhere (any file URL carries one) attaches nothing:
+    # only a direct upload reserved by ME for THIS hub does.
+    stray = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "ailleurs.pdf", content_type: "application/pdf")
+    post "/api/v1/hub_settings/notebooks", headers: headers, as: :json,
+         params: { title: "La greffe", pdf: stray.signed_id }
+    assert_response :unprocessable_content
+    assert_equal({ "code" => "invalid_signed_id", "field" => "pdf" }, json["error"])
+    other_hub = Hub.where.not(id: @hub.id).first
+    elsewhere = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "ailleurs.pdf", content_type: "application/pdf",
+                                                       metadata: { "api_upload" => { "user_id" => @admin.id, "hub_id" => other_hub.id } })
+    post "/api/v1/hub_settings/notebooks", headers: headers, as: :json,
+         params: { title: "La greffe", pdf: elsewhere.signed_id }
+    assert_response :unprocessable_content
+    assert_equal 0, @hub.carnets.where(title: "La greffe").count
+
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "greffe.pdf",
+                                                  content_type: "application/pdf",
+                                                  metadata: { "api_upload" => { "user_id" => @admin.id, "hub_id" => @hub.id } })
     post "/api/v1/hub_settings/notebooks", headers: headers, as: :json,
          params: { title: "La greffe", description: "Pas à pas", pdf: blob.signed_id, author_ids: [ @two.id ] }
     assert_response :created
