@@ -2948,6 +2948,8 @@ end
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
+      get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.

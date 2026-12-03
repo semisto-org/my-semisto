@@ -1,8 +1,7 @@
 # v2 : la page d'une session, onglet « Inscrit·es » (`GET /api/v1/my/academy/sessions/:id`),
 # sérialisée depuis `Academio::PageSession`. Les libellés viennent de la v1
 # (i18n) et sortent traduits ; les liens mènent aux écrans v1 tant que leur
-# version React n'existe pas (les autres onglets, la fiche d'une inscription,
-# les réglages).
+# version React n'existe pas (les autres onglets, les réglages).
 #
 # `lecture` dit que la personne ne fait que LIRE la session (projet ouvert au
 # hub, pas membre) : l'écran n'offre alors aucun geste, comme la v1.
@@ -135,7 +134,7 @@ class AcademySessionResource
     ]
     answers = h.answers_count
     o << onglet(:answers, I18n.t("training.answers.link"), CHEMINS.participant_list_answers_path(l), compte: answers) if answers
-    o << onglet(:finances, I18n.t("training.finances.link"), CHEMINS.participant_list_finances_path(l), solde_cents: h.finances.net_cents)
+    o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
     o
   end
 
@@ -158,7 +157,7 @@ class AcademySessionResource
       id: rec.id,
       participant_id: pa.id,
       nom: contact.display_name,
-      fiche: CHEMINS.edit_participant_path(rec),
+      fiche: "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}",
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,

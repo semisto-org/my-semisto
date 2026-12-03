@@ -375,6 +375,16 @@ class OpenapiGenerator
             "post" => { "summary" => "One cell of the attendance matrix: new → present, otherwise present ⇄ absent — Attendance.toggle!. Both ids are recording ids of THIS activity. (POST /academio/attendances sets an explicit state, behind the academio grant.)",
                         "parameters" => [ list, param("schedule_entry_recording_id", type: "integer", required: true),
                                           param("participant_recording_id", type: "integer", required: true) ] }
+          },
+          "/participant_lists/{participant_list_id}/finance_closing" => {
+            "post" => { "summary" => "Close the training's finances: freezes the contribution (common pot and pole pot, or the Semisto Experience shares) as the v1 « Bilan » tab does, PoleContribution#close!. " \
+                                     "Hub admins, or academio / administratio grant holders (403 forbidden otherwise). `figures` is the object the person confirmed, as GET /my/academy/sessions/{id}/finances serves it " \
+                                     "under contribution.figures: 409 figures_changed (with the current figures) when the finances moved since, nothing frozen; 422 figures_required without it. " \
+                                     "409 already_closed (a replay or a concurrent closing never closes twice: unique per project); 422 not_applicable outside any contribution rule. " \
+                                     "Screen session only: a Bearer token gets 403 screen_only (the academio lens keeps its own closing API). 201 {closed: true}.",
+                        "parameters" => [ list, param("figures", type: "object", required: true, description: "Amounts in cents, as served in contribution.figures.") ] },
+            "delete" => { "summary" => "Reopen the training's finances (hub admins only, 403 forbidden otherwise): the amounts become an estimate again and leave the pots, PoleContribution#reopen!. 409 not_closed (also for a concurrent second reopening). Screen session only: 403 screen_only for a Bearer token. 200 {closed: false}.",
+                          "parameters" => [ list ] }
           }
         }
       end
@@ -437,6 +447,17 @@ class OpenapiGenerator
           "/participants/{id}/resend_confirmation" => {
             "post" => { "summary" => "Resend the registration confirmation as is, logged as a manual send — Participant#resend_confirmation!. 422 no_email.",
                         "parameters" => [ participant ] }
+          },
+          "/participants/{id}/refund_payment" => {
+            "post" => { "summary" => "Refund a PAID payment of this registration, in full, as the v1 registration form does: Payment#refund! (issued at Stripe when the payment went through Stripe, " \
+                                     "or manual=true to record a refund already made from the bank). amount_cents is the amount the person confirmed: 409 amount_changed (with the payment's amount_cents) " \
+                                     "when the payment no longer carries it; 422 amount_required without it. Replayed on an already refunded payment: 200 with already_refunded true, nothing done twice. " \
+                                     "422 not_refundable (not paid, not via Stripe without manual, Stripe refused: a generic message, Stripe's own stays in the log) with message. 404 for a payment of another registration. " \
+                                     "Screen session only: money leaves from the screen, a Bearer token gets 403 screen_only. " \
+                                     "200 with payment {id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund}, already_refunded, money {expected_cents, paid_cents}.",
+                        "parameters" => [ participant, param("payment_id", type: "integer", required: true),
+                                          param("amount_cents", type: "integer", required: true, description: "The payment's full amount, as confirmed on screen."),
+                                          param("manual", type: "boolean") ] }
           }
         }
       end

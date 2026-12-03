@@ -116,6 +116,23 @@ class ExperienceDecompteTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=financio-pot-project]", text: /Jardins d'ici/
   end
 
+  test "v2: the « Bilan » tab serves the statement and the API closes the three confirmed shares" do
+    connecte!(@admin)
+    get "/api/v1/my/academy/sessions/#{@list.id}/finances"
+    assert_response :success
+    c = JSON.parse(response.body).dig("academy_session_finances", "contribution")
+    assert_equal [ "experience", "open", true ], c.values_at("kind", "status", "can_close")
+    assert_equal({ "net_cents" => 14_000, "trainer_cents" => 9_800, "pole_cents" => 2_800, "project_cents" => 1_400 }, c["figures"])
+    assert_equal [ 18_000, 4_000, 13_800, "Jardins d'ici", 70 ],
+                 [ c.dig("experience", "revenue_cents"), c.dig("experience", "reimbursed_cents"), c.dig("experience", "invoice_cents"),
+                   c.dig("experience", "pot_name"), c.dig("experience", "rule", "trainer_percent") ]
+
+    post "/api/v1/participant_lists/#{@list.id}/finance_closing", headers: { "Origin" => "http://www.example.com" }, params: { figures: c["figures"] }, as: :json
+    assert_response :created
+    closing = ContributionClosing.find_by!(project: @activity)
+    assert_equal [ 0, 2_800, 1_400, 9_800 ], [ closing.common_pot_cents, closing.pole_pot_cents, closing.project_pot_cents, closing.trainer_cents ]
+  end
+
   test "le formateur lit son décompte et le montant à facturer dans My Semisto" do
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
     get "/my/experience/#{@activity.id}"

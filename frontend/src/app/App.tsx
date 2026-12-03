@@ -58,9 +58,11 @@ import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Seance as AcademySeance } from "../pages/academy/Seance";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
+import { Finances as AcademyBilan } from "../pages/academy/Finances";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
@@ -156,6 +158,7 @@ export const routes = [
       { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/contacts/:id/edit", element: <AcademyModifierContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/finances", element: <AcademyBilan /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
       { path: "academy/sessions/:id/prix", element: <AcademyPrix /> },
@@ -166,6 +169,7 @@ export const routes = [
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
+      { path: "academy/sessions/:id/registrations/:registrationId", element: <AcademyRegistration /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },

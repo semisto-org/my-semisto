@@ -2226,6 +2226,36 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/finances" => { "get" => {
+        "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
+                     "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
+                     "summary {collected_cents, pending_cents, other_revenue_cents, expenses_cents, net_cents, expected_cents, outstanding_cents, discounts_cents}, " \
+                     "contribution (null outside any rule) {kind (pole|experience), status (open|closed), closed_on, closed_by, net_cents, drift_cents, can_close, can_reopen (the model's right AND write access to the project), " \
+                     "figures (what closing freezes, to send back to POST /participant_lists/{id}/finance_closing; null when closed or not applicable), " \
+                     "pole {label, rate_percent, pole_rate_percent, common_pot_cents, pole_pot_cents} or experience {rule {effective_from, trainer_percent, pole_percent, project_percent} or null, " \
+                     "pot_name, revenue_cents, reimbursed_cents, net_cents, trainer_cents, pole_cents, project_cents, invoice_cents, cancelled, uncovered_cents}}, " \
+                     "registrations [{id, name, url (the v2 registration page), status, status_label, category, packs, expected_cents, paid_cents, last_paid_on, outstanding_cents}] (unpaid first), " \
+                     "revenues [{id, name, date, amount_cents (incl. VAT, this training's share)}], expenses [{id, name, date, category, amount_cents (excl. VAT, this training's share), " \
+                     "total_excl_vat_cents (the whole document when shared, else null)}], record_expense_url (null without the administratio grant).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : la fiche d'une inscription (v1 participants#edit).
+      "/my/academy/sessions/{id}/registrations/{registration_id}" => { "get" => {
+        "summary" => "One registration of an Academy session, as the v1 registration form (participants#edit) reads it ({id} = the ParticipantList recording, " \
+                     "{registration_id} = a Participant recording of THIS list the person can open; 404 otherwise). Same guard as the « Inscrit·es » tab. " \
+                     "registration {id, session {id, name, url}, writable (false: the person only reads the session, no gesture), " \
+                     "contact {id, name, first_name, last_name, email, phone, region, organisations, contacts_url (null without the contacto grant), can_merge}, " \
+                     "fields {status, participant_category_id (recording id), carpooling, departure_postal_code, departure_city, departure_country, photo_consent, internal_note_html}, " \
+                     "options {statuses, carpoolings [{value, label}], categories [{id (recording id), label}]}, money {expected_cents, paid_cents}, " \
+                     "payments [{id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund (stripe|manual|null)}], " \
+                     "pending_payment {id, amount_cents, url (public pay link)} or null, emails {journal_url, can_resend, sent [{id, kind, label, seance, manual, sent_at}]}, " \
+                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, fields [{label, value}], form_empty}}. " \
+                     "Writes go through PATCH /participants/{id}, PATCH /participants/{id}/contact, POST /participants/{id}/create_payment, send_payment_link, " \
+                     "resend_confirmation and refund_payment.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
       "/my/academy/sessions/{id}/seances/new" => { "get" => {
         "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
@@ -2953,7 +2983,7 @@ class OpenapiGenerator
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
       "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },
-      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise" } },
+      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise (a Stripe refusal reads as a generic message, Stripe's own stays in the log). Screen session only: a Bearer token gets 403 screen_only." } },
       "/payments/outstanding" => { "get" => { "summary" => "Who has not settled: expected vs paid per participant (filter: participant_list_id)" } },
       "/payments/plans" => { "get" => { "summary" => "Payment plans with their installments and outstanding (filter: participant_id)" } },
       # ISC-408 — les pings : MES conversations 1:1/groupe, scopées hub ; archive irréversible.
