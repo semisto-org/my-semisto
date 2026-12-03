@@ -1081,6 +1081,43 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 : les Fournisseurs d'Administratif (lentille administratio).
+      "/my/administratif/fournisseurs" => { "get" => {
+        "summary" => "The Administratif suppliers directory in the current hub (one row per counterpart: a contact of the hub, or a name typed on expenses), " \
+                     "filtered like the v1 /administratio/fournisseurs screen (same parameter names: q, roles[], tri, sens). The period is the chosen exercice " \
+                     "(the structure's own fiscal year when it has one, else the calendar year; none for « tous »). Requires administratio (403 insufficient_scope otherwise). " \
+                     "administratif_fournisseurs {contexte, barre (as /my/administratif/accueil), filtres {q, roles, tri, sens, actifs, options {roles, tris}}, " \
+                     "colonnes {table: suppliers, ordre, masquees, requises, defaut, libelles}, lignes [{cle, contact_id, name, role {cle, libelle}, pieces, " \
+                     "depenses, depenses_nb, recettes, recettes_nb (excl. VAT, cents), a_payer (incl. VAT), derniere, membre {etat (en_ordre|echue), jusquau} or null, " \
+                     "semos (cents) or null, vat_number, email, city, page}] (at most plafond; a few queries for the whole list, none per row), total, plafond (5000), " \
+                     "tronque, totaux {depenses, recettes, a_payer} (whole filter), aucun}.",
+        "parameters" => %w[structure_id exercice q roles[] tri sens].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
+      "/my/administratif/fournisseurs/{id}" => { "get" => {
+        "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
+                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_nb, recettes_ttc, " \
+                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
+                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] +
+                        %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      },
+        "patch" => {
+          "summary" => "Edit the billing record of a contact of the current hub (404 otherwise), as the v1 suppliers drawer and its vat_number / email cells: " \
+                       "contact {organisation_name, first_name, last_name, vat_number, email, street, postal_code, city, country} (InvoiceBuyersController::FIELDS; " \
+                       "any other key is ignored; values are stripped; same validations and VAT number normalisation as v1). Requires administratio. " \
+                       "Returns fournisseur (as GET, with contact {kind, ...fields}); 422 {error {code invalid, messages, champs}}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "contact" => { "type" => "object", "properties" => ::Administratio::SuppliersController::CHAMPS_CONTACT.to_h { |k| [ k.to_s, { "type" => "string" } ] } }
+          } } } } }
+        } },
+      "/my/administratif/fournisseurs/par-nom" => { "get" => {
+        "summary" => "A supplier known only by a name typed on expenses (v1 fournisseurs/par-nom): a name that designates a single contact of the hub returns " \
+                     "that contact's record. Same body as /my/administratif/fournisseurs/{id} (facturation null for a typed name). 422 name_required without nom.",
+        "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
+        } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
       "/my/administratif/mouvements" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
@@ -1232,6 +1269,20 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 : les Frais kilométriques d'Administratif (A12, lentille administratio).
+      "/my/administratif/frais-km" => { "get" => {
+        "summary" => "The Administratif mileage claims of the current hub as the v1 /administratio/mileage_claims table shows them: an admin of the hub sees every " \
+                     "claim, a member only theirs. The period is the chosen exercice (the structure's own fiscal year when it has one, else the calendar year; " \
+                     "none for « tous »), a claim being placed at its creation date; the structure does not filter claims, as in v1. Requires administratio " \
+                     "(403 insufficient_scope otherwise). administratif_frais_km {contexte, barre (as /my/administratif/accueil), filtres {status}, " \
+                     "onglets [{cle, libelle, nombre}] (counted on the exercice), colonnes {table: mileage_claims, ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes [{id, reference, requester, period, journey, kilometers, rate_cents, amount_cents, status {cle, libelle}, expense {id, name} or null, " \
+                     "created, amount_locked, edit_fields}] (at most plafond), total, plafond (5000), tronque, totaux {amount, kilometers} (whole filter), admin, " \
+                     "aucune, avis}. The drawer and the actions (approve, reject, mark_paid, field, update) are /administratio/mileage_claims/{id}.",
+        "parameters" => %w[structure_id exercice status].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \
