@@ -1,0 +1,256 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { MeetingPage } from "../../api/meetings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Réunion d'équipe : novembre",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  when_label: null, location: null, video_url: null, notes_html: null, cancelled: null,
+  meeting_mode: true, can_organize: true, can_write: true, owner_options: [], people: [],
+  status: "upcoming",
+  type: null, previous: null, next: null,
+  organizers: ["Léa Martin"], participants: ["Léa Martin"], attendees: [],
+  agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
+  minutes: null,
+  minutes_gestures: null,
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+};
+
+type Call = { method: string; path: string; body: unknown };
+
+const LAST: NonNullable<MeetingPage["last_time"]> = {
+  previous: { id: 39, label: "Réunion d'équipe : octobre · 3 novembre →", url: "/app/meetings/39" },
+  summary_paragraphs: ["Le cursus est lancé.", "Reste ouvert le choix de l'installateur."],
+  minutes: true,
+  total: 3,
+  tallies_title: "Les tâches de novembre 2026, par personne",
+  tallies: [
+    {
+      owner_id: 2, owner: "Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière", total: 2, settled: 1, outstanding: 1, percent: 50, count_label: "1 faite sur 2", open_label: "1 ouverte",
+      actions: [
+        { id: 7, body: "Relire le budget", settled: true, state_label: "Réglée en séance" },
+        { id: 8, body: "Écrire le protocole d'accueil", settled: false, state_label: "Encore ouverte" },
+      ],
+    },
+    { owner_id: null, owner: null, total: 1, settled: 0, outstanding: 1, percent: 0, count_label: "aucune faite sur 1", open_label: "1 ouverte", actions: [] },
+  ],
+  outstanding: [
+    { id: 8, body: "Écrire le protocole d'accueil", owner: "Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière", carried: false },
+    { id: 9, body: "Planifier la fête", owner: null, carried: false },
+  ],
+  can_carry: true,
+};
+
+let transcriptKo = false;
+
+function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {}) {
+  const state: MeetingPage = structuredClone(base);
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const path = url.replace(/^\/api\/v1/, "");
+      const method = init.method ?? "GET";
+      if (method !== "GET") calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      const refus = refuse[`${method} ${path}`];
+      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
+      if (method === "GET" && path === "/recordings/40/transcript" && transcriptKo) return ok({ error: { code: "boom" } }, 500);
+      if (method === "GET" && path === "/recordings/40/transcript")
+        return ok({ transcript: { voices_total: 2, lines: [{ speaker: "A", speaker_name: "Léa Martin", text: "On commence." }, { speaker: "B", speaker_name: "Tom Exemple", text: "Le budget d'abord." }] } });
+      const carry = path.match(/^\/recordings\/40\/last_time\/carry\/(\d+)$/);
+      if (method === "POST" && carry) {
+        state.last_time!.outstanding = state.last_time!.outstanding.map((a) => (a.id === Number(carry[1]) ? { ...a, carried: true } : a));
+        return ok({ meeting_action: {} }, 201);
+      }
+      if (method === "POST" && path === "/recordings/40/last_time/carry_all") {
+        const n = state.last_time!.outstanding.filter((a) => !a.carried).length;
+        state.last_time!.outstanding = state.last_time!.outstanding.map((a) => ({ ...a, carried: true }));
+        return ok({ meeting_actions: Array.from({ length: n }, () => ({})) }, 201);
+      }
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return calls;
+}
+
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+function press(el: HTMLElement) {
+  el.focus();
+  fireEvent.click(el);
+}
+
+const said = () => screen.getByTestId("meeting-announce");
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Meeting page, the rest of v1", () => {
+  it("reads who added it, its recurrence, when it ended and the useful links of its type", async () => {
+    serve({
+      ...BASE,
+      status: "ended",
+      creator: "Léa Martin",
+      recurrence_label: "Toutes les semaines",
+      ended_times: "Réunion terminée, de 09:30 à 11:05",
+      type_links: [
+        { id: 1, label: "Le tableau de bord", url: "/app/projets", internal: true },
+        { id: 2, label: "Le dossier partagé", url: "https://drive.exemple.org/dossier", internal: false },
+      ],
+    });
+    renderPage();
+    const ligne = await screen.findByTestId("meeting-byline");
+    expect(ligne).toHaveTextContent("Ajouté par Léa Martin");
+    expect(ligne).toHaveTextContent("Récurrence : Toutes les semaines");
+    expect(screen.getByText("Réunion terminée, de 09:30 à 11:05")).toBeInTheDocument();
+    const liens = within(screen.getByRole("region", { name: "Liens utiles" }));
+    expect(liens.getByRole("link", { name: "Le tableau de bord" })).not.toHaveAttribute("target");
+    const externe = liens.getByRole("link", { name: "Le dossier partagé (s'ouvre dans un nouvel onglet)" });
+    expect(externe).toHaveAttribute("target", "_blank");
+    expect(externe).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("« La dernière fois »: the summary, each person's tally and tasks, and carrying the open ones one by one", async () => {
+    const calls = serve({ ...BASE, last_time: LAST });
+    renderPage();
+    const encart = within(await screen.findByRole("region", { name: "La dernière fois" }));
+    expect(encart.getByRole("button", { name: "La dernière fois" })).toHaveAttribute("aria-expanded", "true");
+    expect(encart.getByText("Le cursus est lancé.")).toBeInTheDocument();
+    expect(encart.getByRole("link", { name: "Réunion d'équipe : octobre · 3 novembre →" })).toHaveAttribute("href", "/meetings/39");
+    expect(encart.getByRole("link", { name: "Voir le compte rendu" })).toHaveAttribute("href", "/meetings/39");
+
+    const tom = encart.getByRole("button", { name: "Les tâches de Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière, 1 faite sur 2, 1 ouverte" });
+    expect(encart.getByText("(Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière)")).not.toHaveClass("whitespace-nowrap");
+    expect(tom).toHaveAttribute("aria-expanded", "false");
+    press(tom);
+    expect(tom).toHaveAttribute("aria-expanded", "true");
+    expect(encart.getByText("Réglée en séance")).toBeVisible();
+    expect(encart.getByText("Sans porteur", { selector: "span" })).toBeInTheDocument();
+
+    press(encart.getByRole("button", { name: "Reprendre « Écrire le protocole d'accueil »" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Écrire le protocole d'accueil » rejoint les tâches de cette réunion."));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/last_time/carry/8", body: undefined });
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Reprise"));
+    expect(encart.queryByRole("button", { name: "Reprendre « Écrire le protocole d'accueil »" })).not.toBeInTheDocument();
+  });
+
+  it("« Tout reprendre » carries every open task and puts the focus on the list", async () => {
+    const calls = serve({ ...BASE, last_time: LAST });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Tout reprendre" }));
+    await waitFor(() => expect(said()).toHaveTextContent("2 tâches rejoignent les tâches de cette réunion."));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/last_time/carry_all" });
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Encore ouvertes"));
+    expect(screen.queryByRole("button", { name: "Tout reprendre" })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Reprise")).toHaveLength(2);
+  });
+
+  it("a carry refused by the server is an alert that takes the focus; a reader gets no gesture", async () => {
+    serve({ ...BASE, last_time: LAST }, { "POST /recordings/40/last_time/carry/9": [409, "already_settled"] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Reprendre « Planifier la fête »" }));
+    const alerte = await screen.findByTestId("meeting-alert");
+    expect(alerte).toHaveTextContent("Cette tâche a été soldée entre-temps : la page vient d'être relue.");
+    expect(document.activeElement).toBe(alerte);
+    cleanup();
+
+    serve({ ...BASE, can_write: false, last_time: { ...LAST, can_carry: false } });
+    renderPage();
+    await screen.findByRole("region", { name: "La dernière fois" });
+    expect(screen.queryByRole("button", { name: /Reprendre/ })).not.toBeInTheDocument();
+  });
+
+  it("folded once the meeting has ended, it opens on demand", async () => {
+    serve({ ...BASE, status: "ended", last_time: LAST });
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "La dernière fois" });
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Le cursus est lancé.")).not.toBeInTheDocument();
+    press(bouton);
+    expect(await screen.findByText("Le cursus est lancé.")).toBeVisible();
+  });
+
+  it("the transcript reads its state and its lines, which take the focus once opened", async () => {
+    serve({
+      ...BASE,
+      status: "ended",
+      transcript: {
+        present: true, status: "ready", status_label: "transcrit sur le serveur · 12 min", ready: true, audio_name: "reunion.m4a", duration_label: "1 h 32",
+        voices_total: 2, voices_attributed: 1, processing_since: null, unavailable: false, failure: null,
+        voices_url: "/schedule_entries/40/transcript/voices", download_url: "/schedule_entries/40/transcript/download",
+      },
+    });
+    renderPage();
+    const section = within(await screen.findByRole("region", { name: "Enregistrement et transcript" }));
+    expect(section.getByTestId("meeting-transcript-chips")).toHaveTextContent("État : transcrit sur le serveur · 12 min");
+    expect(section.getByText("Voix attribuées · 1/2")).toBeInTheDocument();
+    expect(section.getByRole("link", { name: "Télécharger le fichier" })).toHaveAttribute("href", "/schedule_entries/40/transcript/download");
+    expect(section.getByRole("link", { name: "Attribuer les voix" })).toHaveAttribute("href", "/schedule_entries/40/transcript/voices");
+    const lire = section.getByRole("button", { name: "Lire le transcript" });
+    press(lire);
+    const titre = await section.findByRole("heading", { name: "Le transcript · 2 répliques · 2 voix" });
+    await waitFor(() => expect(document.activeElement).toBe(titre));
+    expect(section.getByText("Le budget d'abord.")).toBeInTheDocument();
+    expect(lire).toHaveAttribute("aria-expanded", "true");
+
+    // A later reread that fails keeps the lines already read.
+    transcriptKo = true;
+    press(section.getByRole("button", { name: "Refermer le transcript" }));
+    press(section.getByRole("button", { name: "Lire le transcript" }));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Le transcript · 2 répliques"));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(section.getByText("Le budget d'abord.")).toBeInTheDocument();
+    expect(section.queryByRole("alert")).not.toBeInTheDocument();
+    transcriptKo = false;
+  });
+
+  it("an ended meeting without a transcript says so; a failure says what went wrong", async () => {
+    serve({ ...BASE, status: "ended", transcript: { present: false } });
+    renderPage();
+    expect(await screen.findByText("Rien de déposé pour l'instant.")).toBeInTheDocument();
+    cleanup();
+
+    serve({
+      ...BASE,
+      status: "ended",
+      transcript: {
+        present: true, status: "failed", status_label: "la transcription a échoué", ready: false, audio_name: null, duration_label: null,
+        voices_total: 0, voices_attributed: 0, processing_since: null, unavailable: false, failure: "Le serveur n'a pas réussi à lire ce fichier audio.",
+        voices_url: "/schedule_entries/40/transcript/voices", download_url: null,
+      },
+    });
+    renderPage();
+    expect(await screen.findByText("Le serveur n'a pas réussi à lire ce fichier audio.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lire le transcript" })).not.toBeInTheDocument();
+  });
+});

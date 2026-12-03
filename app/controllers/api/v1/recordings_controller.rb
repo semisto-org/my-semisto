@@ -454,7 +454,10 @@ module Api
       def unboost
         recording = find_recording
         # On ne retire QUE le sien : un jeton ne défait pas le boost d'un autre.
-        boost = recording.boosts.find_by(booster: Current.user)
+        # `boost_id` (facultatif) nomme LEQUEL des siens, comme la Messagerie ;
+        # sans lui, le premier, comme avant.
+        mes_boosts = recording.boosts.where(booster: Current.user)
+        boost = params[:boost_id].present? ? mes_boosts.find_by(id: params[:boost_id]) : mes_boosts.order(:created_at).first
         return render_error("boost_not_found", :not_found) unless boost
 
         boost.destroy!

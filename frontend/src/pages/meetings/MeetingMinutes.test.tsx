@@ -28,6 +28,8 @@ const BASE: MeetingPage = {
   agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
   minutes: null,
   minutes_gestures: { source: "", by_hand: false, can_request: true, can_share: false },
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
 };
 
 type Call = { method: string; path: string; body: unknown };

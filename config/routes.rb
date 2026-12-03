@@ -2745,6 +2745,14 @@ end
       get "my/search", to: "my_search#index"
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
       get "my/marketplace", to: "my_marketplace#index"
+      # v2 : une annonce, et publier / corriger / retirer / remettre en ligne la sienne.
+      get "my/marketplace/listings/new", to: "my_marketplace_listings#new"
+      get "my/marketplace/listings/:id", to: "my_marketplace_listings#show", constraints: { id: /\d+/ }
+      get "my/marketplace/listings/:id/edit", to: "my_marketplace_listings#edit", constraints: { id: /\d+/ }
+      post "my/marketplace/listings", to: "my_marketplace_listings#create"
+      patch "my/marketplace/listings/:id", to: "my_marketplace_listings#update", constraints: { id: /\d+/ }
+      patch "my/marketplace/listings/:id/archive", to: "my_marketplace_listings#archive", constraints: { id: /\d+/ }
+      patch "my/marketplace/listings/:id/republish", to: "my_marketplace_listings#republish", constraints: { id: /\d+/ }
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : les Sondages des Outils d'équipe, la règle de l'écran v1 (tout membre lit ;
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).

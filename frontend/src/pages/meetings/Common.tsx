@@ -12,7 +12,7 @@ export function Breadcrumb({ steps, current }: { steps: { label: string; to: str
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {steps.map((s) => (
           <li key={s.to} className="flex min-w-0 items-center gap-x-2">
-            <Link to={s.to} className={`inline-flex min-h-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+            <Link to={s.to} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
               {s.label}
             </Link>
             <span aria-hidden="true">›</span>
@@ -174,4 +174,36 @@ export function useRefocus() {
     cible.current = { name, force: true };
     tick((x) => x + 1);
   }, []);
+}
+
+// The useful links of a meeting type (v1 `meeting_type_links/_section`): an
+// internal link stays in the tab, an external one opens a new tab and says so.
+export function UsefulLinks({ id, links }: { id: string; links: { id: number; label: string; url: string; internal: boolean }[] }) {
+  if (links.length === 0) return null;
+  return (
+    <section aria-labelledby={id} data-testid="meeting-type-links">
+      <h2 id={id} className="m-0 text-xl font-extrabold text-loam-800">
+        Liens utiles
+      </h2>
+      <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">
+        {links.map((l) => (
+          <li key={l.id} className="min-w-0">
+            <a
+              href={l.url}
+              {...(l.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+              className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
+            >
+              {l.label}
+              {!l.internal && (
+                <>
+                  {" "}
+                  <span className="sr-only">(s'ouvre dans un nouvel onglet)</span>
+                </>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

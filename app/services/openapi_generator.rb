@@ -261,7 +261,7 @@ class OpenapiGenerator
       } },
       "/recordings/{id}/boost" => {
         "post" => { "summary" => "Boost (short reaction; content defaults to 🙌)" },
-        "delete" => { "summary" => "Remove YOUR boost only" }
+        "delete" => { "summary" => "Remove YOUR boost only: boost_id (optional) names which of yours, otherwise your first one" }
       },
       "/recordings/{id}/subscription" => {
         "post" => { "summary" => "Subscribe to notifications" },
@@ -896,12 +896,44 @@ class OpenapiGenerator
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
                                                      "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
-                                                     "kind (product|service|rental), filter=semisto (outlets only) and q (every word, accents ignored). " \
+                                                     "kind (product|service|rental), filter=semisto (outlets only) or filter=mine (the bearer's own listings in every status, " \
+                                                     "with status; no outlets) and q (every word, accents ignored). " \
                                                      "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
                                                      "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
                                         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
-                                                          { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto] } },
+                                                          { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto mine] } },
                                                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
+      "/my/marketplace/listings/{id}" => {
+        "get" => { "summary" => "A marketplace listing's page, as My Semisto shows it: kind and its label, status (published|archived|withdrawn), validated, title, " \
+                                "price { semos, donation } and the location and stock labels from v1, description_html, photos [{id, url}] (1200 px), author " \
+                                "{id, name, initials, avatar_url, directory_url}, mine, withdrawal_reason (when withdrawn), reward (the author's, once validated), " \
+                                "moderator (the bearer moderates its hub), can_request, hub (only when the bearer is a member of several hubs). " \
+                                "Readable in every hub the bearer is an ASBL member of; an archived listing only by its author, a withdrawn one by its author " \
+                                "or a moderator of its hub; 404 otherwise. Requires the projecto scope. 403 not_a_member without an ASBL membership.",
+                   "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "patch" => { "summary" => "Correct one's own listing (the author only, 404 otherwise): kind, title, description (HTML), price_semos and donation_euros " \
+                                  "(« 0,5 », « 20 »), unit, stock, unlimited, location_kind (pickup|online), location, forest_garden_pledge (required again when the " \
+                                  "title or the kind changes, which also sends it back to review), photos [signed_id from POST /direct_uploads, images only, " \
+                                  "read from their bytes], remove_photo_ids []. 200 {id, message}; 422 invalid {message, fields}. A gesture of the screen: " \
+                                  "403 screen_only for a Bearer token, 403 impersonation_refused while impersonating.",
+                     "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/marketplace/listings/{id}/edit" => { "get" => {
+        "summary" => "What the edit form needs for one's own listing (404 otherwise): hubs, kinds, photo limits and listing (its current values and photos).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/listings/new" => { "get" => {
+        "summary" => "What the « Publier une annonce » form needs: hubs the bearer can publish in, default_hub_id (the hub of the Semos wallet first), " \
+                     "kinds, max_photos, max_photo_bytes, photo_types." } },
+      "/my/marketplace/listings" => { "post" => {
+        "summary" => "Publish a listing, online at once and awaiting review (as v1): hub_id (one of the bearer's hubs, the default otherwise) and the " \
+                     "fields of PATCH /my/marketplace/listings/{id}. 201 {id, message}; 422 invalid {message, fields}. A gesture of the screen: 403 " \
+                     "screen_only for a Bearer token, 403 impersonation_refused while impersonating." } },
+      "/my/marketplace/listings/{id}/archive" => { "patch" => {
+        "summary" => "Take one's own listing off the marketplace (the author only); it stays readable by the author. Same guards as PATCH.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/listings/{id}/republish" => { "patch" => {
+        "summary" => "Put one's own archived or withdrawn listing back online (the author only), without its badge after a withdrawal. Same guards as PATCH.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
       "/my/projects/{project_id}/messages" => { "get" => {
         "summary" => "The message board tab of a project, resolved in the project's own hub (one of mine; 404 otherwise, " \
                      "and for anything not openable there, like a closed Academy session): projet {id, name, hub_id, archived, " \
@@ -2460,7 +2492,12 @@ class OpenapiGenerator
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
-                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by}, null until the meeting has ended}. Rich text is sanitized HTML (the ActionText render).",
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, retouched, template, edited_by, edited_at, nova_stamp, edit_stamp}, null until the meeting has ended, " \
+                     "can_write, people, my_note, task_targets, minutes_gestures, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
+                     "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
+                     "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
+                     "comments [{id, author, created_at, created_label, body_html, voice_note}], comments_closed, can_comment, thread_separators [{label, at}], " \
+                     "boosts [{id, content, author, mine}], can_boost}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.

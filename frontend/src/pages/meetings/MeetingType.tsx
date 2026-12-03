@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router";
 import { useMeetingType, type MeetingTypeDetail } from "../../api/meetings";
 import { carte, focus } from "../academy/CadreAcademy";
-import { Breadcrumb, dateLabel, LoadState } from "./Common";
+import { Breadcrumb, dateLabel, LoadState, UsefulLinks } from "./Common";
 
 // The page of a meeting type, after the v1 `meeting_types#show` screen: its
 // useful links, its editions with how many of their tasks are done, and the
@@ -40,27 +40,7 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
         </p>
       </header>
 
-      {t.links.length > 0 && (
-        <section aria-labelledby="type-liens">
-          <h2 id="type-liens" className="m-0 text-xl font-extrabold text-loam-800">
-            Liens utiles
-          </h2>
-          <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">
-            {t.links.map((l) => (
-              <li key={l.id}>
-                <a
-                  href={l.url}
-                  {...(l.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                  className={`inline-flex min-h-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
-                >
-                  {l.label}
-                  {!l.internal && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <UsefulLinks id="type-liens" links={t.links} />
 
       <section aria-labelledby="type-editions">
         <h2 id="type-editions" className="m-0 text-xl font-extrabold text-loam-800">
@@ -72,7 +52,7 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
           <ul className={`${carte} m-0 mt-3 list-none divide-y divide-loam-100 p-0`} data-testid="meeting-type-editions">
             {t.editions.map((e) => (
               <li key={e.recording_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
-                <Link to={`/meetings/${e.recording_id}`} className={`inline-flex min-h-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+                <Link to={`/meetings/${e.recording_id}`} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
                   {e.title}
                 </Link>
                 {e.starts_at && <span className="text-sm text-loam-600">{dateLabel(e.starts_at)}</span>}
