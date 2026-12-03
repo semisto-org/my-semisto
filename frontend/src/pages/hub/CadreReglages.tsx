@@ -31,6 +31,21 @@ export function raison(x: unknown, repli: string) {
 // refus répété se rejoue, et le focus part dans un effet, après le rendu qui
 // pose aria-invalid et le message. Avec un champ fautif (son id), c'est le
 // champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
+// Rend le focus APRÈS le rendu qui fait réapparaître la cible (bouton « Modifier » revenu en
+// mode lecture, etc.) : un effet post-commit, déclenché par un compteur, plutôt qu'un
+// requestAnimationFrame lancé depuis le rappel d'une mutation, où la cible n'existe pas encore.
+export function useFocusApres() {
+  const [demande, setDemande] = useState<{ cible: () => HTMLElement | null; n: number } | null>(null);
+  useEffect(() => {
+    if (demande) demande.cible()?.focus();
+  }, [demande]);
+  return useCallback(
+    (cible: string | (() => HTMLElement | null)) =>
+      setDemande((d) => ({ cible: typeof cible === "string" ? () => document.getElementById(cible) : cible, n: (d?.n ?? 0) + 1 })),
+    [],
+  );
+}
+
 export function useRefus(idMessage: string) {
   const [refus, set] = useState<{ texte: string; champ: string | null; n: number } | null>(null);
   const alerte = useRef<HTMLParagraphElement>(null);

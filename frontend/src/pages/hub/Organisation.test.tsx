@@ -305,6 +305,39 @@ describe("Réglages du hub : Types de réunion", () => {
     expect(annonce()).toHaveTextContent("« Dossier » est maintenant le 2e sur 2.");
   });
 
+  it("enregistrer un type puis un lien : le focus revient sur leur bouton « Modifier », relu après le rendu", async () => {
+    // Le navigateur peut servir une frame avant le rendu qui rend le bouton : on joue ce cas,
+    // un requestAnimationFrame immédiat. Seul un effet post-commit retrouve alors la cible.
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
+    stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES), {
+      reponses: {
+        "PATCH /api/v1/meeting_types/4": [{}, 200, (e) => void (e.types[0]!.nom = "Journée Semisto")],
+        "PATCH /api/v1/meeting_types/4/links/11": [{}, 200, (e) => void (e.types[0]!.liens[0]!.libelle = "Classeur")],
+      },
+    });
+    renderPage("/hub/reglages/types-reunion");
+    await screen.findByRole("heading", { level: 3, name: "Semisto Day" });
+    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Modifier le type Semisto Day" }));
+    const nom = await waitFor(() => {
+      const n = document.getElementById("type-4-nom") as HTMLInputElement;
+      expect(n).toHaveFocus();
+      return n;
+    });
+    fireEvent.change(nom, { target: { value: "Journée Semisto" } });
+    fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier le type Journée Semisto" })).toHaveFocus());
+    expect(document.activeElement).not.toBe(document.body);
+    expect(annonce()).toHaveTextContent("Type « Journée Semisto » mis à jour.");
+
+    const day = carte("Journée Semisto");
+    fireEvent.click(within(day).getByRole("button", { name: "Modifier le lien Dossier" }));
+    const form = within(day).getByRole("form", { name: "Modifier le lien Dossier" });
+    fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Classeur" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier le lien Classeur" })).toHaveFocus());
+    expect(annonce()).toHaveTextContent("Lien « Classeur » mis à jour.");
+  });
+
   it("un lien à l'adresse invalide est refusé sur son champ, avant l'envoi", async () => {
     const appels = stub("types-reunion", "hub_reglages_types_reunion", structuredClone(TYPES));
     renderPage("/hub/reglages/types-reunion");
