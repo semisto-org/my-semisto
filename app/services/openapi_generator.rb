@@ -1327,6 +1327,21 @@ class OpenapiGenerator
                      "modeles [{id, nom, description, taches, lignes (one task per line, optional \"| J+7\")}]}. Write with /hub_settings/todolist_templates. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/semos-outlets" => { "get" => {
+        "summary" => "Hub settings, Semos outlets and vouchers (v1 /hub_settings/semos_outlets): hub_reglages_semos_outlets {hub, navigation, " \
+                     "open (Semos opened in the hub), poles [{id, label}], training_types [{id, name}], catalogue [{pole {id, label}, outlets " \
+                     "[{id, pole_id, title, description, price_cents, price_label, price_text, promo_amount_cents, promo_amount_text, member_yearly_cap, " \
+                     "pole_wide_cap, stock, cap_label, stock_label, available_from, available_until, active, sale (on_sale|out_of_window|off_sale), " \
+                     "sale_label, training_type_id, training_type}]}], pending and closed (last 20) [{id, code, status, quantity, title, pole, member, " \
+                     "created_on, amount_cents, amount_label, cancel_confirm (pending only), closed_label (closed only)}]}. Labels are formatted " \
+                     "as on v1 (Semos.amount). Write with /hub_settings/semos_outlets and /hub_settings/semos_redemptions/{id}/honor|cancel. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/marketplace" => { "get" => {
+        "summary" => "Hub settings, Marketplace (v1 /hub_settings/marketplace): hub_reglages_marketplace {hub, navigation, candidates " \
+                     "[{id, name, email}] (Members enrolled in the hub), moderator_ids, monthly_reward_cap, pending_rewards, pending_rewards_label " \
+                     "(null when none)}. Write with PATCH /hub_settings/marketplace. Hub ADMINS only (403 forbidden)."
+      } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \

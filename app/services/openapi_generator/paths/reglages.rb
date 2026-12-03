@@ -206,6 +206,9 @@ class OpenapiGenerator
                                     "that share it), stock (null = unlimited), sale window, on_sale. #{ADMIN}" },
             "post" => { "summary" => "Create an outlet. Body: {pole_id, title, description, price_cents, member_yearly_cap, " \
                                      "pole_wide_cap, stock, available_from, available_until, active, training_type_id, promo_amount_cents}. " \
+                                     "Amounts may instead come as typed text, as on the screen: price (Semos, « 1,5 ») and promo_amount " \
+                                     "(euros, « 12,50 »); an empty text clears it, a non-number is 422 invalid with field. A model refusal " \
+                                     "is 422 invalid with messages and fields (attribute names). " \
                                      "With training_type_id and promo_amount_cents (euro cents), each unit bought creates a " \
                                      "single-use promo code valid for any session of that activity type. Buying stays in My " \
                                      "Semisto (member session, explicit confirmation). #{ADMIN}" }
@@ -228,6 +231,15 @@ class OpenapiGenerator
           "/hub_settings/semos_redemptions/{id}/cancel" => {
             "patch" => { "summary" => "Cancel a pending voucher: the purchase is reversed in the ledger (Semos back to the " \
                                       "member) and the stock restored. 422 not_pending otherwise. #{ADMIN}" }
+          },
+          "/hub_settings/marketplace" => {
+            "get" => { "summary" => "The members' marketplace settings of the hub: moderators [{id, name}] (Members who review " \
+                                    "listings in My Semisto; hub admins moderate too), monthly_reward_cap (rewards of 0.1 Semos per " \
+                                    "validated listing, per member and per month; 0 stops them) and pending_rewards (waiting for the " \
+                                    "common pot). #{ADMIN}" },
+            "patch" => { "summary" => "Set the marketplace settings: {moderator_ids (Member ids enrolled in the hub, others ignored; " \
+                                      "the list sent replaces the moderators), monthly_reward_cap (whole number, 0 or more)}. Atomic: " \
+                                      "422 invalid with field monthly_reward_cap leaves everything unchanged. #{ADMIN}" }
           },
           "/hub_settings/projects/{id}" => {
             "patch" => { "summary" => "One-gesture settings of an active project of the hub (never a template), as v1 /hub_settings/projects: " \
