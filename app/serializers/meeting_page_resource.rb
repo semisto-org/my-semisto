@@ -73,11 +73,14 @@ class MeetingPageResource
         comments: recording.comments.includes(:creator, :recordable).map { |c| commentaire(c) },
         comments_closed: recording.comments_closed?,
         can_comment: ecrit && !recording.comments_closed?,
-        thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601 } },
+        thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
         # La barre de boost (v1 `shared/boost_bar`) : lisible par tous, posée et
         # retirée par qui écrit au projet (`Boost` garde la frontière).
         boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
-        can_boost: ecrit
+        can_boost: ecrit,
+        # Les propositions de points (v1 `agenda_proposals/_section`), en mode
+        # réunion : rendues s'il y en a ou si ce lecteur peut proposer.
+        proposals: (propositions(entry, viewer) if reunion)
       }
     end
 
@@ -212,12 +215,47 @@ class MeetingPageResource
       contenu ? HELPERS.sanitize_action_text_content(contenu).to_s : ""
     end
 
+    def propositions(entry, viewer)
+      organise = entry.organized_by?(viewer)
+      cible = (entry.postpone_target(viewer) if organise)
+      {
+        items: entry.agenda_proposals.ordered.includes(:author, :postponed_from).map do |p|
+          {
+            id: p.id,
+            title: p.title,
+            description: p.description,
+            author: p.author&.display_name,
+            mine: p.author_id == viewer&.id,
+            postponed_from: (I18n.t("agenda_proposals.reporte_de", date: I18n.l(p.postponed_from.starts_at.to_date, format: :long)) if p.postponed_from&.starts_at)
+          }
+        end,
+        can_propose: entry.proposable_by?(viewer),
+        closed_notice: (if entry.cancelled? then I18n.t("agenda_proposals.annulee")
+                        elsif entry.proposals_closed? then I18n.t("agenda_proposals.closes")
+                        end),
+        # Les gestes d'organisateur : ajouter à l'ordre du jour (pas sur une
+        # réunion annulée), reporter, supprimer. La garde reste au modèle.
+        can_decide: organise,
+        can_accept: organise && entry.agenda_editable_by?(viewer),
+        postpone_to: (cible && I18n.t("agenda_proposals.report_vers", title: cible.recording.title, date: I18n.l(cible.starts_at.to_date, format: :long))),
+        postpone_unavailable: (report_impossible(entry) if organise && cible.nil?),
+        title_max: AgendaProposal::TITLE_MAX,
+        description_max: AgendaProposal::DESCRIPTION_MAX
+      }
+    end
+
+    def report_impossible(entry)
+      return I18n.t("agenda_proposals.report_sans_type") unless entry.meeting_type
+
+      I18n.t("agenda_proposals.report_impossible", type: entry.meeting_type.name)
+    end
+
     def commentaire(c)
       corps = c.recordable
       {
         id: c.id,
         author: c.creator&.display_name,
-        created_at: c.created_at.iso8601,
+        created_at: c.created_at.iso8601(3),
         created_label: horodatage(c.created_at),
         body_html: (corps.body.to_s if corps.respond_to?(:body) && corps.body.present?),
         voice_note: corps.respond_to?(:voice_note) && corps.voice_note.attached?
