@@ -484,8 +484,9 @@ class Contact < ApplicationRecord
   # supprime le perdant, et trace l'opération via un Event. Tout ou rien (transaction).
   #
   # Refusé si : même contact, kind différent, hub différent (isolation stricte).
-  # Irréversible (comme Basecamp). Le Recording propre du perdant (et son fil de
-  # commentaires) est supprimé avec lui — on ne ré-attache pas l'ActionText.
+  # Irréversible (comme Basecamp). Depuis C3 (v2), le fil du Recording du perdant
+  # (commentaires, abonnés, boosts, favoris, renvois) et ses rôles Academy
+  # (listes d'ids en jsonb) passent sur le gagnant avant sa suppression.
   def merge_into!(other, actor:)
     raise MergeError, "on ne peut pas fusionner un contact avec lui-même" if other.nil? || other.id == id
     raise MergeError, "les deux contacts doivent appartenir au même hub" unless other.hub_id == hub_id
@@ -502,6 +503,8 @@ class Contact < ApplicationRecord
       reassign_pieces!(other)
       reassign_project_holders!(other)
       reassign_session_feedbacks!(other)
+      reassign_recording_thread!(other)
+      reassign_listes_ids!(other)
       coordonnees = coordonnees_a_reprendre(other)
       member_repris = other.member_id if member_id.nil?
       notes_reprises = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordonnees) ].compact.join("<br>")
@@ -558,6 +561,59 @@ class Contact < ApplicationRecord
     Expense.where(beneficiary_contact_id: other.id).update_all(beneficiary_contact_id: id)
     Shop::Sale.where(contact_id: other.id).update_all(contact_id: id)
     SalesInvoice.where(contact_id: other.id).update_all(contact_id: id)
+    # C3 (v2) : un subside dont le perdant était le financeur restait sans
+    # financeur (`funded_subsidies`, dependent: :nullify) : il suit la fiche gardée.
+    Subsidy.where(funder_id: other.id).update_all(funder_id: id)
+  end
+
+  # C3 (v2) : LE FIL DE LA FICHE ABSORBÉE NE SE PERD PLUS. Ses commentaires
+  # (les enfants de son `Recording`) passent sous le `Recording` de la fiche
+  # gardée, avec ses abonnés ; sans ça, `other.destroy!` les détruisait avec
+  # leur parent. Les abonnés déjà abonnés à la fiche gardée ne sont pas
+  # doublés (`idx_subscriptions_unique`).
+  def reassign_recording_thread!(other)
+    theirs = other.recording
+    return unless theirs
+
+    mine = recording_for_spine
+    return unless mine
+
+    Recording.where(parent_id: theirs.id).update_all(parent_id: mine.id, bucket_id: mine.bucket_id)
+    deja = mine.subscriptions.pluck(:user_id)
+    theirs.subscriptions.where.not(user_id: deja).update_all(subscribable_id: mine.id)
+    # Les boosts, les favoris (un par personne) et les renvois qui pointaient
+    # vers la fiche absorbée la suivent aussi.
+    theirs.boosts.update_all(boostable_id: mine.id)
+    deja = mine.bookmarks.pluck(:user_id)
+    theirs.bookmarks.where.not(user_id: deja).update_all(bookmarkable_id: mine.id)
+    deja = mine.incoming_references.pluck(:source_recording_id) + [ mine.id ]
+    theirs.incoming_references.where.not(source_recording_id: deja).update_all(target_recording_id: mine.id)
+    other.association(:recording).reset
+  end
+
+  # C3 (v2) : LES RÔLES ACADEMY SUIVENT LA FICHE GARDÉE. Quatre listes d'ids en
+  # jsonb (sans clé étrangère) citent des contacts : l'accès et l'animation d'un
+  # projet, l'animation d'une séance, les formateurs d'un type de formation.
+  # Sans ça, la fiche gardée perdait ces rôles en silence. Tout se lit dans le
+  # hub du contact ; une séance n'a pas de hub, on y arrive par son projet.
+  def reassign_listes_ids!(other)
+    seances = ScheduleEntry.joins("INNER JOIN recordings ON recordings.recordable_type = 'ScheduleEntry' " \
+                                  "AND recordings.recordable_id = schedule_entries.id " \
+                                  "INNER JOIN projects ON projects.id = recordings.bucket_id")
+                           .where(projects: { hub_id: hub_id })
+    n = [ other.id ].to_json
+    t = [ other.id.to_s ].to_json
+    [
+      [ Project.where(hub_id: hub_id).where("projects.access_contact_ids @> ?::jsonb OR projects.access_contact_ids @> ?::jsonb", n, t), "access_contact_ids" ],
+      [ Project.where(hub_id: hub_id).where("projects.facilitator_ids @> ?::jsonb OR projects.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
+      [ seances.where("schedule_entries.facilitator_ids @> ?::jsonb OR schedule_entries.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
+      [ TrainingType.where(hub_id: hub_id).where("training_types.trainer_ids @> ?::jsonb OR training_types.trainer_ids @> ?::jsonb", n, t), "trainer_ids" ]
+    ].each do |cites, colonne|
+      cites.klass.where(id: cites.select(:id)).find_each do |ligne|
+        ids = Array(ligne[colonne]).map { |v| v.to_i == other.id ? id : v.to_i }.uniq
+        ligne.update_columns(colonne => ids)
+      end
+    end
   end
 
   # Porteur d'un design : une ligne par (projet, contact). Si les deux fiches
@@ -608,6 +664,9 @@ class Contact < ApplicationRecord
       next if valeur.blank? || coordonnees.key?(champ) || valeur.casecmp?(self[champ].to_s.strip)
 
       "#{libelle} (fiche fusionnée) : #{ERB::Util.html_escape(valeur)}"
+    end
+    if other.member_id && member_id && other.member_id != member_id
+      lignes << "Autre membre (fiche fusionnée) : #{ERB::Util.html_escape(other.member&.name.presence || "##{other.member_id}")}"
     end
     lignes << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_hors_web?(other)
     lignes.any? ? "<p>#{lignes.join('<br>')}</p>" : nil
