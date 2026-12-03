@@ -12,23 +12,36 @@ module Api
 
         def index
           flags = SemosFlag.where(hub_id: current_hub.id).includes(:user, :reviewed_by, timesheet: { recording: :bucket })
-          flags = flags.where(status: params[:status]) if params[:status].present?
+          flags = flags.where(status: params[:status]) if params[:status].is_a?(String) && params[:status].present?
           render json: { semos_flags: flags.order(created_at: :desc, id: :desc).limit(200).map { flag_json(_1) } }
         end
 
+        # Le statut se relit sous verrou : deux relectures simultanées ne
+        # passent pas toutes les deux.
         def clear
-          return conflict unless @flag.status.in?(%w[pending rejected])
-          @flag.clear!(by: Current.user)
+          decided = @flag.with_lock do
+            next false unless @flag.status.in?(%w[pending rejected])
+            @flag.clear!(by: Current.user)
+            true
+          end
+          return conflict unless decided
           @flag.notify_reviewed_later
           render json: { semos_flag: flag_json(@flag) }
         end
 
+        # Le mot est une chaîne non vide : un objet n'est ni enregistré ni envoyé.
         def reject
-          return conflict unless @flag.pending?
-          if params[:note].to_s.squish.blank?
+          note = params[:note]
+          outcome = @flag.with_lock do
+            next :conflict unless @flag.pending?
+            next :note_required unless note.is_a?(String) && note.squish.present?
+            @flag.reject!(by: Current.user, note: note)
+            :rejected
+          end
+          return conflict if outcome == :conflict
+          if outcome == :note_required
             return render_error("note_required", :unprocessable_content, message: I18n.t("semos.flags.errors.note_required").upcase_first)
           end
-          @flag.reject!(by: Current.user, note: params[:note])
           @flag.notify_reviewed_later
           render json: { semos_flag: flag_json(@flag) }
         end
