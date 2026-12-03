@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { CommentCard } from "../../components/CommentCard";
 import {
   useAddSubtask,
   useCommentTodo,
   useCopyTodo,
   useFollowTodo,
   useMoveTodo,
+  projectTodoKey,
   useProjectTodo,
   useTodoDestinations,
   useTrashSubtask,
@@ -1174,6 +1176,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const list = useRef<HTMLOListElement>(null);
   const [error, setError, alertKey] = useAlertText();
   const [focusLast, setFocusLast] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // The comment just posted, once the page has reloaded: focus goes to it.
   useEffect(() => {
@@ -1207,30 +1210,27 @@ function Comments({ ctx }: { ctx: Ctx }) {
 
   return (
     <section aria-labelledby="t-comments" className="flex flex-col gap-3">
-      <h2 id="t-comments" className="m-0 text-lg font-bold text-loam-900">
+      <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
         Commentaires
       </h2>
       {data.comments.length === 0 ? (
         <p className="m-0 text-loam-600">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
-          {data.comments.map((c) => {
-            const author = c.author?.name ?? "Quelqu'un";
-            return (
-              <li key={c.id} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
-                <span aria-hidden="true" className="flex-none">
-                  <Avatar name={author} size={32} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
-                    <span className="font-bold text-loam-800">{author}</span> · <time dateTime={c.created_at}>{dateAndTime(c.created_at)}</time>
-                  </p>
-                  {c.body_html && <div className={richText} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-                  {c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
-                </div>
-              </li>
-            );
-          })}
+          {data.comments.map((c) => (
+            <CommentCard
+              key={c.id}
+              c={c}
+              author={c.author?.name ?? "Quelqu'un"}
+              meta={<time dateTime={c.created_at}>{dateAndTime(c.created_at)}</time>}
+              body={c.body_html && <div className={richText} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
+              extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+              hubId={ctx.hubId}
+              queryKey={projectTodoKey(data.project.id, data.todo.id)}
+              announce={ctx.announce}
+              onTrashed={() => heading.current?.focus()}
+            />
+          ))}
         </ol>
       )}
       {ctx.writable && (
