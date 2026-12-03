@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, Sommaire } from "../../api/messagerie";
+import { attendreFocus, trouverDialogue } from "../../test/attentes";
 
 // Gérer ses conversations : nouveau message direct (sélecteur de personnes),
 // le menu ··· (sourdine, renommer, ajouter, quitter), la pastille « En ligne ».
@@ -111,7 +112,7 @@ describe("Messagerie : gérer ses conversations", () => {
     const ouvrir = await screen.findByRole("button", { name: "Nouveau message direct" });
     ouvrir.focus();
     fireEvent.click(ouvrir);
-    const boite = await screen.findByRole("dialog", { name: "Nouveau message direct" });
+    const boite = await trouverDialogue("Nouveau message direct");
     expect(boite).toHaveAttribute("aria-modal", "true");
     const recherche = within(boite).getByRole("searchbox", { name: "Chercher une personne" });
     expect(recherche).toHaveFocus();
@@ -145,7 +146,7 @@ describe("Messagerie : gérer ses conversations", () => {
     stub();
     renderPage("/messagerie");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau message direct" }));
-    const boite = await screen.findByRole("dialog", { name: "Nouveau message direct" });
+    const boite = await trouverDialogue("Nouveau message direct");
     for (const nom of [/Julie Exemple/, /Marc Exemple/, /Élodie Exemple/]) fireEvent.click(await within(boite).findByRole("checkbox", { name: nom }));
     const annonces = () => within(boite).getAllByRole("status").map((x) => x.textContent);
 
@@ -168,7 +169,7 @@ describe("Messagerie : gérer ses conversations", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
     renderPage("/messagerie");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau message direct" }));
-    const boite = await screen.findByRole("dialog", { name: "Nouveau message direct" });
+    const boite = await trouverDialogue("Nouveau message direct");
     expect(within(boite).getByRole("heading", { name: "Nouveau message direct" })).toHaveFocus();
     expect(await within(boite).findByRole("alert")).toHaveTextContent("Impossible de charger les personnes.");
   });
@@ -179,7 +180,7 @@ describe("Messagerie : gérer ses conversations", () => {
     const ouvrir = await screen.findByRole("button", { name: "Nouveau message direct" });
     ouvrir.focus();
     fireEvent.click(ouvrir);
-    const boite = await screen.findByRole("dialog", { name: "Nouveau message direct" });
+    const boite = await trouverDialogue("Nouveau message direct");
     fireEvent.click(within(boite).getByRole("button", { name: "Écrire" }));
     expect(within(boite).getByRole("alert")).toHaveTextContent("Choisis au moins une personne à qui écrire.");
     expect(appels.filter((a) => a.url.endsWith("/my/messaging/pings"))).toHaveLength(0);
@@ -221,7 +222,7 @@ describe("Messagerie : gérer ses conversations", () => {
     fireEvent.click(within(renommer).getByRole("button", { name: "Renommer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH" && a.url.endsWith("/pings/10/name"))?.body).toEqual({ name: "Semis d'hiver" }));
     expect(await screen.findByText("Conversation renommée « Semis d'hiver ».")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Options de la conversation" })).toHaveFocus());
+    await attendreFocus("button", { name: "Options de la conversation" });
 
     m = await menu();
     fireEvent.click(within(m).getByRole("menuitem", { name: "Ajouter quelqu'un" }));

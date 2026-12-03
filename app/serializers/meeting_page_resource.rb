@@ -66,25 +66,16 @@ class MeetingPageResource
         # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
         # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
         transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
-        # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
-        # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
-        # fait que lire le projet et sur un fil clos. Les séparateurs « Pendant /
-        # Après la réunion » se dérivent des horodatages, comme en v1.
-        # Chaque commentaire porte ce que lit son ••• (v1 `shared/_comment_menu`).
-        comments: commentaires(recording, viewer, ecrit),
-        comments_closed: recording.comments_closed?,
-        can_comment: ecrit && !recording.comments_closed?,
+        # Les séparateurs « Pendant / Après la réunion » du fil se dérivent des
+        # horodatages, comme en v1.
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
-        # La barre de boost (v1 `shared/boost_bar`) : lisible par tous, posée et
-        # retirée par qui écrit au projet (`Boost` garde la frontière).
-        boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
-        can_boost: ecrit,
         # Les propositions de points (v1 `agenda_proposals/_section`), en mode
         # réunion : rendues s'il y en a ou si ce lecteur peut proposer.
-        proposals: (propositions(entry, viewer) if reunion),
-        # Le bloc d'abonnés sous le fil (v1 `shared/_subscription_block`).
-        subscription: abonnement(recording, viewer, ecrit)
-      }
+        proposals: (propositions(entry, viewer) if reunion)
+        # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
+        # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
+        # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
+      }.merge(RecordingThreadFields.call(recording, viewer: viewer, writable: ecrit))
     end
 
     private
@@ -251,43 +242,6 @@ class MeetingPageResource
       return I18n.t("agenda_proposals.report_sans_type") unless entry.meeting_type
 
       I18n.t("agenda_proposals.report_impossible", type: entry.meeting_type.name)
-    end
-
-    def commentaires(recording, viewer, ecrit)
-      liste = recording.comments.includes(:creator, :recordable).to_a
-      menu = CommentMenuFields.new(liste, viewer: viewer, writable: ecrit)
-      liste.map { |c| commentaire(c).merge(menu.for(c)) }
-    end
-
-    # Qui sera prévenu, et les deux gestes de v1 : « Ne pas me notifier / Me
-    # notifier » sur sa propre souscription, et « Ajouter/retirer des
-    # personnes… » parmi qui peut voir la réunion (`mentionable_users`, la même
-    # pièce fermée que l'API applique). Les candidats ne partent qu'à qui écrit
-    # au projet : un lecteur n'abonne personne. Nova, l'utilisateur IA, n'est
-    # jamais proposé : il ne lit aucune notification.
-    def abonnement(recording, viewer, ecrit)
-      abonnes = recording.subscriptions.includes(:user).order(:created_at).filter_map(&:user)
-      projet = recording.bucket
-      candidats = ecrit && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a.reject(&:ai?) : []
-      {
-        sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: abonnes.size),
-        subscribers: abonnes.map { |u| { id: u.id, name: u.display_name } },
-        subscribed: abonnes.include?(viewer),
-        can_subscribe: ecrit,
-        candidates: candidats.map { |u| { id: u.id, name: u.display_name, subscribed: abonnes.include?(u) } }
-      }
-    end
-
-    def commentaire(c)
-      corps = c.recordable
-      {
-        id: c.id,
-        author: c.creator&.display_name,
-        created_at: c.created_at.iso8601(3),
-        created_label: horodatage(c.created_at),
-        body_html: (corps.body.to_s if corps.respond_to?(:body) && corps.body.present?),
-        voice_note: corps.respond_to?(:voice_note) && corps.voice_note.attached?
-      }
     end
 
     def derniere_fois(entry, viewer, reprend)

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ListingPage } from "../../api/myMarketplaceListing";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // Fictitious people.
 const ME = {
@@ -229,7 +230,7 @@ describe("Marketplace listing page", () => {
     expect(screen.getByTestId("marketplace-archived-notice")).toBeInTheDocument();
 
     fireEvent.click(republish);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer de la marketplace" })).toHaveFocus());
+    await attendreFocus("button", { name: "Retirer de la marketplace" });
     await waitFor(() => expect(screen.getByTestId("marketplace-status-message")).toHaveTextContent("Ton annonce est de nouveau en ligne."));
     expect(calls.filter((c) => c.method === "PATCH").map((c) => c.url.split("/").pop())).toEqual(["archive", "republish"]);
   });
@@ -249,13 +250,13 @@ describe("Marketplace listing page", () => {
   it("arriving from the grid, without a message: the title takes the focus, never <body>", async () => {
     stub();
     renderPage();
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Figuier greffé" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Figuier greffé" });
   });
 
   it("arriving from the form with its message: the title takes the focus", async () => {
     stub({ page: { ...PAGE, mine: true, can_request: false, request: null } });
     renderPage({ pathname: "/marketplace/5", state: { message: "Ton annonce est à jour." } });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Figuier greffé" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Figuier greffé" });
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ton annonce est à jour."));
   });
 

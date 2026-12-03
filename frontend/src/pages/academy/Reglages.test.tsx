@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { PageReglages } from "../../api/academyReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -155,7 +156,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la session" }));
     expect(screen.getByText(/quittent My Semisto pour toute l'équipe/)).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer la session" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer la session" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la session" }));
     fireEvent.click(screen.getByRole("button", { name: "Oui, supprimer la session" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy"));
@@ -194,7 +195,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     gabarit.focus();
     fireEvent.click(gabarit);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Appliquer le gabarit" })).toBeNull());
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Détails de la formation" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Détails de la formation" });
   });
 
   it("une suppression refusée se dit « Pas supprimée », dans son bloc", async () => {

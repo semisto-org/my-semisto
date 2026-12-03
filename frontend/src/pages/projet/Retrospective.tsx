@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useRetrospective, useSaveRetrospective, type RetroFields, type RetrospectivePage, type RetroStep } from "../../api/projectRetrospectives";
-import { ouvrirRetrospective } from "../../lib/v1";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { focus } from "../academy/CadreAcademy";
 import { LoadState, useFeedback, type Feedback } from "../meetings/Common";
@@ -10,13 +9,16 @@ import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
 import { Frame, lien, primaire, retrosPath, titre, useBoardId } from "./Retrospectives";
 import { champ, etiquette, TextField, type Autosave } from "./retroFields";
 import { Aar, Kiss, Timeline } from "./RetrospectiveSteps";
+import { Decisions, Follow, Observations } from "./RetrospectiveClosing";
+import { MeetingBoosts, MeetingComments } from "../meetings/MeetingThread";
+import { retrospectiveKey } from "../../api/projectRetrospectives";
 
 // One retrospective, after v1 `retrospectives#show`: the guided session, one
 // screen per step (`?step=`), the steps strip saying where we are and
 // « Précédent / Suivant » moving the session along. Every field saves itself
 // as it is written (v1 `retro-autosave`), through PATCH /recordings/:id.
-// Preparation, Timeline, After Action Review and KISS are here; the other
-// steps still open in v1.
+// Under the session, as under every recording: the boosts, the comment thread
+// and who is notified (the meeting's thread, on the retro's own page).
 
 export const STEP_LABELS: Record<RetroStep, string> = {
   prep: "Préparation",
@@ -203,13 +205,12 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
           <Aar data={data} autosave={autosave} />
         ) : step === "kiss" ? (
           <Kiss data={data} feedback={feedback} />
+        ) : step === "observations" ? (
+          <Observations data={data} autosave={autosave} />
+        ) : step === "decisions" ? (
+          <Decisions data={data} feedback={feedback} />
         ) : (
-          <p className="m-0 text-loam-700">
-            Cette étape s'ouvre encore dans l'ancienne version.{" "}
-            <a href={ouvrirRetrospective(r.id, step)} className={lien}>
-              Ouvrir la rétro dans l'ancienne version
-            </a>
-          </p>
+          <Follow data={data} autosave={autosave} feedback={feedback} />
         )}
       </section>
 
@@ -247,6 +248,19 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
           <span />
         )}
       </nav>
+
+      <Thread data={data} feedback={feedback} />
+    </>
+  );
+}
+
+function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedback }) {
+  const r = data.retrospective;
+  const place = { queryKey: retrospectiveKey(data.project.id, r.id), hubId: data.project.hub_id };
+  return (
+    <>
+      <MeetingBoosts m={r} feedback={feedback} place={place} subject="la rétro" />
+      <MeetingComments m={r} feedback={feedback} place={place} />
     </>
   );
 }

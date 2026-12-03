@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { EcheanceWorkflow, PageWorkflow } from "../../api/academyWorkflow";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -186,7 +187,7 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     lancer.focus();
     fireEvent.click(lancer);
     await screen.findByRole("heading", { level: 3, name: "Préparer" });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Workflow" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Workflow" });
     cleanup();
 
     const parti = structuredClone(LANCE);

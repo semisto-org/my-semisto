@@ -32,6 +32,7 @@ const ligne = (cle: string, nom: string, extra: Partial<LigneVolontaire> = {}): 
   controles: [OK],
   ...extra,
 });
+import { trouverDialogue } from "../../test/attentes";
 
 const LISTE: ListeVolontaires = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
@@ -223,7 +224,7 @@ describe("Administratif, Volontaires", () => {
   it("la fiche d'une personne dans le tiroir : ses défraiements, Retirer seulement sur un forfait retirable", async () => {
     const appels = stub();
     renderPage("/administratif/volontaires?exercice=2026&personne=user-2");
-    const tiroir = await screen.findByRole("dialog", { name: "Tom Exemple" });
+    const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     expect(appels.some((a) => a.url.includes("/volontaires/personne?cle=user-2&exercice=2026"))).toBe(true);
     const [km, forfait] = within(tiroir).getAllByTestId("paiement");
@@ -236,7 +237,7 @@ describe("Administratif, Volontaires", () => {
   it("retirer un forfait : une confirmation dont le bouton prend le focus ; Annuler rend le focus ; retiré, c'est annoncé", async () => {
     const appels = stub();
     renderPage("/administratif/volontaires?personne=user-2");
-    const tiroir = await screen.findByRole("dialog", { name: "Tom Exemple" });
+    const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
     await waitFor(() => expect(within(tiroir).getByRole("button", { name: "Retirer le défraiement" })).toHaveFocus());
@@ -253,7 +254,7 @@ describe("Administratif, Volontaires", () => {
   it("le dernier défraiement retiré : la personne quitte la liste et le tiroir se ferme", async () => {
     stub({ fiche: { ...FICHE, paiements: [FICHE.paiements[1]!], faits: { ...FICHE.faits, paiements: 1 } } });
     const router = renderPage("/administratif/volontaires?personne=user-2");
-    const tiroir = await screen.findByRole("dialog", { name: "Tom Exemple" });
+    const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement" }));
@@ -266,7 +267,7 @@ describe("Administratif, Volontaires", () => {
       ecriture: [{ status: 422, corps: { error: { code: "allowance_paid", messages: ["Ce défraiement est payé ou rapproché : il ne se retire plus."] } } }],
     });
     renderPage("/administratif/volontaires?personne=user-2");
-    const tiroir = await screen.findByRole("dialog", { name: "Tom Exemple" });
+    const tiroir = await trouverDialogue("Tom Exemple");
     await within(tiroir).findByTestId("paiements");
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement du 01/03/2026" }));
     fireEvent.click(within(tiroir).getByRole("button", { name: "Retirer le défraiement" }));
@@ -283,7 +284,7 @@ describe("Administratif, Volontaires", () => {
       ],
     });
     renderPage("/administratif/volontaires?forfait=1");
-    const tiroir = await screen.findByRole("dialog", { name: "Enregistrer un défraiement forfaitaire" });
+    const tiroir = await trouverDialogue("Enregistrer un défraiement forfaitaire");
     await waitFor(() => expect(within(tiroir).getByRole("heading", { name: "Enregistrer un défraiement forfaitaire" })).toHaveFocus());
     expect(within(tiroir).getByTestId("plafond-jour").textContent).toMatch(/Plafond pour 1 jour : 44,02\s?€/);
 
@@ -312,7 +313,7 @@ describe("Administratif, Volontaires", () => {
       ],
     });
     const router = renderPage("/administratif/volontaires?forfait=1");
-    const tiroir = await screen.findByRole("dialog", { name: "Enregistrer un défraiement forfaitaire" });
+    const tiroir = await trouverDialogue("Enregistrer un défraiement forfaitaire");
     fireEvent.change(within(tiroir).getByLabelText("Membre"), { target: { value: "2" } });
     expect(within(tiroir).queryByLabelText(/Nom \(si pas membre\)/)).toBeNull();
     fireEvent.change(within(tiroir).getByLabelText("Jours"), { target: { value: "2" } });
@@ -323,6 +324,6 @@ describe("Administratif, Volontaires", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?personne=user-2&exercice=2026"));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Défraiement enregistré, sa dépense est prête au paiement.");
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toMatchObject({ user_id: "2", volunteer_name: "", days: "2", amount_euros: "80", special_category: true });
-    expect(await screen.findByRole("dialog", { name: "Tom Exemple" })).toBeInTheDocument();
+    expect(await trouverDialogue("Tom Exemple")).toBeInTheDocument();
   });
 });

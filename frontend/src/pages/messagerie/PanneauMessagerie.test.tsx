@@ -80,6 +80,7 @@ function renderPage(entree: string) {
 
 // L'entrée du rail (la première des deux navigations).
 const entree = async (nom: string | RegExp = /^Messagerie/) => (await screen.findAllByRole("link", { name: nom }))[0]!;
+import { trouverDialogue } from "../../test/attentes";
 
 describe("Panneau Messagerie de la barre de navigation", () => {
   beforeEach(() => window.localStorage.clear());
@@ -107,7 +108,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     expect(screen.getAllByTestId("entree-non-lus")[0]).toHaveTextContent("5");
 
     fireEvent.click(lien);
-    const panneau = await screen.findByRole("dialog", { name: "Messagerie" });
+    const panneau = await trouverDialogue("Messagerie");
     expect(router.state.location.pathname).toBe("/nulle-part");
     expect(lien).toHaveAttribute("aria-expanded", "true");
     expect(lien).toHaveAttribute("aria-controls", "panneau-messagerie");
@@ -128,7 +129,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     stub();
     renderPage("/nulle-part");
     fireEvent.click(await entree());
-    const panneau = await screen.findByRole("dialog", { name: "Messagerie" });
+    const panneau = await trouverDialogue("Messagerie");
     const ligne = (await within(panneau).findAllByRole("link", { name: /Verger d'Erpent/ }))[0]!;
     expect(ligne.getAttribute("href")).toBe("/messagerie/canal/40");
     fireEvent.click(ligne);
@@ -147,7 +148,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     stub({ ...SOMMAIRE, non_lus: [VERGER], directs: [{ ...JULIE, non_lus: 0 }] });
     renderPage("/nulle-part");
     fireEvent.click(await entree("Messagerie, 3 non lus"));
-    const panneau = await screen.findByRole("dialog", { name: "Messagerie" });
+    const panneau = await trouverDialogue("Messagerie");
     expect(await within(panneau).findByText("On plante samedi ?")).toBeInTheDocument();
   });
 
@@ -157,7 +158,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     renderPage("/nulle-part");
     const lien = await entree();
     fireEvent.click(lien);
-    const panneau = await screen.findByRole("dialog", { name: "Messagerie" });
+    const panneau = await trouverDialogue("Messagerie");
     expect(panneau).toHaveAttribute("aria-modal", "true");
     expect(panneau.dataset.mode).toBe("plein-ecran");
     expect(document.getElementById("contenu")).toHaveAttribute("inert");
@@ -192,7 +193,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     stub();
     const router = renderPage("/nulle-part");
     fireEvent.click(await entree());
-    await screen.findByRole("dialog", { name: "Messagerie" });
+    await trouverDialogue("Messagerie");
     await act(() => router.navigate("/messagerie"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

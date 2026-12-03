@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { OrderPage, OrderRow } from "../../api/myMarketplaceOrders";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // Fictitious people.
 const ME = {
@@ -126,14 +127,14 @@ describe("Mes échanges", () => {
     stub();
     renderAt("/marketplace/orders");
     fireEvent.click(await screen.findByRole("link", { name: /2 × Figuier greffé/ }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "2 × Figuier greffé" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "2 × Figuier greffé" });
   });
 
   it("a refetch with changed data (the window coming back) leaves the focus where the person is typing", async () => {
     stub({ page: SELLER, refetched: { ...SELLER, next_step: "Léa attend toujours ta réponse." } });
     renderAt("/marketplace/orders/77");
     const note = await screen.findByRole("textbox", { name: "Un mot pour Léa (facultatif)" });
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
     note.focus();
     focusManager.setFocused(false);
     focusManager.setFocused(true);
@@ -149,7 +150,7 @@ describe("Mes échanges", () => {
     fireEvent.change(note, { target: { value: "Passe samedi." } });
     fireEvent.click(screen.getByRole("button", { name: "Accepter" }));
     await waitFor(() => expect(screen.getByTestId("marketplace-order-flash")).toHaveTextContent("Fait : accept."));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Accepter" })).not.toBeInTheDocument();
     expect(calls.find((c) => c.method === "PATCH")).toMatchObject({ url: expect.stringMatching(/\/accept$/), body: { seller_note: "Passe samedi." } });
   });
@@ -186,7 +187,7 @@ describe("Mes échanges", () => {
     const confirm = screen.getByTestId("marketplace-order-cancel-confirm");
     expect(confirm).toHaveTextContent("Annuler cet échange ? L'autre personne est prévenue par email.");
     fireEvent.click(within(confirm).getByRole("button", { name: "Garder l'échange" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Annuler l'échange" })).toHaveFocus());
+    await attendreFocus("button", { name: "Annuler l'échange" });
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Annuler l'échange" }));

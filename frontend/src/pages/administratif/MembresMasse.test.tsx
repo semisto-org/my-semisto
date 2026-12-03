@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Bareme, ListeMembres, Promotion } from "../../api/administratifMembres";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // v2 (A17) : les gestes de masse des Membres. Les demandes « devenir effectif »
 // et les envois groupés au-dessus de la liste, la page de promotion des
@@ -265,7 +266,7 @@ describe("Administratif, Membres : gestes de masse", () => {
     const ecrit = ecritures(appels)[0]!;
     expect(ecrit.url).toBe("/api/v1/administratio/members/promote_contacts");
     expect(JSON.parse(ecrit.body!)).toEqual({ contact_ids: [21, 22], send_welcome: false });
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Contacts à promouvoir" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Contacts à promouvoir" });
     expect(screen.getByTestId("compte")).toHaveTextContent("Aucun contact sélectionné");
   });
 
@@ -314,7 +315,7 @@ describe("Administratif, Membres : gestes de masse", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     expect(await screen.findByText("Période tarifaire ajoutée.")).toBeInTheDocument();
     expect(JSON.parse(ecritures(appels)[1]!.body!)).toEqual({ membership_type: "effectif", amount_euros: "60,50", valid_from: "2027-01-01", structure_id: "1" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Nouvelle période tarifaire" })).toHaveFocus());
+    await attendreFocus("button", { name: "Nouvelle période tarifaire" });
     expect(screen.getAllByTestId("periode")[0]).toHaveTextContent("Effectif");
   });
 
@@ -326,14 +327,14 @@ describe("Administratif, Membres : gestes de masse", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période Adhérent du 01/01/2027" }));
     const groupe = screen.getByRole("group", { name: "Supprimer la période Adhérent du 01/01/2027" });
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer la période Adhérent du 01/01/2027" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer la période Adhérent du 01/01/2027" });
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période Adhérent du 01/01/2027" }));
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période" }));
     expect(await screen.findByText("Période tarifaire supprimée.")).toBeInTheDocument();
     expect(ecritures(appels)).toEqual([expect.objectContaining({ url: "/api/v1/administratio/membership_fee_rates/31", method: "DELETE" })]);
     // La voisine est commencée (pas de « Supprimer ») : le focus va au titre de la liste.
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Périodes tarifaires" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Périodes tarifaires" });
   });
 
   it("le barème sans être admin : lecture seule", async () => {

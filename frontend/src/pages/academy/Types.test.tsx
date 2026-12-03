@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Catalogue, FicheType, NouveauType, PageType } from "../../api/academyTypes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -354,14 +355,14 @@ describe("Academy, Types d'activité", () => {
     await waitFor(() => expect(titre).toHaveFocus());
     expect(screen.getByText(/2 sessions portent ce type/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer" });
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le type" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types"));
     expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/academio/types/4")).toBe(true);
     expect(await screen.findByText("« Concevoir sa forêt comestible » est supprimé.")).toHaveAttribute("role", "status");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Academy" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Academy" });
   });
 
   it("supprimer un type qui porte des dates Experience : refusé, et dit pourquoi", async () => {

@@ -56,6 +56,7 @@ fr:
         one: "Une tâche au plus : c'est la règle de la trame."
         other: "%{count} tâches au plus : c'est la règle de la trame."
       action_title_required: Donne un intitulé à la tâche.
+      action_assignee_not_member: La personne responsable doit pouvoir voir le projet.
       action_added: Tâche ajoutée au projet.
     index:
       intro: "Une séance de 1 h 30, 1 à 2 semaines après la remise, avec toute l'équipe projet. On comprend d'abord ce qui s'est passé, puis on décide ; on termine avec 3 tâches maximum."

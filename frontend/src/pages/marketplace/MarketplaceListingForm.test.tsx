@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ListingForm } from "../../api/myMarketplaceListing";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 vi.mock("../../api/envoiDirect", async (original) => ({
   ...(await original<typeof import("../../api/envoiDirect")>()),
@@ -103,7 +104,7 @@ describe("Marketplace listing form", () => {
     const sent = stub();
     const router = renderPage();
     await screen.findByTestId("marketplace-form");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Publier une annonce" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Publier une annonce" });
     expect(within(form()).getByRole("combobox", { name: "Pour" })).toHaveValue("2");
     expect(within(form()).getByRole("group", { name: "Type" })).toBeInTheDocument();
     expect(within(form()).getByRole("radio", { name: "Produit" })).toBeChecked();

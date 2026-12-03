@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Reassignment } from "../../api/hubSettings";
 import { renderPage, stub } from "../../test/hubSettings";
 import { question } from "./ReassignWork";
+import { attendreFocus } from "../../test/attentes";
 
 // Fictitious people.
 const BASE = "/api/v1/my/hub/settings/reassign";
@@ -115,7 +116,7 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
     // One status at a time: the count goes quiet once the gesture is said.
     expect(screen.getByTestId("reassign-counts")).toBeEmptyDOMElement();
     expect(writes(calls)).toEqual([{ url: BASE, method: "POST", body: { person_id: 7, project_id: null, mass_action: "reassign", target_id: 8 } }]);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Étape 2 : ce qu'on en fait" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Étape 2 : ce qu'on en fait" });
   });
 
   it("free needs no one; a refusal from the server is said in an alert that takes the focus", async () => {

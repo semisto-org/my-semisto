@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ReglagesModeles, ReglagesModelesListes, ReglagesProjets } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // Les écrans Projets du hub, Modèles de projet et Modèles de liste (C6,
 // partie B). Personnes fictives, hub fictif.
@@ -176,7 +177,7 @@ describe("Réglages du hub : Projets du hub", () => {
     fireEvent.click(screen.getByRole("button", { name: "Archiver Haie nourricière" }));
     await waitFor(() => expect(screen.getByText(/Archiver « Haie nourricière » \?/)).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Archiver le projet" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Sur invitation (0)" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Sur invitation (0)" });
     expect(screen.getByRole("button", { name: "Désarchiver Haie nourricière" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Désarchiver Ancien chantier" }));
     const alerte = await screen.findByRole("alert");
@@ -211,13 +212,13 @@ describe("Réglages du hub : Modèles de projet", () => {
     await waitFor(() => expect(nom).toHaveAccessibleDescription("Nom du modèle : à remplir."));
     fireEvent.change(nom, { target: { value: "Plantation" } });
     fireEvent.click(within(carte("Plantation type")).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Renommer Plantation" })).toHaveFocus());
+    await attendreFocus("button", { name: "Renommer Plantation" });
     expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Plantation" });
 
     fireEvent.click(screen.getByRole("button", { name: "Mettre Plantation à la corbeille" }));
     await waitFor(() => expect(screen.getByText(/Mettre ce modèle à la corbeille \?/)).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Formation type" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Formation type" });
     expect(annonce()).toHaveTextContent("Il se restaure depuis la corbeille du hub.");
   });
 
@@ -261,7 +262,7 @@ describe("Réglages du hub : Modèles de liste", () => {
     fireEvent.change(nom, { target: { value: "Formation" } });
     fireEvent.change(within(section).getByLabelText("Les tâches"), { target: { value: "Accueillir" } });
     fireEvent.click(creer);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Formation" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Formation" });
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({ todolist_template: { name: "Formation", description: "" }, items: "Accueillir" });
   });
 
@@ -276,7 +277,7 @@ describe("Réglages du hub : Modèles de liste", () => {
     const nom = await within(carte("Plantation")).findByLabelText("Nom du modèle");
     fireEvent.change(nom, { target: { value: "Plantation d'automne" } });
     fireEvent.click(within(carte("Plantation")).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier Plantation d'automne" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier Plantation d'automne" });
     expect(appels.find((a) => a.method === "PATCH")?.body).toMatchObject({ todolist_template: { name: "Plantation d'automne" } });
     expect(annonce()).toHaveTextContent("Modèle « Plantation d'automne » enregistré.");
   });
@@ -289,6 +290,6 @@ describe("Réglages du hub : Modèles de liste", () => {
     await screen.findByRole("heading", { level: 3, name: "Plantation" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Plantation" }));
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le modèle" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Modèles du hub (0)" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Modèles du hub (0)" });
   });
 });

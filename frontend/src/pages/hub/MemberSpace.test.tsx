@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { MarketplaceSettings, SemosOutlet, SemosOutletsSettings, SemosRedemption } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // The members' space in hub settings (C8): Semos outlets and vouchers, the
 // marketplace. Fictional people, fictional hub. Amounts and labels come from
@@ -145,7 +146,7 @@ describe("Hub settings: Semos outlets", () => {
     renderPage("/hub/reglages/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     fireEvent.click(screen.getByRole("button", { name: "Marquer remis le bon K7M2PQ" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: /B3T9XZ/ })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: /B3T9XZ/ });
     expect(calls.some((c) => c.method === "PATCH" && c.url.endsWith("/50/honor"))).toBe(true);
     expect(announcement()).toHaveTextContent("Bon K7M2PQ marqué remis.");
   });
@@ -162,11 +163,11 @@ describe("Hub settings: Semos outlets", () => {
     await waitFor(() => expect(question).toHaveFocus());
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Garder le bon" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Annuler le bon K7M2PQ" })).toHaveFocus());
+    await attendreFocus("button", { name: "Annuler le bon K7M2PQ" });
 
     fireEvent.click(screen.getByRole("button", { name: "Annuler le bon K7M2PQ" }));
     fireEvent.click(within(item(/K7M2PQ/)).getByRole("button", { name: "Annuler le bon" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: /B3T9XZ/ })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: /B3T9XZ/ });
     expect(announcement()).toHaveTextContent("Bon K7M2PQ annulé : ses Semos sont rendus.");
   });
 
@@ -252,7 +253,7 @@ describe("Hub settings: Semos outlets", () => {
     fireEvent.click(within(form).getByRole("option", { name: "Greffage" }));
     fireEvent.change(within(form).getByLabelText("Réduction en euros"), { target: { value: "12,50" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier Godet" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier Godet" });
     expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ semos_outlet: { price: "2,5", training_type_id: "8", promo_amount: "12,50" } });
     expect(item("Godet")).toHaveTextContent("2,5 Semos");
     expect(item("Godet")).toHaveTextContent("Bon pour « Greffage »");
@@ -281,7 +282,7 @@ describe("Hub settings: Semos outlets", () => {
     fireEvent.change(within(form).getByLabelText("Prix en Semos"), { target: { value: "2" } });
     fireEvent.change(within(form).getByLabelText("Stock (nombre de bons)"), { target: { value: "3" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 4, name: "Visite" })).toHaveFocus());
+    await attendreFocus("heading", { level: 4, name: "Visite" });
     expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ semos_outlet: { pole_id: 2, title: "Visite", price: "2", stock: "3", active: true } });
     expect(announcement()).toHaveTextContent("Débouché « Visite » ajouté.");
   });
@@ -296,7 +297,7 @@ describe("Hub settings: Semos outlets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Poser le catalogue ratifié" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("2 débouchés posés, retirés de la vente : relis-les avant de les ouvrir."));
     expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/seed_ratified"))).toBe(true);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Le catalogue" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Le catalogue" });
   });
 });
 

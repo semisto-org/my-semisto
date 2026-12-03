@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import { requeteExercices, type FicheExercice, type ListeExercices } from "../../api/administratifExercices";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -224,7 +225,7 @@ describe("Administratif, exercices", () => {
     expect(patch.url).toBe("/api/v1/my/administratif/exercices/7/annexe");
     expect(JSON.parse(patch.body!)).toEqual({ annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } });
     await waitFor(() => expect(router.state.location.search).toBe("?fiche=7"));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Exercice 2025" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Exercice 2025" });
   });
 
   it("l'approbation : l'AG se cherche, le refus se lit, l'enregistrement s'annonce", async () => {

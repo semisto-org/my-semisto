@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { SessionDocumentsPage } from "../../api/academySessionDocuments";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, chaque fichier rend un signed_id.
 vi.mock("../../api/envoiDirect", async (original) => ({
@@ -153,7 +154,7 @@ describe("Academy, l'onglet Documents d'une session", () => {
 
     await waitFor(() => expect(screen.getByTestId("documents-announce")).toHaveTextContent("2 documents déposés."));
     expect(writes).toEqual([{ method: "POST", url: "/my/academy/sessions/4/documents", body: { files: ["signed-a.pdf", "signed-b.pdf"], session_id: 90 } }]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter des documents" })).toHaveFocus());
+    await attendreFocus("button", { name: "Ajouter des documents" });
     await waitFor(() => expect(screen.getByTestId("documents-count")).toHaveTextContent("5 documents"));
   });
 
@@ -254,11 +255,11 @@ describe("Academy, l'onglet Documents d'une session", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Renommer" }));
     await waitFor(() => expect(screen.getByTestId("documents-announce")).toHaveTextContent("Document renommé."));
     expect(writes).toEqual([{ method: "PATCH", url: "/participant_lists/4/documents/201", body: { name: "Plan d'accès 2027" } }]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Renommer Plan d'accès 2027" })).toHaveFocus());
+    await attendreFocus("button", { name: "Renommer Plan d'accès 2027" });
 
     fireEvent.click(screen.getByRole("button", { name: "Renommer Liste de matériel" }));
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Nom du document" }), { key: "Escape" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Renommer Liste de matériel" })).toHaveFocus());
+    await attendreFocus("button", { name: "Renommer Liste de matériel" });
     expect(screen.queryByTestId("document-rename-form")).not.toBeInTheDocument();
   });
 

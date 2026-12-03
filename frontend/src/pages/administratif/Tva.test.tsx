@@ -32,6 +32,7 @@ const recette = (id: number, libelle: string, extra: Partial<PieceRecette> = {})
   ht: 5_000, tva: 0, ttc: 5_000, numero: null, manques: [], verrouillee: false,
   champs: ["date", "contrepartie", "vat_number", "category", "pole_id", "legal_rubric", "vat_rate", "status"], url: `/administratio/revenues/${id}`, ...extra,
 });
+import { trouverDialogue } from "../../test/attentes";
 
 const choix = (...v: [string, string][]) => v.map(([valeur, libelle]) => ({ valeur, libelle }));
 
@@ -269,7 +270,7 @@ describe("Administratif, TVA du trimestre", () => {
     const lienPiece = tableau().getByRole("link", { name: "Plants de haie" });
     lienPiece.focus();
     fireEvent.click(lienPiece);
-    const tiroir = await screen.findByRole("dialog", { name: "Plants de haie" });
+    const tiroir = await trouverDialogue("Plants de haie");
     expect(within(tiroir).getByTestId("manques")).toHaveTextContent("Sans justificatif. Aucun justificatif joint : ouvre la pièce pour l'ajouter.");
     expect(within(tiroir).getByRole("combobox", { name: "Autoliquidation" })).toHaveValue("");
     expect(within(tiroir).getByRole("option", { name: "Aucune" })).toBeInTheDocument();

@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { MesSemos } from "../../api/mySemos";
 import { amountParam, type SemosTransferForm } from "../../api/mySemosTransfer";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // Personnes et montants fictifs.
 const ME = {
@@ -116,13 +117,13 @@ describe("Envoyer des Semos", () => {
     expect(posts).toEqual([{ recipient_id: 22, amount: "2.50", memo: "Greffe de pommiers", confirm: true }]);
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("C'est envoyé : 2,5 Semos à Noé Fictif."));
     // Arriving on Mes Semos, the focus is on its title, never left on <body>.
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Mes Semos" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Mes Semos" });
   });
 
   it("arriving on the page, the focus is on its title", async () => {
     stub();
     renderPage();
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Envoyer des Semos" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Envoyer des Semos" });
   });
 
   it("one key per filled form: a retry after a lost answer sends the same key, so it cannot pay twice", async () => {
