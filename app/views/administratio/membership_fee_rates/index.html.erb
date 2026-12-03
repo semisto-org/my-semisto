@@ -2,8 +2,10 @@
 <% content_for :title, t("administratio.membership_fee_rates.title") %>
 
 <% actions = capture do %>
+  <% if hub_admin? %>
   <%= link_to new_administratio_membership_fee_rate_path, class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700", data: { testid: "new-rate" } do %>
     <%= dash_icon("plus", size: 16) %><%= t("administratio.membership_fee_rates.new") %>
+  <% end %>
   <% end %>
 <% end %>
 <%= render "administratio/header", current: :members,
@@ -34,7 +36,7 @@
             <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= l(rate.valid_from, format: "%-d %b %Y") %></td>
             <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= rate.valid_until ? l(rate.valid_until, format: "%-d %b %Y") : t("administratio.membership_fee_rates.open_ended") %></td>
             <td class="px-4 py-2.5">
-              <% unless rate.started? %>
+              <% if hub_admin? && !rate.started? %>
                 <div class="flex items-center justify-end opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
                   <%= button_to administratio_membership_fee_rate_path(rate), method: :delete, class: "text-loam-400 transition hover:text-danger-500", form: { class: "inline", data: { turbo_confirm: t("administratio.membership_fee_rates.confirm_delete") } }, title: t("ui.supprimer"), data: { testid: "delete-rate" } do %>
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>

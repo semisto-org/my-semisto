@@ -8,14 +8,20 @@ module Api
       # en deux temps).
       #
       # Mêmes gardes que l'écran : le scope `administratio` (recoupé au grant du
-      # porteur à chaque requête, ISC-372) et le hub courant — l'écran n'exige pas
-      # d'être admin, l'API non plus. `:id` est une ADHÉSION (MemberEnrollment) du
+      # porteur à chaque requête, ISC-372) et le hub courant. Les gestes de masse
+      # (promotion, envois) sont réservés aux admins du hub (A17), à l'écran
+      # comme ici ; les gestes sur UN membre suivent l'écran, sans être admin. `:id` est une ADHÉSION (MemberEnrollment) du
       # hub, comme à l'écran. Chaque geste appelle la même méthode de modèle ou de
       # service que le contrôleur web ; les envois en masse sont idempotents par
       # construction (le marqueur vit sur l'adhésion ou la cotisation), une
       # relance n'envoie rien deux fois.
       class MembersController < BaseController
         before_action :set_enrollment, only: %i[change_type create_user_account mark_fee_paid send_fee_reminder update_registry]
+        # A17 (sécurité) : la promotion de contacts et les trois envois en masse
+        # écrivent à des dizaines de personnes au nom de l'ASBL (et la promotion
+        # ouvre une adhésion) : admins du hub, comme à l'écran (v1 et v2).
+        GESTES_DE_MASSE = %i[promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
+        before_action :require_api_admin!, only: GESTES_DE_MASSE
 
         # POST /administratio/members — nom + email → Member global (créé ou
         # retrouvé) + adhésion dans le hub.
@@ -54,7 +60,8 @@ module Api
           return render_error("no_pending_fee", :unprocessable_content) if fee.nil?
 
           paid_on = params[:paid_on].presence || Date.current.to_s
-          fee.mark_paid!(on: Date.parse(paid_on).in_time_zone, source: "paid_manual")
+          # ISO 8601 strict : Date.parse lirait « 3 » comme le 3 du mois courant.
+          fee.mark_paid!(on: Date.iso8601(paid_on).in_time_zone, source: "paid_manual")
           render json: { fee: { id: fee.id, status: fee.status, source: fee.source, paid_at: fee.paid_at,
                                 amount_cents: fee.amount_cents, starts_on: fee.starts_on, ends_on: fee.ends_on } }
         rescue Date::Error

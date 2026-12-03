@@ -18,6 +18,7 @@ import {
   type ListeMouvements,
   type Refus,
 } from "../../api/administratif";
+import { versSaisie } from "../../lib/montantSaisi";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
@@ -78,7 +79,6 @@ const REFUS_SUPPRESSION: Record<string, string> = {
   exercice_cloture: "Ce mouvement est dans un exercice clôturé : il ne se supprime plus.",
 };
 
-const montantSaisi = (cents: number) => (Math.abs(cents) / 100).toFixed(2).replace(".", ",");
 const signe = (cents: number) => `${cents < 0 ? "−" : "+"}${euros(Math.abs(cents))}`;
 const nomDe = (d: { counterpart: string | null; memo: string | null }) => d.counterpart || d.memo || null;
 
@@ -284,7 +284,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         d.direction === sens ? (
           <span className={`tabular-nums ${sens === "in" ? "font-bold text-lichen-700" : "text-loam-900"}`}>{euros(Math.abs(d.amount_cents))}</span>
         ) : null,
-      (d) => (d.direction === sens ? montantSaisi(d.amount_cents) : ""),
+      (d) => (d.direction === sens ? versSaisie(d.amount_cents) : ""),
       { type: "montant" },
       { figee: garde(colonne) },
     );
@@ -576,7 +576,7 @@ function Fiche({
   const initial = (): Saisie => ({
     cash_account_id: String(fiche.cash_account_id),
     direction: fiche.direction,
-    amount_euros: montantSaisi(fiche.amount_cents),
+    amount_euros: versSaisie(fiche.amount_cents),
     date: fiche.date ?? "",
     counterpart: fiche.counterpart ?? "",
     memo: fiche.memo ?? "",

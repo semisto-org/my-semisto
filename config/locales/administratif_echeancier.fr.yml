@@ -1,0 +1,5 @@
+fr:
+  administratif:
+    echeancier:
+      aucune_structure: "Ce hub n'a encore aucune structure : l'échéancier se tient par structure. Crée-la dans les réglages d'Administratif."
+      refus: "L'échéance n'a pas pu être enregistrée."

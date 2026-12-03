@@ -7,12 +7,16 @@ module Api
       # Accepter passe l'adhésion en effectif à `effective_on` (défaut : aujourd'hui
       # — à l'écran, la date de l'AG qui l'accepte), journalisé via change_type!.
       # La liste vit déjà à `GET /asbl/full_member_requests`.
+      #
+      # A17 : décider pour l'AG est réservé aux admins du hub (v1 et v2) ; la
+      # date se lit en ISO (AAAA-MM-JJ) et rien d'autre.
       class EffectifRequestsController < BaseController
+        before_action :require_api_admin!
         before_action :set_request
 
         def accept
-          effective_on = params[:effective_on].presence || Date.current.to_s
-          @request.accept!(effective_on: Date.parse(effective_on))
+          effective_on = params[:effective_on].presence || Date.current.iso8601
+          @request.accept!(effective_on: Date.iso8601(effective_on.to_s))
           render json: { effectif_request: serialize(@request) }
         rescue Date::Error
           render_error("invalid", :unprocessable_content, messages: [ "effective_on : date invalide (YYYY-MM-DD)" ])

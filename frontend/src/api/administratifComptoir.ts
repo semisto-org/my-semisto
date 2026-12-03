@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
+import { lireMontant } from "../lib/montantSaisi";
 import type { AccueilAdministratif, Colonnes, Option } from "./administratif";
 
 // Le Comptoir d'Administratif (A15) : les produits (GET /my/administratif/produits)
@@ -194,23 +195,9 @@ export function supprimerVente(id: number) {
 }
 
 // Un montant en cents, tel qu'on le lit à l'écran pendant la saisie (« 1 234,56 »,
-// « 12.345,67 ») : la même lecture que l'API (`MontantSaisi`), pour le total qui
-// suit la frappe. Illisible : null (l'API le refusera, l'écran le dit).
-export function centsSaisis(texte: string): number | null {
-  let t = texte.replace(/[\s  €]/g, "");
-  if (!t) return 0;
-  const virgule = t.lastIndexOf(","),
-    point = t.lastIndexOf(".");
-  if (virgule >= 0 && point >= 0) t = virgule > point ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
-  else if (virgule >= 0) {
-    if (t.split(",").length > 2) return null;
-    t = t.replace(",", ".");
-  } else if (point >= 0 && t.split(".").length > 2) t = t.replace(/\./g, "");
-  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return null;
-  const [entier, dec = ""] = t.split(".");
-  const signe = entier!.startsWith("-") ? -1 : 1;
-  return signe * (Math.abs(Number(entier)) * 100 + Number(dec.padEnd(2, "0")));
-}
+// « 12.345,67 ») : `lireMontant`, la même lecture que l'API (`MontantSaisi`), pour
+// le total qui suit la frappe ; vide vaut 0. Illisible : null (l'API le refusera).
+export const centsSaisis = (texte: string): number | null => (texte.replace(/[\s\u00a0\u202f€]/g, "") ? lireMontant(texte) : 0);
 
 // Une quantité tapée : un nombre entier, sinon null.
 export const quantiteSaisie = (texte: string) => (/^\d+$/.test(texte.trim()) ? Number(texte.trim()) : null);

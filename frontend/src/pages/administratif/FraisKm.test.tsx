@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { lireSaisie, type FicheNoteKm, type LigneNoteKm, type ListeFraisKm } from "../../api/administratifFraisKm";
+import { type FicheNoteKm, type LigneNoteKm, type ListeFraisKm } from "../../api/administratifFraisKm";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -323,17 +323,5 @@ describe("Administratif, Frais kilométriques", () => {
     renderPage("/administratif/frais-km");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
-  });
-});
-
-describe("lireSaisie : la lecture de MontantSaisi", () => {
-  it("lit comme le serveur, refuse ce qu'il refuse", () => {
-    expect(lireSaisie("95,5")).toBe(9_550);
-    expect(lireSaisie("1 234,5")).toBe(123_450);
-    expect(lireSaisie("1.234,56")).toBe(123_456);
-    expect(lireSaisie("1,234.56")).toBe(123_456);
-    expect(lireSaisie("0,42")).toBe(42);
-    expect(lireSaisie("12 €")).toBe(1_200);
-    for (const illisible of ["1.234", "12,345", "douze", "", "1,2,3"]) expect(lireSaisie(illisible)).toBeNull();
   });
 });

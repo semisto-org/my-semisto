@@ -265,8 +265,6 @@ export function euros(cents: number | null | undefined): string | null {
   return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
 }
 
-// Le montant tel qu'on le retape dans un champ : « 95 », « 80,5 ».
-export const montantSaisi = (cents: number | null | undefined) => (cents === null || cents === undefined ? "" : String(cents / 100).replace(".", ","));
 
 // Une cellule de ligne : sans « | » (le séparateur) ni retour à la ligne.
 const cellule = (texte: string) => texte.replace(/[|\r\n]+/g, " ").replace(/\s+/g, " ").trim();

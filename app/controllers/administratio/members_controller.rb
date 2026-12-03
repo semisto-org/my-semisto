@@ -17,6 +17,16 @@ class Administratio::MembersController < Administratio::BaseController
   before_action :set_enrollment, only: %i[show champ edit_type change_type create_user_account edit_fee mark_fee_paid send_fee_reminder edit_registry update_registry
                                           edit_emails add_email remove_email resend_email primary_email]
 
+  # #98 (sécurité) — les adresses d'un membre : admins du hub, et jamais celles
+  # d'une personne qui a un compte (elle les gère dans « Mon compte »).
+  GESTES_ADRESSES = %i[edit_emails add_email remove_email resend_email primary_email].freeze
+  before_action :garder_adresses, only: GESTES_ADRESSES
+
+  # A17 (sécurité) : la promotion de contacts et les envois en masse écrivent à
+  # des dizaines de personnes au nom de l'ASBL : admins du hub (comme l'API).
+  GESTES_DE_MASSE = %i[from_contacts promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
+  before_action :garder_gestes_de_masse, only: GESTES_DE_MASSE
+
   # P3 — la campagne 2026 met tout le monde en ordre jusqu'à la fin de l'année.
   # La boucle vit dans `MembershipFeeCampaign` (partagée avec l'API).
   CAMPAIGN_PERIOD_END = MembershipFeeCampaign::PERIOD_END
@@ -255,6 +265,17 @@ class Administratio::MembersController < Administratio::BaseController
 
   def set_enrollment
     @enrollment = current_hub.member_enrollments.find(params[:id])
+  end
+
+  def garder_gestes_de_masse
+    redirect_to administratio_members_path, alert: t("flash.tenancy.admins_only") unless current_membership&.admin?
+  end
+
+  def garder_adresses
+    cle = if !current_membership&.admin? then "admins_seulement"
+    elsif @enrollment.member.adresses_gerees_par_la_personne? then "compte_gere_par_la_personne"
+    end
+    redirect_to administratio_members_path(piece: @enrollment.id), alert: t("adresses_secondaires.flash.#{cle}") if cle
   end
 
   def rangee_locals(enrollment) = { enrollment: enrollment, account: User.exists?(member_id: enrollment.member_id) }
