@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   useCocher,
   useCocherRappel,
@@ -352,9 +352,15 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
       <div className="min-w-0 flex-1">
         <p className={`m-0 font-bold ${cochee ? "text-loam-500 line-through" : ""}`}>
           {t ? (
-            <a href={ouvrirRecording(t.id)} className="text-loam-900 no-underline hover:underline">
-              {titre}
-            </a>
+            t.in_todoset && t.project_id ? (
+              <Link to={`/projets/${t.project_id}/todos/${t.id}`} className="text-loam-900 no-underline hover:underline">
+                {titre}
+              </Link>
+            ) : (
+              <a href={ouvrirRecording(t.id)} className="text-loam-900 no-underline hover:underline">
+                {titre}
+              </a>
+            )
           ) : (
             titre
           )}

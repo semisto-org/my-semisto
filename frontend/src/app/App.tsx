@@ -58,6 +58,7 @@ import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Seance as AcademySeance } from "../pages/academy/Seance";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
+import { SessionRetours } from "../pages/academy/SessionRetours";
 import { Emails as AcademyEmails } from "../pages/academy/Emails";
 import { EmailEcrire as AcademyEmailEcrire } from "../pages/academy/EmailEcrire";
 import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessage";
@@ -96,6 +97,9 @@ import { TypesReunion as HubReglagesTypesReunion } from "../pages/hub/TypesReuni
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
+import { Meeting } from "../pages/meetings/Meeting";
+import { Meetings } from "../pages/meetings/Meetings";
+import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
@@ -109,6 +113,7 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
+import { TodoDetail } from "../pages/projet/TodoDetail";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { SendSemos } from "../pages/semos/SendSemos";
@@ -126,11 +131,15 @@ export const routes = [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
       { path: "agenda", element: <Agenda /> },
+      { path: "meetings", element: <Meetings /> },
+      { path: "meetings/types/:id", element: <MeetingType /> },
+      { path: "meetings/:id", element: <Meeting /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
+      { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
@@ -164,6 +173,7 @@ export const routes = [
       { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/contacts/:id/edit", element: <AcademyModifierContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/retours", element: <SessionRetours /> },
       { path: "academy/sessions/:id/emails", element: <AcademyEmails /> },
       { path: "academy/sessions/:id/messages/new", element: <AcademyEmailEcrire /> },
       { path: "academy/sessions/:id/messages/:messageId", element: <AcademyEmailMessage /> },

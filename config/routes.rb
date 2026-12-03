@@ -2718,6 +2718,9 @@ end
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      # v2: the page of one to-do, and where it can be moved or copied.
+      get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
@@ -2956,6 +2959,9 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#show"
+      post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
+      get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"

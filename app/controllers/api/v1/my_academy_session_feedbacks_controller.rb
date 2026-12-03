@@ -1,0 +1,60 @@
+module Api
+  module V1
+    # v2 : la sous-page « Retours de séance » d'une session Academy
+    # (`/app/academy/sessions/:id/retours`), jumelle de l'écran v1
+    # `participant_lists/session_feedbacks` (`ParticipantLists::SessionFeedbacksController`).
+    #
+    # Lecture : les séances datées de la formation, dans l'ordre chronologique, et
+    # sous chacune ses retours, du plus récent au plus ancien. Écriture : « Noter une
+    # séance » (note 1 à 5, commentaire, recommandation), composé par la spine comme
+    # en v1 (`Recording.compose!`, bucket = l'activité, parent = la séance notée).
+    #
+    # LA GARDE EST CELLE DE L'ÉCRAN v1 (`visible_recording!`) : scope `projecto`, la
+    # liste OUVRABLE, une activité `academy`, outil Formation éteint = 404. Aucun
+    # grant. Noter demande d'écrire dans le projet : 403 `read_only_project`.
+    # La séance notée est re-cherchée dans CETTE activité : une séance d'ailleurs = 404.
+    class MyAcademySessionFeedbacksController < TrainingToolController
+      def show
+        list = liste!
+        render json: AcademySessionRetoursResource.call(::Academio::PageSession.new(list), scope: openable_recordings, lecture: lecture?)
+      end
+
+      def create
+        list = liste!
+        activity = list.bucket
+        ensure_writable!(activity)
+        seance = AcademySessionRetoursResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
+        retour = SessionFeedback.new(schedule_entry: seance, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
+                                     would_recommend: recommandation(params[:would_recommend]))
+        # Validé AVANT la composition, comme en v1 : une note hors barème se dit
+        # ici, nommée, sans traverser l'autosave de `compose!`.
+        return render_error("invalid", :unprocessable_content, field: "rating", messages: retour.errors.full_messages) unless retour.valid?
+
+        rec = Recording.compose!(bucket: activity, creator: Current.user, parent: seance.recording, recordable: retour,
+                                 title: I18n.t("training.feedbacks.record_title", session: seance.recording.title))
+        render json: { retour: { id: rec.id } }, status: :created
+      end
+
+      private
+
+      def liste!
+        @liste ||= begin
+          list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
+          raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
+          raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(list.tool_kind)
+
+          list
+        end
+      end
+
+      def lecture? = !liste!.bucket.writable_by?(Current.user)
+
+      # Non renseignée : nil (la case v1 envoie "" quand elle n'est pas cochée).
+      def recommandation(brut)
+        return nil if brut.nil? || brut == ""
+
+        ActiveModel::Type::Boolean.new.cast(brut)
+      end
+    end
+  end
+end

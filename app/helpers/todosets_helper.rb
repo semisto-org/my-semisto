@@ -68,20 +68,8 @@ module TodosetsHelper
   # ligne d'ajout du groupe. Le groupe se lit « Liste › Groupe » : sous le nom
   # du projet, deux entrées « Montée » de deux listes seraient indiscernables.
   def list_destinations(exclure: nil)
-    Project.accessible_to(Current.user, Current.hub).order(:name).filter_map do |projet|
-      set = projet.tools.find_by(kind: "todoset")&.root_recording
-      next unless set
-      # Fusion #647 (ordre position,created_at) + #649 (les groupes offerts en
-      # destinations, « Liste › Groupe »).
-      # ISC-598 — la todolist système des tâches libres n'est PAS offerte :
-      # « déplacer hors de toute liste » n'est pas un geste Basecamp (chez eux
-      # non plus, le picker n'offre que les listes).
-      listes = set.children.where(recordable_type: "Todolist").without_loose_todolist.active.order(:position, :created_at)
-      entrees = listes.flat_map { |l| [ [ l.title, l.id ] ] + l.todo_groups.map { |g| [ "#{l.title} › #{g.title}", g.id ] } }
-      entrees = entrees.reject { |(_, id)| id == exclure } if exclure
-      next if entrees.empty?
-      [ projet.name, entrees ]
-    end
+    # La matière vit dans `TodoDestinations`, que la page tâche v2 lit aussi.
+    TodoDestinations.new(Current.user, Current.hub).lists(exclude: exclure).map { |d| [ d[:project].name, d[:entries] ] }
   end
 
   # #647 — déplacer une LISTE : sa destination est un PROJET, pas une liste (elle
