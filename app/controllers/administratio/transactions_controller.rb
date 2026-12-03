@@ -148,6 +148,8 @@ class Administratio::TransactionsController < Administratio::BaseController
   def unreconcile
     @transaction.unreconcile!
     redirect_back fallback_location: administratio_reconciliation_path, notice: t("flash.administratio_reconciliation.unreconciled")
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_back fallback_location: administratio_reconciliation_path, alert: e.record.errors.full_messages.to_sentence
   end
 
   # Écarter un mouvement sans pièce (frais bancaires, virement interne…) de la file.

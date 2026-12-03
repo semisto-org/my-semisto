@@ -41,30 +41,38 @@ module Api
           when "Revenue" then current_hub.revenues.find_by(id: params[:document_id])
           when "VatDeclaration" then current_hub.vat_declarations.find_by(id: params[:document_id])
           end
-          return render_error("invalid", :unprocessable_content, messages: [ "document introuvable dans ce hub" ]) unless doc
+          return render_error("document_not_found", :unprocessable_content, messages: [ "document introuvable dans ce hub" ]) unless doc
+          return if geste_refuse?(:reconcile, doc)
 
           # `partial: true` — plusieurs virements peuvent solder UNE pièce (paiement
           # en tranches, ex. acompte design payé en 2 fois). Sans ce flag, une pièce
           # déjà rapprochée est refusée (garde anti-doublon).
           already = Transaction.find_by(reconciled_document: doc)
           if already && already.id != @transaction.id && params[:partial].blank?
-            return render_error("invalid", :unprocessable_content, messages: [ "pièce déjà rapprochée (transaction ##{already.id}) — passer partial:true pour un paiement en tranches" ])
+            return render_error("document_already_reconciled", :unprocessable_content, transaction_id: already.id,
+                                                                                   messages: [ "pièce déjà rapprochée (transaction ##{already.id}). Pour un paiement en tranches, passer partial: true" ])
           end
           @transaction.reconcile_with!(doc)
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 
         def unreconcile
+          return if geste_refuse?(:unreconcile)
+
           @transaction.unreconcile!
           render json: TransactionResource.new(@transaction.reload).serialize
         end
 
         def ignore
+          return if geste_refuse?(:ignore)
+
           @transaction.update!(status: "ignored")
           render json: TransactionResource.new(@transaction).serialize
         end
 
         def restore
+          return if geste_refuse?(:restore)
+
           @transaction.update!(status: "unmatched")
           render json: TransactionResource.new(@transaction).serialize
         end
@@ -93,13 +101,14 @@ module Api
           @transaction.destroy!
           head :no_content
         rescue ActiveRecord::RecordNotDestroyed => e
-          render_error("undeletable", :unprocessable_content, messages: e.record.errors.full_messages)
+          render_undeletable(e.record)
         end
 
         # POST /administratio/transactions/:id/reconcile_km — payer une note de frais
         # km APPROUVÉE (sa dépense est générée ou soldée) et rapprocher ce mouvement.
         def reconcile_km
           claim = current_hub.mileage_claims.with_status("approved").find(params.require(:claim_id))
+          return if geste_refuse?(:reconcile, claim)
           @transaction.reconcile_with_mileage_claim!(claim)
           render json: TransactionResource.new(@transaction.reload).serialize
         end
@@ -110,6 +119,7 @@ module Api
         def reconcile_inscription
           payment = Payment.where(status: "pending").find(params.require(:payment_id))
           return render_not_found unless payment.hub_id_for_reconciliation == current_hub.id
+          return if geste_refuse?(:reconcile, payment)
 
           @transaction.reconcile_with_payment!(payment)
           render json: TransactionResource.new(@transaction.reload).serialize
@@ -147,11 +157,13 @@ module Api
           }
         end
 
-        # Toujours résoudre le compte via current_hub → aucune fuite inter-hubs (un
-        # id étranger retombe sur la caisse, comme à l'écran).
+        # Toujours résoudre le compte via current_hub → aucune fuite inter-hubs.
+        # Un `cash_account_id` donné mais introuvable dans le hub (un autre hub,
+        # ou rien) est un 404 : jamais d'écriture en silence sur un autre compte
+        # que celui demandé. Sans `cash_account_id` : la caisse du hub.
         def pick_account
           id = params[:cash_account_id]
-          (id.present? && current_hub.cash_accounts.find_by(id: id)) || CashAccount.caisse_for(current_hub)
+          id.present? ? current_hub.cash_accounts.find(id) : CashAccount.caisse_for(current_hub)
         end
 
         def transaction_params
@@ -170,6 +182,48 @@ module Api
         # Pagination par décalage, comme /recordings : itérer offset += limit
         # jusqu'à une page plus courte que limit.
         def offset = [ params[:offset].to_i, 0 ].max
+
+        # A6 : les gestes du Rapprochement refusent, sous un code nommé, ce que
+        # l'écran n'offre pas : l'écran ne propose de rapprocher ou d'écarter
+        # qu'un mouvement saisi en attente, de remettre qu'un écarté, de défaire
+        # qu'un rapproché. Le verrou d'exercice, lui, vient du modèle
+        # (`fiscal_year_closed`, par `render_invalid`). Rend true quand il a refusé.
+        def geste_refuse?(geste, doc = nil)
+          tx = @transaction
+          code =
+            case geste
+            when :reconcile
+              if tx.cash_generated? then "cash_piece_movement"
+              elsif tx.reconciled? && tx.reconciled_document != doc then "movement_reconciled"
+              elsif doc && sens_attendu(doc) != tx.direction then "direction_mismatch"
+              end
+            when :ignore
+              if tx.cash_generated? then "cash_piece_movement"
+              elsif tx.reconciled? then "movement_reconciled"
+              end
+            when :restore then "movement_not_ignored" unless tx.status == "ignored"
+            when :unreconcile then "movement_not_reconciled" unless tx.reconciled?
+            end
+          return false unless code
+
+          render_error(code, :unprocessable_content)
+          true
+        end
+
+        # Le sens qu'une pièce attend du mouvement qui la solde, comme
+        # `Transaction::Propositions` : une dépense se paie (sortie), une recette
+        # s'encaisse (entrée), une note de crédit l'inverse ; une déclaration TVA
+        # à payer sort, un remboursement entre. Une note km se paie, un paiement
+        # d'inscription s'encaisse.
+        def sens_attendu(doc)
+          case doc
+          when ::Expense then doc.total_incl_vat_cents.to_i.negative? ? "in" : "out"
+          when ::Revenue then doc.total_incl_vat_cents.to_i.negative? ? "out" : "in"
+          when ::VatDeclaration then doc.balance_cents.to_i.negative? ? "in" : "out"
+          when ::MileageClaim then "out"
+          when ::Payment then "in"
+          end
+        end
       end
     end
   end
