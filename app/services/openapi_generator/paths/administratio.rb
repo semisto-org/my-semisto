@@ -758,11 +758,11 @@ class OpenapiGenerator
             "delete" => { "summary" => "Delete a fee rate period — refused (422 undeletable) once the period has started" }
           },
           "/administratio/general_assemblies" => {
-            "post" => { "summary" => "Create a general assembly (read them at GET /asbl/assemblies)", "parameters" => assembly_params }
+            "post" => { "summary" => "Create a general assembly (read them at GET /my/administratif/assemblees or /asbl/assemblies)", "parameters" => assembly_params }
           },
           "/administratio/general_assemblies/{id}" => {
             "patch" => { "summary" => "Update a general assembly", "parameters" => assembly_params },
-            "delete" => { "summary" => "Delete a general assembly" }
+            "delete" => { "summary" => "Delete a general assembly — refused (422 undeletable) while it carries the approval of accounts" }
           },
           "/administratio/general_assemblies/{id}/documents/{document_id}" => {
             "delete" => {
@@ -784,7 +784,8 @@ class OpenapiGenerator
 
       def self.assembly_params
         [ param("held_on", "string", format: "date"), param("title", "string"),
-          param("notes", "string"), param("structure_id", "integer") ]
+          param("notes", "string"), param("structure_id", "integer"),
+          param("documents", "string", "Files to ADD (multipart documents[] or signed_id strings from POST /direct_uploads); existing ones stay") ]
       end
 
       def self.administratio_counter

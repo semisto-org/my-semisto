@@ -1119,6 +1119,31 @@ class OpenapiGenerator
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
         } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
+      # v2 : les Assemblées générales et la Gouvernance ; les gestes passent par
+      # /administratio/general_assemblies et /administratio/mandates.
+      "/my/administratif/assemblees" => { "get" => {
+        "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
+                     "administratif_assemblees {contexte, barre, prochaine (the next one, today included, with jours) or null, lignes (all others, newest first) " \
+                     "[{id, held_on, title, notes, structure {id, nom}, documents [{id, nom, url}], suppression (why it cannot be deleted) or null}], aucune, " \
+                     "structures [{id, nom}], structure_defaut}. Create, update, add documents and delete with /administratio/general_assemblies. " \
+                     "Requires administratio (403 insufficient_scope otherwise).",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/gouvernance" => { "get" => {
+        "summary" => "The governance of ONE structure (v1 /administratio/governance; structure_id, else the hub's default structure): administratif_gouvernance " \
+                     "{contexte, barre, structure {id, nom}, admin, conseil {en_fonction, termines} [{id, full_name, role {cle, libelle}, member_id, starts_on, ends_on, " \
+                     "ended_on, published_on, appointed_by_assembly_id, nomme_par, notes, alertes [{cle (to_publish|expired|expiring), libelle}]}], comptes [{id, titre, " \
+                     "etape, texte, en_retard, url}], ubo {statut (never|changed|overdue|ok), texte, confirme_le, echeance}, registre {effectifs, pdf, sans_domicile " \
+                     "[{id, nom, url}]}, options {roles, structures, membres, assemblees} (admins only, else null)}. Mandates are written with /administratio/mandates " \
+                     "(hub admins). Requires administratio.",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/gouvernance/ubo" => { "post" => {
+        "summary" => "Record that the UBO register was confirmed (or updated) on MyMinfin, on confirmed_on (today when empty), as v1 confirm_ubo: the date " \
+                     "replaces the previous one and the yearly reminder restarts. Hub admins only (403 forbidden). Returns administratif_gouvernance; " \
+                     "422 {error {code invalid}} for an unreadable date.",
+        "parameters" => %w[structure_id confirmed_on].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/rapprochement" => { "get" => {
         "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
                      "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \

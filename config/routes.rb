@@ -2766,6 +2766,9 @@ end
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
       get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
+      get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
+      post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"

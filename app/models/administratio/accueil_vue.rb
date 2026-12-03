@@ -328,7 +328,9 @@ class Administratio::AccueilVue
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
          administratio_fournisseurs_path: "/app/administratif/fournisseurs", administratio_mileage_claims_path: "/app/administratif/frais-km",
          administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements",
-         administratio_reconciliation_path: "/app/administratif/rapprochement" }.freeze
+         administratio_reconciliation_path: "/app/administratif/rapprochement",
+         administratio_general_assemblies_path: "/app/administratif/assemblees",
+         administratio_governance_path: "/app/administratif/gouvernance" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
