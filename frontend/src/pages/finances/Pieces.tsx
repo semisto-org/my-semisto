@@ -140,7 +140,7 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
                 </li>
               ))}
             </ul>
-            <div role="region" aria-label={`Tableau : ${page.title}`} tabIndex={0} className={`hidden overflow-x-auto sm:block ${focus}`}>
+            <div role="region" aria-label={`Tableau : ${page.title}`} tabIndex={0} className={`relative hidden overflow-x-auto sm:block ${focus}`}>
               <table className="w-full min-w-[760px] border-collapse text-sm" data-testid="finances-pieces">
                 <thead>
                   <tr className="border-b border-loam-200 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
