@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../../app/App";
 import type { FicheContact, FormulaireContact, RegistreTva } from "../../../api/academyContact";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
+import { attendreFocus } from "../../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -346,7 +347,7 @@ describe("Academy, nouveau contact", () => {
       },
     });
     expect(await screen.findByText("Contact mis à jour.")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Alice EXEMPLE" });
   });
 
   it("modifier : avec un filtre, décocher une organisation liée qui n'y correspond pas la garde sous le focus jusqu'au prochain filtre", async () => {

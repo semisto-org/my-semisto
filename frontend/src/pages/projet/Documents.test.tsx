@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import { remonter, type Brouillon, type ContenuDossier, type Dossier, type ElementCoffre, type FicheProjet, type Maillon } from "../../api/documents";
 import type { MesProjets } from "../../api/myProjects";
 import { genreDeFichier, taille, trier, type Tri } from "./Documents";
+import { attendreFocus } from "../../test/attentes";
 
 // Chaque vue s'ouvre par son URL (initialEntries) : jamais de navigation
 // React Router au clic dans ces tests (Node 24 + jsdom + undici).
@@ -285,7 +286,7 @@ describe("Documents d'un projet", () => {
     );
     await dossierAffiche("Plans");
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Document mis à la corbeille."));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
     expect(router.state.location.state).toBeNull();
     expect(screen.getByRole("link", { name: "Plan de plantation" })).toHaveAttribute("href", "/projets/7/documents/document/301");
   });

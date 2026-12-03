@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ComposeurDocument, DocumentDuProjet } from "../../api/projectDocument";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // La page d'un document, son composeur et sa modification. Chaque vue s'ouvre
 // par son URL ; les gestes passent dans le hub du projet (3), jamais le mien (1).
@@ -286,7 +287,7 @@ describe("Nouveau document", () => {
     const router = renderPage("/projets/7/documents/nouveau?dossier=101");
     await screen.findByRole("textbox", { name: "Titre" });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Document" })).toHaveFocus());
+    await attendreFocus("textbox", { name: "Document" });
     expect(screen.getByRole("textbox", { name: "Document" })).toHaveAccessibleDescription("Écris ton document avant de l'enregistrer.");
 
     ecrire("<p>Premier jet</p>");

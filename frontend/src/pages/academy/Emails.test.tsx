@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { PageEmails, PageMessage } from "../../api/academyEmails";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -174,7 +175,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Tout voir" }));
     await waitFor(() => expect(screen.getAllByTestId("envoi")).toHaveLength(3));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "E-mail" })).toHaveFocus());
+    await attendreFocus("combobox", { name: "E-mail" });
     expect(router.state.location.search).toBe("");
     expect(screen.getByTestId("journal-affiches")).toHaveTextContent("3 envois affichés");
   });
@@ -192,7 +193,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Lui envoyer : Cleo EXEMPLE" }));
     await waitFor(() => expect(screen.getByTestId("emails-annonce")).toHaveTextContent("E-mail renvoyé à Cleo EXEMPLE."));
-    await waitFor(() => expect(screen.getByRole("heading", { name: /E-mails écrits aux participant·es/ })).toHaveFocus());
+    await attendreFocus("heading", { name: /E-mails écrits aux participant·es/ });
     await waitFor(() => expect(screen.queryByTestId("rattrapages")).not.toBeInTheDocument());
     expect(ecritures).toEqual([{ url: "/participants/103/catch_up_messages", corps: {} }]);
   });
@@ -238,7 +239,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Réessayer l'envoi" }));
     await waitFor(() => expect(screen.getByTestId("message-statut")).toHaveTextContent("Envoyé via l'app"));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Infos pratiques", level: 2 })).toHaveFocus());
+    await attendreFocus("heading", { name: "Infos pratiques", level: 2 });
     expect(ecritures.map((e) => e.url)).toEqual(["/participant_lists/4/messages/70/retry"]);
   });
 

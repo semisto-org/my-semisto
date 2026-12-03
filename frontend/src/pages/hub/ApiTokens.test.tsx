@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, stub } from "../../test/hubSettings";
+import { attendreFocus } from "../../test/attentes";
 
 const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
 
@@ -29,7 +30,7 @@ describe("Réglages du hub : Jetons API", () => {
     const question = await screen.findByText(/^Révoquer « Agenda partagé » \?/);
     await waitFor(() => expect(question).toHaveFocus());
     fireEvent.keyDown(question, { key: "Escape" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Révoquer le jeton « Agenda partagé »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Révoquer le jeton « Agenda partagé »" });
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Révoquer le jeton « Agenda partagé »" }));

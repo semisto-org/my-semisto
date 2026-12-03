@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { FormulaireMessage, PageMessage } from "../../api/academyEmails";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -152,7 +153,7 @@ describe("Academy, écrire aux participant·es", () => {
         },
       },
     ]);
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Infos pratiques" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Infos pratiques" });
     expect(screen.getByTestId("message-annonce")).toHaveTextContent("C'est parti : l'e-mail s'envoie.");
   });
 
@@ -163,7 +164,7 @@ describe("Academy, écrire aux participant·es", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tout décocher" }));
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Coche au moins une personne à qui écrire.");
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Ada EXEMPLE/ })).toHaveFocus());
+    await attendreFocus("checkbox", { name: /Ada EXEMPLE/ });
     const groupe = screen.getByRole("group", { name: /^Destinataires/ });
     expect(groupe).toHaveAttribute("aria-invalid", "true");
     expect(groupe).toHaveAccessibleDescription(/Coche au moins une personne/);
@@ -171,14 +172,14 @@ describe("Academy, écrire aux participant·es", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tout cocher" }));
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("L'objet manque."));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Objet" })).toHaveFocus());
+    await attendreFocus("textbox", { name: "Objet" });
     expect(screen.getByRole("textbox", { name: "Objet" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("textbox", { name: "Objet" })).toHaveAccessibleDescription("L'objet manque.");
 
     fireEvent.change(screen.getByRole("textbox", { name: "Objet" }), { target: { value: "Infos" } });
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Le message est vide."));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+    await attendreFocus("textbox", { name: "Message" });
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription(/Le message est vide\./);
     expect(screen.getByRole("textbox", { name: "Objet" })).not.toHaveAttribute("aria-invalid");
@@ -191,7 +192,7 @@ describe("Academy, écrire aux participant·es", () => {
     await screen.findByTestId("message-form");
     fireEvent.click(screen.getByRole("button", { name: "Tout décocher" }));
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Ada EXEMPLE/ })).toHaveFocus());
+    await attendreFocus("checkbox", { name: /Ada EXEMPLE/ });
   });
 
   it("starting from another email prefills it, and carries its files unless unchecked", async () => {
@@ -224,7 +225,7 @@ describe("Academy, écrire aux participant·es", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Aucun, partir d'une page blanche" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Objet" })).toHaveValue(""));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Écrire aux participant·es" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Écrire aux participant·es" });
   });
 
   it("a refusal from the server is said in an alert that takes the focus; the button can be pressed again", async () => {
@@ -235,7 +236,7 @@ describe("Academy, écrire aux participant·es", () => {
     ecrireCorps("<p>Bottes.</p>");
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("L'e-mail n'est pas parti : Pièces jointes trop lourdes."));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    await attendreFocus("alert");
     expect(screen.getByRole("button", { name: "Envoyer" })).not.toHaveAttribute("aria-disabled");
   });
 

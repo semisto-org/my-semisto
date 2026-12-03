@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ReglagesCategories, ReglagesOutils, ReglagesPoles, ReglagesTypesReunion } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // Les écrans « Le hub » des Réglages (C6) : Pôles, Outils, Catégories de
 // messages, Types de réunion. Personnes fictives, hub fictif.
@@ -264,14 +265,14 @@ describe("Réglages du hub : Catégories de messages", () => {
     await waitFor(() => expect(premiere).toHaveFocus());
     enregistrer.focus();
     fireEvent.click(enregistrer);
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    await attendreFocus("alert");
     expect(screen.getByRole("alert")).not.toBe(premiere);
     expect(appels.some((a) => a.method === "PUT")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Revenir aux catégories d'origine" }));
     await waitFor(() => expect(screen.getByText(/Revenir aux cinq catégories d'origine \?/)).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Revenir à l'origine" }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Catégories des prochains projets" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Catégories des prochains projets" });
     expect(annonce()).toHaveTextContent("Retour aux catégories d'origine.");
     expect(screen.getByLabelText("Nom de la catégorie 5")).toHaveValue("Bonne nouvelle");
   });
@@ -325,7 +326,7 @@ describe("Réglages du hub : Types de réunion", () => {
     });
     fireEvent.change(nom, { target: { value: "Journée Semisto" } });
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier le type Journée Semisto" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier le type Journée Semisto" });
     expect(document.activeElement).not.toBe(document.body);
     expect(annonce()).toHaveTextContent("Type « Journée Semisto » mis à jour.");
 
@@ -334,7 +335,7 @@ describe("Réglages du hub : Types de réunion", () => {
     const form = within(day).getByRole("form", { name: "Modifier le lien Dossier" });
     fireEvent.change(within(form).getByLabelText("Libellé"), { target: { value: "Classeur" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier le lien Classeur" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier le lien Classeur" });
     expect(annonce()).toHaveTextContent("Lien « Classeur » mis à jour.");
   });
 
@@ -374,7 +375,7 @@ describe("Réglages du hub : Types de réunion", () => {
     fireEvent.change(nom, { target: { value: "Conseil" } });
     fireEvent.click(within(ajout).getByRole("checkbox", { name: "Rappeler leur engagement aux organisateurs 5 jours avant" }));
     fireEvent.click(within(ajout).getByRole("button", { name: "Ajouter le type" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Conseil" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Conseil" });
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({
       meeting_type: { name: "Conseil", description: "", topics_call_enabled: false, organizer_reminder_enabled: true },
     });
@@ -382,7 +383,7 @@ describe("Réglages du hub : Types de réunion", () => {
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Supprimer le type Semisto Day" }));
     expect(within(carte("Semisto Day")).getByText(/Les 2 réunions qui le portent sont gardées/)).toBeInTheDocument();
     fireEvent.click(within(carte("Semisto Day")).getByRole("button", { name: "Supprimer le type" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Pépinière" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Pépinière" });
     expect(annonce()).toHaveTextContent("Type « Semisto Day » supprimé.");
   });
 });

@@ -32,6 +32,7 @@ const ligne = (id: number, name: string, extra: Partial<LigneRecette> = {}): Lig
   },
   ...extra,
 });
+import { trouverDialogue } from "../../test/attentes";
 
 const LISTE: ListeRecettes = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
@@ -253,7 +254,7 @@ describe("Administratif, Recettes", () => {
     expect(within(fiche).getByText("Pièce interne : vente du comptoir. Pas de justificatif attendu.")).toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Dupliquer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=nouvelle&dupliquer=1"));
-    expect(await screen.findByRole("dialog", { name: "Dupliquer la recette" })).toBeInTheDocument();
+    expect(await trouverDialogue("Dupliquer la recette")).toBeInTheDocument();
   });
 
   it("une cellule se modifie sur place : le pôle part par la liste blanche des recettes", async () => {

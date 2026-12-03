@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Assemblee, Gouvernance, ListeAssemblees, Mandat } from "../../api/administratifGouvernance";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -253,7 +254,7 @@ describe("Administratif, Gouvernance", () => {
     fireEvent.click(within(within(fiche).getByRole("group", { name: "Supprimer le mandat" })).getByRole("button", { name: "Supprimer le mandat" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/mandates/1", method: "DELETE" });
-    await waitFor(() => expect(screen.getByRole("link", { name: /^Modifier\s?le mandat de Ancien Exemple$/ })).toHaveFocus());
+    await attendreFocus("link", { name: /^Modifier\s?le mandat de Ancien Exemple$/ });
     expect(screen.getByTestId("mandats-termines")).toHaveAttribute("open");
   });
 

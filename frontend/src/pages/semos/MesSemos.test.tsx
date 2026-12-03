@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { LigneSemos, MesSemos, PageReleve } from "../../api/mySemos";
+import { attendreFocus } from "../../test/attentes";
 
 // Personnes et montants fictifs.
 const ME = {
@@ -180,6 +181,6 @@ describe("Mes Semos", () => {
     echoue = false;
     fireEvent.click(reessayer);
     expect(await screen.findByRole("region", { name: "Ton solde" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Mes Semos" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Mes Semos" });
   });
 });

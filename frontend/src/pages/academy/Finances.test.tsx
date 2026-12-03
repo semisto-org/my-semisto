@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Contribution, PageFinances } from "../../api/academyFinances";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -134,7 +135,7 @@ describe("Academy, le Bilan d'une session", () => {
 
     await waitFor(() => expect(screen.getByTestId("bilan-annonce")).toHaveTextContent("Bilan clôturé"));
     await waitFor(() => expect(screen.getByTestId("bilan-etat")).toHaveTextContent("Bilan clôturé le 3 décembre 2026 par Léa Martin"));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Contribution au pot commun" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Contribution au pot commun" });
     expect(ecritures).toEqual([{ url: "/participant_lists/4/finance_closing", methode: "POST", corps: { figures: POLE.figures } }]);
     expect(screen.getByRole("button", { name: "Rouvrir le bilan" })).toBeInTheDocument();
   });
@@ -208,7 +209,7 @@ describe("Academy, le Bilan d'une session", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer le bilan" }));
     fireEvent.click(within(screen.getByTestId("confirmer-cloture")).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Clôturer le bilan" })).toHaveFocus());
+    await attendreFocus("button", { name: "Clôturer le bilan" });
   });
 
   it("an empty balance that was closed, once reopened, keeps its section and the focus", async () => {
@@ -220,7 +221,7 @@ describe("Academy, le Bilan d'une session", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Rouvrir le bilan" }));
     fireEvent.click(within(screen.getByTestId("confirmer-reouverture")).getByRole("button", { name: "Rouvrir le bilan" }));
     await waitFor(() => expect(screen.getByTestId("bilan-contribution")).toHaveAttribute("data-status", "open"));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Contribution au pot commun" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Contribution au pot commun" });
     expect(document.activeElement).not.toBe(document.body);
   });
 

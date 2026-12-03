@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Formateur, PageConvention, PageFormateurs, PageRepartition } from "../../api/academyExperienceReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -163,14 +164,14 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     const ouvrir = await screen.findByRole("button", { name: "Inviter un·e formateur·rice" });
     fireEvent.click(ouvrir);
     expect(ouvrir).toHaveAttribute("aria-expanded", "true");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Inviter un·e formateur·rice" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "Inviter un·e formateur·rice" });
     fireEvent.change(screen.getByRole("combobox", { name: "Contact" }), { target: { value: "41" } });
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     const annuaire = screen.getByRole("form", { name: "Depuis l'annuaire Academy" });
     fireEvent.click(within(annuaire).getByRole("button", { name: "Inviter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ contact_id: 41 }));
     expect(await screen.findByText("Chloé EXEMPLE est invité·e. Copie son lien ou envoie-le par email.")).toBe(annonce());
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Chloé EXEMPLE" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Chloé EXEMPLE" });
     expect(screen.queryByRole("heading", { level: 2, name: "Inviter un·e formateur·rice" })).toBeNull();
   });
 
@@ -226,7 +227,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
     const question = await screen.findByText("L'ancien lien de Zoé EXEMPLE cessera de fonctionner. Continuer ?");
     await waitFor(() => expect(question).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Nouveau lien pour Zoé EXEMPLE" })).toHaveFocus());
+    await attendreFocus("button", { name: "Nouveau lien pour Zoé EXEMPLE" });
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Nouveau lien pour Zoé EXEMPLE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Donner un nouveau lien" }));
@@ -348,7 +349,7 @@ describe("Academy, Semisto Experience : répartition", () => {
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Pas publiée : Le total des parts doit faire 100 %");
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Publier la répartition" })).toHaveFocus());
+    await attendreFocus("button", { name: "Publier la répartition" });
   });
 
   it("publier sans pot : annonce la répartition et pose le focus sur l'historique", async () => {
@@ -372,7 +373,7 @@ describe("Academy, Semisto Experience : répartition", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Publier" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ effective_from: "2027-01-01", pot_project_id: null }));
     expect(await screen.findByText("Répartition 50 / 30 / 20 publiée.")).toBe(annonce());
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Répartitions" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Répartitions" });
     expect(await screen.findByText("50 / 30 / 20")).toBeInTheDocument();
   });
 });
