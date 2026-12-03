@@ -42,7 +42,7 @@ export function MemberChecklist({
         </p>
       )}
       <p className="m-0 text-sm text-loam-800">
-        {chosen.length === 0 ? "Personne pour l'instant." : `Choisis (${chosen.length}) : ${chosen.map((c) => c.name).join(", ")}.`}
+        {chosen.length === 0 ? "Personne pour l'instant." : `Retenus (${chosen.length}) : ${chosen.map((c) => c.name).join(", ")}.`}
       </p>
       <div className="flex flex-col gap-1 sm:w-80">
         <label htmlFor={`${idPrefix}-search`} className="text-sm text-loam-700">
@@ -50,6 +50,10 @@ export function MemberChecklist({
         </label>
         <input id={`${idPrefix}-search`} type="search" value={search} onChange={(e) => setSearch(e.target.value)} className={champ} />
       </div>
+      {/* The filtering is said, only while a search is typed (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {q ? (visible.length === 0 ? "Personne ne correspond." : visible.length === 1 ? "1 membre affiché." : `${visible.length} membres affichés.`) : ""}
+      </p>
       <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-loam-200 p-1">
         {visible.map((c) => (
           <li key={c.id}>

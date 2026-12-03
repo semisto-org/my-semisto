@@ -46,8 +46,8 @@ fr:
       honored_on: "Remis le %{date}"
       cancelled_on: "Annulé le %{date}"
       not_a_number:
-        price: "Prix en Semos : un nombre, comme 1,5."
-        promo_amount: "Réduction en euros : un nombre, comme 12,50."
+        price: "Prix en Semos : un nombre, comme 1,5, avec deux décimales au plus."
+        promo_amount: "Réduction en euros : un nombre, comme 12,50, avec deux décimales au plus."
       fields:
         pole: "Pôle"
         title: "Débouché"

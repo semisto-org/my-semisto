@@ -261,7 +261,7 @@ export const useModifierModeleListe = () =>
   );
 export const useSupprimerModeleListe = () => useEcriture<number, unknown>((id) => api(`/hub_settings/todolist_templates/${id}`, { method: "DELETE" }));
 
-// C8 — the members' space. Every Semos amount and label comes formatted by the
+// C8: the members' space. Every Semos amount and label comes formatted by the
 // server (`Semos.amount`, the v1 translations): the screen never formats one.
 export type SemosOutlet = {
   id: number;

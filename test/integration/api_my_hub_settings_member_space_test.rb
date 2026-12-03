@@ -110,7 +110,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price: "deux" }, headers: SAME_ORIGIN, as: :json
     assert_response :unprocessable_content
-    assert_equal [ "invalid", "price", [ "Prix en Semos : un nombre, comme 1,5." ] ], json["error"].values_at("code", "field", "messages")
+    assert_equal [ "invalid", "price", [ "Prix en Semos : un nombre, comme 1,5, avec deux décimales au plus." ] ], json["error"].values_at("code", "field", "messages")
     assert_equal 100_000, @plant.reload.price_cents
 
     patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price: "0" }, headers: SAME_ORIGIN, as: :json
@@ -121,6 +121,51 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price: "" }, headers: SAME_ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal 100_000, @plant.reload.price_cents
+  end
+
+  # What a keyboard can send that is not an amount of two decimals at most:
+  # refused (422 on the API, an alert on v1), never rounded, never a 500.
+  UNREADABLE = [ "1,555", "1.234", "1_000", "1e9", "Infinity", "NaN", "-", "1,2,3" ].freeze
+  TOO_BIG = "21474837".freeze # 2 147 483 700 centi-Semos: above the int4 column
+
+  test "API: unreadable or out-of-range typed amounts are a 422, never rounded, never a 500" do
+    UNREADABLE.each do |text|
+      patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price: text }, headers: SAME_ORIGIN, as: :json
+      assert_response :unprocessable_content, text
+      assert_equal [ "invalid", "price" ], json["error"].values_at("code", "field"), text
+      patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { promo_amount: text }, headers: SAME_ORIGIN, as: :json
+      assert_response :unprocessable_content, text
+      assert_equal "promo_amount", json["error"]["field"], text
+    end
+    assert_equal [ 150, nil ], @plant.reload.values_at(:price_cents, :promo_amount_cents)
+
+    patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price: TOO_BIG }, headers: SAME_ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal [ "price_cents" ], json["error"]["fields"]
+    patch "/api/v1/hub_settings/semos_outlets/#{@plant.id}", params: { price_cents: 3_000_000_000, stock: 3_000_000_000 }, headers: SAME_ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal %w[price_cents stock], json["error"]["fields"].sort
+    assert_equal 150, @plant.reload.price_cents
+  end
+
+  test "v1 screen: unreadable or out-of-range typed amounts are refused with a message, never rounded, never a 500" do
+    UNREADABLE.each do |text|
+      patch "/hub_settings/semos_outlets/#{@plant.id}", params: { semos_outlet: { price: text } }
+      assert_redirected_to "/hub_settings/semos_outlets", text
+      assert_equal I18n.t("hub_settings.semos_outlets.not_a_number.price"), flash[:alert], text
+      patch "/hub_settings/semos_outlets/#{@plant.id}", params: { semos_outlet: { promo_amount: text } }
+      assert_equal I18n.t("hub_settings.semos_outlets.not_a_number.promo_amount"), flash[:alert], text
+    end
+    post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @nursery.id, title: "Intrus", price: "1,555" } }
+    assert_redirected_to "/hub_settings/semos_outlets"
+    assert_not @hub.semos_outlets.exists?(title: "Intrus")
+    patch "/hub_settings/semos_outlets/#{@plant.id}", params: { semos_outlet: { price: TOO_BIG } }
+    assert_redirected_to "/hub_settings/semos_outlets"
+    assert_match(/Prix en Semos/, flash[:alert])
+    assert_equal [ 150, nil ], @plant.reload.values_at(:price_cents, :promo_amount_cents)
+
+    patch "/hub_settings/semos_outlets/#{@plant.id}", params: { semos_outlet: { price: "1 234,5" } }
+    assert_equal 123_450, @plant.reload.price_cents, "thousands and a decimal comma still read"
   end
 
   test "typed promo amount: in euros, cleared by an empty text, with its activity" do
@@ -201,5 +246,14 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     patch "/api/v1/hub_settings/marketplace", params: { moderator_ids: [ outsider.id, members(:one_member).id ] }, headers: SAME_ORIGIN, as: :json
     assert_response :success
     assert_equal [ members(:one_member).id ], MarketplaceModerator.members_for(@hub).pluck(:id)
+  end
+
+  test "Marketplace: an empty list with a valid cap clears every moderator" do
+    MarketplaceModerator.assign!(@hub, [ members(:one_member).id, members(:two_member).id ])
+    patch "/api/v1/hub_settings/marketplace", params: { moderator_ids: [], monthly_reward_cap: "0" }, headers: SAME_ORIGIN, as: :json
+    assert_response :success
+    assert_equal [], json["marketplace"]["moderators"]
+    assert_equal 0, json["marketplace"]["monthly_reward_cap"]
+    assert_empty MarketplaceModerator.members_for(@hub)
   end
 end
