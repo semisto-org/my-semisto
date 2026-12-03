@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // Meetings, read side. The page of one meeting (GET /my/meetings/:id, v1
@@ -36,6 +36,7 @@ export type AgendaPoint = {
   title: string;
   duration_minutes: number | null;
   owner: string | null;
+  owner_id: number | null;
   state: "current" | "covered" | "pause" | "pending";
   description_html: string | null;
   note_html: string | null;
@@ -61,6 +62,8 @@ export type MeetingPage = {
   notes_html: string | null;
   cancelled: { reason: string | null; by: string | null } | null;
   meeting_mode: boolean;
+  can_organize: boolean;
+  owner_options: { id: number; name: string }[];
   status: "upcoming" | "running" | "ended" | null;
   type: { id: number; name: string; url: string } | null;
   previous: Neighbour | null;
@@ -101,3 +104,32 @@ export function useMeetingType(id: string | undefined) {
     retry: false,
   });
 }
+
+// The gestures go through the existing doors, nested under the event's
+// recording: meeting_start / meeting_end, agenda_items (create, update,
+// destroy, reorder, cover). Each one rereads the page when it settles.
+function useGesture<V, R = unknown>(meetingId: number, call: (v: V) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSettled: () => client.invalidateQueries({ queryKey: ["meetings", "page", String(meetingId)] }),
+  });
+}
+
+export type PointFields = { kind: "point" | "pause"; title: string; owner_id: number | null; duration_minutes: number | null; description?: string };
+
+export const useStartMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_start`, { method: "POST" }));
+export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
+export const useAddPoint = (id: number) =>
+  useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));
+export const useEditPoint = (id: number) =>
+  useGesture(id, ({ pointId, ...f }: Partial<PointFields> & { pointId: number }) => api(`/recordings/${id}/agenda_items/${pointId}`, { method: "PATCH", body: f }));
+export const useRemovePoint = (id: number) => useGesture(id, (pointId: number) => api(`/recordings/${id}/agenda_items/${pointId}`, { method: "DELETE" }));
+export const useReorderPoints = (id: number) =>
+  useGesture(id, (ids: number[]) =>
+    api(`/recordings/${id}/agenda_items/reorder`, { method: "PATCH", body: { order: ids.map((pointId, position) => ({ id: pointId, position })) } }),
+  );
+export const useCoverPoint = (id: number) =>
+  useGesture(id, ({ pointId, covered }: { pointId: number; covered: boolean }) =>
+    api(`/recordings/${id}/agenda_items/${pointId}/cover`, { method: covered ? "PATCH" : "DELETE" }),
+  );

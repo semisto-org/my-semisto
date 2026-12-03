@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { ApiError } from "../../api/client";
 import { focus } from "../academy/CadreAcademy";
 
 // Shared bits of the meeting screens: the breadcrumb, the load states and the
@@ -55,3 +56,68 @@ export function LoadState({ query, what, children }: { query: Query; what: strin
 const longDate = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
 
 export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date(iso)) : null);
+
+// Gesture feedback for the whole page. Announcements clear the live region and
+// fill it on the next tick, so the same sentence twice is read twice. A refusal
+// is an alert keyed by a counter (a repeat is a new node, read again) that
+// takes the focus once rendered.
+export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; clear: () => void };
+
+export function useFeedback() {
+  const [said, setSaid] = useState("");
+  const [alert, setAlert] = useState<{ text: string; n: number } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (alert) alertRef.current?.focus();
+  }, [alert]);
+  const feedback = useMemo<Feedback>(
+    () => ({
+      announce: (text) => {
+        window.clearTimeout(timer.current);
+        setAlert(null);
+        setSaid("");
+        timer.current = window.setTimeout(() => setSaid(text), 50);
+      },
+      fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
+      clear: () => setAlert(null),
+    }),
+    [],
+  );
+  const regions = (
+    <>
+      <p role="status" className="sr-only" data-testid="meeting-announce">
+        {said}
+      </p>
+      {alert && (
+        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 outline-none" data-testid="meeting-alert">
+          {alert.text}
+        </p>
+      )}
+    </>
+  );
+  return { feedback, regions };
+}
+
+export function refusal(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : null;
+  switch (code) {
+    case "organizers_only":
+      return "Seuls les organisateurs tiennent l'ordre du jour et l'état de la réunion.";
+    case "read_only_project":
+      return "Tu ne fais que lire ce projet : la réunion ne se change pas d'ici.";
+    case "meeting_state":
+      return "La réunion a changé d'état entre-temps : la page vient d'être relue.";
+    case "not_a_meeting":
+      return "Cet événement n'est plus en mode réunion.";
+    case "pause_not_coverable":
+      return "Une pause ne se marque pas traitée.";
+    case "not_found":
+      return "Ce point n'existe plus : la page vient d'être relue.";
+    case "invalid":
+      return "Ce point n'a pas pu être enregistré : vérifie le titre, la durée et le porteur.";
+    default:
+      return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
+  }
+}

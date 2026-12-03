@@ -71,6 +71,18 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_includes m.dig("minutes", "html"), "Décisions"
   end
 
+  test "the organizer gestures are offered to an organizer who writes in the project, never to a participant" do
+    m = lire
+    assert_not m["can_organize"], "a participant does not hold the agenda"
+    assert_empty m["owner_options"]
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    m = lire
+    assert m["can_organize"]
+    assert_includes m["owner_options"].map { |o| o["id"] }, @membre.id
+  end
+
   test "a running meeting with a video link; outside meeting mode, no agenda, status nor minutes" do
     Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago) }
     m = lire

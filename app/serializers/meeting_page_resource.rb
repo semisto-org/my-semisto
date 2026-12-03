@@ -9,6 +9,7 @@ class MeetingPageResource
       entry = recording.recordable
       project = recording.bucket
       reunion = entry.meeting_mode?
+      organise = reunion && entry.organized_by?(viewer) && project&.writable_by?(viewer) ? true : false
       {
         id: recording.id,
         title: recording.title,
@@ -20,6 +21,9 @@ class MeetingPageResource
         notes_html: (entry.notes.body.to_html if entry.notes.present? && entry.notes.to_plain_text.strip.present?),
         cancelled: entry.cancelled? ? { reason: entry.cancellation_reason.presence, by: entry.cancelled_by&.display_name } : nil,
         meeting_mode: reunion,
+        # Les gestes d'organisateur (démarrer, terminer, tenir l'ordre du jour) :
+        # la garde du modèle (`organized_by?`) ET le droit d'écrire au projet.
+        can_organize: organise,
         status: (statut(entry) if reunion),
         type: entry.meeting_type&.then { |t| { id: t.id, name: t.name, url: "/app/meetings/types/#{t.id}" } },
         previous: (voisine(entry.previous_meeting(viewer)) if reunion),
@@ -28,6 +32,8 @@ class MeetingPageResource
         participants: entry.participants.map(&:display_name),
         attendees: entry.attended_users.map(&:display_name),
         agenda: reunion ? ordre_du_jour(entry) : [],
+        # Le sélecteur de porteur offre ce que le modèle accepte : les humains du hub.
+        owner_options: organise ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n) },
         actions: entry.meeting_actions.includes(:owner, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         minutes: (compte_rendu(entry) if reunion && entry.minutes?)
@@ -66,6 +72,7 @@ class MeetingPageResource
           title: item.display_title,
           duration_minutes: item.duration_minutes,
           owner: item.owner&.display_name,
+          owner_id: item.owner_id,
           state: item.state.to_s,
           description_html: (item.description_html if item.description?),
           note_html: (item.note.body.body.to_html if item.note?)
