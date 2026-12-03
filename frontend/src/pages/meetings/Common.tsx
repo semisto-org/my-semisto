@@ -61,7 +61,8 @@ export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date
 // fill it on the next tick, so the same sentence twice is read twice. A refusal
 // is an alert keyed by a counter (a repeat is a new node, read again) that
 // takes the focus once rendered.
-export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; clear: () => void };
+// `refuse` takes a refusal already put into words by the screen that knows its context.
+export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; refuse: (text: string) => void; clear: () => void };
 
 export function useFeedback() {
   const [said, setSaid] = useState("");
@@ -81,6 +82,7 @@ export function useFeedback() {
         timer.current = window.setTimeout(() => setSaid(text), 50);
       },
       fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
+      refuse: (text) => setAlert((x) => ({ text, n: (x?.n ?? 0) + 1 })),
       clear: () => setAlert(null),
     }),
     [],

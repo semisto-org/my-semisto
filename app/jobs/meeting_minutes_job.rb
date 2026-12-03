@@ -18,6 +18,30 @@
 # Ce qui a été accepté ou écarté ne bouge pas — c'est du travail humain.
 class MeetingMinutesJob < ApplicationJob
   queue_as :default
+  # Une rédaction à la fois PAR RÉUNION : des demandes répétées ne lancent pas
+  # dix appels de modèle en parallèle sur la même matière. La durée couvre un
+  # appel lent ; au-delà, la serrure se libère d'elle-même.
+  limits_concurrency to: 1, key: ->(entry_id, *) { "entry-#{entry_id}" }, duration: 15.minutes
+
+  # Une rédaction est-elle déjà EN FILE (ou en cours) pour cette réunion ? Une
+  # requête indexée sur la base de file, par la clé de serrure même que Solid
+  # Queue calcule. Un job en échec ne compte pas : on peut redemander.
+  def self.pending_for?(entry)
+    SolidQueue::Job.where(class_name: name, concurrency_key: new(entry.id, nil).concurrency_key, finished_at: nil)
+                   .where.not(id: SolidQueue::FailedExecution.select(:job_id)).exists?
+  rescue ActiveRecord::ActiveRecordError
+    false
+  end
+
+  # Le magasin du `rate_limit` de la demande : le cache de l'app (Solid Cache
+  # en production), qu'un test remplace par une mémoire (null_store en test).
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
 
   def perform(entry_id, requester_id)
     entry = ScheduleEntry.find_by(id: entry_id) or return

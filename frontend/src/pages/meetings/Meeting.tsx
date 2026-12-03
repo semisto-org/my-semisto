@@ -5,6 +5,7 @@ import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState, useFeedback, useRefocus, type Feedback } from "./Common";
 import { MeetingAgenda } from "./MeetingAgenda";
+import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingTasks } from "./MeetingTasks";
 
@@ -13,8 +14,9 @@ import { MeetingTasks } from "./MeetingTasks";
 // description and note, the meeting notes, the tasks and the minutes (once the
 // meeting has ended). Its organizers start and end the meeting and hold the
 // agenda here; whoever writes in the project keeps their notes and triages the
-// tasks. The remaining gestures (Word import, a task's description and
-// subtasks, the minutes) still live on the v1 screen, which the page links to.
+// tasks, and, once it has ended, writes the minutes or asks Nova for them. The
+// remaining gestures (Word import, a task's description and subtasks) still
+// live on the v1 screen, which the page links to.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -72,7 +74,7 @@ function Page({ m }: { m: MeetingPage }) {
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        Pour importer des notes depuis Word, décrire une tâche ou rédiger le compte rendu :
+        Pour importer des notes depuis Word ou décrire une tâche :
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -133,22 +135,7 @@ function Page({ m }: { m: MeetingPage }) {
       {m.meeting_mode && <MeetingAgenda m={m} feedback={feedback} />}
       <MeetingNotes m={m} feedback={feedback} />
       <MeetingTasks m={m} feedback={feedback} />
-      {m.meeting_mode && m.status === "ended" && (
-        <Section id="meeting-minutes" title="Compte rendu">
-          {m.minutes ? (
-            <>
-              {(m.minutes.by_nova || m.minutes.edited_by) && (
-                <p className="m-0 mb-2 text-sm text-loam-600">
-                  {m.minutes.by_nova ? `Rédigé par Nova${m.minutes.template ? `, gabarit « ${m.minutes.template} »` : ""}.` : `Écrit par ${m.minutes.edited_by}.`}
-                </p>
-              )}
-              <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
-            </>
-          ) : (
-            <p className="m-0 italic text-loam-600">Pas encore de compte rendu.</p>
-          )}
-        </Section>
-      )}
+      {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
     </>
   );
 }

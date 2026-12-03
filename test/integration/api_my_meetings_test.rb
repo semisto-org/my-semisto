@@ -173,6 +173,53 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_match(/n'a pas accès à Bureau/, action["no_access"])
   end
 
+  test "the minutes gestures come once the meeting has ended: write for writers, ask Nova, share for organizers" do
+    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago) }
+    assert_nil lire["minutes_gestures"], "not while it runs"
+
+    Current.set(user: @orga) { @entry.update!(meeting_ended_at: 1.minute.ago) }
+    g = lire["minutes_gestures"]
+    assert_equal({ "source" => "", "by_hand" => false, "can_request" => true, "can_share" => false }, g)
+
+    Current.set(user: @orga) { @entry.write_minutes_by_hand!(@orga, "<p>Ce qui a été <strong>décidé</strong></p>") }
+    m = lire
+    assert m.dig("minutes_gestures", "by_hand")
+    assert_includes m.dig("minutes_gestures", "source"), "<strong>décidé</strong>"
+    assert_equal @orga.display_name, m.dig("minutes", "edited_by")
+
+    patch "/api/v1/recordings/#{@rec.id}/minutes", params: { minutes: "<p>Retouché</p>" }, headers: { "Origin" => "http://www.example.com" }, as: :json
+    assert_response :success
+    m = lire
+    assert_includes m.dig("minutes", "html"), "Retouché"
+    assert_match(/\AÉcrit par #{Regexp.escape(@membre.display_name)} le \d+(er)? \p{L}+ à \d\d h \d\d\z/, m.dig("minutes", "edit_stamp"))
+    assert m.dig("minutes", "edited_at").present?
+    assert_nil m.dig("minutes", "nova_stamp")
+
+    Current.set(user: @orga) { @entry.write_nova_minutes!("<p>Par Nova</p>", template_title: "Classique") }
+    assert_not lire.dig("minutes_gestures", "can_share"), "sharing is for organizers"
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    m = lire
+    assert m.dig("minutes_gestures", "can_share")
+    assert_equal [ true, false, "Classique" ], m["minutes"].values_at("by_nova", "retouched", "template")
+    assert_match(/\Ale \d+(er)? \p{L}+ à \d\d h \d\d · gabarit « Classique »\z/, m.dig("minutes", "nova_stamp"))
+    assert_nil m.dig("minutes", "edit_stamp"), "Nova's own text carries no human signature"
+  end
+
+  test "the working HTML of the minutes and of my note is sanitized before it reaches an editor" do
+    piege = %(<div>Bon<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">lien</a><strong>gras</strong></div>)
+    Current.set(user: @orga) do
+      @entry.update!(minutes: piege, meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    end
+    Current.set(user: @membre) { @entry.meeting_notes.create!(user: @membre, body: piege) }
+
+    m = lire
+    [ m.dig("minutes_gestures", "source"), m.dig("my_note", "html") ].each do |html|
+      assert_includes html, "<strong>gras</strong>"
+      assert_no_match(/<script|onerror|javascript:/i, html)
+    end
+  end
+
   test "outside the hub, a calendar off in the hub, or not an event: 404" do
     far = Current.set(user: users(:one), hub: hubs(:catalunya)) do
       p = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: users(:one))
