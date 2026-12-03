@@ -1227,6 +1227,20 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/activity" => { "get" => {
+        "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
+                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "q filters on the item's title or the project's name. Requires projecto. Read only. " \
+                     "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
+                     "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {

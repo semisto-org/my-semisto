@@ -1,0 +1,266 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
+import type { LienActivite } from "../api/projectActivity";
+import { useMonActivite, type EntreeActivite, type JourMonActivite } from "../api/myActivity";
+import { useFocusALArrivee } from "./projet/annonceDArrivee";
+
+// « Mon activité » (v2), d'après la v1 `/my/activity` (#742) : ce que J'AI fait
+// dans ce hub, jour par jour, du plus récent au plus ancien. Le silence entre
+// deux journées est dit ; une fournée de créations liste ses éléments ; un
+// commentaire montre son extrait. Le fil se filtre en tapant (titre de
+// l'élément ou nom du projet), et « Voir plus » ramène la tranche suivante.
+// Lecture seulement.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
+const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1 no-underline hover:bg-loam-900/5 ${focus}`;
+
+const ATTENTE_FILTRE = 300;
+
+export function MonActivite() {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const [saisie, setSaisie] = useState(q);
+  const requete = useMonActivite(q);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const idFiltre = useId();
+  useFocusALArrivee(requete.data ? "mon-activite" : null, h1);
+
+  // Le filtre part quand on cesse de taper, et vit dans l'adresse (partageable, rechargeable).
+  useEffect(() => {
+    const cherche = saisie.trim();
+    if (cherche === q) return;
+    const t = window.setTimeout(() => setParams(cherche ? { q: cherche } : {}, { replace: true }), ATTENTE_FILTRE);
+    return () => window.clearTimeout(t);
+  }, [saisie, q, setParams]);
+
+  const pages = requete.data?.pages ?? [];
+  const jours = recoller(pages.flatMap((p) => p.jours));
+  const entrees = jours.reduce((n, j) => n + j.entrees.length, 0);
+
+  return (
+    <div className="flex min-w-0 max-w-3xl flex-col gap-5 pb-10">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        Mon activité
+      </h1>
+      <form role="search" onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
+          Filtrer mon activité
+        </label>
+        <input
+          id={idFiltre}
+          type="search"
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          placeholder="Un titre, un projet…"
+          aria-describedby={`${idFiltre}-etat`}
+          className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+          data-testid="mon-activite-filtre"
+        />
+        <p id={`${idFiltre}-etat`} role="status" className="m-0 text-sm text-loam-600 empty:sr-only">
+          {requete.isFetching && !requete.isFetchingNextPage ? "Chargement…" : q && requete.data ? `${entrees} ligne${entrees > 1 ? "s" : ""} pour « ${q} »` : ""}
+        </p>
+      </form>
+
+      {requete.isPending ? null : requete.isError && pages.length === 0 ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger ton activité.</p>
+          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            Réessayer
+          </button>
+        </div>
+      ) : jours.length === 0 ? (
+        <p className="m-0 rounded-2xl bg-white p-5 text-loam-700 ring-1 ring-inset ring-loam-900/10" data-testid="mon-activite-vide">
+          {q ? `Rien dans ton activité ne correspond à « ${q} ».` : "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour."}
+        </p>
+      ) : (
+        <Fil
+          jours={jours}
+          suite={requete.hasNextPage}
+          enCours={requete.isFetchingNextPage}
+          echec={requete.isFetchNextPageError}
+          voirPlus={() => requete.fetchNextPage().then((r) => (r.isFetchNextPageError ? null : recoller((r.data?.pages ?? []).flatMap((p) => p.jours)).length))}
+        />
+      )}
+    </div>
+  );
+}
+
+// Une journée coupée par la frontière de tranche revient en « suite » : ses
+// entrées rejoignent la journée déjà affichée, qui ne s'annonce qu'une fois.
+function recoller(jours: JourMonActivite[]): JourMonActivite[] {
+  const resultat: JourMonActivite[] = [];
+  for (const jour of jours) {
+    const precedent = resultat[resultat.length - 1];
+    if (jour.suite && precedent && precedent.date === jour.date) {
+      const vus = new Set(precedent.entrees.map((e) => e.id));
+      resultat[resultat.length - 1] = { ...precedent, entrees: [...precedent.entrees, ...jour.entrees.filter((e) => !vus.has(e.id))] };
+    } else {
+      resultat.push(jour);
+    }
+  }
+  return resultat;
+}
+
+function Fil({
+  jours,
+  suite,
+  enCours,
+  echec,
+  voirPlus,
+}: {
+  jours: JourMonActivite[];
+  suite: boolean;
+  enCours: boolean;
+  echec: boolean;
+  voirPlus: () => Promise<number | null>; // le nombre de journées une fois la tranche arrivée, null en cas d'échec
+}) {
+  const liste = useRef<HTMLDivElement>(null);
+  // Après « Voir plus », le focus va à la première journée arrivée (ou reste
+  // sur la dernière si la tranche n'a fait que la prolonger).
+  const [aFocaliser, setAFocaliser] = useState<{ rang: number; attendu: number } | null>(null);
+  useEffect(() => {
+    if (aFocaliser === null || jours.length !== aFocaliser.attendu) return;
+    const titres = liste.current?.querySelectorAll<HTMLElement>("h2[data-jour]");
+    titres?.[Math.min(aFocaliser.rang, titres.length - 1)]?.focus();
+    setAFocaliser(null);
+  }, [aFocaliser, jours.length]);
+
+  return (
+    <section aria-label="Mon activité, jour par jour" className="flex min-w-0 flex-col gap-6">
+      <div ref={liste} className="flex min-w-0 flex-col gap-6">
+        {jours.map((j) => (
+          <Jour key={j.date} jour={j} />
+        ))}
+      </div>
+      {echec && (
+        <p role="alert" className="m-0 text-loam-700">
+          Impossible de charger la suite de ton activité.
+        </p>
+      )}
+      {suite && (
+        <p className="m-0">
+          <button
+            type="button"
+            aria-disabled={enCours}
+            onClick={() => {
+              if (enCours) return;
+              const avant = jours.length;
+              void voirPlus().then((attendu) => attendu !== null && setAFocaliser({ rang: avant, attendu }));
+            }}
+            className={`${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 aria-disabled:cursor-wait`}
+            data-testid="mon-activite-voir-plus"
+          >
+            Voir plus
+          </button>
+        </p>
+      )}
+      <p role="status" className="sr-only">
+        {enCours ? "Chargement de la suite…" : ""}
+      </p>
+    </section>
+  );
+}
+
+const dateLongue = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long" });
+
+function Jour({ jour }: { jour: JourMonActivite }) {
+  const date = dateLongue(jour.date);
+  return (
+    <div className="flex min-w-0 flex-col gap-3" data-testid="mon-activite-jour">
+      {jour.silence > 0 && (
+        <p className="m-0 text-sm italic text-loam-600">
+          Aucune activité pendant {jour.silence} jour{jour.silence > 1 ? "s" : ""}
+        </p>
+      )}
+      <h2
+        data-jour
+        tabIndex={-1}
+        className={`m-0 w-fit rounded-full bg-loam-800 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-white ${focus}`}
+      >
+        {jour.aujourdhui ? `Aujourd'hui, ${date}` : date}
+      </h2>
+      <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
+        {jour.entrees.map((e) => (
+          <li key={e.id} className="flex min-w-0 gap-2" data-testid="mon-activite-entree">
+            <span aria-hidden="true" className="mt-3 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-success-500 text-white">
+              <Coche />
+            </span>
+            <Entree entree={e} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Coche() {
+  return (
+    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m5 13 4 4L19 7" />
+    </svg>
+  );
+}
+
+function Lien({ lien, className, children }: { lien: LienActivite; className: string; children: ReactNode }) {
+  return "app" in lien ? (
+    <Link to={lien.app} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={lien.v1} className={className}>
+      {children}
+    </a>
+  );
+}
+
+function Entree({ entree }: { entree: EntreeActivite }) {
+  const corps = (
+    <>
+      <span className="text-[15px] text-loam-900 [overflow-wrap:anywhere]">{entree.phrase}</span>
+      <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">{[entree.contexte, entree.heure].filter(Boolean).join(" · ")}</span>
+    </>
+  );
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {entree.lien ? (
+        <Lien lien={entree.lien} className={lienEntree}>
+          {corps}
+        </Lien>
+      ) : (
+        <p className="m-0 flex min-h-11 min-w-0 flex-col justify-center px-2 py-1">{corps}</p>
+      )}
+      {entree.extrait && (
+        <p className="m-0 ml-2 border-l-2 border-loam-900/15 pl-2 text-sm leading-snug text-loam-600 [overflow-wrap:anywhere]" data-testid="mon-activite-extrait">
+          {entree.extrait}
+        </p>
+      )}
+      {entree.elements.length > 0 && (
+        <ul className="m-0 ml-2 flex list-none flex-col p-0" data-testid="mon-activite-fournee">
+          {entree.elements.map((el) => {
+            const contenu = (
+              <span className="flex min-w-0 items-center gap-2">
+                <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-loam-900/30 text-success-700">
+                  {el.coche && <Coche />}
+                </span>
+                <span className="text-sm text-loam-800 [overflow-wrap:anywhere]">{el.titre}</span>
+                {el.coche && <span className="sr-only">, faite</span>}
+              </span>
+            );
+            return (
+              <li key={el.id}>
+                {el.lien ? (
+                  <Lien lien={el.lien} className={`flex min-h-11 min-w-0 items-center rounded-lg px-2 no-underline hover:bg-loam-900/5 ${focus}`}>
+                    {contenu}
+                  </Lien>
+                ) : (
+                  <span className="flex min-h-11 items-center px-2">{contenu}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
