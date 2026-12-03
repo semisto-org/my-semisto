@@ -383,7 +383,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     visit project_conception_editor_path(@design)
 
     ouvrir_le_tiroir! "[data-testid=data-layers-panel]"
-    assert_selector "[data-testid=geo-source]", text: "Source : SPW — MNT LiDAR 2021-2022"
+    assert_selector "[data-testid=geo-source]", text: "Source : SPW, MNT LiDAR 2021-2022"
     assert_selector "[data-testid=contours] polyline[data-contour-level]", minimum: 3, visible: :all
 
     find("[data-testid=geo-eye-ortho]").click

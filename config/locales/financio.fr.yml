@@ -95,7 +95,7 @@ fr:
           title: "Recettes et dépenses, mois par mois"
           revenues: "Recettes"
           expenses: "Dépenses"
-          tip: "%{month} — recettes %{revenues}, dépenses %{expenses}"
+          tip: "%{month} : recettes %{revenues}, dépenses %{expenses}"
         trust:
           title: "Peut-on se fier à ces chiffres ?"
           method: "Comment ils sont calculés →"
@@ -183,7 +183,7 @@ fr:
           all_pieces: "Toutes les pièces →"
         team:
           title: "Prestations et heures, par personne"
-          hint: "Ce que l'ASBL a payé à chacun·e sur la période, à côté des heures déclarées — facturables et en Semos. Une prestation est rattachée à une personne quand son fournisseur est un contact dont l'e-mail est celui d'un membre."
+          hint: "Ce que l'ASBL a payé à chacun·e sur la période, à côté des heures déclarées : facturables et en Semos. Une prestation est rattachée à une personne quand son fournisseur est un contact dont l'e-mail est celui d'un membre."
           person: "Personne"
           paid: "Prestations payées"
           billable: "Heures facturables"
@@ -230,7 +230,7 @@ fr:
           split: "%{billable} facturables · %{semos} en Semos"
           per_hour: "Contribution par heure passée"
           per_hour_value: "%{amount}/h"
-          unlinked: "Aucune recette rattachée à ce pôle sur la période : ses rentrées existent peut-être, comptées « sans pôle ». Sa contribution n'est donc pas calculable ici — ce n'est pas une perte."
+          unlinked: "Aucune recette rattachée à ce pôle sur la période : ses rentrées existent peut-être, comptées « sans pôle ». Sa contribution n'est donc pas calculable ici : ce n'est pas une perte."
         common:
           title: "Les frais communs, ligne par ligne"
           hint: "Ce que personne ne facture mais dont tout le monde a besoin. Chaque montant s'ouvre sur ses pièces, avec les noms."
@@ -238,7 +238,7 @@ fr:
     design_lab:
       show:
         title: "Les projets du Design Lab"
-        subtitle: "Chaque projet de design, de son devis à son encaissement, et le temps qu'il nous a demandé — facturable ou en Semos. Un clic ouvre le Reporting du projet."
+        subtitle: "Chaque projet de design, de son devis à son encaissement, et le temps qu'il nous a demandé : facturable ou en Semos. Un clic ouvre le Reporting du projet."
         kpi:
           received: "Encaissé"
           received_sub: "%{invoiced} facturés au total"
@@ -308,11 +308,11 @@ fr:
         invoiced_sub:
           one: "%{count} recette rattachée au projet"
           other: "%{count} recettes rattachées au projet"
-        unlinked: "Aucune recette rattachée au projet — les factures existent peut-être, sans lien vers lui."
+        unlinked: "Aucune recette rattachée au projet : les factures existent peut-être, sans lien vers lui."
         contribution: "%{services} de prestations + %{amount} de contribution à Semisto (%{rate} %)"
         no_contribution: "Aucune contribution à Semisto saisie sur ces recettes."
         brought: "Ce que le projet apporte à Semisto"
-        brought_sub: "La contribution au fonctionnement de l'association (%{rate} % des prestations), en plus des prestations — rentable ou non, le projet l'a apportée."
+        brought_sub: "La contribution au fonctionnement de l'association (%{rate} % des prestations), en plus des prestations : rentable ou non, le projet l'a apportée."
         received: "Encaissé"
         received_sub: "Reste à encaisser : %{left}"
         expenses: "Dépenses ventilées sur le projet"
@@ -326,7 +326,7 @@ fr:
         aria: "%{billable} facturables, %{beyond} hors forfait, %{semos} en Semos"
         billable: "Facturable, prévu au devis"
         beyond: "Facturable, hors forfait"
-        semos: "Semos — donné au projet"
+        semos: "Semos : donné au projet"
         per_hour: "Chaque heure a rapporté"
         per_hour_value: "%{amount}/h"
         per_hour_unknown: "Pas calculable sans devis accepté ni recette rattachée."
@@ -427,7 +427,7 @@ fr:
           km: "Kilomètres"
           km_sub: "%{trips} trajets, %{average} km en moyenne"
           cost: "Coût au tarif du hub"
-          cost_sub: "%{rate} par km — montant indicatif"
+          cost_sub: "%{rate} par km : montant indicatif"
           co2: "CO₂ estimé"
           co2_sub: "à %{grams} g par km, moyenne d'une voiture belge"
           shared: "Km partageables"
@@ -439,7 +439,7 @@ fr:
           title: "Kilomètres par mois"
           no_pole: "Sans pôle (QG, événements)"
           per_hour: "%{value} km/h"
-          hint: "Sous chaque mois : les km par heure de mission déclarée, toutes heures confondues — un repère pour en parler, pas un objectif."
+          hint: "Sous chaque mois : les km par heure de mission déclarée, toutes heures confondues. Un repère pour en parler, pas un objectif."
         missions:
           title: "Les missions qui nous font rouler"
           mission: "Mission"
@@ -460,8 +460,8 @@ fr:
         shared:
           title: "Plusieurs voitures, même mission"
           hint:
-            one: "%{count} jour où plusieurs voitures sont allées sur la même mission. Si une seule avait fait le trajet le plus long, on aurait évité %{km} km — %{amount} et environ %{kg} kg de CO₂."
-            other: "%{count} jours où plusieurs voitures sont allées sur la même mission. Si une seule avait fait le trajet le plus long, on aurait évité %{km} km — %{amount} et environ %{kg} kg de CO₂."
+            one: "%{count} jour où plusieurs voitures sont allées sur la même mission. Si une seule avait fait le trajet le plus long, on aurait évité %{km} km, soit %{amount} et environ %{kg} kg de CO₂."
+            other: "%{count} jours où plusieurs voitures sont allées sur la même mission. Si une seule avait fait le trajet le plus long, on aurait évité %{km} km, soit %{amount} et environ %{kg} kg de CO₂."
           none: "Aucun jour où plusieurs voitures sont allées sur la même mission."
           day: "Jour"
           mission: "Mission"
@@ -489,14 +489,14 @@ fr:
           move_simulate: "Tester l'effet d'une dépense ou d'une recette dans « Et si… ? » ci-dessous"
         late_receivables:
           title:
-            one: "%{count} facture client a plus de 60 jours — %{amount}"
-            other: "%{count} factures clients ont plus de 60 jours — %{amount}"
+            one: "%{count} facture client a plus de 60 jours : %{amount}"
+            other: "%{count} factures clients ont plus de 60 jours : %{amount}"
           days: "%{days} jours de retard"
           move: "Un rappel suffit souvent."
         pending_quotes:
           title:
-            one: "%{count} devis du Design Lab attend une réponse — %{amount}"
-            other: "%{count} devis du Design Lab attendent une réponse — %{amount}"
+            one: "%{count} devis du Design Lab attend une réponse : %{amount}"
+            other: "%{count} devis du Design Lab attendent une réponse : %{amount}"
           body: "Signés, ils apportent leur acompte à la trésorerie."
           move: "Voir le reporting du Design Labs Dashboard"
         missing_documents:
@@ -547,7 +547,7 @@ fr:
     unit_costs:
       show:
         title: "Coûts et budget"
-        subtitle: "Ce que coûte vraiment ce qu'on fait — une formation par participant·e, un m² de jardin-forêt conçu — et le projet de budget de l'année prochaine, pré-rempli depuis le réalisé."
+        subtitle: "Ce que coûte vraiment ce qu'on fait (une formation par participant·e, un m² de jardin-forêt conçu) et le projet de budget de l'année prochaine, pré-rempli depuis le réalisé."
         trainings:
           title: "Une formation, par participant·e"
           hint: "Recettes (inscriptions payées et autres recettes liées) et dépenses ventilées sur la formation, divisées par les participant·es qui ont payé. Les chiffres sont ceux du bilan d'Academy."
@@ -686,7 +686,7 @@ fr:
             definition: "Notre monnaie interne. Une heure en Semos est une heure donnée au projet, sans être facturée."
           beyond:
             term: "Hors forfait"
-            definition: "Des heures facturables au-delà de ce que le devis prévoyait — à facturer en plus, ou à assumer."
+            definition: "Des heures facturables au-delà de ce que le devis prévoyait : à facturer en plus, ou à assumer."
     # « D'où vient ce chiffre ? » (CA du 2026-10-26) — le détail d'un montant,
     # au survol puis au clic (`financio/_calcul`, `FinancioCalculsHelper`).
     calcul:

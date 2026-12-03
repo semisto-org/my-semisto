@@ -152,7 +152,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     get postponement_schedule_entry_agenda_proposal_path(@recording, prop)
     assert_response :success
     assert_select "[data-testid=proposal-postpone-impossible]",
-                  text: /Aucune prochaine réunion « Semisto Day » n'est planifiée — planifie-la d'abord/
+                  text: /Aucune prochaine réunion « Semisto Day » n'est planifiée : planifie-la d'abord/
     assert_select "[data-testid=proposal-postpone-confirm]", count: 0
 
     post postpone_schedule_entry_agenda_proposal_path(@recording, prop), as: :turbo_stream

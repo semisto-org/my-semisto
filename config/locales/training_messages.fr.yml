@@ -53,7 +53,7 @@ fr:
       channel_gmail: "Part de formations@semisto.org par Gmail : il apparaîtra dans ses Envoyés, et les réponses y arriveront."
       channel_app: "Part de l'app au nom de formations@semisto.org, avec formations@ en copie. Les réponses arrivent à formations@."
       reuse_label: "Repartir d'un email déjà envoyé"
-      reuse_option: "%{subject} — %{session} (%{date})"
+      reuse_option: "%{subject}, %{session} (%{date})"
       reuse_submit: "Reprendre"
       reused_from: "Repris de « %{subject} » (%{session}, %{date}). Relis les dates et les lieux avant d'envoyer."
       recipients:

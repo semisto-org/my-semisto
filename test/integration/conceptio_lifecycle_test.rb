@@ -70,11 +70,11 @@ class ConceptioLifecycleTest < ActionDispatch::IntegrationTest
   # lisait « Design détaillé » puis, juste dessous, « en Réception ».
   test "an empty history names the phase the design is actually in" do
     get conception_tool_path(@design, creator: @user)
-    assert_select "p", text: /Aucune transition enregistrée — le design est en Réception\./
+    assert_select "p", text: /Aucune transition enregistrée : le design est en Réception\./
 
     @design.update!(design_phase: "detailed_design") # ce que fait l'import legacy
     get conception_tool_path(@design, creator: @user)
-    assert_select "p", text: /Aucune transition enregistrée — le design est en Design détaillé\./
+    assert_select "p", text: /Aucune transition enregistrée : le design est en Design détaillé\./
     assert_select "p", text: /en Réception/, count: 0
   end
 

@@ -46,7 +46,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
     @scene.recordable.update!(width_m: nil, height_m: nil)
     alerts = engine.alerts
     assert_equal [ [ "warning", "scale" ] ], alerts.map { |a| [ a.level, a.rule ] }
-    assert_equal "Surface non calée à l'échelle — quantités non fiables.", alerts.first.message
+    assert_equal "Surface non calée à l'échelle : quantités non fiables.", alerts.first.message
   end
 
   # La plage décrit une STRATE. Trois espèces herbacées qui totalisent la borne
@@ -115,7 +115,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
     alertes = moteur.alerts.select { |a| a.rule == "soil" }
     assert_equal 1, alertes.size, "seul l'échantillon marqué parle"
     assert_equal "blocking", alertes.first.level
-    assert_equal "Sol suspecté pollué — Bord de voirie (résultats reçus). À lever avant de planter du comestible.",
+    assert_equal "Sol suspecté pollué : Bord de voirie (résultats reçus). À lever avant de planter du comestible.",
                  alertes.first.message
 
     # C'est une alerte de PROJET : elle ne colle pas sa pastille sur un patch.
@@ -167,7 +167,7 @@ class ConceptAlertsTest < ActiveSupport::TestCase
     e2 = ConceptAlerts.new(concept: @scene.recordable.reload, patches: [ @patch_rec ],
                            items_by_patch: { @patch_rec.id => [ line ] },
                            availability: { palette_item.id => entry_order })
-    assert_equal [ [ "info", "#{palette_item.display_name} est sur commande — délai à prévoir." ] ],
+    assert_equal [ [ "info", "#{palette_item.display_name} est sur commande : délai à prévoir." ] ],
                  e2.alerts.select { |a| a.rule == "supply" }.map { |a| [ a.level, a.message ] }
 
     assert_empty engine.alerts.select { |a| a.rule == "supply" }, "sans données pépinière : silence"

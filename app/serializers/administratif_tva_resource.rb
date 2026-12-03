@@ -297,7 +297,7 @@ class AdministratifTvaResource
       natures: Expense::SUPPLY_NATURES.map { |n| option.(n, tr("administratio.expenses.supply_nature_label.#{n}")) },
       # Hors Belgique, l'autoliquidation vide est un manque ; en Belgique (le
       # cocontractant), elle est simplement « aucune », comme la cellule v1
-      # (dont le libellé, `administratio.expenses.none`, est un tiret cadratin).
+      # (dont le libellé, `administratio.expenses.none`, est « Aucun »).
       autoliquidation: [ option.("", tr("administratio.tva.pieces.autoliquidation_vide")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
       autoliquidation_belgique: [ option.("", tr("administratif.tva.autoliquidation_aucune")) ] + hub.vat_rates.map { |r| option.(r, "#{r} %") },
       types: Expense::EXPENSE_TYPES.map { |k| option.(k, tr("administratio.expenses.type_label.#{k}")) },

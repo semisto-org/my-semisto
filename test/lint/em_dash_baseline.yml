@@ -1,21 +1,4 @@
-# 4689 em dashes left, file by file (no_em_dash_lint_test.rb).
-config/locales/adhesion.fr.yml: 4
-config/locales/adresses_secondaires.fr.yml: 2
-config/locales/echeancier.fr.yml: 3
-config/locales/financio.fr.yml: 17
-config/locales/fiscal_years.fr.yml: 2
-config/locales/fr.yml: 281
-config/locales/login_codes.fr.yml: 3
-config/locales/my_semisto.fr.yml: 1
-config/locales/nouvelles_du_mois.fr.yml: 1
-config/locales/nurserio.fr.yml: 4
-config/locales/oauth.fr.yml: 1
-config/locales/promo_codes.fr.yml: 1
-config/locales/retrospectives.fr.yml: 8
-config/locales/tool_blurbs.fr.yml: 6
-config/locales/training_messages.fr.yml: 1
-config/locales/views.fr.yml: 194
-config/locales/volunteers.fr.yml: 1
+# 4159 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
