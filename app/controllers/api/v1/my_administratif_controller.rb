@@ -33,6 +33,46 @@ module Api
         render json: { depense: ::Administratio::DepenseFiche.new(expense).as_json }
       end
 
+      # Les fournisseurs : le répertoire filtré (paramètres de l'écran v1), ses
+      # totaux, les colonnes de la personne, et la coquille. La période est
+      # l'exercice choisi (celui de la structure s'il a le sien).
+      def fournisseurs
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        liste = ::Administratio::FournisseursVue.new(hub: current_hub, user: Current.user, structure: accueil.structure,
+                                                    periode: accueil.exercice_periode, params: params)
+        render json: { administratif_fournisseurs: accueil.cadre.merge(liste.as_json) }
+      end
+
+      # La fiche d'un fournisseur pour le tiroir : un contact du hub (404 sinon)…
+      def fournisseur
+        fiche_fournisseur(contact: current_hub.contacts.find(params[:id]))
+      end
+
+      # …ou un nom tapé ; un nom qui désigne un seul contact rend sa fiche.
+      def fournisseur_par_nom
+        nom = params[:nom].to_s.squish
+        return render_error("name_required", :unprocessable_content) if nom.blank?
+        contact = AdministratioFournisseur.contact_au_nom(current_hub, nom)
+        contact ? fiche_fournisseur(contact: contact) : fiche_fournisseur(nom: nom)
+      end
+
+      # Modifier la fiche de facturation d'un contact du hub (404 sinon), comme
+      # la v1 (`Administratio::SuppliersController#update` et la cellule
+      # `champ`) : seuls les champs de la fiche de facturation
+      # (`InvoiceBuyersController::FIELDS`) s'écrivent, un autre est ignoré ;
+      # mêmes validations et même normalisation du n° de TVA. Un contact ne
+      # porte pas de date de pièce : aucun exercice ne le verrouille. Rend la
+      # fiche du tiroir ; refusé, 422 `invalid` avec les messages par champ.
+      def modifier_fournisseur
+        contact = current_hub.contacts.find(params[:id])
+        attrs = params.require(:contact).permit(*::Administratio::SuppliersController::CHAMPS_CONTACT).to_h
+        attrs.transform_values! { |v| v.is_a?(String) ? v.strip : v }
+        contact.update!(attrs)
+        fiche_fournisseur(contact: contact)
+      rescue ActiveRecord::RecordInvalid => e
+        refus_piece(e.record)
+      end
+
       # Le formulaire du tiroir : les valeurs de la pièce (`id` : Modifier ;
       # `dupliquer` : sa copie ; rien : une pièce neuve) et les listes proposées,
       # que les cellules éditables du tableau reprennent aussi.
@@ -139,6 +179,13 @@ module Api
         attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
         attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
         attrs
+      end
+
+      def fiche_fournisseur(contact: nil, nom: nil)
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        f = AdministratioFournisseur.new(current_hub, contact: contact, nom: nom, structure: accueil.structure,
+                                         annee: accueil.annee, periode: accueil.exercice_periode)
+        render json: { fournisseur: ::Administratio::FournisseurFiche.new(f).as_json }
       end
     end
   end

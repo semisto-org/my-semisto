@@ -299,6 +299,119 @@ export function useDepense(id: number | null) {
   });
 }
 
+// ── Les fournisseurs (GET /my/administratif/fournisseurs, /:id, /par-nom) ───
+
+export type LigneFournisseur = {
+  // La clé de la rangée : « c<id> » pour un contact, « n:<nom> » pour un nom tapé.
+  cle: string;
+  contact_id: number | null;
+  name: string;
+  role: Option;
+  pieces: number;
+  depenses: number;
+  depenses_nb: number;
+  recettes: number;
+  recettes_nb: number;
+  a_payer: number;
+  derniere: string | null;
+  membre: { etat: "en_ordre" | "echue"; jusquau: string | null } | null;
+  semos: number | null;
+  vat_number: string | null;
+  email: string | null;
+  city: string | null;
+  page: string;
+};
+
+export type ListeFournisseurs = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  filtres: {
+    q: string | null;
+    roles: string[];
+    tri: string | null;
+    sens: "asc" | "desc" | null;
+    actifs: boolean;
+    options: { roles: Option[]; tris: Option[] };
+  };
+  colonnes: Colonnes;
+  lignes: LigneFournisseur[];
+  total: number;
+  plafond: number;
+  tronque: boolean;
+  totaux: { depenses: number; recettes: number; a_payer: number };
+  aucun: boolean;
+};
+
+export type FicheFournisseur = {
+  contact_id: number | null;
+  nom: string;
+  role: Option;
+  premiere_piece: string | null;
+  derniere_piece: string | null;
+  chiffres: {
+    depenses_ttc: number;
+    depenses_nb: number;
+    recettes_ttc: number;
+    recettes_nb: number;
+    a_payer: number;
+    a_encaisser: number;
+    sans_justificatif: number;
+  };
+  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
+  contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
+  pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
+  liens: { page: string };
+};
+
+// Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
+// `contact` ni `nom`, qui n'ouvrent que le tiroir.
+export const FILTRES_FOURNISSEURS = ["structure_id", "exercice", "q", "tri", "sens"] as const;
+
+export function requeteFournisseurs(params: URLSearchParams): string {
+  const p = new URLSearchParams();
+  for (const cle of FILTRES_FOURNISSEURS) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  for (const r of params.getAll("roles[]")) p.append("roles[]", r);
+  const q = p.toString();
+  return `/my/administratif/fournisseurs${q ? `?${q}` : ""}`;
+}
+
+export function useFournisseurs(params: URLSearchParams, actif: boolean) {
+  const chemin = requeteFournisseurs(params);
+  return useQuery<ListeFournisseurs>({
+    queryKey: ["administratif", "fournisseurs", chemin],
+    queryFn: ({ signal }) => api<{ administratif_fournisseurs: ListeFournisseurs }>(chemin, { signal }).then((r) => r.administratif_fournisseurs),
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// La fiche de facturation d'un contact, comme la v1 (`InvoiceBuyersController::FIELDS`).
+export const CHAMPS_CONTACT = ["organisation_name", "first_name", "last_name", "vat_number", "email", "street", "postal_code", "city", "country"] as const;
+export type ChampContact = (typeof CHAMPS_CONTACT)[number];
+
+export function modifierFournisseur(id: number, champs: Partial<Record<ChampContact, string>>) {
+  return api<{ fournisseur: FicheFournisseur }>(`/my/administratif/fournisseurs/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
+}
+
+// Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
+export function useFournisseur(choix: { contact: number | null; nom: string | null }, params: URLSearchParams) {
+  const p = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  if (choix.contact === null && choix.nom) p.set("nom", choix.nom);
+  const q = p.toString();
+  const chemin = `/my/administratif/fournisseurs/${choix.contact ?? "par-nom"}${q ? `?${q}` : ""}`;
+  return useQuery<FicheFournisseur>({
+    queryKey: ["administratif", "fournisseur", chemin],
+    queryFn: ({ signal }) => api<{ fournisseur: FicheFournisseur }>(chemin, { signal }).then((r) => r.fournisseur),
+    enabled: choix.contact !== null || !!choix.nom,
+  });
+}
+
 // ── L'édition (cellule, formulaire du tiroir, suppression) ───────────────────
 
 // Une écriture refusée : `fiscal_year_closed` (exercice clôturé) ou `invalid`,
