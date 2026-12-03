@@ -7,12 +7,16 @@
   <%= link_to administratio_membership_fee_rates_path, class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2.5 text-sm font-semibold text-loam-600 transition hover:border-brand-200 hover:text-brand-700", data: { testid: "fee-rates" } do %>
     <%= dash_icon("tag", size: 16) %><%= t("administratio.membership_fee_rates.title") %>
   <% end %>
+  <%# A17 : promotion et envois en masse, admins du hub. %>
+  <% if current_membership&.admin? %>
   <%= link_to from_contacts_administratio_members_path, class: "inline-flex items-center gap-2 rounded-full border border-loam-200/70 bg-white px-4 py-2.5 text-sm font-semibold text-loam-600 transition hover:border-brand-200 hover:text-brand-700", data: { testid: "promote-contacts" } do %>
     <%= dash_icon("id-card", size: 16) %><%= t("administratio.members.from_contacts_cta") %>
+  <% end %>
   <% end %>
   <%= link_to new_administratio_member_path, class: "inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700", data: { testid: "new-member" } do %>
     <%= dash_icon("plus", size: 16) %><%= t("administratio.members.new") %>
   <% end %>
+  <% if current_membership&.admin? %>
   <%# P3 — actions de masse secondaires derrière ••• (le 4e bouton passe en overflow). %>
   <%= render "shared/overflow_menu", panel_class: "min-w-[18rem] py-1" do %>
     <%= button_to fee_campaign_administratio_members_path, method: :post,
@@ -34,6 +38,7 @@
           data: { testid: "conversion-invitations" } do %>
       <%= dash_icon("arrow-right", size: 15) %><%= t("administratio.members.conversion_invitations_cta", count: @conversion.invitation_ready.size) %>
     <% end %>
+  <% end %>
   <% end %>
 <% end %>
 <%# 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
@@ -57,6 +62,7 @@
           <span class="text-sm font-medium text-loam-800"><%= member.name.presence || member.email %></span>
           <span class="text-xs text-loam-400"><%= t("administratio.members.requested_on", date: l(request.created_at.to_date, format: "%-d %b %Y")) %></span>
           <% if request.motivation.present? %><span class="max-w-md truncate text-xs italic text-loam-500" title="<%= request.motivation %>">« <%= request.motivation %> »</span><% end %>
+          <% if current_membership&.admin? %>
           <span class="ml-auto flex items-center gap-2">
             <%= form_with url: accept_administratio_effectif_request_path(request), method: :patch, class: "flex items-center gap-1.5", data: { testid: "accept-effectif-form" } do %>
               <%= date_field_tag :effective_on, @next_assembly&.held_on || Date.current, class: "input !py-1 text-xs" %>
@@ -67,6 +73,7 @@
                   class: "text-xs font-medium text-loam-400 transition hover:text-danger-500",
                   form: { data: { turbo_confirm: t("administratio.members.decline_confirm") } }, data: { testid: "decline-effectif" } %>
           </span>
+          <% end %>
         </li>
       <% end %>
     </ul>

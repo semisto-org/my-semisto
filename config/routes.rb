@@ -2751,6 +2751,23 @@ end
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil d'Administratif (lentille `administratio`).
+      # A24 : les Réglages d'Administratif (structures, catégories, import CODA, journal).
+      get "my/administratif/structures", to: "my_administratif_reglages#structures"
+      post "my/administratif/structures", to: "my_administratif_reglages#creer_structure"
+      patch "my/administratif/structures/:id", to: "my_administratif_reglages#modifier_structure", constraints: { id: /\d+/ }
+      delete "my/administratif/structures/:id", to: "my_administratif_reglages#supprimer_structure", constraints: { id: /\d+/ }
+      get "my/administratif/categories", to: "my_administratif_reglages#categories"
+      post "my/administratif/categories", to: "my_administratif_reglages#creer_categorie"
+      post "my/administratif/categories/rattacher", to: "my_administratif_reglages#rattacher_libelle"
+      patch "my/administratif/categories/:id", to: "my_administratif_reglages#modifier_categorie", constraints: { id: /\d+/ }
+      delete "my/administratif/categories/:id", to: "my_administratif_reglages#supprimer_categorie", constraints: { id: /\d+/ }
+      patch "my/administratif/categories/:id/deplacer", to: "my_administratif_reglages#deplacer_categorie", constraints: { id: /\d+/ }
+      get "my/administratif/coda", to: "my_administratif_reglages#coda"
+      post "my/administratif/coda", to: "my_administratif_reglages#coda_importer"
+      post "my/administratif/coda/apercu", to: "my_administratif_reglages#coda_apercu"
+      get "my/administratif/coda/:id", to: "my_administratif_reglages#coda_import", constraints: { id: /\d+/ }
+      delete "my/administratif/coda/:id", to: "my_administratif_reglages#coda_defaire", constraints: { id: /\d+/ }
+      get "my/administratif/journal", to: "my_administratif_reglages#journal"
       get "my/administratif/subsides", to: "my_administratif_subsides#index"
       post "my/administratif/subsides", to: "my_administratif_subsides#create"
       get "my/administratif/subsides/:id", to: "my_administratif_subsides#show", constraints: { id: /\d+/ }
@@ -2807,12 +2824,17 @@ end
       delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
       patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
       get "my/administratif/membres", to: "my_administratif_membres#index"
+      get "my/administratif/membres/contacts", to: "my_administratif_membres_masse#contacts"
+      get "my/administratif/membres/bareme", to: "my_administratif_membres_masse#bareme"
       get "my/administratif/membres/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
       patch "my/administratif/membres/:id/champ", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
       post "my/administratif/membres/:id/adresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }
       delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
+      get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
+      post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
