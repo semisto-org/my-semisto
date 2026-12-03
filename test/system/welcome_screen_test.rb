@@ -94,7 +94,47 @@ class WelcomeScreenTest < ApplicationSystemTestCase
     assert_no_text "Alice Attendue"
   end
 
+  # C11 : l'habit des écrans du compte, à 320 px comme à 1280 px. Chaque
+  # écran du parcours est rendu à la largeur d'un petit téléphone puis d'un
+  # bureau, et aucun ne déborde : une liste de noms longs, un mot de passe et
+  # deux boutons sur une ligne sont justement ce qui pousse un écran.
+  test "aucun écran du parcours ne déborde, à 320 comme à 1280 px" do
+    @attendue.update!(full_name: "Alice Attendue-de-la-Grande-Pépinière-Communautaire-du-Plateau")
+    ecrans = lambda do
+      [ welcome_discover_path("nova"), welcome_discover_path("tools"), welcome_discover_path("meeting"), welcome_projects_path ].each do |chemin|
+        visit chemin
+        assert_selector "[data-testid=welcome-skip]", wait: ATTENTE_SERVEUR
+        assert_selector "h1", count: 1
+        assert_not deborde?, "#{chemin} déborde"
+      end
+    end
+
+    en_mobile(largeur: 320, hauteur: 700) do
+      visit welcome_path
+      assert_selector "[data-testid=welcome-people]", wait: ATTENTE_SERVEUR
+      assert_not deborde?, "la liste déborde à 320 px"
+      js_click "[data-testid=welcome-person-#{@attendue.id}]"
+      assert_selector "[data-testid=welcome-confirm-person]", wait: ATTENTE_SERVEUR
+      assert_not deborde?, "la confirmation déborde à 320 px"
+      js_click "[data-testid=welcome-confirm-yes]"
+      assert_selector "[data-testid=welcome-password]", wait: ATTENTE_SERVEUR
+      assert_not deborde?, "le mot de passe déborde à 320 px"
+      assert_equal "welcome-password", page.evaluate_script("document.activeElement.dataset.testid")
+      poser_mot_de_passe
+      assert_selector "[data-testid=welcome-projects]", wait: ATTENTE_SERVEUR
+      ecrans.call
+    end
+
+    page.current_window.resize_to(1280, 900)
+    ecrans.call
+    visit welcome_path
+    assert_selector "[data-testid=welcome-screen] h1", wait: ATTENTE_SERVEUR
+    assert_not deborde?, "la liste déborde à 1280 px"
+  end
+
   private
+
+  def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   # Saisie et soumission par les helpers déterministes du banc : sous charge, un
   # clic ou une frappe synthétique se perd par intermittence (voir le registre

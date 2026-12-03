@@ -8,6 +8,7 @@ fr:
       semos: "Semos et Marketplace"
       notebooks: "Carnets"
       connexions: "Connexions"
+      data: "Données"
     entrees:
       general: "Général"
       poles: "Pôles"
@@ -29,3 +30,5 @@ fr:
       google: "Google Agenda"
       jetons: "Jetons API"
       exports: "Exports"
+      trash: "Corbeille"
+      emails: "E-mails envoyés"

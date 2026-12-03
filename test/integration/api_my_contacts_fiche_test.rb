@@ -68,12 +68,12 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_not_includes response.body, "Tilleuls"
     assert_equal "/app/contacts/#{@lea.id}/modifier", f["liens"]["modifier"]
-    assert_equal "/contacto/contacts/#{@lea.id}", f["liens"]["acces_v1"]
+    assert f["onglet_acces"], "users(:one) est admin du hub : l'onglet Accès est le sien"
     assert_nil f["academy"]
 
     o = fiche(org)
     assert_equal [ "Léa EXEMPLE" ], o["contact"]["liees"]["contacts"].map { |l| l["nom"] }
-    assert_nil o["liens"]["acces_v1"]
+    assert_equal false, o["onglet_acces"], "jamais pour une organisation"
   end
 
   test "l'historique Academy n'apparaît qu'à qui a aussi la lentille Academy" do

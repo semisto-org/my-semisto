@@ -55,7 +55,8 @@ module Api
 
       def show
         contact = current_hub.contacts.includes(:tags, :member).find(params[:id])
-        render json: ContactFicheResource.fiche(contact, academy: historique_academy(contact))
+        admin = Current.user.memberships.exists?(hub: current_hub, role: "admin")
+        render json: ContactFicheResource.fiche(contact, academy: historique_academy(contact), admin: admin)
       end
 
       def new

@@ -1,23 +1,22 @@
-<%# ISC-922 (#1045) — SES projets, jamais un exemple.
+<%# ISC-922 (#1045) : SES projets, jamais un exemple.
     La liste vient de `Project.accessible_to` : deux personnes voient deux
     listes, et ce qui s'affiche ici est cliquable pour de vrai demain matin.
-    Un projet sans pôle garde sa ligne — on nomme l'absence plutôt que de
+    Un projet sans pôle garde sa ligne : on nomme l'absence plutôt que de
     laisser une pastille vide. %>
 <% content_for :title, t("welcome.projects.title", name: @person.display_name) %>
 
-<h1 class="text-2xl font-semibold tracking-tight text-loam-900"><%= t("welcome.projects.title", name: dash_first_name(@person).presence || @person.display_name) %></h1>
-
 <% if @projects.any? %>
-  <p class="mt-2 text-sm text-loam-500"><%= t("welcome.projects.subtitle") %></p>
+  <%= render "welcome/heading", title: t("welcome.projects.title", name: dash_first_name(@person).presence || @person.display_name),
+                                subtitle: t("welcome.projects.subtitle") %>
 
-  <ul class="mt-6 grid gap-2.5 sm:grid-cols-2" data-testid="welcome-projects">
+  <ul class="grid gap-2.5 sm:grid-cols-2" data-testid="welcome-projects">
     <% @projects.each do |project| %>
-      <li class="rounded-xl border border-loam-200/80 bg-white p-4">
+      <li class="min-w-0 rounded-[20px] bg-white p-4">
         <span class="flex items-center gap-2">
-          <span class="h-2 w-2 flex-none rounded-full" style="background-color: <%= pole_color(project) %>"></span>
-          <span class="min-w-0 truncate font-semibold text-loam-900"><%= project.name %></span>
+          <span aria-hidden="true" class="h-2.5 w-2.5 flex-none rounded-full" style="background-color: <%= pole_color(project) %>"></span>
+          <span class="min-w-0 break-words font-bold text-brand-900"><%= project.name %></span>
         </span>
-        <span class="mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold"
+        <span class="mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold"
               style="color: <%= pole_color(project) %>; background: <%= pole_soft_bg(project) %>">
           <%= pole_label(project).presence || t("welcome.projects.no_pole") %>
         </span>
@@ -25,16 +24,11 @@
     <% end %>
   </ul>
 <% else %>
-  <div class="mt-6 rounded-xl bg-canvas px-5 py-7 text-center ring-1 ring-inset ring-loam-200/70" data-testid="welcome-projects-empty">
-    <h2 class="text-base font-semibold text-loam-900"><%= t("welcome.projects.empty_title") %></h2>
-    <p class="mx-auto mt-1.5 max-w-sm text-sm text-loam-500"><%= t("welcome.projects.empty_body") %></p>
+  <%= render "welcome/heading", title: t("welcome.projects.title", name: dash_first_name(@person).presence || @person.display_name) %>
+  <div class="rounded-[20px] bg-loam-100 px-5 py-6 text-center" data-testid="welcome-projects-empty">
+    <h2 class="text-base font-bold text-brand-900"><%= t("welcome.projects.empty_title") %></h2>
+    <p class="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-brand-800"><%= t("welcome.projects.empty_body") %></p>
   </div>
 <% end %>
 
-<div class="mt-7 flex items-center justify-between gap-4 border-t border-loam-200/60 pt-5">
-  <%= button_to t("welcome.tour.skip"), welcome_finish_path,
-        class: "text-sm font-medium text-loam-500 underline-offset-2 hover:text-loam-700 hover:underline",
-        form_class: "inline", data: { testid: "welcome-skip" } %>
-  <%= link_to t("welcome.projects.next"), welcome_discover_path("nova"),
-        class: "btn btn-primary", data: { testid: "welcome-projects-next" } %>
-</div>
+<%= render "welcome/tour_actions", next_path: welcome_discover_path("nova"), next_label: t("welcome.projects.next"), next_testid: "welcome-projects-next" %>

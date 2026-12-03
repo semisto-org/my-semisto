@@ -1,0 +1,17 @@
+<%# C11 : the main action of a welcome screen, in the C10 account style
+    (`passwords/_gros_bouton`): a full width pill on phones, the label on the
+    left, an arrow badge on the right. `href:` renders a link; without it, a
+    submit button for the surrounding form. The label may wrap on two lines
+    rather than push the page at 320 px. %>
+<% classes = "flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-full bg-brand-900 py-1.5 pl-6 pr-1.5 text-left text-base font-extrabold text-white no-underline transition-colors hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-400 #{local_assigns[:extra_class]}" %>
+<% content = capture do %>
+  <span class="mr-auto py-2"><%= label %></span>
+  <span aria-hidden="true" class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full bg-lichen-100 text-brand-900">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </span>
+<% end %>
+<% if local_assigns[:href] %>
+  <%= link_to href, class: classes, data: { testid: local_assigns[:testid] } do %><%= content %><% end %>
+<% else %>
+  <button type="submit" class="<%= classes %>" data-testid="<%= local_assigns[:testid] %>"><%= content %></button>
+<% end %>

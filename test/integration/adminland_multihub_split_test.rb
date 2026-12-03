@@ -123,11 +123,11 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     { "hub-settings-projects-link" => "/app/hub/reglages/projets",
       "hub-settings-templates-link" => "/app/hub/reglages/modeles",
       "hub-settings-todolist-templates-link" => "/app/hub/reglages/modeles-listes",
-      "hub-settings-trash-link" => hub_settings_trash_path,
+      "hub-settings-trash-link" => "/app/hub/reglages/trash",
       "hub-settings-message-categories-link" => "/app/hub/reglages/categories-messages",
       "hub-settings-tools-link" => "/app/hub/reglages/outils",
       "hub-settings-reassign-link" => hub_settings_new_reassignment_path,
-      "hub-settings-exports-link" => hub_settings_exports_path,
+      "hub-settings-exports-link" => "/app/hub/reglages/exports",
       "hub-settings-groups-link" => "/app/hub/reglages/groupes" }.each do |repere, chemin|
       assert_select "[data-testid=#{repere}][href=?]", chemin, 1, repere
     end
