@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAccueilDuProjet, type AccueilDuProjet as Donnees, type LigneApercu, type OutilAccueil } from "../../api/projectHome";
 import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { useAnnonceDArrivee } from "./annonceDArrivee";
 
 // La page d'accueil d'un projet, d'après la page projet v1 (projects/show) :
 // le pôle, le nom, la description, les pastilles « Lecture seule » et
@@ -31,11 +32,19 @@ export function AccueilDuProjet() {
   const requete = useAccueilDuProjet(projetId);
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
+  // « Projet créé. » : l'écran « Nouveau projet » le laisse ; il est dit à
+  // l'arrivée, le focus posé sur le nom du projet.
+  const [arrivee, setArrivee] = useState("");
+  const annoncerArrivee = useCallback((t: string) => setArrivee(t), []);
+  useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
   const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+      <p role="status" className="sr-only">
+        {arrivee}
+      </p>
       <header className="flex flex-col gap-2">
         <Link
           to="/projets"
@@ -198,7 +207,7 @@ type Cible = { to: string } | { href: string; externe: boolean };
 // type ; un second tableau de messages ou coffre s'y ouvre aussi), sinon la v1.
 function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible {
   const base = `/projets/${projetId}`;
-  if (o.kind === "reporting") return { href: `${ouvrirProjet(projetId)}?vers=rapports`, externe: false };
+  if (o.kind === "reporting") return { to: `${base}/reporting` };
   if (o.racine !== null) {
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };

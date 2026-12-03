@@ -121,11 +121,13 @@ import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
+import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
+import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
@@ -148,6 +150,9 @@ import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
 import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
 import { Poles as FinancesPoles } from "../pages/finances/Poles";
 import { RecettesDepenses } from "../pages/finances/RecettesDepenses";
+import { Semos as FinancesSemos } from "../pages/finances/Semos";
+import { Decider as FinancesDecider } from "../pages/finances/Decider";
+import { CoutsBudget as FinancesCoutsBudget } from "../pages/finances/CoutsBudget";
 import { Tresorerie as FinancesTresorerie } from "../pages/finances/Tresorerie";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
@@ -171,6 +176,7 @@ export const routes = [
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "projets", element: <Projets /> },
+      { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
@@ -194,6 +200,7 @@ export const routes = [
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
+      { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
@@ -278,6 +285,9 @@ export const routes = [
       { path: "finances/ledger", element: <RecettesDepenses /> },
       { path: "finances/pieces", element: <FinancesPieces /> },
       { path: "finances/poles", element: <FinancesPoles /> },
+      { path: "finances/semos", element: <FinancesSemos /> },
+      { path: "finances/decide", element: <FinancesDecider /> },
+      { path: "finances/costs-and-budget", element: <FinancesCoutsBudget /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

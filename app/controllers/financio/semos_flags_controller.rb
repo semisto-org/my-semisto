@@ -7,17 +7,30 @@
 class Financio::SemosFlagsController < Financio::BaseController
   before_action :load_flag
 
+  # Le statut se relit sous verrou : deux relectures simultanées ne passent
+  # pas toutes les deux.
   def clear
-    return refuse(t("semos.flags.errors.not_pending")) unless @flag.status.in?(%w[pending rejected])
-    @flag.clear!(by: Current.user)
+    decided = @flag.with_lock do
+      next false unless @flag.status.in?(%w[pending rejected])
+      @flag.clear!(by: Current.user)
+      true
+    end
+    return refuse(t("semos.flags.errors.not_pending")) unless decided
     @flag.notify_reviewed_later
     redirect_to financio_semos_path(anchor: "semos-flags"), notice: t("financio.semos.flags.cleared")
   end
 
+  # Le mot est une chaîne non vide : un objet n'est ni enregistré ni envoyé.
   def reject
-    return refuse(t("semos.flags.errors.not_pending")) unless @flag.pending?
-    return refuse(t("semos.flags.errors.note_required")) if params[:note].to_s.squish.blank?
-    @flag.reject!(by: Current.user, note: params[:note])
+    note = params[:note]
+    outcome = @flag.with_lock do
+      next :conflict unless @flag.pending?
+      next :note_required unless note.is_a?(String) && note.squish.present?
+      @flag.reject!(by: Current.user, note: note)
+      :rejected
+    end
+    return refuse(t("semos.flags.errors.not_pending")) if outcome == :conflict
+    return refuse(t("semos.flags.errors.note_required")) if outcome == :note_required
     @flag.notify_reviewed_later
     redirect_to financio_semos_path(anchor: "semos-flags"), notice: t("financio.semos.flags.rejected")
   end

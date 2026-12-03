@@ -322,12 +322,19 @@ class ApiProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "time_tracking_admin_only", JSON.parse(response.body).dig("error", "code")
     assert_not @project.reload.time_tracking_enabled?
     assert_equal "Campagne presse", @project.name, "rien n'est écrit — pas même le reste du PATCH"
+  end
 
-    assert_no_difference -> { @hub.projects.count } do
-      post "/api/v1/projects", params: { name: "Refusé", time_tracking_enabled: true }, headers: member_auth
+  # À la création, en revanche, tout membre coche les timesheets, comme sur le
+  # formulaire v1 (`projects/new`, Michael 2026-10-28).
+  test "a non-admin token may turn time tracking on when creating a project" do
+    member_token = ApiToken.create!(user: @member, hub: @hub, name: "m", scopes: %w[projecto])
+    member_auth = { "Authorization" => "Bearer #{member_token.raw_token}" }
+
+    assert_difference -> { @hub.projects.count }, 1 do
+      post "/api/v1/projects", params: { name: "Pointable", kind: "design", time_tracking_enabled: true }, headers: member_auth
     end
-    assert_response :forbidden
-    assert_equal "time_tracking_admin_only", JSON.parse(response.body).dig("error", "code")
+    assert_response :created
+    assert @hub.projects.find_by!(name: "Pointable").time_tracking_enabled?
   end
 
   test "a non-admin token that stays away from the field works as before" do

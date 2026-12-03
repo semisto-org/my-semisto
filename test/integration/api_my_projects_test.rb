@@ -144,4 +144,107 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects"
     assert_response :unauthorized
   end
+  # ── « Nouveau projet » (GET /api/v1/my/projects/new) ─────────────────────
+
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  # Le hub du formulaire est le hub courant : celui de la session, ou X-Hub-Id.
+  def formulaire
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    JSON.parse(response.body)["new_project"]
+  end
+
+  test "nouveau projet : les types du formulaire v1, sans Formation ni QG" do
+    f = formulaire
+    assert_equal({ "id" => @hub.id, "name" => @hub.name }, f["hub"])
+    assert_equal Project::FORM_KINDS, f["types"].map { _1["value"] }
+    assert_equal "Standard", f["types"].find { _1["value"] == "circle" }["label"]
+    assert_not_includes f["types"].map { _1["value"] }, "academy"
+    assert_equal "circle", f["type_par_defaut"]
+    assert_equal %w[design], f["types_avec_timesheets"]
+  end
+
+  test "nouveau projet : le picker du hub, le calendrier toujours installé sans se choisir" do
+    f = formulaire
+    kinds = f["outils"].map { _1["kind"] }
+    assert_equal Project.pickable_tools(@hub).keys - Tool::OFF_TAB_KINDS, kinds
+    assert_not_includes kinds, "schedule"
+    assert_equal %w[schedule], f["outils_toujours"]
+    assert_equal "Tableau de messages", f["outils"].find { _1["kind"] == "message_board" }["label"]
+
+    @hub.update!(disabled_tools: %w[message_board])
+    assert_not_includes formulaire["outils"].map { _1["kind"] }, "message_board"
+  end
+
+  test "nouveau projet : les modèles actifs du hub courant, jamais ceux d'un autre hub" do
+    modele = projet("Modèle verger", is_template: true)
+    projet("Modèle archivé", is_template: true, status: "archived")
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Modèle catalan", kind: "circle", creator: @autre, is_template: true)
+    f = formulaire
+    assert_equal [ { "id" => modele.id, "name" => "Modèle verger" } ], f["modeles"]
+    assert_not_includes f["modeles"].map { _1["id"] }, ailleurs.id
+  end
+
+  test "nouveau projet : un membre crée, avec timesheets et outils choisis, et devient membre" do
+    post "/api/v1/projects", params: { name: "Haie fruitière", kind: "design", time_tracking_enabled: true, tools: %w[todoset vault] },
+                             headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    assert_response :created
+    p = @hub.projects.find_by!(name: "Haie fruitière")
+    assert p.time_tracking_enabled?
+    assert p.members.include?(@moi)
+    assert_includes p.tools.map(&:kind), "todoset"
+    assert_not_includes p.tools.map(&:kind), "message_board"
+  end
+
+  test "nouveau projet depuis un modèle : un membre l'instancie, un modèle d'un autre hub est un 404" do
+    modele = projet("Modèle verger", is_template: true)
+    post "/api/v1/projects/from_template", params: { template_id: modele.id, name: "Verger de Ciney" },
+                                           headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    assert_response :created
+    assert_equal "Verger de Ciney", JSON.parse(response.body)["project"]["name"]
+
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Modèle catalan", kind: "circle", creator: @autre, is_template: true)
+    post "/api/v1/projects/from_template", params: { template_id: ailleurs.id, name: "Fuite" },
+                                           headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    assert_response :not_found
+  end
+
+  test "depuis un modèle : un template_id qui n'est pas un identifiant est un 404, un nom qui n'est pas un texte est refusé" do
+    modele = projet("Modèle verger", is_template: true)
+    entete = ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    assert_no_difference -> { Project.count } do
+      post "/api/v1/projects/from_template", params: { template_id: [ modele.id ], name: "Tableau" }, headers: entete, as: :json
+      assert_response :not_found
+      post "/api/v1/projects/from_template", params: { template_id: { id: modele.id }, name: "Objet" }, headers: entete, as: :json
+      assert_response :not_found
+      post "/api/v1/projects/from_template", params: { template_id: modele.id, name: { a: 1 } }, headers: entete, as: :json
+      assert_response :unprocessable_content
+      post "/api/v1/projects/from_template", params: { template_id: modele.id, name: [ "x" ] }, headers: entete, as: :json
+      assert_response :unprocessable_content
+    end
+    post "/api/v1/projects/from_template", params: { template_id: modele.id }, headers: entete, as: :json
+    assert_response :created
+    assert_equal "Modèle verger (copie)", JSON.parse(response.body)["project"]["name"]
+  end
+
+  test "une formation ne se crée que par qui porte Academy, comme en v1" do
+    entete = ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
+    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
+    assert_no_difference -> { Project.count } do
+      post "/api/v1/projects", params: { name: "Session", kind: "academy" }, headers: entete, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "academy_from_academy", JSON.parse(response.body).dig("error", "code")
+
+    InterfaceGrant.create!(user: @moi, hub: @hub, interface: "academio", granted_by: @moi)
+    post "/api/v1/projects", params: { name: "Session", kind: "academy" }, headers: entete, as: :json
+    assert_response :created
+  end
+
+  test "nouveau projet : sans session, 401" do
+    sign_out
+    get "/api/v1/my/projects/new"
+    assert_response :unauthorized
+  end
 end

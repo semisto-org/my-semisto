@@ -21,11 +21,13 @@ module Financio
       [ :poles, :financio_poles_path ], [ :mileage, :financio_mileage_path ], [ :semos, :financio_semos_path ],
       [ :decide, :financio_decide_path ], [ :unit_costs, :financio_unit_costs_path ], [ :method, :financio_method_path ]
     ].freeze
-    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles" }.freeze
+    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
+           decide: "/app/finances/decide", unit_costs: "/app/finances/costs-and-budget" }.freeze
     # Les liens que `Financio::Calculs` écrit vers la v1 (ils servent aussi
     # l'écran v1) : en v2, ceux dont l'écran existe s'ouvrent en v2.
     V1_TO_V2 = { "/financio/treasury" => "/app/finances/treasury", "/financio/ledger" => "/app/finances/ledger",
-                 "/financio/documents" => "/app/finances/pieces", "/financio/poles" => "/app/finances/poles", "/financio" => "/app/finances" }.freeze
+                 "/financio/documents" => "/app/finances/pieces", "/financio/poles" => "/app/finances/poles", "/financio/semos" => "/app/finances/semos", "/financio/decide" => "/app/finances/decide",
+                 "/financio/costs-and-budget" => "/app/finances/costs-and-budget", "/financio" => "/app/finances" }.freeze
 
     attr_reader :hub, :structures, :structure, :scope, :freshness
 

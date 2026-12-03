@@ -99,8 +99,15 @@ module Api
 
         # Le modèle est cherché parmi les MODÈLES actifs du hub — ceux que l'écran
         # « Nouveau projet » propose. Le projet neuf est rendu sous 201.
+        # `template_id` n'est qu'un identifiant (texte ou entier) : un tableau ou
+        # un objet ne cherche rien, il répond 404 comme un modèle absent. `name`
+        # n'est qu'un texte : un objet n'est jamais enregistré comme nom.
         def from_template
-          template = hub_projects.active.where(is_template: true).find(params.require(:template_id))
+          template_id = params[:template_id]
+          template = hub_projects.active.where(is_template: true).find_by(id: template_id) if template_id.is_a?(String) || template_id.is_a?(Integer)
+          return render_not_found unless template
+          return render_error("invalid", :unprocessable_content, field: "name") unless params[:name].nil? || params[:name].is_a?(String)
+
           project = Project.create_from_template(template, hub: Current.hub,
                                                            name: params[:name].presence || "#{template.name} (copie)",
                                                            creator: Current.user)

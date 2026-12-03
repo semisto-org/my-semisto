@@ -93,9 +93,9 @@ export function Projets() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Projets
         </h1>
-        <a href="/projects/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+        <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
           <span aria-hidden="true">+</span>Nouveau projet
-        </a>
+        </Link>
       </header>
 
       <p role="status" className="sr-only">
