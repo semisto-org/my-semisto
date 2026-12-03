@@ -607,29 +607,32 @@ function ParMois({ lignes }: { lignes: Repartition[] }) {
           ))}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>Heures par mois</caption>
-        <thead>
-          <tr>
-            <th scope="col">Mois</th>
-            <th scope="col">Total</th>
-            <th scope="col">Facturables</th>
-            <th scope="col">Hors forfait</th>
-            <th scope="col">Semos</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lignes.map((m) => (
-            <tr key={m.label}>
-              <th scope="row">{mois(m.label ?? "", true)}</th>
-              <td>{h(m.total)}</td>
-              <td>{h(m.facturable)}</td>
-              <td>{h(m.hors_forfait)}</td>
-              <td>{h(m.semos)}</td>
+      {/* sr-only sur un div : une table garde sa largeur propre malgré width: 1px et déborderait à 320 px. */}
+      <div className="sr-only">
+        <table>
+          <caption>Heures par mois</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mois</th>
+              <th scope="col">Total</th>
+              <th scope="col">Facturables</th>
+              <th scope="col">Hors forfait</th>
+              <th scope="col">Semos</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {lignes.map((m) => (
+              <tr key={m.label}>
+                <th scope="row">{mois(m.label ?? "", true)}</th>
+                <td>{h(m.total)}</td>
+                <td>{h(m.facturable)}</td>
+                <td>{h(m.hors_forfait)}</td>
+                <td>{h(m.semos)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
