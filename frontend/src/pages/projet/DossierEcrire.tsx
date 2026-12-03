@@ -113,7 +113,21 @@ function FormulaireNouveau({ projetId, dossierId, retour }: { projetId: number; 
   );
 }
 
-function Boutons({ occupe, libelle, enCours, retour, alerte, nAlerte }: { occupe: boolean; libelle: string; enCours: string; retour?: string; alerte: string | null; nAlerte: number }) {
+function Boutons({
+  occupe,
+  libelle,
+  enCours,
+  retour,
+  alerte,
+  nAlerte,
+}: {
+  occupe: boolean;
+  libelle: string;
+  enCours: string;
+  retour?: string;
+  alerte: string | null;
+  nAlerte: number;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">

@@ -142,8 +142,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
                 <Avatar name={auteur} size={28} />
               </span>
               <span className="[overflow-wrap:anywhere]">
-                Ajouté par <span className="font-bold text-loam-800">{auteur}</span> ·{" "}
-                <time dateTime={lien.created_at}>{dateEtHeure(lien.created_at)}</time>
+                Ajouté par <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={lien.created_at}>{dateEtHeure(lien.created_at)}</time>
               </span>
             </p>
           </div>

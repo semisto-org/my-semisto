@@ -29,8 +29,7 @@ function useGesteDossier<V>(projetId: number, appel: (v: V) => Promise<{ folder:
   const client = useQueryClient();
   return useMutation({
     mutationFn: appel,
-    onSettled: () =>
-      Promise.all([["project-folder-destinations", projetId], ...LISTES_DOCUMENTS].map((queryKey) => client.invalidateQueries({ queryKey }))),
+    onSettled: () => Promise.all([["project-folder-destinations", projetId], ...LISTES_DOCUMENTS].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 

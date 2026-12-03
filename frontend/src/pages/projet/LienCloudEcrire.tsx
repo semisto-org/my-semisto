@@ -6,7 +6,21 @@ import { lienDuDossier } from "../../api/projectDocument";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { useFocusApres } from "../hub/CadreReglages";
-import { aide, bouton, carte, champ, Chargement, ChoixNotification, Corps, Entete, etiquette, Introuvable, lienDiscret, useAlerte, type ModeNotification } from "./ecriture";
+import {
+  aide,
+  bouton,
+  carte,
+  champ,
+  Chargement,
+  ChoixNotification,
+  Corps,
+  Entete,
+  etiquette,
+  Introuvable,
+  lienDiscret,
+  useAlerte,
+  type ModeNotification,
+} from "./ecriture";
 
 // « Lien cloud » d'un dossier, d'après la v1 (cloud_links/new, ISC-157, #817) :
 // l'adresse, le titre (l'adresse par défaut), le service (déduit de l'adresse
