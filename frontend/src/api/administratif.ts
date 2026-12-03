@@ -194,28 +194,46 @@ export type EvenementJournal = {
   documents: { nom: string; url: string | null }[];
 };
 
-export type ListeDepenses = Pick<AccueilAdministratif, "contexte" | "barre"> & {
-  filtres: {
-    status: string | null;
-    q: string | null;
-    quarter: string | null;
-    pole_id: string | null;
-    project_id: string | null;
-    montant_min: number | null;
-    montant_max: number | null;
-    justificatif: string | null;
-    sans_justificatif: number;
-    actifs: boolean;
-    options: { trimestres: Option[]; poles: Option[]; projets: Option[] };
-  };
+// Les filtres de la v1, communs aux Dépenses et aux Recettes (mêmes paramètres).
+export type FiltresPieces = {
+  status: string | null;
+  q: string | null;
+  quarter: string | null;
+  pole_id: string | null;
+  project_id: string | null;
+  // Le projet retenu, pour le libellé du champ (la liste se cherche).
+  projet: Option | null;
+  montant_min: number | null;
+  montant_max: number | null;
+  justificatif: string | null;
+  sans_justificatif: number;
+  actifs: boolean;
+  // projets_ventiles : le filtre « Projet ventilé » a lieu d'être.
+  options: { trimestres: Option[]; poles: Option[]; projets_ventiles: boolean };
+};
+
+// Une liste de pièces (dépenses, recettes) : filtres, onglets comptés dans le
+// filtre, colonnes de la personne, rangées, totaux sur tout le filtre.
+export type ListePieces<L> = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  filtres: FiltresPieces;
   onglets: { cle: string | null; libelle: string; nombre: number }[];
   colonnes: Colonnes;
-  lignes: LigneDepense[];
+  lignes: L[];
   total: number;
   plafond: number;
   tronque: boolean;
   totaux: { amount_excl_vat: number; total_incl_vat: number };
   aucune: boolean;
+};
+
+// Ce que la colonne Pièce d'une rangée sait : le justificatif et les mouvements rapprochés.
+export type JustificatifLigne = {
+  piece: { etat: "present" | "manquant" | "interne" | "attendu"; nombre: number; url: string | null; titre?: string };
+  rapprochements: number;
+  comptes: Compte[];
+};
+
+export type ListeDepenses = ListePieces<LigneDepense> & {
   peppol_a_traiter: number;
   liens: { nouvelle: string; peppol: string };
 };
@@ -318,12 +336,11 @@ export type OptionsDepense = {
   paiements: Option[];
   categories: string[];
   poles: (Option & { couleur: string })[];
-  contacts: Option[];
-  projets: Option[];
 };
 
 export type LigneSaisie = { id?: number | null; label: string; amount_euros: string; vat_rate: string; _destroy?: boolean };
-export type VentilationSaisie = { id?: number | null; project_id: string; amount_euros: string; note: string; _destroy?: boolean };
+// `projet` : le nom du projet choisi, pour le champ cherché (absent sur une ligne neuve).
+export type VentilationSaisie = { id?: number | null; project_id: string; projet?: string | null; amount_euros: string; note: string; _destroy?: boolean };
 
 export type ValeursDepense = {
   id: number | null;
@@ -332,6 +349,7 @@ export type ValeursDepense = {
   status: string;
   supplier: string;
   supplier_contact_id: string;
+  supplier_contact: string | null;
   vat_included: boolean;
   amount_euros: string;
   vat_rate: string;
@@ -382,4 +400,198 @@ export function supprimerDepense(id: number, motif: string) {
 
 export function retirerJustificatif(id: number, attachmentId: number) {
   return api<{ depense: FicheDepense }>(`/my/administratif/depenses/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.depense);
+}
+
+// ── Les Recettes (sur le patron des Dépenses) ────────────────────────────────
+
+export type LigneRecette = JustificatifLigne & {
+  id: number;
+  date: string | null;
+  number: string | null;
+  allocation: boolean;
+  pole: { id: number; nom: string; couleur: string } | null;
+  amount_excl_vat: number;
+  category: string | null;
+  name: string | null;
+  // Le client, dont la fiche s'ouvre (v1 « fournisseur »).
+  client: { nom: string; url: string } | null;
+  especes: boolean;
+  project: string[];
+  vat_rate: string;
+  multi_taux: boolean;
+  status: { cle: string; libelle: string };
+  received_at: string | null;
+  payment_method: string;
+  total_incl_vat: number;
+  // La part reversée au fonctionnement de l'ASBL, en cents.
+  contribution: number | null;
+  valeurs: {
+    name: string;
+    category: string;
+    date: string | null;
+    received_at: string | null;
+    contact_id: string | null;
+    pole_id: string | null;
+    project_id: string | null;
+    plusieurs_projets: boolean;
+    amount_excl_vat: string;
+    total_incl_vat: string;
+    vat_rate: string;
+    status: string;
+    payment_method: string;
+  };
+};
+
+export type ListeRecettes = ListePieces<LigneRecette> & { liens: { nouvelle: string } };
+
+export type FicheRecette = {
+  id: number;
+  numero: string | null;
+  statut: { cle: string; libelle: string };
+  client: { nom: string; url: string } | null;
+  especes: boolean;
+  libelle: string | null;
+  ttc_cents: number;
+  ht_cents: number;
+  tva_cents: number;
+  taux: string;
+  contribution_cents: number | null;
+  // Sa facture de vente et son envoi (Peppol, email…), ou de quoi l'émettre.
+  facture: { libelle: string; url: string; avoir: boolean; envoi: { canal: string | null; statut: { cle: string; libelle: string } | null } | null } | null;
+  emettre_facture: string | null;
+  peppol: boolean;
+  lignes: { libelle: string | null; taux: string; ht_cents: number }[];
+  date: string | null;
+  date_encaissement: string | null;
+  mode_encaissement: string;
+  categorie: string | null;
+  rubrique: string | null;
+  pole: { id: number; nom: string; couleur: string } | null;
+  structure: string | null;
+  inscriptions: boolean;
+  ventilation: { projet: string | null; montant_cents: number }[];
+  justificatifs: { id: number; nom: string; url: string }[];
+  justificatif_requis: boolean;
+  origine_interne: string | null;
+  mouvements: FicheDepense["mouvements"];
+  soldee: boolean;
+  comptes: Compte[];
+  verrouillee: boolean;
+  suppression: { possible: boolean; motif_requis: boolean; refus: string | null };
+  journal: EvenementJournal[];
+  liens: { page: string; dupliquer_facture: string | null };
+};
+
+export function requeteRecettes(params: URLSearchParams): string {
+  const p = new URLSearchParams();
+  for (const cle of FILTRES_DEPENSES) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  const q = p.toString();
+  return `/my/administratif/recettes${q ? `?${q}` : ""}`;
+}
+
+export function useRecettes(params: URLSearchParams, actif: boolean) {
+  const chemin = requeteRecettes(params);
+  return useQuery<ListeRecettes>({
+    queryKey: ["administratif", "recettes", chemin],
+    queryFn: ({ signal }) => api<{ administratif_recettes: ListeRecettes }>(chemin, { signal }).then((r) => r.administratif_recettes),
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useRecette(id: number | null) {
+  return useQuery<FicheRecette>({
+    queryKey: ["administratif", "recette", id],
+    queryFn: ({ signal }) => api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}`, { signal }).then((r) => r.recette),
+    enabled: id !== null,
+  });
+}
+
+export function enregistrerChampRecette(id: number, champ: string, valeur: string | string[]) {
+  return api<{ ligne: LigneRecette }>(`/my/administratif/recettes/${id}/champ`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.ligne);
+}
+
+export type OptionsRecette = {
+  structures: Option[];
+  statuts: Option[];
+  taux: Option[];
+  rubriques: Option[];
+  encaissements: Option[];
+  categories: string[];
+  poles: (Option & { couleur: string })[];
+};
+
+export type ValeursRecette = {
+  id: number | null;
+  name: string;
+  structure_id: string;
+  status: string;
+  contact_id: string;
+  contact: string | null;
+  category: string;
+  legal_rubric: string;
+  vat_included: boolean;
+  amount_euros: string;
+  vat_rate: string;
+  pole_id: string;
+  contribution_euros: string;
+  registration_income: boolean;
+  payment_method: string;
+  date: string | null;
+  received_at: string | null;
+  notes: string;
+  lines: LigneSaisie[];
+  allocations: VentilationSaisie[];
+  justificatifs: { id: number; nom: string }[];
+  verrouillee: boolean;
+  peppol: boolean;
+};
+
+export type FormulaireRecette = { valeurs: ValeursRecette; options: OptionsRecette };
+
+export function useFormulaireRecette({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+  const p = new URLSearchParams();
+  if (id) p.set("id", String(id));
+  if (dupliquer) p.set("dupliquer", String(dupliquer));
+  const q = p.toString();
+  return useQuery<FormulaireRecette>({
+    queryKey: ["administratif", "formulaire-recette", id, dupliquer],
+    queryFn: ({ signal }) => api<{ formulaire: FormulaireRecette }>(`/my/administratif/recettes/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
+    enabled: actif,
+    staleTime: id ? 0 : 60_000,
+  });
+}
+
+export function enregistrerRecette(id: number | null, corps: Record<string, unknown>) {
+  return api<{ recette: FicheRecette }>(id ? `/my/administratif/recettes/${id}` : "/my/administratif/recettes", {
+    method: id ? "PATCH" : "POST",
+    body: corps,
+  }).then((r) => r.recette);
+}
+
+export function supprimerRecette(id: number, motif: string) {
+  return api<void>(`/my/administratif/recettes/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+}
+
+export function retirerJustificatifRecette(id: number, attachmentId: number) {
+  return api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
+}
+
+// Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
+// données dynamiques se cherche, l'écran ne reçoit que ce qu'on tape.
+export type GroupeOptions = { libelle: string | null; options: Option[] };
+
+export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
+  return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+}
+
+// `ventiles` : les seuls projets déjà ventilés sur les dépenses ou les recettes
+// (le filtre « Projet ventilé »).
+export function chercherProjets(q: string, signal?: AbortSignal, ventiles?: "depenses" | "recettes"): Promise<GroupeOptions[]> {
+  const params = new URLSearchParams({ q });
+  if (ventiles) params.set("ventiles", ventiles);
+  return api<{ groupes: GroupeOptions[] }>(`/my/administratif/projets?${params}`, { signal }).then((r) => r.groupes);
 }

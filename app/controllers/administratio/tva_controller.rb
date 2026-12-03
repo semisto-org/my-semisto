@@ -76,23 +76,27 @@ class Administratio::TvaController < Administratio::BaseController
   # 2026-10-22 — une régularisation du trimestre (grille 61 ou 62), saisie en euros.
   def create_adjustment
     attrs = params.require(:adjustment).permit(:grid, :amount, :reason)
+    # MontantSaisi : « 1.234 » n'est pas 1,23 € ; ce qui ne se lit pas est refusé.
+    cents = MontantSaisi.cents(attrs[:amount])
+    return redirect_to(administratio_tva_path(back_params), alert: t("administratio.tva.adjustments.invalid_amount")) if cents.nil?
     adjustment = current_hub.vat_adjustments.new(
       structure: @structure, year: @quarter.year, quarter: @quarter.number, grid: attrs[:grid],
-      amount_cents: (BigDecimal(attrs[:amount].to_s.tr(",", ".").strip) * 100).round, reason: attrs[:reason].to_s.strip,
-      created_by: Current.user
+      amount_cents: cents, reason: attrs[:reason].to_s.strip, created_by: Current.user
     )
     if adjustment.save
       redirect_to administratio_tva_path(back_params), notice: t("administratio.tva.adjustments.created")
     else
       redirect_to administratio_tva_path(back_params), alert: adjustment.errors.full_messages.to_sentence
     end
-  rescue ArgumentError
-    redirect_to administratio_tva_path(back_params), alert: t("administratio.tva.adjustments.invalid_amount")
   end
 
   def destroy_adjustment
-    current_hub.vat_adjustments.find(params[:adjustment_id]).destroy!
-    redirect_to administratio_tva_path(back_params), notice: t("administratio.tva.adjustments.removed")
+    adjustment = current_hub.vat_adjustments.find(params[:adjustment_id])
+    if adjustment.destroy
+      redirect_to administratio_tva_path(back_params), notice: t("administratio.tva.adjustments.removed")
+    else
+      redirect_to administratio_tva_path(back_params), alert: adjustment.errors.full_messages.to_sentence
+    end
   end
 
   private
