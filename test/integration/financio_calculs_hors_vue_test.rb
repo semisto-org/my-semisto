@@ -113,3 +113,41 @@ class FinancioCalculsHorsVueTest < ActionDispatch::IntegrationTest
     assert calcul.lines.any?
   end
 end
+
+# Garde « sortie d'or » (relecture de #169) : le test ci-dessus compare la vue
+# et l'objet, qui partagent désormais le même code. Celui-ci compare au rendu
+# v1 D'AVANT le refactor (main ad75e60ad), capturé à date fixe sur le même
+# décor : le titre et le résultat de chaque détail, écran par écran. Un écart
+# légitime (un libellé revu, le décor enrichi) se recapture en conscience.
+class FinancioCalculsSortieDOrTest < ActionDispatch::IntegrationTest
+  include FinancioTestHelper
+
+  SCREENS = { "home" => :financio_root_path, "treasury" => :financio_treasury_path, "ledger_year" => [ :financio_ledger_path, { period: "year" } ],
+              "poles" => :financio_poles_path, "mileage" => :financio_mileage_path, "unit_costs" => :financio_unit_costs_path,
+              "reporting" => :conceptio_reporting_path }.freeze
+
+  setup do
+    travel_to Time.zone.local(2026, 11, 18, 10, 0, 0)
+    @hub = hubs(:wallonie)
+    @user = users(:two)
+    build_financio_world!(@hub, users(:one))
+    financio_grant!(@user)
+    conceptio_grant!(@user)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+  end
+
+  teardown { travel_back }
+
+  test "chaque détail rend toujours ce que rendait la v1 avant le refactor" do
+    golden = YAML.load_file(file_fixture("financio_calculs_golden.yml"))
+    SCREENS.each do |name, (helper, params)|
+      get public_send(helper, **(params || {}))
+      assert_response :success
+      shown = css_select("[data-testid=financio-calcul-panel]").map do |panel|
+        "#{panel.at_css("p").text.squish} => #{panel.at_css("[data-testid=financio-calcul-result]")&.text&.squish}"
+      end
+      assert_equal golden.fetch(name), shown, "#{name} : le détail a changé depuis le refactor"
+    end
+  end
+end
