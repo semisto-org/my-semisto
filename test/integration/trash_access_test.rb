@@ -107,7 +107,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
 
     get hub_settings_root_path
     assert_select "[data-testid=hub-settings-trash-link]", 1 do |noeuds|
-      assert_equal hub_settings_trash_path, noeuds.first["href"],
+      assert_equal "/app/hub/reglages/trash", noeuds.first["href"],
         "un écran qu'aucun lien ne désigne n'existe que pour qui connaît son URL"
     end
   end

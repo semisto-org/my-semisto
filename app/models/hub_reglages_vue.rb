@@ -43,8 +43,12 @@ class HubReglagesVue
         ]),
         groupe("connexions", [
           entree("google", CHEMINS.hub_settings_google_calendar_path),
-          entree("jetons", CHEMINS.hub_settings_api_tokens_path),
-          entree("exports", CHEMINS.hub_settings_exports_path)
+          entree("jetons", CHEMINS.hub_settings_api_tokens_path)
+        ]),
+        groupe("data", [
+          entree("exports", "/app/hub/reglages/exports"),
+          entree("trash", "/app/hub/reglages/trash"),
+          entree("emails", "/app/hub/reglages/emails")
         ])
       ]
     }

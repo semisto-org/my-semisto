@@ -1352,6 +1352,52 @@ class OpenapiGenerator
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hub/reglages/exports" => {
+        "get" => {
+          "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \
+                       "[{id, status (pending, running, ready, failed), label, created_at, requested_by, recordings, files, expires_at, expired, downloadable}], " \
+                       "running, retention_days}. A failed export says so without its raw error. Hub ADMINS only, scope projecto."
+        },
+        "post" => {
+          "summary" => "Start an export of the whole hub (HubExportJob: navigable HTML and attached files in a ZIP; active and archived projects, the " \
+                       "trash excluded). One at a time: 422 already_running {export}. 202 {export}. Follow it with GET /my/hub/reglages/exports/{id}. " \
+                       "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only."
+        }
+      },
+      "/my/hub/reglages/exports/{id}" => { "get" => {
+        "summary" => "Follow an export of the current hub (404 for another hub's): {export} as in the list.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/hub/reglages/exports/{id}/download_link" => { "post" => {
+        "summary" => "A download link for a ready export: 201 {url, expires_in: 300}. The url carries a signed token naming this export and the " \
+                     "caller, valid 5 minutes; it still needs the caller's authentication. 422 not_ready when the export is not ready or has expired. " \
+                     "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/hub/reglages/exports/{id}/archive" => { "get" => {
+        "summary" => "The export's ZIP archive (application/zip, attachment, no-store), streamed by the server. Needs the token from " \
+                     "POST /my/hub/reglages/exports/{id}/download_link, for the same person and export, within 5 minutes: 403 link_invalid " \
+                     "otherwise; 410 expired once the export is closed. Hub ADMINS only, scope projecto. " \
+                     "Screen session only: a Bearer token gets 403 screen_only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "token", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/hub/reglages/trash" => { "get" => {
+        "summary" => "Réglages du hub › Données › Corbeille (v1 /hub_settings/trash): hub_settings_trash {hub, navigation, projects [{id, name, " \
+                     "trashed_at, kept (the purge will not take it)}], items [{id, title, type, project {id, name}, trashed_at, kept (why the " \
+                     "purge keeps it) or null}], truncated, limit (200 most recent)}. Restore with POST /hub_settings/trash/projects/{id}/restore and " \
+                     "POST /recordings/{id}/restore. Hub ADMINS only, scope projecto."
+      } },
+      "/my/hub/reglages/emails" => { "get" => {
+        "summary" => "Réglages du hub › Données › E-mails envoyés (v1 /hub_settings/email_deliveries): the e-mails sent to the hub's people " \
+                     "(EmailDelivery.for_hub), never their content. hub_settings_emails {hub, navigation, filters {q, status, sign_in}, statuses " \
+                     "[{key, label}], retention_days, page, more, emails (100 a page) [{id, sent_at, recipient, kind, sign_in, status, status_label, " \
+                     "reason, error}]}. Hub ADMINS only, scope projecto.",
+        "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "status", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[sent failed skipped] } },
+                          { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[sign_in] } },
+                          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administratif/assemblees" => { "get" => {
         "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
                      "administratif_assemblees {contexte, barre, prochaine (the next one, today included, with jours) or null, lignes (all others, newest first) " \
