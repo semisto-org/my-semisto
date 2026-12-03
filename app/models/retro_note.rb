@@ -19,6 +19,9 @@ class RetroNote < ApplicationRecord
   def step = kiss? ? "kiss" : "timeline"
   def votes_count = voter_ids.size
   def voted_by?(user) = user && voter_ids.include?(user.id)
+  # Le texte d'un post-it ne se réécrit que par son auteur (le PATCH de l'API
+  # lit ce prédicat, comme pour un commentaire).
+  def editable_by?(user) = user.present? && recording&.creator_id == user.id
 
   # Voter ou retirer son vote. Le plafond (3 gommettes par rétro) se lit sur la
   # rétro : c'est elle qui sait combien la personne en a déjà posé.

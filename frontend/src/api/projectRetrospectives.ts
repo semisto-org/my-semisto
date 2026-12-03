@@ -140,3 +140,34 @@ export function useSaveRetrospective(projectId: number, retroId: number, hubId: 
     },
   });
 }
+
+// The sticky notes (steps 1 and 3): stuck under the retro (`POST /recordings`,
+// type RetroNote, its text is its title), taken off through the spine's trash,
+// and the KISS ones voted for (`PATCH /recordings/:id` with `voted`, three
+// tokens per person, counted by the model).
+function useNoteGesture<V>(projectId: number, retroId: number, call: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: retrospectivesKey(projectId), refetchType: "none" });
+      return client.invalidateQueries({ queryKey: retrospectiveKey(projectId, retroId) });
+    },
+  });
+}
+
+export function useAddNote(projectId: number, retroId: number, hubId: number) {
+  return useNoteGesture(projectId, retroId, (n: { kind: string; text: string }) =>
+    api("/recordings", { method: "POST", hubId, body: { type: "RetroNote", project_id: projectId, parent_id: retroId, kind: n.kind, title: n.text } }),
+  );
+}
+
+export function useTrashNote(projectId: number, retroId: number, hubId: number) {
+  return useNoteGesture(projectId, retroId, (id: number) => api(`/recordings/${id}`, { method: "DELETE", hubId }));
+}
+
+export function useVote(projectId: number, retroId: number, hubId: number) {
+  return useNoteGesture(projectId, retroId, (v: { id: number; voted: boolean }) =>
+    api(`/recordings/${v.id}`, { method: "PATCH", hubId, body: { voted: v.voted } }),
+  );
+}
