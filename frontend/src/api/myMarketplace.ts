@@ -3,8 +3,9 @@ import { api } from "./client";
 
 // GET /api/v1/my/marketplace : l'écran « Marketplace », tous mes hubs
 // d'adhésion réunis (app/models/marketplace_du_membre.rb, d'après la v1
-// `MySemisto::MarketplaceController#index`). Lecture seule : publier,
-// demander, modérer restent dans la v1, sous /my/marketplace.
+// `MySemisto::MarketplaceController#index`). Une annonce s'ouvre, se publie et
+// se corrige en v2 (`myMarketplaceListing.ts`) ; demander et modérer restent
+// dans la v1, sous /my/marketplace.
 
 export type GenreAnnonce = "product" | "service" | "rental";
 
@@ -17,6 +18,7 @@ export type Annonce = {
   author: { id: number; name: string };
   mine: boolean;
   validated: boolean;
+  status: "published" | "archived" | "withdrawn";
   price: string;
   location: string;
   online: boolean;
@@ -34,7 +36,8 @@ export type Debouche = {
   details: string[];
 };
 
-export type FiltresMarketplace = { kind: GenreAnnonce | null; semisto: boolean; q: string | null };
+// `mine` : « Mes annonces », les miennes dans tous leurs états.
+export type FiltresMarketplace = { kind: GenreAnnonce | null; semisto: boolean; mine?: boolean; q: string | null };
 
 export type MaMarketplace = {
   filtres: FiltresMarketplace;
@@ -47,6 +50,7 @@ export type MaMarketplace = {
 export function useMaMarketplace(filtres: FiltresMarketplace) {
   const params = new URLSearchParams();
   if (filtres.semisto) params.set("filter", "semisto");
+  else if (filtres.mine) params.set("filter", "mine");
   else if (filtres.kind) params.set("kind", filtres.kind);
   if (filtres.q) params.set("q", filtres.q);
   const query = params.toString();
@@ -63,7 +67,6 @@ export function useMaMarketplace(filtres: FiltresMarketplace) {
 export const V1Marketplace = {
   annonce: (id: number) => `/my/marketplace/${id}`,
   debouche: (id: number) => `/my/marketplace/semisto/${id}`,
-  proposer: "/my/marketplace/new",
   echanges: "/my/marketplace/orders",
   moderation: "/my/marketplace/review",
   toute: "/my/marketplace",

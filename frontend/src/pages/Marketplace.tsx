@@ -1,13 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useMaMarketplace, V1Marketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
 
 // La marketplace des membres en v2, en lecture : la grille des annonces que
 // la v1 me montre (`MySemisto::MarketplaceController#index`), tous mes hubs
 // d'adhésion réunis, avec « Proposé par Semisto » (les débouchés des pôles,
-// 2026-11-03). Les filtres de la v1 (Tout, Proposé par Semisto, un type) et la
-// recherche vivent dans l'URL. Chaque carte ouvre sa page dans la v1, où l'on
-// demande, loue, publie et modère.
+// 2026-11-03). Les filtres de la v1 (Tout, Proposé par Semisto, un type, Mes
+// annonces) et la recherche vivent dans l'URL. Une annonce s'ouvre en v2
+// (`/marketplace/:id`), où son auteur la corrige ; on publie aussi en v2. Un
+// débouché de Semisto, les échanges et la modération restent dans la v1.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -25,16 +26,18 @@ const guillemets = (texte: string) => `« ${texte} »`;
 
 function lireFiltres(params: URLSearchParams): FiltresMarketplace {
   const semisto = params.get("filter") === "semisto";
+  const mine = !semisto && params.get("filter") === "mine";
   const kind = params.get("kind");
-  const genre = !semisto && GENRES.some(([g]) => g === kind) ? (kind as GenreAnnonce) : null;
+  const genre = !semisto && !mine && GENRES.some(([g]) => g === kind) ? (kind as GenreAnnonce) : null;
   const q = (params.get("q") ?? "").trim().slice(0, 100);
-  return { semisto, kind: genre, q: q || null };
+  return { semisto, mine, kind: genre, q: q || null };
 }
 
 // Les filtres actifs, nommés : « Locations, « figue » ».
 function filtresNommes(f: FiltresMarketplace): string {
   const parts: string[] = [];
   if (f.semisto) parts.push("Proposé par Semisto");
+  if (f.mine) parts.push("Mes annonces");
   if (f.kind) parts.push(GENRES.find(([g]) => g === f.kind)![1]);
   if (f.q) parts.push(guillemets(f.q));
   return parts.join(", ");
@@ -70,7 +73,7 @@ export function Marketplace() {
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
-  const filtre = filtres.semisto || filtres.kind !== null || filtres.q !== null;
+  const filtre = filtres.semisto || !!filtres.mine || filtres.kind !== null || filtres.q !== null;
 
   const appliquer = (suivants: FiltresMarketplace) => {
     setAnnoncer(true);
@@ -78,28 +81,31 @@ export function Marketplace() {
     setSaisie(suivants.q ?? "");
     const n = new URLSearchParams();
     if (suivants.semisto) n.set("filter", "semisto");
+    else if (suivants.mine) n.set("filter", "mine");
     else if (suivants.kind) n.set("kind", suivants.kind);
     if (suivants.q) n.set("q", suivants.q);
     const recherche = n.toString();
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${recherche ? `?${recherche}` : ""}${window.location.hash}`);
   };
 
-  const changer = (suite: { semisto?: boolean; kind?: GenreAnnonce | null; q?: string | null }) => {
+  const changer = (suite: { semisto?: boolean; mine?: boolean; kind?: GenreAnnonce | null; q?: string | null }) => {
     const semisto = suite.semisto ?? false;
+    const mine = !semisto && (suite.mine ?? false);
     appliquer({
       semisto,
-      kind: semisto ? null : (suite.kind ?? null),
+      mine,
+      kind: semisto || mine ? null : (suite.kind ?? null),
       q: suite.q === undefined ? filtres.q : suite.q,
     });
   };
 
   const chercher = (e: FormEvent) => {
     e.preventDefault();
-    changer({ semisto: filtres.semisto, kind: filtres.kind, q: saisie.trim().slice(0, 100) || null });
+    changer({ semisto: filtres.semisto, mine: filtres.mine, kind: filtres.kind, q: saisie.trim().slice(0, 100) || null });
   };
 
   const toutRetirer = () => {
-    appliquer({ semisto: false, kind: null, q: null });
+    appliquer({ semisto: false, mine: false, kind: null, q: null });
     titre.current?.focus();
   };
 
@@ -114,9 +120,10 @@ export function Marketplace() {
       : "";
 
   const onglets: { libelle: string; actif: boolean; aller: () => void }[] = [
-    { libelle: "Tout", actif: !filtres.semisto && !filtres.kind, aller: () => changer({}) },
+    { libelle: "Tout", actif: !filtres.semisto && !filtres.mine && !filtres.kind, aller: () => changer({}) },
     { libelle: "Proposé par Semisto", actif: filtres.semisto, aller: () => changer({ semisto: true }) },
     ...GENRES.map(([g, libelle]) => ({ libelle, actif: filtres.kind === g, aller: () => changer({ kind: g }) })),
+    { libelle: "Mes annonces", actif: !!filtres.mine, aller: () => changer({ mine: true }) },
   ];
 
   return (
@@ -141,9 +148,9 @@ export function Marketplace() {
           <a href={V1Marketplace.echanges} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
             Mes échanges
           </a>
-          <a href={V1Marketplace.proposer} className={`${bouton} gap-2 bg-brand-600 px-4 text-white`}>
+          <Link to="/marketplace/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white`}>
             <span aria-hidden="true">+</span>Proposer une annonce
-          </a>
+          </Link>
         </nav>
       </header>
 
@@ -199,7 +206,7 @@ export function Marketplace() {
         <p role="status" className="text-loam-600">
           Chargement de la marketplace…
         </p>
-      ) : filtre && !(filtres.semisto && !filtres.q) && annonces.length === 0 && debouches.length === 0 ? (
+      ) : filtre && !((filtres.semisto || filtres.mine) && !filtres.q) && annonces.length === 0 && debouches.length === 0 ? (
         <Vide filtres={filtres} toutRetirer={toutRetirer} />
       ) : (
         <>
@@ -238,7 +245,9 @@ export function Marketplace() {
                 {annonces.length === 0 ? "Aucune annonce" : pluriel(annonces.length, "annonce")}
               </p>
               {annonces.length === 0 ? (
-                filtre ? (
+                filtres.mine && !filtres.q ? (
+                  <p className="m-0 text-loam-700">Tu n'as encore publié aucune annonce.</p>
+                ) : filtre ? (
                   <Vide filtres={filtres} toutRetirer={toutRetirer} />
                 ) : (
                   <p className="m-0 text-loam-700">Aucune annonce pour le moment. Tu fais de la confiture, des greffes ou tu prêtes un outil ? Lance-toi.</p>
@@ -285,13 +294,17 @@ function CarteAnnonce({ a, hub }: { a: Annonce; hub: string | null }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
-          <a href={V1Marketplace.annonce(a.id)} className={lienEtire}>
+          <Link to={`/marketplace/${a.id}`} className={lienEtire}>
             {a.title}
-          </a>
+          </Link>
         </h3>
         <p className="order-first m-0 flex flex-wrap items-center gap-2">
           <span className={`${pastille} bg-loam-100 text-loam-700`}>{a.kind_label}</span>
-          {a.validated ? (
+          {a.status === "withdrawn" ? (
+            <span className={`${pastille} bg-danger-50 text-danger-700`}>Retirée par la modération</span>
+          ) : a.status === "archived" ? (
+            <span className={`${pastille} bg-loam-100 text-loam-700`}>Retirée</span>
+          ) : a.validated ? (
             <span className={`${pastille} bg-feuille-50 text-feuille-700`}>Validée</span>
           ) : (
             <span className={`${pastille} bg-humus-100 text-humus-700`}>Pas encore validée</span>
