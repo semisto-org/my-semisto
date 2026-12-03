@@ -88,6 +88,9 @@ describe("Réglages du projet", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Réglages du projet" })).toHaveFocus();
     expect(screen.getByRole("link", { name: "Verger des Sources" })).toHaveAttribute("href", "/projets/7");
     fireEvent.change(nom, { target: { value: "Verger du Nord" } });
+    const description = screen.getByRole("textbox", { name: "Description" });
+    description.innerHTML = "<p>Un verger <strong>haute tige</strong> et une haie.</p>";
+    fireEvent.input(description);
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
     const patch = appels.find((a) => a.method === "PATCH")!;
@@ -111,11 +114,21 @@ describe("Réglages du projet", () => {
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
   });
 
+  it("un simple renommage n'envoie pas la description : rien de ce que l'éditeur ne sait pas garder ne se perd", async () => {
+    const appels = stub();
+    renderPage();
+    const nom = await screen.findByRole("textbox", { name: "Nom" });
+    fireEvent.change(nom, { target: { value: "Verger du Nord" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger du Nord" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Nom enregistré."));
+  });
+
   it("une description à pièces jointes ne s'édite pas ici : seul le nom part", async () => {
     const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: null }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
-    expect(screen.getByText(/La description porte des pièces jointes/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte des pièces jointes ou une mise en forme/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Nom enregistré."));

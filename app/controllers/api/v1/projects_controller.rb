@@ -89,6 +89,12 @@ module Api
         if project.builder? && params.key?(:status) && params[:status].to_s != "active"
           return render_error("builder_protected", :unprocessable_content)
         end
+        # Le QG et le Builder restent ouverts à tout le hub (`force_hq_all_access`
+        # le remet au modèle) : un client qui demande « sur invitation » doit
+        # l'entendre, pas recevoir un 200 qui n'a rien changé.
+        if params.key?(:access) && params[:access].to_s != "all_access" && (project.hq? || project.builder?)
+          return render_error(project.hq? ? "hq_access_fixed" : "builder_access_fixed", :unprocessable_content, field: "access")
+        end
         return refuse_time_tracking if time_tracking_refused?
         # Mis en avant sur l'accueil de TOUT le hub : un geste d'admin, refusé en
         # le nommant comme le suivi du temps — jamais avalé en silence.

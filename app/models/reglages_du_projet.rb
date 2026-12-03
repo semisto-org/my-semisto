@@ -43,7 +43,20 @@ class ReglagesDuProjet
 
   private
 
-  def description_editable? = projet.description&.body.nil? || projet.description.body.attachments.none?
+  # Les balises que l'éditeur de l'écran sait relire et renvoyer (`BALISES` de
+  # frontend/src/pages/messagerie/riche.ts). Une description qui porte autre
+  # chose (pièce jointe, filet, surlignage, tableau, h5, exposant, span stylé
+  # de Lexxy) se modifie dans l'ancienne version : la passer par l'éditeur la
+  # dépouillerait en silence.
+  BALISES_EDITEUR = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].freeze
+
+  def description_editable?
+    body = projet.description&.body
+    return true if body.nil?
+    return false if body.attachments.any?
+
+    Nokogiri::HTML5.fragment(body.to_html).css("*").all? { |n| BALISES_EDITEUR.include?(n.name) }
+  end
 
   def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
 

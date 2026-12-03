@@ -19,8 +19,9 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // description dans l'éditeur riche, l'affichage des onglets) et les bascules du
 // menu ··· (l'accès, archiver ou désarchiver, la corbeille). Réservé aux admins
 // du projet et du hub (`Project#manageable_by?`) ; la corbeille aux seuls
-// admins du hub, jamais pour le QG. L'ordre et le nom des onglets, le pôle,
-// l'image et les dates restent dans l'ancienne version, le temps de leur écran.
+// admins du hub, jamais pour le QG. L'ordre et le nom des onglets, l'ajout d'un
+// outil, la veille de Nova, le pôle, l'image et les dates restent dans
+// l'ancienne version, le temps de leur écran.
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const titreCarte = "m-0 text-lg font-black text-brand-800";
@@ -35,6 +36,8 @@ const refus = (e: unknown, defaut: string) => {
       return "Seuls les admins du hub mettent un projet à la corbeille.";
     case "hq_protected":
       return "Le quartier général ne s'archive pas et ne se jette pas.";
+    case "hq_access_fixed":
+      return "Le quartier général reste ouvert à tout le hub.";
     case "read_only_project":
       return "Tu lis ce projet sans pouvoir y écrire.";
     default: {
@@ -120,6 +123,10 @@ function NomEtDescription({ r, annoncer }: Section) {
   const modifier = useModifierProjet(r.projet.id, r.projet.hub_id);
   const editeur = useRef<EditeurHandle>(null);
   const champNom = useRef<HTMLInputElement>(null);
+  // La description ne part que si on l'a touchée : la renvoyer telle quelle la
+  // ferait passer par l'assainisseur de l'éditeur, qui perdrait ce qu'il ne sait
+  // pas relire (un simple renommage ne doit rien abîmer).
+  const descriptionTouchee = useRef(false);
   const [nom, setNom] = useState(r.projet.name);
   const [erreurNom, setErreurNom] = useState<string | null>(null);
   const [nErreurs, setNErreurs] = useState(0);
@@ -141,12 +148,16 @@ function NomEtDescription({ r, annoncer }: Section) {
     }
     setErreurNom(null);
     const champs: ChampsProjet = { name: nom.trim() };
-    if (r.projet.description_editable) {
+    const avecDescription = r.projet.description_editable && descriptionTouchee.current;
+    if (avecDescription) {
       const html = editeur.current?.html() ?? "";
       champs.description = texteDe(html) ? html : "";
     }
     modifier.mutate(champs, {
-      onSuccess: () => annoncer(r.projet.description_editable ? "Nom et description enregistrés." : "Nom enregistré."),
+      onSuccess: () => {
+        if (avecDescription) descriptionTouchee.current = false;
+        annoncer(avecDescription ? "Nom et description enregistrés." : "Nom enregistré.");
+      },
       onError: (e) => setAlerte(refus(e, "Les changements n'ont pas pu être enregistrés. Ta saisie est gardée.")),
     });
   };
@@ -186,10 +197,18 @@ function NomEtDescription({ r, annoncer }: Section) {
           )}
         </div>
         {r.projet.description_editable ? (
-          <Corps ids={ids} editeur={editeur} initial={r.projet.description_html ?? ""} libelle="Description" />
+          <Corps
+            ids={ids}
+            editeur={editeur}
+            initial={r.projet.description_html ?? ""}
+            libelle="Description"
+            onChange={() => {
+              descriptionTouchee.current = true;
+            }}
+          />
         ) : (
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-sm text-loam-700">La description porte des pièces jointes : modifie-la dans l'ancienne version.</p>
+            <p className="m-0 text-sm text-loam-700">La description porte des pièces jointes ou une mise en forme que cet écran ne sait pas garder : modifie-la dans l'ancienne version.</p>
             <p className="m-0">
               <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
                 Modifier la description dans l'ancienne version
@@ -312,7 +331,7 @@ function Onglets({ r, annoncer }: Section) {
           ))}
         </ul>
       )}
-      <p className={aide}>L'ordre et le nom des onglets, le pôle, l'image et les dates se règlent encore dans l'ancienne version.</p>
+      <p className={aide}>L'ordre et le nom des onglets, l'ajout d'un outil, la veille de Nova, le pôle, l'image et les dates se règlent encore dans l'ancienne version.</p>
       <p className="m-0">
         <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
           Ouvrir ces réglages dans l'ancienne version

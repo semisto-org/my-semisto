@@ -86,6 +86,15 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_not r["peut_jeter"]
     ecrire(:post, "/projects/#{hq.id}/trash")
     assert_response :unprocessable_content
+
+    # Le QG reste ouvert à tout le hub : le demander sur invitation est un refus
+    # nommé, pas un 200 que le modèle aurait défait en silence.
+    ecrire(:patch, "/projects/#{hq.id}", access: "invite_only")
+    assert_response :unprocessable_content
+    assert_equal "hq_access_fixed", JSON.parse(response.body).dig("error", "code")
+    assert_equal "all_access", hq.reload.access
+    ecrire(:patch, "/projects/#{hq.id}", access: "all_access", name: hq.name)
+    assert_response :success
   end
 
   test "un admin du projet qui n'est pas admin du hub ne jette pas" do
