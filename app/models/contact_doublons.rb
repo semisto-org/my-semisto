@@ -130,9 +130,35 @@ class ContactDoublons
       ventes: compte.(Shop::Sale.all),
       projets: compte.(ProjectHolder.all),
       etiquettes: compte.(ContactTag.all),
-      liens: merge_counts(compte.(ContactLink.all, :person_contact_id), compte.(ContactLink.all, :organisation_contact_id))
+      liens: merge_counts(compte.(ContactLink.all, :person_contact_id), compte.(ContactLink.all, :organisation_contact_id)),
+      # C3 (v2) : ce que la fusion déplace aussi, pour que la fiche proposée
+      # soit bien celle qui porte le plus.
+      factures: compte.(SalesInvoice.all),
+      subsides: compte.(Subsidy.all, :funder_id),
+      roles: roles_academy(ids),
+      commentaires: Recording.joins("INNER JOIN recordings fiches ON fiches.id = recordings.parent_id")
+                             .where(fiches: { recordable_type: "Contact", recordable_id: ids })
+                             .group("fiches.recordable_id").count
     }
     ids.index_with { |id| tables.transform_values { |t| t[id].to_i } }
+  end
+
+  # Les rôles Academy cités par id dans des listes jsonb : accès et animation
+  # d'un projet, animation d'une séance, formateurs d'un type de formation.
+  LISTES_IDS = { "projects" => %w[access_contact_ids facilitator_ids], "schedule_entries" => %w[facilitator_ids],
+                 "training_types" => %w[trainer_ids] }.freeze
+
+  def self.roles_academy(ids)
+    return {} if ids.empty?
+
+    textes = ids.map(&:to_s)
+    LISTES_IDS.flat_map { |table, colonnes| colonnes.map { |c| [ table, c ] } }.reduce({}) do |total, (table, colonne)|
+      sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, textes ])
+        SELECT e.v::bigint, COUNT(*) FROM #{table}, jsonb_array_elements_text(#{table}.#{colonne}) AS e(v)
+        WHERE e.v IN (?) GROUP BY e.v
+      SQL
+      merge_counts(total, ActiveRecord::Base.connection.select_rows(sql).to_h { |id, n| [ id.to_i, n.to_i ] })
+    end
   end
 
   def self.merge_counts(a, b) = a.merge(b) { |_, x, y| x + y }

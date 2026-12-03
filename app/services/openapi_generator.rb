@@ -996,6 +996,42 @@ class OpenapiGenerator
         ],
         "responses" => { "200" => { "description" => "The CSV file.", "content" => { "text/csv" => { "schema" => { "type" => "string" } } } } }
       } },
+      # v2 (C3) : les doublons et la fusion de contacts (lentille contacto).
+      "/my/contacts/doublons" => { "get" => {
+        "summary" => "The probable duplicate groups of the current hub (ContactDoublons: same e-mail, same name ignoring case, accents and order, " \
+                     "same phone digits, same VAT number, same company name without its legal form; same kind only; demo records excluded). " \
+                     "Requires contacto (403 insufficient_scope otherwise). contacts_doublons {total, groupes [{cle, type (person|organisation), " \
+                     "raisons [{cle, libelle}], proposee_id (the record the v1 screen proposes to keep), fiches [{id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}]}]}."
+      } },
+      "/my/contacts/fusion" => {
+        "get" => {
+          "summary" => "Choose and compare records to merge, as the v1 /contacto/merges/new screen. Without contact_id: the hub records " \
+                       "(search q, first 60 by name, demo excluded). With contact_id (a record of this hub, 404 otherwise): perdant (the record " \
+                       "that will be absorbed, with transfert {inscriptions, etiquettes, liens}), suggestions (the other records of its duplicate group) " \
+                       "and candidats (other records of the same kind, search q, first 60). contacts_fusion {groupes_doublons, q, perdant, suggestions, " \
+                       "candidats, total}; every record is {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}. Requires contacto.",
+          "parameters" => [
+            { "name" => "contact_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+            { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } }
+          ]
+        },
+        "post" => {
+          "summary" => "Merge: the kept record absorbs each listed record (Contact#merge_into!: registrations, accounting pieces, sales, designs, " \
+                       "feedbacks, tags, links, meeting voices, funded subsidies, Academy roles (project access and facilitators, session facilitators, " \
+                       "training type trainers), and the comments, subscribers, boosts, bookmarks and incoming references of its record move to the " \
+                       "kept record; its blank fields are filled, a different e-mail, phone or member goes to its notes; the absorbed records are deleted). All or nothing, IRREVERSIBLE: " \
+                       "confirm before calling. Every record must belong to the current hub (404 otherwise). 422 nothing_to_merge (no other record), " \
+                       "422 merge_refused (different kinds). Answers {message, absorbees [names], gardee {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}}. Requires contacto; " \
+                       "a session cookie must come from the same origin.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[garder_id absorber_ids],
+            "properties" => {
+              "garder_id" => { "type" => "integer", "description" => "The record that stays." },
+              "absorber_ids" => { "type" => "array", "items" => { "type" => "integer" }, "description" => "The records merged into it, then deleted." }
+            }
+          } } } }
+        }
+      },
       # v2 : l'accueil « Activités » de l'Academy (lentille academio).
       "/my/academy/activities" => { "get" => {
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \

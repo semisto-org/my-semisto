@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Contacts } from "../pages/contacts/Contacts";
+import { Doublons as ContactsDoublons } from "../pages/contacts/Doublons";
+import { Fusion as ContactsFusion } from "../pages/contacts/Fusion";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
@@ -115,6 +117,8 @@ export const routes = [
       { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
       { path: "contacts", element: <Contacts /> },
+      { path: "contacts/doublons", element: <ContactsDoublons /> },
+      { path: "contacts/fusion", element: <ContactsFusion /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
