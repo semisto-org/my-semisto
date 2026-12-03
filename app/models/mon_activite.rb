@@ -40,11 +40,20 @@ class MonActivite
     }
   end
 
+  # Les chemins de la frise v1 (`activity_item_path`) demandent les routes, que
+  # le mandataire de helpers ne porte pas hors d'une vue.
+  class Chemins
+    include Rails.application.routes.url_helpers
+    include ActivityHelper
+  end
+
   private
 
   # Certains helpers de la frise v1 sont privés à leur module : on les appelle
   # tels quels plutôt que de les recopier.
   def aides = ApplicationController.helpers
+
+  def chemins = (@chemins ||= Chemins.new)
 
   def jour(jour, suite:)
     {
@@ -94,17 +103,15 @@ class MonActivite
     end
   end
 
-  # Un message s'ouvre dans sa page React ; un autre élément dans la v1, par la
-  # porte /ouvrir (qui pose son hub). Ce qui n'est pas un élément (un projet, une
-  # fiche de l'annuaire) garde le chemin de l'écran v1.
+  # Un message s'ouvre dans sa page React ; tout le reste au chemin même de la
+  # frise v1 (`activity_item_path`). Le fil ne parle que du hub de la session,
+  # donc ce chemin s'ouvre tel quel, et il couvre ce que la porte /ouvrir ne
+  # couvre pas : un élément archivé, une fiche de l'annuaire (Contacto).
   def lien(evenement)
     cible = evenement.target
-    if cible.is_a?(Recording)
-      return { app: "/projets/#{cible.bucket_id}/messages/#{cible.id}" } if cible.recordable_type == "Message"
+    return { app: "/projets/#{cible.bucket_id}/messages/#{cible.id}" } if cible.is_a?(Recording) && cible.recordable_type == "Message"
 
-      return { v1: "/ouvrir/recording/#{cible.id}" }
-    end
-    chemin = aides.activity_item_path(evenement)
+    chemin = chemins.activity_item_path(evenement)
     chemin ? { v1: chemin } : nil
   end
 

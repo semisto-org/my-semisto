@@ -70,7 +70,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     assert_match "Plan de plantation", entree["phrase"]
     assert_equal "Verger des Sources", entree["contexte"]
     assert_equal({ "app" => "/projets/#{p.id}/messages/#{message.id}" }, entree["lien"])
-    assert_equal({ "v1" => "/ouvrir/recording/#{liste.id}" }, fil["jours"].last["entrees"].sole["lien"])
+    assert_equal({ "v1" => "/todolists/#{liste.id}" }, fil["jours"].last["entrees"].sole["lien"])
     assert_no_match(/Écrit par une autre/, phrases(fil).join)
     assert_nil fil["suite"]
   end
@@ -106,8 +106,9 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     entrees = lire["jours"].first["entrees"]
     fournee = entrees.find { |e| e["elements"].any? }
     assert_nil fournee["lien"]
-    assert_equal [ [ "Repiquer les choux", "/ouvrir/recording/#{t2.id}" ], [ "Semer les fèves", "/ouvrir/recording/#{t1.id}" ] ].sort,
-                 fournee["elements"].map { |e| [ e["titre"], e["lien"]["v1"] ] }.sort
+    chemins = MonActivite::Chemins.new
+    attendus = [ [ "Repiquer les choux", chemins.activity_item_path_for(t2) ], [ "Semer les fèves", chemins.activity_item_path_for(t1) ] ]
+    assert_equal attendus.sort, fournee["elements"].map { |e| [ e["titre"], e["lien"]["v1"] ] }.sort
     assert(fournee["elements"].none? { |e| e["coche"] })
     commente = entrees.find { |e| e["extrait"].present? }
     assert_equal "On prend trois mètres cubes.", commente["extrait"]
@@ -148,5 +149,42 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     delete session_path
     get "/api/v1/my/activity"
     assert_response :unauthorized
+  end
+
+  # Le lien est celui de la frise v1 (`activity_item_path`), pas la porte
+  # /ouvrir : elle refuse un élément archivé (404), et ne connaît pas l'annuaire.
+  test "un élément archivé garde son lien v1 ; une fiche de l'annuaire mène à Contacto" do
+    p = projet("Archives")
+    liste = element(p, racine(p, "Todoset"), Todolist.new, "Vieille liste", il_y_a: 2.hours)
+    liste.update_column(:status, "archived")
+    contact = Current.set(user: @moi, hub: @hub) do
+      Contact.create!(hub: @hub, kind: "person", first_name: "Bastien", last_name: "Exemple", email: "bastien@exemple.org")
+    end
+    Current.set(user: @moi, hub: @hub) { contact.reload.recording.record_event!(actor: @moi, action: "my_semisto.portal_enabled") }
+
+    entrees = lire["jours"].flat_map { |j| j["entrees"] }
+    assert_equal({ "v1" => "/todolists/#{liste.id}" }, entrees.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
+    fiche = entrees.find { |e| e["contexte"] == "Annuaire" }
+    assert_equal({ "v1" => "/contacto/contacts/#{contact.id}" }, fiche["lien"])
+  end
+
+  test "l'extrait d'un commentaire mis à la corbeille ne remonte pas" do
+    p = projet("Corbeille")
+    message = element(p, racine(p, "MessageBoard"), Message.new, "Annonce", il_y_a: 2.hours)
+    commentaire = Current.set(user: @moi, hub: @hub) do
+      Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "<p>Texte retiré.</p>"))
+    end
+    evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => commentaire.id })
+    commentaire.update_column(:status, "trashed")
+
+    assert(lire["jours"].flat_map { |j| j["entrees"] }.none? { |e| e["extrait"].to_s.include?("Texte retiré") })
+  end
+
+  test "un after_day démesuré ne fait pas tomber la tranche" do
+    p = projet("Curseur")
+    element(p, racine(p, "MessageBoard"), Message.new, "Un message", il_y_a: 1.hour)
+    get "/api/v1/my/activity", params: { cursor_at: 1.day.from_now.iso8601, cursor_id: 999_999_999, after_day: "2" * 200 }
+    assert_response :success
+    refute JSON.parse(response.body).dig("my_activity", "jours").first["suite"]
   end
 end

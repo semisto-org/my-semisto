@@ -69,7 +69,7 @@ export function MonActivite() {
             Réessayer
           </button>
         </div>
-      ) : jours.length === 0 ? (
+      ) : jours.length === 0 && !requete.hasNextPage ? (
         <p className="m-0 rounded-2xl bg-white p-5 text-loam-700 ring-1 ring-inset ring-loam-900/10" data-testid="mon-activite-vide">
           {q ? `Rien dans ton activité ne correspond à « ${q} ».` : "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour."}
         </p>

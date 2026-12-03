@@ -139,4 +139,13 @@ describe("Mon activité", () => {
     fireEvent.click(within(alerte).getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Rien encore");
   });
+
+  it("une première tranche toute à la corbeille (aucun jour, mais une suite) offre « Voir plus », pas l'état vide", async () => {
+    const curseur = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
+    stub((p) => (p.get("cursor_id") ? { jours: [jour("2026-11-30", [entree("e8", "a créé « Plan »")])], suite: null } : { jours: [], suite: curseur }));
+    renderPage("/my/activity");
+    fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
+    expect(screen.queryByTestId("mon-activite-vide")).toBeNull();
+    await attendreFocus("heading", { level: 2, name: "lundi 30 novembre" });
+  });
 });
