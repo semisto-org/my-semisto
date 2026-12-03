@@ -5,7 +5,8 @@ module Api
       # relecture du groupe de pilotage : mêmes gestes que Finances › Semos
       # (`::Financio::SemosFlagsController`). Valider crédite la ligne la nuit
       # suivante ; écarter demande un mot, que la personne reçoit par email.
-      # Scope `financio`.
+      # Scope `financio`. Les refus ont la forme de toute l'API (v2, F5) :
+      # `{ error: { code, message } }`, `note_required` (422) ou `already_reviewed` (409).
       class SemosFlagsController < BaseController
         before_action :load_flag, only: %i[clear reject]
 
@@ -25,7 +26,7 @@ module Api
         def reject
           return conflict unless @flag.pending?
           if params[:note].to_s.squish.blank?
-            return render json: { error: I18n.t("semos.flags.errors.note_required"), code: "note_required" }, status: :unprocessable_entity
+            return render_error("note_required", :unprocessable_content, message: I18n.t("semos.flags.errors.note_required").upcase_first)
           end
           @flag.reject!(by: Current.user, note: params[:note])
           @flag.notify_reviewed_later
@@ -39,7 +40,7 @@ module Api
         end
 
         def conflict
-          render json: { error: I18n.t("semos.flags.errors.not_pending"), code: "already_reviewed" }, status: :conflict
+          render_error("already_reviewed", :conflict, message: I18n.t("semos.flags.errors.not_pending").upcase_first)
         end
 
         def flag_json(flag)

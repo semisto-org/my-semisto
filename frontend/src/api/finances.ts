@@ -376,3 +376,53 @@ export function useFinancesPoles(search: URLSearchParams, enabled: boolean) {
     placeholderData: keepPreviousData,
   });
 }
+
+// ── Les Semos (F5) ──────────────────────────────────────────────────────────
+
+export type FinancesSemos = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  open: boolean;
+  not_open?: string;
+  kpis?: { key: "circulation" | "pot" | "ratio" | "floor"; label: string; value: string; sub: string | null; good: boolean }[];
+  chain?: { ok: boolean; text: string };
+  flags?: {
+    labels: Record<"title" | "hint" | "empty" | "clear" | "reject" | "note_label" | "note_placeholder" | "reject_submit" | "reviewed_title", string>;
+    cleared: string;
+    rejected: string;
+    note_required: string;
+    to_review: { id: number; user: string; line: string; reason: string }[];
+    reviewed: { id: number; user: string; line: string; cleared: boolean; decision: string }[];
+  };
+  months?: {
+    title: string;
+    hint: string;
+    columns: Record<"month" | "created" | "exchanged" | "melted" | "absorbed" | "ratio", string>;
+    rows: { month: string; created: string; created_parts: string | null; exchanged: string; melted: string; absorbed: string; ratio: string }[];
+    total: { label: string; created: string; exchanged: string; melted: string; absorbed: string; ratio: string };
+  };
+  poles?: { title: string; empty: string; items: { label: string; color: string; value: string }[] };
+  history?: { title: string; hint: string; items: { label: string; value: string; sub: string | null }[] } | null;
+};
+
+// Les chiffres sont ceux du hub ; la structure ne choisit que le cadre (le
+// sélecteur et la fraîcheur), comme en v1.
+export function useFinancesSemos(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesSemos>({
+    queryKey: ["finances", "semos", structureId],
+    queryFn: ({ signal }) => api<{ finances_semos: FinancesSemos }>(`/my/finances/semos${avecStructure(structureId)}`, { signal }).then((r) => r.finances_semos),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// La relecture d'une ligne retenue : valider, ou écarter avec un mot.
+export function useReviewSemosFlag() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision, note }: { id: number; decision: "clear" | "reject"; note?: string }) =>
+      api<unknown>(`/financio/semos/flags/${id}/${decision}`, { method: "PATCH", body: decision === "reject" ? { note } : {} }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["finances", "semos"] }),
+  });
+}

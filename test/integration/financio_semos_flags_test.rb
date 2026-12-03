@@ -115,13 +115,15 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", headers: auth
     assert_response :unprocessable_entity
-    assert_equal "note_required", JSON.parse(response.body)["code"]
+    assert_equal "note_required", JSON.parse(response.body).dig("error", "code")
+    assert_equal I18n.t("semos.flags.errors.note_required").upcase_first, JSON.parse(response.body).dig("error", "message")
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: "On en parle" }, headers: auth
     assert_response :success
     assert_equal "rejected", @flag.reload.status
     patch "/api/v1/financio/semos/flags/#{@flag.id}/reject", params: { note: "Encore" }, headers: auth
     assert_response :conflict
+    assert_equal "already_reviewed", JSON.parse(response.body).dig("error", "code")
 
     patch "/api/v1/financio/semos/flags/#{@flag.id}/clear", headers: auth
     assert_response :success
