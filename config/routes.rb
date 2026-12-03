@@ -2750,6 +2750,7 @@ end
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       get "my/timesheets/report", to: "my_timesheets_reports#show"
+      get "my/activity", to: "my_activity#show"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).
@@ -2935,6 +2936,8 @@ end
       patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
       # v2 (A22) : le budget annuel d'une structure et ses lignes.
+      # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
+      get "my/finances/overview", to: "my_finances#overview"
       get "my/administratif/budget", to: "my_administratif_budget#show"
       post "my/administratif/budget", to: "my_administratif_budget#creer"
       patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
