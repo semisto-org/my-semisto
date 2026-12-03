@@ -207,6 +207,8 @@ describe("Contacts, la fiche et son formulaire", () => {
     const envoi = appels.find((a) => a.method === "POST")!;
     expect(envoi.url).toBe("/api/v1/my/contacts");
     expect((envoi.body as { contact: Record<string, unknown> }).contact).toMatchObject({ kind: "organisation", organisation_name: "Ferme Nouvelle" });
+    // Les champs d'une personne ne partent pas pour une organisation.
+    expect((envoi.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("first_name");
     // Pas d'organisations liées à la création, comme en v1.
     expect((envoi.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("organisation_ids");
   });

@@ -134,6 +134,26 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_equal [ "Coopérative Exemple", "Ferme Exemple" ], @lea.linked_organisations.map(&:display_name).sort
   end
 
+  # Relecture de parité de #109 : l'écran n'envoie pas les champs de l'autre
+  # type de contact, et une modification garde ce qui est en base, comme en v1.
+  test "modifier : un champ de l'autre type, absent du corps, reste en base" do
+    @lea.update_columns(organisation_name: "Ancienne Raison Sociale")
+    patch "/api/v1/my/contacts/#{@lea.id}", params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple", region: "Liège" } },
+                                            as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal "Liège", @lea.reload.region
+    assert_equal "Ancienne Raison Sociale", @lea.organisation_name
+
+    org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
+    org.update_columns(first_name: "Paul", region: "Namur", linkedin_url: "https://www.linkedin.com/company/exemple")
+    patch "/api/v1/my/contacts/#{org.id}", params: { contact: { kind: "organisation", organisation_name: "Ferme Exemple SRL" } },
+                                           as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    org.reload
+    assert_equal "Ferme Exemple SRL", org.organisation_name
+    assert_equal [ "Paul", "Namur", "https://www.linkedin.com/company/exemple" ], [ org.first_name, org.region, org.linkedin_url ]
+  end
+
   test "supprimer : la fiche disparaît, comme en v1" do
     delete "/api/v1/my/contacts/#{@lea.id}", headers: MEME_ORIGINE
     assert_response :success
