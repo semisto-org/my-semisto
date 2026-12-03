@@ -340,7 +340,8 @@ class Administratio::AccueilVue
          administratio_members_path: "/app/administratif/membres",
          administratio_deadlines_path: "/app/administratif/echeancier",
          administratio_volunteers_path: "/app/administratif/volontaires",
-         administratio_subsidies_path: "/app/administratif/subsides" }.freeze
+         administratio_subsidies_path: "/app/administratif/subsides",
+         administratio_budget_path: "/app/administratif/budget" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

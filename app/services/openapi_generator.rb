@@ -1339,6 +1339,56 @@ class OpenapiGenerator
                      "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (A22) : le budget annuel d'une structure (lentille administratio).
+      "/my/administratif/budget" => {
+        "get" => {
+          "summary" => "The Administratif budget screen (/administratio/budget): the shell (contexte, barre) and structure {id, nom}, annee, annees, admin, " \
+                       "budget (null until created, then {id, statut {cle draft|approved, libelle}, bandeau {titre, effet}, ecoule_pourcent, ecoule, indicateurs " \
+                       "[{cle, libelle, realise_cents, budget_cents}], sections [{cle revenue|expense, libelle, lignes [{cle, ligne_id, sens, pole, pole_libelle, " \
+                       "categorie, categorie_libelle, hors_budget, budget_cents, realise_cents, ecart_cents, defavorable, pourcent, budgeter_cents, " \
+                       "confirmation_retrait}], total}], notes, aide_rapprochement, gestes {lignes, notes, preremplir, approuver, retirer}, confirmations, " \
+                       "preremplir, approbation {aide, assemblee, assemblees [{cle, libelle}], nouvelle_assemblee, admins_seulement}, poles, categories}), " \
+                       "vide (the two ways to create it). Requires administratio; a structure of another hub selects the hub's default structure.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "integer" } },
+                            { "name" => "annee", "in" => "query", "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Create the year's budget {structure_id, annee, preremplir}: blank, or prefilled with the previous year's actuals (on an existing draft, " \
+                       "preremplir replaces its lines). {budget, message}; 404 not_found for a structure_id that is not of this hub; 422 budget_approved on an approved budget, " \
+                       "already_exists {budget_id} without preremplir when the budget exists."
+        }
+      },
+      "/my/administratif/budget/{id}" => { "patch" => {
+        "summary" => "Save the notes of a draft budget {notes}. {budget, message}; 422 budget_approved once approved; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/budget/{id}/approbation" => {
+        "patch" => {
+          "summary" => "Record the general assembly that approved the budget {assemblee_id}: the budget freezes. Hub admins only (403 forbidden); " \
+                       "422 invalid for a missing assembly or one of another structure or hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Withdraw the approval: the budget becomes an editable draft again. Hub admins only (403 forbidden).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/budget/{id}/lignes" => { "post" => {
+        "summary" => "Add a line to a draft budget {sens revenue|expense, pole_id (null: common), categorie (null: the rest of the pole), montant in euros " \
+                     "« 1.234,56 »}. {budget, message, ligne_id}; 422 invalid_amount (two decimals at most), budget_approved, invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/budget/lignes/{id}" => {
+        "patch" => {
+          "summary" => "Change a budget line: only the keys sent (montant, sens, pole_id, categorie). {budget, message, ligne_id}; 422 invalid_amount, " \
+                       "budget_approved, invalid; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Remove a line of a draft budget; its actuals become unbudgeted. {budget, message}; 422 budget_approved.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
       # v2 : les Recettes d'Administratif (lentille administratio), sur le patron des Dépenses.
       "/my/administratif/recettes" => { "get" => {
         "summary" => "The Administratif revenues list in the current hub, filtered like the v1 /administratio/revenues screen (same parameter names; pole_id filters " \

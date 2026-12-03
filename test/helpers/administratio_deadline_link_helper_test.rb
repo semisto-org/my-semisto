@@ -13,4 +13,9 @@ class AdministratioDeadlineLinkHelperTest < ActionView::TestCase
                  deadline_link_path([ :administratio_fiscal_year_path, fy ])
     assert_equal administratio_deadlines_path, deadline_link_path([ :administratio_deadlines_path ])
   end
+
+  test "le budget de l'année s'ouvre dans l'écran v2 du Budget" do
+    assert_equal "/app/administratif/budget?annee=2027&structure_id=4",
+                 deadline_link_path([ :administratio_budget_path, { structure_id: 4, year: 2027 } ])
+  end
 end

@@ -2825,6 +2825,15 @@ end
       post "my/administratif/exercices/:id/rouvrir", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
+      # v2 (A22) : le budget annuel d'une structure et ses lignes.
+      get "my/administratif/budget", to: "my_administratif_budget#show"
+      post "my/administratif/budget", to: "my_administratif_budget#creer"
+      patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/lignes/:id", to: "my_administratif_budget#retirer_ligne", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id", to: "my_administratif_budget#notes", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id/approbation", to: "my_administratif_budget#approuver", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/:id/approbation", to: "my_administratif_budget#retirer_approbation", constraints: { id: /\d+/ }
+      post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
