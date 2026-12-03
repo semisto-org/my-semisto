@@ -103,4 +103,17 @@ class ApiMyFinancesLedgerTest < ActionDispatch::IntegrationTest
     assert_includes json["finances_pieces"]["pieces"].map { _1["name"] }, "Assurance"
     assert_equal "", json.dig("finances_pieces", "filters", "pole", "current")
   end
+
+  test "des filtres qui ne sont pas des chaînes ne filtrent rien et ne lèvent pas" do
+    financio_grant!(@user)
+    get "#{PIECES}?kind=expenses&period=rolling&category[a]=1", headers: { "Accept" => "application/json" }
+    assert_response :success
+    assert_equal "", json.dig("finances_pieces", "filters", "category", "current")
+    assert_includes json["finances_pieces"]["pieces"].map { _1["name"] }, "Assurance"
+
+    get "#{PIECES}?kind=expenses&period=rolling&page[]=2&pole[x]=1", headers: { "Accept" => "application/json" }
+    assert_response :success
+    assert_equal 1, json.dig("finances_pieces", "pagination", "page")
+    assert_equal "", json.dig("finances_pieces", "filters", "pole", "current")
+  end
 end
