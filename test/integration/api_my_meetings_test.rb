@@ -72,11 +72,30 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_includes m.dig("minutes", "html"), "Décisions"
   end
 
+  test "the organizer gestures are offered to an organizer who writes in the project, never to a participant" do
+    m = lire
+    assert_not m["can_organize"], "a participant does not hold the agenda"
+    assert_empty m["owner_options"]
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    m = lire
+    assert m["can_organize"]
+    assert_includes m["owner_options"].map { |o| o["id"] }, @membre.id
+
+    Current.set(user: @orga) { @entry.update!(cancelled_at: Time.current) }
+    m = lire
+    assert_not m["can_organize"], "a cancelled meeting offers no organizer gesture"
+    assert_empty m["owner_options"]
+  end
+
   test "a running meeting with a video link; outside meeting mode, no agenda, status nor minutes" do
-    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago) }
+    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago, minutes: "<div>Brouillon</div>") }
     m = lire
     assert_equal "running", m["status"]
     assert_equal "https://meet.exemple.org/abc", m["video_url"]
+    # v1 shows the minutes once the meeting has ended, not while it runs.
+    assert_nil m["minutes"]
 
     Current.set(user: @orga) { @entry.update_columns(meeting_mode: false, meeting_started_at: nil) }
     m = lire
