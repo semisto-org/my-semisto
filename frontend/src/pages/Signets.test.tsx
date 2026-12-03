@@ -7,7 +7,7 @@ import { repondreSommaireVide } from "../test/sommaireVide";
 
 const signet = (id: number, title: string | null, type_label: string, project: string): Bookmark => ({ id, type: "Message", type_label, title, project, project_id: 4 });
 
-function stub(signets: Bookmark[], { refus = false } = {}) {
+function stub(signets: Bookmark[], { refus = false, disparu = 0 } = {}) {
   const calls: { url: string; method: string }[] = [];
   let liste = [...signets];
   vi.stubGlobal(
@@ -24,6 +24,11 @@ function stub(signets: Bookmark[], { refus = false } = {}) {
       if (url === "/api/v1/my/bookmarks") return ok({ bookmarks: liste });
       const m = url.match(/^\/api\/v1\/recordings\/(\d+)\/bookmark$/);
       if (m && method === "DELETE") {
+        if (Number(m[1]) === disparu) {
+          // L'élément a disparu entre-temps : 404, et la liste relue ne l'a plus.
+          liste = liste.filter((b) => b.id !== disparu);
+          return ok({ error: { code: "not_found" } }, 404);
+        }
         if (refus) return ok({ error: { code: "internal" } }, 500);
         liste = liste.filter((b) => b.id !== Number(m[1]));
         return ok({ bookmarked: false, id: Number(m[1]) });
@@ -82,5 +87,21 @@ describe("Signets", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le signet n'a pas pu être retiré.");
     expect(screen.getByRole("link", { name: /Commander du BRF/ })).toBeInTheDocument();
+  });
+
+  it("un signet disparu (404) le dit, s'efface de la liste et pose le focus sur le voisin, jamais sur la page", async () => {
+    stub([signet(7, "Commander du BRF", "Message", "Pépinière"), signet(8, "Taille des pommiers", "Tâche", "Verger"), signet(9, "Réunion", "Événement", "Pépinière")], {
+      disparu: 8,
+    });
+    renderPage("/bookmarks");
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
+    await waitFor(() => expect(screen.getByTestId("signets-annonce")).toHaveTextContent("est retiré de tes signets."));
+    fireEvent.click(screen.getByRole("button", { name: "Retirer « Taille des pommiers » des signets" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce signet n'existe plus.");
+    // L'annonce du retrait précédent s'efface.
+    await waitFor(() => expect(screen.getByTestId("signets-annonce")).toBeEmptyDOMElement());
+    await waitFor(() => expect(screen.queryByRole("link", { name: /Taille des pommiers/ })).toBeNull());
+    await attendreFocus("link", { name: /Réunion/ });
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

@@ -47,16 +47,29 @@ export function Signets() {
   const lien = (b: Bookmark) => `signet-${b.id}`;
   const retirerSignet = (b: Bookmark) => {
     if (retirer.isPending) return;
+    // La ligne va disparaître (retirée, ou introuvable et relue) : le focus ira au
+    // signet voisin, sinon au filtre, sinon au titre. Calculé AVANT l'envoi.
     const i = visibles.findIndex((x) => x.id === b.id);
     const voisin = visibles[i + 1] ?? visibles[i - 1];
+    const apres = voisin ? lien(voisin) : signets && signets.length > 1 ? idFiltre : "";
+    const deplacerLeFocus = () => setCible((c) => ({ id: apres, n: (c?.n ?? 0) + 1 }));
     retirer.mutate(b.id, {
       onSuccess: () => {
         setRefus(null);
         annoncer(`« ${nom(b)} » est retiré de tes signets.`);
-        // Le bouton disparaît avec sa ligne : le focus va au signet voisin, sinon au filtre ou au titre.
-        setCible((c) => ({ id: voisin ? lien(voisin) : signets && signets.length > 1 ? idFiltre : "", n: (c?.n ?? 0) + 1 }));
+        deplacerLeFocus();
       },
-      onError: (x) => setRefus(x instanceof ApiError && x.status === 404 ? "Ce signet n'existe plus." : "Le signet n'a pas pu être retiré. Réessaie dans un instant."),
+      onError: (x) => {
+        // L'annonce d'un retrait précédent ne doit pas rester à côté de l'alerte.
+        annoncer("");
+        if (x instanceof ApiError && x.status === 404) {
+          // L'élément n'existe plus : la liste se relit et sa ligne s'en va avec son bouton.
+          setRefus("Ce signet n'existe plus.");
+          deplacerLeFocus();
+        } else {
+          setRefus("Le signet n'a pas pu être retiré. Réessaie dans un instant.");
+        }
+      },
     });
   };
 
