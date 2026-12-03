@@ -76,7 +76,13 @@ const fiche = (extra: Partial<FicheMembre> = {}): FicheMembre => ({
 
 type Appel = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], liste = LISTE, membre = fiche(), refus }: { grants?: string[]; liste?: ListeMembres; membre?: FicheMembre; refus?: { code: string; messages?: string[]; champs?: Record<string, string[]> } } = {}) {
+function stub({
+  grants = ["administratio"],
+  liste = LISTE,
+  listePour,
+  membre = fiche(),
+  refus,
+}: { grants?: string[]; liste?: ListeMembres; listePour?: (url: string) => ListeMembres; membre?: FicheMembre; refus?: { code: string; messages?: string[]; champs?: Record<string, string[]> } } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -93,7 +99,7 @@ function stub({ grants = ["administratio"], liste = LISTE, membre = fiche(), ref
       if (url.includes("/adresses")) return ok({ membre }, method === "POST" && /adresses$/.test(url) ? 201 : 200);
       if (url.includes("/administratio/members/")) return ok({});
       if (/\/my\/administratif\/membres\/\d+/.test(url)) return ok({ membre });
-      if (url.includes("/my/administratif/membres")) return ok({ administratif_membres: liste });
+      if (url.includes("/my/administratif/membres")) return ok({ administratif_membres: listePour?.(url) ?? liste });
       return ok({});
     }),
   );
@@ -228,9 +234,17 @@ describe("Administratif, Membres", () => {
     fireEvent.click(within(f).getByRole("button", { name: "Domicile et sortie" }));
     const form = within(f).getByRole("form", { name: "Domicile et sortie" });
     fireEvent.change(within(form).getByLabelText("Date de sortie"), { target: { value: "2026-11-30" } });
+    // Ce que le lecteur d'écran trouve en arrivant sur la décision.
+    const decision = within(form).getByRole("combobox");
+    let auFocus: { invalide: string | null; description: string } | null = null;
+    decision.addEventListener("focus", () => {
+      const ids = decision.getAttribute("aria-describedby")?.split(" ") ?? [];
+      auFocus = { invalide: decision.getAttribute("aria-invalid"), description: ids.map((i) => document.getElementById(i)?.textContent ?? "").join(" ") };
+    });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    expect(within(form).getByText(/Indique la décision de sortie/)).toBeInTheDocument();
-    expect(within(form).getByLabelText(/Décision/)).toHaveFocus();
+    expect(within(form).getByRole("alert")).toHaveTextContent(/Indique la décision de sortie/);
+    await waitFor(() => expect(decision).toHaveFocus());
+    expect(auFocus).toEqual({ invalide: "true", description: expect.stringMatching(/Indique la décision de sortie/) });
     expect(ecritures(appels)).toHaveLength(0);
     fireEvent.change(within(form).getByLabelText(/Décision/), { target: { value: "demission" } });
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
@@ -290,6 +304,32 @@ describe("Administratif, Membres", () => {
     expect(await within(section).findByRole("alert")).toHaveTextContent("E-mail n'est pas valide");
     expect(champ).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(champ).toHaveFocus());
+  });
+
+  it("un renvoi refusé s'annonce sans marquer le champ d'ajout", async () => {
+    stub({ refus: { code: "invalid", messages: ["Trop de liens envoyés, réessaie plus tard."] } });
+    renderPage("/administratif/membres?piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    const section = within(f).getByTestId("adresses");
+    fireEvent.click(within(section).getByRole("button", { name: /^Renvoyer le lien/ }));
+    expect(await within(section).findByRole("alert")).toHaveTextContent("Trop de liens envoyés");
+    const champ = within(section).getByLabelText("Ajouter une adresse");
+    expect(champ).not.toHaveAttribute("aria-invalid");
+    expect(champ.getAttribute("aria-describedby")).not.toMatch(/refus/);
+  });
+
+  it("« Voir tous les membres » remet les filtres et pose le focus sur « Tous », jamais sur la page", async () => {
+    stub({
+      listePour: (url) =>
+        url.includes("membership_type=") ? { ...LISTE, filtres: { membership_type: "effectif", fee_status: null }, lignes: [], total: 0 } : LISTE,
+    });
+    const router = renderPage("/administratif/membres?membership_type=effectif");
+    fireEvent.click(await screen.findByRole("link", { name: "Voir tous les membres" }));
+    await waitFor(() => expect(router.state.location.search).not.toMatch(/membership_type/));
+    const tous = within(screen.getByRole("navigation", { name: "Filtrer par type" })).getByRole("link", { name: /^Tous/ });
+    await waitFor(() => expect(tous).toHaveFocus());
+    await screen.findByTestId("tableau");
+    expect(document.activeElement).toBe(tous);
   });
 
   it("une personne qui a un compte gère ses adresses elle-même : ni ajout, ni retrait, ni principale ici, et l'écran dit pourquoi", async () => {

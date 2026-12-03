@@ -94,6 +94,16 @@ export function Membres() {
     enregistrerChamp: enregistrerChampMembre,
     nom: (l) => l.member,
   });
+  // « Voir tous les membres » disparaît avec la liste vide qu'il remplace : le
+  // focus va au filtre « Tous », une fois la navigation posée, jamais au BODY.
+  const filtres = useRef<HTMLDivElement>(null);
+  const reinitialise = useRef(false);
+  const recherche = params.toString();
+  useEffect(() => {
+    if (!reinitialise.current) return;
+    reinitialise.current = false;
+    filtres.current?.querySelector<HTMLElement>("nav a")?.focus();
+  }, [recherche]);
 
   return (
     <CadreAdministratif
@@ -124,7 +134,9 @@ export function Membres() {
           <p role="status" className="sr-only" data-testid="annonce">
             {t.annonce}
           </p>
-          <Filtres liste={l} />
+          <div ref={filtres}>
+            <Filtres liste={l} />
+          </div>
           <p className="m-0 text-sm text-loam-700">
             Campagne de cotisation, envois de conversion et demandes pour devenir effectif :{" "}
             <a href={l.liens.envois} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
@@ -141,7 +153,11 @@ export function Membres() {
               ) : (
                 <p className="m-0 text-loam-700">
                   Aucun membre ne correspond à ces filtres.{" "}
-                  <Link to={avec(params, { membership_type: null, fee_status: null, piece: null })} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+                  <Link
+                    to={avec(params, { membership_type: null, fee_status: null, piece: null })}
+                    onClick={() => (reinitialise.current = true)}
+                    className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}
+                  >
                     Voir tous les membres
                   </Link>
                 </p>
@@ -767,7 +783,13 @@ function FormRegistre({
   const id = useId();
   const [v, setV] = useState({ address: membre.registre.address, left_on: membre.registre.left_on ?? "", leave_reason: membre.registre.leave_reason ?? "" });
   const [manque, setManque] = useState(false);
+  // Le focus suit le refus APRÈS le rendu : aria-invalid et le message sont
+  // déjà là quand le lecteur d'écran arrive sur la décision.
+  const [refus, setRefus] = useState(0);
   const decision = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (refus) decision.current?.focus();
+  }, [refus]);
   return (
     <Formulaire
       titre="Domicile et sortie"
@@ -776,7 +798,7 @@ function FormRegistre({
         if (envoi) return;
         if (v.left_on && !v.leave_reason) {
           setManque(true);
-          decision.current?.focus();
+          setRefus((n) => n + 1);
           return;
         }
         setManque(false);
@@ -819,11 +841,9 @@ function FormRegistre({
               </option>
             ))}
           </select>
-          {manque && (
-            <span id={`${id}-decision`} className="font-normal text-danger-700">
-              Indique la décision de sortie : le registre la garde avec sa date.
-            </span>
-          )}
+          <span id={`${id}-decision`} role="alert" className="font-normal text-danger-700">
+            {manque ? "Indique la décision de sortie : le registre la garde avec sa date." : ""}
+          </span>
         </label>
       </div>
       <p id={`${id}-sortie`} className="m-0 text-xs text-loam-600">
@@ -845,7 +865,9 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
   const [saisie, setSaisie] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [annonce, setAnnonce] = useState("");
-  const [refus, setRefus] = useState<string | null>(null);
+  // Un refus de l'ajout marque le champ ; celui d'un retrait ou d'un renvoi ne
+  // dit rien du champ, il s'annonce seulement.
+  const [refus, setRefus] = useState<{ texte: string; champ: boolean } | null>(null);
   const [confirmer, setConfirmer] = useState<{ id: number; geste: "retirer" | "principale" } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const champAdresse = useRef<HTMLInputElement>(null);
@@ -876,7 +898,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
     } catch (e) {
       const r = refusDe(e);
       setAnnonce("");
-      setRefus(r.champs?.email?.join(" ") || messageRefus(r, "Le changement n'a pas abouti. Réessaie."));
+      setRefus({ texte: r.champs?.email?.join(" ") || messageRefus(r, "Le changement n'a pas abouti. Réessaie."), champ: apres === "champ" });
       return false;
     } finally {
       setEnvoi(false);
@@ -887,7 +909,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
     e.preventDefault();
     const email = saisie.trim();
     if (!email) {
-      setRefus("Indique l'adresse à ajouter.");
+      setRefus({ texte: "Indique l'adresse à ajouter.", champ: true });
       champAdresse.current?.focus();
       return;
     }
@@ -988,14 +1010,14 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
             placeholder="autre.adresse@exemple.org"
-            aria-invalid={refus ? true : undefined}
-            aria-describedby={refus ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
+            aria-invalid={refus?.champ || undefined}
+            aria-describedby={refus?.champ ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
             className={`${champ} border-loam-200`}
           />
         </label>
         {refus && (
           <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-danger-700">
-            {refus}
+            {refus.texte}
           </p>
         )}
         <p id={`${uid}-aide`} className="m-0 text-xs text-loam-600">
