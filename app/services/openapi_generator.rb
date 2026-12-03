@@ -1202,6 +1202,28 @@ class OpenapiGenerator
                      "handle, membres [{user_id, nom, email}], projets [{id, nom}]}], personnes [{user_id, nom, email}] (the hub's members)}. Write with " \
                      "/hub_settings/groups. Hub ADMINS only (403 forbidden), scope projecto."
       } },
+      # C6 : l'organisation du hub, en lecture ; les gestes passent par
+      # /hub_settings/poles, /hub_settings/tools, /hub_settings/message_categories et /meeting_types.
+      "/my/hub/reglages/poles" => { "get" => {
+        "summary" => "Hub settings, Poles (v1 /hub_settings/poles): hub_reglages_poles {hub, navigation, poles [{id, cle (canonical key or null), libelle, actif, " \
+                     "regles [{id, taux, taux_pole, a_partir_du, retirable (false once a closed balance used it)}] (newest first)}]}. The default poles are created " \
+                     "on first read, as in v1. Write with /hub_settings/poles and /hub_settings/poles/{pole_id}/contribution_rules. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/outils" => { "get" => {
+        "summary" => "Hub settings, Tools (v1 /hub_settings/tools): hub_reglages_outils {hub, navigation, outils [{cle, nom, nom_defaut, nom_personnalise or null, " \
+                     "basculable, actif, projets (live projects using it, null when not togglable), consequence or null}]}. Write with /hub_settings/tools/{kind} " \
+                     "and /hub_settings/tools/{kind}/toggle. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/categories-messages" => { "get" => {
+        "summary" => "Hub settings, Message categories for FUTURE projects (v1 /hub_settings/message_categories): hub_reglages_categories {hub, navigation, " \
+                     "categories [{emoji, name}], personnalisees, origine [{emoji, name}] (the five defaults)}. Write with PUT/DELETE /hub_settings/message_categories. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/types-reunion" => { "get" => {
+        "summary" => "Hub settings, Meeting types (v1 /hub_settings/meeting_types): hub_reglages_types_reunion {hub, navigation, types [{id, nom, description, " \
+                     "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
+                     "/meeting_types and /meeting_types/{id}/links (move: direction up|down). Hub ADMINS only (403 forbidden)."
+      } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \
