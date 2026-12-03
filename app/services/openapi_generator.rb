@@ -1546,7 +1546,7 @@ class OpenapiGenerator
                      "[{cle, libelle, nombre, elements, autres}]}, grilles {sorties, entrees, hors_champ, soldes, note} or null (franchise), " \
                      "ventilation {lignes [{taux, libelle, depenses_ht, depenses_tva, recettes_ht, recettes_tva}] (non_deductible included), total, vide}, " \
                      "depot {echeance, echeance_passee, regularisations {lignes [{id, grille (61|62), libelle, montant, motif}], grilles [{code, libelle}], " \
-                     "modifiables (hub admin; write through /administratio/vat-adjustments)}, declaration, intervat {pret, manques, url}} or null, " \
+                     "modifiables (hub admin, and the quarter outside a closed fiscal year; write through /administratio/vat-adjustments)}, declaration, intervat {pret, manques, url}} or null, " \
                      "pieces {onglet, a_corriger, onglets [{cle, libelle, nombre, a_corriger}], lignes (each with documents [{id, nom, url}] (the first " \
                      "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \

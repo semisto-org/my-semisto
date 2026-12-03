@@ -17,11 +17,22 @@ class VatAdjustment < ApplicationRecord
   validates :grid, inclusion: { in: GRIDS }
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validates :reason, presence: true
+  # Un trimestre couvert par un exercice CLÔTURÉ de la structure ne reçoit plus
+  # de régularisation et ne perd plus les siennes (même verrou que les pièces,
+  # FiscalYearGuarded) : la correction se passe dans un trimestre ouvert.
+  validate :exercice_ouvert
+  before_destroy :exercice_ouvert_pour_retrait, prepend: true
 
   after_create { journal!("created", changeset: { "grid" => [ nil, grid ], "amount_cents" => [ nil, amount_cents ] }) }
   after_destroy { journal!("deleted", snapshot: attributes.except("created_at", "updated_at")) }
 
   scope :for_quarter, ->(quarter) { where(year: quarter.year, quarter: quarter.number) }
+
+  # L'exercice clôturé de la structure qui couvre le trimestre (son premier ou
+  # son dernier jour), s'il y en a un.
+  def self.closed_fiscal_year(structure_id, quarter)
+    [ quarter.range.first, quarter.range.last ].filter_map { |d| FiscalYear.closed_covering(structure_id, d) }.first
+  end
 
   def period = VatReturn::Quarter.new(year, quarter)
   # Effet sur le solde : + dû à l'État (61), − en faveur du déclarant (62).
@@ -32,6 +43,20 @@ class VatAdjustment < ApplicationRecord
   def piece_reference = I18n.t("administratio.tva.adjustments.reference", quarter: period.label, grid: grid)
 
   private
+
+  def exercice_ouvert
+    return unless year && quarter.in?(1..4)
+    annee = self.class.closed_fiscal_year(structure_id, period)
+    annee ||= self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database)) if persisted?
+    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name) if annee
+  end
+
+  def exercice_ouvert_pour_retrait
+    annee = self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database))
+    return unless annee
+    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+    throw :abort
+  end
 
   def journal!(action, changeset: {}, snapshot: nil)
     FinanceAuditEvent.record!(self, action, changeset: changeset, snapshot: snapshot)

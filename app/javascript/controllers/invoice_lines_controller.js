@@ -8,7 +8,8 @@ import { Controller } from "@hotwired/stimulus"
 // `position` de chaque ligne, à chaque déplacement et avant l'envoi : le
 // serveur enregistre exactement ce que l'œil voit.
 export default class extends Controller {
-  static targets = ["rows", "itemTemplate", "sectionTemplate", "row", "position", "up", "down"]
+  static targets = ["rows", "itemTemplate", "sectionTemplate", "advanceTemplate", "row", "position", "up", "down",
+    "advancePanel", "advanceList", "advanceSearch", "advanceEmpty"]
 
   connect() {
     this.renumber()
@@ -29,11 +30,100 @@ export default class extends Controller {
   }
 
   append(event, template) {
-    event.preventDefault()
+    event?.preventDefault()
     const html = template.innerHTML.replaceAll("NEW_RECORD", `${Date.now()}${Math.floor(Math.random() * 1000)}`)
     this.rowsTarget.insertAdjacentHTML("beforeend", html)
     this.renumber()
-    this.visibleRows().at(-1)?.querySelector("input[type='text']")?.focus()
+    const row = this.visibleRows().at(-1)
+    row?.querySelector("input[type='text']")?.focus()
+    return row
+  }
+
+  // 2026-12-01 : DÉDUIRE UN ACOMPTE. Le panneau liste les recettes du client
+  // choisi (facture d'acompte, paiement enregistré) ; en choisir une pose une
+  // ligne d'acompte par taux de TVA, aux montants de la pièce. « Saisir à la
+  // main » pose une ligne vide.
+  async openAdvances(event) {
+    event.preventDefault()
+    const panel = this.advancePanelTarget
+    panel.hidden = false
+    const form = this.element.closest("form")
+    const contactId = form.querySelector("[name='sales_invoice[contact_id]']")?.value
+    const incl = form.querySelector("[name='sales_invoice[prices_include_vat]']:checked")?.value === "true"
+    this.advanceListTarget.innerHTML = ""
+    this.advances = []
+    if (!contactId) return this.showEmpty("noContact")
+    const url = new URL(panel.dataset.url, window.location.origin)
+    url.searchParams.set("contact_id", contactId)
+    url.searchParams.set("prices_include_vat", incl)
+    if (panel.dataset.invoiceId) url.searchParams.set("invoice_id", panel.dataset.invoiceId)
+    const response = await fetch(url, { headers: { Accept: "application/json" } })
+    if (!response.ok) return this.showEmpty("none")
+    this.advances = (await response.json()).advances
+    this.renderAdvances()
+    this.advanceSearchTarget.focus()
+  }
+
+  closeAdvances(event) {
+    event?.preventDefault()
+    this.advancePanelTarget.hidden = true
+  }
+
+  filterAdvances() {
+    this.renderAdvances()
+  }
+
+  showEmpty(key) {
+    const empty = this.advanceEmptyTarget
+    empty.textContent = key === "noContact" ? empty.dataset.noContact : empty.dataset.none
+    empty.hidden = false
+  }
+
+  renderAdvances() {
+    const query = this.advanceSearchTarget.value.trim().toLowerCase()
+    const list = this.advanceListTarget
+    list.innerHTML = ""
+    this.advanceEmptyTarget.hidden = true
+    const shown = this.advances.filter((a) => !query || `${a.name} ${a.date} ${a.total}`.toLowerCase().includes(query))
+    if (shown.length === 0) return this.showEmpty("none")
+    shown.forEach((advance) => {
+      const item = document.createElement("li")
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "flex w-full items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-adm/5"
+      button.dataset.testid = "advance-option"
+      const name = document.createElement("span")
+      name.className = "min-w-0 truncate text-loam-800"
+      name.textContent = [advance.name, advance.date].filter(Boolean).join(" · ")
+      const total = document.createElement("span")
+      total.className = "shrink-0 tabular-nums text-loam-500"
+      total.textContent = advance.total
+      button.append(name, total)
+      button.addEventListener("click", () => this.pickAdvance(advance))
+      item.append(button)
+      list.append(item)
+    })
+  }
+
+  pickAdvance(advance) {
+    advance.lines.forEach((line) => {
+      const row = this.append(null, this.advanceTemplateTarget)
+      this.fill(row, "description", line.description)
+      this.fill(row, "unit_price", line.unit_price)
+      this.fill(row, "vat_rate", line.vat_rate)
+      this.fill(row, "advance_revenue_id", line.advance_revenue_id)
+    })
+    this.closeAdvances()
+  }
+
+  addManualAdvance(event) {
+    this.append(event, this.advanceTemplateTarget)
+    this.closeAdvances()
+  }
+
+  fill(row, field, value) {
+    const input = row?.querySelector(`[data-field='${field}']`)
+    if (input) input.value = value
   }
 
   remove(event) {

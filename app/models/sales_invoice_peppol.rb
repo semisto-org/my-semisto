@@ -74,6 +74,8 @@ class SalesInvoicePeppol
     end
     if @invoice.credit_note? && (credited = @invoice.credited_invoice)
       doc[:invoiceReferences] = [ { id: credited.reference, issueDate: credited.issue_date&.iso8601 } ]
+    elsif !@invoice.credit_note? && (refs = @invoice.advance_invoice_references).any?
+      doc[:invoiceReferences] = refs # 2026-12-01 : la facture d'acompte déduite
     end
     doc.compact
   end
@@ -103,10 +105,13 @@ class SalesInvoicePeppol
 
   # Un séparateur (`section`) ne voyage pas : Peppol ne connaît que des lignes
   # facturées, et le PDF joint montre les sections au client.
+  #
+  # 2026-12-01 : un acompte déduit voyage en QUANTITÉ NÉGATIVE, à prix positif
+  # (BR-27 interdit un prix négatif) : quantité × prix = HT négatif de la ligne.
   def lines
     @invoice.ordered_lines.reject(&:section?).map do |line|
       cat = category(line.vat_rate)
-      { name: line.description.to_s.truncate(200), quantity: decimal(line.quantity.to_d, 3),
+      { name: line.description.to_s.truncate(200), quantity: decimal(line.sign * line.quantity.to_d, 3),
         netPriceAmount: price(line.net_unit_price), netAmount: money(line.net_cents),
         vat: { category: cat[:code], percentage: decimal(cat[:percent], 2) } }
     end

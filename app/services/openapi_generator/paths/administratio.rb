@@ -71,10 +71,24 @@ class OpenapiGenerator
             "post" => {
               "summary" => "Create a draft invoice. `lines`: [{description, quantity, unit_price_cents or unit_price_euros, vat_rate, position}], " \
                            "ordered by `position`; `kind: \"section\"` makes a separator line (title only, no quantity, price or VAT, not sent on Peppol). " \
+                           "`kind: \"advance\"` deducts an advance already invoiced or received: positive unit price, negative net amount at its VAT rate, " \
+                           "optional `advance_revenue_id` (a revenue of the same hub and client, see `advances`; otherwise 422 invalid); on Peppol it travels as a negative quantity and " \
+                           "cites the advance invoice in `invoiceReferences`. Issuing is refused while a VAT base would be negative, or when an advance " \
+                           "is already deducted by an issued invoice beyond what remains. " \
                            "`unit_price_euros` is read like the screen (\"1 234,56\", \"1.234,56\", at most 2 decimals): an unreadable price " \
                            "(\"1.234\", \"douze\") is refused with 422 montant_illisible, never saved as 0. " \
                            "`from_revenue_id` prefills client, title and one line per VAT rate from a revenue already in the books (its amounts never change)",
               "parameters" => [ param("from_revenue_id", "integer", "invoice a revenue already in the books") ]
+            }
+          },
+          "/administratio/sales_invoices/advances" => {
+            "get" => {
+              "summary" => "Advances that can be deducted for a client: its revenues of this hub (not draft, positive total, 50 newest) with something " \
+                           "LEFT to deduct (advance lines of issued invoices citing it are subtracted, those of issued credit notes on them added back), " \
+                           "each with ready-made `lines` for the remainder (`kind: \"advance\"`, one per VAT rate, `advance_revenue_id`) to add to a draft's `lines`",
+              "parameters" => [ param("contact_id", "integer", "the client", required: true),
+                                param("invoice_id", "integer", "the draft being written: its own revenue is left out"),
+                                param("prices_include_vat", "boolean", "unit prices incl. VAT when the draft is entered incl. VAT") ]
             }
           },
           "/administratio/sales_invoices/{id}" => {
@@ -91,7 +105,7 @@ class OpenapiGenerator
           "/administratio/sales_invoices/{id}/issue" => {
             "post" => { "summary" => "Issue a draft: legal number, frozen client, revenue created (or the linked one completed), PDF attached to both. " \
                                      "422 not_issuable with `blockers` (named: not_draft, no_lines, no_total, no_client, no_address, no_credited_invoice, " \
-                                     "exceeds_credited, no_iban, date_anterieure: the issue date is earlier than the structure's last issued invoice or credit " \
+                                     "exceeds_credited, no_iban, advance_exceeds, advance_already_deducted, date_anterieure: the issue date is earlier than the structure's last issued invoice or credit " \
                                      "note, numbering follows dates; date_future: an issue date after today) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
                                      "in a closed fiscal year of the structure: nothing is numbered. The screen and the API share these checks" }
           },
@@ -674,14 +688,14 @@ class OpenapiGenerator
               "parameters" => [ param("structure_id", "integer"), param("quarter", "string", "e.g. 2026-T3") ]
             },
             "post" => {
-              "summary" => "Record an adjustment in a quarter's return (hub admins): grid 61 (in favour of the State) or 62 (in favour of the declarant), amount in cents, reason. It enters the grids, the balance and the Intervat file",
+              "summary" => "Record an adjustment in a quarter's return (hub admins): grid 61 (in favour of the State) or 62 (in favour of the declarant), amount in cents, reason. It enters the grids, the balance and the Intervat file. A structure_id outside the hub is 404 (without one, the default structure); a quarter covered by a closed fiscal year of the structure is 422 fiscal_year_closed",
               "parameters" => [ param("quarter", "string", "e.g. 2026-T3", required: true), param("structure_id", "integer"),
                                 param("grid", "string", "61 | 62", required: true), param("amount_cents", "integer", "Positive", required: true),
                                 param("reason", "string", nil, required: true) ]
             }
           },
           "/administratio/vat-adjustments/{id}" => {
-            "delete" => { "summary" => "Remove an adjustment (hub admins); the piece journal keeps its trace" }
+            "delete" => { "summary" => "Remove an adjustment (hub admins); the piece journal keeps its trace. 422 fiscal_year_closed when its quarter is covered by a closed fiscal year" }
           },
           "/administratio/vat-declarations/{id}" => {
             "patch" => { "summary" => "Record the payment date or notes of a filing (hub admins)",

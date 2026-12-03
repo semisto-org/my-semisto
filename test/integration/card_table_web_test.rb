@@ -365,6 +365,22 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_equal %w[triage normal normal not_now done], kinds.map { |c| c.recordable.kind }
   end
 
+  test "reorder: the work columns it does not name keep their order, whatever the table's physical order" do
+    %w[Deuxième Troisième].each { |t| post card_table_card_columns_path(@table), params: { card_column: { title: t } } }
+    work = @table.children.where(recordable_type: "CardColumn").active.select { |c| c.recordable.normal? }
+                 .sort_by { |c| [ c.position, c.created_at ] }
+    assert_equal 3, work.size
+    # Un UPDATE déplace une ligne dans le tas de PostgreSQL : sans ORDER BY, la
+    # première colonne de travail se lirait alors après les autres.
+    work.first(2).each { |c| c.update_column(:title, "#{c.title} ") }
+
+    patch reorder_card_table_card_columns_path(@table), params: { order: [ { id: work[2].id, position: 0 } ] }, as: :json
+    assert_response :no_content
+    ordre = @table.children.where(recordable_type: "CardColumn").active.includes(:recordable)
+                  .sort_by { |c| [ c.position, c.created_at ] }.select { |c| c.recordable.normal? }.map(&:id)
+    assert_equal [ work[2].id, work[0].id, work[1].id ], ordre
+  end
+
   test "reorder cannot move Triage, Not now or Done (ISC-362/121)" do
     triage = @columns.find { |c| c.recordable.triage? }
     done = @columns.find { |c| c.recordable.done? }
