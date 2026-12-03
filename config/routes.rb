@@ -2731,6 +2731,10 @@ end
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
       get "my/projects/:project_id/documents/:id", to: "my_project_documents#show"
       patch "my/projects/:project_id/documents/:id", to: "my_project_documents#update"
+      post "my/projects/:project_id/uploads", to: "my_project_uploads#create"
+      get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
+      patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
+      post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
