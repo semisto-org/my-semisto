@@ -1,0 +1,119 @@
+module Api
+  module V1
+    # v2 : ce que lit le composer d'événement (`/app/events/new` et
+    # `/app/events/:id/edit`), jumeau des écrans v1 `calendar#new_event` et
+    # `schedule_entries#edit`. Lecture pure : l'écriture passe par les portes
+    # existantes, `POST /calendar/events`, `PATCH` et `DELETE
+    # /recordings/{id}/schedule_entry`, qui incluent le MÊME concern
+    # (`ScheduleEntryComposition`) que l'écran v1, récurrence, portée et règle
+    # des occurrences détachées comprises.
+    #
+    # `new` lit le hub courant (X-Hub-Id, sinon celui de la session) : les
+    # calendriers cibles sont ceux de `Project.calendar_targets_for`, la liste
+    # du composer v1, et les personnes proposables les membres de ces projets.
+    #
+    # `edit` cherche l'événement dans TOUS les hubs de la personne (la couche
+    # perso de la v2 n'a pas de hub courant), avec la garde d'écriture de l'API
+    # (`visible_to`) ; il rend le hub trouvé, que le client passe ensuite en
+    # X-Hub-Id à ses écritures.
+    class MyEventsController < BaseController
+      include ScheduleEntryComposition
+
+      before_action { require_scope!(:projecto) }
+
+      def new
+        hub = Current.hub
+        cibles = Project.calendar_targets_for(Current.user, hub).includes(:pole).order(:name).to_a
+        demandee = params[:target_project_id].to_s
+        cible = cibles.any? { |p| p.id.to_s == demandee } ? demandee : "hub"
+        debut = start_for(params[:date])
+
+        render json: { composer: {
+          hub: { id: hub.id, name: hub.name },
+          hubs: Current.user.memberships.includes(:hub).map(&:hub).sort_by(&:name).map { |h| { id: h.id, name: h.name } },
+          no_project: cibles.empty?,
+          targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar") } ] + cibles.map { |p| projet(p) },
+          target: cible,
+          starts: date_et_heure(debut),
+          ends: date_et_heure(debut + 1.hour),
+          people: personnes(cibles.flat_map(&:members).uniq),
+          recurrences: recurrences,
+          **types_de_reunion(hub)
+        } }
+      end
+
+      def edit
+        recording, hub = evenement_et_hub
+        raise ActiveRecord::RecordNotFound unless recording
+
+        entry = recording.recordable
+        projet_actuel = recording.bucket
+        serie = entry.instance? && entry.series_parent ? entry.series_parent : entry
+        projets = ([ projet_actuel ] | Project.accessible_to(Current.user, hub).active.where(is_template: false)
+                                              .where.not(kind: "builder").with_calendar.includes(:pole).order(:name).to_a).compact
+
+        render json: { event: {
+          id: recording.id,
+          hub_id: hub.id,
+          title: recording.title,
+          starts: date_et_heure(entry.starts_at),
+          ends: entry.ends_at && date_et_heure(entry.ends_at),
+          all_day: entry.all_day?,
+          in_series: entry.instance? || entry.series?,
+          recurrence_label: serie.recurring? ? serie.recurrence_label : nil,
+          meeting_mode: entry.meeting_mode?,
+          meeting_type_id: entry.meeting_type_id,
+          organizer_ids: entry.organizer_ids,
+          participant_ids: entry.participant_ids,
+          project_id: projet_actuel.id,
+          can_write: projet_actuel.writable_by?(Current.user),
+          projects: projets.map { |p| projet(p) },
+          people: personnes(projet_actuel.people_candidates),
+          **types_de_reunion(hub)
+        } }
+      end
+
+      private
+
+      # Le hub où la personne voit cet événement : celui de son projet d'abord.
+      # Un événement jeté, d'un hub qui n'est pas le sien, ou dont l'outil
+      # Calendrier est éteint dans le hub répond 404, comme un id inconnu.
+      def evenement_et_hub
+        hubs = Current.user.memberships.includes(:hub).map(&:hub)
+        cible = Recording.where(recordable_type: "ScheduleEntry").find_by(id: params[:id])
+        return [ nil, nil ] unless cible
+
+        hubs = hubs.sort_by { |h| h.id == cible.bucket&.hub_id ? 0 : 1 }
+        hub = hubs.find do |h|
+          Recording.visible_to(Current.user, h).where(status: %w[active archived]).exists?(cible.id) &&
+            !Tool.disabled_kinds_for(h).include?(cible.tool_kind)
+        end
+        hub ? [ cible, hub ] : [ nil, nil ]
+      end
+
+      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.name }
+
+      def personnes(users)
+        users.select(&:human?).sort_by { |u| u.full_name.to_s.downcase }.map { |u| { id: u.id, name: u.full_name } }
+      end
+
+      def recurrences = ScheduleEntry.recurrence_options.map { |label, value| { value: value, label: label } }
+
+      # La rangée « Type de réunion » du composer v1 : les types du hub, et la
+      # phrase qui dit où ils se gèrent (avec le lien pour un admin du hub).
+      def types_de_reunion(hub)
+        admin = Current.user.memberships.find_by(hub_id: hub.id)&.admin? || false
+        {
+          meeting_types: hub.meeting_types.order(:name).map { |t| { id: t.id, name: t.name } },
+          meeting_types_admin: admin
+        }
+      end
+
+      # Date et heure telles que le composer les affiche, dans le fuseau de l'app.
+      def date_et_heure(moment)
+        local = moment.in_time_zone
+        { date: local.to_date.iso8601, time: local.strftime("%H:%M") }
+      end
+    end
+  end
+end

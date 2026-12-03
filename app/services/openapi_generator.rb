@@ -2650,6 +2650,26 @@ class OpenapiGenerator
       } },
       # v2 : la page d'une réunion, en lecture.
       # v2 : la page d'une réunion.
+      "/my/events/new" => { "get" => {
+        "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
+                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "The event is then created with POST /calendar/events.",
+        "parameters" => [
+          { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "target_project_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        ]
+      } },
+      "/my/events/{id}/edit" => { "get" => {
+        "summary" => "What the v2 event composer reads to edit an event, as the v1 /schedule_entries/{id}/edit screen does ({id} = the ScheduleEntry recording), looked up in all the bearer's hubs " \
+                     "(write guard visible_to; trashed, unknown or calendar tool off = 404). event {id, hub_id (pass it as X-Hub-Id to the writes), title, starts and ends {date, time} (ends null when open), all_day, " \
+                     "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
                      "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
