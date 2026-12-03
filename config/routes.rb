@@ -2792,6 +2792,13 @@ end
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
       get "my/administratif/caisse", to: "my_administratif#caisse"
+      # v2 (A21) : les exercices d'une structure, leur clôture, leurs comptes annuels.
+      get "my/administratif/exercices", to: "my_administratif_exercices#show"
+      get "my/administratif/exercices/:id", to: "my_administratif_exercices#fiche", constraints: { id: /\d+/ }
+      post "my/administratif/exercices/:id/cloturer", to: "my_administratif_exercices#cloturer", constraints: { id: /\d+/ }
+      post "my/administratif/exercices/:id/rouvrir", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
+      patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
+      patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

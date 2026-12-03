@@ -1256,6 +1256,43 @@ class OpenapiGenerator
         "summary" => "Put an invoice set aside back in the queue. {facture, message}; 422 already_processed when it was not set aside.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (A21) : les exercices d'une structure (lentille administratio ; gestes réservés aux admins du hub).
+      "/my/administratif/exercices" => { "get" => {
+        "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
+                     "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
+                     "administratif_exercices {contexte, barre, structure {id, nom}, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
+                     "recettes_cents, depenses_cents, resultat_cents}]}.",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/exercices/{id}" => { "get" => {
+        "summary" => "One fiscal year of the current hub for the drawer (404 for another hub): the list row plus structure, cloture {texte, effet, sceau} or null, base, " \
+                     "chiffres, controles [{cle, bloquant, niveau, libelle, aide, nombre, elements [{libelle, detail, url, exercice_id}], plus}] (null once closed), cloturable, " \
+                     "categories, tresorerie, dettes, creances, pieces, comptes_annuels {etats, patrimoine, pdf {libelle, url}}, annexe {figee, patrimoine, textes}, " \
+                     "approbation {etape, en_retard, texte, decharge, assemblee_id, decharge_accordee, depose_le, assemblees [{cle, libelle}]}, " \
+                     "gestes {cloturer, rouvrir, annexe, approbation} (hub admins only), confirmations {cloturer, rouvrir}, journal.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/cloturer" => { "post" => {
+        "summary" => "Close the fiscal year (freezes its figures and locks its pieces), as the v1 screen. Hub admins only (403 forbidden). {exercice, message}; " \
+                     "422 fiscal_year_not_closable while a blocking check stays open, already_closed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/rouvrir" => { "post" => {
+        "summary" => "Reopen a closed fiscal year with a reason (motif), kept in the piece journal. Hub admins only. {exercice, message}; 422 reopen_reason_required, " \
+                     "reopen_approved (the AG approved it), reopen_following_closed, not_closed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "motif", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/exercices/{id}/annexe" => { "patch" => {
+        "summary" => "Save the annex of an open fiscal year: annexe {regles_evaluation, droits_engagements, informations, patrimoine {key: euros « 1.234,56 »}}. " \
+                     "Hub admins only. {exercice, message}; 422 fiscal_year_closed_annex once closed, invalid_amount {champs} for an unreadable amount (two decimals at most).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/approbation" => { "patch" => {
+        "summary" => "Record the general assembly approval of a closed fiscal year: approbation {assemblee_id (null withdraws it), decharge_accordee, depose_le}; only the keys sent change. " \
+                     "Hub admins only. {exercice, message}; 422 fiscal_year_approve_open for an open year, invalid (assembly of another structure or before the year end, " \
+                     "filing before the assembly).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : les Recettes d'Administratif (lentille administratio), sur le patron des Dépenses.
       "/my/administratif/recettes" => { "get" => {
         "summary" => "The Administratif revenues list in the current hub, filtered like the v1 /administratio/revenues screen (same parameter names; pole_id filters " \

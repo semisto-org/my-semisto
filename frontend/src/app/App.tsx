@@ -9,6 +9,7 @@ import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm"
 import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
 import { Peppol as AdministratifPeppol } from "../pages/administratif/Peppol";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
+import { Exercices as AdministratifExercices } from "../pages/administratif/Exercices";
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
@@ -142,6 +143,7 @@ export const routes = [
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },
       { path: "administratif/fournisseurs", element: <AdministratifFournisseurs /> },
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
+      { path: "administratif/exercices", element: <AdministratifExercices /> },
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },

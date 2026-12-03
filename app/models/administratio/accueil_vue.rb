@@ -331,7 +331,8 @@ class Administratio::AccueilVue
          administratio_transactions_path: "/app/administratif/mouvements",
          administratio_reconciliation_path: "/app/administratif/rapprochement",
          administratio_peppol_invoices_path: "/app/administratif/peppol",
-         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes" }.freeze
+         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
+         administratio_fiscal_years_path: "/app/administratif/exercices" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
