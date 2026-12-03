@@ -293,10 +293,11 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_includes c["body_html"], "<strong>le budget</strong>"
     assert_not_includes c["body_html"], "<script"
     assert_not c["voice_note"]
+    assert_match(/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}/, c["created_at"], "les heures du fil portent les millisecondes")
     assert m["can_comment"]
     assert_not m["comments_closed"]
     assert_equal [ "Pendant la réunion", "Après la réunion" ], m["thread_separators"].map { |sep| sep["label"] }
-    assert_equal @entry.meeting_ended_at.iso8601, m["thread_separators"].last["at"]
+    assert_equal @entry.meeting_ended_at.iso8601(3), m["thread_separators"].last["at"]
 
     post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "🎉" }, headers: origine, as: :json
     assert_response :created
@@ -319,6 +320,49 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     m = lire
     assert m["comments_closed"]
     assert_not m["can_comment"]
+  end
+
+  test "the agenda proposals: who proposes, who decides, where a postponement lands" do
+    origine = { "Origin" => "http://www.example.com" }
+    prochaine = reunion("Réunion d'équipe : décembre", 5.days.from_now)
+    suivante = reunion("Réunion d'équipe : janvier", 30.days.from_now)
+    [ prochaine, suivante ].each do |r|
+      r.recordable.designate_organizers!([ @orga.id ])
+      r.recordable.designate_participants!([ @orga.id, @membre.id ])
+    end
+
+    m = lire(prochaine.id)["proposals"]
+    assert m["can_propose"], "a participant proposes"
+    assert_not m["can_decide"]
+    assert_nil m["closed_notice"]
+    assert_equal [], m["items"]
+
+    post "/api/v1/recordings/#{prochaine.id}/agenda_proposals", params: { title: "Le local à vélos", description: "Deux lignes." }, headers: origine, as: :json
+    assert_response :created
+    item = lire(prochaine.id).dig("proposals", "items").sole
+    assert_equal [ "Le local à vélos", "Deux lignes.", @membre.display_name, true ], item.values_at("title", "description", "author", "mine")
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    m = lire(prochaine.id)["proposals"]
+    assert m["can_decide"]
+    assert m["can_accept"]
+    assert_not m.dig("items", 0, "mine")
+    assert_match(/« Réunion d'équipe : janvier »/, m["postpone_to"])
+    assert_nil m["postpone_unavailable"]
+
+    post "/api/v1/recordings/#{prochaine.id}/agenda_proposals/#{item["id"]}/postpone", headers: origine, as: :json
+    assert_response :success
+    assert_equal [], lire(prochaine.id).dig("proposals", "items")
+    reportee = lire(suivante.id).dig("proposals", "items").sole
+    assert_match(/\Areporté du /, reportee["postponed_from"])
+    m = lire(suivante.id)["proposals"]
+    assert_nil m["postpone_to"]
+    assert_equal "Aucune prochaine réunion « Réunion d'équipe » n'est planifiée : planifie-la d'abord pour y reporter ce point.", m["postpone_unavailable"]
+
+    m = lire["proposals"]
+    assert_not m["can_propose"], "an ended meeting takes no new proposal"
+    assert_match(/\ARéunion terminée/, m["closed_notice"])
   end
 
   test "outside the hub, a calendar off in the hub, or not an event: 404" do

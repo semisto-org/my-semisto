@@ -8,6 +8,7 @@ import { MeetingAgenda } from "./MeetingAgenda";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
+import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
 import { MeetingBoosts, MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
@@ -15,7 +16,7 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // The page of a meeting, after the v1 `schedule_entries#show` screen: the header
 // with who added it, its recurrence and when it ended, its facts and the useful
 // links of its type, the neighbouring editions, « La dernière fois », the agenda
-// with each point's description and note, the meeting notes, the tasks, the
+// with each point's description and note and the proposals of points, the meeting notes, the tasks, the
 // transcript (read only) and the minutes (once the meeting has ended). Its organizers start and end the meeting and hold the
 // agenda here; whoever writes in the project keeps their notes and triages the
 // tasks, and, once it has ended, writes the minutes or asks Nova for them. The
@@ -153,6 +154,7 @@ function Page({ m }: { m: MeetingPage }) {
 
       {m.status !== "running" && <MeetingLastTime m={m} feedback={feedback} />}
       {m.meeting_mode && <MeetingAgenda m={m} feedback={feedback} />}
+      {m.meeting_mode && <MeetingProposals m={m} feedback={feedback} />}
       <MeetingNotes m={m} feedback={feedback} />
       <MeetingTasks m={m} feedback={feedback} />
       {m.status === "running" && <MeetingLastTime m={m} feedback={feedback} />}

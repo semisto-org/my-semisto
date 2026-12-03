@@ -157,6 +157,19 @@ export type MeetingPage = {
   thread_separators: { label: string; at: string }[];
   boosts: { id: number; content: string; author: string | null; mine: boolean }[];
   can_boost: boolean;
+  proposals: MeetingProposals | null;
+};
+
+export type MeetingProposals = {
+  items: { id: number; title: string; description: string | null; author: string | null; mine: boolean; postponed_from: string | null }[];
+  can_propose: boolean;
+  closed_notice: string | null;
+  can_decide: boolean;
+  can_accept: boolean;
+  postpone_to: string | null;
+  postpone_unavailable: string | null;
+  title_max: number;
+  description_max: number;
 };
 
 export type MeetingComment = { id: number; author: string | null; created_at: string; created_label: string; body_html: string | null; voice_note: boolean };
@@ -278,3 +291,12 @@ export function useTranscript(id: number, enabled: boolean) {
 export const useCommentMeeting = (id: number) => useGesture(id, (html: string) => api(`/recordings/${id}/comments`, { method: "POST", body: { body: html } }));
 export const useBoostMeeting = (id: number) => useGesture(id, (content: string) => api(`/recordings/${id}/boost`, { method: "POST", body: { content } }));
 export const useUnboostMeeting = (id: number) => useGesture(id, (boostId: number) => api(`/recordings/${id}/boost`, { method: "DELETE", body: { boost_id: boostId } }));
+
+// Agenda proposals: propose, withdraw (author) or delete (organizers), add to the agenda, postpone.
+const proposals = (id: number) => `/recordings/${id}/agenda_proposals`;
+export const usePropose = (id: number) =>
+  useGesture(id, (f: { title: string; description: string }) => api(proposals(id), { method: "POST", body: f }));
+export const useRemoveProposal = (id: number) => useGesture(id, (pid: number) => api(`${proposals(id)}/${pid}`, { method: "DELETE" }));
+export const useAcceptProposal = (id: number) => useGesture(id, (pid: number) => api(`${proposals(id)}/${pid}/accept`, { method: "POST" }));
+export const usePostponeProposal = (id: number) =>
+  useGesture(id, (pid: number) => api<{ postponed_to: { title: string | null } }>(`${proposals(id)}/${pid}/postpone`, { method: "POST" }));

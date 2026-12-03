@@ -262,8 +262,10 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
           {avecSeparateurs(m.comments, m.thread_separators).map((x) =>
             x.kind === "separator" ? (
-              <li key={`s-${x.label}`} role="separator" aria-label={x.label} className="flex items-center gap-3" data-testid="thread-separator">
-                <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
+              // A presentational li keeps the separator out of the comment count; the
+              // named hr inside it is what a screen reader meets.
+              <li key={`s-${x.label}`} role="presentation" className="flex items-center gap-3" data-testid="thread-separator">
+                <hr aria-label={x.label} className="m-0 h-px flex-1 border-0 bg-loam-200" />
                 <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
               </li>
