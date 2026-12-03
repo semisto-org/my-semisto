@@ -5,7 +5,9 @@ import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
+import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
+import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
@@ -133,7 +135,9 @@ export const routes = [
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },
+      { path: "administratif/fournisseurs", element: <AdministratifFournisseurs /> },
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
+      { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },

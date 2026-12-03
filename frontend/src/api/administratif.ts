@@ -299,6 +299,119 @@ export function useDepense(id: number | null) {
   });
 }
 
+// ── Les fournisseurs (GET /my/administratif/fournisseurs, /:id, /par-nom) ───
+
+export type LigneFournisseur = {
+  // La clé de la rangée : « c<id> » pour un contact, « n:<nom> » pour un nom tapé.
+  cle: string;
+  contact_id: number | null;
+  name: string;
+  role: Option;
+  pieces: number;
+  depenses: number;
+  depenses_nb: number;
+  recettes: number;
+  recettes_nb: number;
+  a_payer: number;
+  derniere: string | null;
+  membre: { etat: "en_ordre" | "echue"; jusquau: string | null } | null;
+  semos: number | null;
+  vat_number: string | null;
+  email: string | null;
+  city: string | null;
+  page: string;
+};
+
+export type ListeFournisseurs = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  filtres: {
+    q: string | null;
+    roles: string[];
+    tri: string | null;
+    sens: "asc" | "desc" | null;
+    actifs: boolean;
+    options: { roles: Option[]; tris: Option[] };
+  };
+  colonnes: Colonnes;
+  lignes: LigneFournisseur[];
+  total: number;
+  plafond: number;
+  tronque: boolean;
+  totaux: { depenses: number; recettes: number; a_payer: number };
+  aucun: boolean;
+};
+
+export type FicheFournisseur = {
+  contact_id: number | null;
+  nom: string;
+  role: Option;
+  premiere_piece: string | null;
+  derniere_piece: string | null;
+  chiffres: {
+    depenses_ttc: number;
+    depenses_nb: number;
+    recettes_ttc: number;
+    recettes_nb: number;
+    a_payer: number;
+    a_encaisser: number;
+    sans_justificatif: number;
+  };
+  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
+  contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
+  pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
+  liens: { page: string };
+};
+
+// Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
+// `contact` ni `nom`, qui n'ouvrent que le tiroir.
+export const FILTRES_FOURNISSEURS = ["structure_id", "exercice", "q", "tri", "sens"] as const;
+
+export function requeteFournisseurs(params: URLSearchParams): string {
+  const p = new URLSearchParams();
+  for (const cle of FILTRES_FOURNISSEURS) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  for (const r of params.getAll("roles[]")) p.append("roles[]", r);
+  const q = p.toString();
+  return `/my/administratif/fournisseurs${q ? `?${q}` : ""}`;
+}
+
+export function useFournisseurs(params: URLSearchParams, actif: boolean) {
+  const chemin = requeteFournisseurs(params);
+  return useQuery<ListeFournisseurs>({
+    queryKey: ["administratif", "fournisseurs", chemin],
+    queryFn: ({ signal }) => api<{ administratif_fournisseurs: ListeFournisseurs }>(chemin, { signal }).then((r) => r.administratif_fournisseurs),
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// La fiche de facturation d'un contact, comme la v1 (`InvoiceBuyersController::FIELDS`).
+export const CHAMPS_CONTACT = ["organisation_name", "first_name", "last_name", "vat_number", "email", "street", "postal_code", "city", "country"] as const;
+export type ChampContact = (typeof CHAMPS_CONTACT)[number];
+
+export function modifierFournisseur(id: number, champs: Partial<Record<ChampContact, string>>) {
+  return api<{ fournisseur: FicheFournisseur }>(`/my/administratif/fournisseurs/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
+}
+
+// Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
+export function useFournisseur(choix: { contact: number | null; nom: string | null }, params: URLSearchParams) {
+  const p = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  if (choix.contact === null && choix.nom) p.set("nom", choix.nom);
+  const q = p.toString();
+  const chemin = `/my/administratif/fournisseurs/${choix.contact ?? "par-nom"}${q ? `?${q}` : ""}`;
+  return useQuery<FicheFournisseur>({
+    queryKey: ["administratif", "fournisseur", chemin],
+    queryFn: ({ signal }) => api<{ fournisseur: FicheFournisseur }>(chemin, { signal }).then((r) => r.fournisseur),
+    enabled: choix.contact !== null || !!choix.nom,
+  });
+}
+
 // ── L'édition (cellule, formulaire du tiroir, suppression) ───────────────────
 
 // Une écriture refusée : `fiscal_year_closed` (exercice clôturé) ou `invalid`,
@@ -578,6 +691,156 @@ export function supprimerRecette(id: number, motif: string) {
 
 export function retirerJustificatifRecette(id: number, attachmentId: number) {
   return api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
+}
+
+// ── Les Mouvements (le grand livre) ──────────────────────────────────────────
+// La coquille et les colonnes viennent de /my/administratif/mouvements ; les
+// rangées, onglets, totaux, la cellule et les gestes, de l'API du grand livre
+// (/administratio/transactions, #76).
+
+export type CompteMouvement = { id: number; name: string; kind: string };
+
+export type LigneMouvement = {
+  id: number;
+  date: string | null;
+  // Signé, en cents : positif pour une entrée.
+  amount_cents: number;
+  counterpart: string | null;
+  memo: string | null;
+  category: string | null;
+  status: "unmatched" | "matched" | "ignored";
+  source: string;
+  cash_account_id: number;
+  reconciled_document_type: string | null;
+  reconciled_document_id: number | null;
+  direction: "in" | "out";
+  source_kind: "bank" | "cash" | "manual";
+  cash_account: CompteMouvement | null;
+  reconciled_document: { type: string; id: number; name: string | null; url: string | null } | null;
+  // Pourquoi la date, le compte et le montant ne bougent pas.
+  frozen: "bank" | "cash_piece" | "reconciled" | null;
+  fiscal_locked: boolean;
+  edit_fields: string[];
+  deletable: boolean;
+};
+
+type GrandLivre = {
+  transactions: LigneMouvement[];
+  accounts: CompteMouvement[];
+  year: number | null;
+  tab: string | null;
+  counts_by_tab: Record<string, number>;
+  count_all: number;
+  totals: { count: number; credit_cents: number; debit_cents: number };
+  category_labels: string[];
+  cap?: number;
+  capped?: boolean;
+};
+
+export type ListeMouvements = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  colonnes: Colonnes;
+  lignes: LigneMouvement[];
+  comptes: CompteMouvement[];
+  onglets: { cle: string | null; libelle: string; nombre: number }[];
+  filtres: { status: string | null; q: string | null; cash_account_id: string | null; actifs: boolean };
+  totaux: GrandLivre["totals"];
+  categories: string[];
+  aucun: boolean;
+  plafond: number | null;
+  tronque: boolean;
+};
+
+const ONGLETS_MOUVEMENTS: [string, string][] = [
+  ["to_reconcile", "À rapprocher"],
+  ["reconciled", "Rapprochés"],
+  ["ignored", "Écartés"],
+  ["cash", "Caisse"],
+];
+
+// `status` dans l'adresse (comme la v1), `tab` pour l'API du grand livre.
+export function useMouvements(params: URLSearchParams, actif: boolean) {
+  const cadre = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
+  const status = ONGLETS_MOUVEMENTS.some(([c]) => c === params.get("status")) ? params.get("status") : null;
+  const q = params.get("q")?.trim() || null;
+  const compte = params.get("cash_account_id") || null;
+  return useQuery<ListeMouvements>({
+    queryKey: ["administratif", "mouvements", cadre.toString(), status, q, compte],
+    queryFn: async ({ signal }) => {
+      const c = await api<{ administratif_mouvements: Pick<ListeMouvements, "contexte" | "barre" | "colonnes"> }>(
+        `/my/administratif/mouvements${cadre.toString() ? `?${cadre}` : ""}`,
+        { signal },
+      ).then((r) => r.administratif_mouvements);
+      const p = new URLSearchParams({ all: "true" });
+      if (c.contexte.exercice) p.set("year", String(c.contexte.exercice));
+      if (status) p.set("tab", status);
+      if (q) p.set("q", q);
+      if (compte) p.set("cash_account_id", compte);
+      const g = await api<GrandLivre>(`/administratio/transactions?${p}`, { signal });
+      return {
+        ...c,
+        lignes: g.transactions,
+        comptes: g.accounts,
+        onglets: [{ cle: null, libelle: "Tous", nombre: g.count_all }, ...ONGLETS_MOUVEMENTS.map(([cle, libelle]) => ({ cle, libelle, nombre: g.counts_by_tab[cle] ?? 0 }))],
+        filtres: { status, q, cash_account_id: compte, actifs: Boolean(q || compte) },
+        totaux: g.totals,
+        categories: g.category_labels,
+        aucun: g.count_all === 0 && !q && !compte,
+        plafond: g.cap ?? null,
+        tronque: Boolean(g.capped),
+      };
+    },
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type FicheMouvement = LigneMouvement & {
+  exercice_cloture: string | null;
+  journal: EvenementJournal[];
+  suppression: { possible: boolean; motif_requis: boolean; refus: string | null };
+};
+
+export function useMouvement(id: number | null) {
+  return useQuery<FicheMouvement>({
+    queryKey: ["administratif", "mouvement", id],
+    queryFn: ({ signal }) =>
+      Promise.all([
+        api<{ transaction: LigneMouvement }>(`/administratio/transactions/${id}`, { signal }),
+        api<{ mouvement: Omit<FicheMouvement, keyof LigneMouvement> & { id: number } }>(`/my/administratif/mouvements/${id}`, { signal }),
+      ]).then(([l, m]) => ({ ...l.transaction, ...m.mouvement })),
+    enabled: id !== null,
+  });
+}
+
+export function enregistrerChampMouvement(id: number, champ: string, valeur: string | string[]) {
+  return api<{ transaction: LigneMouvement }>(`/administratio/transactions/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.transaction);
+}
+
+export function creerMouvement(corps: Record<string, unknown>) {
+  return api<{ transaction: { id: number } }>("/administratio/transactions", { method: "POST", body: corps }).then((r) => r.transaction);
+}
+
+export function modifierMouvement(id: number, corps: Record<string, unknown>) {
+  return api<{ transaction: { id: number } }>(`/administratio/transactions/${id}`, { method: "PATCH", body: corps }).then((r) => r.transaction);
+}
+
+export function supprimerMouvement(id: number, motif: string) {
+  return api<void>(`/administratio/transactions/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+}
+
+// Écarter (frais bancaires, virement interne…) ou remettre dans la file à rapprocher.
+export function ecarterMouvement(id: number, ecarter: boolean) {
+  return api<unknown>(`/administratio/transactions/${id}/${ecarter ? "ignore" : "restore"}`, { method: "POST" });
+}
+
+// Les refus du grand livre, en clair.
+export function messageRefusMouvement(r: Refus, defaut?: string): string {
+  if (r.code === "movement_frozen") return "Ce mouvement garde sa date, son compte et son montant (banque, pièce en espèces ou rapprochement).";
+  if (r.code === "movement_reconciled") return "Ce mouvement est rapproché d'une pièce : défais d'abord le rapprochement.";
+  if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
+  if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
+  return messageRefus(r, defaut);
 }
 
 // Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
