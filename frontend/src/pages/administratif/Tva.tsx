@@ -21,6 +21,7 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
+import { Empty } from "../../ui/Empty";
 
 // v2 (A14) : la TVA du trimestre d'Administratif (v1 `administratio/tva#show`).
 // Le trimestre de la structure déclarante : la synthèse, la complétude, les
@@ -542,7 +543,7 @@ function specDe(p: Piece, champ: string, o: DonneesTva["options"]): Spec {
   }
 }
 
-const vide = <span className="text-loam-400">–</span>;
+const empty = <Empty />;
 const aCorriger = (texte: string) => <span className="rounded-md bg-danger-50 px-1.5 text-xs font-bold leading-5 text-danger-700">{texte}</span>;
 
 function affichage(p: Piece, champ: string): ReactNode {
@@ -552,30 +553,31 @@ function affichage(p: Piece, champ: string): ReactNode {
   switch (champ) {
     case "invoice_date":
     case "date":
-      return p.date ? <span className="tabular-nums">{jour(p.date)}</span> : manque ? aCorriger("Sans date") : vide;
+      return p.date ? <span className="tabular-nums">{jour(p.date)}</span> : manque ? aCorriger("Sans date") : empty;
     case "contrepartie":
-      return p.contrepartie ?? vide;
+      return p.contrepartie ?? empty;
     case "vat_number":
-      return p.numero_tva ? <span className="font-mono text-xs">{p.numero_tva}</span> : manque ? aCorriger("À ajouter") : vide;
+      return p.numero_tva ? <span className="font-mono text-xs">{p.numero_tva}</span> : manque ? aCorriger("À ajouter") : empty;
     case "vat_rate":
       return <span className="text-xs tabular-nums">{p.taux.libelle}</span>;
     case "billing_zone":
       return <span className="text-xs">{d?.zone_libelle}</span>;
     case "supply_nature":
-      return d && d.zone !== "belgium" ? <span className="text-xs">{d.nature_libelle ?? "À choisir"}</span> : vide;
+      if (d?.zone === "belgium") return <Empty label="sans objet" />;
+      return d ? <span className="text-xs">{d.nature_libelle ?? "À choisir"}</span> : empty;
     case "eu_vat_rate":
       if (d?.autoliquidation) return <span className="text-xs tabular-nums">{d.autoliquidation} %</span>;
       return d?.zone === "belgium" ? <span className="text-xs text-loam-600">Aucune</span> : aCorriger("À vérifier");
     case "expense_type":
       return <span className="text-xs">{d?.type_libelle}</span>;
     case "category":
-      return p.categorie ? <span className="text-xs">{p.categorie}</span> : vide;
+      return p.categorie ? <span className="text-xs">{p.categorie}</span> : empty;
     case "status":
       return <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{p.statut_libelle}</span>;
     case "legal_rubric":
-      return r?.rubrique_libelle ? <span className="text-xs">{r.rubrique_libelle}</span> : vide;
+      return r?.rubrique_libelle ? <span className="text-xs">{r.rubrique_libelle}</span> : empty;
     case "pole_id":
-      return r?.pole ? <span className="text-xs">{r.pole.libelle}</span> : vide;
+      return r?.pole ? <span className="text-xs">{r.pole.libelle}</span> : empty;
     case "pole_ids":
       return d?.poles.length ? (
         <span className="flex gap-1">
@@ -586,10 +588,10 @@ function affichage(p: Piece, champ: string): ReactNode {
           ))}
         </span>
       ) : (
-        vide
+        empty
       );
     default:
-      return vide;
+      return empty;
   }
 }
 

@@ -4,7 +4,7 @@
     la liste est CALCULÉE (notes de frais km et forfaits). Locals : row. %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% url = administratio_volunteer_person_path(key: row.key, structure_id: @filter_structure&.id) %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cells = {} %>
 <% nom = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
@@ -15,9 +15,9 @@
   </span>
 <% end %>
 <% cells["person"] = tag.td(nom, class: "#{td} max-w-64", data: { col: "person" }) %>
-<% cells["email"] = tag.td(row.email.present? ? tag.span(row.email, class: "block truncate") : vide, class: "#{td} max-w-60 text-loam-600", data: { col: "email" }) %>
+<% cells["email"] = tag.td(row.email.present? ? tag.span(row.email, class: "block truncate") : empty, class: "#{td} max-w-60 text-loam-600", data: { col: "email" }) %>
 <% cells["payments"] = tag.td(t("administratio.volunteers.payments", count: row.payments.size), class: "#{td} whitespace-nowrap text-loam-600", data: { col: "payments" }) %>
-<% cells["forfait"] = tag.td(row.forfait? ? eur_cents(row.forfait_cents) : vide, class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "forfait" }) %>
+<% cells["forfait"] = tag.td(row.forfait? ? eur_cents(row.forfait_cents) : empty, class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "forfait" }) %>
 <% cells["km"] = tag.td(number_with_delimiter(row.kilometers.to_s.sub(/\.0\z/, "").tr(".", ","), delimiter: " "), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "km" }) %>
 <% cells["amount"] = tag.td(eur_cents(row.amount_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: "amount" }) %>
 <% cells["control"] = tag.td(render("administratio/volunteers/controle", row: row), class: "#{td} text-xs", data: { col: "control" }) %>

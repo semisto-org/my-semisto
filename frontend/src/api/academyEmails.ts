@@ -5,7 +5,8 @@ import { api } from "./client";
 // L'onglet « E-mails » d'une session Academy (GET /my/academy/sessions/:id/emails,
 // v1 `participant_lists/emails#index`) et un e-mail écrit aux participant·es
 // (GET /my/academy/sessions/:id/messages/:messageId, v1 `messages#show`).
-// Lecture, plus deux gestes qui ont déjà leur API : le rattrapage
+// Lecture, le formulaire d'écriture (GET .../messages/new, envoi par
+// POST /participant_lists/:id/messages), et deux gestes : le rattrapage
 // (POST /participants/:id/catch_up_messages) et relancer un envoi en échec
 // (POST /participant_lists/:id/messages/:id/retry).
 
@@ -54,6 +55,40 @@ export type PageMessage = {
   excluded: string[];
 };
 
+// Le formulaire « Écrire aux participant·es » (GET /my/academy/sessions/:id/messages/new,
+// v1 `messages#new`) ; `from` : un e-mail d'une autre session d'où repartir.
+export type FichierProche = { id: number; name: string; size: number; size_label: string };
+export type FormulaireMessage = {
+  id: number;
+  entete: EnteteSessionApi;
+  emails_url: string;
+  channel: string;
+  candidates: { registration_id: number; name: string | null; email: string | null; checked: boolean }[];
+  recipients_hint: string;
+  modes: { value: "bcc" | "visible"; label: string; hint: string }[];
+  facilitators: { name: string; email: string }[];
+  subject_placeholder: string;
+  body_placeholder: string;
+  footer_hint: string;
+  max_bytes: number;
+  files_hint: string;
+  documents: FichierProche[];
+  reusable: { id: number; label: string }[];
+  source: { id: number; subject: string; body_html: string; recipients_mode: "bcc" | "visible"; reused_from: string; files: FichierProche[] } | null;
+};
+
+export type EnvoiMessage = {
+  subject: string;
+  body: string;
+  recipients_mode: string;
+  participant_ids: number[];
+  cc_facilitators: boolean;
+  files: string[];
+  document_ids: number[];
+  source_message_id?: number;
+  carried_file_ids: number[];
+};
+
 const cleSession = (id: string | number) => ["academy", "session", String(id)];
 
 export function useEmails(id: string | undefined) {
@@ -71,6 +106,30 @@ export function useMessage(id: string | undefined, messageId: string | undefined
     queryFn: () => api<{ academy_session_message: PageMessage }>(`/my/academy/sessions/${id}/messages/${messageId}`).then((r) => r.academy_session_message),
     enabled: Boolean(id && messageId),
     refetchInterval: (q) => (q.state.data?.status === "sending" ? 4000 : false),
+  });
+}
+
+export function useFormulaireMessage(id: string | undefined, from: string | null) {
+  return useQuery({
+    queryKey: [...cleSession(id ?? ""), "messages", "new", from ?? ""],
+    queryFn: () =>
+      api<{ academy_session_message_form: FormulaireMessage }>(`/my/academy/sessions/${id}/messages/new${from ? `?from=${encodeURIComponent(from)}` : ""}`).then(
+        (r) => r.academy_session_message_form,
+      ),
+    enabled: Boolean(id),
+    // Un formulaire en cours ne se recharge pas sous les doigts ; repartir d'un
+    // autre e-mail garde l'écran en place le temps du chargement.
+    staleTime: Infinity,
+    placeholderData: (avant) => avant,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useEcrire(sessionId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: EnvoiMessage) => api<{ message: { id: number } }>(`/participant_lists/${sessionId}/messages`, { method: "POST", body: corps }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [...cleSession(sessionId), "emails"] }),
   });
 }
 

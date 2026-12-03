@@ -6,7 +6,7 @@
 <% locked = sale.closed_fiscal_year %>
 <% figee = (t("activerecord.errors.messages.fiscal_year_closed", label: locked.label, structure: locked.structure.name) if locked) %>
 <% edition = { piece: sale, url: champ_administratio_sale_path(sale), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% editable = lambda do |field, col, kind, td_class, valeur, affichage, message, **extra|
      if message
        tag.td(affichage, class: td_class, title: message, data: { col: col, testid: "sale-cell-#{field}" })
@@ -30,7 +30,7 @@
 <% cells["payment_method"] = editable.call("payment_method", "payment_method", :select, "#{td} whitespace-nowrap text-loam-700", sale.payment_method,
      t("administratio.sales.payment_label.#{sale.payment_method}"), figee, options: moyens) %>
 <% cells["note"] = editable.call("note", "note", :texte, "#{td} max-w-60 text-loam-600", sale.note.to_s,
-     (sale.note.present? ? tag.span(sale.note.squish, class: "block truncate", title: sale.note) : vide),
+     (sale.note.present? ? tag.span(sale.note.squish, class: "block truncate", title: sale.note) : empty),
      figee || (t("administratio.sales.tableau.note_fiche") if sale.note.to_s.include?("\n"))) %>
 <% cells["total"] = tag.td(eur_cents(sale.total_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-feuille-600", data: { col: "total" }) %>
 <tr id="<%= dom_id(sale, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="sale-row"

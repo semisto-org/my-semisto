@@ -13,7 +13,7 @@
 <% url = champ_administratio_expense_path(ex) %>
 <% badge_cls, status_label = expense_status_badge(ex.status) %>
 <% edition = { sans_fournisseur: sans_fournisseur, piece: ex, url: url, enregistre: enregistre, erreur: erreur } %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% multi_taux = ex.multi_rate? %>
 <% teinte = liste_pole_teinte(ex.poles) %>
 <% pole_titre = liste_pole_titre(ex.poles) %>
@@ -60,7 +60,7 @@
       td_class: "#{td} max-w-56", valeur: ex.name, testid: "expense-cell-name", affichage: libelle) %>
 <% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "expense-category-options",
       td_class: "#{td} min-w-28 max-w-40 text-xs text-loam-600", valeur: ex.category, testid: "expense-cell-category",
-      affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate") : vide)) %>
+      affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate") : empty)) %>
 <% pastilles = capture do %>
   <% if ex.poles.any? %>
     <span class="flex flex-wrap gap-1">
@@ -79,7 +79,7 @@
 <% cells["project"] = render("administratio/cellule_editable", **edition, field: "project_id", kind: :project, col: "project",
       td_class: "#{td} max-w-36 text-xs text-loam-600", valeur: (ex.allocations.size == 1 ? ex.allocations.first.project_id : nil), testid: "expense-cell-project",
       figee: (t("administratio.liste.en_ligne.plusieurs_projets") if ex.allocations.size > 1),
-      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "expense-project" }) : vide)) %>
+      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "expense-project" }) : empty)) %>
 <% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
       td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: liste_montant_saisie(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(ex.amount_excl_vat_cents)) %>
@@ -99,7 +99,7 @@
       options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
 <% cells["payment_date"] = render("administratio/cellule_editable", **edition, field: "payment_date", kind: :date, col: "payment_date",
       td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: ex.payment_date&.iso8601, testid: "expense-cell-payment-date",
-      affichage: (ex.payment_date ? l(ex.payment_date, format: "%d/%m/%Y") : vide)) %>
+      affichage: (ex.payment_date ? l(ex.payment_date, format: "%d/%m/%Y") : empty)) %>
 <% cells["payment_type"] = render("administratio/cellule_editable", **edition, field: "payment_type", kind: :select, col: "payment_type",
       td_class: "#{td} whitespace-nowrap text-xs text-loam-600", valeur: ex.payment_type, testid: "expense-cell-payment-type",
       options: Expense::PAYMENT_TYPES.map { |pt| [ t("administratio.expenses.payment_label.#{pt}"), pt ] },

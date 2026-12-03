@@ -2951,6 +2951,9 @@ end
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
       get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"
       post "my/academy/sessions/:id/documents", to: "my_academy_session_documents#create"
+      get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
+      post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
+      post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
       get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
@@ -2958,6 +2961,7 @@ end
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
       get "my/academy/sessions/:id/emails", to: "my_academy_emails#show"
+      get "my/academy/sessions/:id/messages/new", to: "my_academy_emails#compose"
       get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"

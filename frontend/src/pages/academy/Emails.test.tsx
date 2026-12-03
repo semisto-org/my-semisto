@@ -35,7 +35,7 @@ const PAGE: PageEmails = {
   id: 4,
   entete: ENTETE,
   can_write: true,
-  write_url: "/participant_lists/4/messages/new",
+  write_url: "/app/academy/sessions/4/messages/new",
   messages: [{ id: 70, subject: "Infos pratiques", status: "sent", status_label: "Envoyé via Gmail", meta: "02/01/2027 à 10:00 · Léa Martin · 2 destinataires, en Cci", url: "/app/academy/sessions/4/messages/70" }],
   catch_ups: [{ registration_id: 103, name: "Cleo EXEMPLE", count: 1, missed: "n'a pas reçu « Infos pratiques »", send_label: "Lui envoyer" }],
   journal: {
@@ -137,7 +137,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     stub();
     renderPage();
     const ecrits = await screen.findByTestId("emails-ecrits");
-    expect(within(ecrits).getByRole("link", { name: "Écrire aux participant·es" })).toHaveAttribute("href", "/participant_lists/4/messages/new");
+    expect(within(ecrits).getByRole("link", { name: "Écrire aux participant·es" })).toHaveAttribute("href", "/academy/sessions/4/messages/new");
     expect(within(ecrits).getByRole("link", { name: /Infos pratiques/ })).toHaveAttribute("href", "/academy/sessions/4/messages/70");
     expect(screen.getByTestId("rattrapage")).toHaveTextContent("Cleo EXEMPLE n'a pas reçu « Infos pratiques »");
 
@@ -147,6 +147,8 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     expect(envois[1]).toHaveTextContent("Week-end 1");
     expect(within(envois[0]!).getByRole("link")).toHaveAttribute("href", "/academy/sessions/4/registrations/102");
 
+    // L'en-tête de colonne dit le nom entier ; la forme courte n'est que visuelle.
+    expect(within(screen.getByTestId("emails-matrice")).getByRole("columnheader", { name: "Rappel de séance" })).toBeInTheDocument();
     const bruno = screen.getAllByTestId("matrice-ligne")[1]!;
     expect(within(bruno).getAllByText("Pas encore envoyé")).toHaveLength(2);
     expect(within(bruno).getByText("Envoyé le 30/09/2026 à 17:42")).toBeInTheDocument();
@@ -174,6 +176,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     await waitFor(() => expect(screen.getAllByTestId("envoi")).toHaveLength(3));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "E-mail" })).toHaveFocus());
     expect(router.state.location.search).toBe("");
+    expect(screen.getByTestId("journal-affiches")).toHaveTextContent("3 envois affichés");
   });
 
   it("an unknown filter value filters nothing", async () => {
@@ -181,7 +184,7 @@ describe("Academy, l'onglet E-mails d'une session", () => {
     renderPage("/academy/sessions/4/emails?kind=nope&participant=999");
     await screen.findByTestId("emails-journal");
     expect(screen.getAllByTestId("envoi")).toHaveLength(3);
-    expect(screen.queryByTestId("journal-affiches")).not.toBeInTheDocument();
+    expect(screen.getByTestId("journal-affiches")).toHaveTextContent("3 envois affichés");
   });
 
   it("the catch-up is sent to that person, announced, and the focus goes to the section title", async () => {
