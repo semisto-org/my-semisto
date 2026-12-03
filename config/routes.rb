@@ -2715,6 +2715,9 @@ end
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      # v2: the page of one to-do, and where it can be moved or copied.
+      get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).

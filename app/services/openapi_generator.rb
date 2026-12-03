@@ -923,6 +923,30 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/todos/{id}" => { "get" => {
+        "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
+                     "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \
+                     "tool: card subtasks and retrospective actions included). Requires projecto, checked in the project's hub. " \
+                     "project {id, name, hub_id, archived, writable}, todoset {id, title}, list {id, title} or null (loose to-dos), " \
+                     "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
+                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
+                     "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], boosts, " \
+                     "subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
+                     "with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/todos/{id}/destinations" => { "get" => {
+        "summary" => "Where the to-do can be moved or copied, resolved like GET /my/projects/{project_id}/todos/{id}: every project " \
+                     "of its hub the bearer can write to that has a To-dos tool, with its active lists and their groups (the system " \
+                     "list of loose to-dos is never offered). destinations {move, copy}: [{project {id, name}, entries [{id, label}]}]; " \
+                     "move leaves the to-do's current container out, copy offers it. Pass an entry id as destination_parent_id to " \
+                     "PATCH /recordings/{id}/move or POST /recordings/{id}/copy.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
