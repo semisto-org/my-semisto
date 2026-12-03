@@ -1,0 +1,135 @@
+# v2 : la page d'une annonce de la marketplace des membres, et le formulaire
+# pour en publier ou en corriger une (`/api/v1/my/marketplace/listings`).
+#
+# Aucune règle n'est réécrite ici : c'est `MySemisto::MarketplaceController`
+# de la v1, garde pour garde.
+#   · les hubs lus : `MarketplaceListing.hubs_for` (ceux où le membre adhère) ;
+#   · une annonce archivée ne se lit que par son auteur ; une annonce retirée
+#     par la modération, par son auteur ou un modérateur de son hub ; sinon 404 ;
+#   · le motif du retrait se lit par les mêmes ;
+#   · corriger, archiver, remettre en ligne : l'auteur seul (`own`).
+# Les libellés de prix, de quantité et de lieu sortent des aides de la v1
+# (`MarketplaceHelper`), comme pour la carte de la grille.
+class MarketplaceListingPage
+  attr_reader :member
+
+  def initialize(member)
+    @member = member
+  end
+
+  def hubs = @hubs ||= MarketplaceListing.hubs_for(member).to_a
+  def hub_ids = hubs.map(&:id)
+  def moderated_hub_ids = @moderated_hub_ids ||= MarketplaceModerator.hub_ids_for(member) & hub_ids
+
+  # L'annonce que ce membre peut lire, ou nil (404).
+  def readable(id)
+    listing = MarketplaceListing.where(hub_id: hub_ids).find_by(id: id)
+    return nil unless listing
+    return nil if listing.archived? && !listing.authored_by?(member)
+    return nil if listing.withdrawn? && !listing.authored_by?(member) && !moderates?(listing)
+    listing
+  end
+
+  # La sienne seulement, dans tous ses états.
+  def own(id) = MarketplaceListing.where(member: member).find_by(id: id)
+
+  def moderates?(listing) = moderated_hub_ids.include?(listing.hub_id)
+
+  # Le hub de son portefeuille Semos d'abord : c'est là qu'il paiera et sera payé.
+  def default_hub
+    wallet_hub = Semos::Wallet.hub_for(member)
+    (wallet_hub if hub_ids.include?(wallet_hub&.id)) || hubs.first
+  end
+
+  def show_json(listing)
+    mine = listing.authored_by?(member)
+    {
+      id: listing.id,
+      hub: (hub_json(listing.hub) if hubs.size > 1),
+      kind: listing.kind,
+      kind_label: I18n.t("marketplace.kinds.#{listing.kind}"),
+      status: listing.status,
+      validated: listing.validated?,
+      title: listing.title,
+      price: {
+        semos: helpers.marketplace_semos_label(listing),
+        donation: helpers.marketplace_donation_label(listing)
+      },
+      location: helpers.marketplace_location_label(listing),
+      online: listing.online?,
+      stock: helpers.marketplace_stock_label(listing),
+      description_html: description_html(listing).presence,
+      photos: listing.photos.map { photo_json(_1, [ 1200, 1200 ], :limit) },
+      author: author_json(listing.member),
+      mine: mine,
+      withdrawal_reason: (listing.withdrawal_reason if listing.withdrawn?),
+      reward: (reward_text(listing.reward) if mine && listing.reward),
+      moderator: !mine && moderates?(listing) && listing.published?,
+      can_request: !mine && listing.published?
+    }
+  end
+
+  # Ce qu'il faut au formulaire : les hubs où publier, les valeurs à corriger.
+  def form_json(listing = nil)
+    {
+      hubs: hubs.map { hub_json(_1) },
+      default_hub_id: default_hub&.id,
+      kinds: MarketplaceListing::KINDS.map { { value: _1, label: I18n.t("marketplace.kinds.#{_1}") } },
+      max_photos: MarketplaceListing::MAX_PHOTOS,
+      max_photo_bytes: MarketplaceListing::MAX_PHOTO_BYTES,
+      photo_types: MarketplaceListing::PHOTO_TYPES,
+      listing: (listing_values(listing) if listing)
+    }
+  end
+
+  def listing_values(listing)
+    {
+      id: listing.id, hub_id: listing.hub_id, kind: listing.kind, title: listing.title, status: listing.status,
+      description_html: description_html(listing),
+      price_semos: listing.price_semos.to_s, donation_euros: listing.donation_euros.to_s,
+      unit: listing.unit.to_s, unlimited: listing.unlimited_stock?, stock: listing.stock,
+      location_kind: listing.location_kind, location: listing.location.to_s,
+      validated: listing.validated?,
+      photos: listing.photos.map { photo_json(_1, [ 192, 192 ], :fill) }
+    }
+  end
+
+  private
+
+  def helpers = ApplicationController.helpers
+  def routes = Rails.application.routes.url_helpers
+
+  def hub_json(hub) = { id: hub.id, name: hub.name }
+
+  # Le corps de la description passé au même assainisseur qu'ActionText,
+  # jamais brut : il peut porter `<script>`, un `onerror` ou un lien
+  # `javascript:` écrit par un autre client de l'API.
+  def description_html(listing)
+    body = listing.description&.body
+    body ? helpers.sanitize_action_text_content(body).to_s : ""
+  end
+
+  def author_json(author)
+    {
+      id: author.id,
+      name: author.display_name,
+      initials: helpers.my_semisto_initials(author),
+      avatar_url: (routes.rails_blob_path(author.avatar_image, only_path: true) if author.avatar_image.attached?),
+      directory_url: "/my/directory/#{author.id}"
+    }
+  end
+
+  def photo_json(photo, size, mode)
+    url = if photo.variable?
+      transformation = mode == :fill ? { resize_to_fill: size } : { resize_to_limit: size }
+      routes.rails_representation_path(photo.variant(transformation), only_path: true)
+    else
+      routes.rails_blob_path(photo, only_path: true)
+    end
+    { id: photo.id, url: url }
+  end
+
+  def reward_text(reward)
+    I18n.t(reward.paid? ? "marketplace.reward.paid" : "marketplace.reward.pending", amount: Semos.amount(reward.amount_cents))
+  end
+end

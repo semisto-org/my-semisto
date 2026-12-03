@@ -105,6 +105,8 @@ import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
+import { MarketplaceListing } from "../pages/marketplace/MarketplaceListing";
+import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingForm";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
@@ -152,6 +154,9 @@ export const routes = [
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
+      { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
+      { path: "marketplace/:id", element: <MarketplaceListing /> },
+      { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils/sondages", element: <Sondages /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
