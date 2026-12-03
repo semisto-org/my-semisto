@@ -83,6 +83,12 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
     );
   };
 
+  // Écrire dans un champ en faute retire son message.
+  const change = (c: "name" | "amount" | "date", valeur: string) => {
+    setV({ ...v, [c]: valeur });
+    if (erreurs[c]) setErreurs({ ...erreurs, [c]: undefined });
+  };
+
   const proprietes = (c: Champ, aide?: string) => ({
     id: `${id}-${c}`,
     ref: (el: HTMLInputElement | null) => {
@@ -94,7 +100,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
   });
   const message = (c: Champ) =>
     erreurs[c] ? (
-      <span id={`${id}-${c}-erreur`} className="block text-sm text-danger-700">
+      <span key={refus} id={`${id}-${c}-erreur`} role="alert" className="block text-sm text-danger-700">
         {erreurs[c]}
       </span>
     ) : null;
@@ -120,7 +126,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
         <label htmlFor={`${id}-name`} className={etiquette}>
           {L.name}
         </label>
-        <input type="text" value={v.name} placeholder={L.name_placeholder} onChange={(e) => setV({ ...v, name: e.target.value })} {...proprietes("name")} />
+        <input type="text" value={v.name} placeholder={L.name_placeholder} onChange={(e) => change("name", e.target.value)} {...proprietes("name")} />
         {message("name")}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -133,7 +139,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
             inputMode="decimal"
             autoComplete="off"
             value={v.amount}
-            onChange={(e) => setV({ ...v, amount: e.target.value })}
+            onChange={(e) => change("amount", e.target.value)}
             {...proprietes("amount", `${id}-amount-aide`)}
           />
           <span id={`${id}-amount-aide`} className="text-xs text-loam-600">
@@ -145,7 +151,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
           <label htmlFor={`${id}-date`} className={etiquette}>
             {L.date}
           </label>
-          <input type="date" min={page.min_date} value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} {...proprietes("date")} />
+          <input type="date" min={page.min_date} value={v.date} onChange={(e) => change("date", e.target.value)} {...proprietes("date")} />
           {message("date")}
         </div>
       </div>
