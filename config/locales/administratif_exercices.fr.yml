@@ -1,0 +1,8 @@
+# v2 (A21) : les exercices d'Administratif en React.
+fr:
+  administratif:
+    exercices:
+      deja_cloture: "Cet exercice est déjà clôturé."
+      pas_cloture: "Cet exercice n'est pas clôturé."
+      assemblee_inconnue: "Cette assemblée générale n'existe pas dans ce hub."
+      montant_illisible: "Un montant du patrimoine ne se lit pas : écris-le en euros, avec deux décimales au plus (1.234,56)."

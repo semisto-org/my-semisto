@@ -113,7 +113,7 @@ export function CelluleEditable({
           type="button"
           aria-expanded={ouvert}
           onClick={ouvrir}
-          className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-0 items-center rounded-lg px-2 text-left hover:bg-loam-900/5 ${focus}`}
+          className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-11 items-center rounded-lg px-2 text-left hover:bg-loam-900/5 ${focus}`}
         >
           <span className="min-w-0 truncate">{vide ? <span className="text-loam-400">–</span> : affichage}</span>
           <span className="sr-only">, modifier {colonne.toLowerCase()}</span>
