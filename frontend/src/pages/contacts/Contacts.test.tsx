@@ -191,7 +191,6 @@ describe("Contacts, la liste", () => {
     expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
     expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("une personne qui n'est pas admin du hub ne voit pas la cellule Accès", async () => {

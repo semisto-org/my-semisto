@@ -1384,6 +1384,34 @@ class OpenapiGenerator
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      "/my/hub/settings/simple" => { "get" => {
+        "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
+                     "hub_simple_settings {hub, navigation (as /my/hub/reglages/personnes), language {current, choices [{key, label}]}, " \
+                     "finances {safety_months, hourly_rate (\"85,00\" or null)}, taxes {vat_rates (\"0, 6, 12, 21\"), mileage_rate (\"0,42\"), mileage_ceiling (the legal " \
+                     "ceiling in force, or null), above_ceiling}, google_calendar {enabled, configured, missing [missing settings], account}, welcome_screen {enabled, address " \
+                     "(the public address, when on), waiting [{id, name}] (members who never joined)}}. Write with PATCH /hub_settings/locale, finances, " \
+                     "fiscality, google_calendar and welcome_screen. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/settings/nova" => { "get" => {
+        "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_nova_settings {hub, navigation, proposals " \
+                     "(knowledge Nova proposed, waiting for approval), skills (approved knowledge), templates (meeting minutes templates), each " \
+                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, v1_edit_url " \
+                     "(the v1 edit address when the body holds attachments, else null)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
+                     "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
+                     "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
+                     "Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens" => { "get" => {
+        "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
+                     "scopes, created_on, last_used (label), revoked, expired}], issue_url (where each person issues their own token)}. Never the " \
+                     "token secret. Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens/{id}" => { "delete" => {
+        "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/hub/reglages/exports" => {
         "get" => {
           "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \

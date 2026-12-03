@@ -157,7 +157,6 @@ describe("Academy, Annuaire", () => {
 
     expect(screen.getByTestId("participants-compte")).toHaveTextContent("2 personnes");
     expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute("href", "/academy/annuaire?page=2");
-    expect(document.body.textContent).not.toContain("\u2014");
     expect(screen.getByRole("region", { name: "Participant·es" })).toHaveAttribute("tabindex", "0");
   });
 

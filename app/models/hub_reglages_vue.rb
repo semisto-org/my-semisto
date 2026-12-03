@@ -23,6 +23,10 @@ class HubReglagesVue
       navigation: [
         groupe("hub", [
           entree("general", CHEMINS.hub_settings_root_path),
+          entree("language", "/app/hub/settings/language"),
+          entree("finances", "/app/hub/settings/finances"),
+          entree("taxes", "/app/hub/settings/taxes"),
+          entree("finance_categories", "/app/administratif/categories"),
           entree("poles", "/app/hub/reglages/poles"),
           entree("outils", "/app/hub/reglages/outils"),
           entree("categories_messages", "/app/hub/reglages/categories-messages"),
@@ -35,6 +39,7 @@ class HubReglagesVue
         groupe("personnes", [
           entree("personnes", "/app/hub/reglages/personnes"),
           entree("groupes", "/app/hub/reglages/groupes"),
+          entree("welcome_screen", "/app/hub/settings/welcome-screen"),
           entree("reaffecter", CHEMINS.hub_settings_new_reassignment_path)
         ]),
         groupe("semos", [
@@ -47,8 +52,9 @@ class HubReglagesVue
           entree("notebook_requests", "/app/hub/reglages/notebook-requests")
         ]),
         groupe("connexions", [
-          entree("google", CHEMINS.hub_settings_google_calendar_path),
-          entree("jetons", CHEMINS.hub_settings_api_tokens_path)
+          entree("google", "/app/hub/settings/google-calendar"),
+          entree("nova", "/app/hub/settings/nova"),
+          entree("jetons", "/app/hub/settings/api-tokens")
         ]),
         groupe("data", [
           entree("exports", "/app/hub/reglages/exports"),

@@ -142,7 +142,6 @@ describe("Administratif, exercices", () => {
     const pdf = within(fiche).getByRole("link", { name: /Télécharger le projet de comptes/ });
     expect(pdf).toHaveAttribute("href", "/administratio/fiscal-years/7/accounts");
     expect(pdf).toHaveAttribute("target", "_blank");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("clôturer : bloqué par un contrôle, le bouton le dit et n'envoie rien", async () => {

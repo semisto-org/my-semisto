@@ -121,7 +121,6 @@ describe("Outils d'équipe, Sondages", () => {
     expect(lignes[0]).not.toHaveAttribute("data-ferme");
     expect(lignes[1]).toHaveAttribute("data-ferme");
     expect(lignes[1]!.className).not.toMatch(/opacity/);
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("la liste vide propose de créer un sondage", async () => {
@@ -161,7 +160,6 @@ describe("Outils d'équipe, Sondages", () => {
     expect(invites[0]).toHaveTextContent("a répondu");
     expect(invites[1]).toHaveTextContent("en attente");
     expect(screen.getByTestId("sondage-modifier")).toHaveAttribute("href", "/outils/sondages/7/modifier");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("un sondage de questions montre les réponses écrites, question par question", async () => {

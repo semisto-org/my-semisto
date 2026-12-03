@@ -37,27 +37,67 @@ module Financio
       value.present? ? value.to_i : nil
     end
 
-    # Le taux horaire tel qu'on le SAISIT (« 85 », « 85,50 ») → centimes, nil
-    # si vide. Une seule conversion pour l'écran des Réglages et l'API
-    # (`PATCH /api/v1/hub_settings/finances`) : deux écritures du même calcul
-    # auraient fini par arrondir différemment.
-    def self.rate_cents_from_euros(raw)
-      rate = raw.to_s.tr(",", ".").strip
-      rate.present? ? (rate.to_f * 100).round : nil
+    # Une saisie refusée : le code nomme le réglage, le message le dit en
+    # clair. L'API la rend en 422 nommé, l'écran v1 en alerte.
+    class Invalid < StandardError
+      attr_reader :code
+
+      def initialize(code, message)
+        @code = code
+        super(message)
+      end
     end
 
+    # Le taux horaire tel qu'on le SAISIT (« 85 », « 85,50 », « 1 250 ») →
+    # centimes, nil si vide. Lu par `MontantSaisi`, comme tout montant tapé ;
+    # une seule conversion pour l'écran v1, l'API et l'écran v2. Ce qui ne se
+    # lit pas, zéro, un négatif ou un taux hors bornes est REFUSÉ (`Invalid`),
+    # jamais ramené à 1,00 €.
+    def self.rate_cents_from_euros(raw)
+      return nil if raw.blank?
+
+      cents = MontantSaisi.cents(raw)
+      bounds = BOUNDS["reference_hourly_rate_cents"]
+      return cents if cents && bounds.cover?(cents)
+
+      raise Invalid.new("invalid_hourly_rate",
+                        I18n.t("financio.settings.errors.hourly_rate",
+                               min: format_euros(bounds.min), max: format_euros(bounds.max)))
+    end
+
+    # Le seuil de sécurité saisi (« 4 », « 4,5 ») → un nombre de mois, par
+    # pas de 0,5, dans les bornes. Le reste est refusé (`Invalid`).
+    def self.safety_months_from(raw)
+      months = MontantSaisi.cents(raw)
+      bounds = BOUNDS["safety_months"]
+      return months / 100.0 if months && (months % 50).zero? && bounds.cover?(months / 100.0)
+
+      raise Invalid.new("invalid_safety_months", I18n.t("financio.settings.errors.safety_months"))
+    end
+
+    def self.format_euros(cents) = ActiveSupport::NumberHelper.number_to_delimited(cents / 100, delimiter: " ")
+
     # Écrit les réglages saisis. Une valeur vide REMET le défaut (le taux
-    # redevient « non fixé ») ; une valeur hors bornes est ramenée dans les
-    # bornes plutôt que refusée — le formulaire reste passant.
+    # redevient « non fixé »). Une valeur illisible ou hors bornes lève
+    # `Invalid` et rien n'est écrit : ni ramenée dans les bornes, ni à moitié.
+    # `reference_hourly_rate_cents` arrive en centimes (déjà lus par
+    # `rate_cents_from_euros`).
     def self.update!(hub, attrs)
       current = (hub.settings.is_a?(Hash) ? hub.settings : {}).dup
       stored = (current[KEY] || {}).dup
       attrs.to_h.stringify_keys.slice(*DEFAULTS.keys).each do |key, raw|
         if raw.blank?
           stored.delete(key)
+        elsif key == "safety_months"
+          stored[key] = safety_months_from(raw)
         else
-          value = key == "safety_months" ? raw.to_s.tr(",", ".").to_f : raw.to_i
-          stored[key] = value.clamp(BOUNDS[key].min, BOUNDS[key].max)
+          cents = Integer(raw, exception: false)
+          unless cents && BOUNDS[key].cover?(cents)
+            raise Invalid.new("invalid_hourly_rate",
+                              I18n.t("financio.settings.errors.hourly_rate",
+                                     min: format_euros(BOUNDS[key].min), max: format_euros(BOUNDS[key].max)))
+          end
+          stored[key] = cents
         end
       end
       current[KEY] = stored

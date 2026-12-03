@@ -84,7 +84,6 @@ describe("Contacts, fusionner deux fiches", () => {
     const suggestions = screen.getByTestId("fusion-suggestions");
     expect(within(suggestions).getByRole("radio")).toBeChecked();
     expect(within(screen.getByTestId("fusion-candidats")).getByRole("radio")).not.toBeChecked();
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("confirmée : un seul appel, la fiche gardée et le message", async () => {

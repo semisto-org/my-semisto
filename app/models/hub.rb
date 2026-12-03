@@ -178,11 +178,41 @@ class Hub < ApplicationRecord
 
   validate do
     errors.add(:vat_rates, :empty_list) if vat_rates.blank?
+    errors.add(:vat_rates, :decimal_comma, text: @vat_rates_decimal_comma) if @vat_rates_decimal_comma
     Array(vat_rates).each do |rate|
       next if rate.to_s.match?(VAT_RATE_FORMAT) && rate.to_s.to_d <= 100
       errors.add(:vat_rates, :invalid_rate, rate: rate)
     end
   end
+
+  # Retirer un taux que des pièces du hub portent encore les rendrait
+  # invalides (toute modification refusée), et le formulaire v1 les
+  # réécrirait en silence à 0 %. On refuse donc, en nommant le taux et le
+  # nombre de pièces : on retire un taux quand plus rien ne s'en sert.
+  validate :removed_vat_rates_unused, if: -> { persisted? && will_save_change_to_vat_rates? }
+
+  # Les pièces et les produits de la boutique dont le taux est contrôlé
+  # contre ceux du hub.
+  def vat_rate_usage(rate)
+    [
+      Expense.where(hub_id: id).where(vat_rate: rate),
+      Expense.where(hub_id: id).where(eu_vat_rate: rate),
+      ExpenseLine.joins(:expense).where(expenses: { hub_id: id }).where(vat_rate: rate),
+      Revenue.where(hub_id: id).where(vat_rate: rate),
+      RevenueLine.joins(:revenue).where(revenues: { hub_id: id }).where(vat_rate: rate),
+      SalesInvoiceLine.joins(:sales_invoice).where(sales_invoices: { hub_id: id }).where(vat_rate: rate),
+      Shop::Product.where(hub_id: id).where(vat_rate: rate)
+    ].sum { |scope| scope.unscope(where: :deleted_at).count }
+  end
+
+  def removed_vat_rates_unused
+    removed = Array(vat_rates_in_database).map(&:to_s) - Array(vat_rates).map(&:to_s)
+    removed.each do |rate|
+      count = vat_rate_usage(rate)
+      errors.add(:vat_rates, :rate_in_use, rate: rate, count: count) if count.positive?
+    end
+  end
+  private :removed_vat_rates_unused
 
   def vat_rate_options = vat_rates + UNIVERSAL_VAT_KEYS
   def expense_vat_rate_options = vat_rate_options + EXPENSE_ONLY_VAT_KEYS
@@ -196,6 +226,10 @@ class Hub < ApplicationRecord
   # est un séparateur). Normalise (« 04 »→« 4 », « 5.50 »→« 5.5 »), dédoublonne,
   # trie ; les jetons invalides sont conservés pour que la validation les nomme.
   def vat_rates_text=(text)
+    # « 5,5 » : une virgule ENTRE deux chiffres est une décimale à la belge,
+    # que la liste lirait comme deux taux (5 et 5). On refuse plutôt que de
+    # deviner ; la validation le dit.
+    @vat_rates_decimal_comma = text.to_s[/\d+,\d+/]
     self.vat_rates = text.to_s.split(/[,;\s]+/)
                          .map { |token| token.sub(/%\z/, "").strip }
                          .reject(&:blank?)
