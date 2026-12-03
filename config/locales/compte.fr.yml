@@ -1,0 +1,17 @@
+# C10 : les écrans du compte (activation, mot de passe oublié, lien périmé),
+# d'après la maquette ActivationCompte. Rendus par Rails : on y arrive depuis
+# un e-mail, sans être connecté.
+fr:
+  ui:
+    compte:
+      marque: "my semisto"
+      pied_site: "semisto.org"
+      bonjour: "Bonjour %{prenom} !"
+      bonjour_sans_prenom: "Bonjour !"
+      activation_sous_titre: "Choisis ton mot de passe pour entrer dans ton espace. Tu pourras aussi te connecter avec un code reçu par e-mail."
+      conseil_mot_de_passe: "Une phrase est encore mieux qu'un mot."
+      activer: "Activer mon compte"
+      enregistrer: "Enregistrer mon mot de passe"
+      lien_expire_titre: "Le lien a expiré ?"
+      lien_activation_corps: "Il reste valable %{duree}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
+      lien_reset_corps: "Il reste valable %{duree}. Passé ce délai, demandes-en un nouveau depuis « Mot de passe oublié ? »."
