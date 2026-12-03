@@ -14,7 +14,7 @@ fr:
         consented_at: "Consentement"
   public:
     membership:
-      page_title: "Devenir membre — %{structure}"
+      page_title: "Devenir membre : %{structure}"
       eyebrow: "Adhésion à %{structure}"
       title: "Devenir membre de Semisto"
       intro: "Semisto tisse un maillage de forêts comestibles et de jardins-forêts, avec celles et ceux qui les plantent. Adhérer, c'est soutenir cette mission et rejoindre le réseau qui la porte."
@@ -46,13 +46,13 @@ fr:
       method_card_desc: "Visa, Mastercard, …"
       method_transfer_desc: "Paiement par virement"
       consent: "J'adhère à la raison d'être et aux valeurs de %{structure}, et j'accepte que mes données servent à gérer mon adhésion."
-      submit: "Adhérer — %{amount}"
+      submit: "Adhérer (%{amount})"
       submit_via: "Adhérer et payer %{amount} via %{method}"
       stripe_note: "Paiement sécurisé par Stripe, au profit de l'association. Tu seras redirigé·e vers la page de paiement."
       no_stripe_note: "Le paiement en ligne n'est pas encore activé : on te recontacte pour le règlement."
       invalid: "Il manque quelque chose pour finaliser ton adhésion."
       too_many: "Trop de tentatives en peu de temps. Réessaie dans quelques minutes."
-      payment_description: "Adhésion %{year} — %{hub}"
+      payment_description: "Adhésion %{year}, %{hub}"
   mailers:
     membership:
       welcome_paid:
@@ -64,4 +64,4 @@ fr:
         member_until: "Membre adhérent, en ordre de cotisation jusqu'au %{date}."
         my_semisto_blurb: "Ton adhésion ouvre l'accès à My Semisto : l'annuaire du réseau, les Semos et le catalogue de la pépinière-école. Connecte-toi avec cette adresse e-mail, un lien de connexion t'y sera envoyé."
         button: "Découvrir My Semisto"
-        footer: "Au plaisir de te croiser sur le terrain — l'équipe Semisto."
+        footer: "Au plaisir de te croiser sur le terrain, l'équipe Semisto."

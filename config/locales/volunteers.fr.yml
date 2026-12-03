@@ -35,7 +35,7 @@ fr:
         line:
           one: "forfait, 1 jour"
           other: "forfait, %{count} jours"
-        expense_name: "Défraiement volontaire — %{name} — %{date}"
+        expense_name: "Défraiement volontaire, %{name}, %{date}"
         deletion_reason: "Défraiement forfaitaire retiré depuis l'écran Volontaires"
       payment_line: "%{km} km à %{rate} €"
       over_rate: "Tarif au-dessus du plafond légal"

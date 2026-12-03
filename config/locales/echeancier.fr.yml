@@ -60,16 +60,16 @@ fr:
         partial: "en partie payée"
         upcoming: "à venir"
       plan:
-        subject: "Ton échéancier de paiement — %{activity}"
+        subject: "Ton échéancier de paiement : %{activity}"
         title: "Ton échéancier de paiement"
         body_html: "Comme convenu, tu règles ton inscription à <strong>%{activity}</strong> (%{total}) en plusieurs fois. Voici les échéances :"
         reminders: "Tu recevras un petit rappel %{days} jours avant chaque échéance."
       upcoming:
-        subject: "Prochaine échéance le %{date} — %{activity}"
+        subject: "Prochaine échéance le %{date} : %{activity}"
         title: "Ta prochaine échéance approche"
         body_html: "Petit rappel : l'échéance « %{label} » de ton inscription à <strong>%{activity}</strong> tombe le <strong>%{date}</strong>. Montant : <strong>%{amount}</strong>."
       overdue:
-        subject: "Échéance du %{date} en attente — %{activity}"
+        subject: "Échéance du %{date} en attente : %{activity}"
         title: "Une échéance est en attente"
         body_html: "L'échéance « %{label} » du <strong>%{date}</strong> pour ton inscription à <strong>%{activity}</strong> ne nous est pas encore parvenue. Montant : <strong>%{amount}</strong>."
   training:

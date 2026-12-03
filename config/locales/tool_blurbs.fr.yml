@@ -7,16 +7,16 @@
 # oriented work ». Une phrase, au présent, qui dit ce qu'on y met.
 fr:
   tool_blurb:
-    designer_map: La carte du terrain dans le Semisto Designer — croquis, étape du projet, palette et surface, d'un coup d'œil.
+    designer_map: "La carte du terrain dans le Semisto Designer : croquis, étape du projet, palette et surface, d'un coup d'œil."
     message_board: Les annonces et les décisions du projet, gardées au même endroit et faciles à retrouver.
-    todoset: Des listes de tâches, avec un responsable et une échéance — cochées quand c'est fait.
+    todoset: "Des listes de tâches, avec un responsable et une échéance : cochées quand c'est fait."
     vault: Les documents, photos et liens du projet, rangés une bonne fois pour toutes.
     schedule: Les chantiers, réunions et échéances du projet, sur un calendrier partagé.
-    card_table: Le travail avance en colonnes — ce qu'on découvre, ce qu'on fait, ce qui est terminé.
+    card_table: "Le travail avance en colonnes : ce qu'on découvre, ce qu'on fait, ce qui est terminé."
     campfire: La discussion du moment, pour tout ce qui n'a pas besoin d'un message écrit.
     questionnaire: Une question posée automatiquement à toute l'équipe, à intervalle régulier.
     inbox: Une adresse à laquelle transférer un email pour qu'il atterrisse dans le projet.
-    participant_list: Cette formation — qui s'est inscrit, quand on se voit, et où en est chaque paiement.
+    participant_list: "Cette formation : qui s'est inscrit, quand on se voit, et où en est chaque paiement."
     palette: Les espèces retenues pour ce projet, prises au catalogue de la pépinière.
-    plan: La conception du jardin — ses parcelles, ses espèces et l'avancement du chantier.
-    reporting: Les chiffres du projet — ce qui avance, le temps passé, les dépenses.
+    plan: "La conception du jardin : ses parcelles, ses espèces et l'avancement du chantier."
+    reporting: "Les chiffres du projet : ce qui avance, le temps passé, les dépenses."

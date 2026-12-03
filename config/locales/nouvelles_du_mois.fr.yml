@@ -4,7 +4,7 @@ fr:
   mailers:
     membership:
       nouvelle_du_mois:
-        subject: "Les nouvelles de Semisto — %{titre}"
+        subject: "Les nouvelles de Semisto : %{titre}"
         surtitre: "Les nouvelles du mois"
         par: "%{date} · par %{auteur}"
         bouton: "Lire sur My Semisto"

@@ -114,8 +114,8 @@ fr:
         other: "%{count} commandes à traiter d'abord :"
       line_summary: "%{species} %{container} × %{total}"
       for_orders:
-        one: "— pour %{count} commande"
-        other: "— pour %{count} commandes"
+        one: "(pour %{count} commande)"
+        other: "(pour %{count} commandes)"
       qty:
         one: "× %{count}"
         other: "× %{count}"
@@ -154,7 +154,7 @@ fr:
       price: "Prix"
       availability: "Disponibilité"
       status: "Statut"
-      none: "—"
+      none: "Aucun"
       species: "Espèce"
       variety: "Variété"
       quantity: "Quantité totale"
@@ -171,7 +171,7 @@ fr:
       empty_body: "Ajoutez un premier lot pour ouvrir le stock à la commande."
     flash:
       processed: "Commande passée en préparation : le stock est réservé."
-      processed_partial: "Réservation partielle : %{count} ligne(s) non servable(s) — à signaler au client."
+      processed_partial: "Réservation partielle : %{count} ligne(s) non servable(s). À signaler au client."
       readied: "Commande marquée comme prête. Le client est prévenu."
       picked_up: "Commande marquée comme retirée."
       cancelled: "Commande annulée : le stock réservé est libéré."
