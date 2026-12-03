@@ -91,8 +91,12 @@ class Administratio::TvaController < Administratio::BaseController
   end
 
   def destroy_adjustment
-    current_hub.vat_adjustments.find(params[:adjustment_id]).destroy!
-    redirect_to administratio_tva_path(back_params), notice: t("administratio.tva.adjustments.removed")
+    adjustment = current_hub.vat_adjustments.find(params[:adjustment_id])
+    if adjustment.destroy
+      redirect_to administratio_tva_path(back_params), notice: t("administratio.tva.adjustments.removed")
+    else
+      redirect_to administratio_tva_path(back_params), alert: adjustment.errors.full_messages.to_sentence
+    end
   end
 
   private

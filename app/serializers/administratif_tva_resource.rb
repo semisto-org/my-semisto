@@ -179,7 +179,8 @@ class AdministratifTvaResource
         { id: a.id, grille: a.grid, libelle: tr("administratio.tva.grids.g#{a.grid}"), montant: a.amount_cents, motif: a.reason }
       end,
       grilles: VatAdjustment::GRIDS.map { |g| { code: g, libelle: tr("administratio.tva.grids.g#{g}") } },
-      modifiables: @admin
+      # Comme les pièces : un trimestre d'un exercice clôturé ne se régularise plus.
+      modifiables: @admin && verrou_json.nil?
     }
   end
 

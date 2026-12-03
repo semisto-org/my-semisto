@@ -222,6 +222,7 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     ligne = t["pieces"]["lignes"].first
     assert_equal [ true, %w[vat_number pole_ids status] ], ligne.values_at("verrouillee", "champs"), "le verrou laisse libres le statut, les pôles et le n° TVA du contact"
     assert_equal true, t["filtres"]["exercices"].find { |e| e["annee"] == 2026 }["cloture"]
+    assert_equal false, t["depot"]["regularisations"]["modifiables"], "un admin ne régularise pas un trimestre d'un exercice clôturé"
 
     corriger(ex, "vat_rate", "6")
     assert_response :unprocessable_content

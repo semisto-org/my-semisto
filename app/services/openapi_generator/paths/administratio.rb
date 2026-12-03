@@ -671,14 +671,14 @@ class OpenapiGenerator
               "parameters" => [ param("structure_id", "integer"), param("quarter", "string", "e.g. 2026-T3") ]
             },
             "post" => {
-              "summary" => "Record an adjustment in a quarter's return (hub admins): grid 61 (in favour of the State) or 62 (in favour of the declarant), amount in cents, reason. It enters the grids, the balance and the Intervat file",
+              "summary" => "Record an adjustment in a quarter's return (hub admins): grid 61 (in favour of the State) or 62 (in favour of the declarant), amount in cents, reason. It enters the grids, the balance and the Intervat file. A structure_id outside the hub is 404 (without one, the default structure); a quarter covered by a closed fiscal year of the structure is 422 fiscal_year_closed",
               "parameters" => [ param("quarter", "string", "e.g. 2026-T3", required: true), param("structure_id", "integer"),
                                 param("grid", "string", "61 | 62", required: true), param("amount_cents", "integer", "Positive", required: true),
                                 param("reason", "string", nil, required: true) ]
             }
           },
           "/administratio/vat-adjustments/{id}" => {
-            "delete" => { "summary" => "Remove an adjustment (hub admins); the piece journal keeps its trace" }
+            "delete" => { "summary" => "Remove an adjustment (hub admins); the piece journal keeps its trace. 422 fiscal_year_closed when its quarter is covered by a closed fiscal year" }
           },
           "/administratio/vat-declarations/{id}" => {
             "patch" => { "summary" => "Record the payment date or notes of a filing (hub admins)",
