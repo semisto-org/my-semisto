@@ -20,7 +20,8 @@ module Api
         def create
           quarter = VatReturn::Quarter.from_key(params[:quarter])
           return render_error("invalid_quarter", :unprocessable_content) unless quarter
-          structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
+          # Une structure nommée doit être du hub (404 sinon) ; sans structure, celle par défaut.
+          structure = params[:structure_id].present? ? current_hub.structures.find(params[:structure_id]) : Structure.default_for(current_hub)
           adjustment = current_hub.vat_adjustments.create!(
             structure: structure, year: quarter.year, quarter: quarter.number, grid: params[:grid].to_s,
             amount_cents: params[:amount_cents], reason: params[:reason].to_s, created_by: Current.user
@@ -28,8 +29,10 @@ module Api
           render json: VatAdjustmentResource.new(adjustment).serialize, status: :created
         end
 
+        # Un trimestre d'un exercice clôturé : 422 fiscal_year_closed.
         def destroy
-          current_hub.vat_adjustments.find(params[:id]).destroy!
+          adjustment = current_hub.vat_adjustments.find(params[:id])
+          return render_undeletable(adjustment) unless adjustment.destroy
           head :no_content
         end
       end

@@ -125,6 +125,7 @@ class Administratio::DepensesVue
       quarter: trimestre&.key,
       pole_id: sans_pole? ? "aucun" : pole&.id&.to_s,
       project_id: projet&.id&.to_s,
+      projet: projet && { cle: projet.id.to_s, libelle: projet.name },
       montant_min: min,
       montant_max: max,
       justificatif: justificatif_manquant? ? "manquant" : nil,
@@ -133,7 +134,9 @@ class Administratio::DepensesVue
       options: {
         trimestres: trimestres.map { |q| { cle: q.key, libelle: q.label } },
         poles: poles.map { |p| { cle: p.id.to_s, libelle: p.label } } + [ { cle: "aucun", libelle: I18n.t("administratio.liste.sans_pole") } ],
-        projets: projets.map { |p| { cle: p.id.to_s, libelle: p.name } }
+        # Le filtre « Projet ventilé » se cherche (`/my/administratif/projets?ventiles=…`) :
+        # l'écran ne reçoit que s'il a lieu d'être et le projet retenu.
+        projets_ventiles: projets.any?
       }
     }
   end
@@ -143,11 +146,11 @@ class Administratio::DepensesVue
   # La rangée d'UNE pièce, telle que l'édition en ligne la rend.
   def self.ligne_seule(e) = ligne(e, *rapprochements([ e ]).fetch(e.id, [ 0, [] ]))
 
-  # Par pièce : [nombre de mouvements rapprochés, comptes de ces mouvements]
-  # (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
+  # Par pièce (dépenses ou recettes) : [nombre de mouvements rapprochés, comptes
+  # de ces mouvements] (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
   def self.rapprochements(pieces)
     return {} if pieces.empty?
-    mouvements = Transaction.where(reconciled_document_type: "Expense", reconciled_document_id: pieces.map(&:id))
+    mouvements = Transaction.where(reconciled_document_type: pieces.first.class.polymorphic_name, reconciled_document_id: pieces.map(&:id))
                             .pluck(:reconciled_document_id, :cash_account_id)
     comptes = CashAccount.where(id: mouvements.map(&:last).uniq).index_by(&:id)
     mouvements.group_by(&:first).transform_values do |paires|

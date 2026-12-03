@@ -41,8 +41,8 @@ const LISTE: ListeDepenses = {
     reglages: [],
   },
   filtres: {
-    status: null, q: null, quarter: null, pole_id: null, project_id: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
-    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets: [] },
+    status: null, q: null, quarter: null, pole_id: null, project_id: null, projet: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
+    options: { trimestres: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], projets_ventiles: false },
   },
   onglets: [
     { cle: null, libelle: "Tous", nombre: 2 },
@@ -83,11 +83,20 @@ const FICHE: FicheDepense = {
   liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", dupliquer: "/administratio/expenses/new?dupliquer=1" },
 };
 
+const CONTACTS = [
+  { cle: "3", libelle: "Ferme Exemple" },
+  { cle: "5", libelle: "Pépinière Exemple" },
+];
+const PROJETS = [
+  { libelle: "Design", options: [{ cle: "9", libelle: "Jardin Exemple" }] },
+  { libelle: "Standard", options: [{ cle: "10", libelle: "Forêt comestible d'Erpent" }] },
+];
+
 type Appel = { url: string; method: string; body?: string };
 
 const FORMULAIRE: FormulaireDepense = {
   valeurs: {
-    id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", vat_included: false, amount_euros: "", vat_rate: "21",
+    id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", supplier_contact: null, vat_included: false, amount_euros: "", vat_rate: "21",
     billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
     invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
   },
@@ -109,8 +118,6 @@ const FORMULAIRE: FormulaireDepense = {
     paiements: [{ cle: "bank_transfer", libelle: "Virement" }],
     categories: ["Plants", "Outils"],
     poles: [{ cle: "4", libelle: "Pépinière", couleur: "#88aa44" }],
-    contacts: [{ cle: "3", libelle: "Pépinière Exemple" }],
-    projets: [{ cle: "9", libelle: "Forêt comestible d'Erpent" }],
   },
 };
 
@@ -140,6 +147,11 @@ function stub({
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/contacts?")) {
+        const q = new URL(url, "http://x").searchParams.get("q") ?? "";
+        return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
+      }
+      if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
       if (url.includes("/my/administratif/depenses/formulaire")) {
         const id = new URL(url, "http://x").searchParams.get("id");
         return ok({ formulaire: id ? { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00" } } : FORMULAIRE });

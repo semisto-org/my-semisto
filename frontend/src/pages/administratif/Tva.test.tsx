@@ -231,7 +231,7 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(google).getByRole("button", { name: /À vérifier, Autoliquidation/ })).toBeInTheDocument();
     expect(within(google).getByText("Complète")).toBeInTheDocument();
     const pied = screen.getByTestId("pied");
-    expect(within(pied).getByText("Total · 2 pièces")).toBeInTheDocument();
+    expect(within(pied).getByText("Total des pièces affichées (2)")).toBeInTheDocument();
     expect(within(pied).getByText("242,00 €")).toBeInTheDocument();
   });
 
@@ -375,6 +375,22 @@ describe("Administratif, TVA du trimestre", () => {
     const r = rangee("Inscription atelier");
     expect(within(r).getByTestId("interne")).toHaveTextContent("Interne, Pièce interne : paiement d'inscription");
     expect(within(r).getByRole("button", { name: /Cotisations, Rubrique/ })).toBeInTheDocument();
+  });
+
+  it("exercice clôturé : un admin voit le verrou et les régularisations, sans pouvoir en ajouter ni en retirer", async () => {
+    const tva: Tva = {
+      ...TVA,
+      verrou: { exercice: "2026", message: "L'exercice 2026 de Semisto ASBL est clôturé." },
+      depot: { ...TVA.depot!, regularisations: { ...TVA.depot!.regularisations, modifiables: false } },
+    };
+    stub({ tva });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    expect(screen.getByText(/exercice 2026 de Semisto ASBL est clôturé/)).toBeInTheDocument();
+    const bloc = screen.getByTestId("regularisations");
+    expect(within(bloc).getByText(/Écart du T2/)).toBeInTheDocument();
+    expect(within(bloc).queryByRole("button", { name: /Retirer/ })).toBeNull();
+    expect(within(bloc).queryByRole("button", { name: /Ajouter/ })).toBeNull();
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
