@@ -99,6 +99,7 @@ module Financio
     def planned_json
       { title: t("#{T}.planned.title"), add: t("#{T}.planned.add").delete_suffix(" →"), empty: t("#{T}.planned.empty"),
         withdraw: t("#{T}.planned.withdraw"), withdraw_confirm: t("#{T}.planned.withdraw_confirm"),
+        withdrawn: t("financio.planned_expenses.destroy.destroyed"), not_yours: t("financio.planned_expenses.destroy.not_yours"),
         items: treasury.planned.map do |item|
           doc = item.document
           { id: doc.id, due: l(item.due_on, format: :short), name: doc.name,

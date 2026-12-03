@@ -2131,7 +2131,7 @@ class OpenapiGenerator
                        "bar, last_movement}]}, projection {title, hint, line, months, rows [{key start|receivables|habitual|payables|planned|running|end, label, " \
                        "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
                        "method}, receivables and payables {title, total, calcul, empty, items [{id, name, who, due, late, amount}] (12 at most), more}, " \
-                       "planned {title, add, empty, withdraw, withdraw_confirm, items [{id, due, name, by, amount, mine}]}. mine = the user reported it and it " \
+                       "planned {title, add, empty, withdraw, withdraw_confirm, withdrawn, not_yours, items [{id, due, name, by, amount, mine}]}. mine = the user reported it and it " \
                        "is still planned: DELETE /financio/planned_expenses/{id} withdraws it. Requires financio.",
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }

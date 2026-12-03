@@ -1,0 +1,292 @@
+import { useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { useFinancesTreasury, useWithdrawPlannedExpense, type FinancesTreasury, type OutstandingList, type ProjectionCell } from "../../api/finances";
+import { useAlertText, useAnnouncer } from "../../lib/announce";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { bouton, focus } from "../academy/CadreAcademy";
+import { CadreFinances, useLentilleFinances } from "./CadreFinances";
+import { CalculPopover } from "./CalculPopover";
+
+// « Trésorerie » (v1 `financio/treasury`, ISC-1521 → ISC-1523, ISC-1546) :
+// l'argent disponible compte par compte, ce qui va entrer et sortir dans les
+// trois prochains mois (chaque case avec son détail), qui nous doit, ce que
+// nous devons, et les dépenses déjà prévues, que leur auteur peut retirer.
+
+const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-loam-900";
+
+export function Tresorerie() {
+  const lentille = useLentilleFinances();
+  const [params] = useSearchParams();
+  const requete = useFinancesTreasury(params.get("structure_id"), lentille === true);
+  return (
+    <CadreFinances titre="Trésorerie" lentille={lentille} requete={requete}>
+      {(page) => <Contenu page={page} />}
+    </CadreFinances>
+  );
+}
+
+function Contenu({ page }: { page: FinancesTreasury }) {
+  const { accounts, projection, receivables, payables, planned } = page;
+  if (!accounts || !projection || !receivables || !payables || !planned) return null;
+  return (
+    <>
+      <section aria-labelledby="finances-accounts-title" data-testid="finances-accounts">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="finances-accounts-title" className={titre2}>
+            {accounts.title}
+          </h2>
+          <div className="flex-1" />
+          <span className="text-sm text-loam-600">
+            {accounts.total_label}{" "}
+            <strong className="text-lg tabular-nums text-loam-900">
+              <CalculPopover calcul={accounts.calcul} value={accounts.total} testId="finances-accounts-total" />
+            </strong>
+          </span>
+        </div>
+        <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          {accounts.items.map((a) => (
+            <li key={a.id} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="finances-account">
+              <span className="truncate text-sm font-semibold text-loam-800">{a.name}</span>
+              {a.structure && <span className="text-xs text-loam-600">{a.structure}</span>}
+              <span className={`text-2xl font-semibold tracking-tight tabular-nums ${a.negative ? "text-danger-700" : "text-loam-900"}`}>{a.balance}</span>
+              <div aria-hidden="true" className="h-1.5 rounded-full bg-loam-100">
+                <div className="h-1.5 rounded-full bg-brand-400" style={{ width: `${a.bar}%` }} />
+              </div>
+              <span className="text-sm text-loam-600">{a.last_movement}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Projection projection={projection} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Encours cle="receivables" liste={receivables} ton="text-feuille-700" />
+        <Encours cle="payables" liste={payables} ton="text-danger-700" />
+      </div>
+
+      <Prevues planned={planned} structureId={page.frame.structure_id} />
+    </>
+  );
+}
+
+const TONS: Record<ProjectionCell["tone"], string> = {
+  strong: "font-semibold text-loam-900",
+  zero: "text-loam-600",
+  plus: "text-feuille-700",
+  minus: "text-danger-700",
+};
+
+function Projection({ projection }: { projection: NonNullable<FinancesTreasury["projection"]> }) {
+  return (
+    <section className={section} aria-labelledby="finances-projection-title" data-testid="finances-projection">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id="finances-projection-title" className={titre2}>
+          {projection.title}
+        </h2>
+        <span className="text-sm text-loam-600">{projection.hint}</span>
+      </div>
+      {/* Le tableau garde ses trois mois côte à côte : sur un téléphone, il
+          défile dans son cadre (au clavier aussi), jamais la page, et la
+          colonne des postes reste en place pendant qu'il défile. */}
+      <div
+        role="region"
+        aria-label={`Tableau : ${projection.title}`}
+        tabIndex={0}
+        className={`mt-4 overflow-x-auto ${focus}`}
+        data-testid="finances-projection-scroll"
+      >
+        <table className="w-full min-w-[560px] border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+              <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pr-3 font-bold">
+                {projection.line}
+              </th>
+              {projection.months.map((m) => (
+                <th key={m} scope="col" className="py-2 pl-3 text-right font-bold">
+                  {m}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-loam-100">
+            {projection.rows.map((row) => (
+              <tr key={row.key} className={row.strong ? "bg-loam-50/70" : undefined} data-testid={`finances-projection-${row.key}`}>
+                <th scope="row" className={`sticky left-0 z-[1] w-36 py-2.5 pr-3 text-left font-normal sm:w-auto ${row.strong ? "bg-loam-50" : "bg-white"}`}>
+                  <span className={`block ${row.strong ? "font-semibold text-loam-900" : "text-loam-800"}`}>{row.label}</span>
+                  {row.hint && <span className="block text-xs text-loam-600">{row.hint}</span>}
+                </th>
+                {row.cells.map((cell, i) => (
+                  <td key={i} className={`py-1 pl-3 text-right tabular-nums ${TONS[cell.tone]}`}>
+                    <CalculPopover calcul={cell.calcul} value={cell.value} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {projection.threshold && (
+              <tr>
+                <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-3 text-left font-normal text-loam-600">
+                  {projection.threshold.label}
+                </th>
+                {projection.threshold.cells.map((c, i) => (
+                  <td key={i} className="py-3 pl-3 text-right">
+                    <span
+                      className={`inline-block rounded-md px-2 py-1 text-xs font-bold ${c.below ? "bg-danger-50 text-danger-700" : "bg-feuille-50 text-feuille-700"}`}
+                      data-testid="finances-projection-verdict"
+                    >
+                      {c.text}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-loam-600">{projection.method}</p>
+    </section>
+  );
+}
+
+function Encours({ cle, liste, ton }: { cle: "receivables" | "payables"; liste: OutstandingList; ton: string }) {
+  const id = `finances-${cle}-title`;
+  return (
+    <section className={section} aria-labelledby={id} data-testid={`finances-${cle}`}>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h2 id={id} className={titre2}>
+          {liste.title}
+        </h2>
+        <div className="flex-1" />
+        <span className={`text-lg font-semibold tabular-nums ${ton}`}>
+          <CalculPopover calcul={liste.calcul} value={liste.total} />
+        </span>
+      </div>
+      {liste.items.length > 0 ? (
+        <>
+          <ul className="m-0 mt-3 list-none divide-y divide-loam-100 p-0">
+            {liste.items.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                <span className="min-w-[9rem] flex-1">
+                  <span className="block truncate text-sm font-medium text-loam-900">{item.name}</span>
+                  <span className="block text-xs text-loam-600">
+                    {item.who ? `${item.who} ` : ""}
+                    {item.due}
+                  </span>
+                </span>
+                {item.late && <span className="flex-none rounded-md bg-danger-50 px-2 py-0.5 text-xs font-bold text-danger-700">{item.late}</span>}
+                <span className="w-24 flex-none text-right text-sm font-semibold tabular-nums text-loam-900">{item.amount}</span>
+              </li>
+            ))}
+          </ul>
+          {liste.more && <p className="mb-0 mt-2 text-sm text-loam-600">{liste.more}</p>}
+        </>
+      ) : (
+        <p className="mb-0 mt-3 text-sm text-loam-600">{liste.empty}</p>
+      )}
+    </section>
+  );
+}
+
+function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasury["planned"]>; structureId: string }) {
+  const h2 = useRef<HTMLHeadingElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const declencheurs = useRef(new Map<number, HTMLButtonElement>());
+  const [confirme, setConfirme] = useState<number | null>(null);
+  const [dit, annoncer] = useAnnouncer();
+  const [refus, setRefus, refusCle] = useAlertText();
+  const retirer = useWithdrawPlannedExpense();
+
+  const annuler = (id: number) => {
+    setConfirme(null);
+    declencheurs.current.get(id)?.focus();
+  };
+  const confirmer = (id: number) => {
+    setRefus(null);
+    retirer.mutate(id, {
+      onSuccess: () => {
+        setConfirme(null);
+        annoncer(planned.withdrawn);
+        h2.current?.focus();
+      },
+      onError: (e) => {
+        setConfirme(null);
+        setRefus(e instanceof ApiError && e.status === 404 ? planned.not_yours : "Le retrait n'a pas abouti. Réessaie dans un instant.");
+        window.setTimeout(() => alerte.current?.focus(), 0);
+      },
+    });
+  };
+
+  return (
+    <section className="min-w-0 rounded-2xl border border-loam-200/70 bg-loam-50/60 p-5 sm:p-6" aria-labelledby="finances-planned-title" data-testid="finances-planned">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="finances-planned-title" ref={h2} tabIndex={-1} className={`${titre2} focus:outline-none`}>
+          {planned.title}
+        </h2>
+        <div className="flex-1" />
+        <Link
+          to={`/finances/planned-expenses/new?${new URLSearchParams({ structure_id: structureId })}`}
+          className={`${bouton} border border-brand-200 bg-white text-brand-700 hover:bg-brand-50`}
+          data-testid="finances-planned-add"
+        >
+          {planned.add}
+        </Link>
+      </div>
+      {refus && (
+        <p key={refusCle} ref={alerte} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+          {refus}
+        </p>
+      )}
+      {planned.items.length > 0 ? (
+        <ul className="m-0 mt-3 list-none divide-y divide-loam-200/60 p-0">
+          {planned.items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-2 py-2 text-sm" data-testid="finances-planned-item">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="w-24 flex-none text-loam-600">{item.due}</span>
+                <span className="min-w-[8rem] flex-1 text-loam-900">
+                  {item.name}
+                  {item.by && <span className="text-xs text-loam-600"> {item.by}</span>}
+                </span>
+                <span className="flex-none font-semibold tabular-nums text-loam-900">{item.amount}</span>
+                {item.mine && (
+                  <button
+                    type="button"
+                    ref={(b) => {
+                      if (b) declencheurs.current.set(item.id, b);
+                      else declencheurs.current.delete(item.id);
+                    }}
+                    aria-expanded={confirme === item.id}
+                    onClick={() => setConfirme(confirme === item.id ? null : item.id)}
+                    className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-xs font-semibold text-danger-700 hover:bg-danger-50 ${focus}`}
+                    data-testid="finances-planned-withdraw"
+                  >
+                    {planned.withdraw}
+                    <span className="sr-only"> {item.name}</span>
+                  </button>
+                )}
+              </div>
+              {confirme === item.id && (
+                <ConfirmationEnLigne
+                  texte={planned.withdraw_confirm}
+                  libelle={planned.withdraw}
+                  danger
+                  nommeeParLaQuestion
+                  envoi={retirer.isPending}
+                  onConfirmer={() => confirmer(item.id)}
+                  onAnnuler={() => annuler(item.id)}
+                  testId="finances-planned-confirm"
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-0 mt-3 text-sm text-loam-600">{planned.empty}</p>
+      )}
+      <p role="status" className="sr-only" data-testid="finances-planned-status">
+        {dit}
+      </p>
+    </section>
+  );
+}
