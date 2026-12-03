@@ -184,7 +184,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/administratif/echeancier\?}, entree["url"]
   end
 
-  test "un exercice et un subside s'ouvrent dans leur fiche v2, la gouvernance reste en v1" do
+  test "un exercice et un subside s'ouvrent dans leur fiche v2, le listing TVA reste en v1" do
     fy = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(@annee, 1, 1), ends_on: Date.new(@annee, 12, 31))
     funder = @hub.contacts.create!(kind: "organisation", organisation_name: "Région wallonne (essai)")
     subsidy = @hub.subsidies.create!(structure: @semisto, funder: funder, title: "Biodiversité (essai)", status: "granted",
@@ -204,6 +204,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_equal({ "piece" => subsidy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s },
                  Rack::Utils.parse_query(URI(s["lien"]).query))
 
-    assert_match %r{\A/administratio/}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance n'a pas d'écran v2"
+    assert_match %r{\A/app/administratif/gouvernance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
+    assert_match %r{\A/administratio/}, ligne(e, "client_listing")["lien"], "le listing TVA n'a pas d'écran v2"
   end
 end
