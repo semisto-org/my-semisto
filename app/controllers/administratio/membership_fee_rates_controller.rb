@@ -5,6 +5,9 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   # #405 — le barème est propre à une STRUCTURE : le formulaire la propose et la
   # liste la rappelle (dès que le hub en tient plusieurs).
   before_action :set_structure_filter, only: %i[index new create]
+  # A17 (sécurité) : une période fixe ce que paieront tous les membres : admins
+  # du hub (comme l'API) ; la liste reste lisible par la lentille.
+  before_action :require_hub_admin!, only: %i[new create destroy]
 
   def index
     @rates = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc)
@@ -15,7 +18,13 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   end
 
   def create
-    current_hub.membership_fee_rates.create!(rate_params.merge(amount_cents: euros_to_cents(params.dig(:membership_fee_rate, :amount_euros))))
+    cents = MontantSaisi.cents(params.dig(:membership_fee_rate, :amount_euros))
+    if cents.nil?
+      @rate = current_hub.membership_fee_rates.new(rate_params)
+      @rate.errors.add(:base, t("administratio.membership_fee_rates.montant_illisible"))
+      return render :new, status: :unprocessable_entity
+    end
+    current_hub.membership_fee_rates.create!(rate_params.merge(amount_cents: cents))
     redirect_to administratio_membership_fee_rates_path, notice: t("flash.administratio_membership_fee_rates.created")
   rescue ActiveRecord::RecordInvalid => e
     @rate = e.record
@@ -38,9 +47,10 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
     params.require(:membership_fee_rate).permit(:membership_type, :valid_from, :valid_until, :structure_id)
   end
 
-  def euros_to_cents(euros)
-    (euros.to_s.tr(",", ".").to_d * 100).to_i
-  rescue ArgumentError
-    0
+  def hub_admin? = current_membership&.admin?
+  helper_method :hub_admin?
+
+  def require_hub_admin!
+    redirect_to administratio_membership_fee_rates_path, alert: t("flash.tenancy.admins_only") unless hub_admin?
   end
 end

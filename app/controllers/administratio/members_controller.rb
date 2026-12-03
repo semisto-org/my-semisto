@@ -22,6 +22,11 @@ class Administratio::MembersController < Administratio::BaseController
   GESTES_ADRESSES = %i[edit_emails add_email remove_email resend_email primary_email].freeze
   before_action :garder_adresses, only: GESTES_ADRESSES
 
+  # A17 (sécurité) : la promotion de contacts et les envois en masse écrivent à
+  # des dizaines de personnes au nom de l'ASBL : admins du hub (comme l'API).
+  GESTES_DE_MASSE = %i[from_contacts promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
+  before_action :garder_gestes_de_masse, only: GESTES_DE_MASSE
+
   # P3 — la campagne 2026 met tout le monde en ordre jusqu'à la fin de l'année.
   # La boucle vit dans `MembershipFeeCampaign` (partagée avec l'API).
   CAMPAIGN_PERIOD_END = MembershipFeeCampaign::PERIOD_END
@@ -260,6 +265,10 @@ class Administratio::MembersController < Administratio::BaseController
 
   def set_enrollment
     @enrollment = current_hub.member_enrollments.find(params[:id])
+  end
+
+  def garder_gestes_de_masse
+    redirect_to administratio_members_path, alert: t("flash.tenancy.admins_only") unless current_membership&.admin?
   end
 
   def garder_adresses

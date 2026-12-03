@@ -726,7 +726,7 @@ class OpenapiGenerator
           },
           "/administratio/members/promote_contacts" => {
             "post" => {
-              "summary" => "Promote hub contacts (email required, not yet members) to adherent members with an offered fee; optional welcome email. 422 none_promoted",
+              "summary" => "Promote hub contacts (email required, not yet members) to adherent members with an offered fee; optional welcome email. Hub admins only (403 forbidden). 422 none_promoted",
               "parameters" => [
                 { "name" => "contact_ids[]", "in" => "query", "required" => true,
                   "schema" => { "type" => "array", "items" => { "type" => "integer" } } },
@@ -735,27 +735,28 @@ class OpenapiGenerator
             }
           },
           "/administratio/members/fee_campaign" => {
-            "post" => { "summary" => "BULK EMAIL — membership fee campaign 2026: for every member not in good standing until Dec 31, opens a pending fee + payment link and emails it. Idempotent; returns `sent`" }
+            "post" => { "summary" => "BULK EMAIL: membership fee campaign 2026: for every member not in good standing until Dec 31, opens a pending fee + payment link and emails it. Hub admins only (403 forbidden). Idempotent; returns `sent`" }
           },
           "/administratio/members/conversion_value_emails" => {
-            "post" => { "summary" => "BULK EMAIL — offered-membership conversion, send #1: the value email (no amount). Each enrollment receives it once; returns `sent`" }
+            "post" => { "summary" => "BULK EMAIL: offered-membership conversion, send #1: the value email (no amount). Hub admins only (403 forbidden). Each enrollment receives it once; returns `sent`" }
           },
           "/administratio/members/conversion_invitations" => {
-            "post" => { "summary" => "BULK EMAIL — offered-membership conversion, send #2: voluntary invitation with payment link, 7+ days after the value email. Idempotent; returns `sent`" }
+            "post" => { "summary" => "BULK EMAIL: offered-membership conversion, send #2: voluntary invitation with payment link, 7+ days after the value email. Hub admins only (403 forbidden). Idempotent; returns `sent`" }
           },
           "/administratio/membership_fee_rates" => {
             "post" => {
-              "summary" => "Add a membership fee rate period (read them at GET /asbl/rates)",
+              "summary" => "Add a membership fee rate period (read them at GET /asbl/rates or /my/administratif/membres/bareme). Hub admins only (403 forbidden). " \
+                           "422 invalid_amount when amount_cents is not an integer or amount_euros cannot be read (never stored as 0)",
               "parameters" => [
                 param("membership_type", "string", "adherent | effectif", required: true),
-                param("amount_cents", "integer"), param("amount_euros", "string", "Alternative to amount_cents"),
+                param("amount_cents", "integer"), param("amount_euros", "string", "Alternative to amount_cents, as typed: 20 or 20,50"),
                 param("valid_from", "string", format: "date", required: true),
                 param("valid_until", "string", format: "date"), param("structure_id", "integer")
               ]
             }
           },
           "/administratio/membership_fee_rates/{id}" => {
-            "delete" => { "summary" => "Delete a fee rate period — refused (422 undeletable) once the period has started" }
+            "delete" => { "summary" => "Delete a fee rate period: refused (422 undeletable) once the period has started. Hub admins only (403 forbidden)" }
           },
           "/administratio/general_assemblies" => {
             "post" => { "summary" => "Create a general assembly (read them at GET /asbl/assemblies)", "parameters" => assembly_params }
@@ -772,12 +773,13 @@ class OpenapiGenerator
           },
           "/administratio/full-member-requests/{id}/accept" => {
             "patch" => {
-              "summary" => "Accept a pending « become effectif » request: the enrollment becomes effectif at effective_on (journaled)",
+              "summary" => "Accept a pending « become effectif » request: the enrollment becomes effectif at effective_on (journaled). Hub admins only (403 forbidden); " \
+                           "422 invalid when effective_on is not an ISO date (YYYY-MM-DD); 404 for a request of another hub",
               "parameters" => [ param("effective_on", "string", "Defaults to today (on screen: the date of the GA)", format: "date") ]
             }
           },
           "/administratio/full-member-requests/{id}/decline" => {
-            "patch" => { "summary" => "Decline a pending « become effectif » request" }
+            "patch" => { "summary" => "Decline a pending « become effectif » request. Hub admins only (403 forbidden); 404 for a request of another hub" }
           }
         }
       end
