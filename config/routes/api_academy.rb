@@ -117,6 +117,7 @@ resources :participants, only: %i[update] do
     post :send_payment_link
     post :remind_deposit
     post :resend_confirmation
+    post :refund_payment # v2 : rembourser un paiement encaissé, depuis la fiche (Payment#refund!)
     post :catch_up_messages # 2026-10-24 — rattrapage des emails écrits aux participant·es
   end
 end

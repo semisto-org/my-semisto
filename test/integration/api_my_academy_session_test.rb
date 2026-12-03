@@ -103,7 +103,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal 27_000, l.dig("paiement", "du_cents")
     assert_equal [ "paid", "upcoming" ], l.dig("echeancier", "echeances").map { |e| e["etat"] }
     assert_equal 17_000, l.dig("echeancier", "reste_cents")
-    assert_match %r{\A/participants/\d+/edit\z}, l["fiche"]
+    assert_match %r{\A/app/academy/sessions/\d+/registrations/\d+\z}, l["fiche"]
 
     enfant = tarif!(@liste, "Enfant", 5_000)
     inscrire!("Gaston", "registered", tarif: enfant)
