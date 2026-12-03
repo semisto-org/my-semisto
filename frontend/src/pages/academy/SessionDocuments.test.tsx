@@ -10,7 +10,12 @@ import { repondreSommaireVide } from "../../test/sommaireVide";
 vi.mock("../../api/envoiDirect", async (original) => ({
   ...(await original<typeof import("../../api/envoiDirect")>()),
   envoyerFichier: vi.fn(async (file: File, { progres }: { progres?: (f: number) => void }) => {
-    progres?.(1);
+    for (const f of [0.1, 0.3, 0.6, 1]) {
+      await new Promise((ok) => setTimeout(ok, 5));
+      progres?.(f);
+    }
+    // Le dépôt qui suit prend son temps, comme sur le réseau.
+    await new Promise((ok) => setTimeout(ok, 5));
     return `signed-${file.name}`;
   }),
 }));
@@ -90,6 +95,16 @@ function stub({ page = PAGE, status = 200, error = {} as unknown } = {}) {
   return { writes };
 }
 
+// What a live region said, change after change (an empty text included).
+function record(node: HTMLElement) {
+  const heard: string[] = [];
+  new MutationObserver(() => {
+    const text = node.textContent ?? "";
+    if (heard[heard.length - 1] !== text) heard.push(text);
+  }).observe(node, { childList: true, characterData: true, subtree: true });
+  return heard;
+}
+
 function renderPage(entry = "/academy/sessions/4/documents") {
   const router = createMemoryRouter(routes, { initialEntries: [entry] });
   render(
@@ -140,6 +155,62 @@ describe("Academy, l'onglet Documents d'une session", () => {
     expect(writes).toEqual([{ method: "POST", url: "/my/academy/sessions/4/documents", body: { files: ["signed-a.pdf", "signed-b.pdf"], session_id: 90 } }]);
     await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter des documents" })).toHaveFocus());
     await waitFor(() => expect(screen.getByTestId("documents-count")).toHaveTextContent("5 documents"));
+  });
+
+  it("the same success twice is announced twice, and the progress by steps", async () => {
+    stub();
+    renderPage();
+    const status = await screen.findByTestId("documents-announce");
+    const heard = record(status);
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(await screen.findByRole("button", { name: "Ajouter des documents" }));
+      const form = screen.getByTestId("document-form");
+      const progress = record(within(form).getByTestId("document-progress-announce"));
+      fireEvent.change(within(form).getByLabelText(/Fichiers/), { target: { files: [new File(["a"], "a.pdf")] } });
+      fireEvent.click(within(form).getByRole("button", { name: "Déposer" }));
+      await waitFor(() => expect(heard.filter((t) => t === "1 document déposé.")).toHaveLength(i + 1));
+      expect(progress.filter(Boolean)).toEqual(["Envoi : 0 %", "Envoi : 25 %", "Envoi : 50 %", "Envoi : 100 %"]);
+    }
+    expect(heard).toEqual(["1 document déposé.", "", "1 document déposé."]);
+  });
+
+  it("the same refusal twice is a new alert each time", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Ajouter des documents" }));
+    const form = screen.getByTestId("document-form");
+    fireEvent.click(within(form).getByRole("button", { name: "Déposer" }));
+    const first = within(form).getByRole("alert");
+    fireEvent.click(within(form).getByRole("button", { name: "Déposer" }));
+    const second = within(form).getByRole("alert");
+    expect(second).toHaveTextContent("Choisis au moins un fichier.");
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Renommer Plan d'accès" }));
+    const rename = screen.getByTestId("document-rename-form");
+    fireEvent.change(within(rename).getByRole("textbox", { name: "Nom du document" }), { target: { value: "" } });
+    fireEvent.click(within(rename).getByRole("button", { name: "Renommer" }));
+    const once = within(rename).getByRole("alert");
+    fireEvent.click(within(rename).getByRole("button", { name: "Renommer" }));
+    expect(within(rename).getByRole("alert")).not.toBe(once);
+    expect(within(rename).getByRole("textbox", { name: "Nom du document" })).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("the same success twice: the rename is announced again", async () => {
+    stub();
+    renderPage();
+    const heard = record(await screen.findByTestId("documents-announce"));
+    for (const name of ["Plan A", "Plan B"]) {
+      const current = name === "Plan A" ? "Plan d'accès" : "Plan A";
+      const button = await screen.findByRole("button", { name: `Renommer ${current}` });
+      await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+      fireEvent.click(button);
+      fireEvent.change(screen.getByRole("textbox", { name: "Nom du document" }), { target: { value: name } });
+      fireEvent.click(within(screen.getByTestId("document-rename-form")).getByRole("button", { name: "Renommer" }));
+      await screen.findByRole("button", { name: `Renommer ${name}` });
+    }
+    await waitFor(() => expect(heard).toEqual(["Document renommé.", "", "Document renommé."]));
   });
 
   it("refuses a file over the limit before sending anything", async () => {
@@ -197,7 +268,7 @@ describe("Academy, l'onglet Documents d'une session", () => {
     await waitFor(() => expect(screen.getByTestId("documents-announce")).toHaveTextContent("Document retiré : il est dans la corbeille du projet."));
     expect(writes).toEqual([{ method: "DELETE", url: "/recordings/203", body: null }]);
     await waitFor(() => expect(screen.getByTestId("documents-count")).toHaveTextContent("2 documents"));
-    expect(screen.getByTestId("documents-count")).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId("documents-count")).toHaveFocus());
     expect(screen.getAllByTestId("documents-group")).toHaveLength(1);
   });
 

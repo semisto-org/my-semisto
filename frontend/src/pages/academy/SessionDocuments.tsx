@@ -11,6 +11,7 @@ import {
   type SessionDocumentsPage,
 } from "../../api/academySessionDocuments";
 import { tailleLisible } from "../../api/envoiDirect";
+import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton, carte, focus } from "./CadreAcademy";
 import { EnteteSession } from "./EnteteSession";
@@ -81,12 +82,14 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const emptyTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [announce, setAnnounce] = useState("");
-  const [error, setError] = useState<{ text: string; n: number } | null>(null);
+  // Deux succès identiques (« 1 document déposé. » deux fois) s'annoncent
+  // chacun ; deux refus identiques aussi (l'alerte se remonte).
+  const [announcement, announce] = useAnnouncer();
+  const [error, setError, alertKey] = useAlertText();
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus();
-  }, [error]);
+  }, [error, alertKey]);
 
   const close = (returnFocus: false | "trigger" | "count") => {
     setOpen(false);
@@ -94,7 +97,6 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
     // alors au compte, qui reste en place.
     if (returnFocus) requestAnimationFrame(() => (returnFocus === "count" ? countHeading.current : (trigger.current ?? emptyTrigger.current))?.focus());
   };
-  const fail = (text: string) => setError((x) => ({ text, n: (x?.n ?? 0) + 1 }));
 
   return (
     <section aria-labelledby="session-documents-title" className="flex flex-col gap-5">
@@ -125,11 +127,11 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
       </div>
 
       <p role="status" className="sr-only" data-testid="documents-announce">
-        {announce}
+        {announcement}
       </p>
       {error && (
-        <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-danger-700 focus:outline-none">
-          {error.text}
+        <p key={alertKey} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-danger-700 focus:outline-none">
+          {error}
         </p>
       )}
 
@@ -139,7 +141,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
           onCancel={() => close("trigger")}
           onDone={(count) => {
             setError(null);
-            setAnnounce(`${count} document${count > 1 ? "s" : ""} déposé${count > 1 ? "s" : ""}.`);
+            announce(`${count} document${count > 1 ? "s" : ""} déposé${count > 1 ? "s" : ""}.`);
             close(d.total === 0 ? "count" : "trigger");
           }}
         />
@@ -167,9 +169,9 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
           countHeading={countHeading}
           onAnnounce={(text) => {
             setError(null);
-            setAnnounce(text);
+            announce(text);
           }}
-          onError={fail}
+          onError={setError}
         />
       ))}
     </section>
@@ -182,8 +184,21 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
   const [files, setFiles] = useState<File[]>([]);
   const [target, setTarget] = useState("");
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const [progress, setProgress] = useState<number | null>(null);
+  // La progression se lit à chaque événement, mais ne s'annonce que par
+  // paliers : au départ, tous les 25 %, à la fin. Deux paliers ne se suivent
+  // jamais à l'identique : le texte se pose tel quel.
+  const [progressAnnouncement, announceProgress] = useState("");
+  const step = useRef(-1);
+  const onProgress = (fraction: number) => {
+    setProgress(fraction);
+    const reached = Math.floor(Math.min(1, fraction) * 4);
+    if (reached > step.current) {
+      step.current = reached;
+      announceProgress(`Envoi : ${reached * 25} %`);
+    }
+  };
   const limit = tailleLisible(d.max_bytes);
 
   useEffect(() => input.current?.focus(), []);
@@ -199,9 +214,10 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
       return;
     }
     setError(null);
-    setProgress(0);
+    step.current = -1;
+    onProgress(0);
     deposit.mutate(
-      { files, sessionId: target, name, onProgress: setProgress },
+      { files, sessionId: target, name, onProgress },
       {
         onSuccess: (r) => onDone(r.count),
         onError: (x) => {
@@ -244,7 +260,7 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
               setFiles(Array.from(e.target.files ?? []));
               setError(null);
             }}
-            aria-invalid={error !== null}
+            aria-invalid={error !== null || undefined}
             aria-describedby={`session-document-files-hint${error ? " session-document-error" : ""}`}
             className={`${field} py-2`}
           />
@@ -271,15 +287,18 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
           </span>
         </label>
         {error && (
-          <p id="session-document-error" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2">
+          <p id="session-document-error" key={alertKey} role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2">
             {error}
           </p>
         )}
         {progress !== null && deposit.isPending && (
-          <p role="status" className="m-0 text-sm text-loam-600 sm:col-span-2" data-testid="document-progress">
+          <p className="m-0 text-sm text-loam-600 sm:col-span-2" data-testid="document-progress">
             Envoi : {Math.round(progress * 100)} %
           </p>
         )}
+        <p role="status" className="sr-only" data-testid="document-progress-announce">
+          {deposit.isPending ? progressAnnouncement : ""}
+        </p>
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
           <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {deposit.isPending ? "Dépôt en cours…" : "Déposer"}
@@ -382,7 +401,13 @@ function Row({
                 type="button"
                 aria-expanded={renaming}
                 aria-label={`Renommer ${doc.name}`}
-                onClick={() => (renaming ? stopRenaming() : setRenaming(true))}
+                // Jusqu'à la relecture du nouveau nom, le champ ne se rouvre pas :
+                // il partirait de l'ancien, et son envoi serait ignoré.
+                aria-disabled={(rename.isPending && !renaming) || undefined}
+                onClick={() => {
+                  if (renaming) stopRenaming();
+                  else if (!rename.isPending) setRenaming(true);
+                }}
                 className={`${small} text-loam-700 hover:bg-loam-50`}
               >
                 Renommer
@@ -444,8 +469,9 @@ function Row({
               remove.mutate(doc.recording_id, {
                 onSuccess: () => {
                   onAnnounce("Document retiré : il est dans la corbeille du projet.");
-                  // La ligne s'en va : le focus va au compte, qui a changé.
-                  requestAnimationFrame(() => countHeading.current?.focus());
+                  // La ligne s'en va : le focus va au compte, qui reste en place.
+                  // Tout de suite, pendant que la ligne existe encore : jamais au BODY.
+                  countHeading.current?.focus();
                 },
                 onError: (x) => {
                   setConfirming(false);
@@ -476,7 +502,7 @@ function RenameForm({
   onSubmit: (name: string, fail: (text: string) => void) => void;
 }) {
   const [name, setName] = useState(doc.name);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const input = useRef<HTMLInputElement>(null);
   const errorId = `document-rename-error-${doc.recording_id}`;
   useEffect(() => {
@@ -517,7 +543,7 @@ function RenameForm({
           onChange={(e) => setName(e.target.value)}
           maxLength={255}
           autoComplete="off"
-          aria-invalid={error !== null}
+          aria-invalid={error !== null || undefined}
           aria-describedby={error ? errorId : undefined}
           className={field}
         />
@@ -529,7 +555,7 @@ function RenameForm({
         Annuler
       </button>
       {error && (
-        <p id={errorId} role="alert" className="m-0 w-full text-sm text-danger-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 w-full text-sm text-danger-700">
           {error}
         </p>
       )}
