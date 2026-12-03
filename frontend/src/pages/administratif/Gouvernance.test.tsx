@@ -256,6 +256,7 @@ describe("Administratif, Gouvernance", () => {
     expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/mandates/1", method: "DELETE" });
     await attendreFocus("link", { name: /^Modifier\s?le mandat de Ancien Exemple$/ });
     expect(screen.getByTestId("mandats-termines")).toHaveAttribute("open");
+    expect(screen.getByTestId("mandats-termines")).toContainElement(document.activeElement as HTMLElement);
   });
 
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {

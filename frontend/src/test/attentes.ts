@@ -38,5 +38,8 @@ export async function trouverDialogue(nom: string | RegExp): Promise<HTMLElement
     });
     expect(trouve).toBeDefined();
   });
+  // Le même dialogue pour l'arbre d'accessibilité : un ancêtre caché ou un
+  // doublon du même nom font échouer ici.
+  expect(screen.getByRole("dialog", { name: nom })).toBe(trouve);
   return trouve!;
 }
