@@ -1,0 +1,11 @@
+# C0 : le modèle d'accès v2 (niveau Projets par hub, rôle dans un projet).
+fr:
+  access_model:
+    projects_access:
+      own: Ses projets
+      all: Tous les projets
+    project_role:
+      admin: Admin du projet
+      member: Membre
+  project_memberships:
+    last_admin: "C'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet."

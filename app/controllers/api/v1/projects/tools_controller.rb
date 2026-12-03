@@ -12,13 +12,15 @@ module Api
       # externe, description, réglages — `Tool#update_instance`), la retirer
       # (`destroy`, seulement si `Tool#removable?` : un lien externe, ou un
       # outil vide) et réagencer le dock (`reorder`, `Project#apply_tools_layout!`).
-      # La garde est celle de l'écran : membre du projet, ou admin du hub.
+      # La garde est celle de l'écran : installer, régler et retirer un outil
+      # sont des réglages du projet (C0 : `Project#manageable_by?`, admins du
+      # projet et du hub) ; réagencer le dock reste à tout membre du projet.
       class ToolsController < BaseController
         before_action -> { require_scope!(:projecto) }
 
         def create
           project = accessible_projects.find(params[:project_id])
-          return render_error("forbidden", :forbidden) unless member_or_admin?(project)
+          return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
 
           # #1025 — la liste installable est celle DE CE HUB : elle retire en plus
           # ce que l'écran des outils a éteint. Même refus, même code d'erreur —
@@ -87,7 +89,7 @@ module Api
 
         def project_and_tool
           project = accessible_projects.find(params[:project_id])
-          return render_error("forbidden", :forbidden) unless member_or_admin?(project)
+          return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
 
           [ project, project.tools.find(params[:id]) ]
         end

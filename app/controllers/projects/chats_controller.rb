@@ -14,6 +14,9 @@ module Projects
   class ChatsController < ApplicationController
     before_action :require_hub
     before_action :set_project
+    # C0 : switching the chat on or off is a project setting; adding a room
+    # stays a member's gesture (Michael, 2026-10-05).
+    before_action -> { head :forbidden unless @project.manageable_by?(Current.user) }, only: :update
 
     def update
       if ActiveModel::Type::Boolean.new.cast(params[:enabled])

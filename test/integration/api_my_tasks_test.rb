@@ -63,6 +63,17 @@ class ApiMyTasksTest < ActionDispatch::IntegrationTest
     assert_equal [ "Arroser" ], groupes.first["taches"].map { _1["title"] }
   end
 
+  # v2 : une tâche de l'outil Tâches s'ouvre sur sa page React ; une sous-tâche
+  # de carte garde la page v1.
+  test "in_todoset dit si la tâche vit sous l'outil Tâches du projet" do
+    tache("Dans la liste")
+    carte = Recording.compose!(bucket: @projet, creator: @moi, recordable: Card.new, title: "Carte")
+    tache("Sur la carte", liste: carte)
+    taches = lire["taches"].index_by { _1["title"] }
+    assert taches["Dans la liste"]["in_todoset"]
+    assert_equal false, taches["Sur la carte"]["in_todoset"]
+  end
+
   test "une tâche libre n'a pas de nom de liste" do
     libre = @todoset.loose_todolist!(creator: @moi)
     tache("Sans liste", liste: libre)

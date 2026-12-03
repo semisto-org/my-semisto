@@ -23,6 +23,10 @@ module Api
       class GesturesController < BaseController
         before_action -> { require_scope!(:projecto) }
         before_action :set_project, except: :from_template
+        # C0: copying as a template and the icon are settings, like on the
+        # screen (`ProjectsController#require_manageable_project`). Filing stays
+        # the home page's drag and drop, open to any reader as before.
+        before_action :require_manageable_project, only: %i[save_as_template remove_icon]
 
         def star
           ProjectMembership.etoiler!(project: @project, user: Current.user, starred: true)
@@ -115,6 +119,10 @@ module Api
 
         def render_project
           render json: ProjectResource.new(@project.reload).serialize
+        end
+
+        def require_manageable_project
+          render_error("project_admins_only", :forbidden) unless @project.manageable_by?(Current.user)
         end
       end
     end

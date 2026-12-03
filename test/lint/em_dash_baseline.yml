@@ -1,4 +1,4 @@
-# 4423 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4422 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -990,7 +990,7 @@ app/services/nova_files.rb: 3
 app/services/nova_seed_skills.rb: 7
 app/services/nova_tools.rb: 11
 app/services/nova_triage_prompt.rb: 2
-app/services/openapi_generator.rb: 143
+app/services/openapi_generator.rb: 142
 app/services/openapi_generator/paths/academy.rb: 24
 app/services/openapi_generator/paths/administratio.rb: 18
 app/services/openapi_generator/paths/contenu.rb: 4

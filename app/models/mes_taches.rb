@@ -30,7 +30,10 @@ class MesTaches
       due_on: recording.recordable.try(:due_on), project: recording.bucket&.name,
       project_id: recording.bucket_id, hub_id: hub_id,
       list: liste&.title, prioritaire: prioritaire,
-      completable: recording.recordable_type == "Todo"
+      completable: recording.recordable_type == "Todo",
+      # A to-do under a project's To-dos tool opens on its React page; a card
+      # subtask or a retrospective action keeps the v1 page.
+      in_todoset: recording.recordable_type == "Todo" && recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?
     }
   end
 
