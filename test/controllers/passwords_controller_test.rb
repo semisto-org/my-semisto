@@ -97,6 +97,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#{CARTE} form[action=?]", passwords_path
     assert_select "#{CARTE} label.form-label"
     assert_select "#{CARTE} input.input[type=email]"
+    assert_select "input[autofocus][aria-describedby]", 0, "sans message, le champ ne renvoie à rien"
     assert_select "h1", I18n.t("ui.forgot_your_password")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
     assert_no_scaffolding
@@ -125,7 +126,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get edit_password_path(jeton)
     assert_response :success
     assert_select CARTE, 1
-    assert_select "#{CARTE} button[autofocus][data-testid=resend-invitation]", 1
+    assert_select "#{CARTE} button[autofocus][data-testid=resend-invitation][aria-describedby=invitation_expiree_explication]", 1
+    assert_select "p#invitation_expiree_explication", /#{Regexp.escape(@user.email_address)}/
     assert_select "#{CARTE} form[method=post][action=?]", resend_password_path(jeton)
     assert_select "h1", I18n.t("ui.invitation_expired_title")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
@@ -139,6 +141,8 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#alert", 1
     assert_select "#{CARTE} #alert", 1
+    # Le champ qui prend le focus fait lire le message avec lui.
+    assert_select "input[name=email_address][autofocus][aria-describedby=alert]", 1
   end
 
   test "un message ne paraît qu'UNE fois sur l'écran « modifier ton mot de passe »" do
@@ -147,6 +151,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#alert", 1
     assert_select "#{CARTE} #alert", 1
+    assert_select "input[name=password][autofocus][aria-describedby=?]", "alert conseil_mot_de_passe", 1
   end
 
   # ── C10 : l'activation, d'après la maquette ActivationCompte ────────────────
