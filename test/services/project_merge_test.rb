@@ -9,7 +9,7 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     @admin = users(:one)
     @membre = users(:two)
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
 
     @source = Project.create!(hub: @hub, name: "Administratif", kind: "circle", creator: @admin, access: "invite_only")
     @cible = Project.create!(hub: @hub, name: "Guilde administrative", kind: "circle", creator: @admin, access: "all_access")

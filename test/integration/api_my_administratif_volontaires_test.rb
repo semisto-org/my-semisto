@@ -14,7 +14,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     @membre = users(:two)
     [ @admin, @membre ].each { |u| InterfaceGrant.create!(user: u, interface: "administratio", hub: @hub) }
     Membership.find_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @membre, hub: @hub).update_column(:role, "member")
     # Une année au barème (`BaremeVolontariat::FORFAITS`) : 44,02 € par jour, 1 760,83 € par an.
     @annee = 2026
     [ [ @admin, 2_100 ], [ @membre, 50 ] ].each do |user, km|

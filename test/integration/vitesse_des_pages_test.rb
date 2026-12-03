@@ -54,7 +54,7 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
 
   test "le menu de saut d'un membre non admin ne charge pas les membres projet par projet" do
     membre = @autre
-    Membership.find_or_create_by!(user: membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: membre, hub: @hub).update_column(:role, "member")
     8.times { |i| Project.create!(hub: @hub, name: "Invité #{i}", kind: "circle", creator: @moi) }
     sign_in_as membre
     post switch_hub_path(@hub)

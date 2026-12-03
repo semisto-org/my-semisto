@@ -75,7 +75,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "seul un admin du hub clôture" do
     expense!
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     get administratio_fiscal_years_path
     get administratio_fiscal_year_path(y2025)
     assert_select "[data-testid=fiscal-year-close]", count: 0
@@ -131,7 +131,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "un membre non admin voit l'annexe sans pouvoir l'enregistrer" do
     expense!
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     get administratio_fiscal_years_path
     patch annexe_administratio_fiscal_year_path(y2025), params: { annex: { informations: "x" } }
     assert_redirected_to administratio_fiscal_year_path(y2025)

@@ -1206,6 +1206,44 @@ class OpenapiGenerator
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
       # v2 : les Assemblées générales et la Gouvernance ; les gestes passent par
       # /administratio/general_assemblies et /administratio/mandates.
+      # v2 (C5) : les Réglages du hub, Personnes et Groupes. Les autres gestes
+      # passent par /hub_settings (role, people, invitation_assignments, groups).
+      "/my/hub/reglages/personnes" => { "get" => {
+        "summary" => "Hub settings, People and roles (v2 /app/hub/reglages/personnes, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
+                     "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), seul_admin, " \
+                     "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
+                     "projets [{id, nom}] (active, non-template: the « in which projects? » step), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
+      } },
+      "/my/hub/reglages/groupes" => { "get" => {
+        "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
+                     "handle, membres [{user_id, nom, email}], projets [{id, nom}]}], personnes [{user_id, nom, email}] (the hub's members)}. Write with " \
+                     "/hub_settings/groups. Hub ADMINS only (403 forbidden), scope projecto."
+      } },
+      "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
+        "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
+                     "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \
+                     "interface_grant_granted Event. Returns personne (as in /my/hub/reglages/personnes), 201. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "lentille", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/hub/reglages/personnes/{id}/lentilles/{lentille}" => { "delete" => {
+        "summary" => "Revoke a lens governed by this hub (v1 revoke_grant): 404 not_granted when there is none, 422 unknown_lens. Records an " \
+                     "interface_grant_revoked Event. Returns personne. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "lentille", "in" => "path", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/hub/reglages/personnes/{id}/avatar" => { "put" => {
+        "summary" => "Set a member's avatar (v1 update_avatar): {avatar: signed_id} from POST /direct_uploads, reserved by the caller for this hub " \
+                     "(422 invalid_signed_id, upload_incomplete); PNG, JPEG, WebP or GIF up to 5 MB (422 invalid_avatar with messages). Remove it with " \
+                     "DELETE /hub_settings/people/{id}/avatar. Returns personne. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "avatar", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/hub/reglages/personnes/{id}/lien-connexion" => { "post" => {
+        "summary" => "E-mail a login link to a member (v1 login_link, the password reset e-mail sent by an admin). An authentication door: only from " \
+                     "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administratif/assemblees" => { "get" => {
         "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
                      "administratif_assemblees {contexte, barre, prochaine (the next one, today included, with jours) or null, lignes (all others, newest first) " \
@@ -2924,7 +2962,8 @@ class OpenapiGenerator
       },
       "/interface_grants" => {
         "get" => { "summary" => "List interface grants governed by the current hub (admin)" },
-        "post" => { "summary" => "Grant a constellation interface to a user (admin)" }
+        "post" => { "summary" => "Grant a constellation interface to a MEMBER of the current hub (admin): {interface_grant {user_id, interface}}; " \
+                                 "404 for a user who is not a member of the hub. Records an interface_grant_granted Event" }
       },
       "/interface_grants/{id}" => {
         "delete" => { "summary" => "Revoke an interface grant (admin)" }

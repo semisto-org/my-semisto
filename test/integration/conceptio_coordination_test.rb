@@ -260,7 +260,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     # cette probe, on aurait pu fermer l'écriture à tout le monde et croire la
     # porte tenue.
     membre = users(:two)
-    Membership.find_or_create_by!(user: membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: membre, hub: @hub).update_column(:role, "member")
     InterfaceGrant.find_or_create_by!(user: membre, hub: @hub, interface: "conceptio")
     @chantier.project_memberships.find_or_create_by!(user: membre)
     connecter(membre)

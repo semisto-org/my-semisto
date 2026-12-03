@@ -11,7 +11,7 @@ class MessagerieChannelTest < ActionCable::Channel::TestCase
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     @tiers = User.create!(email_address: "tiers-cable@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
     Membership.create!(user: @tiers, hub: @hub, role: "member")
     stub_connection current_user: @moi

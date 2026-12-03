@@ -196,7 +196,7 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     fermee.project_memberships.create!(user: users(:two))
     inscrire!(fermee, @christophe)
     fermee.update!(facilitator_ids: [ @lea.id ])
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
 
     assert_empty lire(:participants)["personnes"]
     assert_empty lire(:formateurs)["personnes"]

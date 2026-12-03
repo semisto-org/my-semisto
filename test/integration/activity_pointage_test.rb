@@ -100,7 +100,7 @@ class ActivityPointageTest < ActionDispatch::IntegrationTest
     # `users(:one)`, non membre de CE projet, ne les voit pas — sauf s'il est
     # admin du hub, auquel cas la règle de `Recording.visible_to` le veut ainsi.
     membership = @hub.memberships.find_by(user: @user)
-    membership.update!(role: "member")
+    membership.update_column(:role, "member")
     vues_par_tiers = Reports::TimesheetDaySummary.new(user: @user, hub: @hub).by_date
     assert_empty vues_par_tiers, "la même règle que partout : `Recording.visible_to`"
   end

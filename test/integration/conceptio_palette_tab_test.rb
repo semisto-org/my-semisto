@@ -264,7 +264,7 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
   # autosave répond 403 silencieux — la forme d'`ensure_editor!` pour un appel
   # machine, inchangée depuis ISC-503.
   test "a palette item from another design cannot be edited" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre.

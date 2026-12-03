@@ -45,7 +45,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin lit la gouvernance sans pouvoir l'écrire" do
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     get administratio_governance_path
     assert_response :success
     assert_select "[data-testid=board-mandate-new]", count: 0

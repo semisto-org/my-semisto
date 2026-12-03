@@ -19,7 +19,7 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     @moi = users(:two) # membre (pas admin) de Wallonie
     @proche = users(:one)
     @proche.update_columns(first_name: "Proche", last_name: "Exemple")
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     @inconnu = personne("inconnu")
     @projet = Current.set(user: @proche, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @proche, access: "invite_only")

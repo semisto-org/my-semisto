@@ -15,7 +15,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     @ailleurs = hubs(:catalunya)
     @moi = users(:one)
     @autre = users(:two)
-    memberships(:one_wallonie).update!(role: "member") # un admin du hub, lui, voit tout
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub, lui, voit tout
     InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
     @hub.ensure_default_poles!
     @pole = @hub.poles.find_by!(canonical_key: "academy")

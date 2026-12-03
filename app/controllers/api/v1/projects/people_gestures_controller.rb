@@ -40,6 +40,9 @@ module Api
           membership = Current.hub.memberships.find_by!(user_id: params[:user_id])
           role = Membership::ROLES.include?(params[:role].to_s) ? params[:role].to_s : "member"
           unless membership.update(role: role)
+            # Le dernier admin du hub ne redevient pas membre (garde du modèle).
+            return render_error("last_admin", :unprocessable_content) if membership.dernier_admin_refuse?
+
             return render_error("invalid", :unprocessable_content, messages: membership.errors.full_messages)
           end
 

@@ -121,7 +121,7 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin ne dépose pas" do
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     post declaration_administratio_tva_path(@params), params: { declaration: { filed_on: "2026-10-20" } }
     assert_not @structure.vat_declarations.exists?
   end

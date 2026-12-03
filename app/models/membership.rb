@@ -27,6 +27,19 @@ class Membership < ApplicationRecord
 
   def removable? = !last_admin?
 
+  # 2026-12 (C5) : le dernier admin ne redevient pas membre, pour la même raison
+  # qu'il ne part pas (un hub sans admin n'a plus personne pour le régler). La
+  # garde ne couvrait que le départ : « Membre » dans un menu de rôle (Réglages
+  # du hub, Personnes d'un projet, et leurs API) laissait le hub sans admin. Elle
+  # vit dans le MODÈLE, si bien que tout chemin d'écriture la rencontre.
+  validate :pas_le_dernier_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
+
+  # Rend false sans rien écrire quand la garde refuse ; `dernier_admin_refuse?`
+  # dit alors pourquoi.
+  def changer_role!(nouveau) = update(role: nouveau)
+
+  def dernier_admin_refuse? = errors.details[:base].any? { |d| d[:error] == :dernier_admin }
+
   # Remove this person from the hub: drop the membership and every
   # ProjectMembership they hold in the hub's projects, in one transaction.
   # Recordings they created are untouched (creator is preserved — no cascade).
@@ -41,6 +54,11 @@ class Membership < ApplicationRecord
   end
 
   private
+
+  def pas_le_dernier_admin
+    autres = hub.memberships.where(role: "admin").where.not(id: id)
+    errors.add(:base, :dernier_admin, message: I18n.t("flash.people.last_admin_role")) unless autres.exists?
+  end
 
   def ensure_not_last_admin
     throw(:abort) if last_admin?

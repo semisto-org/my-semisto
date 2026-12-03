@@ -128,7 +128,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
       "hub-settings-tools-link" => hub_settings_tools_path,
       "hub-settings-reassign-link" => hub_settings_new_reassignment_path,
       "hub-settings-exports-link" => hub_settings_exports_path,
-      "hub-settings-groups-link" => hub_settings_groups_path }.each do |repere, chemin|
+      "hub-settings-groups-link" => "/app/hub/reglages/groupes" }.each do |repere, chemin|
       assert_select "[data-testid=#{repere}][href=?]", chemin, 1, repere
     end
     # …et plus vers la conso Nova, qui est montée.

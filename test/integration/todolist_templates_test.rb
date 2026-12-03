@@ -106,7 +106,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     ailleurs = ecrire_en_tant_que(users(:two)) do
       ferme.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
     end
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
     modele = modele_avec("Une étape")
 
     post todoset_template_copy_path(ailleurs), params: { template_id: modele.id }
@@ -154,7 +154,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre ordinaire n'édite pas la bibliothèque" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get hub_settings_todolist_templates_path
     assert_redirected_to root_path

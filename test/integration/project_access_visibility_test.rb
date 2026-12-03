@@ -47,7 +47,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
 
   test "la bascule est ABSENTE pour qui ne peut pas gérer le projet" do
     # Un membre du hub, membre du projet, mais ni admin de hub ni admin du projet.
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
     autre = User.create!(email_address: "simple@example.com", password: "password", full_name: "Simple")
     Membership.create!(user: autre, hub: @hub, role: "member")
     @project.project_memberships.find_or_create_by!(user: autre)
