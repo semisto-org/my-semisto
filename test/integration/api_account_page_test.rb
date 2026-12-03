@@ -58,7 +58,7 @@ class ApiAccountPageTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  # #747 — le ratio facturé/bénévole du profil v1, sur l'année en cours : mes
+  # #747 : le ratio facturé/bénévole du profil v1, sur l'année en cours : mes
   # heures seulement, ni celles d'un autre, ni celles d'avant le 1er janvier,
   # ni celles d'un projet sans suivi du temps.
   test "le ratio facturé/bénévole de l'année se lit avec le compte" do

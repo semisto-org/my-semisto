@@ -350,7 +350,7 @@ class OpenapiGenerator
                                     "notifications_silenced, avatar_url (or null). Also `choices` for the v2 « Mon compte » screen, each " \
                                     "[{key, label}]: locales, time_formats (with preview), timezones, months, notification_scopes, " \
                                     "notification_kinds, days (Monday first, 0 = Sunday). And `timesheet_ratio` (#747, read only; null outside a hub): " \
-                                    "my billed/volunteer hours in the current hub from January 1st to today — from, to, share (whole percent, " \
+                                    "my billed/volunteer hours in the current hub from January 1st to today: from, to, share (whole percent, " \
                                     "null when there are no hours), total_hours, within_package_hours, beyond_package_hours, volunteer_hours, " \
                                     "billable_hours, value_cents and valued_hours (both null when no hour has a rate). #{self_only}" },
             "patch" => { "summary" => "Update first_name, last_name, timezone, birthday_day + birthday_month (both or neither; " \

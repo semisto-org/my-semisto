@@ -109,7 +109,7 @@ module Api
 
       private
 
-      # #747 — le ratio facturé/bénévole du profil v1, sur l'année en cours, en
+      # #747 : le ratio facturé/bénévole du profil v1, sur l'année en cours, en
       # lecture seule : la même requête que l'écran (`Reports::TimesheetQuery`,
       # mêmes droits, heures de démo et projets sans suivi du temps exclus).
       # Hors d'un hub, pas de périmètre où compter : `nil`, comme la v1 qui ne

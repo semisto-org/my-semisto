@@ -25,7 +25,7 @@ module Api
       rate_limit to: 10, within: 3.minutes, only: %i[password email], store: LoginCode::Throttle, name: "mot_de_passe_compte",
                  by: -> { Current.user&.id }, with: -> { render_error("rate_limited", :too_many_requests) }
 
-      # PATCH /account/password — {current_password, password, password_confirmation}.
+      # PATCH /account/password : {current_password, password, password_confirmation}.
       # La session courante reste ouverte ; toutes les AUTRES sont fermées : un
       # mot de passe changé parce qu'on le croit connu ne doit pas laisser
       # ouverte la session de qui le connaissait.
@@ -43,7 +43,7 @@ module Api
         render json: { account: { id: user.id } }
       end
 
-      # PATCH /account/email — {email_address, current_password} : l'adresse
+      # PATCH /account/email : {email_address, current_password} : l'adresse
       # principale. Plus strict que le profil v1 : c'est là que part le lien de
       # réinitialisation, donc la changer demande le mot de passe actuel.
       def email
@@ -53,7 +53,7 @@ module Api
         render json: emails_json
       end
 
-      # POST /account/emails — {email} : une adresse secondaire, et son lien de confirmation.
+      # POST /account/emails : {email} : une adresse secondaire, et son lien de confirmation.
       def add_email
         member_email = member.secondary_emails.build(email: params.require(:email).to_s)
         unless member_email.save
@@ -83,7 +83,7 @@ module Api
         render json: emails_json
       end
 
-      # POST /account/avatar — {avatar} : le `signed_id` d'un envoi direct réservé par MOI pour CE hub.
+      # POST /account/avatar : {avatar} : le `signed_id` d'un envoi direct réservé par MOI pour CE hub.
       def avatar
         blob = ApiDirectUpload.blob_for!(params.require(:avatar), user: user, hub: Current.hub)
         unless user.update(avatar: blob)
@@ -95,12 +95,12 @@ module Api
         render_error(e.code, :unprocessable_content)
       end
 
-      # GET /account/api_tokens — mes jetons, les accès que je peux leur donner, et ceux hors de ma portée.
+      # GET /account/api_tokens : mes jetons, les accès que je peux leur donner, et ceux hors de ma portée.
       def api_tokens
         render json: tokens_json
       end
 
-      # POST /account/api_tokens — {name, scopes}. Un jeton ne donne jamais plus
+      # POST /account/api_tokens : {name, scopes}. Un jeton ne donne jamais plus
       # que son porteur (ISC-372) : on retient l'intersection avec ses droits
       # réels. Le secret ne se lit qu'ici, une fois : il n'est stocké qu'en empreinte.
       def create_api_token

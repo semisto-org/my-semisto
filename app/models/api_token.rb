@@ -69,7 +69,7 @@ class ApiToken < ApplicationRecord
   # `network` par superadmin, `asbl:standing` par le rôle admin du hub (la même
   # garde que le reste de l'API ASBL), le reste par InterfaceGrant (`planto` étant
   # global, donc hors hub — `User#granted?` s'en charge).
-  # Les scopes que cette personne peut réellement exercer ici — la même
+  # Les scopes que cette personne peut réellement exercer ici, la même
   # autorité que celle qui tranche à chaque requête (`grantable?`). `network`
   # reste hors des pages de compte : un jeton réseau se pose depuis /network.
   def self.grantable_scopes_for(user, hub)
