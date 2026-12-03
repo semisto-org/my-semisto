@@ -17,9 +17,12 @@ export function useRemoveBookmark() {
   return useMutation({
     mutationFn: (id: number) => api(`/recordings/${id}/bookmark`, { method: "DELETE" }),
     onSuccess: (_r, id) => client.setQueryData<Bookmark[]>(KEY, (old) => old?.filter((b) => b.id !== id)),
-    // Un élément disparu entre-temps (404) : la liste se relit, la ligne s'en va.
-    onError: (x) => {
-      if (x instanceof ApiError && x.status === 404) void client.invalidateQueries({ queryKey: KEY });
+    // Un élément disparu entre-temps (404) : sa ligne s'en va tout de suite, comme
+    // sur un succès (l'écran place le focus d'après cette liste), puis la liste se relit.
+    onError: (x, id) => {
+      if (!(x instanceof ApiError && x.status === 404)) return;
+      client.setQueryData<Bookmark[]>(KEY, (old) => old?.filter((b) => b.id !== id));
+      void client.invalidateQueries({ queryKey: KEY });
     },
   });
 }

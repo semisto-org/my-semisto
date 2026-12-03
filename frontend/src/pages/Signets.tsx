@@ -51,7 +51,8 @@ export function Signets() {
     // signet voisin, sinon au filtre, sinon au titre. Calculé AVANT l'envoi.
     const i = visibles.findIndex((x) => x.id === b.id);
     const voisin = visibles[i + 1] ?? visibles[i - 1];
-    const apres = voisin ? lien(voisin) : signets && signets.length > 1 ? idFiltre : "";
+    // Le filtre ne s'affiche qu'à partir de deux signets : il faut qu'il en reste deux APRÈS le retrait.
+    const apres = voisin ? lien(voisin) : signets && signets.length - 1 > 1 ? idFiltre : "";
     const deplacerLeFocus = () => setCible((c) => ({ id: apres, n: (c?.n ?? 0) + 1 }));
     retirer.mutate(b.id, {
       onSuccess: () => {

@@ -104,4 +104,22 @@ describe("Signets", () => {
     await attendreFocus("link", { name: /Réunion/ });
     expect(document.activeElement).not.toBe(document.body);
   });
+
+  it("deux signets, le filtre n'en montre qu'un : un 404 sur lui pose le focus sur le titre (le filtre disparaît avec le second signet)", async () => {
+    stub([signet(7, "Commander du BRF", "Message", "Pépinière"), signet(8, "Taille des pommiers", "Tâche", "Verger")], { disparu: 7 });
+    renderPage("/bookmarks");
+    fireEvent.change(await screen.findByLabelText("Chercher dans mes signets"), { target: { value: "brf" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce signet n'existe plus.");
+    await attendreFocus("heading", { level: 1, name: "Signets" });
+    expect(screen.queryByLabelText("Chercher dans mes signets")).toBeNull();
+  });
+
+  it("trois signets, le filtre n'en montre qu'un : le retirer pose le focus sur le filtre, qui reste", async () => {
+    stub([signet(7, "Commander du BRF", "Message", "Pépinière"), signet(8, "Taille des pommiers", "Tâche", "Verger"), signet(9, "Réunion", "Événement", "Pépinière")]);
+    renderPage("/bookmarks");
+    fireEvent.change(await screen.findByLabelText("Chercher dans mes signets"), { target: { value: "brf" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
+    await attendreFocus("searchbox", { name: "Chercher dans mes signets" });
+  });
 });
