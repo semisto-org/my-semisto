@@ -52,6 +52,7 @@ const MEETING: MeetingPage = {
   minutes_gestures: null,
   creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
 const TYPE: MeetingTypeDetail = {

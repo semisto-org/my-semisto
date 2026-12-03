@@ -34,6 +34,8 @@ function proposalRefusal(error: unknown): string {
       return "Aucune prochaine réunion du même type n'est planifiée : planifie-la d'abord pour y reporter ce point.";
     case "not_found":
       return "Cette proposition n'existe plus : la page vient d'être relue.";
+    case "invalid":
+      return "Ce titre n'a pas pu être enregistré : raccourcis-le ou reformule-le.";
     default:
       return refusal(error);
   }
@@ -72,7 +74,9 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
   const retirer = (id: number, mienne: boolean) => {
     if (occupe) return;
     remove.mutate(id, {
-      onSuccess: () => apres(mienne ? "Ta proposition est retirée." : "La proposition est supprimée."),
+      // The same words as the question it answers: an organizer « supprime »,
+      // even their own proposal; only an author who is not one « retire ».
+      onSuccess: () => apres(mienne && !p.can_decide ? "Ta proposition est retirée." : "La proposition est supprimée."),
       onError: (e) => feedback.refuse(proposalRefusal(e)),
     });
   };
@@ -244,11 +248,15 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
   const [titre, setTitre] = useState("");
   const [description, setDescription] = useState("");
   const [erreur, setErreur, cle] = useAlertText();
+  // Only the title itself marks the field invalid; a refusal from the server
+  // or a lost connection is said in the same place without blaming the field.
+  const [invalide, setInvalide] = useState(false);
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (propose.isPending) return;
     if (!titre.trim()) {
       setErreur("Donne un titre au point que tu proposes.");
+      setInvalide(true);
       refocus("proposal-title");
       return;
     }
@@ -259,12 +267,15 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
           setTitre("");
           setDescription("");
           setErreur(null);
+          setInvalide(false);
           feedback.announce(`Ta proposition « ${titre.trim()} » est déposée.`);
           refocus("proposal-title");
         },
         onError: (x) => {
+          const champ = x instanceof ApiError && x.code === "invalid";
           setErreur(proposalRefusal(x));
-          refocus("proposal-title");
+          setInvalide(champ);
+          refocus(champ ? "proposal-title" : "proposal-error");
         },
       },
     );
@@ -293,13 +304,14 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
         onChange={(e) => {
           setTitre(e.target.value);
           if (erreur) setErreur(null);
+          setInvalide(false);
         }}
-        aria-invalid={erreur ? true : undefined}
+        aria-invalid={invalide || undefined}
         aria-describedby={erreur ? "proposal-error" : undefined}
         className={champ}
       />
       {erreur && (
-        <p id="proposal-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p id="proposal-error" key={cle} role="alert" data-focus="proposal-error" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none">
           {erreur}
         </p>
       )}

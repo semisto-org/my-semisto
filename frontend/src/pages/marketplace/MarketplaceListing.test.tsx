@@ -24,22 +24,31 @@ const PAGE: ListingPage = {
   photos: [{ id: 11, url: "/rails/active_storage/a.jpg" }, { id: 12, url: "/rails/active_storage/b.jpg" }],
   author: { id: 9, name: "Camille Fictive", initials: "CF", avatar_url: null, directory_url: "/my/directory/9" },
   mine: false, withdrawal_reason: null, reward: null, moderator: false, can_request: true,
+  request: {
+    booked: [], open_order: null, sold_out: false, rental: false, today: "2026-12-03", max_quantity: 5,
+    payment_kinds: [{ value: "semos", label: "1 Semos" }, { value: "donation", label: "20 € de don à Semisto" }],
+    seller_first_name: "Camille", message_label: "Un mot pour Camille", message_placeholder: "Ex. Je peux passer samedi matin.",
+    hint: "Camille accepte d'abord. Rien n'est payé avant que tu confirmes « Reçu ».",
+  },
 };
 
 type Reply = { status: number; body: unknown };
 
-function stub({ page = PAGE, gesture = null as Reply | null, notFound = false } = {}) {
-  const calls: { url: string; method: string }[] = [];
+function stub({ page = PAGE, gesture = null as Reply | null, notFound = false, order = null as Reply | null } = {}) {
+  const calls: { url: string; method: string; body?: unknown }[] = [];
   let current: ListingPage = structuredClone(page);
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const method = init.method ?? "GET";
-      calls.push({ url, method });
+      calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined });
       const reply = (r: Reply) => Promise.resolve(new Response(JSON.stringify(r.body), { status: r.status }));
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
+      if (url.endsWith("/my/marketplace/listings/5/exchanges") && method === "POST")
+        return reply(order ?? { status: 201, body: { marketplace_order: { id: 77, message: "Ta demande est envoyée à Camille Fictive." } } });
+      if (url.endsWith("/my/marketplace/exchanges/77")) return reply({ status: 404, body: { error: { code: "not_found" } } });
       const archive = url.match(/\/my\/marketplace\/listings\/5\/(archive|republish)$/);
       if (archive && method === "PATCH") {
         if (gesture) return reply(gesture);
@@ -93,13 +102,78 @@ describe("Marketplace listing page", () => {
     expect(screen.getByRole("link", { name: "‹ Toute la marketplace" })).toHaveAttribute("href", "/marketplace");
   });
 
-  it("someone else's listing: « Je prends » opens the v1 request; no owner actions", async () => {
-    stub();
-    renderPage();
+  it("someone else's listing: « Je prends » asks here, in Semos or as a donation; no owner actions", async () => {
+    const calls = stub();
+    const router = renderPage();
     const request = await screen.findByRole("region", { name: "Je prends" });
-    expect(within(request).getByRole("link", { name: "Faire ma demande" })).toHaveAttribute("href", "/my/marketplace/5");
     expect(screen.queryByTestId("marketplace-owner-actions")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
+    const quantity = within(request).getByRole("spinbutton", { name: "Quantité" });
+    expect(quantity).toHaveAttribute("max", "5");
+    fireEvent.change(quantity, { target: { value: "2" } });
+    expect(within(request).getByRole("radio", { name: "1 Semos" })).toBeChecked();
+    fireEvent.click(within(request).getByRole("radio", { name: "20 € de don à Semisto" }));
+    fireEvent.change(within(request).getByRole("textbox", { name: "Un mot pour Camille" }), { target: { value: "Samedi ?" } });
+    const send = within(request).getByRole("button", { name: "Envoyer ma demande" });
+    expect(send).toHaveAccessibleDescription("Camille accepte d'abord. Rien n'est payé avant que tu confirmes « Reçu ».");
+    fireEvent.click(send);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/marketplace/orders/77"));
+    // The Shell reads the message, then clears it from the history entry: what counts is that it is said.
+    await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ta demande est envoyée à Camille Fictive."));
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ quantity: 2, payment_kind: "donation", message: "Samedi ?" });
+  });
+
+  it("a rental asks for its dates; a single day sends the same date twice", async () => {
+    const calls = stub({ page: { ...PAGE, kind: "rental", request: { ...PAGE.request!, rental: true, booked: ["Du 10 au 12 décembre 2026 (3 journées)"], payment_kinds: [{ value: "semos", label: "1 Semos" }] } } });
+    renderPage();
+    const request = await screen.findByRole("region", { name: "Je prends" });
+    expect(within(request).getByTestId("marketplace-booked")).toHaveTextContent("Du 10 au 12 décembre 2026 (3 journées)");
+    expect(within(request).queryByRole("radio")).not.toBeInTheDocument();
+    const from = within(request).getByLabelText("Du");
+    expect(from).toHaveAttribute("min", "2026-12-03");
+    fireEvent.change(from, { target: { value: "2026-12-20" } });
+    fireEvent.click(within(request).getByRole("button", { name: "Envoyer ma demande" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "POST")?.body).toEqual({ starts_on: "2026-12-20", ends_on: "2026-12-20", payment_kind: "semos", message: "" }));
+  });
+
+  it("a refused request is said in its v1 sentence, in an alert that takes the focus, again on a second refusal", async () => {
+    stub({ order: { status: 422, body: { error: { code: "order_refused", message: "Il n'en reste que 2" } } } });
+    renderPage();
+    const request = await screen.findByRole("region", { name: "Je prends" });
+    const send = within(request).getByRole("button", { name: "Envoyer ma demande" });
+    fireEvent.click(send);
+    const alert = await within(request).findByRole("alert");
+    expect(alert).toHaveTextContent("Il n'en reste que 2.");
+    await waitFor(() => expect(alert).toHaveFocus());
+    fireEvent.click(send);
+    await waitFor(() => expect(within(request).getByRole("alert")).not.toBe(alert));
+    await waitFor(() => expect(within(request).getByRole("alert")).toHaveFocus());
+  });
+
+  it("a refusal about the quantity is said under it, the field takes the focus, again on a second refusal", async () => {
+    stub({ order: { status: 422, body: { error: { code: "order_refused", message: "Il n'en reste que 2", field: "quantity" } } } });
+    renderPage();
+    const request = await screen.findByRole("region", { name: "Je prends" });
+    const quantity = within(request).getByRole("spinbutton", { name: "Quantité" });
+    fireEvent.change(quantity, { target: { value: "4" } });
+    fireEvent.click(within(request).getByRole("button", { name: "Envoyer ma demande" }));
+    await waitFor(() => expect(quantity).toHaveAttribute("aria-invalid", "true"));
+    expect(quantity).toHaveAccessibleDescription("Il n'en reste que 2.");
+    const first = within(request).getByRole("alert");
+    await waitFor(() => expect(quantity).toHaveFocus());
+    fireEvent.submit(quantity.closest("form")!);
+    await waitFor(() => expect(within(request).getByRole("alert")).not.toBe(first));
+    expect(within(request).getByRole("alert")).toHaveTextContent("Il n'en reste que 2.");
+    await waitFor(() => expect(quantity).toHaveFocus());
+  });
+
+  it("my request still open: its state and a link to it, no second form", async () => {
+    stub({ page: { ...PAGE, request: { ...PAGE.request!, open_order: { id: 77, text: "Tu as déjà une demande pour cette annonce : en attente du vendeur." } } } });
+    renderPage();
+    const request = await screen.findByRole("region", { name: "Je prends" });
+    expect(request).toHaveTextContent("Tu as déjà une demande pour cette annonce : en attente du vendeur.");
+    expect(within(request).getByRole("link", { name: "Voir ma demande" })).toHaveAttribute("href", "/marketplace/orders/77");
+    expect(within(request).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("a moderator gets the v1 moderation link", async () => {
@@ -115,13 +189,13 @@ describe("Marketplace listing page", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ page: { ...PAGE, mine: true, can_request: false, status: "archived" } });
+    stub({ page: { ...PAGE, mine: true, can_request: false, request: null, status: "archived" } });
     renderPage();
     expect(await screen.findByTestId("marketplace-archived-notice")).toHaveTextContent("Toi seul la vois encore.");
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ page: { ...PAGE, mine: true, can_request: false, status: "withdrawn", validated: false, withdrawal_reason: "Sans lien avec le jardin-forêt." } });
+    stub({ page: { ...PAGE, mine: true, can_request: false, request: null, status: "withdrawn", validated: false, withdrawal_reason: "Sans lien avec le jardin-forêt." } });
     renderPage();
     const notice = await screen.findByTestId("marketplace-withdrawn-notice");
     expect(notice).toHaveTextContent("Tu peux la corriger puis la remettre en ligne.");
@@ -130,7 +204,7 @@ describe("Marketplace listing page", () => {
   });
 
   it("my listing: edit in v2; withdraw asks first, then « Remettre en ligne » takes the focus and the message is said", async () => {
-    const calls = stub({ page: { ...PAGE, mine: true, can_request: false, reward: "Validée : 0,1 Semos t'a été versé." } });
+    const calls = stub({ page: { ...PAGE, mine: true, can_request: false, request: null, reward: "Validée : 0,1 Semos t'a été versé." } });
     renderPage();
     const actions = await screen.findByTestId("marketplace-owner-actions");
     expect(screen.getByTestId("marketplace-reward")).toHaveTextContent("0,1 Semos");
@@ -162,7 +236,7 @@ describe("Marketplace listing page", () => {
 
   it("a refused gesture is said in an alert that takes the focus", async () => {
     stub({
-      page: { ...PAGE, mine: true, can_request: false, status: "archived" },
+      page: { ...PAGE, mine: true, can_request: false, request: null, status: "archived" },
       gesture: { status: 422, body: { error: { code: "invalid", message: "Indique un prix en Semos ou un don." } } },
     });
     renderPage();
@@ -179,7 +253,7 @@ describe("Marketplace listing page", () => {
   });
 
   it("arriving from the form with its message: the title takes the focus", async () => {
-    stub({ page: { ...PAGE, mine: true, can_request: false } });
+    stub({ page: { ...PAGE, mine: true, can_request: false, request: null } });
     renderPage({ pathname: "/marketplace/5", state: { message: "Ton annonce est à jour." } });
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Figuier greffé" })).toHaveFocus());
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ton annonce est à jour."));

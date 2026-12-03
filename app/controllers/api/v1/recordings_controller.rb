@@ -464,14 +464,26 @@ module Api
         head :no_content
       end
 
+      # Sans `user_id`, sa propre souscription. Avec, « Ajouter/retirer des
+      # personnes… » du bloc d'abonnés (v1 `SubscriptionsController#create`,
+      # #740) : la personne visée doit pouvoir VOIR le recording
+      # (`mentionable_users` de son projet), sinon 403 `not_subscribable`. Le
+      # geste écrit sur le projet : un lecteur reçoit `read_only_project`.
       def subscribe
-        find_recording.subscribe!(Current.user)
+        recording = find_recording
+        cible = subscription_target(recording)
+        return render_error("not_subscribable", :forbidden) unless cible
+
+        recording.subscribe!(cible)
         head :no_content
       end
 
       def unsubscribe
         recording = find_recording
-        recording.subscriptions.where(user: Current.user).destroy_all
+        cible = subscription_target(recording)
+        return render_error("not_subscribable", :forbidden) unless cible
+
+        recording.subscriptions.where(user: cible).destroy_all
         head :no_content
       end
 
@@ -875,6 +887,15 @@ module Api
       # Champs communs (title) et champs du recordable quand il les porte (body, due_on
       # pour Todo et Card). Renvoie true si quelque chose a bougé — donc si l'update
       # mérite son événement d'activité.
+      def subscription_target(recording)
+        return Current.user if params[:user_id].blank?
+
+        projet = recording.bucket
+        return nil unless projet.respond_to?(:mentionable_users)
+
+        projet.mentionable_users.find_by(id: params[:user_id])
+      end
+
       def update_fields(recording, recordable)
         touched = false
 

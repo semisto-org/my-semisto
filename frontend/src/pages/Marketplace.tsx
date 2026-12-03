@@ -145,9 +145,9 @@ export function Marketplace() {
               {donnees.moderation.a_relire > 0 && <span className="ml-1 font-normal text-loam-700">({donnees.moderation.a_relire} à relire)</span>}
             </a>
           )}
-          <a href={V1Marketplace.echanges} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+          <Link to="/marketplace/orders" className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
             Mes échanges
-          </a>
+          </Link>
           <Link to="/marketplace/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white`}>
             <span aria-hidden="true">+</span>Proposer une annonce
           </Link>
