@@ -2943,6 +2943,8 @@ end
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       get "my/finances/overview", to: "my_finances#overview"
       get "my/finances/treasury", to: "my_finances#treasury"
+      get "my/finances/ledger", to: "my_finances#ledger"
+      get "my/finances/pieces", to: "my_finances#pieces"
       get "my/finances/planned_expense_form", to: "my_finances#planned_expense_form"
       get "my/administratif/budget", to: "my_administratif_budget#show"
       post "my/administratif/budget", to: "my_administratif_budget#creer"

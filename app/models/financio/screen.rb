@@ -21,7 +21,7 @@ module Financio
       [ :poles, :financio_poles_path ], [ :mileage, :financio_mileage_path ], [ :semos, :financio_semos_path ],
       [ :decide, :financio_decide_path ], [ :unit_costs, :financio_unit_costs_path ], [ :method, :financio_method_path ]
     ].freeze
-    V2 = { home: "/app/finances", treasury: "/app/finances/treasury" }.freeze
+    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger" }.freeze
 
     attr_reader :hub, :structures, :structure, :scope, :freshness
 
@@ -63,6 +63,15 @@ module Financio
         hover_more_text: (t("financio.calcul.more", count: calcul.hover_more) if calcul.hover_more.positive?),
         result: calcul.result && line_json(calcul.result), note: calcul.note.presence,
         links: calcul.links.map { { label: _1.label, url: _1.href } }, click_hint: t("financio.calcul.click") }
+    end
+
+    # Le choix de la période (v1 `financio/_period_switcher`) : l'écran en fait
+    # des liens qui gardent la structure et les filtres.
+    def periods_json(current)
+      { label: t("financio.periods.label"),
+        items: Financio::Ledger::PERIODS.map do |period|
+          { key: period, label: t("financio.periods.#{period}", year: scope.today.year - (period == "last_year" ? 1 : 0)), current: period == current }
+        end }
     end
 
     private
