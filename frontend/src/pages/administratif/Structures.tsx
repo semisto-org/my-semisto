@@ -11,7 +11,7 @@ import {
   type Structure,
   type VueStructures,
 } from "../../api/administratifReglages";
-import { carte } from "../academy/CadreAcademy";
+import { carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { lien } from "./PiecesCommunes";
 import { Annonce, boutonDanger, boutonPrincipal, boutonSecondaire, champ, etiquette, Section, useAnnonce, useErreur, usage } from "./ReglagesCommuns";
@@ -322,7 +322,7 @@ function SuppressionStructure({ s, supprimee }: { s: Structure; supprimee: (mess
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Supprimer « ${s.name} »`}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700`}
+          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
         >
           Supprimer
         </button>

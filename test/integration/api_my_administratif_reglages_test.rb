@@ -25,6 +25,11 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     response.parsed_body
   end
 
+  def bearer(user, scopes)
+    token = ApiToken.create!(user: user, hub: @hub, name: "reglages-#{SecureRandom.hex(3)}", scopes: scopes)
+    { "Authorization" => "Bearer #{token.raw_token}" }
+  end
+
   test "sans la lentille administratio : 403 partout, rien d'écrit" do
     InterfaceGrant.where(user: @user).destroy_all
     %w[/structures /categories /coda /journal].each do |chemin|
@@ -74,6 +79,42 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     ecrire(:delete, "/structures/#{neuve.id}")
     assert_response :success
     assert_not Structure.exists?(neuve.id)
+  end
+
+  # Les registres légaux d'une structure ne s'effacent pas avec elle : un
+  # exercice clôturé, un mandat au CA (ils partaient en `dependent: :destroy`),
+  # une assemblée ou une adhésion (ils levaient une clé étrangère, 500).
+  test "structures : un registre légal empêche la suppression, l'écran ne l'offre pas" do
+    supprimable = ->(s) { get "#{URL}/structures"; response.parsed_body.dig("administratif_structures", "structures").find { |x| x["id"] == s.id }["supprimable"] }
+
+    gouvernee = @hub.structures.create!(name: "Asso Gouvernée", vat_regime: "franchise")
+    exercice = @hub.fiscal_years.create!(structure: gouvernee, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    assert supprimable.(gouvernee), "un exercice ouvert part avec la structure"
+    exercice.update_column(:status, "closed")
+    mandat = @hub.board_mandates.create!(structure: gouvernee, full_name: "Ada Exemple", role: "administrateur", starts_on: Date.new(2025, 3, 1))
+    assert_not supprimable.(gouvernee)
+    r = ecrire(:delete, "/structures/#{gouvernee.id}")
+    assert_response :unprocessable_content
+    assert_equal "undeletable", r.dig("error", "code")
+    assert_equal [ "Cette structure porte des mandats au conseil d'administration et des exercices clôturés : elle ne se supprime pas." ], r.dig("error", "messages")
+    assert Structure.exists?(gouvernee.id)
+    assert FiscalYear.exists?(exercice.id) && BoardMandate.exists?(mandat.id), "rien n'est effacé"
+
+    reunie = @hub.structures.create!(name: "Asso Réunie", vat_regime: "franchise")
+    @hub.general_assemblies.create!(held_on: Date.current + 10.days, title: "AG Exemple", structure: reunie)
+    assert_not supprimable.(reunie)
+    r = ecrire(:delete, "/structures/#{reunie.id}")
+    assert_response :unprocessable_content
+    assert_match "assemblées générales", r.dig("error", "messages").first
+    assert Structure.exists?(reunie.id)
+
+    adherente = @hub.structures.create!(name: "Asso Adhérente", vat_regime: "franchise")
+    membre = Member.for_email!("jeanne.adherente@exemple.org", name: "Jeanne Exemple")
+    @hub.member_enrollments.create!(member: membre, membership_type: "adherent", joined_on: Date.current, structure: adherente)
+    assert_not supprimable.(adherente)
+    ecrire(:delete, "/structures/#{adherente.id}")
+    assert_response :unprocessable_content
+    assert Structure.exists?(adherente.id)
   end
 
   test "structures : rien d'un autre hub" do
@@ -143,6 +184,16 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     ecrire(:post, "/categories/rattacher", from: "x", into: ailleurs.id)
     assert_response :not_found
+
+    # Seul un libellé hors liste se rattache : ni un libellé automatique, ni une catégorie de la liste.
+    plants = @hub.add_finance_category!(label: "Plants", kind: "expense")
+    outils = @hub.add_finance_category!(label: "Outils", kind: "expense")
+    [ VolunteerAllowance::EXPENSE_CATEGORY, " outils " ].each do |source|
+      r = ecrire(:post, "/categories/rattacher", from: source, into: plants.id)
+      assert_response :unprocessable_content, source
+      assert_match "n'est pas un libellé hors liste", r.dig("error", "messages").first
+    end
+    assert outils.reload.persisted?
   end
 
   test "CODA : aperçu sans rien écrire, import, fiche et contrôle, défaire ; refus lisibles" do
@@ -226,6 +277,54 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     supprime = response.parsed_body.dig("administratif_journal", "evenements").find { |e| e["action"] == "deleted" }
     assert_nil supprime.dig("piece", "url"), "une pièce supprimée n'a plus de lien"
     assert_equal "Doublon", supprime["motif"]
+  end
+
+  # Le journal ne montre jamais plus que l'écran : une note de kilométrage n'est
+  # lue que par son auteur et les admins du hub, ses lignes de même, y compris
+  # après sa suppression (l'auteur de l'instantané décide). v2 et v1.
+  test "journal : un membre ne lit que ses notes de kilométrage, l'admin les lit toutes" do
+    membre = users(:two) # simple membre de wallonie
+    InterfaceGrant.create!(user: membre, interface: "administratio", hub: @hub)
+    de_l_admin = @hub.mileage_claims.create!(user: @user, kilometers: 120, period: "01/2026", structure: @structure)
+    supprimee_admin = @hub.mileage_claims.create!(user: @user, kilometers: 80, period: "02/2026", structure: @structure)
+    supprimee_admin.destroy!
+    du_membre = @hub.mileage_claims.create!(user: membre, kilometers: 40, period: "01/2026", structure: @structure)
+    supprimee_membre = @hub.mileage_claims.create!(user: membre, kilometers: 30, period: "02/2026", structure: @structure)
+    supprimee_membre.destroy!
+    tous = [ de_l_admin, supprimee_admin, du_membre, supprimee_membre ].map(&:id).sort
+    a_lui = [ du_membre, supprimee_membre ].map(&:id).sort
+    v2 = -> { response.parsed_body.dig("administratif_journal", "evenements").map { |e| e.dig("piece", "id") }.uniq.sort }
+    v1 = -> { response.parsed_body["events"].select { |e| e["auditable_type"] == "MileageClaim" }.map { |e| e["auditable_id"] }.uniq.sort }
+
+    get "#{URL}/journal", params: { type: "MileageClaim" }
+    assert_equal tous, v2.call, "l'admin lit toutes les notes"
+    get "/api/v1/administratio/journal", headers: bearer(@user, %w[administratio]), params: { auditable_type: "MileageClaim" }
+    assert_equal tous, v1.call
+
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
+    get "#{URL}/journal", params: { type: "MileageClaim" }
+    assert_response :success
+    assert_equal a_lui, v2.call, "le membre ne lit que les siennes, supprimées comprises"
+    get "#{URL}/journal"
+    assert_not response.parsed_body.dig("administratif_journal", "evenements").any? { |e| e.dig("piece", "type") == "MileageClaim" && a_lui.exclude?(e.dig("piece", "id")) }
+    attendu = FinanceAuditEvent.where(hub: @hub).where.not(auditable_type: "MileageClaim").count +
+      FinanceAuditEvent.where(hub: @hub, auditable_type: "MileageClaim", auditable_id: a_lui).count
+    assert_equal attendu, response.parsed_body.dig("administratif_journal", "total")
+
+    jeton = bearer(membre, %w[administratio])
+    get "/api/v1/administratio/journal", headers: jeton
+    assert_equal a_lui, v1.call
+    autre = FinanceAuditEvent.where(hub: @hub, auditable_type: "MileageClaim", auditable_id: [ de_l_admin.id, supprimee_admin.id ])
+    assert_operator autre.count, :>=, 3
+    autre.each do |ev|
+      get "/api/v1/administratio/journal/#{ev.id}", headers: jeton
+      assert_response :not_found, "#{ev.action} ##{ev.auditable_id}"
+    end
+    mien = FinanceAuditEvent.find_by!(hub: @hub, auditable_type: "MileageClaim", auditable_id: supprimee_membre.id, action: "deleted")
+    get "/api/v1/administratio/journal/#{mien.id}", headers: jeton
+    assert_response :success
   end
 
   test "les réglages s'ouvrent en v2 depuis la barre" do

@@ -52,9 +52,10 @@ module Administratio::ReglagesVue
       next_invoice_number: s.next_invoice_number, recommand_company_id: s.recommand_company_id,
       depenses: depenses, recettes: recettes,
       manquant: s.missing_for_quoting.map { |champ| QUOTING.fetch(champ, champ.to_s) },
-      # Le modèle refuse la suppression tant qu'une pièce, une facture, un
-      # compte ou une déclaration y est rattaché : l'écran ne l'offre pas.
-      supprimable: %i[expenses revenues sales_invoices cash_accounts vat_declarations].none? { |a| s.public_send(a).exists? }
+      # Le modèle refuse la suppression tant qu'une pièce, un compte ou un
+      # registre légal y est rattaché (`Structure::REGISTRES`) : l'écran ne
+      # l'offre pas.
+      supprimable: s.deletable?
     }
   end
 
@@ -150,9 +151,9 @@ module Administratio::ReglagesVue
 
   # ── Journal des pièces ─────────────────────────────────────────────────────
 
-  def journal(hub, params)
+  def journal(hub, user, params)
     filtres = filtres_journal(params)
-    scope = FinanceAuditEvent.where(hub_id: hub.id)
+    scope = FinanceAuditEvent.visible_to(user, hub)
     scope = scope.where(auditable_type: filtres[:type]) if filtres[:type]
     scope = scope.where(action: filtres[:geste]) if filtres[:geste]
     scope = scope.where(created_at: filtres[:du].beginning_of_day..) if filtres[:du]

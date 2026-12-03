@@ -19,6 +19,33 @@ class Structure < ApplicationRecord
   has_many :volunteer_allowances, dependent: :destroy
   has_many :board_mandates, dependent: :destroy
   has_many :vat_declarations, dependent: :restrict_with_error
+  has_many :general_assemblies
+  has_many :member_enrollments
+
+  # Ce qui empêche de supprimer la structure : ses pièces, ses comptes, et ses
+  # REGISTRES légaux (assemblées, membres, mandats au CA, défraiements,
+  # exercices clôturés, budgets votés). Sans cette garde, les `dependent:
+  # :destroy` effaçaient un exercice clôturé ou un mandat avec la structure, et
+  # une assemblée ou une adhésion levait une violation de clé étrangère. Le hub
+  # qui disparaît l'emporte, lui (`destroyed_by_association`).
+  REGISTRES = {
+    expenses: -> { expenses }, revenues: -> { revenues }, sales_invoices: -> { sales_invoices },
+    cash_accounts: -> { cash_accounts }, vat_declarations: -> { vat_declarations },
+    general_assemblies: -> { general_assemblies }, member_enrollments: -> { member_enrollments },
+    board_mandates: -> { board_mandates }, volunteer_allowances: -> { volunteer_allowances },
+    closed_fiscal_years: -> { fiscal_years.closed }, approved_budgets: -> { budgets.where(status: "approved") }
+  }.freeze
+
+  def registres_portes = REGISTRES.select { |_cle, rel| instance_exec(&rel).exists? }.keys
+  def deletable? = registres_portes.empty?
+
+  before_destroy prepend: true do
+    next if destroyed_by_association
+    portes = registres_portes
+    next if portes.empty?
+    errors.add(:base, :registres_portes, registres: portes.map { |cle| I18n.t("activerecord.errors.models.structure.registres.#{cle}") }.to_sentence)
+    throw :abort
+  end
 
   validates :name, presence: true, uniqueness: { scope: :hub_id }
   validates :vat_regime, inclusion: { in: VAT_REGIMES }

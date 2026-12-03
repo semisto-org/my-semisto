@@ -67,7 +67,7 @@ export function useErreur() {
       </span>
     ) : null;
   const bloc = erreur ? (
-    <p ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-danger-700 focus:outline-none" data-testid="erreur">
+    <p key={erreur.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-danger-700 focus:outline-none" data-testid="erreur">
       {erreur.texte}
     </p>
   ) : null;

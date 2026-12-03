@@ -38,6 +38,21 @@ class FinanceAuditEvent < ApplicationRecord
 
   def readonly? = persisted? || super
 
+  # Les lignes du hub que `user` peut lire. Le journal ne montre jamais plus
+  # que l'écran : une note de kilométrage n'est visible que de son auteur (et
+  # des admins du hub, `MileageClaim.visible_to`), ses lignes de même. Une note
+  # supprimée n'existe plus : c'est l'auteur gardé dans l'instantané de sa
+  # suppression qui décide, pour toutes ses lignes.
+  def self.visible_to(user, hub)
+    scope = where(hub_id: hub.id)
+    return scope if hub.memberships.exists?(user_id: user.id, role: "admin")
+    notes = scope.where(auditable_type: "MileageClaim")
+    supprimees = notes.where(action: "deleted").where("snapshot ->> 'user_id' = ?", user.id.to_s).select(:auditable_id)
+    scope.where.not(auditable_type: "MileageClaim")
+      .or(notes.where(auditable_id: MileageClaim.visible_to(user, hub).select(:id)))
+      .or(notes.where(auditable_id: supprimees))
+  end
+
   # Écrit une ligne pour `piece`. Appelé DANS la transaction du geste : si le
   # geste échoue, la ligne disparaît avec lui ; si la ligne ne peut pas s'écrire,
   # le geste échoue — une pièce ne bouge jamais sans laisser de trace.

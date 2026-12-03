@@ -5,14 +5,15 @@ module Api
       # lecture seule : il s'écrit tout seul, à chaque geste sur une dépense, une
       # recette ou un mouvement, et ne se réécrit jamais. Filtre par pièce
       # (`auditable_type` + `auditable_id`), par geste, par période ; l'en-tête
-      # `chain` dit si la chaîne d'empreintes du hub est intacte.
+      # `chain` dit si la chaîne d'empreintes du hub est intacte. Une note de
+      # kilométrage n'y paraît que pour qui la voit à l'écran (`visible_to`).
       class FinanceAuditEventsController < BaseController
         MAX_LIMIT = 500
         DEFAULT_LIMIT = 100
         TYPES = %w[Expense Revenue Transaction MileageClaim FiscalYear VatDeclaration].freeze
 
         def index
-          scope = FinanceAuditEvent.where(hub_id: current_hub.id)
+          scope = FinanceAuditEvent.visible_to(Current.user, current_hub)
           scope = scope.where(auditable_type: params[:auditable_type]) if TYPES.include?(params[:auditable_type])
           scope = scope.where(auditable_id: params[:auditable_id]) if params[:auditable_id].present?
           scope = scope.where(action: params[:event_action]) if FinanceAuditEvent::ACTIONS.include?(params[:event_action])
@@ -28,7 +29,7 @@ module Api
         end
 
         def show
-          event = FinanceAuditEvent.where(hub_id: current_hub.id).find(params[:id])
+          event = FinanceAuditEvent.visible_to(Current.user, current_hub).find(params[:id])
           render json: FinanceAuditEventResource.new(event).serialize
         end
 

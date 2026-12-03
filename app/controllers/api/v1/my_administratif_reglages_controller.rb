@@ -62,6 +62,10 @@ module Api
         s = current_hub.structures.find(params[:id])
         return render_error("undeletable", :unprocessable_content, messages: s.errors.full_messages) unless s.destroy
         render json: { message: I18n.t("flash.administratio_structures.deleted") }
+      rescue ActiveRecord::InvalidForeignKey
+        # Un lien que la garde du modèle ne connaît pas encore : on refuse
+        # proprement plutôt qu'en 500.
+        render_error("undeletable", :unprocessable_content, messages: [ I18n.t("administratif_reglages.structures.liee") ])
       end
 
       # ── Catégories ───────────────────────────────────────────────────────
@@ -100,14 +104,22 @@ module Api
       def deplacer_categorie
         c = categorie
         direction = params[:direction].to_s
-        return render_error("invalid", :unprocessable_content, messages: [ "Sens inconnu" ]) unless DIRECTIONS.include?(direction)
+        return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.sens_inconnu") ]) unless DIRECTIONS.include?(direction)
         bouge = c.move!(direction)
-        render json: { deplace: bouge, message: bouge ? "« #{c.label} » #{direction == "up" ? "monte" : "descend"} d'un cran." : "« #{c.label} » est déjà au bout de la liste." }
+        cle = bouge ? "deplacee_#{direction}" : "au_bout"
+        render json: { deplace: bouge, message: I18n.t("administratif_reglages.categories.#{cle}", label: c.label) }
       end
 
       def rattacher_libelle
         cible = current_hub.finance_categories.find(params.require(:into))
-        outcome = FinanceCategory.reassign_pieces!(current_hub, from: params.require(:from).to_s, to: cible.label)
+        source = params.require(:from).to_s.strip
+        # Seul un libellé HORS LISTE se rattache : un libellé automatique reste
+        # celui de son module, et une catégorie de la liste se supprime avec
+        # une remplaçante (DELETE), pas par ce chemin.
+        if FinanceCategory.system_label?(source) || current_hub.finance_categories.where("LOWER(TRIM(label)) = ?", source.downcase).exists?
+          return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.pas_hors_liste", label: source) ])
+        end
+        outcome = FinanceCategory.reassign_pieces!(current_hub, from: source, to: cible.label)
         render json: { message: vue.message_categorie(outcome, "merged", label: cible.label) }
       end
 
@@ -144,7 +156,7 @@ module Api
       # ── Journal des pièces ───────────────────────────────────────────────
 
       def journal
-        render json: { administratif_journal: ecran.merge(vue.journal(current_hub, params)) }
+        render json: { administratif_journal: ecran.merge(vue.journal(current_hub, Current.user, params)) }
       end
 
       private

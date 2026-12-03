@@ -16,7 +16,7 @@ import {
   type FicheImport,
   type VueCoda,
 } from "../../api/administratifReglages";
-import { carte, Lien } from "../academy/CadreAcademy";
+import { carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { avec, lien } from "./PiecesCommunes";
 import {
@@ -285,7 +285,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
           Aucun extrait importé pour l'instant.
         </p>
       ) : (
-        <div className={`${carte} overflow-x-auto`}>
+        <div className={`${carte} overflow-x-auto ${focus}`} tabIndex={0} role="region" aria-label="Imports précédents">
           <table className="w-full min-w-[40rem] text-sm" data-testid="historique">
             <caption className="sr-only">Imports précédents</caption>
             <thead>
@@ -320,6 +320,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
                       className={`${lien} inline-flex min-h-11 items-center`}
                     >
                       {instant(i.quand)}
+                      <span className="sr-only">{`, ${i.compte}`}</span>
                     </Link>
                     {i.defait && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-700">Défait</span>}
                   </th>
@@ -342,7 +343,7 @@ type LigneMvt = { cle: number; date: string; contrepartie: string | null; memo: 
 
 function Mouvements({ legende, lignes }: { legende: string; lignes: LigneMvt[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-loam-200">
+    <div className={`overflow-x-auto rounded-xl border border-loam-200 ${focus}`} tabIndex={0} role="region" aria-label={legende}>
       <table className="w-full min-w-[34rem] text-sm" data-testid="mouvements">
         <caption className="sr-only">{legende}</caption>
         <thead>
@@ -531,7 +532,7 @@ function Defaire({ f, annoncer, titre }: { f: FicheImport; annoncer: (t: string)
           ref={ouvrir}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700`}
+          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
         >
           Défaire cet import
         </button>
