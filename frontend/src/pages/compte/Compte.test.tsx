@@ -58,6 +58,14 @@ describe("Compte et réglages", () => {
     expect(within(bloc).getByRole("link", { name: "Voir mes heures sur une autre période" })).toHaveAttribute("href", "/my/timesheets");
   });
 
+  it("comme le menu « Mon compte » de la v1, la page mène à mes signets et à mon activité", async () => {
+    stub();
+    renderPage("/account/language");
+    const raccourcis = await screen.findByRole("navigation", { name: "Mes raccourcis" });
+    expect(within(raccourcis).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
+    expect(within(raccourcis).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
+  });
+
   it("Profil : une année sans heure le dit, sans « 0 % » ni montant", async () => {
     stub({}, { ratio: { ...ratioDeLea, share: null, total_hours: 0, within_package_hours: 0, beyond_package_hours: 0, volunteer_hours: 0, billable_hours: 0, value_cents: null, valued_hours: null } });
     renderPage("/account");

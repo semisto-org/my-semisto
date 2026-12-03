@@ -41,6 +41,11 @@ const SECTIONS: { cle: Section; libelle: string; url: string }[] = [
   { cle: "api_tokens", libelle: "Jetons API", url: "/app/account/api_tokens" },
 ];
 
+const RACCOURCIS: [string, string][] = [
+  ["Signets", "/app/bookmarks"],
+  ["Mon activité", "/app/my/activity"],
+];
+
 export const titreSection = "m-0 text-xl font-black text-loam-900";
 export const aide = "m-0 text-sm text-loam-600";
 export const caseACocher = "h-5 w-5 flex-none accent-brand-600";
@@ -80,6 +85,19 @@ export function CadreCompte({ section, children }: { section: Section; children:
                 className={`${bouton} ${s.cle === section ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5"}`}
               >
                 {s.libelle}
+              </Lien>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {/* Le menu « Mon compte » de la v1 mène aussi à mes signets et à mon
+          activité : ici, la page qu'ouvre l'avatar les porte à son tour. */}
+      <nav aria-label="Mes raccourcis" data-testid="compte-raccourcis">
+        <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
+          {RACCOURCIS.map(([libelle, url]) => (
+            <li key={url}>
+              <Lien url={url} className={lienDiscret}>
+                {libelle}
               </Lien>
             </li>
           ))}
