@@ -7,7 +7,7 @@ import {
   type ChampsModeleListe,
   type ModeleListe,
 } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Modèles de liste, d'après les écrans v1 `/hub_settings/todolist_templates`
 // (la liste, l'ajout) et `/hub_settings/todolist_templates/:id` (modifier,
@@ -187,7 +187,8 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
     if (mode === "modifier") document.getElementById(`liste-${modele.id}-nom`)?.focus();
     if (mode === "supprimer") question.current?.focus();
   }, [mode, modele.id]);
-  const retour = (quoi: string) => requestAnimationFrame(() => document.getElementById(`liste-${modele.id}-${quoi}`)?.focus());
+  const rendreFocus = useFocusApres();
+  const retour = (quoi: string) => rendreFocus(`liste-${modele.id}-${quoi}`);
 
   const enregistrer = (v: ChampsModeleListe) => {
     annoncer("");

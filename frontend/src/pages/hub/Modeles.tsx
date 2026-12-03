@@ -11,7 +11,7 @@ import {
   useRestaurerModele,
   type ModeleProjet,
 } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Modèles de projet, d'après les écrans v1 `/hub_settings/templates` et
 // `/hub_settings/templates/archived` : la grille des modèles actifs (filtrable),
@@ -146,7 +146,8 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
     if (mode === "archiver" || mode === "jeter") question.current?.focus();
   }, [mode, idNom]);
 
-  const retour = (quoi: string) => requestAnimationFrame(() => document.getElementById(`modele-${modele.id}-${quoi}`)?.focus());
+  const rendreFocus = useFocusApres();
+  const retour = (quoi: string) => rendreFocus(`modele-${modele.id}-${quoi}`);
   const apresDepart = () =>
     requestAnimationFrame(() => ((voisin && document.getElementById(`modele-${voisin.id}-titre`)) ?? document.getElementById("modeles-liste"))?.focus());
 

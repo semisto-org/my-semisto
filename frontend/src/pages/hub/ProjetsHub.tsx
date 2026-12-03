@@ -9,7 +9,7 @@ import {
   type ReglageProjet,
 } from "../../api/hubReglages";
 import { Lien } from "../academy/CadreAcademy";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // « Projets du hub », d'après l'écran v1 `/hub_settings/projects` : qui a accès
 // à quoi, sans ouvrir les projets un par un. En haut les projets ouverts à tout
@@ -115,8 +115,12 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
     if (confirmer) question.current?.focus();
   }, [confirmer]);
 
-  // Après la liste relue, le focus revient au même bouton (le projet a pu changer de section).
-  const retour = (quoi: string) => requestAnimationFrame(() => document.getElementById(`projet-${projet.id}-${quoi}`)?.focus());
+  // Après la liste relue (mutateAsync attend la relecture), le focus revient au même bouton : le
+  // projet a pu changer de section, donc de composant, et seul un appel au document le retrouve.
+  const apresRelecture = (quoi: string) => requestAnimationFrame(() => document.getElementById(`projet-${projet.id}-${quoi}`)?.focus());
+  // Un geste local (annuler) : le bouton réapparaît au rendu suivant, effet post-commit.
+  const rendreFocus = useFocusApres();
+  const retour = (quoi: string) => rendreFocus(`projet-${projet.id}-${quoi}`);
 
   const basculer = (quoi: string, reglage: ReglageProjet, dit: string) => {
     if (regler.isPending) return;
@@ -125,7 +129,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
     regler.mutateAsync({ id: projet.id, ...reglage }).then(
       () => {
         annoncer(dit);
-        retour(quoi);
+        apresRelecture(quoi);
       },
       (x) => {
         refus.poser(`Rien n'a changé : ${raison(x, "réessaie.")}`);

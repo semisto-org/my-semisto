@@ -160,6 +160,9 @@ describe("Réglages du hub : Projets du hub", () => {
 
 describe("Réglages du hub : Modèles de projet", () => {
   it("filtrer, renommer, mettre à la corbeille ; le focus suit", async () => {
+    // Une frame peut passer avant le rendu qui rend le bouton : requestAnimationFrame immédiat.
+    // Seul un effet post-commit retrouve alors « Renommer ».
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
     const appels = stub("modeles", "hub_reglages_modeles", structuredClone(MODELES), {
       reponses: {
         "PATCH /api/v1/hub_settings/templates/20": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation")],
@@ -233,6 +236,22 @@ describe("Réglages du hub : Modèles de liste", () => {
     fireEvent.click(creer);
     await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Formation" })).toHaveFocus());
     expect(appels.find((a) => a.method === "POST")?.body).toEqual({ todolist_template: { name: "Formation", description: "" }, items: "Accueillir" });
+  });
+
+  it("modifier puis enregistrer : le focus revient sur « Modifier », après le rendu", async () => {
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
+    const appels = stub("modeles-listes", "hub_reglages_modeles_listes", structuredClone(LISTES), {
+      reponses: { "PATCH /api/v1/hub_settings/todolist_templates/30": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation d'automne")] },
+    });
+    renderPage("/hub/reglages/modeles-listes");
+    await screen.findByRole("heading", { level: 3, name: "Plantation" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Plantation" }));
+    const nom = await within(carte("Plantation")).findByLabelText("Nom du modèle");
+    fireEvent.change(nom, { target: { value: "Plantation d'automne" } });
+    fireEvent.click(within(carte("Plantation")).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier Plantation d'automne" })).toHaveFocus());
+    expect(appels.find((a) => a.method === "PATCH")?.body).toMatchObject({ todolist_template: { name: "Plantation d'automne" } });
+    expect(annonce()).toHaveTextContent("Modèle « Plantation d'automne » enregistré.");
   });
 
   it("supprimer se confirme, puis le focus va au titre de la liste", async () => {
