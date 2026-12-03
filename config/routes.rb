@@ -2722,6 +2722,8 @@ end
       get "agenda", to: "agenda#index"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
+      # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.
+      get "my/projects/new", to: "my_projects#new"
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
@@ -2760,6 +2762,8 @@ end
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
+      # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
+      get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
       get "my/timesheets/report", to: "my_timesheets_reports#show"
       get "my/timesheets/export", to: "my_timesheets_reports#export"
       get "my/timesheets/form", to: "my_timesheets_reports#form"

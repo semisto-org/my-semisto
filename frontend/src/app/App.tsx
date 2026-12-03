@@ -121,10 +121,12 @@ import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
+import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
+import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
@@ -175,6 +177,7 @@ export const routes = [
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "projets", element: <Projets /> },
+      { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
@@ -197,6 +200,7 @@ export const routes = [
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
+      { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
