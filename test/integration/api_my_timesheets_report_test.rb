@@ -84,6 +84,18 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     assert_equal 2, CSV.parse(response.body).size - 1
   end
 
+  test "l'export CSV ne laisse passer aucune formule : projet, phase et note commencent par une apostrophe" do
+    formule = projet("=HYPERLINK(\"https://exemple.org\";\"clic\")")
+    ligne = heure(hours: 1, project: formule)
+    ligne.recordable.update!(phase: "+SUM(1;2)", description: "@SUM(A1)")
+
+    get "/api/v1/my/timesheets/export", params: { preset: "year" }
+    cellules = CSV.parse(response.body).drop(1).first
+    assert_equal "'=HYPERLINK(\"https://exemple.org\";\"clic\")", cellules[1]
+    assert_equal [ "'+SUM(1;2)", "'@SUM(A1)" ], cellules.values_at(6, 7)
+    assert_equal [ "1.0", "oui" ], cellules.values_at(2, 3)
+  end
+
   test "le formulaire : les projets où je peux pointer, groupés par type ; mes lignes du jour" do
     potager = projet("Potager")
     projet("Sans suivi", suivi: false)

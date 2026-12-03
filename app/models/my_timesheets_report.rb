@@ -73,9 +73,11 @@ class MyTimesheetsReport
       csv << %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description]
       query.entries.sort_by { |e| e[:sheet].worked_on }.reverse.each do |e|
         ts = e[:sheet]
+        # Le nom du projet, la phase et la note sont saisis par des personnes :
+        # aucune cellule ne doit s'exécuter comme une formule (`CelluleCsv`).
         csv << [ ts.worked_on, e[:project]&.name, ts.hours, (ts.billable ? "oui" : "non"),
                  (ts.beyond_package ? "oui" : "non"),
-                 ts.kilometers, ts.phase, ts.description ]
+                 ts.kilometers, ts.phase, ts.description ].map { |v| v.nil? ? nil : CelluleCsv.sans_formule(v) }
       end
     end
   end
