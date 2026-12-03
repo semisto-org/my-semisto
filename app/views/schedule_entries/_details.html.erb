@@ -13,7 +13,7 @@
     la même chose en mieux. %>
 <% join  = entry.meeting_url %>
 <% place = entry.location.to_s %>
-<% place = place.sub(join, "").sub(/[\s·,;:|–—-]+\z/, "") if join %>
+<% place = place.sub(join, "").sub(/[\s·,;:|–\u2014-]+\z/, "") if join %>
 <% place = place.strip %>
 
 <div class="space-y-6 text-sm" data-testid="event-details">

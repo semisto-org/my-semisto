@@ -5,7 +5,7 @@
   <div>
     <p class="font-semibold text-loam-900">
       <%= t("administratio.duplication.copie_de") %>
-      <%= link_to (source.name.presence || "—"), polymorphic_path([ :administratio, source ]), class: "text-adm underline-offset-2 hover:underline" %>
+      <%= link_to (source.name.presence || "–"), polymorphic_path([ :administratio, source ]), class: "text-adm underline-offset-2 hover:underline" %>
       <% if source.piece_reference %><span class="font-normal tabular-nums text-loam-500">· <%= source.piece_reference %></span><% end %>
     </p>
     <p class="mt-0.5 text-loam-600"><%= t("administratio.duplication.bandeau") %></p>

@@ -58,7 +58,7 @@
               </span>
             </label>
             <label class="flex flex-none items-center gap-1.5">
-              <span class="sr-only"><%= "#{t('conceptio.settings.opacity')} — #{layer.label}" %></span>
+              <span class="sr-only"><%= "#{t('conceptio.settings.opacity')} : #{layer.label}" %></span>
               <%= number_field_tag "opacity[#{layer.key}]", (active ? @chosen[layer.key] : layer.default_opacity),
                     min: 0, max: 100, step: 5, id: nil, disabled: !@editable,
                     class: "w-20 rounded-lg border border-loam-200 px-2 py-1 text-sm font-bold tabular-nums text-loam-800",

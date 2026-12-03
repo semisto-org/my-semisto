@@ -1,7 +1,7 @@
 <%# Page de paiement en ligne (non authentifiée), adressée par le pay_token du Payment.
     Même flux que le formulaire d'inscription : choix du mode (Bancontact, carte,
     virement) → Stripe Checkout (page hébergée). %>
-<% content_for :title, "Paiement — #{@title}" %>
+<% content_for :title, "Paiement : #{@title}" %>
 
 <div class="mx-auto max-w-lg" data-testid="payment-page">
   <p class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("public.payment.eyebrow") %></p>

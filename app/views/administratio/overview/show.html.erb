@@ -149,8 +149,8 @@
                 <% detail = type == :revenues ? piece.category : piece.supplier %>
                 <%= link_to send("edit_administratio_#{type.to_s.singularize}_path", piece), class: "link-plain flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-loam-50" do %>
                   <span class="min-w-0">
-                    <span class="block truncate text-sm font-medium text-loam-800"><%= piece.name.presence || "—" %></span>
-                    <span class="block text-xs text-loam-400"><%= date ? l(date, format: "%-d %b").capitalize : "—" %><% if detail.present? %> · <%= detail %><% end %></span>
+                    <span class="block truncate text-sm font-medium text-loam-800"><%= piece.name.presence || "–" %></span>
+                    <span class="block text-xs text-loam-400"><%= date ? l(date, format: "%-d %b").capitalize : "–" %><% if detail.present? %> · <%= detail %><% end %></span>
                   </span>
                   <span class="flex-none text-sm font-semibold tabular-nums text-loam-900"><%= eur_cents(piece.total_incl_vat_cents) %></span>
                 <% end %>

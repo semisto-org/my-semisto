@@ -6,7 +6,7 @@
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% member = enrollment.member %>
 <% edition = { piece: enrollment, url: champ_administratio_member_path(enrollment), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% date = ->(d) { d ? l(d, format: "%-d %b %Y") : vide } %>
 <% type_cls, type_label = membership_type_badge(enrollment.membership_type) %>
 <% fee_cls, fee_label = fee_status_badge(enrollment) %>

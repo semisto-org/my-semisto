@@ -55,7 +55,7 @@
 
 <% if @quote.revenue_id %>
   <p class="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="quote-billed">
-    <%= t("conceptio.quotes.billed") %> —
+    <%= t("conceptio.quotes.billed") %> :
     <%= link_to t("conceptio.quotes.open_revenue"), administratio_revenue_path(@quote.revenue_id), class: "underline" %>
   </p>
 <% end %>

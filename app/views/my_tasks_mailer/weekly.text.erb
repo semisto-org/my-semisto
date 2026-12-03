@@ -18,7 +18,7 @@
 <% lignes = sections[cle].first(10) %>
 <% next if lignes.empty? %>
 <%= intitule %>
-<% lignes.each do |r| %>- <%= r.title %> — <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: date_echeance(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
+<% lignes.each do |r| %>- <%= r.title %> · <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: date_echeance(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
   <%= everything_item_url(r) %>
 <% end %>
 <% if sections[cle].size > lignes.size %>  <%= t("mailers.weekly_tasks.section_more", count: sections[cle].size - lignes.size) %>

@@ -27,7 +27,7 @@
             <h3 class="text-lg font-semibold leading-snug text-loam-900"><%= t(".late_receivables.title", count: p[:count], amount: eur(p[:amount_cents])) %></h3>
             <ul class="space-y-1 text-sm text-loam-700">
               <% p[:items].first(4).each do |item| %>
-                <li><%= item.document.name %> — <%= item.document.contact&.display_name %> · <%= t(".late_receivables.days", days: item.days_late) %> · <strong><%= eur(item.amount_cents) %></strong></li>
+                <li><%= item.document.name %> · <%= item.document.contact&.display_name %> · <%= t(".late_receivables.days", days: item.days_late) %> · <strong><%= eur(item.amount_cents) %></strong></li>
               <% end %>
             </ul>
             <p class="text-sm text-loam-800">→ <%= t(".late_receivables.move") %></p>
@@ -82,7 +82,7 @@
         <div class="group rounded-xl border p-4 data-[state=ok]:border-feuille-200 data-[state=ok]:bg-feuille-50 data-[state=below]:border-danger-100 data-[state=below]:bg-danger-50"
              data-financio-simulator-target="marginBox" data-testid="financio-simulator-margin">
           <span class="text-xs font-bold uppercase tracking-[0.1em] text-loam-600"><%= t(".simulator.margin") %></span>
-          <span class="mt-1 block text-3xl font-semibold tabular-nums text-loam-900" data-financio-simulator-target="margin">—</span>
+          <span class="mt-1 block text-3xl font-semibold tabular-nums text-loam-900" data-financio-simulator-target="margin">–</span>
           <span class="mt-1 block text-sm leading-relaxed text-loam-800" data-financio-simulator-target="marginText"></span>
         </div>
       </div>

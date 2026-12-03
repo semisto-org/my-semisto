@@ -34,7 +34,7 @@
             <% end %>
           </td>
           <td class="px-4 py-2.5 tabular-nums text-loam-600"><%= mandate.ends_on ? l(mandate.ends_on) : gt.(:indefinite) %></td>
-          <td class="px-4 py-2.5 tabular-nums text-loam-600"><%= mandate.published_on ? l(mandate.published_on) : "—" %></td>
+          <td class="px-4 py-2.5 tabular-nums text-loam-600"><%= mandate.published_on ? l(mandate.published_on) : "–" %></td>
           <td class="px-4 py-2.5 text-right">
             <% mandate.alerts.each do |alert| %>
               <span class="mr-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <%= alert == :expiring ? "bg-humus-100 text-humus-700" : "bg-danger-50 text-danger-700" %>"

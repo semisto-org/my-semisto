@@ -184,7 +184,7 @@
                     data-temporal-scene-target="milestone"
                     data-testid="temporal-milestone-<%= milestone[:year] %>">
               <span class="font-bold" data-temporal-scene-target="milestoneCheck"></span>
-              <%= t("conceptio.editor.temporal.milestone_chip", year: milestone[:year]) %> —
+              <%= t("conceptio.editor.temporal.milestone_chip", year: milestone[:year]) %> :
               <%= milestone[:species].first(4).join(", ") %><%= milestone[:species].size > 4 ? "…" : "" %>
             </button>
           <% end %>

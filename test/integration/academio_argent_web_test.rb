@@ -83,7 +83,7 @@ class AcademioArgentWebTest < ActionDispatch::IntegrationTest
 
     get participant_list_path(annulee.training_root)
     assert_response :success
-    assert_select "[data-testid=summary-outstanding]", text: "—"
+    assert_select "[data-testid=summary-outstanding]", text: "–"
     assert_match(/rien à encaisser/, response.body)
     assert_select "[data-testid=participant-row]", text: /Activité annulée/
   end

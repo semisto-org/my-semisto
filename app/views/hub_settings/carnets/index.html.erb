@@ -27,7 +27,7 @@
             <div class="min-w-0">
               <span class="text-sm font-semibold text-loam-800"><%= carnet.title %></span>
               <p class="mt-0.5 text-xs text-loam-500">
-                <%= t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || "—", date: l(carnet.created_at.to_date, format: :long)) %>
+                <%= t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || "–", date: l(carnet.created_at.to_date, format: :long)) %>
                 <% if carnet.pdf.attached? %>
                   · <%= link_to carnet.pdf.filename.to_s, rails_blob_path(carnet.pdf, disposition: "inline"), target: "_blank", rel: "noopener", class: "hover:underline" %>
                   (<%= number_to_human_size(carnet.pdf.byte_size) %>)
@@ -123,8 +123,8 @@
         <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-2 text-sm text-loam-600">
           <span>
             <span class="font-medium text-loam-800"><%= carnet.title %></span>
-            · <%= t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || "—", date: l(carnet.created_at.to_date, format: :long)) %>
-            <% if carnet.decline_note.present? %><span class="italic"> — « <%= carnet.decline_note %> »</span><% end %>
+            · <%= t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || "–", date: l(carnet.created_at.to_date, format: :long)) %>
+            <% if carnet.decline_note.present? %><span class="italic"> : « <%= carnet.decline_note %> »</span><% end %>
           </span>
           <span class="flex items-center gap-3">
             <%= button_to t("carnets.admin.publish"), publish_hub_settings_carnet_path(carnet), method: :patch, class: "text-sm font-medium text-brand-600 hover:underline" %>

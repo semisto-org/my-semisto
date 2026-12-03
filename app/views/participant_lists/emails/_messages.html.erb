@@ -24,7 +24,7 @@
         <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="catch-up-row">
           <div class="min-w-0 text-sm">
             <span class="font-medium text-loam-800"><%= participant.contact&.display_name %></span>
-            <span class="text-loam-500">— <%= t("training_messages.catch_up.missed", count: msgs.size,
+            <span class="text-loam-500">: <%= t("training_messages.catch_up.missed", count: msgs.size,
                                                  subjects: msgs.map { |m| "« #{m.subject} »" }.to_sentence) %></span>
           </div>
           <% if can_write && rec %>

@@ -49,7 +49,7 @@
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="patches-kpis">
       <% kpis = [
            [ "kpi_patches", @patches.size, nil ],
-           [ "kpi_area", concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "—", concept.calibrated? ? "m²" : nil ],
+           [ "kpi_area", concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "–", concept.calibrated? ? "m²" : nil ],
            [ "kpi_specimens", specimens_count, nil ],
            [ "kpi_plants", total_qty, nil ] ] %>
       <% kpis.each do |key, value, unit| %>
@@ -144,7 +144,7 @@
                   <% end %>
                 <% end %>
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= row[:area] ? number_with_precision(row[:area], precision: 1, strip_insignificant_zeros: true) : "—" %></td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= row[:area] ? number_with_precision(row[:area], precision: 1, strip_insignificant_zeros: true) : "–" %></td>
               <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= row[:items].size %></td>
               <td class="px-4 py-3">
                 <span class="flex gap-1">
@@ -172,7 +172,7 @@
                   <span class="truncate"><%= t("conceptio.editor.dashboard.isolated_row") %></span>
                 </span>
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-loam-300">—</td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-300">–</td>
               <td class="px-4 py-3 text-right tabular-nums text-loam-700"><%= isolated.map { |r| r.recordable.palette_item_id }.uniq.size %></td>
               <td class="px-4 py-3">
                 <span class="flex gap-1">
@@ -181,7 +181,7 @@
                   <% end %>
                 </span>
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-loam-300">—</td>
+              <td class="px-4 py-3 text-right tabular-nums text-loam-300">–</td>
               <td class="px-4 py-3 text-right font-semibold tabular-nums text-loam-800"><%= isolated_qty %></td>
               <td class="px-4 py-3"></td>
             </tr>
@@ -191,7 +191,7 @@
           <tfoot>
             <tr class="border-t border-loam-200 bg-loam-50/60 font-bold text-loam-800" data-testid="patches-total">
               <td class="px-4 py-3"><%= t("conceptio.editor.dashboard.table_total") %></td>
-              <td class="px-4 py-3 text-right tabular-nums"><%= concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "—" %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= concept.calibrated? ? number_with_precision(total_area, precision: 1, strip_insignificant_zeros: true) : "–" %></td>
               <td class="px-4 py-3 text-right tabular-nums"><%= specimens_count %></td>
               <td class="px-4 py-3"></td>
               <td class="px-4 py-3 text-right tabular-nums"><%= density_label(density_of(total_qty, concept.calibrated? ? total_area : nil)) %></td>

@@ -154,7 +154,7 @@ fr:
       price: "Prix"
       availability: "Disponibilité"
       status: "Statut"
-      none: "Aucune"
+      none: "Non renseigné"
       species: "Espèce"
       variety: "Variété"
       quantity: "Quantité totale"

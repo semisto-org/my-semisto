@@ -26,7 +26,7 @@
     <div class="rounded-2xl border <%= gap.to_i.zero? ? "border-feuille-200 bg-feuille-50/40" : "border-danger-200 bg-danger-50/40" %> p-5" data-testid="coda-control">
       <h2 class="text-sm font-semibold text-loam-900"><%= t("administratio.coda_imports.control.title") %></h2>
       <% if gap.nil? %>
-        <p class="mt-1 text-sm text-loam-500">—</p>
+        <p class="mt-1 text-sm text-loam-500">–</p>
       <% elsif gap.zero? %>
         <p class="mt-1 text-sm text-feuille-800"><%= t("administratio.coda_imports.control.ok", amount: eur_cents(@import.new_balance_cents), date: l(@import.new_balance_on, format: "%d/%m/%Y")) %></p>
       <% else %>

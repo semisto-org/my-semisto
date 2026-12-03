@@ -23,7 +23,7 @@
         </div>
         <ul class="mt-1.5 space-y-1 text-sm text-loam-700">
           <% locations.each do |loc| %>
-            <li><span class="font-semibold text-loam-800"><%= loc[:name] %></span><% if loc[:address].present? %> — <%= loc[:address] %><% end %></li>
+            <li><span class="font-semibold text-loam-800"><%= loc[:name] %></span><% if loc[:address].present? %>, <%= loc[:address] %><% end %></li>
           <% end %>
         </ul>
       </div>
