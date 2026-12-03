@@ -82,6 +82,11 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     m = lire
     assert m["can_organize"]
     assert_includes m["owner_options"].map { |o| o["id"] }, @membre.id
+
+    Current.set(user: @orga) { @entry.update!(cancelled_at: Time.current) }
+    m = lire
+    assert_not m["can_organize"], "a cancelled meeting offers no organizer gesture"
+    assert_empty m["owner_options"]
   end
 
   test "a running meeting with a video link; outside meeting mode, no agenda, status nor minutes" do

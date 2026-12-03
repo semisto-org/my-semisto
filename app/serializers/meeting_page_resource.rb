@@ -11,7 +11,7 @@ class MeetingPageResource
       project = recording.bucket
       reunion = entry.meeting_mode?
       ecrit = project&.writable_by?(viewer) ? true : false
-      organise = reunion && ecrit && entry.organized_by?(viewer) ? true : false
+      organise = reunion && ecrit && entry.actionable_by?(viewer) ? true : false
       # Notes et tâches : ouvertes à quiconque ÉCRIT au projet (D2, #1204), sauf
       # sur un événement annulé où l'éditeur et l'ajout disparaissent (ISC-1041).
       tient = ecrit && !entry.cancelled?
@@ -38,8 +38,8 @@ class MeetingPageResource
         participants: entry.participants.map(&:display_name),
         attendees: entry.attended_users.map(&:display_name),
         agenda: reunion ? ordre_du_jour(entry) : [],
-        # Le sélecteur de porteur offre ce que le modèle accepte : les humains du hub.
-        owner_options: organise ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
+        # Le sélecteur de porteur offre ce que l'écran v1 offre : les personnes du projet.
+        owner_options: organise ? project.people_candidates.map { |u| { id: u.id, name: u.display_name } } : [],
         # Les personnes à qui confier une tâche : les humains du hub (`assign!`).
         people: tient ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n, viewer) },

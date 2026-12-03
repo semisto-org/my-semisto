@@ -134,6 +134,13 @@ describe("Meeting gestures", () => {
     press(confirm.getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
 
+    // Escape in the confirmation is « Annuler ».
+    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Oui, terminer"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("meeting-end-confirm")).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
+
     press(screen.getByRole("button", { name: "Terminer la réunion" }));
     press(await screen.findByRole("button", { name: "Oui, terminer" }));
     await waitFor(() => expect(said()).toHaveTextContent("La réunion est terminée"));
@@ -166,7 +173,8 @@ describe("Meeting gestures", () => {
     expect(document.activeElement).toBe(duree);
 
     fireEvent.change(duree, { target: { value: "15" } });
-    fireEvent.change(form.getByRole("combobox", { name: "Porteur (optionnel)" }), { target: { value: "2" } });
+    fireEvent.change(form.getByRole("combobox", { name: "Porteur (optionnel)" }), { target: { value: "Tom" } });
+    fireEvent.click(form.getByRole("option", { name: "Tom Exemple" }));
     press(form.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/agenda_items", body: { kind: "point", title: "Haie", owner_id: 2, duration_minutes: 15 } });
@@ -223,9 +231,18 @@ describe("Meeting gestures", () => {
     const calls = serve();
     renderPage();
     press(await screen.findByRole("button", { name: "Supprimer « Verger »" }));
-    const oui = await screen.findByRole("button", { name: "Oui, supprimer" });
+    const groupe = await screen.findByRole("group", { name: "Supprimer cette ligne de l'ordre du jour ?" });
+    const oui = within(groupe).getByRole("button", { name: "Oui, supprimer « Verger »" });
     await waitFor(() => expect(document.activeElement).toBe(oui));
-    press(oui);
+    // Escape is « Non »: the question goes, the focus is back on « Supprimer ».
+    fireEvent.keyDown(oui, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Supprimer cette ligne de l'ordre du jour ?" })).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Supprimer « Verger »"));
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+
+    press(screen.getByRole("button", { name: "Supprimer « Verger »" }));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Oui, supprimer « Verger »"));
+    press(document.activeElement as HTMLElement);
     await waitFor(() => expect(said()).toHaveTextContent("« Verger » est retiré de l'ordre du jour."));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Ordre du jour" }));
     expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/agenda_items/2" });

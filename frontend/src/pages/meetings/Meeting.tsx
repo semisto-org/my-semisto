@@ -206,7 +206,19 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       </div>
     );
   return (
-    <div role="group" aria-labelledby="meeting-end-q" className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3" data-testid="meeting-end-confirm">
+    <div
+      role="group"
+      aria-labelledby="meeting-end-q"
+      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+      data-testid="meeting-end-confirm"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setConfirm(false);
+          refocus("meeting-end");
+        }
+      }}
+    >
       <p id="meeting-end-q" className="m-0 font-bold text-loam-900">
         Terminer la réunion ?
       </p>
