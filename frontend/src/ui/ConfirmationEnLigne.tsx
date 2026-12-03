@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 // Une confirmation dans la page, à la place de `window.confirm` : le texte,
 // le geste et « Annuler », posés sous le bouton qui l'a ouverte. Le geste
@@ -15,6 +15,7 @@ export function ConfirmationEnLigne({
   onConfirmer,
   onAnnuler,
   testId,
+  nommeeParLaQuestion = false,
 }: {
   texte: string;
   libelle: string;
@@ -23,13 +24,17 @@ export function ConfirmationEnLigne({
   onConfirmer: () => void;
   onAnnuler: () => void;
   testId?: string;
+  // Le groupe prend la question pour nom (aria-labelledby) plutôt que le geste.
+  nommeeParLaQuestion?: boolean;
 }) {
   const geste = useRef<HTMLButtonElement>(null);
+  const question = useId();
   useEffect(() => geste.current?.focus(), []);
   return (
     <div
       role="group"
-      aria-label={libelle}
+      aria-label={nommeeParLaQuestion ? undefined : libelle}
+      aria-labelledby={nommeeParLaQuestion ? question : undefined}
       data-testid={testId}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -39,7 +44,9 @@ export function ConfirmationEnLigne({
       }}
       className="flex max-w-md flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/80 p-3 text-left"
     >
-      <p className="m-0 text-sm font-normal normal-case tracking-normal text-loam-800">{texte}</p>
+      <p id={question} className="m-0 text-sm font-normal normal-case tracking-normal text-loam-800">
+        {texte}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button
           ref={geste}

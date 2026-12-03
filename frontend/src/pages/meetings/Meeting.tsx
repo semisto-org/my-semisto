@@ -3,18 +3,23 @@ import { Link, useParams } from "react-router";
 import { useEndMeeting, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { Breadcrumb, LoadState, useFeedback, useRefocus, type Feedback } from "./Common";
+import { Breadcrumb, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
 import { MeetingAgenda } from "./MeetingAgenda";
+import { MeetingLastTime } from "./MeetingLastTime";
+import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingTasks } from "./MeetingTasks";
+import { MeetingTranscript } from "./MeetingTranscript";
 
 // The page of a meeting, after the v1 `schedule_entries#show` screen: the header
-// and its facts, the neighbouring editions, the agenda with each point's
-// description and note, the meeting notes, the tasks and the minutes (once the
-// meeting has ended). Its organizers start and end the meeting and hold the
+// with who added it, its recurrence and when it ended, its facts and the useful
+// links of its type, the neighbouring editions, « La dernière fois », the agenda
+// with each point's description and note, the meeting notes, the tasks, the
+// transcript (read only) and the minutes (once the meeting has ended). Its organizers start and end the meeting and hold the
 // agenda here; whoever writes in the project keeps their notes and triages the
-// tasks. The remaining gestures (Word import, a task's description and
-// subtasks, the minutes) still live on the v1 screen, which the page links to.
+// tasks, and, once it has ended, writes the minutes or asks Nova for them. The
+// remaining gestures (Word import, a task's description and subtasks) still
+// live on the v1 screen, which the page links to.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -61,18 +66,30 @@ function Page({ m }: { m: MeetingPage }) {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {m.type && (
-            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
+            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 min-w-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
               {m.type.name}
             </Link>
           )}
           {status && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>}
         </div>
         <h1 id="meeting-title" data-focus="meeting-title" tabIndex={-1} className={`m-0 break-words outline-none text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre ${m.cancelled ? "line-through decoration-2" : ""}`}>{m.title}</h1>
+        {(m.creator || m.recurrence_label) && (
+          <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600" data-testid="meeting-byline">
+            {m.creator && <span>Ajouté par {m.creator}</span>}
+            {m.recurrence_label && (
+              <span className="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-700">
+                <span aria-hidden="true">↻ </span>
+                <span className="sr-only">Récurrence :</span> {m.recurrence_label}
+              </span>
+            )}
+          </p>
+        )}
+        {m.ended_times && <p className="m-0 text-xs text-loam-600">{m.ended_times}</p>}
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        Pour importer des notes depuis Word, décrire une tâche ou rédiger le compte rendu :
+        Pour importer des notes depuis Word ou décrire une tâche :
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -130,25 +147,15 @@ function Page({ m }: { m: MeetingPage }) {
         </Section>
       )}
 
+      <UsefulLinks id="meeting-type-links" links={m.type_links} />
+
+      {m.status !== "running" && <MeetingLastTime m={m} feedback={feedback} />}
       {m.meeting_mode && <MeetingAgenda m={m} feedback={feedback} />}
       <MeetingNotes m={m} feedback={feedback} />
       <MeetingTasks m={m} feedback={feedback} />
-      {m.meeting_mode && m.status === "ended" && (
-        <Section id="meeting-minutes" title="Compte rendu">
-          {m.minutes ? (
-            <>
-              {(m.minutes.by_nova || m.minutes.edited_by) && (
-                <p className="m-0 mb-2 text-sm text-loam-600">
-                  {m.minutes.by_nova ? `Rédigé par Nova${m.minutes.template ? `, gabarit « ${m.minutes.template} »` : ""}.` : `Écrit par ${m.minutes.edited_by}.`}
-                </p>
-              )}
-              <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
-            </>
-          ) : (
-            <p className="m-0 italic text-loam-600">Pas encore de compte rendu.</p>
-          )}
-        </Section>
-      )}
+      {m.status === "running" && <MeetingLastTime m={m} feedback={feedback} />}
+      <MeetingTranscript m={m} />
+      {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
     </>
   );
 }

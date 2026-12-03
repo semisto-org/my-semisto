@@ -46,6 +46,8 @@ const BASE: MeetingPage = {
     list_projects: [{ id: 11, name: "Coordination" }, { id: 12, name: "Bureau" }],
   },
   minutes: null,
+  minutes_gestures: null,
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
 };
 
 type Call = { method: string; path: string; body: unknown };

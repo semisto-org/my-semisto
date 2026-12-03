@@ -1241,7 +1241,9 @@ class ScheduleEntry < ApplicationRecord
     raise MeetingStateError, "la réunion n'est pas terminée" unless meeting_ended?
     raise MinutesOverwriteError, "un compte rendu écrit à la main est déjà là" if minutes_written_by_hand? && !force
 
-    MeetingMinutesJob.perform_later(id, user.id)
+    # Déjà en file pour cette réunion : la rédaction qui vient servira aussi
+    # cette demande-ci, en relancer une serait payer deux fois le même travail.
+    MeetingMinutesJob.perform_later(id, user.id) unless MeetingMinutesJob.pending_for?(self)
   end
 
   # ISC-1034 (#1113) — LA PORTE DE L'ÉCRITURE À LA MAIN, sœur de la précédente.

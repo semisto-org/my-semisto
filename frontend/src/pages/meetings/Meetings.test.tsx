@@ -49,6 +49,8 @@ const MEETING: MeetingPage = {
   my_note: null,
   task_targets: null,
   minutes: null,
+  minutes_gestures: null,
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
 };
 
 const TYPE: MeetingTypeDetail = {
@@ -147,7 +149,7 @@ describe("Meetings", () => {
           ...MEETING,
           status: "ended",
           meeting_notes: [{ id: 5, author: "Tom Exemple", html: `<div>Voir <a href="${url}">${url}</a></div>`, updated_label: "1 décembre 2026 à 10:12" }],
-          minutes: { html: "<h1>Décisions</h1><ul><li>On garde l'enveloppe.</li></ul>", by_nova: false, template: null, edited_by: "Léa Martin" },
+          minutes: { html: "<h1>Décisions</h1><ul><li>On garde l'enveloppe.</li></ul>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: null, nova_stamp: null, edit_stamp: null },
         },
       },
     });

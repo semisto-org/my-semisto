@@ -61,7 +61,8 @@ export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date
 // fill it on the next tick, so the same sentence twice is read twice. A refusal
 // is an alert keyed by a counter (a repeat is a new node, read again) that
 // takes the focus once rendered.
-export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; clear: () => void };
+// `refuse` takes a refusal already put into words by the screen that knows its context.
+export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; refuse: (text: string) => void; clear: () => void };
 
 export function useFeedback() {
   const [said, setSaid] = useState("");
@@ -81,6 +82,7 @@ export function useFeedback() {
         timer.current = window.setTimeout(() => setSaid(text), 50);
       },
       fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
+      refuse: (text) => setAlert((x) => ({ text, n: (x?.n ?? 0) + 1 })),
       clear: () => setAlert(null),
     }),
     [],
@@ -172,4 +174,36 @@ export function useRefocus() {
     cible.current = { name, force: true };
     tick((x) => x + 1);
   }, []);
+}
+
+// The useful links of a meeting type (v1 `meeting_type_links/_section`): an
+// internal link stays in the tab, an external one opens a new tab and says so.
+export function UsefulLinks({ id, links }: { id: string; links: { id: number; label: string; url: string; internal: boolean }[] }) {
+  if (links.length === 0) return null;
+  return (
+    <section aria-labelledby={id} data-testid="meeting-type-links">
+      <h2 id={id} className="m-0 text-xl font-extrabold text-loam-800">
+        Liens utiles
+      </h2>
+      <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">
+        {links.map((l) => (
+          <li key={l.id} className="min-w-0">
+            <a
+              href={l.url}
+              {...(l.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+              className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
+            >
+              {l.label}
+              {!l.internal && (
+                <>
+                  {" "}
+                  <span className="sr-only">(s'ouvre dans un nouvel onglet)</span>
+                </>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

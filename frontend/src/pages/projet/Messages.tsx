@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
-import { nouveauMessage, ouvrirBrouillon, ouvrirRecording } from "../../lib/v1";
+import { ouvrirBrouillon, ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
+import { useAnnonceDArrivee } from "./annonceDArrivee";
 
 // L'onglet « Messages » d'un projet, d'après le tableau de messages v1
 // (message_boards/show) : les épinglés à part, en tête, puis les messages du
 // plus récent au plus ancien ; une ligne = l'auteur, le sujet, sa catégorie,
 // la signature, un extrait et le nombre de commentaires. Un message s'ouvre
-// dans sa page v2 (`Message.tsx`) ; en écrire un mène encore à la v1.
+// dans sa page v2 (`Message.tsx`), et « Nouveau message » dans son composeur v2
+// (`MessageEcrire.tsx`) ; un brouillon se rouvre encore dans la v1.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
 // `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation.
@@ -44,6 +46,11 @@ export function Messages() {
   // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
   const [aChoisi, setAChoisi] = useState(false);
   const [focusTous, setFocusTous] = useState(false);
+  // « Brouillon enregistré. », « Message mis à la corbeille. » : l'écran d'avant
+  // le laisse ; il est dit à l'arrivée, le focus posé sur le titre du projet.
+  const [arrivee, setArrivee] = useState("");
+  const annoncerArrivee = useCallback((t: string) => setArrivee(t), []);
+  useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
 
   // Un autre tableau : le filtre et l'annonce repartent de zéro (les catégories
   // sont celles du projet, mais le choix portait sur la liste quittée).
@@ -64,6 +71,7 @@ export function Messages() {
   const choisir = (c: number | null, { rendreFocus = false } = {}) => {
     setChoisie(c === null ? null : String(c));
     setAChoisi(true);
+    setArrivee("");
     if (rendreFocus) setFocusTous(true);
   };
 
@@ -92,7 +100,7 @@ export function Messages() {
       <Entete donnees={donnees} titre={titre} />
 
       <p role="status" className="sr-only">
-        {annonce}
+        {arrivee || annonce}
       </p>
 
       {introuvable ? (
@@ -187,9 +195,12 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
           {donnees?.projet.name ?? "Messages"}
         </h1>
         {ecrire && (
-          <a href={nouveauMessage(tableau.id)} className={`${bouton} gap-2 bg-brand-600 text-white no-underline`}>
+          <Link
+            to={`${base}/nouveau${tableaux[0]?.id === tableau.id ? "" : `?tableau=${tableau.id}`}`}
+            className={`${bouton} gap-2 bg-brand-600 text-white no-underline`}
+          >
             <span aria-hidden="true">+</span>Nouveau message
-          </a>
+          </Link>
         )}
       </div>
       {donnees && (

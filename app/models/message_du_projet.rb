@@ -45,11 +45,42 @@ class MessageDuProjet
         { id: b.id, content: b.content, auteur: personne(b.booster) }
       end,
       abonnes: message.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
-      abonne: message.subscribed?(user)
+      abonne: message.subscribed?(user),
+      edit: edit(writable)
     }
   end
 
   private
+
+  # « Modifier » (`messages#edit`) : offert là où l'écran l'offre, à l'auteur
+  # ou à un admin du hub (`Message#editable_by?`), dans un projet où j'écris.
+  # Le corps ne se reprend dans l'éditeur de l'app que s'il ne porte aucune
+  # pièce jointe (fichier, image, mention) : l'éditeur ne sait pas les garder,
+  # et réécrire le corps les perdrait. Le titre et la catégorie, eux, bougent
+  # toujours.
+  def edit(writable)
+    m = message.recordable
+    return nil unless writable && m.editable_by?(user)
+
+    {
+      body_editable: body_editable?,
+      body_source_html: (ActionController::Base.helpers.sanitize(m.body&.body&.to_html.to_s) if body_editable?),
+      categories: MessageComposer.categories_for(projet, user, keep: m.message_category).map { |c| categorie(c) }
+    }
+  end
+
+  public
+
+  # Le corps se réécrit sans rien perdre : il ne porte aucune pièce jointe. La
+  # même règle garde le PATCH (`my_project_messages#update`), pas seulement l'écran.
+  def body_editable?
+    contenu = message.recordable.body&.body
+    contenu.nil? || contenu.attachments.none?
+  end
+
+  private
+
+  def categorie(c) = { id: c.id, label: c.label, news: MySemisto::NouvellesDuMois.categorie?(c) }
 
   def tableau = @tableau ||= @tableaux.find { |t| t.id == message.parent_id }
 

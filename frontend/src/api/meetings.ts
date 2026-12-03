@@ -62,6 +62,49 @@ export type TaskTargets = {
   list_projects: Person[];
 };
 
+export type LastTimeTally = {
+  owner_id: number | null;
+  owner: string | null;
+  total: number;
+  settled: number;
+  outstanding: number;
+  percent: number;
+  count_label: string;
+  open_label: string | null;
+  actions: { id: number; body: string; settled: boolean; state_label: string }[];
+};
+
+export type LastTime = {
+  previous: { id: number; label: string; url: string };
+  summary_paragraphs: string[];
+  minutes: boolean;
+  total: number;
+  tallies_title: string | null;
+  tallies: LastTimeTally[];
+  outstanding: { id: number; body: string; owner: string | null; carried: boolean }[];
+  can_carry: boolean;
+};
+
+export type TranscriptState =
+  | { present: false }
+  | {
+      present: true;
+      status: string;
+      status_label: string;
+      ready: boolean;
+      audio_name: string | null;
+      duration_label: string | null;
+      voices_total: number;
+      voices_attributed: number;
+      processing_since: string | null;
+      unavailable: boolean;
+      failure: string | null;
+      voices_url: string;
+      download_url: string | null;
+    };
+
+export type TranscriptLine = { speaker: string; speaker_name: string; text: string; start?: number | null };
+
 export type MeetingNote = { id: number; author: string; mine: boolean; html: string; updated_label: string };
 
 export type MeetingPage = {
@@ -91,7 +134,23 @@ export type MeetingPage = {
   my_note: { id: number; html: string; updated_label: string } | null;
   actions: MeetingAction[];
   task_targets: TaskTargets | null;
-  minutes: { html: string; by_nova: boolean; template: string | null; edited_by: string | null } | null;
+  minutes: {
+    html: string;
+    by_nova: boolean;
+    retouched: boolean;
+    template: string | null;
+    edited_by: string | null;
+    edited_at: string | null;
+    nova_stamp: string | null;
+    edit_stamp: string | null;
+  } | null;
+  minutes_gestures: { source: string; by_hand: boolean; can_request: boolean; can_share: boolean } | null;
+  creator: string | null;
+  recurrence_label: string | null;
+  ended_times: string | null;
+  type_links: MeetingLink[];
+  last_time: LastTime | null;
+  transcript: TranscriptState | null;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
@@ -183,3 +242,26 @@ export const useFileTask = (id: number) =>
     if (kind === "promote") return api(`${path}/promote`, { method: "POST", body });
     return api(`${path}/new_todolist`, { method: "POST", body });
   });
+
+// The minutes: written by hand (PATCH, an empty string empties them), asked of
+// Nova (POST, a job; `force` acknowledges replacing minutes written by hand),
+// and shared again with the participants.
+export const useWriteMinutes = (id: number) => useGesture(id, (minutes: string) => api(`/recordings/${id}/minutes`, { method: "PATCH", body: { minutes } }));
+export const useAskNova = (id: number) => useGesture(id, (force: boolean) => api(`/recordings/${id}/minutes`, { method: "POST", body: force ? { force: true } : {} }));
+export const useShareMinutes = (id: number) => useGesture(id, () => api(`/recordings/${id}/minutes/share`, { method: "POST" }));
+
+// « La dernière fois »: carry one open task of the previous edition forward, or all of them.
+export const useCarry = (id: number) => useGesture(id, (actionId: number) => api(`/recordings/${id}/last_time/carry/${actionId}`, { method: "POST" }));
+export const useCarryAll = (id: number) =>
+  useGesture(id, () => api<{ meeting_actions: unknown[] }>(`/recordings/${id}/last_time/carry_all`, { method: "POST" }));
+
+// The transcript, read only: its lines are fetched when someone opens it.
+export function useTranscript(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["meetings", "transcript", id],
+    queryFn: ({ signal }) =>
+      api<{ transcript: { lines: TranscriptLine[]; voices_total: number } }>(`/recordings/${id}/transcript`, { signal }).then((r) => r.transcript),
+    enabled,
+    retry: false,
+  });
+}

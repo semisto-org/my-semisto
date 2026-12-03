@@ -2717,7 +2717,12 @@ end
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
+      get "my/projects/:project_id/messages/new", to: "my_project_messages#new"
+      post "my/projects/:project_id/messages", to: "my_project_messages#create"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      patch "my/projects/:project_id/messages/:id", to: "my_project_messages#update"
+      post "my/projects/:project_id/messages/:id/pin", to: "my_project_messages#pin"
+      delete "my/projects/:project_id/messages/:id/pin", to: "my_project_messages#unpin"
       # v2: the page of one to-do, and where it can be moved or copied.
       get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"

@@ -53,6 +53,47 @@ class ApiMeetingMinutesTest < ActionDispatch::IntegrationTest
     assert_response :accepted
   end
 
+  test "une seule rédaction par réunion : la serrure Solid Queue est posée sur l'événement" do
+    assert_equal 1, MeetingMinutesJob.concurrency_limit
+    assert_equal MeetingMinutesJob.new(@entry.id, @orga.id).concurrency_key, MeetingMinutesJob.new(@entry.id, @lecteur.id).concurrency_key
+    assert_not_equal MeetingMinutesJob.new(@entry.id, @orga.id).concurrency_key, MeetingMinutesJob.new(@entry.id + 1, @orga.id).concurrency_key
+  end
+
+  test "une demande déjà en file n'en enfile pas une seconde, un job en échec ne bloque pas" do
+    terminer!
+    adaptateur = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :solid_queue
+    post "#{base}/minutes", headers: @auth_orga
+    assert_response :accepted
+    post "#{base}/minutes", headers: @auth_lecteur
+    assert_response :accepted
+    jobs = SolidQueue::Job.where(class_name: "MeetingMinutesJob")
+    assert_equal 1, jobs.count, "la seconde demande est servie par la rédaction déjà en file"
+
+    SolidQueue::FailedExecution.create!(job: jobs.first, error: { exception_class: "RuntimeError", message: "panne", backtrace: [] })
+    assert_not MeetingMinutesJob.pending_for?(@entry)
+    post "#{base}/minutes", headers: @auth_orga
+    assert_equal 2, jobs.count
+  ensure
+    ActiveJob::Base.queue_adapter = adaptateur
+  end
+
+  test "au-delà de 5 demandes en 10 minutes : 429 nommé" do
+    terminer!
+    MeetingMinutesJob::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    5.times do
+      post "#{base}/minutes", headers: @auth_orga
+      assert_response :accepted
+    end
+    post "#{base}/minutes", headers: @auth_orga
+    assert_response :too_many_requests
+    assert_equal "rate_limited", response.parsed_body.dig("error", "code")
+    post "#{base}/minutes", headers: @auth_lecteur
+    assert_response :accepted, "la limite est par personne"
+  ensure
+    MeetingMinutesJob::Cadence.backend = nil
+  end
+
   test "un porteur de jeton qui n'organise ni ne participe repart en 403 organizers_only" do
     terminer!
     @entry.designate_participants!([ @orga.id ])
