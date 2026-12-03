@@ -171,8 +171,8 @@ describe("La page d'un lien cloud", () => {
     }
     const patch = appels.filter((a) => a.method === "PATCH");
     expect(patch).toHaveLength(2);
-    expect(patch[0].body).toMatchObject({ url: "https://exemple.org/0", title: "Relevé signé", service: "nextcloud" });
-    expect(patch[0].body?.notes).toContain("La version signée.");
+    expect(patch[0]?.body).toMatchObject({ url: "https://exemple.org/0", title: "Relevé signé", service: "nextcloud" });
+    expect(patch[0]?.body?.notes).toContain("La version signée.");
     await waitFor(() => expect(statut()).toHaveTextContent("Lien mis à jour."));
   });
 

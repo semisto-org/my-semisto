@@ -41,7 +41,7 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_equal "1 jour", c["a_venir"].last["jours_libelle"]
     assert_equal [ "Toussaint", "Été" ], c["passees"].map { |p| p["libelle"] }
     assert_equal "4 périodes · 29 jours", c["resume"], "rien d'un autre hub"
-    assert_equal "/hub_settings", c.dig("liens", "parametres")
+    assert_equal "/app/hub/settings", c.dig("liens", "parametres")
   end
 
   test "sans congé : listes vides, pas de résumé" do

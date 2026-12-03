@@ -84,6 +84,8 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { ApiTokens } from "../pages/hub/ApiTokens";
+import { SettingsHome } from "../pages/hub/SettingsHome";
+import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
@@ -110,6 +112,7 @@ import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingF
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
+import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
@@ -128,6 +131,8 @@ import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
+import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
+import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { SendSemos } from "../pages/semos/SendSemos";
@@ -144,6 +149,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "notes", element: <MesNotes /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
@@ -156,6 +162,9 @@ export const routes = [
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
+      { path: "projets/:id/retrospectives", element: <Retrospectives /> },
+      { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
+      { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "projets/:id/documents/nouveau", element: <NouveauDocument /> },
       { path: "projets/:id/documents/document/:documentId", element: <DocumentDuProjet /> },
@@ -266,6 +275,7 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/settings", element: <SettingsHome /> },
       { path: "hub/settings/language", element: <LanguageSettings /> },
       { path: "hub/settings/finances", element: <FinancesSettings /> },
       { path: "hub/settings/taxes", element: <TaxSettings /> },
@@ -273,6 +283,7 @@ export const routes = [
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
+      { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },

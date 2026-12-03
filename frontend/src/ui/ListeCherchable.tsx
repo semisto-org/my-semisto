@@ -24,6 +24,7 @@ export function ListeCherchable({
   inputId,
   invalid,
   describedBy,
+  etiquetteVisible,
 }: {
   etiquette: string;
   // La première option est celle de « tout » (valeur vide).
@@ -37,6 +38,8 @@ export function ListeCherchable({
   inputId?: string;
   invalid?: boolean;
   describedBy?: string;
+  // The label shown above the field (its classes); by default it is only read.
+  etiquetteVisible?: string;
 }) {
   const id = useId();
   const champId = inputId ?? `${id}-champ`;
@@ -93,8 +96,8 @@ export function ListeCherchable({
   const actif = ouverte && filtrees[active] ? `${id}-${active}` : undefined;
 
   return (
-    <div className={`relative min-w-0 ${className}`} data-testid={testId}>
-      <label htmlFor={champId} className="sr-only">
+    <div className={`relative min-w-0 ${etiquetteVisible ? "flex flex-col gap-1" : ""} ${className}`} data-testid={testId}>
+      <label htmlFor={champId} className={etiquetteVisible ?? "sr-only"}>
         {etiquette}
       </label>
       <input
@@ -121,7 +124,7 @@ export function ListeCherchable({
         onBlur={() => window.setTimeout(fermer, 120)}
         className="min-h-11 w-full rounded-full border border-loam-900/20 bg-white py-2 pl-4 pr-9 text-[15px] text-loam-800 focus:outline-2 focus:outline-brand-600"
       />
-      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-loam-500">
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-3 flex h-11 items-center text-loam-500">
         ▾
       </span>
       <ul
@@ -129,7 +132,7 @@ export function ListeCherchable({
         role="listbox"
         aria-label={etiquette}
         hidden={!ouverte}
-        className="absolute left-0 right-0 z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]"
+        className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]"
       >
         {filtrees.map((o, i) => (
           <li

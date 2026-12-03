@@ -2725,6 +2725,8 @@ end
       delete "my/projects/:project_id/messages/:id/pin", to: "my_project_messages#unpin"
       # v2: the page of one to-do, and where it can be moved or copied.
       get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/retrospectives", to: "my_project_retrospectives#index"
+      get "my/projects/:project_id/retrospectives/:id", to: "my_project_retrospectives#show"
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
@@ -2901,10 +2903,13 @@ end
       patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
                                                                          constraints: { project_id: /\d+/, user_id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      get "my/hub/settings/overview", to: "my_hub_settings#overview"
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
+      get "my/hub/settings/reassign", to: "my_hub_settings#reassign"
+      post "my/hub/settings/reassign", to: "my_hub_settings#apply_reassignment"
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
       get "my/hub/reglages/exports", to: "my_hub_data#exports"
       post "my/hub/reglages/exports", to: "my_hub_data#start_export"

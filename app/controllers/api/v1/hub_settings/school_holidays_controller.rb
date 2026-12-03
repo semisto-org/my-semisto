@@ -22,7 +22,7 @@ module Api
               a_venir: a_venir, passees: passees.reverse,
               resume: periodes.any? ? I18n.t("school_holidays.summary", periods: I18n.t("school_holidays.period_count", count: periodes.size),
                                                                         days: I18n.t("school_holidays.day_count", count: holidays.size)) : nil,
-              liens: { parametres: hub_settings_root_path }
+              liens: { parametres: "/app/hub/settings" }
             }
           }
         end

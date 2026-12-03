@@ -1066,6 +1066,31 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/retrospectives" => { "get" => {
+        "summary" => "The « Rétrospective » tool of a project (v1 retrospective_boards#show and the « Nouvelle rétrospective » form), " \
+                     "resolved like the Tasks tab (404 when the project cannot be opened or has no visible retrospective board). " \
+                     "Requires projecto, checked in the project's hub. board_id picks one of the visible boards (the first one " \
+                     "otherwise; an unknown id is 404). project {id, name, hub_id, writable}, board {id, title}, boards [{id, title}], " \
+                     "retrospectives newest first [{id, title, kind, kind_label, held_on, held_on_label, facilitator {id, name} or null, " \
+                     "notes_count, actions_count, creator, created_at}], kinds [{value, label, default_title}], default_held_on, " \
+                     "members (who can facilitate; empty when read only). Create with POST /recordings (type Retrospective, " \
+                     "parent_id = board id).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/retrospectives/{id}" => { "get" => {
+        "summary" => "One retrospective of the board (v1 retrospectives#show), resolved like GET /my/projects/{project_id}/retrospectives " \
+                     "(404 when the retro is trashed or lives on another board); reading it counts as a visit. retrospective " \
+                     "{id, title, kind, kind_label, held_on, held_on_label, facilitator, steps (observations only for a follow-up), " \
+                     "project_sheet {row: {planned, actual}}, client_rating, client_liked, client_wished, key_moments, tensions, " \
+                     "aar {axis: {planned, happened, why, lesson}}, checklist {item: bool}, follow_up_on, follow_up_observations, " \
+                     "notes [{id, kind, text, author, mine, votes_count, voted}], votes_left, votes_per_person, max_actions, " \
+                     "actions [{id, title, completed, assignees, due_on, due_on_label}], actions_list {id, title} or null}, members. " \
+                     "Fields, notes, votes and actions are written through POST /recordings and PATCH /recordings/{id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}/destinations" => { "get" => {
         "summary" => "Where the to-do can be moved or copied, resolved like GET /my/projects/{project_id}/todos/{id}: every project " \
                      "of its hub the bearer can write to that has a To-dos tool, with its active lists and their groups (the system " \
@@ -1728,6 +1753,13 @@ class OpenapiGenerator
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
+      # v2 : « Général », l'accueil des réglages du hub (admins du hub).
+      "/my/hub/settings/overview" => { "get" => {
+        "summary" => "The home of the v2 hub settings (as v1 /hub_settings): hub_settings_overview {hub, navigation (as /my/hub/reglages/personnes), " \
+                     "states {<navigation entry key> => {text, attention}}}: the state each tile shows (people count, language, welcome screen and " \
+                     "Google Agenda on or off, Semos vouchers to hand over, listings to review, notebook proposals or drafts); attention is true when it " \
+                     "waits for a gesture. Hub ADMINS only (403 forbidden)."
+      } },
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
         "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
@@ -1753,9 +1785,26 @@ class OpenapiGenerator
       } },
       "/my/hub/settings/api_tokens/{id}" => { "delete" => {
         "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
-                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. A gesture of the screen: " \
+                     "a Bearer token gets 403 screen_only. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hub/settings/reassign" => {
+        "get" => {
+          "summary" => "Réassigner le travail de quelqu'un, the v2 screen (as v1 /hub_settings/reassignments/new): hub_reassignment {hub, navigation, " \
+                       "people [{id, name}], projects [{id, name, pole}] (active, not templates), actions [{key (reassign, unassign, add), label, hint}], " \
+                       "person_id, project_id, counts (with a person) {todos, cards, total, text} or null}. What the gesture would touch is counted " \
+                       "before acting. Hub ADMINS only.",
+          "parameters" => [ { "name" => "person_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                            { "name" => "project_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Apply the reassignment (MassReassignment, as v1 POST /hub_settings/reassignments): {person_id, project_id (optional), " \
+                       "mass_action (reassign, unassign, add), target_id (reassign, add)}. Returns hub_reassignment as the GET (counts after) " \
+                       "with touched and message. 422 invalid_reassignment {message}, also when project_id is given but not found in the hub " \
+                       "(another hub, archived, a template): never all projects. Hub ADMINS only."
+        }
+      },
       "/my/hub/reglages/exports" => {
         "get" => {
           "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \

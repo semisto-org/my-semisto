@@ -122,7 +122,8 @@ describe("Modifier un dossier", () => {
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choisis où ranger ce dossier.");
     expect(groupe).toHaveAttribute("aria-invalid", "true");
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Docs & fichiers (un cran plus haut)" })).toHaveFocus());
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Docs & fichiers (un cran plus haut)"));
+    expect(document.activeElement).toHaveRole("radio");
 
     fireEvent.click(screen.getByRole("radio", { name: "Photos" }));
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
