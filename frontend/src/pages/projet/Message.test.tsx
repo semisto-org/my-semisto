@@ -102,6 +102,8 @@ describe("Page d'un message", () => {
     renderPage("/projets/7/messages/101");
     const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/messages/101"))).toBe(true);
+    // Ouvert par un lien, sans annonce : le titre prend quand même le focus.
+    await waitFor(() => expect(titre).toHaveFocus());
     const article = titre.closest("article")!;
     expect(within(article).getByText("📢 Annonce")).toBeInTheDocument();
     expect(within(titre.nextElementSibling as HTMLElement).getByText("Julie Exemple")).toBeInTheDocument();

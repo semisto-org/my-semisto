@@ -1034,6 +1034,57 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/documents" => { "post" => {
+        "summary" => "Write a document in a project's « Docs & fichiers » vault, resolved like the other project tabs. vault_id is " \
+                     "one of the project's folders under a visible vault (default: the first vault's root; any other id gives 404). " \
+                     "commit_action publish (default) posts it through Document.post! (« who is notified ») and answers 201 " \
+                     "{document: {id}}; draft saves MY draft bound for the folder and answers 201 {draft: {id, publish_at}}; schedule " \
+                     "does the same with publish_at (the hub's local time, in the future). 403 read_only_project; 422 title_required " \
+                     "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => {
+            "vault_id" => { "type" => "integer" },
+            "title" => { "type" => "string" },
+            "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
+            "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
+            "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
+            "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
+            "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+          }
+        } } } }
+      } },
+      "/my/projects/{project_id}/documents/new" => { "get" => {
+        "summary" => "The « Nouveau document » composer: project {id, name, hub_id}, vault {id, title} (the folder it will be " \
+                     "posted in), subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be " \
+                     "picked one by one). 403 read_only_project when I cannot write; 404 for a folder outside the project's visible vaults.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/documents/{id}" => {
+        "get" => {
+          "summary" => "One document of a project's vault (the v1 document page), resolved like the other project tabs (404 when " \
+                       "the project cannot be opened, or when the document is trashed or outside the project's visible vaults): projet " \
+                       "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
+                       "created_at, body_html (rendered by ActionText, sanitized), note_vocale}, versions [{id, auteur, created_at, " \
+                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can " \
+                       "write in the project; else {body_editable (false when the body carries attachments), body_source_html}). " \
+                       "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
+                       "/recordings/{id}, with the project's hub in X-Hub-Id.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Edit a document (v1 documents#update, Document#revise!: the previous version is kept). 403 " \
+                       "read_only_project, 422 title_required for an empty title, 422 body_not_editable when body is sent for a document " \
+                       "whose body carries attachments. Answers the document page, as GET.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" } }
+          } } } }
+        }
+      },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \

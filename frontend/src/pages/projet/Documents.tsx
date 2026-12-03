@@ -13,14 +13,16 @@ import {
   type Maillon,
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
+import { lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { ouvrirBrouillon, ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
-// l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un ; un
-// document, un fichier ou un lien cloud s'ouvre dans la v1, comme les gestes
-// d'écriture (menu « + Nouveau »). Les quatre tris de la v1, « Par type »
+// l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un, comme les
+// documents (leur page et « Nouveau document ») ; un fichier ou un lien cloud
+// s'ouvre dans la v1, comme les autres entrées du menu « + Nouveau ». Les quatre tris de la v1, « Par type »
 // par défaut : l'ordre rendu par le serveur.
 
 const bouton =
@@ -162,6 +164,12 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     cibleFocus.current = cible;
   }, [demande]);
   const vue = courant?.id ?? null;
+
+  // « Document mis à la corbeille. », « Brouillon enregistré. » : l'écran d'avant
+  // laisse sa phrase, dite ici une fois le dossier affiché, focus au titre.
+  const [arrivee, setArrivee] = useState("");
+  const titreDArrivee = enTete === undefined ? titre : titreDossier;
+  useAnnonceDArrivee(Boolean(courant) && !enChargement, titreDArrivee, setArrivee);
   useEffect(() => {
     if (cibleFocus.current === null || enChargement) return;
     if (vue !== null && vue === cibleFocus.current) titreDossier.current?.focus();
@@ -288,7 +296,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           <h2 id="t-dossier" ref={titreDossier} tabIndex={-1} className="m-0 min-w-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
             {courant.title}
           </h2>
-          {ecrivable && <MenuNouveau dossierId={courant.id} />}
+          {ecrivable && <MenuNouveau projetId={projetId} dossierId={courant.id} />}
         </div>
 
         {avis?.(courant.id)}
@@ -346,7 +354,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         ) : (
           <ul className="m-0 list-none border-t border-loam-900/10 p-0">
             {lignes.map((l) => (
-              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} ouvrirDossier={viderFiltre} />
+              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} lienDocument={(d) => lienDuDocument(projetId, d)} ouvrirDossier={viderFiltre} />
             ))}
           </ul>
         )}
@@ -375,20 +383,21 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         />
       )}
       <p role="status" className="sr-only">
-        {annonce}
+        {arrivee || annonce}
       </p>
       {contenu}
     </div>
   );
 }
 
-// Le menu « + Nouveau » de la v1 : chaque entrée ouvre le formulaire v1 dans
-// ce dossier, par la porte /ouvrir (hub du dossier, écriture vérifiée).
+// Le menu « + Nouveau » de la v1. « Document » ouvre le composeur v2 dans ce
+// dossier ; les autres entrées ouvrent le formulaire v1, par la porte /ouvrir
+// (hub du dossier, écriture vérifiée).
 // Sous sm, le panneau s'insère dans la page (jamais hors écran à 320 px) ;
 // au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
 // bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
 // recouvre jamais les contrôles qu'on atteint ensuite.
-function MenuNouveau({ dossierId }: { dossierId: number }) {
+function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: number }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const bascule = useRef<HTMLElement>(null);
   const porte = (geste: string) => `${ouvrirRecording(dossierId)}?geste=${geste}`;
@@ -426,9 +435,9 @@ function MenuNouveau({ dossierId }: { dossierId: number }) {
       </summary>
       <ul className="static m-0 mt-2 w-full list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-60">
         <li>
-          <a href={porte("nouveau_document")} className={entree}>
+          <Link to={lienNouveauDocument(projetId, dossierId)} className={entree}>
             Document
-          </a>
+          </Link>
         </li>
         <li>
           <a href={porte("nouveau_lien")} className={entree}>
@@ -483,7 +492,9 @@ function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
 const etire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
 
-function LigneCoffre({ ligne, lienDossier, ouvrirDossier }: { ligne: Ligne; lienDossier: (d: Dossier) => string; ouvrirDossier: () => void }) {
+type PropsLigne = { ligne: Ligne; lienDossier: (d: Dossier) => string; lienDocument: (id: number) => string; ouvrirDossier: () => void };
+
+function LigneCoffre({ ligne, lienDossier, lienDocument, ouvrirDossier }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -511,6 +522,10 @@ function LigneCoffre({ ligne, lienDossier, ouvrirDossier }: { ligne: Ligne; lien
         <p className="m-0 font-bold leading-snug [overflow-wrap:anywhere]">
           {ligne.type === "dossier" ? (
             <Link to={lienDossier(ligne.r)} onClick={ouvrirDossier} className={etire}>
+              {r.title}
+            </Link>
+          ) : r.recordable_type === "Document" ? (
+            <Link to={lienDocument(r.id)} className={etire}>
               {r.title}
             </Link>
           ) : (
