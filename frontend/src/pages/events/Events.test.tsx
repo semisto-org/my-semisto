@@ -58,6 +58,9 @@ const EDIT: EventComposerEdit = {
   ends: { date: "2026-12-10", time: "15:30" },
   all_day: false,
   in_series: true,
+  // The rule starts four weeks earlier: what « et les suivants » and « toute la série » write.
+  series_starts: { date: "2026-11-12", time: "14:00" },
+  series_ends: { date: "2026-11-12", time: "15:30" },
   recurrence_label: "Toutes les semaines",
   meeting_mode: true,
   meeting_type_id: null,
@@ -165,6 +168,8 @@ describe("Ajouter l'événement", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
     expect(router.state.location.search).toBe("?date=2026-12-10");
     expect(await screen.findByText("Événement ajouté.")).toBeInTheDocument();
+    // The clicked button is gone: the Agenda's heading takes the focus, not BODY.
+    await attendreFocus("heading", { level: 1, name: "Agenda" });
   });
 
   it("refuses an empty title, says why and puts the focus on the field", async () => {
@@ -175,6 +180,29 @@ describe("Ajouter l'événement", () => {
     expect(screen.getByLabelText("Titre")).toHaveFocus();
     expect(screen.getByLabelText("Titre")).toHaveAttribute("aria-invalid", "true");
     expect(calls).toHaveLength(0);
+    // Announced: a role=alert, a new one at each refusal so the same words are said again.
+    const premiere = screen.getByRole("alert");
+    expect(premiere).toHaveTextContent("Donne un titre à l'événement.");
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    // Typing clears the error and aria-invalid.
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "P" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Titre")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("refuses an empty start date with an announced error, cleared once a date is chosen", async () => {
+    serve();
+    renderAt("/events/new");
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
+    fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "" } });
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis la date de début.");
+    expect(screen.getByLabelText("Date de début")).toHaveFocus();
+    expect(screen.getByLabelText("Date de début")).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "2026-12-11" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Date de début")).not.toHaveAttribute("aria-invalid");
   });
 
   it("« Répéter » opens its section on the menu, the custom settings follow the choice, the cross gives it up", async () => {
@@ -286,13 +314,46 @@ describe("Modifier l'événement", () => {
       hub: "2",
       body: {
         recurring_scope: "following",
-        schedule_entry: { starts_at: "2026-12-10T15:00", ends_at: "2026-12-10T16:30", organizer_ids: [1], participant_ids: [1, 2] },
+        // The series rule's dates, at the new time: never the occurrence's, which would move the rule's start.
+        schedule_entry: { starts_at: "2026-11-12T15:00", ends_at: "2026-11-12T16:30", organizer_ids: [1], participant_ids: [1, 2] },
       },
     });
     expect((calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry).not.toHaveProperty("recurrence");
     expect(calls[0]!.body).not.toHaveProperty("target_project_id");
     await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
+    expect(router.state.location.search).toBe("?date=2026-12-10");
     expect(await screen.findByText("Événement mis à jour.")).toBeInTheDocument();
+  });
+
+  it("« toute la série », only the title changed: the rule gets its own dates back, the title travels", async () => {
+    const calls = serve();
+    renderAt("/events/40/edit");
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Point renommé" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Appliquer la modification à" })).getByLabelText("Toute la série"));
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({
+      recurring_scope: "all",
+      schedule_entry: { title: "Point renommé", starts_at: "2026-11-12T14:00", ends_at: "2026-11-12T15:30" },
+    });
+  });
+
+  it("« cet événement » keeps the occurrence's own dates", async () => {
+    const calls = serve();
+    renderAt("/events/40/edit");
+    press(await screen.findByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ recurring_scope: "this", schedule_entry: { starts_at: "2026-12-10T14:00", ends_at: "2026-12-10T15:30" } });
+  });
+
+  it("« et les suivants » refuses another day, says the way out, and sends nothing", async () => {
+    const calls = serve();
+    renderAt("/events/40/edit");
+    fireEvent.click(within(await screen.findByRole("group", { name: "Appliquer la modification à" })).getByLabelText("Cet événement et les suivants"));
+    fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "2026-12-11" } });
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
+    expect(calls).toHaveLength(0);
   });
 
   it("an occurrence without organizers sends none, so the series keeps its own (as the v1 form)", async () => {
@@ -350,6 +411,23 @@ describe("Modifier l'événement", () => {
     press(screen.getByRole("button", { name: "Oui, supprimer" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.path).toBe("/recordings/40/schedule_entry?recurring_scope=all");
+  });
+
+  it("a failed delete says it could not be deleted", async () => {
+    serve();
+    vi.mocked(fetch).mockImplementation((url: string | URL | Request, init: RequestInit = {}) => {
+      const u = String(url);
+      if (u.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      const sommaire = repondreSommaireVide(u);
+      if (sommaire) return sommaire;
+      if ((init.method ?? "GET") === "DELETE") return Promise.resolve(new Response(JSON.stringify({ error: { code: "boom" } }), { status: 500 }));
+      if (u.endsWith("/my/events/40/edit")) return Promise.resolve(new Response(JSON.stringify({ event: { ...EDIT, in_series: false } }), { status: 200 }));
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+    });
+    renderAt("/events/40/edit");
+    press(within(await screen.findByTestId("event-delete")).getByRole("button", { name: "Supprimer" }));
+    press(await screen.findByRole("button", { name: "Oui, supprimer" }));
+    expect(await screen.findByText("L'événement n'a pas pu être supprimé. Réessaie dans un instant.")).toBeInTheDocument();
   });
 
   it("a reader is told the event cannot be changed from here", async () => {

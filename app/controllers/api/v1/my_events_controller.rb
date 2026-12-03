@@ -60,6 +60,11 @@ module Api
           ends: entry.ends_at && date_et_heure(entry.ends_at),
           all_day: entry.all_day?,
           in_series: entry.instance? || entry.series?,
+          # La RÈGLE de la série : « et les suivants » et « toute la série »
+          # écrivent sur elle, jamais aux dates de l'occurrence (le composer y
+          # reporte le décalage choisi par la personne).
+          series_starts: (entry.instance? || entry.series?) ? date_et_heure(serie.starts_at) : nil,
+          series_ends: (entry.instance? || entry.series?) && serie.ends_at ? date_et_heure(serie.ends_at) : nil,
           recurrence_label: serie.recurring? ? serie.recurrence_label : nil,
           meeting_mode: entry.meeting_mode?,
           meeting_type_id: entry.meeting_type_id,

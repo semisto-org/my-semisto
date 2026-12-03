@@ -146,9 +146,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     creer_serie
     jour = Date.new(2026, 11, 18)
     occ = occurrence_du(jour)
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", {
-      recurring_scope: "this", schedule_entry: { title: "Point déplacé", starts_at: "2026-11-18T14:00", ends_at: "2026-11-18T15:00", all_day: false }
-    })
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+           charge_du_composer(occ, scope: "this", title: "Point déplacé", debut: "14:00", fin: "15:00"))
     assert_response :success
 
     occ.reload
@@ -161,33 +160,102 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal 1, actives_du(jour).count, "une seule réunion le 18 novembre"
   end
 
-  test "« et les suivants » sur une occurrence : la série change à partir d'elle" do
-    creer_serie
-    occ = occurrence_du(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", {
-      recurring_scope: "following", schedule_entry: { title: "Point renommé", starts_at: "2026-11-04T10:00", ends_at: "2026-11-04T11:00", all_day: false }
-    })
+  # Ce que le composer ENVOIE depuis une occurrence (Events.tsx, `champsPourLaSerie`) :
+  # pour « et les suivants » et « toute la série », les dates de la RÈGLE lues
+  # dans `GET edit` (series_starts, series_ends), décalées de ce que la personne
+  # a changé ; les participants de l'occurrence ; les organisateurs seulement
+  # s'il y en a. `jours` décale le jour, `debut` et `fin` posent l'heure.
+  def charge_du_composer(occ, scope:, title: TITRE, jours: 0, debut: nil, fin: nil)
+    get "/api/v1/my/events/#{occ.recording.id}/edit"
     assert_response :success
-
-    assert_equal "Point renommé", @serie.recording.reload.title
-    suivante = actives_du(Date.new(2026, 11, 25)).sole
-    assert_equal 10, suivante.starts_at.hour, "l'avenir est redéroulé à la nouvelle heure"
-    assert_equal 1, actives_du(Date.new(2026, 11, 18)).count
+    e = response.parsed_body["event"]
+    base = scope == "this" ? e["starts"]["date"] : e["series_starts"]["date"]
+    base_fin = scope == "this" ? e["ends"]["date"] : e["series_ends"]["date"]
+    jour = (Date.iso8601(base) + jours).iso8601
+    jour_fin = (Date.iso8601(base_fin) + jours).iso8601
+    {
+      recurring_scope: scope,
+      schedule_entry: {
+        title: title,
+        starts_at: "#{jour}T#{debut || e["starts"]["time"]}",
+        ends_at: "#{jour_fin}T#{fin || e["ends"]["time"]}",
+        all_day: e["all_day"], meeting_mode: e["meeting_mode"],
+        participant_ids: e["participant_ids"],
+        **(e["organizer_ids"].any? ? { organizer_ids: e["organizer_ids"] } : {})
+      }
+    }
   end
 
-  test "« toute la série » sur une occurrence : la règle change, une date détachée garde sa place" do
+  def titres_actifs_du(jour) = actives_du(jour).map { _1.recording.title }
+
+  test "edit : les dates de la RÈGLE à côté de celles de l'occurrence" do
+    creer_serie
+    get "/api/v1/my/events/#{occurrence_du(Date.new(2026, 11, 18)).recording.id}/edit"
+    e = response.parsed_body["event"]
+    assert_equal({ "date" => "2026-11-04", "time" => "09:00" }, e["series_starts"])
+    assert_equal({ "date" => "2026-11-04", "time" => "10:30" }, e["series_ends"])
+  end
+
+  test "« toute la série » depuis une occurrence, titre seul : la règle ne bouge pas, les dates d'avant restent, le titre suit" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", title: "Point renommé"))
+    assert_response :success
+
+    @serie.reload
+    assert_equal Time.zone.local(2026, 11, 4, 9, 0), @serie.starts_at
+    assert_equal Time.zone.local(2026, 11, 4, 10, 30), @serie.ends_at
+    [ 4, 11, 18, 25 ].each do |j|
+      assert_equal [ "Point renommé" ], titres_actifs_du(Date.new(2026, 11, j)), "le #{j} novembre"
+    end
+    assert_equal 9, actives_du(Date.new(2026, 11, 4)).sole.starts_at.hour
+  end
+
+  test "« et les suivants » depuis une occurrence, nouvelle heure : les dates d'avant restent à 9 h, l'avenir passe à 10 h" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+           charge_du_composer(occ, scope: "following", title: "Point renommé", debut: "10:00", fin: "11:30"))
+    assert_response :success
+
+    assert_equal Date.new(2026, 11, 4), @serie.reload.starts_at.to_date, "la règle garde son premier jour"
+    assert_equal "Point renommé", @serie.recording.reload.title
+    [ 4, 11 ].each do |j|
+      jour = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal 9, jour.starts_at.hour, "le #{j} novembre reste à 9 h"
+    end
+    [ 18, 25 ].each do |j|
+      jour = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal [ 10, 0 ], [ jour.starts_at.hour, jour.starts_at.min ], "le #{j} novembre"
+      assert_equal 11, jour.ends_at.hour
+      assert_equal "Point renommé", jour.recording.title
+    end
+  end
+
+  test "« toute la série » depuis une occurrence, un jour plus tard : toute la série passe au jeudi, sans reste le mercredi" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", jours: 1))
+    assert_response :success
+
+    assert_equal Time.zone.local(2026, 11, 5, 9, 0), @serie.reload.starts_at
+    [ 4, 11, 18, 25 ].each { |j| assert_equal 0, actives_du(Date.new(2026, 11, j)).count, "plus rien le mercredi #{j}" }
+    [ 5, 12, 19, 26 ].each { |j| assert_equal 1, actives_du(Date.new(2026, 11, j)).count, "le jeudi #{j}" }
+  end
+
+  test "« toute la série » depuis une occurrence : une date détachée garde sa place, les organisateurs restent" do
     creer_serie
     detachee = Date.new(2026, 12, 2)
     occurrence_du(detachee).detach_from_series!
     occ = occurrence_du(Date.new(2026, 11, 18))
-    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", {
-      recurring_scope: "all", schedule_entry: { title: TITRE, starts_at: "2026-11-04T08:00", ends_at: "2026-11-04T09:00", all_day: false }
-    })
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", debut: "08:00", fin: "09:00"))
     assert_response :success
 
     assert_equal 8, @serie.reload.starts_at.hour
+    assert_equal Date.new(2026, 11, 4), @serie.starts_at.to_date
     assert_equal [ @moi.id ], @serie.organizer_ids, "sans la clé, les organisateurs de la série restent"
     assert_equal 8, actives_du(Date.new(2026, 11, 25)).sole.starts_at.hour
+    assert_equal 8, actives_du(Date.new(2026, 11, 4)).sole.starts_at.hour
     assert_equal 1, actives_du(detachee).count, "la date détachée n'est pas reposée"
   end
 

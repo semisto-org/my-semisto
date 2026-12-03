@@ -14,6 +14,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState } from "../meetings/Common";
 import { EventForm, refusEvenement, type Submit } from "./EventForm";
+import { champsPourLaSerie } from "./serie";
 
 // The pages of the event composer: /events/new (v1 `/calendar/new`) and
 // /events/:eventId/edit (v1 `/schedule_entries/:id/edit`), with the delete
@@ -161,8 +162,14 @@ function Edition({ e }: { e: EventComposerEdit }) {
       </div>
     );
 
-  const envoyer = ({ fields, target, scope }: Submit) => {
+  const envoyer = ({ fields: saisis, target, scope }: Submit) => {
     setErreur(null);
+    const pourLaSerie = champsPourLaSerie(saisis, scope, e, e.series_starts && { starts: e.series_starts });
+    if ("erreur" in pourLaSerie) {
+      setErreur(pourLaSerie.erreur);
+      return;
+    }
+    const { fields } = pourLaSerie;
     const deplace = target !== String(e.project_id);
     modifier.mutate(
       { hubId: e.hub_id, scope, targetProjectId: deplace ? target : undefined, fields },
@@ -170,7 +177,7 @@ function Edition({ e }: { e: EventComposerEdit }) {
         onSuccess: () => {
           const projet = e.projects.find((p) => p.value === target)?.label;
           const message = deplace && projet ? `Événement mis à jour et déplacé dans « ${projet} ».` : "Événement mis à jour.";
-          void navigate(`/agenda?date=${fields.starts_at.slice(0, 10)}`, { state: { message } });
+          void navigate(`/agenda?date=${saisis.starts_at.slice(0, 10)}`, { state: { message } });
         },
         onError: (err) => setErreur(refusEvenement(err)),
       },
@@ -254,7 +261,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
       { hubId: e.hub_id, scope: demande },
       {
         onSuccess: () => void navigate("/agenda", { state: { message: "Événement supprimé." } }),
-        onError: (err) => setErreur(refusEvenement(err)),
+        onError: (err) => setErreur(refusEvenement(err, "supprimé")),
       },
     );
   };

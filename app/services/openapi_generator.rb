@@ -2665,6 +2665,8 @@ class OpenapiGenerator
         "summary" => "What the v2 event composer reads to edit an event, as the v1 /schedule_entries/{id}/edit screen does ({id} = the ScheduleEntry recording), looked up in all the bearer's hubs " \
                      "(write guard visible_to; trashed, unknown or calendar tool off = 404). event {id, hub_id (pass it as X-Hub-Id to the writes), title, starts and ends {date, time} (ends null when open), all_day, " \
                      "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
+                     "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
+                     "them, with the person's shift applied, never the occurrence's dates), " \
                      "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
                      "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",

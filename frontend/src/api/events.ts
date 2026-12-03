@@ -37,6 +37,10 @@ export type EventComposerEdit = ComposerCommon & {
   ends: DateTime | null;
   all_day: boolean;
   in_series: boolean;
+  // The series rule's own dates (null outside a series): what « et les
+  // suivants » and « toute la série » write, with the person's change carried over.
+  series_starts: DateTime | null;
+  series_ends: DateTime | null;
   recurrence_label: string | null;
   meeting_mode: boolean;
   meeting_type_id: number | null;

@@ -129,6 +129,9 @@ export function EventForm({
   const [scope, setScope] = useState<Scope>("this");
   const [titleError, setTitleError] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  // A counter keys the error messages: each refusal mounts a new role=alert,
+  // so the same message said twice is announced twice (Compte's useErreurChamp).
+  const [tourErreur, setTourErreur] = useState(0);
 
   const titleRef = useRef<HTMLInputElement>(null);
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -198,12 +201,14 @@ export function EventForm({
     if (submitting) return;
     if (!title.trim()) {
       setTitleError("Donne un titre à l'événement.");
+      setTourErreur((n) => n + 1);
       titleRef.current?.focus();
       return;
     }
     setTitleError(null);
     if (!start.date) {
       setStartError("Choisis la date de début.");
+      setTourErreur((n) => n + 1);
       startDateRef.current?.focus();
       return;
     }
@@ -252,7 +257,10 @@ export function EventForm({
           ref={titleRef}
           id={`${id}-titre`}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setTitleError(null);
+          }}
           placeholder="Titre de l'événement"
           aria-invalid={Boolean(titleError) || undefined}
           aria-describedby={titleError ? `${id}-titre-erreur` : undefined}
@@ -260,7 +268,7 @@ export function EventForm({
           data-testid="event-title"
         />
         {titleError && (
-          <p id={`${id}-titre-erreur`} className="m-0 text-sm font-bold text-danger-700">
+          <p key={tourErreur} id={`${id}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
             {titleError}
           </p>
         )}
@@ -275,7 +283,10 @@ export function EventForm({
               type="date"
               aria-label="Date de début"
               value={start.date}
-              onChange={(e) => changerDebut({ date: e.target.value })}
+              onChange={(e) => {
+                changerDebut({ date: e.target.value });
+                setStartError(null);
+              }}
               aria-invalid={Boolean(startError) || undefined}
               aria-describedby={startError ? `${id}-debut-erreur` : undefined}
               className={`${champ} min-w-0 flex-1 basis-40`}
@@ -293,7 +304,7 @@ export function EventForm({
             )}
           </div>
           {startError && (
-            <p id={`${id}-debut-erreur`} className="m-0 text-sm font-bold text-danger-700">
+            <p key={tourErreur} id={`${id}-debut-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
               {startError}
             </p>
           )}
@@ -409,7 +420,7 @@ export function EventForm({
             {meetingTypesAdmin ? (
               <>
                 Les types de réunion se gèrent dans les réglages du hub.{" "}
-                <a href="/hub_settings/meeting_types" className={`font-bold text-brand-700 underline ${focus}`}>
+                <a href="/hub_settings/meeting_types" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                   Gérer les types
                 </a>
               </>
@@ -606,7 +617,8 @@ function Repetition({
 }
 
 // What a refused write says, in the composer's words.
-export function refusEvenement(error: unknown): string {
+// `geste`: what failed, said in the default sentence (« enregistré » or « supprimé »).
+export function refusEvenement(error: unknown, geste: "enregistré" | "supprimé" = "enregistré"): string {
   const code = error instanceof ApiError ? error.code : null;
   switch (code) {
     case "no_project":
@@ -620,6 +632,6 @@ export function refusEvenement(error: unknown): string {
     case "not_found":
       return "Ce projet n'accepte pas l'événement : choisis-en un autre.";
     default:
-      return "L'événement n'a pas pu être enregistré. Réessaie dans un instant.";
+      return `L'événement n'a pas pu être ${geste}. Réessaie dans un instant.`;
   }
 }

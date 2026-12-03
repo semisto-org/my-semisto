@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAgenda, type Agenda as AgendaData, type Evenement } from "../api/agenda";
 import {
@@ -17,6 +17,7 @@ import {
   premierDuMois,
 } from "../lib/dates";
 import { ouvrirRecording } from "../lib/v1";
+import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // L'Agenda v2, d'après la maquette : tous les hubs réunis, deux vues (semaine
 // et mois), « Tout Semisto » ou « Mon agenda », la légende en deux groupes
@@ -69,11 +70,17 @@ export function Agenda() {
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
   const aujourdhui = donnees?.date ?? jourDe(new Date());
+  // Arrivée depuis le composer (créé, modifié, supprimé) ou par un lien : le
+  // bouton cliqué a disparu, le focus irait sur BODY ; le H1 le prend.
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useFocusALArrivee(donnees ? "agenda" : null, h1);
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Agenda</h1>
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          Agenda
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/meetings" className={`${bouton} border border-loam-900/20 bg-white px-4 text-loam-900 no-underline`}>
             Réunions
