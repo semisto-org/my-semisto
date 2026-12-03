@@ -11,6 +11,8 @@ module HubSettings
         "reference_hourly_rate_cents" =>
           Financio::Settings.rate_cents_from_euros(params.dig(:financio, :reference_hourly_rate_euros)))
       redirect_to hub_settings_finances_path, notice: t("financio.settings.updated")
+    rescue Financio::Settings::Invalid => e
+      redirect_to hub_settings_finances_path, alert: e.message
     end
   end
 end
