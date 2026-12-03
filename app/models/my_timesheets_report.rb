@@ -29,9 +29,11 @@ class MyTimesheetsReport
     Range.new(from: debut, to: fin, preset: preset)
   end
 
+  # `ArgumentError` et non `Date::Error` seul (sa sous-classe) : au-delà de 128
+  # caractères, `Date.iso8601` lève un `ArgumentError` nu, qui donnait un 500.
   def self.date(value)
     Date.iso8601(value.to_s) if value.present?
-  rescue Date::Error
+  rescue ArgumentError
     nil
   end
 

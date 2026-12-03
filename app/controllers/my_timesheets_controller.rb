@@ -147,11 +147,7 @@ class MyTimesheetsController < ApplicationController
     @from, @to, @preset = plage.from, plage.to, plage.preset
   end
 
-  def parse_date(value)
-    Date.iso8601(value.to_s) if value.present?
-  rescue Date::Error
-    nil
-  end
+  def parse_date(value) = MyTimesheetsReport.date(value)
 
   def timesheets_csv
     require "csv"

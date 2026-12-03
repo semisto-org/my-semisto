@@ -67,6 +67,25 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     libre = lire(from: "2026-11-01", to: "2026-11-05")
     assert_equal [ "2026-11-01", "2026-11-05", nil, 1 ], [ libre["from"], libre["to"], libre["preset"], libre["entries"].size ]
     assert_equal "2026-01-01", lire(from: "pas-une-date")["from"]
+    # Au-delà de 128 caractères, `Date.iso8601` lève un ArgumentError nu : ignoré aussi.
+    assert_equal [ "2026-01-01", "2026-11-18" ], lire(from: "1" * 300, to: "2" * 300).values_at("from", "to")
+  end
+
+  test "l'écran v1 ignore aussi une date de 300 caractères" do
+    get "/my/timesheets", params: { to: "2" * 300 }
+    assert_response :success
+  end
+
+  test "le Reporting ne s'offre pas sur un projet que je ne peux pas lire (un gabarit)" do
+    gabarit = projet("Gabarit")
+    gabarit.update_column(:is_template, true)
+    heure(hours: 2, project: gabarit)
+    heure(hours: 1)
+
+    lignes = lire["by_project"].index_by { |p| p["name"] }
+    assert_equal [ "Gabarit", "Verger" ], lignes.keys.sort
+    assert_nil lignes["Gabarit"]["reporting_url"]
+    assert_equal "/projects/#{@verger.id}/reporting", lignes["Verger"]["reporting_url"]
   end
 
   test "le résumé par projet, le plus chargé d'abord ; une période vide le dit sans 0 %" do
