@@ -12,7 +12,7 @@ export function Breadcrumb({ steps, current }: { steps: { label: string; to: str
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {steps.map((s) => (
           <li key={s.to} className="flex min-w-0 items-center gap-x-2">
-            <Link to={s.to} className={`inline-flex min-h-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+            <Link to={s.to} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
               {s.label}
             </Link>
             <span aria-hidden="true">›</span>

@@ -199,17 +199,16 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
   const editeur = useRef<EditeurHandle>(null);
   const liste = useRef<HTMLOListElement>(null);
   const [erreur, setErreur, cle] = useAlertText();
-  const [focusDernier, setFocusDernier] = useState(false);
+  // How many comments there were when one was posted: once the page is reread
+  // with one more, the focus goes to the newest.
+  const [attendu, setAttendu] = useState<number | null>(null);
 
-  // The comment just posted, once the page is reread: the focus goes to it.
   useEffect(() => {
-    if (!focusDernier) return;
-    const dernier = liste.current?.querySelector<HTMLElement>("li[data-comment]:last-of-type");
-    if (dernier) {
-      dernier.focus();
-      setFocusDernier(false);
-    }
-  }, [focusDernier, m.comments.length]);
+    if (attendu === null || m.comments.length <= attendu) return;
+    const tous = liste.current?.querySelectorAll<HTMLElement>("li[data-comment]");
+    tous?.[tous.length - 1]?.focus();
+    setAttendu(null);
+  }, [attendu, m.comments.length]);
 
   const publier = (e: FormEvent) => {
     e.preventDefault();
@@ -221,11 +220,12 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
       return;
     }
     setErreur(null);
+    const avant = m.comments.length;
     comment.mutate(html, {
       onSuccess: () => {
         editeur.current?.vider();
         feedback.announce("Commentaire publié.");
-        setFocusDernier(true);
+        setAttendu(avant);
       },
       onError: (x) => {
         setErreur(x instanceof ApiError && x.code ? refusal(x) : "Le commentaire n'a pas pu être publié. Ton texte est gardé.");

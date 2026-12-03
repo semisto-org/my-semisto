@@ -149,7 +149,7 @@ describe("Meeting page, the rest of v1", () => {
     expect(encart.getByRole("link", { name: "Réunion d'équipe : octobre · 3 novembre →" })).toHaveAttribute("href", "/meetings/39");
     expect(encart.getByRole("link", { name: "Voir le compte rendu" })).toHaveAttribute("href", "/meetings/39");
 
-    const tom = encart.getByRole("button", { name: "Les tâches de Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière 1 faite sur 2, 1 ouverte" });
+    const tom = encart.getByRole("button", { name: "Les tâches de Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière, 1 faite sur 2, 1 ouverte" });
     expect(encart.getByText("(Maximilienne-Clémentine Exemple-Vandenbroucke-de-la-Pépinière)")).not.toHaveClass("whitespace-nowrap");
     expect(tom).toHaveAttribute("aria-expanded", "false");
     press(tom);
