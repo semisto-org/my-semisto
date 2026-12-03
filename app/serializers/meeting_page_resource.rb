@@ -37,7 +37,7 @@ class MeetingPageResource
         owner_options: organise ? entry.designatable_people.map { |u| { id: u.id, name: u.display_name } } : [],
         meeting_notes: entry.meeting_notes.includes(:user, :rich_text_body).select(&:content?).map { |n| note(n) },
         actions: entry.meeting_actions.includes(:owner, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
-        minutes: (compte_rendu(entry) if reunion && entry.minutes?)
+        minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?)
       }
     end
 

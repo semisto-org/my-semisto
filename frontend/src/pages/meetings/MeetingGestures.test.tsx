@@ -1,0 +1,246 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { AgendaPoint, MeetingPage } from "../../api/meetings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const point = (id: number, title: string, extra: Partial<AgendaPoint> = {}): AgendaPoint => ({
+  id, kind: "point", title, duration_minutes: null, owner: null, owner_id: null, state: "pending", description_html: null, note_html: null, ...extra,
+});
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Réunion d'équipe : novembre",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  when_label: null, location: null, video_url: null, notes_html: null, cancelled: null,
+  meeting_mode: true,
+  can_organize: true,
+  owner_options: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
+  status: "upcoming",
+  type: null, previous: null, next: null,
+  organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
+  agenda: [point(1, "Budget"), point(2, "Verger"), { ...point(3, "Pause"), kind: "pause", state: "pause" }],
+  meeting_notes: [], actions: [], minutes: null,
+};
+
+type Call = { method: string; path: string; body: unknown };
+
+// A small server holding one meeting: the page reads its state, each gesture
+// changes it. `refuse` answers a given "METHOD path" with an error code.
+function serve(refuse: Record<string, [number, string]> = {}) {
+  const state: MeetingPage = structuredClone(BASE);
+  const calls: Call[] = [];
+  let next = 10;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const path = url.replace(/^\/api\/v1/, "");
+      const method = init.method ?? "GET";
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      if (method !== "GET") calls.push({ method, path, body });
+      const refus = refuse[`${method} ${path}`];
+      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
+      if (path === "/recordings/40/meeting_start") {
+        state.status = "running";
+        return ok({});
+      }
+      if (path === "/recordings/40/meeting_end") {
+        state.status = "ended";
+        return ok({});
+      }
+      if (method === "POST" && path === "/recordings/40/agenda_items") {
+        const p = { ...point(next++, body.title || "Pause"), kind: body.kind, duration_minutes: body.duration_minutes };
+        state.agenda.push(p);
+        return ok({ agenda_item: p }, 201);
+      }
+      if (path === "/recordings/40/agenda_items/reorder") {
+        const ids = (body.order as { id: number }[]).map((o) => o.id);
+        state.agenda = ids.map((i) => state.agenda.find((p) => p.id === i)!);
+        return ok({ agenda_items: state.agenda });
+      }
+      const cover = path.match(/^\/recordings\/40\/agenda_items\/(\d+)\/cover$/);
+      if (cover) {
+        const p = state.agenda.find((x) => x.id === Number(cover[1]))!;
+        p.state = method === "PATCH" ? "covered" : "pending";
+        return ok({ agenda_item: p });
+      }
+      const item = path.match(/^\/recordings\/40\/agenda_items\/(\d+)$/);
+      if (item && method === "PATCH") {
+        const p = state.agenda.find((x) => x.id === Number(item[1]))!;
+        Object.assign(p, { title: body.title, duration_minutes: body.duration_minutes, owner_id: body.owner_id });
+        return ok({ agenda_item: p });
+      }
+      if (item && method === "DELETE") {
+        state.agenda = state.agenda.filter((x) => x.id !== Number(item[1]));
+        return ok(null, 204);
+      }
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return calls;
+}
+
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+// A press: the control takes the focus, then the click, like a pointer or a key.
+function press(el: HTMLElement) {
+  el.focus();
+  fireEvent.click(el);
+}
+
+const said = () => screen.getByTestId("meeting-announce");
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Meeting gestures", () => {
+  it("an organizer starts then ends the meeting, the focus follows the control that replaces the one pressed", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: "Démarrer la réunion" }));
+    await waitFor(() => expect(said()).toHaveTextContent("La réunion a démarré."));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
+    expect(screen.getByText("En cours")).toBeInTheDocument();
+
+    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    const confirm = within(screen.getByTestId("meeting-end-confirm"));
+    await waitFor(() => expect(document.activeElement).toBe(confirm.getByRole("button", { name: "Oui, terminer" })));
+    press(confirm.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Terminer la réunion"));
+
+    press(screen.getByRole("button", { name: "Terminer la réunion" }));
+    press(await screen.findByRole("button", { name: "Oui, terminer" }));
+    await waitFor(() => expect(said()).toHaveTextContent("La réunion est terminée"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 })));
+    expect(screen.getByRole("heading", { name: "Compte rendu" })).toBeInTheDocument();
+    expect(calls.map((c) => c.path)).toEqual(["/recordings/40/meeting_start", "/recordings/40/meeting_end"]);
+  });
+
+  it("adding a point: a missing title is an alert on the field, read again on a repeat; each add is announced and the form stays open", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: "Ajouter un point ou une pause" }));
+    const form = within(screen.getByTestId("point-add-form"));
+    const titre = form.getByRole("textbox", { name: "Titre du point" });
+    await waitFor(() => expect(document.activeElement).toBe(titre));
+
+    press(form.getByRole("button", { name: "Ajouter" }));
+    const premiere = await form.findByRole("alert");
+    expect(premiere).toHaveTextContent("Donne un titre au point.");
+    expect(titre).toHaveAttribute("aria-invalid", "true");
+    expect(titre).toHaveAttribute("aria-describedby", premiere.id);
+    press(form.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(form.getByRole("alert")).not.toBe(premiere));
+
+    fireEvent.change(titre, { target: { value: "Haie" } });
+    const duree = form.getByRole("textbox", { name: "Durée en minutes (optionnel)" });
+    fireEvent.change(duree, { target: { value: "dix" } });
+    press(form.getByRole("button", { name: "Ajouter" }));
+    expect(await form.findByRole("alert")).toHaveTextContent("La durée se compte en minutes entières.");
+    expect(document.activeElement).toBe(duree);
+
+    fireEvent.change(duree, { target: { value: "15" } });
+    fireEvent.change(form.getByRole("combobox", { name: "Porteur (optionnel)" }), { target: { value: "2" } });
+    press(form.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/agenda_items", body: { kind: "point", title: "Haie", owner_id: 2, duration_minutes: 15 } });
+    expect(titre).toHaveValue("");
+    expect(document.activeElement).toBe(titre);
+    expect(await within(screen.getByTestId("meeting-agenda")).findByRole("heading", { name: "Haie" })).toBeInTheDocument();
+
+    // The same sentence twice is read twice: the region is emptied, then filled.
+    fireEvent.change(titre, { target: { value: "Haie" } });
+    press(form.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(said()).toHaveTextContent(""));
+    await waitFor(() => expect(said()).toHaveTextContent("« Haie » ajouté en fin d'ordre du jour."));
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
+
+    fireEvent.keyDown(titre, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter un point ou une pause" })));
+  });
+
+  it("editing a point sends its fields and gives the focus back to « Modifier »", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: "Modifier « Budget »" }));
+    const form = within(screen.getByTestId("point-edit-form"));
+    fireEvent.change(form.getByRole("textbox", { name: "Titre du point" }), { target: { value: "Budget 2027" } });
+    press(form.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Budget 2027 » est enregistré."));
+    expect(calls.at(-1)).toMatchObject({ method: "PATCH", path: "/recordings/40/agenda_items/1", body: { title: "Budget 2027" } });
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Modifier « Budget 2027 »"));
+  });
+
+  it("covering a point keeps the focus on its button and says so", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: "Marquer traité « Budget »" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Budget » est traité."));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Marquer à traiter « Budget »"));
+    expect(screen.getByText("1/2 points traités")).toBeInTheDocument();
+    expect(calls.at(-1)).toMatchObject({ method: "PATCH", path: "/recordings/40/agenda_items/1/cover" });
+  });
+
+  it("moving a point sends the whole order; at the end of the list the focus goes to the other button", async () => {
+    const calls = serve();
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Monter « Budget »" })).toHaveAttribute("aria-disabled", "true");
+    press(screen.getByRole("button", { name: "Descendre « Verger »" }));
+    await waitFor(() => expect(said()).toHaveTextContent("« Verger » descend en position 3 sur 3."));
+    expect(calls.at(-1)?.body).toEqual({ order: [{ id: 1, position: 0 }, { id: 3, position: 1 }, { id: 2, position: 2 }] });
+    const titres = () => within(screen.getByTestId("meeting-agenda")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    await waitFor(() => expect(titres()).toEqual(["Budget", "Pause", "Verger"]));
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Monter « Verger »"));
+  });
+
+  it("removing a line asks first, then gives the focus to the agenda heading", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: "Supprimer « Verger »" }));
+    const oui = await screen.findByRole("button", { name: "Oui, supprimer" });
+    await waitFor(() => expect(document.activeElement).toBe(oui));
+    press(oui);
+    await waitFor(() => expect(said()).toHaveTextContent("« Verger » est retiré de l'ordre du jour."));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Ordre du jour" }));
+    expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/agenda_items/2" });
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Verger" })).not.toBeInTheDocument());
+  });
+
+  it("a refusal is an alert that takes the focus, and a repeat is a new alert", async () => {
+    serve({ "PATCH /recordings/40/agenda_items/1/cover": [403, "organizers_only"] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Marquer traité « Budget »" }));
+    const alerte = await screen.findByTestId("meeting-alert");
+    expect(alerte).toHaveTextContent("Seuls les organisateurs tiennent l'ordre du jour et l'état de la réunion.");
+    expect(document.activeElement).toBe(alerte);
+    press(screen.getByRole("button", { name: "Marquer traité « Budget »" }));
+    await waitFor(() => expect(screen.getByTestId("meeting-alert")).not.toBe(alerte));
+    expect(document.activeElement).toBe(screen.getByTestId("meeting-alert"));
+  });
+});

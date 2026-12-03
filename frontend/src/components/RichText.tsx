@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type HTMLAttributes } from "react";
 import { assainir } from "../pages/messagerie/riche";
 
 // Rich text from the API, for any v2 screen. Sanitized once more on this side
@@ -9,7 +9,7 @@ import { assainir } from "../pages/messagerie/riche";
 // title never breaks the page outline.
 
 export const richTextClass =
-  "min-w-0 break-words leading-relaxed text-loam-900 [overflow-wrap:anywhere] " +
+  "min-w-0 break-words leading-relaxed [overflow-wrap:anywhere] " +
   "[&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand-600 " +
   "[&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 " +
   "[&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-extrabold [&_h4]:mt-3 [&_h4]:font-extrabold [&_h5]:mt-2 [&_h5]:font-bold [&_h6]:mt-2 [&_h6]:font-bold " +
@@ -26,7 +26,7 @@ export function demoteHeadings(html: string, level: number): string {
   return doc.body.innerHTML;
 }
 
-export function RichText({ html, level = 3, className = "", ...rest }: { html: string; level?: number; className?: string } & Record<string, unknown>) {
+export function RichText({ html, level = 3, className = "", ...rest }: { html: string; level?: number } & Omit<HTMLAttributes<HTMLDivElement>, "dangerouslySetInnerHTML" | "children">) {
   const propre = useMemo(() => demoteHeadings(assainir(html), level), [html, level]);
   return <div className={`${richTextClass} ${className}`} dangerouslySetInnerHTML={{ __html: propre }} {...rest} />;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { focus } from "../academy/CadreAcademy";
@@ -120,4 +120,40 @@ export function refusal(error: unknown): string {
     default:
       return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
   }
+}
+
+// Puts the focus on the control named by its `data-focus` once it is rendered,
+// then keeps it there while the page is reread: a control that React moves or
+// remounts (a point that changes place, a button that comes back after the
+// refetch) gets the focus back instead of leaving it on the body. The target is
+// dropped as soon as the focus goes anywhere else once it has been reached.
+export function useRefocus() {
+  const cible = useRef<{ name: string; force: boolean } | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      // A target not yet reached stays: React itself gives the focus back to a
+      // node it has just moved, which is not the person going elsewhere.
+      if (cible.current && !cible.current.force && t?.dataset?.focus !== cible.current.name) cible.current = null;
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
+  useEffect(() => {
+    const c = cible.current;
+    if (!c) return;
+    const el = document.querySelector<HTMLElement>(`[data-focus="${c.name}"]`);
+    if (!el) return;
+    const actif = document.activeElement;
+    const perdu = !actif || actif === document.body || !actif.isConnected;
+    if (actif !== el && (c.force || perdu)) {
+      c.force = false;
+      el.focus();
+    } else if (actif === el) c.force = false;
+  });
+  return useCallback((name: string) => {
+    cible.current = { name, force: true };
+    tick((x) => x + 1);
+  }, []);
 }

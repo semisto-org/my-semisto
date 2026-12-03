@@ -85,10 +85,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "a running meeting with a video link; outside meeting mode, no agenda, status nor minutes" do
-    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago) }
+    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago, minutes: "<div>Brouillon</div>") }
     m = lire
     assert_equal "running", m["status"]
     assert_equal "https://meet.exemple.org/abc", m["video_url"]
+    # v1 shows the minutes once the meeting has ended, not while it runs.
+    assert_nil m["minutes"]
 
     Current.set(user: @orga) { @entry.update_columns(meeting_mode: false, meeting_started_at: nil) }
     m = lire
