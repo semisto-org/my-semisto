@@ -63,6 +63,10 @@ module Api
         # A concurrent replay of the same key committed first: its entry is the answer.
         render_sent(previous_request(key).semos_entry, status: :ok)
       rescue ::Semos::Ledger::Error => e
+        # A concurrent replay can be refused (the floor, once the first send has
+        # left) after the first one committed: the first result is its answer.
+        replayed = previous_request(key)
+        return render_sent(replayed.semos_entry, status: :ok) if replayed
         render_error("transfer_refused", :unprocessable_content, message: e.message.upcase_first)
       end
 
@@ -79,7 +83,7 @@ module Api
         @recipients = ::Semos::Transfer.recipients_for(@member).with_attached_avatar_image.to_a
       end
 
-      def previous_request(key) = SemosTransferRequest.includes(semos_entry: :credit_account).find_by(member: @member, key: key)
+      def previous_request(key) = SemosTransferRequest.previous(@member, key)
 
       def render_sent(entry, status:)
         recipient = entry.credit_account.member

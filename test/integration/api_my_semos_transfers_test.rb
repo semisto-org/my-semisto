@@ -177,6 +177,45 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "a concurrent replay refused by the floor, once the first send has left, answers with the first result" do
+    sign_in_as @me
+    get "/api/v1/my/semos/transfer"
+    spendable = body.dig("my_semos_transfer", "spendable_cents")
+    amount = format("%d.%02d", spendable / 100, spendable % 100)
+    key = SecureRandom.uuid
+    send_semos(key: key, amount: amount)
+    assert_response :created
+    first = body["my_semos_transfer"]
+
+    # The replay ran its lookup while the first send was still in flight: it
+    # missed it, then met the floor. The second lookup finds the first send.
+    calls = 0
+    real = SemosTransferRequest.method(:previous)
+    SemosTransferRequest.define_singleton_method(:previous) { |member, k| (calls += 1) == 1 ? nil : real.call(member, k) }
+    begin
+      assert_no_difference -> { SemosEntry.count } do
+        send_semos(key: key, amount: amount)
+      end
+    ensure
+      SemosTransferRequest.define_singleton_method(:previous, real)
+    end
+    assert_equal 2, calls, "missed once, then found in the rescue"
+    assert_response :ok
+    assert_equal first, body["my_semos_transfer"]
+  end
+
+  test "a transfer rolled back with its transaction tells nobody" do
+    assert_no_enqueued_emails do
+      ActiveRecord::Base.transaction do
+        Semos::Transfer.transfer!(from: @me.member, to: @noe.member, amount: "1", memo: "Greffe")
+        raise ActiveRecord::Rollback
+      end
+    end
+    assert_enqueued_emails 1 do
+      Semos::Transfer.transfer!(from: @me.member, to: @noe.member, amount: "1", memo: "Greffe")
+    end
+  end
+
   test "a refused transfer does not burn its key: the corrected form goes through" do
     sign_in_as @me
     key = SecureRandom.uuid

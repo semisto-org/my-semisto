@@ -10,4 +10,7 @@ class SemosTransferRequest < ApplicationRecord
   scope_regime :hub, via: :semos_entry # ISC-204, like the entry it points to
 
   validates :key, format: { with: KEY_FORMAT }
+
+  # The request this member already made under this key, with what its answer needs.
+  def self.previous(member, key) = includes(semos_entry: :credit_account).find_by(member: member, key: key)
 end

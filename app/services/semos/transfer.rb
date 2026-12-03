@@ -72,9 +72,15 @@ module Semos
 
       private
 
+      # The email leaves once the entry is committed, never before: inside an
+      # outer transaction (the API's idempotent send) a rollback must not tell
+      # the recipient about Semos that never left, and the queue, which lives in
+      # its own database, must not run the job before the entry is visible.
       def notify(entry, from, to)
         return if to.email.blank?
-        MySemistoMailer.semos_received(entry_id: entry.id, from_name: from.name.to_s, member: to).deliver_later
+        ActiveRecord.after_all_transactions_commit do
+          MySemistoMailer.semos_received(entry_id: entry.id, from_name: from.name.to_s, member: to).deliver_later
+        end
       end
     end
   end
