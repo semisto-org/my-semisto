@@ -21,9 +21,9 @@ import { focus } from "../academy/CadreAcademy";
 // (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la ventilation par
 // projet et les justificatifs suivent. Rien ne part avant « Enregistrer ».
 
-const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
+export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+export const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
 
 export function FormulaireDepense({
   id,
@@ -408,7 +408,7 @@ function Champs({
   );
 }
 
-function Choix({
+export function Choix({
   libelle,
   valeur,
   options,
@@ -439,7 +439,7 @@ function Choix({
 // « Retirer » disparaît avec sa rangée : le focus passe au premier champ de la
 // rangée suivante, sinon de la précédente, sinon à « Ajouter … » du groupe.
 // Cherché avant le retrait, posé une fois l'écran à jour.
-function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
+export function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
   const rangee = bouton.closest("[data-rangee]");
   const voisine = [rangee?.nextElementSibling, rangee?.previousElementSibling].find((x) => x?.matches("[data-rangee]"));
   const cible =
