@@ -28,7 +28,7 @@
         <%= t("administratio.deadlines.states.#{item.state}") %>
       </span>
       <% if item.link %>
-        <%= link_to t("administratio.deadlines.open_link"), send(item.link.first, *item.link.drop(1)),
+        <%= link_to t("administratio.deadlines.open_link"), deadline_link_path(item.link),
               class: "link-plain text-xs font-medium text-adm hover:underline", data: { testid: "deadline-link" } %>
       <% end %>
     </div>

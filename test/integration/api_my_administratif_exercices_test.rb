@@ -128,6 +128,15 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal 123_450, poste["cents"]
     assert_equal 123_450, y2025.reload.annex_patrimoine["machines"]
 
+    %w[1.234 12,345 abc].each do |illisible|
+      r = geste(:patch, "annexe", { annexe: { patrimoine: { machines: illisible } } })
+      assert_response :unprocessable_content
+      assert_equal [ "invalid_amount", [ "machines" ] ], [ r.dig("error", "code"), r.dig("error", "champs") ]
+    end
+    assert_equal 123_450, y2025.reload.annex_patrimoine["machines"]
+    geste(:patch, "annexe", { annexe: { patrimoine: { machines: "1.234.567" } } })
+    assert_equal 123_456_700, y2025.reload.annex_patrimoine["machines"]
+
     geste(:post, "cloturer")
     r = geste(:patch, "annexe", { annexe: { informations: "Autre" } })
     assert_response :unprocessable_content
@@ -154,11 +163,16 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal "filed", r.dig("exercice", "approbation", "etape")
     assert y2025.reload.discharge_granted?
 
+    r = geste(:patch, "approbation", { approbation: { depose_le: "2026-07-02" } })
+    assert_response :success
+    fy = y2025.reload
+    assert_equal [ ag.id, true, Date.new(2026, 7, 2) ], [ fy.approved_by_assembly_id, fy.discharge_granted?, fy.filed_on ]
+
     r = geste(:post, "rouvrir", { motif: "Erreur" })
     assert_equal "reopen_approved", r.dig("error", "code")
   end
 
-  test "un membre lit mais ne fait aucun geste (403 admins_only)" do
+  test "un membre lit mais ne fait aucun geste (403)" do
     connecter(@membre)
     l = lire
     assert_not l["admin"]
@@ -167,7 +181,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     %w[cloturer rouvrir].each do |nom|
       r = geste(:post, nom, { motif: "x" })
       assert_response :forbidden
-      assert_equal "admins_only", r.dig("error", "code")
+      assert_equal "forbidden", r.dig("error", "code")
     end
     geste(:patch, "annexe", { annexe: { informations: "x" } })
     assert_response :forbidden

@@ -17,9 +17,10 @@ class Administratio::ExercicesVue
 
   attr_reader :hub, :structure, :admin
 
-  def initialize(hub:, user:, structure:)
-    @hub, @structure = hub, structure
-    @admin = hub.memberships.exists?(user_id: user.id, role: "admin")
+  # `admin` : la personne est admin du hub (lu par le contrôleur, comme
+  # `require_api_admin!`) ; seuls les admins se voient proposer les gestes.
+  def initialize(hub:, structure:, admin:)
+    @hub, @structure, @admin = hub, structure, admin
   end
 
   # La liste, du plus récent au plus ancien : chiffres (figés s'il est

@@ -1147,7 +1147,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/administratif/exercices/{id}/cloturer" => { "post" => {
-        "summary" => "Close the fiscal year (freezes its figures and locks its pieces), as the v1 screen. Hub admins only (403 admins_only). {exercice, message}; " \
+        "summary" => "Close the fiscal year (freezes its figures and locks its pieces), as the v1 screen. Hub admins only (403 forbidden). {exercice, message}; " \
                      "422 fiscal_year_not_closable while a blocking check stays open, already_closed.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -1158,11 +1158,11 @@ class OpenapiGenerator
       } },
       "/my/administratif/exercices/{id}/annexe" => { "patch" => {
         "summary" => "Save the annex of an open fiscal year: annexe {regles_evaluation, droits_engagements, informations, patrimoine {key: euros « 1.234,56 »}}. " \
-                     "Hub admins only. {exercice, message}; 422 fiscal_year_closed_annex once closed, invalid for an unreadable amount.",
+                     "Hub admins only. {exercice, message}; 422 fiscal_year_closed_annex once closed, invalid_amount {champs} for an unreadable amount (two decimals at most).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/administratif/exercices/{id}/approbation" => { "patch" => {
-        "summary" => "Record the general assembly approval of a closed fiscal year: approbation {assemblee_id (null withdraws it), decharge_accordee, depose_le}. " \
+        "summary" => "Record the general assembly approval of a closed fiscal year: approbation {assemblee_id (null withdraws it), decharge_accordee, depose_le}; only the keys sent change. " \
                      "Hub admins only. {exercice, message}; 422 fiscal_year_approve_open for an open year, invalid (assembly of another structure or before the year end, " \
                      "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
