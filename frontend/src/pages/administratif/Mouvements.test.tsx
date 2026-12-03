@@ -243,6 +243,20 @@ describe("Administratif, Mouvements", () => {
     fireEvent.change(within(fiche).getByRole("textbox", { name: "Libellé" }), { target: { value: "Correction" } });
     fireEvent.click(within(fiche).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(envois).toEqual([{ memo: "Correction" }]));
+    // Dit une seule fois, par le statut du formulaire.
+    await within(fiche).findByText("Mouvement enregistré.");
+    expect(screen.getAllByText("Mouvement enregistré.")).toHaveLength(1);
+  });
+
+  it("« Réinitialiser les filtres » de la liste vide vide aussi le formulaire", async () => {
+    stub({ grandLivre: { ...GRAND_LIVRE, transactions: [], count_all: 0, totals: { count: 0, credit_cents: 0, debit_cents: 0 } } });
+    const router = renderPage("/administratif/mouvements?q=zzz&cash_account_id=6");
+    expect(await screen.findByRole("searchbox", { name: "Recherche" })).toHaveValue("zzz");
+    const lien = (await screen.findAllByRole("link", { name: "Réinitialiser les filtres" })).at(-1)!;
+    fireEvent.click(lien);
+    await waitFor(() => expect(router.state.location.search).not.toContain("q=zzz"));
+    await waitFor(() => expect(screen.getByRole("searchbox", { name: "Recherche" })).toHaveValue(""));
+    expect(screen.getByRole("combobox", { name: "Compte" })).toHaveValue("");
   });
 
   it("Supprimer un mouvement saisi à la main : le motif part, le focus va à la rangée voisine", async () => {

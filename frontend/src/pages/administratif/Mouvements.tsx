@@ -180,7 +180,8 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
   const naviguer = useNavigate();
   const location = useLocation();
   const f = liste.filtres;
-  const initial = () => ({ q: f.q ?? "", cash_account_id: f.cash_account_id ?? "" });
+  // Lu dans l'adresse, jamais dans la réponse précédente encore affichée.
+  const initial = () => ({ q: params.get("q") ?? "", cash_account_id: params.get("cash_account_id") ?? "" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const recherche = useRef<HTMLInputElement>(null);
@@ -612,8 +613,8 @@ function Fiche({
       () =>
         relire().then(() => {
           setEnvoi(null);
+          // Le statut visible du formulaire l'annonce : une seule fois.
           setEnregistre(true);
-          annoncer("Mouvement enregistré.");
         }),
       (err) => {
         setEnvoi(null);
