@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useFinancesTreasury, useWithdrawPlannedExpense, type FinancesTreasury, type OutstandingList, type ProjectionCell } from "../../api/finances";
@@ -120,7 +120,14 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
                 </th>
                 {row.cells.map((cell, i) => (
                   <td key={i} className={`py-1 pl-3 text-right tabular-nums ${TONS[cell.tone]}`}>
-                    <CalculPopover calcul={cell.calcul} value={cell.value} />
+                    {cell.tone === "zero" && !cell.calcul ? (
+                      <>
+                        <span aria-hidden="true">{cell.value}</span>
+                        <span className="sr-only">aucun</span>
+                      </>
+                    ) : (
+                      <CalculPopover calcul={cell.calcul} value={cell.value} />
+                    )}
                   </td>
                 ))}
               </tr>
@@ -191,7 +198,6 @@ function Encours({ cle, liste, ton }: { cle: "receivables" | "payables"; liste: 
 
 function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasury["planned"]>; structureId: string }) {
   const h2 = useRef<HTMLHeadingElement>(null);
-  const alerte = useRef<HTMLParagraphElement>(null);
   const declencheurs = useRef(new Map<number, HTMLButtonElement>());
   const [confirme, setConfirme] = useState<number | null>(null);
   const [dit, annoncer] = useAnnouncer();
@@ -213,10 +219,14 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
       onError: (e) => {
         setConfirme(null);
         setRefus(e instanceof ApiError && e.status === 404 ? planned.not_yours : "Le retrait n'a pas abouti. Réessaie dans un instant.");
-        window.setTimeout(() => alerte.current?.focus(), 0);
       },
     });
   };
+  // Le refus prend le focus au moment où il est rendu (une référence stable :
+  // appelée à chaque nouvelle alerte, la clé changeant, et jamais à un simple
+  // rafraîchissement). Les rappels de la mutation arrivent groupés : un
+  // minuteur posé dans `onError` passait avant le rendu et laissait le focus sur BODY.
+  const prendFocus = useCallback((el: HTMLParagraphElement | null) => el?.focus(), []);
 
   return (
     <section className="min-w-0 rounded-2xl border border-loam-200/70 bg-loam-50/60 p-5 sm:p-6" aria-labelledby="finances-planned-title" data-testid="finances-planned">
@@ -234,7 +244,7 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
         </Link>
       </div>
       {refus && (
-        <p key={refusCle} ref={alerte} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
           {refus}
         </p>
       )}

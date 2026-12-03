@@ -61,7 +61,7 @@ module EventCursor
     return false if days.blank? || raw_day.blank?
 
     Date.iso8601(raw_day.to_s) == days.first[:date]
-  rescue Date::Error
+  rescue Date::Error, ArgumentError # une valeur démesurée lève ArgumentError, pas Date::Error
     false
   end
 

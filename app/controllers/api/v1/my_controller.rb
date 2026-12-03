@@ -27,9 +27,17 @@ module Api
         recordings = visible_recordings.where(id: ids).preload(:bucket).index_by(&:id).values_at(*ids).compact
         render json: {
           bookmarks: recordings.map { |r|
-            { id: r.id, type: r.recordable_type, title: r.title, project: r.bucket&.name, project_id: r.bucket_id }
+            # `type_label` : le nom du type en français (« Message », « Commentaire »),
+            # pour l'écran v2 « Signets » ; `title` peut manquer (un commentaire).
+            { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, project: r.bucket&.name, project_id: r.bucket_id }
           }
         }
+      end
+
+      private
+
+      def type_label(recording)
+        recording.recordable_type.safe_constantize&.model_name&.human&.upcase_first || recording.recordable_type
       end
     end
   end

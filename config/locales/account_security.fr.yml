@@ -1,0 +1,5 @@
+# « Mon compte » v2 : les gestes sur l'accès au compte (AccountSecurityController).
+fr:
+  account:
+    security:
+      impersonation_refused: "Pendant une prise d'identité, on ne change ni le mot de passe, ni les adresses, ni l'avatar, ni les jetons de quelqu'un."

@@ -33,6 +33,20 @@ class ActiviteDuProjet
     projet
   end
 
+  # Les recordings de la journée à la corbeille, ou dont le parent l'est (un
+  # commentaire sous un message jeté, une tâche dans une liste jetée). En une
+  # requête pour toute la journée. Partagé avec « Mon activité » (`MonActivite`).
+  def self.jetes(evenements)
+    ids = evenements.filter_map { |e| e.target_id if e.target_type == "Recording" }
+    ids |= evenements.filter_map { |e| e.target.id if e.target.is_a?(Recording) }
+    return Set.new if ids.empty?
+
+    Recording.where(id: ids)
+             .joins("LEFT JOIN recordings parents_jetes ON parents_jetes.id = recordings.parent_id")
+             .where("recordings.status = 'trashed' OR parents_jetes.status = 'trashed'")
+             .pluck(:id).to_set
+  end
+
   attr_reader :user, :projet, :hub
 
   # `jours` : la sortie de `ActivityDays#build_days` ; `suite` : celle de
@@ -74,7 +88,7 @@ class ActiviteDuProjet
 
   def jour(jour, suite:)
     evenements = jour[:events]
-    a_la_corbeille = jetes(evenements)
+    a_la_corbeille = self.class.jetes(evenements)
     lignes = lignes(evenements, Array(jour[:wrap_up]), a_la_corbeille)
     # Les personnes actives se comptent sur ce qui reste visible : une journée
     # dont tout est parti à la corbeille n'annonce personne au-dessus de
@@ -131,20 +145,6 @@ class ActiviteDuProjet
       end
       gestes + replis + objets
     end
-  end
-
-  # Les recordings de la journée à la corbeille, ou dont le parent l'est (un
-  # commentaire sous un message jeté, une tâche dans une liste jetée). En une
-  # requête pour toute la journée.
-  def jetes(evenements)
-    ids = evenements.filter_map { |e| e.target_id if e.target_type == "Recording" }
-    ids |= evenements.filter_map { |e| e.target.id if e.target.is_a?(Recording) }
-    return Set.new if ids.empty?
-
-    Recording.where(id: ids)
-             .joins("LEFT JOIN recordings parents_jetes ON parents_jetes.id = recordings.parent_id")
-             .where("recordings.status = 'trashed' OR parents_jetes.status = 'trashed'")
-             .pluck(:id).to_set
   end
 
   # Un message s'ouvre dans sa page React ; le reste dans la v1, par la porte
