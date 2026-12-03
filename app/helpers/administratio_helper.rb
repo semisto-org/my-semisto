@@ -23,7 +23,7 @@ module AdministratioHelper
 
   # Cents entiers → « 1 234,56 € » (format belge/FR). nil → « — ».
   def eur_cents(cents)
-    return "—" if cents.nil?
+    return "–" if cents.nil?
     number_to_currency(cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u", precision: 2)
   end
 

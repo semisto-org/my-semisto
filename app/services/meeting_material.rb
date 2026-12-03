@@ -175,7 +175,7 @@ class MeetingMaterial
       elsif a.promoted? then "promue en tâche"
       else "ouverte"
       end
-      "- #{a.body} — porteur : #{a.owner&.display_name || 'à définir'} (#{etat})"
+      "- #{a.body} · porteur : #{a.owner&.display_name || 'à définir'} (#{etat})"
     end
     "# Relevé d'actions déjà noté\n#{lignes.join("\n")}"
   end

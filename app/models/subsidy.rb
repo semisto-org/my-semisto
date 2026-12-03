@@ -94,7 +94,7 @@ class Subsidy < ApplicationRecord
                           .sum { |r| r.total_incl_vat_cents.to_i }
         remaining = subsidy.granted_cents - received
         next unless remaining.positive?
-        I18n.t("administratio.subsidies.annex_line", title: subsidy.title, funder: subsidy.funder_label || "—",
+        I18n.t("administratio.subsidies.annex_line", title: subsidy.title, funder: subsidy.funder_label || "–",
                granted: ActiveSupport::NumberHelper.number_to_currency(subsidy.granted_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u"),
                remaining: ActiveSupport::NumberHelper.number_to_currency(remaining / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u"))
       end

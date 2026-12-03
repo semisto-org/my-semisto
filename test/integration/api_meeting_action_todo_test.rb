@@ -50,11 +50,11 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
     payload = creer_par_api!
 
     assert payload["todo_recording_id"].present?, "la tâche naît avec l'action"
-    assert_equal "Weekly Academy — 9 septembre 2026", payload["todolist_title"]
+    assert_equal "Weekly Academy du 9 septembre 2026", payload["todolist_title"]
     action = payload["meeting_action"]
     assert_equal payload["todo_recording_id"], action["todo_recording_id"]
     assert_equal "Coordination", action["todo_project"]
-    assert_equal "Weekly Academy — 9 septembre 2026", action["todo_todolist"]
+    assert_equal "Weekly Academy du 9 septembre 2026", action["todo_todolist"]
     assert action["assignee_has_project_access"], "sans assigné, il n'y a rien à signaler"
   end
 

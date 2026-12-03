@@ -239,7 +239,7 @@ class CalendarController < ApplicationController
 
     recordings = show_events? ? event_recordings(event_ids, range, base: visible_recordings, flux: true).to_a : []
     recordings += todo_recordings(task_ids, range).to_a if show_tasks?
-    render plain: IcalFeed.new(name: "#{hub.name} — #{I18n.t("app.name")}", recordings: recordings).to_s, content_type: "text/calendar"
+    render plain: IcalFeed.new(name: "#{hub.name} · #{I18n.t("app.name")}", recordings: recordings).to_s, content_type: "text/calendar"
   rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
     head :not_found
   end

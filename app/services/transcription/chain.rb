@@ -213,7 +213,7 @@ module Transcription
     # démarre pas porte en plus la raison, et ne se confond donc pas avec lui.
     def missing
       report.reject { |e| e[:demarre] }
-            .map { |e| [ "#{e[:nom]} (#{e[:chemin]})", e[:message] ].compact.join(" — ") }
+            .map { |e| [ "#{e[:nom]} (#{e[:chemin]})", e[:message] ].compact.join(" : ") }
     end
 
     def available? = missing.empty?

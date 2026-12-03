@@ -69,7 +69,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     expense = @hub.expenses.find_by!(billit_order_id: "771")
     assert_redirected_to edit_administratio_expense_path(expense)
     assert_equal 1399, expense.total_incl_vat_cents
-    assert_equal "UNDO SRL BV — facture 00716", expense.name
+    assert_equal "UNDO SRL BV, facture 00716", expense.name
     assert expense.documents.attached?
   end
 

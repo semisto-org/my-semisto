@@ -53,7 +53,7 @@ class SemosCharter
 
   # Le texte exact que la personne a sous les yeux : c'est lui que garde l'accord.
   def to_text
-    lines = [ "#{title} — version #{version}", "" ]
+    lines = [ "#{title}, version #{version}", "" ]
     articles.each { |a| lines << "#{a.number}. #{a.title}. #{a.body}" }
     lines.join("\n")
   end

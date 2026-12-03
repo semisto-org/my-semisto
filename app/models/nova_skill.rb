@@ -110,6 +110,6 @@ class NovaSkill < ApplicationRecord
   def corps_borne
     return if body.blank? || corps.length <= MAX_BODY
 
-    errors.add(:body, "dépasse #{MAX_BODY} caractères (#{corps.length}) — découpe ce savoir en plusieurs")
+    errors.add(:body, "dépasse #{MAX_BODY} caractères (#{corps.length}) : découpe ce savoir en plusieurs")
   end
 end

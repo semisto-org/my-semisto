@@ -1,7 +1,7 @@
 # Phase 7 — présentation des tableurs Planto : rendu lisible d'une valeur de
 # cellule selon le type de colonne + libellés FR (i18n) des valeurs de vocabulaire.
 module PlantoHelper
-  EMPTY = "—".freeze
+  EMPTY = "–".freeze
 
   # L'accent vert de Planto, sorti des vues (ratchet « aucune couleur en dur
   # dans une vue de plus qu'hier ») — les vues existantes migreront ici au fil

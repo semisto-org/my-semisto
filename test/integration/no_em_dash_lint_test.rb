@@ -1,9 +1,15 @@
 require "test_helper"
+require "ripper"
 
 # The repository rule: never an em dash in what people read. The React side has
 # a strict scan (frontend/src/test/noEmDash.test.ts, zero allowed). Rails still
-# carries several hundred, in French locale values and in views (text and ERB
-# comments alike), too many to rewrite in one go without reading each sentence.
+# carries several hundred, in French locale values, in views (text and ERB
+# comments alike) and in the string literals of the Ruby and Stimulus code (a
+# read model or a helper carries its strings straight into a v2 screen), too
+# many to rewrite in one go without reading each sentence. In code, only what
+# can reach a person counts: a Ruby string literal (Ripper, so a comment is
+# never one) and a JavaScript string or template outside comments. Logs, LLM
+# prompts and the OpenAPI descriptions are still in the baseline.
 #
 # So this is a RATCHET, file by file, against `test/lint/em_dash_baseline.yml`:
 #   • a file that gains one fails, and the message names the file and its lines;
@@ -24,7 +30,10 @@ class NoEmDashLintTest < ActiveSupport::TestCase
     views = Dir[Rails.root.join("app/views/**/*")].select { File.file?(_1) }.sort.to_h do |path|
       [ relative(path), lines_with_dash(path).size ]
     end
-    locales.merge(views).reject { |_, n| n.zero? }
+    code = (Dir[Rails.root.join("app/**/*.rb")] + Dir[Rails.root.join("app/javascript/**/*.js")]).sort.to_h do |path|
+      [ relative(path), lines_with_dash(path).size ]
+    end
+    locales.merge(views).merge(code).reject { |_, n| n.zero? }
   end
 
   def self.strings(value)
@@ -37,9 +46,56 @@ class NoEmDashLintTest < ActiveSupport::TestCase
   end
 
   def self.lines_with_dash(path)
+    path = path.to_s
+    return ruby_string_lines(path) if path.end_with?(".rb")
+    return js_string_lines(path) if path.end_with?(".js")
+
     File.readlines(path, encoding: "UTF-8").each_with_index.filter_map do |line, i|
-      i + 1 if FORMS.any? { line.downcase.include?(_1) }
+      i + 1 if dash?(line)
     end
+  end
+
+  def self.dash?(text) = FORMS.any? { text.downcase.include?(_1) }
+
+  # Lines of a Ruby file where a string literal holds an em dash. A token can
+  # span lines (a heredoc), so each of its lines is looked at on its own.
+  def self.ruby_string_lines(path)
+    Ripper.lex(File.read(path, encoding: "UTF-8")).flat_map do |(row, _), type, token|
+      next [] unless type == :on_tstring_content
+      token.lines.each_with_index.filter_map { |line, i| row + i if dash?(line) }
+    end.uniq.sort
+  end
+
+  # Lines of a JavaScript file where an em dash sits outside a comment. A small
+  # scanner, not a parser: it knows strings, templates and both comment forms,
+  # which is all a Stimulus controller needs.
+  def self.js_string_lines(path)
+    source = File.read(path, encoding: "UTF-8")
+    found = []
+    line = 1
+    state = nil
+    i = 0
+    while i < source.size
+      char = source[i]
+      after = source[i + 1]
+      case state
+      when nil
+        if char == "/" && after == "/" then state = :line; i += 1
+        elsif char == "/" && after == "*" then state = :block; i += 1
+        elsif [ "'", '"', "`" ].include?(char) then state = char
+        end
+      when :line then state = nil if char == "\n"
+      when :block then (state = nil; i += 1) if char == "*" && after == "/"
+      else
+        if char == "\\" then (line += 1 if after == "\n"); i += 1
+        elsif char == state || (char == "\n" && state != "`") then state = nil
+        end
+      end
+      found << line if char == EM_DASH && ![ :line, :block ].include?(state)
+      line += 1 if char == "\n"
+      i += 1
+    end
+    found.uniq
   end
 
   def self.relative(path) = Pathname(path).relative_path_from(Rails.root).to_s

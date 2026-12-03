@@ -83,11 +83,11 @@ class NovaWatch
 
   # Les faits, en texte, tels que le modèle les reçoit.
   def facts(found = signals)
-    lines = [ "Projet « #{project.name} » — veille du #{I18n.l(today, format: :long)}." ]
+    lines = [ "Projet « #{project.name} », veille du #{I18n.l(today, format: :long)}." ]
     if found.overdue.any?
       lines.push "", "En retard (#{found.overdue.size}) :"
       found.overdue.first(MAX_ITEMS).each do |item|
-        lines << "- #{item[:kind]} « #{item[:title]} » (##{item[:id]}) — échéance #{I18n.l(item[:due_on])}, " \
+        lines << "- #{item[:kind]} « #{item[:title]} » (##{item[:id]}), échéance #{I18n.l(item[:due_on])}, " \
                  "#{item[:assignees].presence ? "assignée à #{item[:assignees].join(', ')}" : "sans responsable"}"
       end
     end

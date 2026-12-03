@@ -27,5 +27,5 @@ module Administratio::JournalDePiece
     end
   end
 
-  def court(texte) = texte.to_s.tr("—", "–")
+  def court(texte) = texte.to_s.tr("\u2014", "–")
 end
