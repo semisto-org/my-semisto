@@ -329,7 +329,8 @@ class Administratio::AccueilVue
          administratio_fournisseurs_path: "/app/administratif/fournisseurs", administratio_mileage_claims_path: "/app/administratif/frais-km",
          administratio_tva_path: "/app/administratif/tva", administratio_caisse_path: "/app/administratif/caisse",
          administratio_transactions_path: "/app/administratif/mouvements",
-         administratio_reconciliation_path: "/app/administratif/rapprochement" }.freeze
+         administratio_reconciliation_path: "/app/administratif/rapprochement",
+         administratio_peppol_invoices_path: "/app/administratif/peppol" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
