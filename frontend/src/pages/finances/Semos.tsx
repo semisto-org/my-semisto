@@ -60,7 +60,7 @@ function Contenu({ page }: { page: FinancesSemos }) {
           {months.title}
         </h2>
         <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{months.hint}</p>
-        <div role="region" aria-label={`Tableau : ${months.title}`} tabIndex={0} className={`mt-4 overflow-x-auto ${focus}`}>
+        <div role="region" aria-label={`Tableau : ${months.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-loam-200 text-left text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
