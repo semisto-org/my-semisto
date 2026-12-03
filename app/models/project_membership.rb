@@ -15,8 +15,10 @@ class ProjectMembership < ApplicationRecord
   def admin? = role == "admin"
 
   # A NEW membership is "member" unless whoever creates it may hand out the
-  # settings: a hub admin, an admin of this project, or the project's creator
-  # (the creator's own row is admin too, so a new project has its admin). Read
+  # settings: a hub admin or an admin of this project. At the project's birth
+  # the creator's own row is admin, so a new project has its admin; after that
+  # being the creator gives nothing (a creator demoted to « Membre » stays one,
+  # leaving and joining again included). Read
   # from `Current.user` at the model, so every door gets the same rule: the
   # screen, the API, invitations, groups, starring, imports. Without it a
   # « Membre » who leaves and joins again would come back admin. A role passed
@@ -35,7 +37,6 @@ class ProjectMembership < ApplicationRecord
   # The actor's power over THIS project, read before the row exists.
   def self.grants_admin?(project, actor)
     return false if actor.nil? || project.nil?
-    return true if actor.id == project.creator_id
     return true if Membership.exists?(user_id: actor.id, hub_id: project.hub_id, role: "admin")
 
     project.project_memberships.where(user_id: actor.id, role: "admin").exists?
@@ -84,7 +85,10 @@ class ProjectMembership < ApplicationRecord
     return false if user.ai? # Nova est membre de tout projet, hors mécanique de groupe
     return false if exists?(project_id: project.id, user_id: user.id)
 
-    create!(project: project, user: user, direct: false)
+    # C0: a row a group brings is « Membre », whoever or whatever links (a hub
+    # admin on the screen, a job with no actor): the link does not store who
+    # made it, so the role cannot depend on it. Admin is given by hand.
+    create!(project: project, user: user, direct: false, role: "member")
     prevenir(user, project)
     true
   end
@@ -180,7 +184,14 @@ class ProjectMembership < ApplicationRecord
   def assign_role_from_actor
     return if @role_given
 
-    admin = user_id.present? && user_id == project&.creator_id
-    write_attribute(:role, admin || self.class.grants_admin?(project, Current.user) ? "admin" : "member")
+    write_attribute(:role, founding_creator? || self.class.grants_admin?(project, Current.user) ? "admin" : "member")
+  end
+
+  # The project's birth: the creator's own row while no person (Nova aside) is
+  # in the project yet.
+  def founding_creator?
+    return false if user_id.blank? || project.nil? || user_id != project.creator_id
+
+    !project.project_memberships.joins(:user).merge(User.where.not(kind: "ai")).exists?
   end
 end

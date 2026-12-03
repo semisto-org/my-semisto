@@ -258,21 +258,91 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
   # ── #122 review (B1, B2) ────────────────────────────────────────────────
 
-  test "a new membership is « Membre » unless a hub admin, a project admin or the creator adds it" do
+  test "a new membership is « Membre » unless a hub admin or a project admin adds it; the creator's row is admin at birth" do
     project = project!("Haie Exemple")
     lea = person!("Lea")
     nina = person!("Nina")
     tom = person!("Tom")
 
     creator_row = Current.set(user: nil) { project.project_memberships.create!(user: @admin) }
-    assert creator_row.admin?, "the creator's own row is admin, whoever writes it"
+    assert creator_row.admin?, "the creator's own row is admin at the project's birth, whoever writes it"
     assert_equal "member", Current.set(user: nil) { project.project_memberships.create!(user: lea) }.role, "no actor: member"
     assert_equal "member", Current.set(user: lea) { project.project_memberships.create!(user: nina) }.role, "a « Membre » hands out « Membre »"
-    assert_equal "admin", Current.set(user: @admin) { project.project_memberships.create!(user: tom) }.role, "a hub admin (and the creator) hands out admin"
+    assert_equal "admin", Current.set(user: @admin) { project.project_memberships.create!(user: tom) }.role, "a hub admin hands out admin"
     project.project_memberships.find_by(user: lea).update!(role: "admin")
     other = person!("Olga")
     assert_equal "admin", Current.set(user: lea) { project.project_memberships.create!(user: other) }.role, "a project admin hands out admin"
     assert_equal "member", Current.set(user: @admin) { project.project_memberships.create!(user: person!("Paul"), role: "member") }.role, "an explicit role is kept"
+  end
+
+  # #122 re-review: being the creator gives admin only at the project's birth.
+  test "a creator demoted to « Membre » stays one: rejoining, adding someone, settings" do
+    project = Current.set(user: @member) do
+      p = Project.create!(hub: @hub, name: "Verger Exemple", kind: "circle", creator: @member, access: "all_access")
+      p.project_memberships.create!(user: @member)
+      p
+    end
+    assert project.project_memberships.find_by(user: @member).admin?, "the creator is admin at birth"
+    lea = person!("Lea")
+    Current.set(user: @admin) { project.project_memberships.create!(user: lea) }
+    project.project_memberships.find_by(user: @member).update!(role: "member")
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    nina = person!("Nina")
+    post "/api/v1/projects/#{project.id}/people", params: { user_id: nina.id }, headers: SAME_ORIGIN
+    assert_equal "member", project.project_memberships.find_by(user: nina).role, "a demoted creator hands out « Membre »"
+
+    delete project_project_membership_path(project, @member)
+    assert_not project.project_memberships.exists?(user: @member)
+    post "/api/v1/projects/#{project.id}/people", params: { user_id: @member.id }, headers: SAME_ORIGIN
+    assert_equal "member", project.project_memberships.find_by(user: @member).role, "rejoining keeps « Membre »"
+    patch "/api/v1/projects/#{project.id}", params: { name: "Renommé" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+    assert_equal "project_admins_only", json.dig("error", "code")
+    assert_equal "Verger Exemple", project.reload.name
+
+    # The settings menu of a « Membre » has no empty block of toggles.
+    get project_path(project)
+    assert_response :success
+    assert_select "[data-testid=project-settings-menu] [data-testid=overflow-panel] div.py-1" do |blocks|
+      blocks.each { |b| assert b.children.any? { |c| c.element? }, "an empty menu block is rendered" }
+    end
+  end
+
+  # #122 re-review: a group brings « Membre », whoever links it (the link does
+  # not store who made it).
+  test "a linked group brings « Membre » rows, linked by a hub admin or by a job" do
+    project = project!("Bosquet Exemple")
+    Current.set(user: @admin) { project.project_memberships.create!(user: @admin) }
+    lea = person!("Lea")
+    nina = person!("Nina")
+    group = @hub.groups.create!(name: "Équipe Exemple")
+    group.group_memberships.create!(user: lea)
+
+    Current.set(user: @admin) { ProjectGroup.lier!(project: project, group: group) }
+    assert_equal "member", project.project_memberships.find_by(user: lea).role, "linked by a hub admin"
+    Current.set(user: nil) { group.group_memberships.create!(user: nina) }
+    assert_equal "member", project.project_memberships.find_by(user: nina).role, "synced by a job"
+  end
+
+  test "the archived banner offers « Désarchiver » to the project's admins only" do
+    project = project!("Friche Exemple", access: "all_access")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    project.project_memberships.create!(user: @member, role: "member")
+    project.update!(status: "archived")
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    get project_path(project)
+    assert_select "[data-testid=project-archived-banner]"
+    assert_select "[data-testid=project-archived-banner-unarchive]", count: 0
+
+    sign_in_as lea
+    post switch_hub_path(@hub)
+    get project_path(project)
+    assert_select "[data-testid=project-archived-banner-unarchive]"
   end
 
   test "leaving then joining again does not make a « Membre » admin again" do

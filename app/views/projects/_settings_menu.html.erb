@@ -27,6 +27,7 @@
             du panneau. La nôtre mène à un écran plutôt qu'à un champ inline :
             la description est un ActionText, et un éditeur riche dans un menu
             de 288 px qui se referme au clic extérieur n'est pas utilisable. %>
+        <% if gerer || @project.design? %>
         <div class="py-1">
           <% if gerer %>
           <%= link_to edit_project_path(@project), class: overflow_menu_item_class, role: "menuitem",
@@ -54,6 +55,7 @@
             <% end %>
           <% end %>
         </div>
+        <% end %>
         <%# Le dossier — select auto-soumis à la sélection. Le pôle et l'image
             sont partis dans « Réglages du projet » (Michael, 2026-10-28). %>
         <% if gerer %>
@@ -65,7 +67,9 @@
         </div>
         <% end %>
 
-        <%# Bascules d'état du projet. %>
+        <%# Bascules d'état du projet. C0 : un « Membre » n'en a aucune, le bloc
+            n'est pas rendu (pas de div vide). %>
+        <% if gerer || current_membership&.admin? %>
         <div class="py-1">
           <%# #809 — « Enregistrer comme modèle » COPIE le projet. La bascule
               `is_template` qui vivait ici transformait le projet lui-même : il
@@ -116,6 +120,7 @@
             <% end %>
           <% end %>
         </div>
+        <% end %>
 
         <%# #814 — « Copy Link » et « Leave this project » du ··· de Basecamp.
             Le partiel `copy_link_item` existait et servait dans onze vues, mais
