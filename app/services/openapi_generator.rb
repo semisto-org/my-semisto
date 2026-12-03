@@ -1066,6 +1066,31 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/retrospectives" => { "get" => {
+        "summary" => "The « Rétrospective » tool of a project (v1 retrospective_boards#show and the « Nouvelle rétrospective » form), " \
+                     "resolved like the Tasks tab (404 when the project cannot be opened or has no visible retrospective board). " \
+                     "Requires projecto, checked in the project's hub. board_id picks one of the visible boards (the first one " \
+                     "otherwise; an unknown id is 404). project {id, name, hub_id, writable}, board {id, title}, boards [{id, title}], " \
+                     "retrospectives newest first [{id, title, kind, kind_label, held_on, held_on_label, facilitator {id, name} or null, " \
+                     "notes_count, actions_count, creator, created_at}], kinds [{value, label, default_title}], default_held_on, " \
+                     "members (who can facilitate; empty when read only). Create with POST /recordings (type Retrospective, " \
+                     "parent_id = board id).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/retrospectives/{id}" => { "get" => {
+        "summary" => "One retrospective of the board (v1 retrospectives#show), resolved like GET /my/projects/{project_id}/retrospectives " \
+                     "(404 when the retro is trashed or lives on another board); reading it counts as a visit. retrospective " \
+                     "{id, title, kind, kind_label, held_on, held_on_label, facilitator, steps (observations only for a follow-up), " \
+                     "project_sheet {row: {planned, actual}}, client_rating, client_liked, client_wished, key_moments, tensions, " \
+                     "aar {axis: {planned, happened, why, lesson}}, checklist {item: bool}, follow_up_on, follow_up_observations, " \
+                     "notes [{id, kind, text, author, mine, votes_count, voted}], votes_left, votes_per_person, max_actions, " \
+                     "actions [{id, title, completed, assignees, due_on, due_on_label}], actions_list {id, title} or null}, members. " \
+                     "Fields, notes, votes and actions are written through POST /recordings and PATCH /recordings/{id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}/destinations" => { "get" => {
         "summary" => "Where the to-do can be moved or copied, resolved like GET /my/projects/{project_id}/todos/{id}: every project " \
                      "of its hub the bearer can write to that has a To-dos tool, with its active lists and their groups (the system " \

@@ -34,6 +34,7 @@ const DONNEES: AccueilDuProjet = {
     outil(6, "message_board", "Annonces"),
     outil(8, "questionnaire", "Questions"),
     outil(9, "reporting", "Rapports", { racine: null }),
+    outil(10, "retrospective", "Rétrospectives"),
   ],
   mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
   membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }],
@@ -102,7 +103,7 @@ describe("Accueil d'un projet", () => {
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
   });
 
-  it("les cartes d'outil : onglets React pour Messages, Tâches, Documents ; la v1 pour le reste", async () => {
+  it("les cartes d'outil : onglets React pour Messages, Tâches, Documents, Rétrospectives ; la v1 pour le reste", async () => {
     stub();
     renderPage("/projets/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
@@ -114,6 +115,7 @@ describe("Accueil d'un projet", () => {
     expect(lien("Suivi")).toHaveAttribute("href", "/ouvrir/recording/40");
     expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
     expect(lien("Rapports")).toHaveAttribute("href", "/ouvrir/projet/7?vers=rapports");
+    expect(lien("Rétrospectives")).toHaveAttribute("href", "/projets/7/retrospectives");
     expect(within(outils).getByTestId("grille-outils")).toHaveClass("grid-cols-1");
     const externe = lien("Carte du terrain");
     expect(within(externe).getByText("↗")).toHaveAttribute("aria-hidden", "true");
