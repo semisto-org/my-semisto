@@ -190,7 +190,7 @@ type Cible = { to: string } | { href: string; externe: boolean };
 // type ; un second tableau de messages ou coffre s'y ouvre aussi), sinon la v1.
 function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible {
   const base = `/projets/${projetId}`;
-  if (o.kind === "reporting") return { href: `${ouvrirProjet(projetId)}?vers=rapports`, externe: false };
+  if (o.kind === "reporting") return { to: `${base}/reporting` };
   if (o.racine !== null) {
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
