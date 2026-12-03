@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe } from "../api/me";
 import { Avatar } from "../ui/Avatar";
@@ -31,7 +31,16 @@ const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 
-// Des cibles de 44 px (7 entrées tiennent à 320 px : 7 × 44 = 308).
+// « Mon compte » : l'écran v1 du compte (rechargement complet).
+const COMPTE: Entry = { label: "Mon compte", icon: "compte", href: "/account" };
+
+// La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
+// tiennent à 320 px sans défiler. Le reste (lentilles comprises) et « Mon
+// compte » vivent dans la feuille « Plus ».
+const PRIMAIRES_MOBILE = ["/", "/messagerie", "/taches", "/projets"];
+const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
+
+// Des cibles de 44 px.
 const itemClass =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 
@@ -90,13 +99,12 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {/* Huit entrées ou plus (avec les lentilles) ne tiennent pas sous 364 px : la barre défile alors en elle-même. */}
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-between overflow-x-auto rounded-2xl bg-encre px-0 py-1.5 sm:inset-x-3 sm:justify-around sm:px-2 md:hidden"
+        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-1 py-1.5 sm:inset-x-3 sm:px-2 md:hidden"
       >
-        {entrees.map((entry) =>
+        {entrees.filter(estPrimaire).map((entry) =>
           "to" in entry && entry.to === "/messagerie" ? (
             <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} taille={20} />
           ) : "to" in entry ? (
@@ -109,17 +117,105 @@ export function Shell() {
             >
               <Icon name={entry.icon} size={20} />
             </NavLink>
-          ) : (
-            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label}>
-              <Icon name={entry.icon} size={20} />
-            </a>
-          ),
+          ) : null,
         )}
+        <MenuPlus entrees={[...entrees.filter((e) => !estPrimaire(e)), COMPTE]} actif={actif} />
       </nav>
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
     </div>
+  );
+}
+
+// « Plus » : la feuille des entrées qui ne tiennent pas dans la barre mobile.
+// Le focus y entre à l'ouverture ; Échap ou « Fermer » le rend à « Plus » ;
+// suivre une entrée, toucher à côté ou sortir au clavier la referme. La page
+// en cours y porte `aria-current`, et « Plus » se marque quand elle y est.
+function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const feuille = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const location = useLocation();
+  const dedans = entrees.some((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+
+  const fermer = (rendre: boolean) => {
+    setOuvert(false);
+    if (rendre) bouton.current?.focus();
+  };
+
+  // Une navigation (une entrée suivie) referme la feuille.
+  useEffect(() => setOuvert(false), [location.pathname]);
+  useEffect(() => {
+    if (!ouvert) return;
+    feuille.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      fermer(true);
+    };
+    const pointe = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!feuille.current?.contains(t) && !bouton.current?.contains(t)) fermer(false);
+    };
+    document.addEventListener("keydown", touche);
+    document.addEventListener("pointerdown", pointe);
+    return () => {
+      document.removeEventListener("keydown", touche);
+      document.removeEventListener("pointerdown", pointe);
+    };
+  }, [ouvert]);
+
+  const ligne = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-white/90 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  return (
+    <>
+      <button
+        ref={bouton}
+        type="button"
+        aria-expanded={ouvert}
+        aria-controls={id}
+        aria-label="Plus"
+        onClick={() => setOuvert((o) => !o)}
+        className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
+      >
+        <Icon name="plus" size={20} />
+      </button>
+      {ouvert && (
+        <div
+          ref={feuille}
+          id={id}
+          role="dialog"
+          aria-label="Plus"
+          onBlur={(e) => {
+            const vers = e.relatedTarget as Node | null;
+            if (vers && !feuille.current?.contains(vers) && vers !== bouton.current) setOuvert(false);
+          }}
+          className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-encre p-2 shadow-xl"
+        >
+          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {entrees.map((entry) => (
+              <li key={entry.label}>
+                {"to" in entry ? (
+                  <NavLink to={entry.to} end className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
+                    <Icon name={entry.icon} size={20} />
+                    {entry.label}
+                  </NavLink>
+                ) : (
+                  <a href={entry.href} className={ligne}>
+                    <Icon name={entry.icon} size={20} />
+                    {entry.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
+            Fermer
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
