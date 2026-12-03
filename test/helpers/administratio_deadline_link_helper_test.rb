@@ -1,0 +1,16 @@
+require "test_helper"
+
+# v2 (A21) : une échéance liée à un exercice ouvre sa fiche dans l'écran React ;
+# les autres liens restent ceux de la v1.
+class AdministratioDeadlineLinkHelperTest < ActionView::TestCase
+  include AdministratioHelper
+
+  test "un exercice ouvre sa fiche v2, le reste garde sa route" do
+    hub = hubs(:wallonie)
+    structure = Structure.default_for(hub)
+    fy = hub.fiscal_years.create!(structure: structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    assert_equal "/app/administratif/exercices?fiche=#{fy.id}&structure_id=#{structure.id}",
+                 deadline_link_path([ :administratio_fiscal_year_path, fy ])
+    assert_equal administratio_deadlines_path, deadline_link_path([ :administratio_deadlines_path ])
+  end
+end

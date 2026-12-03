@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useId, useRef } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   chercherContacts,
   chercherProjets,
@@ -81,6 +81,18 @@ export function Depenses() {
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "depenses", cleFiche: "depense", enregistrerChamp });
   const formulaire = useFormulaireDepense({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneDepense, OptionsDepense> = { ...t.cellule, options: formulaire.data?.options ?? null };
+  // Un écran qui mène ici après un geste (Peppol : « Créer la dépense ») passe
+  // son message dans l'état de navigation ; on le dit une fois, la liste là.
+  const lieu = useLocation();
+  const recue = (lieu.state as { annonce?: string } | null)?.annonce;
+  const dite = useRef<string | null>(null);
+  const { setAnnonce } = t;
+  const chargee = requete.data !== undefined;
+  useEffect(() => {
+    if (!recue || !chargee || dite.current === lieu.key) return;
+    dite.current = lieu.key;
+    setAnnonce(recue);
+  }, [recue, chargee, lieu.key, setAnnonce]);
 
   return (
     <CadreAdministratif

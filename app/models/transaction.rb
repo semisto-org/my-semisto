@@ -194,6 +194,9 @@ class Transaction < ApplicationRecord
   # signe est appliqué par `apply_direction` avant validation.
   def amount_euros = amount_cents ? (amount_cents.abs / 100.0) : nil
 
+  # Lu par `MontantSaisi` (« 1 234,56 », « 12.345,67 ») : une saisie qui ne se
+  # lit pas (« 12,345 », « abc ») garde le montant d'avant et se refuse sous
+  # `montant_illisible`, jamais arrondie ni mise à zéro en silence.
   def amount_euros=(value)
     cents = lire_montant(:amount_euros, value)
     return self.amount_cents = nil if value.blank?

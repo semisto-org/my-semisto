@@ -331,7 +331,13 @@ class Administratio::AccueilVue
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
          administratio_fournisseurs_path: "/app/administratif/fournisseurs", administratio_mileage_claims_path: "/app/administratif/frais-km",
-         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements",
+         administratio_tva_path: "/app/administratif/tva", administratio_caisse_path: "/app/administratif/caisse",
+         administratio_transactions_path: "/app/administratif/mouvements",
+         administratio_reconciliation_path: "/app/administratif/rapprochement",
+         administratio_peppol_invoices_path: "/app/administratif/peppol",
+         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
+         administratio_fiscal_years_path: "/app/administratif/exercices",
+         administratio_members_path: "/app/administratif/membres",
          administratio_deadlines_path: "/app/administratif/echeancier" }.freeze
 
   def v1(chemin, **args)
