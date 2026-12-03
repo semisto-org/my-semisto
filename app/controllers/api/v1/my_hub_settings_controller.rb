@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 (C7) : les réglages simples et les intégrations du hub en React
-    # (`/app/hub/settings/{language,finances,taxes,welcome-screen,google-calendar,nova,api-tokens}`).
+    # (`/app/hub/settings`, `/app/hub/settings/{language,finances,taxes,welcome-screen,google-calendar,nova,api-tokens}`).
     #
     # Même garde que `/hub_settings` et que C5 : le scope `projecto` et les
     # ADMINS du hub courant (403 `forbidden` sinon). Les lectures rendent la
@@ -12,6 +12,11 @@ module Api
     # On ne rend jamais rien du secret d'un jeton : son nom, sa personne, ses
     # scopes et ses dates.
     class MyHubSettingsController < Api::V1::HubSettings::BaseController
+      # « Général » : les tuiles de la navigation, avec l'état de chacune.
+      def overview
+        render json: { hub_settings_overview: frame.merge(HubSettingsOverview.new(hub: current_hub).as_json) }
+      end
+
       def simple
         render json: { hub_simple_settings: frame.merge(view.simple) }
       end

@@ -2889,6 +2889,7 @@ end
       patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
                                                                          constraints: { project_id: /\d+/, user_id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      get "my/hub/settings/overview", to: "my_hub_settings#overview"
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"

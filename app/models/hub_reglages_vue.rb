@@ -22,7 +22,7 @@ class HubReglagesVue
       hub: { id: hub.id, nom: hub.name },
       navigation: [
         groupe("hub", [
-          entree("general", CHEMINS.hub_settings_root_path),
+          entree("general", "/app/hub/settings"),
           entree("language", "/app/hub/settings/language"),
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
