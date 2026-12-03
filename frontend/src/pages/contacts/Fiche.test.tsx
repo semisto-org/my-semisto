@@ -1,0 +1,226 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { FormulaireContact } from "../../api/academyContact";
+import type { FicheContactCrm } from "../../api/contacts";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+// v2 (C2) : la fiche d'un contact de la lentille Contacts, ses onglets, ses
+// gestes, et son formulaire (Nouveau contact, Modifier le contact).
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1,
+    name: "Léa Martin",
+    first_name: "Léa",
+    last_name: "Martin",
+    email: "lea@exemple.org",
+    kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
+    grants,
+  },
+});
+
+const FICHE: FicheContactCrm = {
+  contact: {
+    id: 5,
+    nom: "Alice EXEMPLE",
+    initiales: "AE",
+    organisation: false,
+    email: "alice@exemple.org",
+    telephone: "0470 00 00 00",
+    tva: null,
+    linkedin: "https://www.linkedin.com/in/exemple",
+    region: "Namur",
+    derniere_visite: null,
+    stage: null,
+    adhesion_declinee: null,
+    etiquettes: ["Botanique"],
+    liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20" }] },
+    notes_html: "<div>Préfère le <strong>matin</strong></div>",
+  },
+  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5", acces_v1: "/contacto/contacts/5" },
+  academy: null,
+  commentable: true,
+  commentaires: [],
+  activite: [],
+} as FicheContactCrm;
+
+const NOUVEAU: FormulaireContact = {
+  onglets: [],
+  titre: "Nouveau contact",
+  role: null,
+  aide: "",
+  retour: { libelle: "Contacts", url: "/app/contacts" },
+  valeurs: { kind: "organisation", organisation_name: "", first_name: "", last_name: "", email: "", phone: "", tag_list: "" },
+  etiquettes_du_hub: ["Botanique"],
+  notes_html: "",
+};
+
+const EDITION: FormulaireContact = {
+  ...NOUVEAU,
+  titre: "Modifier le contact",
+  retour: { libelle: "Alice EXEMPLE", url: "/app/contacts/5" },
+  contact_id: 5,
+  valeurs: {
+    kind: "person",
+    organisation_name: "",
+    first_name: "Alice",
+    last_name: "Exemple",
+    email: "alice@exemple.org",
+    phone: "",
+    tag_list: "Botanique",
+    vat_number: "",
+    street: "Rue Exemple 1",
+    postal_code: "5000",
+    city: "Namur",
+    country: "BE",
+    linkedin_url: "",
+    region: "Namur",
+    internship_invited: false,
+    send_internship_invitation: false,
+  },
+  notes_html: "<div>Préfère le matin</div>",
+  organisations: [{ id: 20, nom: "Ferme Exemple" }],
+  organisations_liees: [20],
+  edition_v1: "/contacto/contacts/5/edit",
+};
+
+type Appel = { url: string; method: string; body: unknown };
+
+function stub({ grants = ["contacto"], fiche = 200 }: { grants?: string[]; fiche?: number } = {}) {
+  const appels: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      appels.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/contacts/nouveau")) return ok({ contacts_formulaire: NOUVEAU });
+      if (url.endsWith("/my/contacts/5/modifier")) return ok({ contacts_formulaire: EDITION });
+      if (url.endsWith("/my/contacts/5") && method === "DELETE") return ok({ message: "Contact supprimé." });
+      if (url.endsWith("/my/contacts/5") && method === "PATCH")
+        return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/contacts/5" }, message: "Contact mis à jour." });
+      if (url.endsWith("/my/contacts") && method === "POST")
+        return ok({ contact: { id: 9, nom: "Ferme Nouvelle", url: "/app/contacts/9" }, message: "Contact créé." }, 201);
+      if (url.endsWith("/my/contacts/5")) return fiche === 200 ? ok({ contacts_fiche: FICHE }) : ok({ error: { code: "not_found" } }, fiche);
+      if (url.endsWith("/my/contacts/9")) return ok({ contacts_fiche: { ...FICHE, contact: { ...FICHE.contact, id: 9, nom: "Ferme Nouvelle" } } });
+      if (url.includes("/my/contacts")) return ok({ contacts_liste: null }, 500);
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("Contacts, la fiche et son formulaire", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("la fiche : fil d'Ariane, coordonnées, liens, onglets dans l'adresse, Accès vers la v1", async () => {
+    stub();
+    const router = renderPage("/contacts/5");
+    expect(await screen.findByRole("heading", { level: 1, name: "Alice EXEMPLE" })).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Contacts" })).toHaveAttribute("href", "/contacts");
+    expect(within(ariane).getByText("Alice EXEMPLE")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
+    expect(screen.getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/contacts/20");
+    expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/contacts/5/modifier");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacto/merges/new?contact_id=5");
+    expect(document.body.textContent).toContain("Préfère le matin");
+
+    const onglets = within(screen.getByRole("navigation", { name: "Sections de la fiche" })).getAllByRole("link");
+    expect(onglets.map((o) => o.textContent)).toEqual(["Fiche", "Commentaires", "Activité", "Accès"]);
+    expect(onglets[0]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(onglets[3]!);
+    await waitFor(() => expect(router.state.location.search).toBe("?onglet=acces"));
+    expect(await screen.findByTestId("acces-v1")).toHaveAttribute("href", "/contacto/contacts/5");
+    expect(document.body.textContent).not.toContain("\u2014");
+  });
+
+  it("sans la lentille contacto : accès réservé, aucune requête ; un contact absent est introuvable", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/contacts/5");
+    expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
+    expect(appels.some((a) => a.url.includes("/my/contacts"))).toBe(false);
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ fiche: 404 });
+    renderPage("/contacts/5");
+    expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
+  });
+
+  it("supprimer : confirmé dans la page, Annuler rend le focus, puis la liste", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts/5");
+    const bouton = await screen.findByTestId("supprimer");
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    const groupe = screen.getByTestId("confirmer-suppression");
+    expect(groupe).toHaveTextContent("Supprimer la fiche de Alice EXEMPLE ?");
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    expect(document.activeElement).toBe(bouton);
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+
+    fireEvent.click(bouton);
+    fireEvent.click(within(screen.getByTestId("confirmer-suppression")).getByRole("button", { name: "Supprimer la fiche" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/api/v1/my/contacts/5"))).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/contacts"));
+  });
+
+  it("commenter : un commentaire vide n'est pas envoyé", async () => {
+    const appels = stub();
+    renderPage("/contacts/5?onglet=commentaires");
+    fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
+  });
+
+  it("nouveau contact : ?kind=organisation, l'API de la lentille Contacts, puis la fiche", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts/nouveau?kind=organisation");
+    expect(await screen.findByRole("heading", { level: 1, name: "Nouveau contact" })).toBeInTheDocument();
+    expect(appels.some((a) => a.url.endsWith("/api/v1/my/contacts/nouveau?kind=organisation"))).toBe(true);
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Contacts" })).toHaveAttribute("href", "/contacts");
+    fireEvent.change(screen.getByLabelText("Organisation"), { target: { value: "Ferme Nouvelle" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/contacts/9"));
+    const envoi = appels.find((a) => a.method === "POST")!;
+    expect(envoi.url).toBe("/api/v1/my/contacts");
+    expect((envoi.body as { contact: Record<string, unknown> }).contact).toMatchObject({ kind: "organisation", organisation_name: "Ferme Nouvelle" });
+    // Pas d'organisations liées à la création, comme en v1.
+    expect((envoi.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("organisation_ids");
+  });
+
+  it("modifier : le fil passe par la fiche, l'enregistrement part en PATCH avec les organisations liées", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts/5/modifier");
+    expect(await screen.findByRole("heading", { level: 1, name: "Modifier le contact" })).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/contacts/5");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/contacts/5"));
+    const envoi = appels.find((a) => a.method === "PATCH")!;
+    expect(envoi.url).toBe("/api/v1/my/contacts/5");
+    expect((envoi.body as { contact: Record<string, unknown> }).contact).toMatchObject({ region: "Namur", organisation_ids: [20] });
+  });
+});

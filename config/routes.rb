@@ -2861,6 +2861,15 @@ end
       # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.
       get "my/contacts", to: "my_contacts#index"
       get "my/contacts/export", to: "my_contacts#export"
+      # C2 : la fiche, le formulaire, créer, modifier, supprimer, commenter.
+      get "my/contacts/nouveau", to: "my_contacts#new"
+      get "my/contacts/tva", to: "my_contacts#tva"
+      post "my/contacts", to: "my_contacts#create"
+      get "my/contacts/:id", to: "my_contacts#show", constraints: { id: /\d+/ }
+      get "my/contacts/:id/modifier", to: "my_contacts#edit", constraints: { id: /\d+/ }
+      patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
+      delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
+      post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

@@ -29,7 +29,7 @@ const ligne = (id: number, nom: string, reste: Partial<LigneContact> = {}): Lign
     .join(""),
   organisation: false,
   ligne: null,
-  url: `/contacto/contacts/${id}`,
+  url: `/app/contacts/${id}`,
   organisations: [],
   etiquettes: [],
   acces: null,
@@ -39,7 +39,10 @@ const ligne = (id: number, nom: string, reste: Partial<LigneContact> = {}): Lign
   ...reste,
 });
 
-function liste(p: URLSearchParams, { admin = true, promue = false }: { admin?: boolean; promue?: boolean } = {}): ListeContacts {
+function liste(
+  p: URLSearchParams,
+  { admin = true, promue = false, exportMax = 10000 }: { admin?: boolean; promue?: boolean; exportMax?: number } = {},
+): ListeContacts {
   const type = p.get("type") === "organisation" ? "organisation" : "person";
   const q = p.get("q") ?? "";
   const tri = p.get("tri") === "nom" ? "nom" : "maj";
@@ -74,10 +77,11 @@ function liste(p: URLSearchParams, { admin = true, promue = false }: { admin?: b
     page: Number(p.get("page") ?? 1),
     pages: 2,
     par_page: 60,
+    export_max: exportMax,
     autre_famille: q ? 2 : null,
     admin,
     liens: {
-      nouveau: type === "organisation" ? "/contacto/contacts/new?kind=organisation" : "/contacto/contacts/new",
+      nouveau: type === "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
       doublons: "/contacto/duplicates",
       fusion: "/contacto/merges/new",
     },
@@ -85,7 +89,37 @@ function liste(p: URLSearchParams, { admin = true, promue = false }: { admin?: b
   };
 }
 
-function stub({ grants = ["contacto"], admin = true, promotion = 200 }: { grants?: string[]; admin?: boolean; promotion?: number } = {}) {
+const ficheBruno = {
+  contact: {
+    id: 6,
+    nom: "Bruno EXEMPLE",
+    initiales: "BE",
+    organisation: false,
+    email: "bruno@exemple.org",
+    telephone: "0470 00 00 00",
+    tva: null,
+    linkedin: null,
+    region: "Namur",
+    derniere_visite: null,
+    stage: null,
+    adhesion_declinee: null,
+    etiquettes: ["bénévole"],
+    liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20" }] },
+    notes_html: "",
+  },
+  liens: { modifier: "/app/contacts/6/modifier", fusion: "/contacto/merges/new?contact_id=6", acces_v1: "/contacto/contacts/6" },
+  academy: null,
+  commentable: true,
+  commentaires: [],
+  activite: [],
+};
+
+function stub({
+  grants = ["contacto"],
+  admin = true,
+  promotion = 200,
+  exportMax = 10000,
+}: { grants?: string[]; admin?: boolean; promotion?: number; exportMax?: number } = {}) {
   const appels: { url: string; method: string }[] = [];
   let promue = false;
   vi.stubGlobal(
@@ -101,7 +135,8 @@ function stub({ grants = ["contacto"], admin = true, promotion = 200 }: { grants
         promue = true;
         return ok({ id: 6, already_member: false });
       }
-      if (url.includes("/my/contacts")) return ok({ contacts_liste: liste(new URL(url, "http://x").searchParams, { admin, promue }) });
+      if (/\/my\/contacts\/6$/.test(url)) return ok({ contacts_fiche: ficheBruno });
+      if (url.includes("/my/contacts")) return ok({ contacts_liste: liste(new URL(url, "http://x").searchParams, { admin, promue, exportMax }) });
       return ok({});
     }),
   );
@@ -137,7 +172,7 @@ describe("Contacts, la liste", () => {
     );
 
     const alice = lignes[0]!;
-    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/contacto/contacts/5");
+    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/contacts/5");
     expect(alice).toHaveTextContent("alice@exemple.org");
     expect(within(alice).getByTestId("contact-organisations")).toHaveTextContent("Coopérative Exemple");
     const etiquettes = within(alice).getByTestId("contact-etiquettes");
@@ -149,7 +184,8 @@ describe("Contacts, la liste", () => {
     expect(within(lignes[1]!).getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ })).toBeInTheDocument();
     expect(within(lignes[2]!).getByTestId("contact-acces")).toHaveTextContent("Pas d'e-mail");
 
-    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacto/contacts/new");
+    expect(screen.getByTestId("contacts-compte")).toHaveTextContent("3 personnes");
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/nouveau");
     expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacto/duplicates");
     expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacto/merges/new");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
@@ -187,8 +223,9 @@ describe("Contacts, la liste", () => {
     const entetes = within(screen.getByRole("region", { name: "Organisations" }))
       .getAllByRole("columnheader")
       .map((t) => t.textContent);
-    expect(entetes).toEqual(["Contact", "Étiquettes", "Mise à jour▾"]);
-    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacto/contacts/new?kind=organisation");
+    expect(entetes).toEqual(["Contact", "Étiquettes", "Mise à jour▾, tri décroissant", "Aperçu"]);
+    expect(screen.getByTestId("contacts-compte")).toHaveTextContent("1 organisation");
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/nouveau?kind=organisation");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export?q=exemple&type=organisation");
   });
 
@@ -216,6 +253,7 @@ describe("Contacts, la liste", () => {
     const [contact, , , , , maj] = within(screen.getByRole("region", { name: "Personnes" })).getAllByRole("columnheader");
     expect(maj).toHaveAttribute("aria-sort", "descending");
     expect(contact).toHaveAttribute("aria-sort", "none");
+    expect(within(maj!).getByRole("link")).toHaveTextContent("Mise à jour▾, tri décroissant");
     fireEvent.click(within(contact!).getByRole("link", { name: "Contact" }));
     await waitFor(() => expect(router.state.location.search).toBe("?tri=nom&sens=asc"));
     await waitFor(() =>
@@ -224,16 +262,30 @@ describe("Contacts, la liste", () => {
     expect(screen.getByTestId("contacts-tri-nom")).toHaveAttribute("href", "/contacts?tri=nom&sens=desc");
   });
 
-  it("promouvoir en membre : confirmation, appel, liste relue, annonce, focus sur la personne", async () => {
+  it("promouvoir en membre : confirmation dans la page, appel, liste relue, annonce, focus sur la personne", async () => {
     const appels = stub();
     renderPage("/contacts");
     await screen.findAllByTestId("contacts-ligne");
-    const confirmer = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmer = vi.spyOn(window, "confirm");
     const bouton = screen.getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ });
+    // Annuler (puis Échap) referme et rend le focus au bouton, sans appel.
     fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    let groupe = screen.getByTestId("contact-promouvoir-confirmer");
+    expect(groupe).toHaveTextContent("Promouvoir Bruno EXEMPLE en membre adhérent ?");
+    expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Promouvoir" }));
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByTestId("contact-promouvoir-confirmer")).toBeNull();
+    expect(document.activeElement).toBe(bouton);
+    fireEvent.click(bouton);
+    fireEvent.keyDown(screen.getByTestId("contact-promouvoir-confirmer"), { key: "Escape" });
+    expect(document.activeElement).toBe(bouton);
     expect(appels.some((a) => a.url.includes("/portal_access"))).toBe(false);
+
     fireEvent.click(bouton);
-    expect(confirmer).toHaveBeenLastCalledWith(expect.stringContaining("Promouvoir Bruno EXEMPLE en membre adhérent ?"));
+    groupe = screen.getByTestId("contact-promouvoir-confirmer");
+    fireEvent.click(within(groupe).getByRole("button", { name: "Promouvoir" }));
+    expect(confirmer).not.toHaveBeenCalled();
     await waitFor(() => expect(appels.some((a) => a.url === "/api/v1/contacto/contacts/6/portal_access" && a.method === "POST")).toBe(true));
     expect(await screen.findByTestId("contacts-annonce")).toHaveTextContent("Bruno EXEMPLE est maintenant membre de l'ASBL.");
     await waitFor(() => expect(document.activeElement).toBe(within(screen.getAllByTestId("contacts-ligne")[1]!).getByRole("link", { name: "Bruno EXEMPLE" })));
@@ -244,10 +296,50 @@ describe("Contacts, la liste", () => {
     stub({ promotion: 422 });
     renderPage("/contacts");
     await screen.findAllByTestId("contacts-ligne");
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ }));
+    fireEvent.click(within(screen.getByTestId("contact-promouvoir-confirmer")).getByRole("button", { name: "Promouvoir" }));
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Bruno EXEMPLE n'a pas d'e-mail");
     await waitFor(() => expect(document.activeElement).toBe(alerte));
+  });
+
+  it("le lien vers l'autre famille rend le focus à l'onglet de la famille ouverte", async () => {
+    stub();
+    const router = renderPage("/contacts?q=exemple");
+    await screen.findAllByTestId("contacts-ligne");
+    fireEvent.click(screen.getByTestId("contacts-autre-famille"));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=exemple&type=organisation"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("contacts-type-organisation")));
+  });
+
+  it("l'aperçu : un tiroir sur la liste (?apercu=), la fiche à un clic, fermé il rend le focus", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts?page=2");
+    const lignes = await screen.findAllByTestId("contacts-ligne");
+    const oeil = within(lignes[1]!).getByRole("button", { name: "Aperçu de Bruno EXEMPLE" });
+    oeil.focus();
+    fireEvent.click(oeil);
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2&apercu=6"));
+    const tiroir = await screen.findByRole("dialog", { name: "Bruno EXEMPLE" });
+    expect(tiroir).toHaveTextContent("bruno@exemple.org");
+    expect(tiroir).toHaveTextContent("bénévole");
+    expect(within(tiroir).getByRole("link", { name: "Coopérative Exemple" })).toHaveAttribute("href", "/contacts/20");
+    expect(within(tiroir).getByRole("link", { name: "Ouvrir la fiche" })).toHaveAttribute("href", "/contacts/6");
+    expect(within(tiroir).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/contacts/6/modifier");
+    // La liste n'est pas relue pour l'aperçu.
+    expect(appels.filter((a) => a.url.includes("apercu"))).toHaveLength(0);
+
+    fireEvent.click(within(tiroir).getByRole("button", { name: "Fermer l'aperçu" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?page=2"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(oeil));
+  });
+
+  it("au-delà du plafond de l'export, l'écran le dit au lieu d'offrir le lien", async () => {
+    stub({ exportMax: 2 });
+    renderPage("/contacts");
+    await screen.findAllByTestId("contacts-ligne");
+    expect(screen.queryByRole("link", { name: "Exporter en CSV" })).toBeNull();
+    expect(screen.getByTestId("contacts-export-limite")).toHaveTextContent("L'export CSV est limité à 2 contacts");
   });
 });

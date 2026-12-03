@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { urlExport, useContacts, usePromouvoirContact, type LigneContact, type ListeContacts } from "../../api/contacts";
+import { urlExport, useContacts, useFicheCrm, usePromouvoirContact, type LigneContact, type ListeContacts } from "../../api/contacts";
 import { useMe } from "../../api/me";
 import { ecartEnJours, ilYa, jourDe } from "../../lib/dates";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Icon } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
+import { Tiroir } from "../administratif/Tiroir";
+import { Coordonnees, Etiquettes as EtiquettesFiche, Liees } from "./Fiche";
 import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
 
@@ -12,7 +16,8 @@ import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres
 // `/contacto/contacts` (`contacts/_list`) : Personnes ou Organisations, la
 // recherche dans tous les champs, les filtres Étiquette et Accès (personnes),
 // deux tris (Nom, Mise à jour), 60 par page, et l'export CSV du même filtre.
-// La fiche, la création, les doublons et la fusion restent en v1 pour l'instant.
+// Chaque rangée ouvre la fiche (v2) ou son aperçu dans un tiroir (?apercu=) ;
+// les doublons et la fusion restent en v1 pour l'instant.
 
 const NBSP = "\u00a0";
 
@@ -25,7 +30,27 @@ function depuis(iso: string) {
 export function Contacts() {
   const me = useMe();
   const lentille = me.data ? me.data.grants.includes("contacto") : null;
-  const { params, poser } = useFiltres();
+  const { params: adresse, poser } = useFiltres();
+  // L'aperçu ouvert (?apercu=) ne relit pas la liste et ne part pas dans l'export.
+  const sansApercu = (() => {
+    const p = new URLSearchParams(adresse);
+    p.delete("apercu");
+    return p.toString();
+  })();
+  const params = useMemo(() => new URLSearchParams(sansApercu), [sansApercu]);
+  const apercu = Number(adresse.get("apercu"));
+  const [, setAdresse] = useSearchParams();
+  // Ouvrir ou fermer l'aperçu garde la page, la recherche et les filtres.
+  const poserApercu = (id: number | null) =>
+    setAdresse(
+      (avant) => {
+        const p = new URLSearchParams(avant);
+        if (id) p.set("apercu", String(id));
+        else p.delete("apercu");
+        return p;
+      },
+      { replace: true },
+    );
   const requete = useContacts(params, lentille === true);
   const titre = useRef<HTMLHeadingElement>(null);
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
@@ -42,9 +67,15 @@ export function Contacts() {
         </div>
         {d && !refuse && (
           <div className="flex flex-wrap items-center gap-2">
-            <a href={urlExport(params)} download className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="contacts-export">
-              Exporter en CSV
-            </a>
+            {d.total <= d.export_max ? (
+              <a href={urlExport(params)} download className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="contacts-export">
+                Exporter en CSV
+              </a>
+            ) : (
+              <p className="m-0 max-w-xs text-xs text-loam-600" data-testid="contacts-export-limite">
+                L'export CSV est limité à {d.export_max.toLocaleString("fr-BE")} contacts : affine la recherche ou les filtres pour exporter.
+              </p>
+            )}
             <Lien url={d.liens.doublons} className={`${bouton} border border-loam-900/20 text-loam-900`}>
               Doublons
             </Lien>
@@ -81,8 +112,9 @@ export function Contacts() {
           </button>
         </div>
       ) : d ? (
-        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} />
+        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} onApercu={poserApercu} />
       ) : null}
+      {lentille === true && Number.isInteger(apercu) && apercu > 0 && <Apercu id={apercu} onFermer={() => poserApercu(null)} />}
     </div>
   );
 }
@@ -103,11 +135,13 @@ function Contenu({
   params,
   poser,
   chargement,
+  onApercu,
 }: {
   d: ListeContacts;
   params: URLSearchParams;
   poser: (cle: string, valeur: string) => void;
   chargement: boolean;
+  onApercu: (id: number) => void;
 }) {
   const f = d.filtres;
   const personnes = d.type === "person";
@@ -116,6 +150,10 @@ function Contenu({
   const [annonce, setAnnonce] = useState("");
   const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
   const [promu, setPromu] = useState<{ id: number; avant: ListeContacts } | null>(null);
+  // La promotion se confirme dans la cellule (plus de `window.confirm`).
+  const [aConfirmer, setAConfirmer] = useState<number | null>(null);
+  const location = useLocation();
+  const familleFocalisee = useRef<string | null>(null);
   const statut = useRef<HTMLParagraphElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
 
@@ -134,14 +172,20 @@ function Contenu({
     if (erreur) alerte.current?.focus();
   }, [erreur]);
 
+  // Après le lien « n organisations correspondent aussi », le lien disparaît :
+  // le focus va à l'onglet de la famille ouverte, une fois la liste relue.
+  useEffect(() => {
+    const voulu = (location.state as { famille?: string } | null)?.famille;
+    if (!voulu || chargement || d.type !== voulu || familleFocalisee.current === location.key) return;
+    familleFocalisee.current = location.key;
+    document.querySelector<HTMLElement>(`[data-testid=contacts-type-${voulu}]`)?.focus();
+  }, [location, chargement, d.type]);
+
   const lancerPromotion = (c: LigneContact) => {
     if (promouvoir.isPending) return;
-    if (
-      !window.confirm(`Promouvoir ${c.nom} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`)
-    )
-      return;
     setErreur(null);
     promouvoir.mutate(c.id, {
+      onSettled: () => setAConfirmer(null),
       onSuccess: (r) => {
         annoncer(r.already_member ? `${c.nom} était déjà membre de l'ASBL.` : `${c.nom} est maintenant membre de l'ASBL.`);
         setPromu({ id: c.id, avant: d });
@@ -179,6 +223,7 @@ function Contenu({
       >
         {libelle}
         <span aria-hidden="true">{t.fleche}</span>
+        {t.actif && <span className="sr-only">{f.sens === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
       </Link>
     );
   };
@@ -190,6 +235,7 @@ function Contenu({
     { libelle: "Étiquettes" },
     ...(personnes ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
     { libelle: enTete("maj", "Mise à jour"), tri: tri("maj").aria, droite: true },
+    { libelle: <span className="sr-only">Aperçu</span> },
   ];
 
   return (
@@ -246,11 +292,12 @@ function Contenu({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="contacts-compte">
-          {pluriel(d.total, "contact", "contacts", "Aucun contact")}
+          {personnes ? pluriel(d.total, "personne", "personnes", "Aucune personne") : pluriel(d.total, "organisation", "organisations", "Aucune organisation")}
         </p>
         {d.autre_famille ? (
           <Link
             to={avec(params, { type: autre === "person" ? null : autre, acces: null })}
+            state={{ famille: autre }}
             className={`inline-flex min-h-11 items-center text-sm text-brand-700 underline underline-offset-2 ${focus}`}
             data-testid="contacts-autre-famille"
           >
@@ -303,7 +350,17 @@ function Contenu({
                 {personnes && (
                   <>
                     <td className="px-3 py-2 align-top" data-testid="contact-acces">
-                      <Acces c={c} enCours={promouvoir.isPending ? promouvoir.variables : null} onPromouvoir={() => lancerPromotion(c)} />
+                      <Acces
+                        c={c}
+                        enCours={promouvoir.isPending ? promouvoir.variables : null}
+                        ouvert={aConfirmer === c.id}
+                        onOuvrir={() => setAConfirmer((o) => (o === c.id ? null : c.id))}
+                        onAnnuler={() => {
+                          setAConfirmer(null);
+                          document.querySelector<HTMLElement>(`[data-contact-id="${c.id}"] [data-testid=contact-promouvoir]`)?.focus();
+                        }}
+                        onPromouvoir={() => lancerPromotion(c)}
+                      />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-top text-xs" data-testid="contact-connexion">
                       {c.derniere_visite ? (
@@ -320,6 +377,19 @@ function Contenu({
                 )}
                 <td className="whitespace-nowrap px-3 py-2 text-right align-top text-xs text-loam-600" data-testid="contact-maj">
                   <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
+                </td>
+                <td className="px-1 py-1 text-right align-top">
+                  <button
+                    type="button"
+                    data-ouvre-tiroir
+                    onClick={() => onApercu(c.id)}
+                    aria-label={`Aperçu de ${c.nom}`}
+                    title="Aperçu"
+                    className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/5 hover:text-brand-700 ${focus}`}
+                    data-testid="contact-apercu"
+                  >
+                    <Icon name="oeil" />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -376,7 +446,21 @@ function Etiquettes({ noms }: { noms: string[] }) {
 
 // La cellule « Accès My Semisto » (v1 `contacts/_portal_toggle`) : l'état
 // d'adhésion, ou la promotion, pour les admins du hub seulement.
-function Acces({ c, enCours, onPromouvoir }: { c: LigneContact; enCours: number | null | undefined; onPromouvoir: () => void }) {
+function Acces({
+  c,
+  enCours,
+  ouvert,
+  onOuvrir,
+  onAnnuler,
+  onPromouvoir,
+}: {
+  c: LigneContact;
+  enCours: number | null | undefined;
+  ouvert: boolean;
+  onOuvrir: () => void;
+  onAnnuler: () => void;
+  onPromouvoir: () => void;
+}) {
   if (c.acces === "membre") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-0.5 text-xs font-semibold text-lichen-700">
@@ -396,18 +480,97 @@ function Acces({ c, enCours, onPromouvoir }: { c: LigneContact; enCours: number 
   if (c.acces === "promouvoir") {
     const pendant = enCours === c.id;
     return (
-      <button
-        type="button"
-        aria-disabled={enCours != null}
-        onClick={onPromouvoir}
-        className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-loam-900/20 px-3 text-xs font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 aria-disabled:opacity-60 ${focus}`}
-        data-testid="contact-promouvoir"
-      >
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-loam-500" />
-        {pendant ? "Promotion…" : "Promouvoir en membre"}
-        <span className="sr-only"> : {c.nom}</span>
-      </button>
+      <div className="flex flex-col items-start gap-2">
+        <button
+          type="button"
+          aria-disabled={enCours != null}
+          aria-expanded={ouvert}
+          onClick={() => {
+            if (enCours == null) onOuvrir();
+          }}
+          className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-loam-900/20 px-3 text-xs font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 aria-disabled:opacity-60 ${focus}`}
+          data-testid="contact-promouvoir"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-loam-500" />
+          {pendant ? "Promotion…" : "Promouvoir en membre"}
+          <span className="sr-only"> : {c.nom}</span>
+        </button>
+        {ouvert && (
+          <ConfirmationEnLigne
+            texte={`Promouvoir ${c.nom} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`}
+            libelle="Promouvoir"
+            envoi={pendant}
+            onConfirmer={onPromouvoir}
+            onAnnuler={onAnnuler}
+            testId="contact-promouvoir-confirmer"
+          />
+        )}
+      </div>
     );
   }
   return <Aucun dit="réservé aux admins du hub" />;
+}
+
+// L'aperçu d'une fiche, sans quitter la liste : coordonnées, étiquettes,
+// organisations ou personnes liées, puis la fiche complète ou sa modification.
+function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
+  const requete = useFicheCrm(id);
+  const titreId = useId();
+  const d = requete.data;
+  const introuvable = requete.error instanceof ApiError && (requete.error.status === 404 || requete.error.status === 403);
+  return (
+    <Tiroir titreId={titreId} onFermer={onFermer}>
+      <article className="flex flex-col gap-4 px-6 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="contacts-apercu">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-loam-600">
+              {d ? (d.contact.organisation ? "Organisation" : "Personne") : "Aperçu"}
+            </p>
+            <h2 id={titreId} className="m-0 text-xl font-black text-loam-900 [overflow-wrap:anywhere]">
+              {d?.contact.nom ?? "Aperçu du contact"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onFermer}
+            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full border border-loam-900/20 text-loam-900 ${focus}`}
+            data-testid="contacts-apercu-fermer"
+          >
+            <span aria-hidden="true">×</span>
+            <span className="sr-only">Fermer l'aperçu</span>
+          </button>
+        </div>
+        {introuvable ? (
+          <p role="alert" className="m-0 text-loam-700">
+            Ce contact n'existe pas, ou plus, dans ce hub.
+          </p>
+        ) : requete.isPending ? (
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de l'aperçu…
+          </p>
+        ) : !d ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger l'aperçu.</p>
+            <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <>
+            <Coordonnees c={d.contact} />
+            <EtiquettesFiche noms={d.contact.etiquettes} />
+            <Liees liees={d.contact.liees} titreId={`${titreId}-liees`} />
+            <div className="flex flex-wrap gap-2">
+              <Lien url={`/app/contacts/${d.contact.id}`} className={`${bouton} bg-encre text-white`} data-testid="contacts-apercu-fiche">
+                Ouvrir la fiche
+              </Lien>
+              <Lien url={d.liens.modifier} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+                Modifier
+              </Lien>
+            </div>
+          </>
+        )}
+      </article>
+    </Tiroir>
+  );
 }

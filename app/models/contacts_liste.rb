@@ -28,6 +28,25 @@ class ContactsListe
   TRI_DEFAUT = "maj".freeze
   ACCES = %w[on off].freeze
   ACCES_CSV = { "membre" => "Membre ASBL", "promouvoir" => "Non membre", "sans_email" => "Pas d'e-mail" }.freeze
+  # Un export se construit en mémoire, en une requête : au-delà, on affine le filtre.
+  EXPORT_MAX = 10_000
+  class << self
+    # Réglable par un test, qui ne crée pas 10 001 contacts.
+    attr_writer :export_max
+
+    def export_max = @export_max || EXPORT_MAX
+  end
+
+  # Le magasin du `rate_limit` de l'export : le cache de l'app (Solid Cache en
+  # production), qu'un test remplace par une mémoire (le cache de test est un
+  # null_store), comme `VatLookup::Cadence`.
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
 
   # Filtre « membre ASBL » de la v1 (P6) : le Member EFFECTIF, relié ou résolu
   # par e-mail. `on` = membre, `off` = tout le reste. Sous-requêtes sur members
@@ -84,17 +103,19 @@ class ContactsListe
       type: type,
       filtres: { q: q, tag_id: tag_id, acces: acces, tri: tri || TRI_DEFAUT, sens: sens },
       etiquettes: hub.tags.order(:name).map { |t| { id: t.id, nom: t.name } },
-      total: total, page: page, pages: pages, par_page: PAR_PAGE,
+      total: total, page: page, pages: pages, par_page: PAR_PAGE, export_max: self.class.export_max,
       autre_famille: (q.present? ? cherche.where.not(kind: type).count : nil),
       admin: admin?,
       liens: {
-        nouveau: type == "organisation" ? "/contacto/contacts/new?kind=organisation" : "/contacto/contacts/new",
+        nouveau: type == "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
         doublons: "/contacto/duplicates",
         fusion: "/contacto/merges/new"
       },
       lignes: lignes(contacts)
     }
   end
+
+  def exportable? = filtre.count <= self.class.export_max
 
   # Toutes les lignes du filtre, dans l'ordre de l'écran ; séparateur « ; » et
   # BOM UTF-8, comme les autres exports (Excel et Numbers en français). Une
@@ -152,7 +173,7 @@ class ContactsListe
         initiales: initiales(c),
         organisation: c.organisation?,
         ligne: c.email.presence || c.phone.presence,
-        url: "/contacto/contacts/#{c.id}",
+        url: "/app/contacts/#{c.id}",
         organisations: c.person? ? c.linked_organisations.map(&:display_name) : [],
         etiquettes: c.tags.map(&:name).sort,
         acces: acces_de(c, membre, asbl),
