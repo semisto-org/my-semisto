@@ -213,7 +213,7 @@ function definitions(
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id), mode: null })}
-            className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {d.title}
           </Link>
@@ -478,8 +478,9 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
     setRetour(g);
     setCoches([]);
   };
-  const refuser = (message: string) => {
-    annoncer("");
+  // `garder` : un geste en partie réussi garde l'annonce de ce qui a abouti.
+  const refuser = (message: string, garder = false) => {
+    if (!garder) annoncer("");
     setErreur(message);
     setNbRefus((n) => n + 1);
   };
@@ -497,7 +498,9 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
       void client.invalidateQueries({ queryKey: ["administratif", sorte === "tranches" ? "recettes" : "depenses"] });
       annoncer(r.message);
       refermer(g);
-      if (r.refus?.length) refuser(r.refus.map((x) => `${x.nom} : ${x.messages.join(" ")}`).join(" "));
+      // En partie relié : l'alerte (qui prend le focus) redit ce qui a abouti
+      // avant ce qui a été refusé.
+      if (r.refus?.length) refuser(`${r.message} ${r.refus.map((x) => `${x.nom} : ${x.messages.join(" ")}`).join(" ")}`, true);
     } catch (e) {
       refuser(messageRefus(refusDe(e), "L'opération n'a pas abouti. Réessaie."));
     } finally {
@@ -524,8 +527,10 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
       <p className="m-0 mt-1 text-xs text-loam-600">{s.aide}</p>
       {erreur && (
         <p
+          key={nbRefus}
           ref={alerte}
           tabIndex={-1}
+          role="alert"
           className="m-0 mt-2 rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none"
           data-testid="erreur-pieces"
         >
@@ -725,7 +730,7 @@ function Formulaire({
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
     if (envoi) return;
-    if (!v.title.trim()) return refuser({ title: "L'intitulé doit être rempli(e)" }, null);
+    if (!v.title.trim()) return refuser({ title: "Indique l'intitulé." }, null);
     setEnvoi(true);
     try {
       const r = fiche ? await modifierSubside(fiche.id, v) : await creerSubside(v);

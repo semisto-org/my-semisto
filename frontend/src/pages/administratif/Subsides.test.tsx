@@ -289,6 +289,27 @@ describe("Administratif, Subsides", () => {
     expect(corps(ecritures(appels)[0]!)).toEqual({ sorte: "depenses", ids: [33] });
   });
 
+  it("relier en partie : ce qui a abouti reste annoncé, le refus se lit dans l'alerte", async () => {
+    stub({
+      ecriture: [
+        {
+          status: 200,
+          corps: { subside: FICHE, message: "1 pièce reliée au subside.", refus: [{ nom: "Clôture", messages: ["Pièce d'une autre structure."] }] },
+        },
+      ],
+    });
+    const { tiroir } = await ouvrirFiche();
+    const depenses = within(tiroir).getByTestId("pieces-depenses");
+    fireEvent.click(within(depenses).getByRole("button", { name: "Relier des dépenses" }));
+    await waitFor(() => expect(within(depenses).getByRole("checkbox", { name: /Clôture/ })).toHaveFocus());
+    fireEvent.click(within(depenses).getByRole("checkbox", { name: /Paillage/ }));
+    fireEvent.click(within(depenses).getByRole("button", { name: "Relier au subside" }));
+    const erreur = await within(depenses).findByRole("alert");
+    expect(erreur).toHaveTextContent("1 pièce reliée au subside. Clôture : Pièce d'une autre structure.");
+    await waitFor(() => expect(erreur).toHaveFocus());
+    expect(screen.getByTestId("annonce")).toHaveTextContent("1 pièce reliée au subside.");
+  });
+
   it("nouveau subside : sans intitulé, refusé sur le champ ; montant illisible, refusé sur le montant ; enregistré, la fiche s'ouvre", async () => {
     const illisible = "Le montant accordé ne se lit pas comme un montant (par exemple 1 234,56).";
     const appels = stub({
@@ -304,6 +325,7 @@ describe("Administratif, Subsides", () => {
     const intitule = within(tiroir).getByLabelText(/Intitulé/);
     await waitFor(() => expect(intitule).toHaveFocus());
     expect(intitule).toHaveAttribute("aria-invalid", "true");
+    expect(intitule).toHaveAccessibleDescription("Indique l'intitulé.");
     expect(ecritures(appels)).toHaveLength(0);
 
     fireEvent.change(intitule, { target: { value: "Haies 2026" } });
