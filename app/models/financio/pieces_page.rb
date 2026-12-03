@@ -16,10 +16,14 @@ module Financio
       super(**options)
       @ledger = Financio::Ledger.new(scope, period: period)
       @kind = KINDS.include?(kind) ? kind : "expenses"
-      @category = category.presence
+      # Les filtres sont des chaînes (un pôle peut venir en nombre d'un corps
+      # JSON) : `category[a]=1` ou `pole[x]=3` ne filtrent rien et ne lèvent
+      # pas, `page[]=2` revient à la première page.
+      pole = pole.is_a?(Integer) ? pole.to_s : (pole if pole.is_a?(String))
+      @category = category.presence if category.is_a?(String)
       @pole = hub.poles.find_by(id: pole) if pole.present? && pole != NONE
       @without_pole = @pole.nil? && (pole == NONE || (expenses? && common == "1"))
-      @requested_page = page.to_i
+      @requested_page = page.to_s.to_i
     end
 
     def as_json(*)
