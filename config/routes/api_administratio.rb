@@ -45,6 +45,8 @@ namespace :administratio do
     member do
       post :reconcile_km
       post :reconcile_inscription
+      # A5 — une cellule du tableau des Mouvements (édition en ligne v1).
+      patch :field
       # Rapprochement « parfait » (2026-10-20) : les propositions notées de l'écran.
       get :propositions, path: "proposals"
     end
