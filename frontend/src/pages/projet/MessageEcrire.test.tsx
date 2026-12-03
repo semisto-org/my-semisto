@@ -261,10 +261,16 @@ describe("Nouveau message", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Une nouvelle pour tous les membres");
     expect(select).toHaveAccessibleDescription(/affiché sur l'accueil de tous les membres/);
 
+    // D'abord sans titre : l'erreur du champ, puis titre corrigé et refus du
+    // serveur : seule l'alerte du serveur reste, le titre n'est plus redit.
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Donne un titre à ton message.");
     fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Novembre" } });
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("La catégorie « Nouvelles du mois » est réservée aux admins du hub.");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("La catégorie « Nouvelles du mois » est réservée aux admins du hub."));
+    const alerte = screen.getByRole("alert");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Titre" })).not.toHaveAttribute("aria-invalid");
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
     expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Novembre");
@@ -312,6 +318,8 @@ describe("Modifier un message", () => {
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    // Le contour de focus est celui du design system (et non `window.focus` sérialisé).
+    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveClass("focus-visible:outline-2");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("body");

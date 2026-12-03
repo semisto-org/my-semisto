@@ -2723,6 +2723,11 @@ end
       # v2: the page of one to-do, and where it can be moved or copied.
       get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
+      # v2: the documents of a project's « Docs & fichiers » vaults.
+      get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
+      post "my/projects/:project_id/documents", to: "my_project_documents#create"
+      get "my/projects/:project_id/documents/:id", to: "my_project_documents#show"
+      patch "my/projects/:project_id/documents/:id", to: "my_project_documents#update"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).

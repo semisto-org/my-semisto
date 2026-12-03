@@ -17,6 +17,8 @@
 # c'est le seul HTML que l'app React injecte. Le `body` brut de la spine
 # (`to_html`, non assaini) n'est jamais montré tel quel.
 class MessageDuProjet
+  include FilDuRecording
+
   attr_reader :user, :projet, :hub, :message
 
   def initialize(user, projet, hub, message_id)
@@ -39,13 +41,7 @@ class MessageDuProjet
       },
       tableau: { id: tableau.id, title: tableau.title, premier: tableau == @tableaux.first },
       message: corps_du_message,
-      commentaires: commentaires,
-      commentaires_clos: message.comments_closed?,
-      boosts: message.boosts.includes(:booster).order(:created_at).map do |b|
-        { id: b.id, content: b.content, auteur: personne(b.booster) }
-      end,
-      abonnes: message.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
-      abonne: message.subscribed?(user),
+      **fil(message, user),
       edit: edit(writable)
     }
   end
@@ -64,7 +60,7 @@ class MessageDuProjet
 
     {
       body_editable: body_editable?,
-      body_source_html: (ActionController::Base.helpers.sanitize(m.body&.body&.to_html.to_s) if body_editable?),
+      body_source_html: (source_html(m.body) if body_editable?),
       categories: MessageComposer.categories_for(projet, user, keep: m.message_category).map { |c| categorie(c) }
     }
   end
@@ -73,10 +69,7 @@ class MessageDuProjet
 
   # Le corps se réécrit sans rien perdre : il ne porte aucune pièce jointe. La
   # même règle garde le PATCH (`my_project_messages#update`), pas seulement l'écran.
-  def body_editable?
-    contenu = message.recordable.body&.body
-    contenu.nil? || contenu.attachments.none?
-  end
+  def body_editable? = source_editable?(message.recordable.body)
 
   private
 
@@ -98,32 +91,5 @@ class MessageDuProjet
       epingle: m.pinned?,
       note_vocale: m.respond_to?(:voice_note) && m.voice_note.attached?
     }
-  end
-
-  def commentaires
-    message.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
-      commentaire = c.recordable
-      {
-        id: c.id,
-        auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
-        created_at: c.created_at.iso8601,
-        body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
-        nature: commentaire.kind,
-        note_vocale: commentaire.voice_note.attached?
-      }
-    end
-  end
-
-  def personne(u) = u && { id: u.id, name: u.display_name }
-
-  # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
-  # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),
-  # pour que le plan de la page reste juste au lecteur d'écran.
-  def html(rich_text, titres = {})
-    return nil if rich_text&.body.blank?
-
-    fragment = Nokogiri::HTML5.fragment(rich_text.to_s)
-    titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
-    fragment.to_html
   end
 end

@@ -1,22 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { CategorieMessage } from "./projectMessages";
+import type { CommentaireDuRecording as CommentaireDuMessage, Personne } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
 // résolue dans le hub du projet (app/models/message_du_projet.rb). Les
 // `body_html` sont rendus et assainis par ActionText côté serveur : c'est le
 // seul HTML que l'écran injecte.
 
-export type Personne = { id: number | null; name: string };
-
-export type CommentaireDuMessage = {
-  id: number;
-  auteur: Personne | null;
-  created_at: string;
-  body_html: string | null;
-  nature: "internal" | "reply" | "inbound";
-  note_vocale: boolean;
-};
+export type { Personne, CommentaireDuRecording as CommentaireDuMessage } from "./recordingThread";
+export { texteEnHtml } from "./recordingThread";
 
 export type MessageDuProjet = {
   projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
@@ -137,18 +130,6 @@ function useGeste<V>(projetId: number, messageId: number, appel: (v: V) => Promi
   });
 }
 
-export function useCommenter(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (c: { hubId: number; texte: string }) =>
-    api(`/recordings/${messageId}/comments`, { method: "POST", body: { body: texteEnHtml(c.texte) }, hubId: c.hubId }),
-  );
-}
-
-export function useSuivre(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (s: { hubId: number; suivre: boolean }) =>
-    api(`/recordings/${messageId}/subscription`, { method: s.suivre ? "POST" : "DELETE", hubId: s.hubId }),
-  );
-}
-
 export function useModifierMessage(projetId: number, messageId: number) {
   return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null }) =>
     api(`/my/projects/${projetId}/messages/${messageId}`, {
@@ -192,32 +173,4 @@ export function useMarquerLu(projetId: number) {
     mutationFn: (m: { id: number; hubId: number }) => api(`/recordings/${m.id}/read`, { method: "POST", hubId: m.hubId }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
   });
-}
-
-const echapper = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-// Les adresses web deviennent des liens ; la ponctuation qui les suit reste du texte.
-function lier(ligne: string) {
-  return ligne
-    .split(/(https?:\/\/[^\s<>"']+)/g)
-    .map((morceau, i) => {
-      if (i % 2 === 0) return echapper(morceau);
-      const reste = morceau.match(/[.,;:!?)\]]+$/)?.[0] ?? "";
-      const url = reste ? morceau.slice(0, -reste.length) : morceau;
-      return `<a href="${echapper(url)}">${echapper(url)}</a>${echapper(reste)}`;
-    })
-    .join("");
-}
-
-// Le texte du champ, en HTML minimal : un paragraphe par bloc séparé d'une
-// ligne vide, un retour à la ligne dans un bloc, des liens pour les adresses.
-// Tout le reste est échappé ; le serveur assainit de toute façon au rendu.
-export function texteEnHtml(texte: string): string {
-  return texte
-    .replace(/\r\n?/g, "\n")
-    .trim()
-    .split(/\n\s*\n/)
-    .map((bloc) => `<p>${bloc.split("\n").map(lier).join("<br>")}</p>`)
-    .join("");
 }

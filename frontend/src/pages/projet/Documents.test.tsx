@@ -160,7 +160,7 @@ describe("Documents d'un projet", () => {
     expect(appels.some((a) => a.url.includes("recursive"))).toBe(false);
 
     expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
-    expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/ouvrir/recording/201");
+    expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/projets/7/documents/document/201");
     expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/ouvrir/recording/202");
     expect(screen.getByRole("link", { name: "Tableau des semis" })).toHaveAttribute("href", "/ouvrir/recording/203");
 
@@ -183,14 +183,14 @@ describe("Documents d'un projet", () => {
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
   });
 
-  it("le menu « + Nouveau » : les trois formulaires v1, dans ce dossier", async () => {
+  it("le menu « + Nouveau » : le composeur v2 pour un document, la v1 pour le reste, dans ce dossier", async () => {
     stub();
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
     const bascule = screen.getByText("Nouveau", { selector: "summary" });
     expect(bascule).toHaveAccessibleName("Nouveau dans ce dossier");
     const menu = bascule.closest("details") as HTMLElement;
-    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_document");
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=100");
     expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_lien");
     expect(within(menu).getByRole("link", { name: "Fichier ou dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
     expect(within(menu).getAllByRole("link")).toHaveLength(3);
@@ -243,7 +243,7 @@ describe("Documents d'un projet", () => {
     expect(appels.some((a) => a.url.endsWith("/recordings/100"))).toBe(true);
     expect(screen.getByText("Ce dossier est vide.")).toBeInTheDocument();
     const menu = screen.getByText("Nouveau", { selector: "summary" }).closest("details") as HTMLElement;
-    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/ouvrir/recording/102?geste=nouveau_document");
+    expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=102");
   });
 
   it.each<[string, string[]]>([
@@ -273,6 +273,21 @@ describe("Documents d'un projet", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Aucun élément ne correspond à « verger ».");
     fireEvent.change(champ, { target: { value: "" } });
     expect(screen.getByRole("status")).toHaveTextContent("7 éléments.");
+  });
+
+  it("l'annonce laissée par l'écran d'avant : dite une fois le dossier affiché, focus au titre, puis effacée", async () => {
+    stub();
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/projets/7/documents/101", state: { annonce: "Document mis à la corbeille." } }] });
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await dossierAffiche("Plans");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Document mis à la corbeille."));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    expect(router.state.location.state).toBeNull();
+    expect(screen.getByRole("link", { name: "Plan de plantation" })).toHaveAttribute("href", "/projets/7/documents/document/301");
   });
 
   it("« Continuer la rédaction… » : mes brouillons de document pour ce dossier seulement", async () => {

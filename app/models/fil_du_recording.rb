@@ -1,0 +1,61 @@
+# v2 : ce que la page d'un recording montre autour de son corps (le fil de
+# commentaires, les boosts, les abonnés et mon abonnement), écrit une fois pour
+# les pages React d'un message (`MessageDuProjet`) et d'un document
+# (`DocumentDuProjet`). L'écriture passe toujours par la spine
+# (`POST /recordings/:id/comments`, `subscription`).
+#
+# Les corps riches sortent en HTML RENDU par ActionText, donc passés par son
+# assainisseur : c'est le seul HTML que l'app React injecte.
+module FilDuRecording
+  def fil(recording, user)
+    {
+      commentaires: commentaires_de(recording),
+      commentaires_clos: recording.comments_closed?,
+      boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
+        { id: b.id, content: b.content, auteur: personne(b.booster) }
+      end,
+      abonnes: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
+      abonne: recording.subscribed?(user)
+    }
+  end
+
+  private
+
+  def commentaires_de(recording)
+    recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
+      commentaire = c.recordable
+      {
+        id: c.id,
+        auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
+        created_at: c.created_at.iso8601,
+        body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
+        nature: commentaire.kind,
+        note_vocale: commentaire.voice_note.attached?
+      }
+    end
+  end
+
+  def personne(u) = u && { id: u.id, name: u.display_name }
+
+  # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
+  # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),
+  # pour que le plan de la page reste juste au lecteur d'écran.
+  def html(rich_text, titres = {})
+    return nil if rich_text&.body.blank?
+
+    fragment = Nokogiri::HTML5.fragment(rich_text.to_s)
+    titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
+    fragment.to_html
+  end
+
+  # Un corps riche se reprend dans l'éditeur de l'app s'il ne porte aucune
+  # pièce jointe (fichier, image, mention) : l'éditeur ne sait pas les garder,
+  # et le réécrire les perdrait.
+  def source_editable?(rich_text)
+    contenu = rich_text&.body
+    contenu.nil? || contenu.attachments.none?
+  end
+
+  # Le HTML source, assaini, que l'éditeur reprend (l'éditeur assainit encore).
+  def source_html(rich_text) = ActionController::Base.helpers.sanitize(rich_text&.body&.to_html.to_s)
+end

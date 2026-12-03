@@ -10,11 +10,31 @@ import {
   type ModeNotification,
   type NouveauMessage as Envoi,
 } from "../../api/projectMessage";
-import { FUSEAU } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
-import { ChoixPersonnes } from "../academy/Reglages";
+import {
+  ChampProgrammation,
+  ChampTitre,
+  Chargement,
+  ChoixNotification,
+  Corps,
+  DATE_MANQUANTE,
+  Entete,
+  Introuvable,
+  bouton,
+  carte,
+  champ,
+  corpsManquant,
+  datePublication,
+  etiquette,
+  focus,
+  lienDiscret,
+  refusServeur,
+  titreManquant,
+  useAlerte,
+  type Erreurs,
+} from "./ecriture";
 
 // « Nouveau message » et « Modifier » d'un tableau de messages, d'après la v1
 // (messages/new et messages/edit). Le titre, la catégorie choisie dans le
@@ -26,135 +46,9 @@ import { ChoixPersonnes } from "../academy/Reglages";
 // message qui en porte garde son corps hors de l'éditeur (le titre et la
 // catégorie se modifient quand même).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold no-underline ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-const aide = "m-0 text-xs text-loam-600";
-const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
-const lienDiscret = `inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`;
-
 const NEWS_TITRE = "Une nouvelle pour tous les membres";
 const NEWS_TEXTE =
   "Ce message sera affiché sur l'accueil de tous les membres de l'association dans My Semisto, et leur sera envoyé une seule fois par e-mail dès sa publication. Une correction après publication ne renvoie pas d'e-mail.";
-
-// « Les 3 personnes abonnées à ce projet », la phrase de la v1 (ISC-148).
-const abonnesEnClair = (n: number) =>
-  n === 0 ? "Personne d'autre ne suit ce projet" : n === 1 ? "La seule autre personne abonnée à ce projet" : `Les ${n} personnes abonnées à ce projet`;
-
-// « 4 déc. 2026 à 09:00 » : l'heure saisie est celle du hub, à Bruxelles.
-const datePublication = (local: string) => {
-  const [jour, heure] = local.split("T");
-  const d = new Date(`${jour}T12:00:00Z`);
-  const date = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(d);
-  return `${date} à ${heure?.slice(0, 5) ?? ""}`;
-};
-
-const refusServeur = (e: unknown, defaut: string) => {
-  if (!(e instanceof ApiError)) return defaut;
-  switch (e.code) {
-    case "read_only_project":
-      return "Tu lis ce projet sans pouvoir y écrire.";
-    case "category_reserved":
-      return "La catégorie « Nouvelles du mois » est réservée aux admins du hub.";
-    case "not_editable":
-      return "Seul·e l'auteur·rice du message, ou un·e admin du hub, peut le modifier.";
-    case "title_required":
-      return "Donne un titre à ton message.";
-    case "body_required":
-      return "Écris ton message avant de l'enregistrer.";
-    case "publish_at_required":
-      return "Choisis une date et une heure pour programmer la publication.";
-    case "publish_at_past":
-      return "Cette date est déjà passée : choisis une date et une heure à venir.";
-    case "body_not_editable":
-      return "Le texte de ce message porte des pièces jointes : modifie-le dans l'ancienne version.";
-    default:
-      return defaut;
-  }
-};
-
-// Une alerte qui se redit : la même phrase deux fois de suite est relue parce
-// que sa clé change à chaque refus.
-function useAlerte(): [string | null, (t: string | null) => void, number] {
-  const [texte, setTexte] = useState<string | null>(null);
-  const [n, setN] = useState(0);
-  return [
-    texte,
-    (t) => {
-      setTexte(t);
-      if (t) setN((x) => x + 1);
-    },
-    n,
-  ];
-}
-
-type Champ = "titre" | "corps" | "date";
-type Erreurs = Partial<Record<Champ, string>>;
-
-function Entete({
-  retour,
-  retourLibelle,
-  projet,
-  titre,
-  h1,
-}: {
-  retour: string;
-  retourLibelle: string;
-  projet?: string;
-  titre: string;
-  h1: React.RefObject<HTMLHeadingElement | null>;
-}) {
-  return (
-    <>
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
-          <span aria-hidden="true">←</span>
-          {retourLibelle}
-        </Link>
-        {projet && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{projet}</span>}
-      </nav>
-      <h1
-        ref={h1}
-        tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
-      >
-        {titre}
-      </h1>
-    </>
-  );
-}
-
-function Introuvable({ h1, projetId, texte }: { h1: React.RefObject<HTMLHeadingElement | null>; projetId: number; texte: string }) {
-  return (
-    <>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
-        Écriture impossible
-      </h1>
-      <p className="m-0 text-loam-700">
-        {texte}{" "}
-        <Link to={projetId > 0 ? `/projets/${projetId}/messages` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
-          {projetId > 0 ? "Voir les messages du projet" : "Voir les projets"}
-        </Link>
-      </p>
-    </>
-  );
-}
-
-function Chargement({ texte, erreur, reessayer }: { texte: string; erreur: boolean; reessayer: () => void }) {
-  return erreur ? (
-    <div role="alert" className="flex flex-wrap items-center gap-3">
-      <p className="m-0">Impossible de charger le composeur.</p>
-      <button type="button" onClick={reessayer} className={`${bouton} bg-brand-600 text-white`}>
-        Réessayer
-      </button>
-    </div>
-  ) : (
-    <p role="status" className="text-loam-500">
-      {texte}
-    </p>
-  );
-}
 
 // Titre et catégorie, communs aux deux écrans.
 function TitreEtCategorie({
@@ -184,27 +78,7 @@ function TitreEtCategorie({
   const news = categories.find((c) => String(c.id) === categorie)?.news;
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-titre`} className={etiquette}>
-          Titre
-        </label>
-        <input
-          ref={champTitre}
-          id={`${ids}-titre`}
-          type="text"
-          value={titre}
-          onChange={(e) => setTitre(e.target.value)}
-          readOnly={occupe}
-          aria-invalid={erreur ? true : undefined}
-          aria-describedby={erreur ? `${ids}-titre-erreur` : undefined}
-          className={champ}
-        />
-        {erreur && (
-          <p key={cle} id={`${ids}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
-            {erreur}
-          </p>
-        )}
-      </div>
+      <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreur} cle={cle} occupe={occupe} champTitre={champTitre} />
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-categorie`} className={etiquette}>
           Catégorie
@@ -240,45 +114,6 @@ function TitreEtCategorie({
   );
 }
 
-function Corps({
-  ids,
-  editeur,
-  initial,
-  erreur,
-  cle = 0,
-  onChange,
-}: {
-  ids: string;
-  editeur: React.RefObject<EditeurHandle | null>;
-  initial: string;
-  erreur?: string;
-  cle?: number;
-  onChange?: (html: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span id={`${ids}-corps-label`} className={etiquette}>
-        Message
-      </span>
-      <EditeurRiche
-        ref={editeur}
-        id={`${ids}-corps`}
-        label="Message"
-        labelledBy={`${ids}-corps-label`}
-        initial={initial}
-        describedBy={erreur ? `${ids}-corps-erreur` : undefined}
-        invalid={Boolean(erreur)}
-        onChange={onChange}
-      />
-      {erreur && (
-        <p key={cle} id={`${ids}-corps-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
-          {erreur}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function NouveauMessage() {
   const { id } = useParams();
   const projetId = Number(id);
@@ -298,7 +133,8 @@ export function NouveauMessage() {
       {!valide || (!c && refus && [403, 404].includes(refus.status)) ? (
         <Introuvable
           h1={h1}
-          projetId={valide ? projetId : 0}
+          lien={valide ? `/projets/${projetId}/messages` : "/projets"}
+          lienLibelle={valide ? "Voir les messages du projet" : "Voir les projets"}
           texte={
             refus?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de message."
@@ -352,11 +188,13 @@ function FormulaireNouveau({
     const html = editeur.current?.html() ?? corps;
     const vide = !texteDe(html);
     const e: Erreurs = {};
-    if (action === "publish" && !titre.trim()) e.titre = "Donne un titre à ton message.";
-    if (action !== "publish" && vide) e.corps = "Écris ton message avant de l'enregistrer.";
-    if (action === "schedule" && !date) e.date = "Choisis une date et une heure pour programmer la publication.";
+    if (action === "publish" && !titre.trim()) e.titre = titreManquant("message");
+    if (action !== "publish" && vide) e.corps = corpsManquant("message");
+    if (action === "schedule" && !date) e.date = DATE_MANQUANTE;
+    // Les erreurs d'une tentative précédente partent dès que les contrôles
+    // passent : un refus du serveur ne redit jamais un titre déjà corrigé.
     setErreurs(e);
-    setNErreurs((n) => n + 1);
+    if (Object.keys(e).length > 0) setNErreurs((n) => n + 1);
     setAlerte(null);
     if (e.titre) return champTitre.current?.focus();
     if (e.corps) return editeur.current?.focus();
@@ -390,12 +228,12 @@ function FormulaireNouveau({
             action === "publish" ? "Le message n'a pas pu être publié. Ton texte est gardé." : "Le brouillon n'a pas pu être enregistré. Ton texte est gardé.";
           // Une date passée est l'erreur d'un champ : elle se dit sur lui.
           if (err instanceof ApiError && err.code === "publish_at_past") {
-            setErreurs({ date: refusServeur(err, defaut) });
+            setErreurs({ date: refusServeur(err, defaut, "message") });
             setNErreurs((n) => n + 1);
             champDate.current?.focus();
             return;
           }
-          setAlerte(refusServeur(err, defaut));
+          setAlerte(refusServeur(err, defaut, "message"));
         },
       },
     );
@@ -424,43 +262,15 @@ function FormulaireNouveau({
       />
       <Corps ids={ids} editeur={editeur} initial="" erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-loam-200/70 bg-loam-50/40 p-3">
-        <legend className="px-1 text-sm font-bold text-loam-800">En publiant, prévenir…</legend>
-        <label className="flex min-h-11 items-start gap-2 py-2 text-[15px] text-loam-800">
-          <input
-            type="radio"
-            name={`${ids}-notify`}
-            checked={mode === "subscribers"}
-            onChange={() => setMode("subscribers")}
-            className="mt-1 h-5 w-5 flex-none"
-          />
-          <span className="min-w-0">
-            {abonnesEnClair(composeur.subscribers.length)}
-            {composeur.subscribers.length > 0 && (
-              <span className="block text-sm text-loam-600 [overflow-wrap:anywhere]">{composeur.subscribers.map((s) => s.name).join(", ")}</span>
-            )}
-          </span>
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-          <input type="radio" name={`${ids}-notify`} checked={mode === "selected"} onChange={() => setMode("selected")} className="h-5 w-5 flex-none" />
-          Des personnes précises
-        </label>
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-          <input type="radio" name={`${ids}-notify`} checked={mode === "none"} onChange={() => setMode("none")} className="h-5 w-5 flex-none" />
-          Ne prévenir personne
-        </label>
-        {mode === "selected" && (
-          <div className="mt-1 pl-1">
-            <ChoixPersonnes
-              titre="Personnes à prévenir"
-              aideTexte="Seules ces personnes reçoivent une notification à la publication."
-              proposables={composeur.people.map((p) => ({ id: p.id, nom: p.name }))}
-              choisis={choisis}
-              onChange={setChoisis}
-            />
-          </div>
-        )}
-      </fieldset>
+      <ChoixNotification
+        ids={ids}
+        abonnes={composeur.subscribers}
+        personnes={composeur.people}
+        mode={mode}
+        setMode={setMode}
+        choisis={choisis}
+        setChoisis={setChoisis}
+      />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -479,40 +289,18 @@ function FormulaireNouveau({
             Annuler
           </Link>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${ids}-date`} className={etiquette}>
-              Date et heure de publication
-            </label>
-            <input
-              ref={champDate}
-              id={`${ids}-date`}
-              type="datetime-local"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              readOnly={occupe}
-              aria-invalid={erreurs.date ? true : undefined}
-              aria-describedby={erreurs.date ? `${ids}-date-erreur ${ids}-date-aide` : `${ids}-date-aide`}
-              className={`${champ} w-auto`}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => envoyer("schedule")}
-            aria-disabled={occupe || undefined}
-            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
-          >
-            {enCours === "schedule" ? "Programmation…" : "Programmer la publication"}
-          </button>
-        </div>
-        <p id={`${ids}-date-aide`} className={aide}>
-          Heure de Bruxelles. Le message reste un brouillon, modifiable, jusqu'à sa publication.
-        </p>
-        {erreurs.date && (
-          <p key={nErreurs} id={`${ids}-date-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
-            {erreurs.date}
-          </p>
-        )}
+        <ChampProgrammation
+          ids={ids}
+          genre="message"
+          date={date}
+          setDate={setDate}
+          erreur={erreurs.date}
+          cle={nErreurs}
+          occupe={occupe}
+          enCours={enCours === "schedule"}
+          champDate={champDate}
+          programmer={() => envoyer("schedule")}
+        />
         {alerte && (
           <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
             {alerte}
@@ -538,7 +326,12 @@ export function ModifierMessage() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       {introuvable ? (
-        <Introuvable h1={h1} projetId={valide ? projetId : 0} texte="Ce message est introuvable, ou tu n'y as pas accès." />
+        <Introuvable
+          h1={h1}
+          lien={valide ? `/projets/${projetId}/messages` : "/projets"}
+          lienLibelle={valide ? "Voir les messages du projet" : "Voir les projets"}
+          texte="Ce message est introuvable, ou tu n'y as pas accès."
+        />
       ) : d ? (
         <>
           <Entete retour={pageDuMessage} retourLibelle={d.message.title} projet={d.projet.name} titre="Modifier le message" h1={h1} />
@@ -596,7 +389,7 @@ function FormulaireModifier({
     e.preventDefault();
     if (occupe) return;
     if (!titre.trim()) {
-      setErreurs({ titre: "Donne un titre à ton message." });
+      setErreurs({ titre: titreManquant("message") });
       setNErreurs((n) => n + 1);
       setAlerte(null);
       champTitre.current?.focus();
@@ -609,7 +402,7 @@ function FormulaireModifier({
       { title: titre.trim(), categoryId: categorie ? Number(categorie) : null, body: html === undefined ? undefined : texteDe(html) ? html : "" },
       {
         onSuccess: () => navigate(pageDuMessage, { state: { annonce: "Message mis à jour." } }),
-        onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.")),
+        onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
     );
   };
