@@ -98,7 +98,7 @@ function Fait({ r, onAutre }: { r: ResultatFusion; onAutre: () => void }) {
   useEffect(() => message.current?.focus(), []);
   return (
     <div className={`${carte} flex flex-col gap-3 p-6`}>
-      <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-lichen-700 focus:outline-none" data-testid="fusion-faite">
+      <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-lichen-700 [overflow-wrap:anywhere] focus:outline-none" data-testid="fusion-faite">
         {r.message}
       </p>
       <FicheResume fiche={r.gardee} />

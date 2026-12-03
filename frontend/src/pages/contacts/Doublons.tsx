@@ -47,7 +47,7 @@ export function Doublons() {
         ref={statut}
         tabIndex={-1}
         role="status"
-        className={`m-0 rounded-2xl bg-lichen-100 px-4 py-3 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`}
+        className={`m-0 rounded-2xl bg-lichen-100 px-4 py-3 text-sm font-semibold text-lichen-700 [overflow-wrap:anywhere] focus:outline-none ${annonce ? "" : "sr-only"}`}
         data-testid="doublons-annonce"
       >
         {annonce}
@@ -148,7 +148,7 @@ function Groupe({ g, onFusionne }: { g: GroupeDoublons; onFusionne: (message: st
 
   return (
     <section aria-labelledby={titreId} className={`${carte} p-4 sm:p-5`} data-testid="groupe-doublons" data-groupe={g.cle}>
-      <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+      <h2 id={titreId} className="m-0 text-lg font-black text-loam-900 [overflow-wrap:anywhere]">
         {g.fiches.map((f) => f.nom).join(", ")}
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0" aria-label="Pourquoi elles se ressemblent">

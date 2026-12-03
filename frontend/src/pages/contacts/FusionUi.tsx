@@ -20,11 +20,11 @@ export function FicheResume({ fiche, lien = true }: { fiche: FicheFusion; lien?:
       </span>
       <span className="min-w-0 flex-1">
         {lien ? (
-          <Lien url={fiche.url} className={`inline-flex min-h-11 items-center break-words font-bold text-loam-900 no-underline hover:underline ${focus}`} data-testid="fiche-nom">
+          <Lien url={fiche.url} className={`inline-flex min-h-11 max-w-full items-center font-bold [overflow-wrap:anywhere] text-loam-900 no-underline hover:underline ${focus}`} data-testid="fiche-nom">
             {fiche.nom}
           </Lien>
         ) : (
-          <span className="block break-words font-bold text-loam-900" data-testid="fiche-nom">
+          <span className="block font-bold text-loam-900 [overflow-wrap:anywhere]" data-testid="fiche-nom">
             {fiche.nom}
           </span>
         )}
@@ -59,10 +59,10 @@ export function Confirmation({
   useEffect(() => question.current?.focus(), []);
   return (
     <div role="group" aria-labelledby={`${testId}-titre`} className="rounded-2xl border-2 border-danger-500/40 bg-danger-50 p-4" data-testid={testId}>
-      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-danger-700 focus:outline-none">
+      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-danger-700 [overflow-wrap:anywhere] focus:outline-none">
         {titre}
       </h3>
-      <div className="mt-1 text-sm text-loam-800">{children}</div>
+      <div className="mt-1 text-sm text-loam-800 [overflow-wrap:anywhere]">{children}</div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
