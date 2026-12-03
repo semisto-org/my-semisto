@@ -176,10 +176,12 @@ describe("Administratif, Ventes", () => {
     expect(within(saisie).getByTestId("total-saisie")).toHaveTextContent("33,99 €");
     fireEvent.change(within(saisie).getByRole("combobox", { name: "Moyen de paiement" }), { target: { value: "bank_card" } });
     fireEvent.change(within(saisie).getByRole("textbox", { name: "Nom du client (optionnel)" }), { target: { value: "Camille" } });
+    // La note de la v1 (sales/new) : saisie avec la vente.
+    fireEvent.change(within(saisie).getByRole("textbox", { name: "Note" }), { target: { value: "Retrait au marché de samedi" } });
     fireEvent.click(within(saisie).getByRole("button", { name: "Valider la vente" }));
     await waitFor(() => expect(envois).toHaveLength(1));
     expect(envois[0]).toEqual({
-      sold_at: "2026-12-03", payment_method: "bank_card", acheteur: "comptoir", contact_id: "", customer_label: "Camille",
+      sold_at: "2026-12-03", payment_method: "bank_card", note: "Retrait au marché de samedi", acheteur: "comptoir", contact_id: "", customer_label: "Camille",
       items_attributes: [{ shop_product_id: "5", quantity: "2" }, { shop_product_id: "6", quantity: "1" }],
     });
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));

@@ -137,6 +137,7 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
   const [date, setDate] = useState(donnees.date);
   const [paiement, setPaiement] = useState(donnees.paiements[0]?.cle ?? "cash");
   const [acheteur, setAcheteur] = useState<Acheteur>({ mode: "comptoir", contact_id: "", contact: null, customer_label: "" });
+  const [note, setNote] = useState("");
   const premier = useRef<HTMLInputElement>(null);
   useEffect(() => {
     premier.current?.focus();
@@ -155,7 +156,7 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
     }
     e.envoyer(
       null,
-      { sold_at: date, payment_method: paiement, ...corpsAcheteur(acheteur), items_attributes: choisies.map((l) => ({ shop_product_id: String(l.p.id), quantity: l.q.trim() })) },
+      { sold_at: date, payment_method: paiement, note, ...corpsAcheteur(acheteur), items_attributes: choisies.map((l) => ({ shop_product_id: String(l.p.id), quantity: l.q.trim() })) },
       (f) => onEnregistree(f, true),
     );
   };
@@ -194,7 +195,12 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
         </ul>
       </fieldset>
       <Total cents={total} illisible={illisible} />
-      <Infos date={date} setDate={setDate} paiement={paiement} setPaiement={setPaiement} paiements={donnees.paiements} acheteur={acheteur} setAcheteur={setAcheteur} aria={e.aria} />
+      <Infos date={date} setDate={setDate} paiement={paiement} setPaiement={setPaiement} paiements={donnees.paiements} acheteur={acheteur} setAcheteur={setAcheteur} aria={e.aria}>
+        <label className={`${etiquette} sm:col-span-2`}>
+          Note
+          <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${champ} py-2`} {...e.aria("note")} />
+        </label>
+      </Infos>
       <div className="flex flex-wrap gap-2">
         <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {e.envoi ? "Enregistrement…" : "Valider la vente"}

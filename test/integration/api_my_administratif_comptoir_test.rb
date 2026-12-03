@@ -138,9 +138,11 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     arbre = produit("Pommier", "25,00", "6", stock: 10)
     outil = produit("Sécateur", "30,25", "21", stock: 5)
     corps = ecrire(:post, VENTES, items_attributes: [ { shop_product_id: arbre.id, quantity: "2" }, { shop_product_id: outil.id, quantity: "1" } ],
-                                  sold_at: Date.current.iso8601, payment_method: "cash", acheteur: "comptoir", customer_label: "Marché")
+                                  sold_at: Date.current.iso8601, payment_method: "cash", acheteur: "comptoir", customer_label: "Marché",
+                                  note: "Retrait au marché de samedi")
     assert_response :created
     fiche = corps["vente"]
+    assert_equal "Retrait au marché de samedi", fiche["note"], "la note de la v1 (sales/new) se saisit avec la vente"
     assert_equal 8025, fiche["total_cents"]
     assert_equal [ "6 %", "21 %" ], fiche["ventilation"].map { _1["taux"] }
     six = fiche["ventilation"].first
