@@ -1,5 +1,5 @@
-<%# ISC-919 (#1045) — LA LISTE QUI SE VIDE.
-    Chaque ligne est un nom, un avatar (ils sont déjà posés — rien à demander)
+<%# ISC-919 (#1045) : LA LISTE QUI SE VIDE.
+    Chaque ligne est un nom, un avatar (ils sont déjà posés, rien à demander)
     et une flèche. Le clic ne mène PAS au mot de passe mais à une confirmation :
     voir `confirm.html.erb` et ISC-920.
 
@@ -8,43 +8,43 @@
     peut éteindre l'interrupteur. %>
 <% content_for :title, t("welcome.title") %>
 
-<h1 class="text-2xl font-semibold tracking-tight text-loam-900 sm:text-3xl"><%= t("welcome.title") %></h1>
-
 <% if @people.any? %>
-  <p class="mt-2 text-sm text-loam-500"><%= t("welcome.subtitle") %></p>
+  <%= render "welcome/heading", title: t("welcome.title"), subtitle: t("welcome.subtitle") %>
 
-  <ul class="mt-6 space-y-2" data-testid="welcome-people">
+  <ul class="space-y-2" data-testid="welcome-people">
     <% @people.each do |person| %>
       <%# Cible tactile généreuse : la salle clique sur un téléphone, debout,
           en regardant l'écran projeté. Une ligne haute vaut mieux qu'un nom
-          serré entre deux voisins — c'est ce qu'ISC-920 protège aussi. %>
+          serré entre deux voisins ; c'est ce qu'ISC-920 protège aussi. Un seul
+          trait : le fond blanc sur le canevas. %>
       <li>
         <%= link_to welcome_confirm_path(person),
-              class: "group flex items-center gap-3.5 rounded-xl border border-loam-200/80 bg-white px-4 py-3.5 transition hover:border-brand-300 hover:bg-brand-50/40 hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+              class: "group flex min-h-16 items-center gap-3.5 rounded-2xl bg-white px-4 py-3 no-underline transition-colors hover:bg-lichen-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-400",
               data: { testid: "welcome-person-#{person.id}" } do %>
-          <%= render "shared/avatar", user: person, size: "h-10 w-10 text-sm" %>
+          <%= render "shared/avatar", user: person, size: "h-11 w-11 text-sm" %>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold text-loam-900"><%= person.full_name %></span>
+            <span class="block truncate font-bold text-brand-900"><%= person.full_name %></span>
             <%# `display_name` retombe sur l'email quand le compte n'a pas de
                 nom : sans cette garde, la ligne écrit deux fois la même chaîne. %>
             <% if person.full_name != person.email_address %>
-              <span class="block truncate text-xs text-loam-400"><%= person.email_address %></span>
+              <span class="block truncate text-sm text-loam-500"><%= person.email_address %></span>
             <% end %>
           </span>
-          <svg class="h-5 w-5 flex-none text-loam-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          <span aria-hidden="true" class="inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-lichen-100 text-brand-900 transition-transform group-hover:translate-x-0.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </span>
         <% end %>
       </li>
     <% end %>
   </ul>
 
-  <p class="mt-5 text-center text-xs text-loam-400"><%= t("welcome.people_count", count: @people.size) %></p>
+  <p class="mt-5 text-center text-sm text-loam-500"><%= t("welcome.people_count", count: @people.size) %></p>
 <% else %>
-  <div class="py-6 text-center">
-    <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-feuille-50 text-feuille-600 ring-1 ring-inset ring-feuille-200">
-      <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  <div class="text-center">
+    <span class="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-full bg-feuille-50 text-feuille-700" aria-hidden="true">
+      <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
     </span>
-    <h2 class="mt-4 text-lg font-semibold text-loam-900"><%= t("welcome.empty_title") %></h2>
-    <p class="mx-auto mt-1.5 max-w-sm text-sm text-loam-500"><%= t("welcome.empty_body") %></p>
-    <%= link_to t("welcome.sign_in"), new_session_path, class: "btn btn-primary mt-5" %>
+    <%= render "welcome/heading", title: t("welcome.empty_title"), subtitle: t("welcome.empty_body") %>
+    <%= render "welcome/pill", label: t("welcome.sign_in"), href: new_session_path, testid: "welcome-sign-in" %>
   </div>
 <% end %>

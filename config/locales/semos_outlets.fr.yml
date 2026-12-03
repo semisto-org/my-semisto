@@ -45,6 +45,9 @@ fr:
       closed_title: "Derniers bons remis ou annulés"
       honored_on: "Remis le %{date}"
       cancelled_on: "Annulé le %{date}"
+      not_a_number:
+        price: "Prix en Semos : un nombre, comme 1,5, avec deux décimales au plus."
+        promo_amount: "Réduction en euros : un nombre, comme 12,50, avec deux décimales au plus."
       fields:
         pole: "Pôle"
         title: "Débouché"
@@ -63,3 +66,17 @@ fr:
         training_type_empty: "Aucune activité ne correspond"
         promo_amount: "Réduction en euros"
         promo_hint: "Avec une activité et un montant, chaque bon acheté crée un code promo à usage unique, valable sur toute session de cette activité."
+  # The model's refusals, read on the v2 screen and by the API: the attribute
+  # names of a Semos outlet, as the screen labels them.
+  activerecord:
+    attributes:
+      semos_outlet:
+        pole: "Pôle"
+        title: "Débouché"
+        price_cents: "Prix en Semos"
+        member_yearly_cap: "Plafond par membre et par an"
+        stock: "Stock"
+        promo_amount_cents: "Réduction en euros"
+        training_type_id: "Activité"
+        training_type: "Activité"
+        available_until: "Fin de la période de vente"

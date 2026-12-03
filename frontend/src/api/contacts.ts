@@ -92,7 +92,9 @@ export type FicheContactCrm = {
     liees: { titre: string; contacts: { id: number; nom: string; url: string }[] };
     notes_html: string | null;
   };
-  liens: { modifier: string; fusion: string; acces_v1: string | null };
+  liens: { modifier: string; fusion: string };
+  // L'onglet Accès (C4) : admins du hub, personnes seulement.
+  onglet_acces: boolean;
   academy: FicheContact["historique"] | null;
   commentable: boolean;
   commentaires: CommentaireContact[];
@@ -168,5 +170,78 @@ export function useCommenterContactCrm(id: number) {
   return useMutation({
     mutationFn: (html: string) => api<{ commentaire: CommentaireContact; message: string }>(`/my/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
     onSuccess: () => client.invalidateQueries({ queryKey: ficheCrmKey(id) }),
+  });
+}
+
+// ── L'onglet Accès (C4) ─────────────────────────────────────────────────────
+// GET /my/contacts/:id/acces : qui est cette personne dans CE hub. Admins du
+// hub, personnes seulement. Sa clé vit sous ["hub-reglages"] : un geste des
+// Réglages (lentille, rôle, départ du hub) la relit sans rien de plus.
+
+export type ContactAcces = {
+  contact: { id: number; nom: string; prenom: string };
+  my_semisto: { etat: AccesContact };
+  compte: boolean;
+  hub: {
+    id: number;
+    nom: string;
+    actif: boolean;
+    membership_id?: number;
+    user_id?: number;
+    role?: "admin" | "member";
+    // C0: « Ses projets » (own) or « Tous les projets » (all).
+    projects_access?: "own" | "all";
+    seul_admin?: boolean;
+    moi?: boolean;
+    lentilles?: string[];
+  };
+  lentilles: { cle: string; libelle: string }[];
+  projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; dernier_humain: boolean; groupes: string[] }[];
+  projets_ajoutables: { id: number; nom: string }[];
+  activer: { possible: boolean; nouveau_compte: boolean };
+  prise_identite: { possible: boolean };
+  voit: { espace_membre: boolean; application: boolean; admin: boolean; projets: number; projets_lisibles: number; lentilles: string[] };
+};
+
+export const accesKey = (id: number) => ["hub-reglages", "contact-acces", id] as const;
+
+export function useContactAcces(id: number, enabled = true) {
+  return useQuery<ContactAcces>({
+    queryKey: accesKey(id),
+    queryFn: ({ signal }) => api<{ contact_acces: ContactAcces }>(`/my/contacts/${id}/acces`, { signal }).then((r) => r.contact_acces),
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+// Un geste de l'onglet rend l'état neuf : on le pose, puis on relit ce qui en
+// dépend (les Réglages du hub, `me`, la liste des contacts).
+function useGesteAcces<V, R extends { contact_acces?: ContactAcces }>(id: number, appel: (v: V) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: appel,
+    onSuccess: (r) => {
+      if (r.contact_acces) client.setQueryData(accesKey(id), r.contact_acces);
+      void client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+      void client.invalidateQueries({ queryKey: ["me"] });
+      return client.invalidateQueries({ queryKey: ["hub-reglages"] });
+    },
+  });
+}
+
+export const useActiverDansLeHub = (id: number) =>
+  useGesteAcces<void, { contact_acces: ContactAcces; invite: boolean }>(id, () => api(`/my/contacts/${id}/acces/hub`, { method: "POST" }));
+
+export const useAjouterAuProjet = (id: number) =>
+  useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) =>
+    api(`/my/contacts/${id}/acces/projets`, { method: "POST", body: { project_id: projectId } }),
+  );
+
+export const useRetirerDuProjet = (id: number) =>
+  useGesteAcces<number, { contact_acces: ContactAcces }>(id, (projectId) => api(`/my/contacts/${id}/acces/projets/${projectId}`, { method: "DELETE" }));
+
+// « Ouvrir My Semisto au nom de » : l'adresse d'un jeton de 5 minutes.
+export function usePriseIdentite(id: number) {
+  return useMutation({
+    mutationFn: () => api<{ url: string; expire_dans: number }>(`/my/contacts/${id}/acces/prise-identite`, { method: "POST" }),
   });
 }

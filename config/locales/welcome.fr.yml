@@ -9,7 +9,7 @@ fr:
     title: Bienvenue dans My Semisto
     subtitle: Clique sur ton nom. Tu choisiras ton mot de passe juste après, et tu seras chez toi.
     empty_title: Tout le monde est déjà entré
-    empty_body: Plus personne n'attend ici. Cet écran a fini son travail — il peut s'éteindre.
+    empty_body: "Plus personne n'attend ici. Cet écran a fini son travail : il peut s'éteindre."
     sign_in: Aller à la page de connexion
     footer: Un écran ouvert le temps d'une présentation. Un admin du hub l'éteint quand l'équipe est entrée.
     people_count:
@@ -36,7 +36,7 @@ fr:
       back: Non, revenir à la liste
     password:
       title: Choisis ton mot de passe
-      subtitle: Ton compte existe déjà — il ne lui manque que ça. Tu seras connecté dans la foulée, sans repasser par la page de connexion.
+      subtitle: Ton compte existe déjà, il ne lui manque que ça. Tu seras connecté dans la foulée, sans repasser par la page de connexion.
       field: Ton mot de passe
       confirmation: Écris-le une seconde fois
       submit: Entrer dans My Semisto
@@ -46,7 +46,7 @@ fr:
       title: "Tes projets, %{name}"
       subtitle: Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil.
       empty_title: Aucun projet ne t'est encore ouvert
-      empty_body: Ça viendra — quelqu'un t'y invitera. Rien ne t'empêche de continuer la visite.
+      empty_body: "Ça viendra : quelqu'un t'y invitera. Rien ne t'empêche de continuer la visite."
       no_pole: Sans pôle
       next: Trois choses à voir
     tour:
@@ -60,13 +60,13 @@ fr:
       projects_html: Elle t'accompagne déjà sur <strong>%{count}</strong> de tes projets.
       ways_title: Trois façons de lui parler
       way_mention_title: Écris @nova dans un commentaire
-      way_mention_body: Elle répond dans le fil, à sa place — tout le projet lit la réponse.
+      way_mention_body: Elle répond dans le fil, à sa place, et tout le projet lit la réponse.
       way_ping_title: Écris-lui depuis la barre latérale
       way_ping_body: Pour une question qui ne regarde que toi. Le raccourci est ⇧ + S.
       way_meeting_title: Laisse-la tenir le compte rendu
       way_meeting_body: Elle écoute la réunion, rédige le compte rendu et propose les tâches à retenir.
       skills_title: Ce qu'elle sait déjà, ici
-      skills_empty: Ton équipe ne lui a pas encore écrit de savoirs — ça se pose dans les réglages du hub.
+      skills_empty: "Ton équipe ne lui a pas encore écrit de savoirs : ça se pose dans les réglages du hub."
     tools:
       title: Les outils d'un projet
       subtitle: Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.
@@ -77,7 +77,7 @@ fr:
       note: Chaque projet choisit les siens, et le hub peut en éteindre pour tout le monde.
     meeting:
       title: Le facilitateur de réunion
-      subtitle: My Semisto tient la réunion avec toi — avant, pendant et après. Rien ne se perd entre deux séances.
+      subtitle: My Semisto tient la réunion avec toi, avant, pendant et après. Rien ne se perd entre deux séances.
       before_title: Avant
       before_body: L'ordre du jour se prépare à plusieurs, et chacun y ajoute son point.
       during_title: Pendant
@@ -96,7 +96,7 @@ fr:
       retry_later: Trop de tentatives. Attends une minute et recommence.
     settings:
       title: Écran d'accueil
-      subtitle: L'écran public qui fait entrer l'équipe — chacun clique sur son nom, pose son mot de passe et arrive chez lui.
+      subtitle: "L'écran public qui fait entrer l'équipe : chacun clique sur son nom, pose son mot de passe et arrive chez lui."
       state_on: Allumé
       state_off: Éteint
       state_on_body: L'écran répond, sans mot de passe, à qui connaît l'adresse.
@@ -108,7 +108,7 @@ fr:
       address: Adresse à projeter
       waiting_title: Qui attend encore
       waiting:
-        zero: Personne n'attend — tous les membres du hub ont déjà rejoint.
+        zero: "Personne n'attend : tous les membres du hub ont déjà rejoint."
         one: 1 personne n'est pas encore entrée.
         other: "%{count} personnes ne sont pas encore entrées."
       waiting_hint: "La liste se vide toute seule : dès qu'une personne a posé son mot de passe, elle n'y figure plus."

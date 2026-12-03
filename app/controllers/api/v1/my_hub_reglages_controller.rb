@@ -72,6 +72,16 @@ module Api
         render json: { hub_reglages_modeles_listes: vue.cadre.merge(vue.modeles_listes) }
       end
 
+      # C8 : the members' space. Semos outlets and vouchers write through
+      # `/hub_settings/semos_outlets` and `/hub_settings/semos_redemptions`.
+      def semos_outlets
+        render json: { hub_reglages_semos_outlets: vue.cadre.merge(vue.semos_outlets) }
+      end
+
+      def marketplace
+        render json: { hub_reglages_marketplace: vue.cadre.merge(vue.marketplace) }
+      end
+
       def accorder_lentille
         lentille = params.require(:lentille).to_s
         return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)

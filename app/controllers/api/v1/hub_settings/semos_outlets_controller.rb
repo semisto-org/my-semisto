@@ -18,8 +18,16 @@ module Api
           render json: { semos_outlets: outlets.map { self.class.outlet_json(_1) } }
         end
 
+        # An amount may also come as TYPED TEXT, as on the screen: `price` in
+        # Semos (« 1,5 ») and `promo_amount` in euros, read by the same
+        # `Semos.cents_from_text` as v1. A `*_cents` sent alongside wins; an empty
+        # text clears the amount (the model then says whether it may be empty).
+        TYPED_AMOUNTS = { price: :price_cents, promo_amount: :promo_amount_cents }.freeze
+
         def create
           fields = attrs(:semos_outlet, *FIELDS)
+          return if typed_amounts_refused?(fields)
+
           outlet = current_hub.semos_outlets.new(fields.except(:pole_id).merge(created_by: Current.user))
           outlet.pole = current_hub.poles.find(fields[:pole_id])
           save_and_render(outlet, :created)
@@ -27,7 +35,10 @@ module Api
 
         def update
           outlet = current_hub.semos_outlets.find(params[:id])
-          outlet.assign_attributes(attrs(:semos_outlet, *(FIELDS - [ :pole_id ])))
+          fields = attrs(:semos_outlet, *(FIELDS - [ :pole_id ]))
+          return if typed_amounts_refused?(fields)
+
+          outlet.assign_attributes(fields)
           save_and_render(outlet, :ok)
         end
 
@@ -47,11 +58,32 @@ module Api
 
         private
 
+        # Reads the typed amounts into `fields`; renders 422 `invalid` (with the
+        # faulty `field`) and returns true when one is not a number.
+        def typed_amounts_refused?(fields)
+          typed = attrs(:semos_outlet, *TYPED_AMOUNTS.keys)
+          TYPED_AMOUNTS.each do |text_key, cents_key|
+            next unless typed.key?(text_key) && !fields.key?(cents_key)
+
+            text = typed[text_key].to_s
+            cents = Semos.cents_from_text(text)
+            if text.strip.empty? then fields[cents_key] = nil
+            elsif cents then fields[cents_key] = cents
+            else
+              render_error("invalid", :unprocessable_content, field: text_key.to_s,
+                           messages: [ I18n.t("hub_settings.semos_outlets.not_a_number.#{text_key}") ])
+              return true
+            end
+          end
+          false
+        end
+
         def save_and_render(outlet, status)
           if outlet.save
             render json: { semos_outlet: self.class.outlet_json(outlet) }, status: status
           else
-            render_error("invalid", :unprocessable_content, messages: outlet.errors.full_messages)
+            render_error("invalid", :unprocessable_content, messages: outlet.errors.full_messages,
+                         fields: outlet.errors.attribute_names.map(&:to_s))
           end
         end
       end

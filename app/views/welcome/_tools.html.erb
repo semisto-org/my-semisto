@@ -9,22 +9,22 @@
   <% if @tools.any? %>
     <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3" data-testid="welcome-tools">
       <% @tools.each do |tool| %>
-        <li class="flex flex-col items-center gap-2 rounded-xl border border-loam-200/80 bg-white px-3 py-4 text-center">
-          <span class="text-brand-600"><%= nav_icon(tool.kind, size: 26) %></span>
-          <span class="text-xs font-semibold leading-snug text-loam-700">
+        <li class="flex flex-col items-center gap-2 rounded-2xl bg-white px-3 py-4 text-center">
+          <span class="text-brand-700"><%= nav_icon(tool.kind, size: 26) %></span>
+          <span class="text-sm font-semibold leading-snug text-brand-900">
             <%= tool.name.presence || current_hub&.tool_name_for(tool.kind) || t("ui.tool_#{tool.kind}", default: tool.kind.titleize) %>
           </span>
         </li>
       <% end %>
     </ul>
   <% else %>
-    <p class="mt-4 text-sm text-loam-400"><%= t("welcome.tools.empty_tools") %></p>
+    <p class="mt-4 text-sm text-loam-500"><%= t("welcome.tools.empty_tools") %></p>
   <% end %>
 
-  <p class="mt-4 text-xs text-loam-400"><%= t("welcome.tools.note") %></p>
+  <p class="mt-4 text-sm text-loam-500"><%= t("welcome.tools.note") %></p>
 <% else %>
-  <div class="rounded-xl bg-canvas px-5 py-7 text-center ring-1 ring-inset ring-loam-200/70">
-    <h2 class="text-base font-semibold text-loam-900"><%= t("welcome.tools.empty_project_title") %></h2>
+  <div class="rounded-[20px] bg-loam-100 px-5 py-6 text-center">
+    <h2 class="text-base font-bold text-brand-900"><%= t("welcome.tools.empty_project_title") %></h2>
     <p class="mx-auto mt-1.5 max-w-sm text-sm text-loam-500"><%= t("welcome.tools.empty_project_body") %></p>
   </div>
 <% end %>

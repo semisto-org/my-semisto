@@ -38,13 +38,17 @@ class HubReglagesVue
           entree("reaffecter", CHEMINS.hub_settings_new_reassignment_path)
         ]),
         groupe("semos", [
-          entree("debouches", CHEMINS.hub_settings_semos_outlets_path),
-          entree("marketplace", CHEMINS.hub_settings_marketplace_path)
+          entree("debouches", "/app/hub/reglages/semos-outlets"),
+          entree("marketplace", "/app/hub/reglages/marketplace")
         ]),
         groupe("connexions", [
           entree("google", CHEMINS.hub_settings_google_calendar_path),
-          entree("jetons", CHEMINS.hub_settings_api_tokens_path),
-          entree("exports", CHEMINS.hub_settings_exports_path)
+          entree("jetons", CHEMINS.hub_settings_api_tokens_path)
+        ]),
+        groupe("data", [
+          entree("exports", "/app/hub/reglages/exports"),
+          entree("trash", "/app/hub/reglages/trash"),
+          entree("emails", "/app/hub/reglages/emails")
         ])
       ]
     }
@@ -185,6 +189,41 @@ class HubReglagesVue
     }
   end
 
+  # C8: « Semos outlets » (v1 `HubSettings::SemosOutletsController#index`):
+  # what each pole sells to its members in Semos, the vouchers to hand over, the
+  # last closed ones. Every amount and label is written HERE, by the same
+  # `Semos.amount` and the same translations as v1, so the screen never formats
+  # a Semos amount itself. Writes: `/hub_settings/semos_outlets` and
+  # `/hub_settings/semos_redemptions/{id}/honor|cancel`.
+  def semos_outlets
+    poles = hub.poles.order(:position, :id).to_a
+    outlets = hub.semos_outlets.includes(:pole, :training_type).ordered.group_by(&:pole_id)
+    pending = hub.semos_redemptions.pending.includes(:member, outlet: :pole).order(:created_at, :id)
+    closed = hub.semos_redemptions.where.not(status: "pending").includes(:member, outlet: :pole).recent_first.limit(20)
+    {
+      open: SemosPolicy.current_for(hub).present?,
+      poles: poles.map { |p| { id: p.id, label: p.label } },
+      training_types: hub.training_types.order(:name).map { |t| { id: t.id, name: t.name } },
+      catalogue: poles.filter_map { |p| (list = outlets[p.id]).present? && { pole: { id: p.id, label: p.label }, outlets: list.map { semos_outlet(_1) } } },
+      pending: pending.map { semos_redemption(_1) },
+      closed: closed.map { semos_redemption(_1) }
+    }
+  end
+
+  # C8: « Marketplace » (v1 `HubSettings::MarketplaceController#show`): the
+  # moderators among the hub's members and the monthly reward cap. Writes:
+  # `PATCH /hub_settings/marketplace`.
+  def marketplace
+    pending = hub.marketplace_rewards.pending.count
+    {
+      candidates: member_candidates,
+      moderator_ids: MarketplaceModerator.members_for(hub).pluck(:id),
+      monthly_reward_cap: MarketplaceReward.monthly_cap(hub),
+      pending_rewards: pending,
+      pending_rewards_label: (I18n.t("marketplace.settings.pending_rewards", count: pending) if pending.positive?)
+    }
+  end
+
   # One row of « Projets » (also the answer of a project role change).
   def projet(p)
     humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
@@ -200,6 +239,52 @@ class HubReglagesVue
   end
 
   private
+
+  # The members a hub admin may name (moderators, editorial team, authors):
+  # the hub's enrolled members, as v1 offers them (`Carnet.author_candidates`).
+  def member_candidates
+    Carnet.author_candidates(hub).map { |m| { id: m.id, name: m.display_name, email: m.email } }
+  end
+
+  def semos_outlet(outlet)
+    t = ->(key, **opts) { I18n.t("hub_settings.semos_outlets.#{key}", **opts) }
+    sale = if outlet.on_sale? then "on_sale" elsif outlet.active? then "out_of_window" else "off_sale" end
+    {
+      id: outlet.id, pole_id: outlet.pole_id, title: outlet.title, description: outlet.description.to_s,
+      price_cents: outlet.price_cents,
+      price_label: t.("amount", amount: Semos.amount(outlet.price_cents)),
+      # What the edit form shows in its fields: the typed form of each amount,
+      # read back by `Semos.cents_from_text` (no thousands separator).
+      price_text: Semos.amount(outlet.price_cents).gsub(/[[:space:]]/, ""),
+      promo_amount_cents: outlet.promo_amount_cents,
+      promo_amount_text: outlet.promo_amount_cents && format("%.2f", outlet.promo_amount_cents / 100.0).tr(".", ","),
+      member_yearly_cap: outlet.member_yearly_cap, pole_wide_cap: outlet.pole_wide_cap, stock: outlet.stock,
+      cap_label: outlet.member_yearly_cap ? t.(outlet.pole_wide_cap? ? "cap_shared" : "cap", cap: outlet.member_yearly_cap) : t.("no_cap"),
+      stock_label: outlet.stock.nil? ? t.("no_stock") : t.("stock", count: outlet.stock),
+      available_from: outlet.available_from&.iso8601, available_until: outlet.available_until&.iso8601,
+      active: outlet.active, sale: sale, sale_label: t.(sale),
+      training_type_id: outlet.training_type_id, training_type: outlet.training_type&.name
+    }
+  end
+
+  def semos_redemption(bon)
+    t = ->(key, **opts) { I18n.t("hub_settings.semos_outlets.#{key}", **opts) }
+    amount = Semos.amount(bon.amount_cents)
+    member = bon.member.display_name
+    closed_label =
+      case bon.status
+      when "honored" then t.("honored_on", date: I18n.l((bon.honored_at || bon.updated_at).to_date, format: :long))
+      when "cancelled" then t.("cancelled_on", date: I18n.l((bon.cancelled_at || bon.updated_at).to_date, format: :long))
+      end
+    {
+      id: bon.id, code: bon.code, status: bon.status, quantity: bon.quantity, title: bon.title,
+      pole: bon.outlet.pole.label, member: member,
+      created_on: I18n.l(bon.created_at.to_date, format: :long),
+      amount_cents: bon.amount_cents, amount_label: t.("amount", amount: amount),
+      cancel_confirm: (t.("cancel_confirm", amount: amount, name: member) if bon.pending?),
+      closed_label: closed_label
+    }
+  end
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 
