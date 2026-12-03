@@ -132,6 +132,7 @@ import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
+import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
@@ -238,6 +239,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "finances", element: <FinancesEnBref /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

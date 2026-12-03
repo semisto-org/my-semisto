@@ -27,6 +27,8 @@ const ENTRIES: Entry[] = [
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
 const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
+// Finances, de même, à qui a le droit `financio` dans ce hub.
+const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
@@ -43,6 +45,7 @@ export function Shell() {
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
+    ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
   ];
   const entrees = [...ENTRIES.slice(0, 8), ...lentilles, ...ENTRIES.slice(8)];

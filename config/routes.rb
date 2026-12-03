@@ -2926,6 +2926,8 @@ end
       patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
       # v2 (A22) : le budget annuel d'une structure et ses lignes.
+      # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
+      get "my/finances/overview", to: "my_finances#overview"
       get "my/administratif/budget", to: "my_administratif_budget#show"
       post "my/administratif/budget", to: "my_administratif_budget#creer"
       patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
