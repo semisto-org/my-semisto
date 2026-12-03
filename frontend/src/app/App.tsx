@@ -4,6 +4,10 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
+import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
+import { Coda as AdministratifCoda } from "../pages/administratif/Coda";
+import { Journal as AdministratifJournal } from "../pages/administratif/Journal";
+import { Structures as AdministratifStructures } from "../pages/administratif/Structures";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
 import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
@@ -145,6 +149,10 @@ export const routes = [
       { path: "administratif/tva", element: <AdministratifTva /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
+      { path: "administratif/structures", element: <AdministratifStructures /> },
+      { path: "administratif/categories", element: <AdministratifCategories /> },
+      { path: "administratif/coda", element: <AdministratifCoda /> },
+      { path: "administratif/journal", element: <AdministratifJournal /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

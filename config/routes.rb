@@ -2741,6 +2741,23 @@ end
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil d'Administratif (lentille `administratio`).
+      # A24 : les Réglages d'Administratif (structures, catégories, import CODA, journal).
+      get "my/administratif/structures", to: "my_administratif_reglages#structures"
+      post "my/administratif/structures", to: "my_administratif_reglages#creer_structure"
+      patch "my/administratif/structures/:id", to: "my_administratif_reglages#modifier_structure", constraints: { id: /\d+/ }
+      delete "my/administratif/structures/:id", to: "my_administratif_reglages#supprimer_structure", constraints: { id: /\d+/ }
+      get "my/administratif/categories", to: "my_administratif_reglages#categories"
+      post "my/administratif/categories", to: "my_administratif_reglages#creer_categorie"
+      post "my/administratif/categories/rattacher", to: "my_administratif_reglages#rattacher_libelle"
+      patch "my/administratif/categories/:id", to: "my_administratif_reglages#modifier_categorie", constraints: { id: /\d+/ }
+      delete "my/administratif/categories/:id", to: "my_administratif_reglages#supprimer_categorie", constraints: { id: /\d+/ }
+      patch "my/administratif/categories/:id/deplacer", to: "my_administratif_reglages#deplacer_categorie", constraints: { id: /\d+/ }
+      get "my/administratif/coda", to: "my_administratif_reglages#coda"
+      post "my/administratif/coda", to: "my_administratif_reglages#coda_importer"
+      post "my/administratif/coda/apercu", to: "my_administratif_reglages#coda_apercu"
+      get "my/administratif/coda/:id", to: "my_administratif_reglages#coda_import", constraints: { id: /\d+/ }
+      delete "my/administratif/coda/:id", to: "my_administratif_reglages#coda_defaire", constraints: { id: /\d+/ }
+      get "my/administratif/journal", to: "my_administratif_reglages#journal"
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"

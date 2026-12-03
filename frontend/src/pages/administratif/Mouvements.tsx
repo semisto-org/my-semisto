@@ -108,9 +108,12 @@ export function Mouvements() {
       sousTitre={(l) => [l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices", "tous comptes confondus"].join(" · ")}
       actions={() => (
         <>
-          <a href="/administratio/coda_imports" className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+          <Link
+            to={avecBase("/administratif/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), exercice: params.get("exercice") })}
+            className={`${bouton} border border-loam-200 bg-white text-loam-800`}
+          >
             Importer un extrait
-          </a>
+          </Link>
           <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Nouveau mouvement
           </Link>
