@@ -327,7 +327,8 @@ class Administratio::AccueilVue
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
          administratio_fournisseurs_path: "/app/administratif/fournisseurs",
-         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements" }.freeze
+         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements",
+         administratio_fiscal_years_path: "/app/administratif/exercices" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
