@@ -2765,6 +2765,13 @@ end
       delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      get "my/administratif/membres", to: "my_administratif_membres#index"
+      get "my/administratif/membres/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
+      patch "my/administratif/membres/:id/champ", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
+      post "my/administratif/membres/:id/adresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }
+      delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
