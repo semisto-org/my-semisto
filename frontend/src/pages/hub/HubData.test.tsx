@@ -105,8 +105,10 @@ const EMAILS: HubEmails = {
 
 type Call = { url: string; method: string; body?: unknown };
 
-function stub({ role = "admin", exports = EXPORTS }: { role?: string; exports?: HubExports } = {}) {
+function stub({ role = "admin", exports = EXPORTS, trash = TRASH }: { role?: string; exports?: HubExports; trash?: HubTrash } = {}) {
   const calls: Call[] = [];
+  // The trash is stateful: a restore takes the project or item out of it.
+  const restored = new Set<string>();
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -119,7 +121,18 @@ function stub({ role = "admin", exports = EXPORTS }: { role?: string; exports?: 
       if (url.endsWith("/my/hub/reglages/exports") && method === "POST") return ok({ export: { ...EXPORTS.exports[0], id: 31, status: "pending" } }, 202);
       if (url.endsWith("/download_link")) return ok({ url: "http://localhost/api/v1/my/hub/reglages/exports/30/archive?token=abc", expires_in: 300 }, 201);
       if (url.endsWith("/my/hub/reglages/exports")) return ok({ hub_settings_exports: exports });
-      if (url.endsWith("/my/hub/reglages/trash")) return ok({ hub_settings_trash: TRASH });
+      const restoredProject = url.match(/\/hub_settings\/trash\/projects\/(\d+)\/restore$/);
+      if (restoredProject && method === "POST") restored.add(`project-${restoredProject[1]}`);
+      const restoredItem = url.match(/\/recordings\/(\d+)\/restore$/);
+      if (restoredItem && method === "POST") restored.add(`item-${restoredItem[1]}`);
+      if (url.endsWith("/my/hub/reglages/trash"))
+        return ok({
+          hub_settings_trash: {
+            ...trash,
+            projects: trash.projects.filter((p) => !restored.has(`project-${p.id}`)),
+            items: trash.items.filter((r) => !restored.has(`item-${r.id}`)),
+          },
+        });
       if (url.includes("/my/hub/reglages/emails")) return ok({ hub_settings_emails: EMAILS });
       return ok({});
     }),
@@ -193,12 +206,24 @@ describe("Réglages du hub : Données", () => {
     expect(await screen.findByTestId("trash-project")).toHaveTextContent("Gardé : la purge ne le prendra pas");
     fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/hub_settings/trash/projects/40/restore"))).toBe(true));
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Projets entiers"));
+    // The last project is gone, « Projets entiers » unmounts: focus goes to « Éléments », never to BODY.
+    await waitFor(() => expect(screen.queryByTestId("trash-project")).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Éléments"));
     expect(screen.getByText("Projet « Mare Exemple » restauré.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Restaurer Note jetée" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/recordings/50/restore"))).toBe(true));
+    await waitFor(() => expect(screen.getByText("La corbeille est vide.")).toBeInTheDocument());
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Éléments"));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("corbeille : un projet restauré quand d'autres restent, le focus va à « Projets entiers » avec le compte à jour", async () => {
+    stub({ trash: { ...TRASH, projects: [...TRASH.projects, { id: 42, name: "Verger Exemple", trashed_at: null, kept: false }] } });
+    renderPage("/hub/reglages/trash");
+    expect(await screen.findAllByTestId("trash-project")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Restaurer le projet Mare Exemple" }));
+    await waitFor(() => expect(document.activeElement).toHaveTextContent("Projets entiers (1)"));
   });
 
   it("e-mails : filtrer met les filtres dans l'adresse ; un clic sur l'adresse filtre sur elle ; page suivante", async () => {

@@ -13,6 +13,7 @@ import {
   type HubEmails,
   type HubExport,
   type HubExports,
+  type HubTrash,
 } from "../../api/hubData";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
 
@@ -232,16 +233,28 @@ export function Trash() {
   const [alert, showError] = useAlert();
   const projectsTitle = useRef<HTMLHeadingElement>(null);
   const itemsTitle = useRef<HTMLHeadingElement>(null);
+  // Focus moves once the REFRESHED trash is on screen (keyed on the data the
+  // click saw): restoring the last project unmounts « Projets entiers », so the
+  // target is read from the new data, never from a heading about to go away.
+  const [focusRequest, setFocusRequest] = useState<{ kind: "project" | "item"; seen: HubTrash | undefined } | null>(null);
+  const trash = query.data;
+  useEffect(() => {
+    if (!focusRequest || !trash || trash === focusRequest.seen) return;
+    const target = focusRequest.kind === "project" && trash.projects.length > 0 ? projectsTitle : itemsTitle;
+    target.current?.focus();
+    setFocusRequest(null);
+  }, [focusRequest, trash]);
 
   const restoreOne = (kind: "project" | "item", id: number, name: string) => {
     if (restore.isPending) return;
     showError(null);
+    const seen = trash;
     restore.mutate(
       { kind, id },
       {
         onSuccess: () => {
           announce(kind === "project" ? `Projet « ${name} » restauré.` : `« ${name} » restauré dans son projet.`);
-          (kind === "project" ? projectsTitle : itemsTitle).current?.focus();
+          setFocusRequest({ kind, seen });
         },
         onError: () => showError(`« ${name} » n'a pas pu être restauré. Réessaie.`),
       },
