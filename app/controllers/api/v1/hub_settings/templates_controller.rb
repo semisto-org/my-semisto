@@ -16,7 +16,7 @@ module Api
       class TemplatesController < BaseController
         STATUSES = %w[active archived].freeze
 
-        before_action :set_template, only: %i[update duplicate archive restore]
+        before_action :set_template, only: %i[update destroy duplicate archive restore]
 
         def index
           status = params[:status].presence || "active"
@@ -48,6 +48,13 @@ module Api
         def restore
           @template.restore!
           render json: { template: template_json(@template) }
+        end
+
+        # Mettre un modèle à la corbeille, comme l'écran v1 (`Project#trash!`) :
+        # il reste restaurable depuis la corbeille du hub.
+        def destroy
+          @template.trash!
+          head :no_content
         end
 
         private

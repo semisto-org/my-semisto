@@ -27,10 +27,13 @@ class SemosOutlet < ApplicationRecord
   has_many :redemptions, class_name: "SemosRedemption", foreign_key: :outlet_id, dependent: :restrict_with_error
 
   validates :title, presence: true, length: { maximum: 120 }
-  validates :price_cents, numericality: { only_integer: true, greater_than: 0 }
-  validates :member_yearly_cap, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
-  validates :stock, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
-  validates :promo_amount_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  # The columns are int4: above that bound a save would raise
+  # ActiveModel::RangeError (a 500). The bound makes it a refusal instead.
+  INT4_MAX = 2_147_483_647
+  validates :price_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: INT4_MAX }
+  validates :member_yearly_cap, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: INT4_MAX }, allow_nil: true
+  validates :stock, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: INT4_MAX }, allow_nil: true
+  validates :promo_amount_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: INT4_MAX }, allow_nil: true
   validates :promo_amount_cents, presence: true, if: :training_type_id
   validates :training_type_id, presence: true, if: :promo_amount_cents
   validate :pole_in_same_hub

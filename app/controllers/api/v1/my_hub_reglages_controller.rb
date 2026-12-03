@@ -36,6 +36,50 @@ module Api
         render json: { hub_reglages_groupes: vue.cadre.merge(vue.groupes) }
       end
 
+      # C6 : l'organisation du hub. Les écritures restent celles de l'API
+      # existante (`/hub_settings/poles`, `/hub_settings/tools`,
+      # `/hub_settings/message_categories`, `/meeting_types`).
+      def poles
+        render json: { hub_reglages_poles: vue.cadre.merge(vue.poles) }
+      end
+
+      def outils
+        render json: { hub_reglages_outils: vue.cadre.merge(vue.outils) }
+      end
+
+      def categories_messages
+        render json: { hub_reglages_categories: vue.cadre.merge(vue.categories_messages) }
+      end
+
+      def types_reunion
+        render json: { hub_reglages_types_reunion: vue.cadre.merge(vue.types_reunion(request.host)) }
+      end
+
+      # C6 (partie B) : les projets du hub et les modèles. Écritures :
+      # `/hub_settings/projects/{id}` (réglages en un geste, archiver,
+      # désarchiver), `/hub_settings/templates` et `/hub_settings/todolist_templates`.
+      def projets
+        render json: { hub_reglages_projets: vue.cadre.merge(vue.projets) }
+      end
+
+      def modeles
+        render json: { hub_reglages_modeles: vue.cadre.merge(vue.modeles) }
+      end
+
+      def modeles_listes
+        render json: { hub_reglages_modeles_listes: vue.cadre.merge(vue.modeles_listes) }
+      end
+
+      # C8 : the members' space. Semos outlets and vouchers write through
+      # `/hub_settings/semos_outlets` and `/hub_settings/semos_redemptions`.
+      def semos_outlets
+        render json: { hub_reglages_semos_outlets: vue.cadre.merge(vue.semos_outlets) }
+      end
+
+      def marketplace
+        render json: { hub_reglages_marketplace: vue.cadre.merge(vue.marketplace) }
+      end
+
       def accorder_lentille
         lentille = params.require(:lentille).to_s
         return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)

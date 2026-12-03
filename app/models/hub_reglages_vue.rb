@@ -27,10 +27,13 @@ class HubReglagesVue
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
           entree("finance_categories", "/app/administratif/categories"),
-          entree("poles", CHEMINS.hub_settings_poles_path),
-          entree("categories_messages", CHEMINS.hub_settings_message_categories_path),
-          entree("types_reunion", CHEMINS.hub_settings_meeting_types_path),
-          entree("modeles", CHEMINS.hub_settings_templates_path),
+          entree("poles", "/app/hub/reglages/poles"),
+          entree("outils", "/app/hub/reglages/outils"),
+          entree("categories_messages", "/app/hub/reglages/categories-messages"),
+          entree("types_reunion", "/app/hub/reglages/types-reunion"),
+          entree("projets", "/app/hub/reglages/projets"),
+          entree("modeles", "/app/hub/reglages/modeles"),
+          entree("modeles_listes", "/app/hub/reglages/modeles-listes"),
           entree("conges", "/app/conges-scolaires")
         ]),
         groupe("personnes", [
@@ -40,14 +43,18 @@ class HubReglagesVue
           entree("reaffecter", CHEMINS.hub_settings_new_reassignment_path)
         ]),
         groupe("semos", [
-          entree("debouches", CHEMINS.hub_settings_semos_outlets_path),
-          entree("marketplace", CHEMINS.hub_settings_marketplace_path)
+          entree("debouches", "/app/hub/reglages/semos-outlets"),
+          entree("marketplace", "/app/hub/reglages/marketplace")
         ]),
         groupe("connexions", [
           entree("google", "/app/hub/settings/google-calendar"),
           entree("nova", "/app/hub/settings/nova"),
-          entree("jetons", "/app/hub/settings/api-tokens"),
-          entree("exports", CHEMINS.hub_settings_exports_path)
+          entree("jetons", "/app/hub/settings/api-tokens")
+        ]),
+        groupe("data", [
+          entree("exports", "/app/hub/reglages/exports"),
+          entree("trash", "/app/hub/reglages/trash"),
+          entree("emails", "/app/hub/reglages/emails")
         ])
       ]
     }
@@ -98,7 +105,189 @@ class HubReglagesVue
     }
   end
 
+  # Les pôles du hub (créés d'office au premier passage, comme la v1) et leurs
+  # règles de contribution au pot commun, de la plus récente à la plus ancienne.
+  # Une règle qu'un bilan clôturé a servie ne se retire plus (`retirable`).
+  def poles
+    hub.ensure_default_poles!
+    regles = hub.contribution_rules.includes(:closings).order(effective_from: :desc).group_by(&:pole_id)
+    {
+      poles: hub.poles.order(:position, :id).map do |p|
+        { id: p.id, cle: p.canonical_key, libelle: p.label, actif: p.enabled,
+          regles: Array(regles[p.id]).map do |r|
+            { id: r.id, taux: r.rate_percent, taux_pole: r.pole_rate_percent, a_partir_du: r.effective_from.iso8601,
+              retirable: r.closings.empty? }
+          end }
+      end
+    }
+  end
+
+  # Les outils : nom pour les PROCHAINS projets, bascule immédiate dans tout le
+  # hub (pour les outils basculables), et ce que la bascule entraîne au-delà
+  # du projet, comme la v1.
+  def outils
+    usage = hub.projects_using_tool_counts
+    {
+      outils: Tool::KINDS.map do |kind|
+        basculable = Tool.togglable_kinds.include?(kind)
+        { cle: kind, nom: hub.tool_name_for(kind), nom_defaut: hub.default_tool_name_for(kind),
+          nom_personnalise: hub.custom_tool_names[kind].presence,
+          basculable: basculable, actif: !hub.tool_disabled?(kind),
+          projets: basculable ? usage[kind].to_i : nil,
+          consequence: I18n.t("ui.tools_consequence_#{kind}", default: "").presence }
+      end
+    }
+  end
+
+  # Les catégories que porteront les PROCHAINS projets, et les cinq d'origine.
+  def categories_messages
+    { categories: hub.seed_message_categories, personnalisees: hub.custom_message_categories?,
+      origine: MessageCategory.coded_defaults }
+  end
+
+  # Les types de réunion, leurs liens utiles (dans l'ordre) et le nombre de
+  # réunions qui les portent.
+  def types_reunion(hote = nil)
+    types = hub.meeting_types.includes(:links).order(:name)
+    reunions = ScheduleEntry.where(meeting_type_id: types.map(&:id)).group(:meeting_type_id).count
+    {
+      types: types.map do |t|
+        { id: t.id, nom: t.name, description: t.description.to_s,
+          appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
+          reunions: reunions[t.id].to_i, page: "/meeting_types/#{t.id}",
+          liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(hote) } } }
+      end
+    }
+  end
+
+  # C6 (partie B) : « Projets du hub », la vue de gouvernance de la v1
+  # (`HubSettings::ProjectsController#index`) : les projets ouverts à tout le
+  # hub, ceux sur invitation, puis les archivés ; pour chacun ses membres
+  # HUMAINS (Nova est membre de tout projet, la compter ferait mentir la page)
+  # et ses réglages en un geste. Jamais les modèles.
+  def projets
+    actifs = hub.projects.active.where(is_template: false).includes(:pole, :members).order(:name).to_a
+    ouverts, invitation = actifs.partition { |p| p.access == "all_access" }
+    archives = hub.projects.where(status: "archived", is_template: false).includes(:pole).order(:name)
+    {
+      ouverts: ouverts.map { |p| projet(p) },
+      invitation: invitation.map { |p| projet(p) },
+      archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projets/#{p.id}", pole: p.pole&.label } }
+    }
+  end
+
+  # « Modèles de projet » : les modèles actifs et archivés, leurs outils.
+  def modeles
+    modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
+    actifs, archives = modeles.partition { |m| m.status == "active" }
+    ligne = ->(m) { { id: m.id, nom: m.name, page: "/projects/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
+  end
+
+  # « Modèles de liste » : chaque modèle, sa description et ses tâches sous la
+  # forme qu'on édite d'une traite (une ligne par tâche, « | J+7 » en option).
+  def modeles_listes
+    {
+      modeles: hub.todolist_templates.ordered.includes(:items).map do |t|
+        { id: t.id, nom: t.name, description: t.description.to_s, taches: t.items.size, lignes: t.items.map(&:to_line).join("\n") }
+      end
+    }
+  end
+
+  # C8: « Semos outlets » (v1 `HubSettings::SemosOutletsController#index`):
+  # what each pole sells to its members in Semos, the vouchers to hand over, the
+  # last closed ones. Every amount and label is written HERE, by the same
+  # `Semos.amount` and the same translations as v1, so the screen never formats
+  # a Semos amount itself. Writes: `/hub_settings/semos_outlets` and
+  # `/hub_settings/semos_redemptions/{id}/honor|cancel`.
+  def semos_outlets
+    poles = hub.poles.order(:position, :id).to_a
+    outlets = hub.semos_outlets.includes(:pole, :training_type).ordered.group_by(&:pole_id)
+    pending = hub.semos_redemptions.pending.includes(:member, outlet: :pole).order(:created_at, :id)
+    closed = hub.semos_redemptions.where.not(status: "pending").includes(:member, outlet: :pole).recent_first.limit(20)
+    {
+      open: SemosPolicy.current_for(hub).present?,
+      poles: poles.map { |p| { id: p.id, label: p.label } },
+      training_types: hub.training_types.order(:name).map { |t| { id: t.id, name: t.name } },
+      catalogue: poles.filter_map { |p| (list = outlets[p.id]).present? && { pole: { id: p.id, label: p.label }, outlets: list.map { semos_outlet(_1) } } },
+      pending: pending.map { semos_redemption(_1) },
+      closed: closed.map { semos_redemption(_1) }
+    }
+  end
+
+  # C8: « Marketplace » (v1 `HubSettings::MarketplaceController#show`): the
+  # moderators among the hub's members and the monthly reward cap. Writes:
+  # `PATCH /hub_settings/marketplace`.
+  def marketplace
+    pending = hub.marketplace_rewards.pending.count
+    {
+      candidates: member_candidates,
+      moderator_ids: MarketplaceModerator.members_for(hub).pluck(:id),
+      monthly_reward_cap: MarketplaceReward.monthly_cap(hub),
+      pending_rewards: pending,
+      pending_rewards_label: (I18n.t("marketplace.settings.pending_rewards", count: pending) if pending.positive?)
+    }
+  end
+
   private
+
+  # The members a hub admin may name (moderators, editorial team, authors):
+  # the hub's enrolled members, as v1 offers them (`Carnet.author_candidates`).
+  def member_candidates
+    Carnet.author_candidates(hub).map { |m| { id: m.id, name: m.display_name, email: m.email } }
+  end
+
+  def semos_outlet(outlet)
+    t = ->(key, **opts) { I18n.t("hub_settings.semos_outlets.#{key}", **opts) }
+    sale = if outlet.on_sale? then "on_sale" elsif outlet.active? then "out_of_window" else "off_sale" end
+    {
+      id: outlet.id, pole_id: outlet.pole_id, title: outlet.title, description: outlet.description.to_s,
+      price_cents: outlet.price_cents,
+      price_label: t.("amount", amount: Semos.amount(outlet.price_cents)),
+      # What the edit form shows in its fields: the typed form of each amount,
+      # read back by `Semos.cents_from_text` (no thousands separator).
+      price_text: Semos.amount(outlet.price_cents).gsub(/[[:space:]]/, ""),
+      promo_amount_cents: outlet.promo_amount_cents,
+      promo_amount_text: outlet.promo_amount_cents && format("%.2f", outlet.promo_amount_cents / 100.0).tr(".", ","),
+      member_yearly_cap: outlet.member_yearly_cap, pole_wide_cap: outlet.pole_wide_cap, stock: outlet.stock,
+      cap_label: outlet.member_yearly_cap ? t.(outlet.pole_wide_cap? ? "cap_shared" : "cap", cap: outlet.member_yearly_cap) : t.("no_cap"),
+      stock_label: outlet.stock.nil? ? t.("no_stock") : t.("stock", count: outlet.stock),
+      available_from: outlet.available_from&.iso8601, available_until: outlet.available_until&.iso8601,
+      active: outlet.active, sale: sale, sale_label: t.(sale),
+      training_type_id: outlet.training_type_id, training_type: outlet.training_type&.name
+    }
+  end
+
+  def semos_redemption(bon)
+    t = ->(key, **opts) { I18n.t("hub_settings.semos_outlets.#{key}", **opts) }
+    amount = Semos.amount(bon.amount_cents)
+    member = bon.member.display_name
+    closed_label =
+      case bon.status
+      when "honored" then t.("honored_on", date: I18n.l((bon.honored_at || bon.updated_at).to_date, format: :long))
+      when "cancelled" then t.("cancelled_on", date: I18n.l((bon.cancelled_at || bon.updated_at).to_date, format: :long))
+      end
+    {
+      id: bon.id, code: bon.code, status: bon.status, quantity: bon.quantity, title: bon.title,
+      pole: bon.outlet.pole.label, member: member,
+      created_on: I18n.l(bon.created_at.to_date, format: :long),
+      amount_cents: bon.amount_cents, amount_label: t.("amount", amount: amount),
+      cancel_confirm: (t.("cancel_confirm", amount: amount, name: member) if bon.pending?),
+      closed_label: closed_label
+    }
+  end
+
+  def projet(p)
+    humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
+    {
+      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: CHEMINS.edit_project_path(p), pole: p.pole&.label,
+      acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name } },
+      nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
+      # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
+      mis_en_avant: p.hq? ? nil : p.featured,
+      archivable: !(p.hq? || p.builder?)
+    }
+  end
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 

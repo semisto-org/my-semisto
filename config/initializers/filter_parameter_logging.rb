@@ -11,3 +11,7 @@ Rails.application.config.filter_parameters += [
 # (`LoginCodesController#verify`). Regex ANCRÉE : `:code` en symbole filtrerait
 # par sous-chaîne, et masquerait aussi `postal_code`, qui n'a rien de secret.
 Rails.application.config.filter_parameters += [ /\Acode\z/ ]
+
+# v2 (C9) : la recherche du journal des e-mails (`q`, une adresse) ne va pas
+# dans les journaux du serveur. Regex ANCRÉE, pour ne masquer que `q`.
+Rails.application.config.filter_parameters += [ /\Aq\z/ ]

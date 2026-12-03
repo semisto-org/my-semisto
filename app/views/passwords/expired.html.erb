@@ -6,11 +6,12 @@
            locals: { title: t("ui.invitation_expired_title"),
                      subtitle: t("ui.invitation_expired_subtitle"),
                      back: true } do %>
-  <p class="mb-6 text-base leading-relaxed text-brand-800"><%= t("ui.invitation_expired_body", email: @user.email_address) %></p>
+  <p class="mb-6 text-base leading-relaxed text-brand-800" id="invitation_expiree_explication"><%= t("ui.invitation_expired_body", email: @user.email_address) %></p>
 
   <%# POST, et pas un lien : un GET qui envoie un email se fait suivre par les
       scanners de messagerie (cf. PasswordsController#resend). %>
   <%= form_with url: resend_password_path(params[:token]), method: :post do %>
-    <%= render "passwords/gros_bouton", libelle: t("ui.invitation_expired_action"), data: { testid: "resend-invitation" }, autofocus: true %>
+    <%= render "passwords/gros_bouton", libelle: t("ui.invitation_expired_action"), data: { testid: "resend-invitation" }, autofocus: true,
+                                       aria: { describedby: "invitation_expiree_explication" } %>
   <% end %>
 <% end %>

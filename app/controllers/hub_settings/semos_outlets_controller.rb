@@ -21,6 +21,8 @@ module HubSettings
     end
 
     def create
+      return if unreadable_amount_refused?
+
       outlet = current_hub.semos_outlets.new(outlet_params.merge(created_by: Current.user))
       outlet.pole = current_hub.poles.find(params.dig(:semos_outlet, :pole_id))
       save_and_return(outlet, "created")
@@ -28,6 +30,8 @@ module HubSettings
 
     def update
       outlet = current_hub.semos_outlets.find(params[:id])
+      return if unreadable_amount_refused?
+
       outlet.assign_attributes(outlet_params)
       save_and_return(outlet, "updated")
     end
@@ -53,6 +57,17 @@ module HubSettings
 
     private
 
+    # A typed amount that does not read (« 1,555 », « 1e9 », a word) is refused
+    # with its message, never saved as nil or as a rounded number.
+    def unreadable_amount_refused?
+      typed = params.fetch(:semos_outlet, {})
+      key = %i[price promo_amount].find { |k| typed[k].present? && semos_cents(typed[k]).nil? }
+      return false unless key
+
+      redirect_to hub_settings_semos_outlets_path, alert: t("hub_settings.semos_outlets.not_a_number.#{key}")
+      true
+    end
+
     def redemption = @redemption ||= current_hub.semos_redemptions.find(params[:redemption_id])
 
     def save_and_return(outlet, key)
@@ -77,9 +92,6 @@ module HubSettings
       attrs
     end
 
-    def semos_cents(text)
-      value = BigDecimal(text.to_s.tr(",", ".").strip, exception: false)
-      value ? (value * 100).round.to_i : nil
-    end
+    def semos_cents(text) = Semos.cents_from_text(text)
   end
 end

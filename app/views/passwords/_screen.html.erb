@@ -18,19 +18,10 @@
 <% back = local_assigns.fetch(:back, false) %>
 <% aside = local_assigns[:aside] %>
 <div class="mx-auto flex min-h-dvh w-full max-w-7xl flex-col lg:grid lg:grid-cols-2 lg:gap-4 lg:p-4">
-  <div class="relative hidden overflow-hidden rounded-[30px] bg-humus-50 lg:block" aria-hidden="true">
-    <%= image_tag "compte/sol.webp", alt: "", class: "absolute inset-0 h-full w-full object-cover", width: 900, height: 1200 %>
-    <span class="absolute left-6 top-6 inline-flex items-center gap-2.5 rounded-full bg-white/95 py-1.5 pl-1.5 pr-4 text-lg font-black tracking-tight text-brand-900">
-      <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-xl font-semibold text-canvas">S</span>
-      <%= t("ui.compte.marque") %>
-    </span>
-  </div>
+  <%= render "shared/account_art" %>
 
   <div class="flex min-w-0 flex-1 flex-col px-4 pt-6 sm:px-10 lg:px-14">
-    <p class="inline-flex min-h-11 items-center gap-2.5 self-start text-lg font-black tracking-tight text-brand-900 lg:hidden">
-      <span aria-hidden="true" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-xl font-semibold text-canvas">S</span>
-      <%= t("ui.compte.marque") %>
-    </p>
+    <%= render "shared/account_mark" %>
 
     <main class="mx-auto w-full max-w-md py-10 lg:my-auto" data-testid="ecran-compte">
       <h1 class="mb-3 text-3xl font-black leading-tight tracking-tight text-brand-900 sm:text-4xl"><%= title %></h1>

@@ -16,7 +16,7 @@ import { AccesReserve, ACCENT, Ariane, Message, OngletsAcademy } from "./Commun"
 // le journal d'activité. On lit et on commente ; « Modifier » ouvre le
 // formulaire v2, « Encaisser » reste en v1.
 
-const dateEtHeure = (iso: string) => {
+export const dateEtHeure = (iso: string) => {
   const d = new Date(iso);
   const jour = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(d);
   const heure = new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU }).format(d);
@@ -211,7 +211,7 @@ function Identite({ d }: { d: FicheContact }) {
   );
 }
 
-function Historique({ h }: { h: FicheContact["historique"] }) {
+export function Historique({ h }: { h: FicheContact["historique"] }) {
   if (h.suivies.length === 0 && h.animees.length === 0) return null;
   return (
     <section aria-labelledby="t-academy" className="flex flex-col gap-3" data-testid="historique">
@@ -404,7 +404,7 @@ function Commentaires({ d }: { d: FicheContact }) {
   );
 }
 
-function Activite({ activite }: { activite: FicheContact["activite"] }) {
+export function Activite({ activite }: { activite: FicheContact["activite"] }) {
   if (activite.length === 0) return null;
   return (
     <section aria-labelledby="t-activite" className="flex flex-col gap-2">

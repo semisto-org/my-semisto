@@ -2835,6 +2835,15 @@ end
       # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
       get "my/hub/reglages/personnes", to: "my_hub_reglages#personnes"
       get "my/hub/reglages/groupes", to: "my_hub_reglages#groupes"
+      get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
+      get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
+      get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
+      get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
+      get "my/hub/reglages/projets", to: "my_hub_reglages#projets"
+      get "my/hub/reglages/modeles", to: "my_hub_reglages#modeles"
+      get "my/hub/reglages/modeles-listes", to: "my_hub_reglages#modeles_listes"
+      get "my/hub/reglages/semos-outlets", to: "my_hub_reglages#semos_outlets"
+      get "my/hub/reglages/marketplace", to: "my_hub_reglages#marketplace"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
@@ -2844,6 +2853,14 @@ end
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
+      # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
+      get "my/hub/reglages/exports", to: "my_hub_data#exports"
+      post "my/hub/reglages/exports", to: "my_hub_data#start_export"
+      get "my/hub/reglages/exports/:id", to: "my_hub_data#show_export", constraints: { id: /\d+/ }
+      post "my/hub/reglages/exports/:id/download_link", to: "my_hub_data#download_link", constraints: { id: /\d+/ }
+      get "my/hub/reglages/exports/:id/archive", to: "my_hub_data#archive", constraints: { id: /\d+/ }
+      get "my/hub/reglages/trash", to: "my_hub_data#trash"
+      get "my/hub/reglages/emails", to: "my_hub_data#emails"
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
@@ -2873,10 +2890,25 @@ end
       # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.
       get "my/contacts", to: "my_contacts#index"
       get "my/contacts/export", to: "my_contacts#export"
+      # C2 : la fiche, le formulaire, créer, modifier, supprimer, commenter.
+      get "my/contacts/nouveau", to: "my_contacts#new"
+      get "my/contacts/tva", to: "my_contacts#tva"
+      post "my/contacts", to: "my_contacts#create"
+      get "my/contacts/:id", to: "my_contacts#show", constraints: { id: /\d+/ }
+      get "my/contacts/:id/modifier", to: "my_contacts#edit", constraints: { id: /\d+/ }
+      patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
+      delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
+      post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
       # v2 (C3) : les doublons et la fusion de contacts.
       get "my/contacts/doublons", to: "my_contacts#doublons"
       get "my/contacts/fusion", to: "my_contacts#comparaison"
       post "my/contacts/fusion", to: "my_contacts#fusionner"
+      # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
+      get "my/contacts/:id/acces", to: "my_contact_acces#show", constraints: { id: /\d+/ }
+      post "my/contacts/:id/acces/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }
+      post "my/contacts/:id/acces/projets", to: "my_contact_acces#ajouter_projet", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/acces/projets/:project_id", to: "my_contact_acces#retirer_projet", constraints: { id: /\d+/, project_id: /\d+/ }
+      post "my/contacts/:id/acces/prise-identite", to: "my_contact_acces#prise_identite", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useLocation } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
@@ -16,6 +16,62 @@ export { bouton, carte, focus };
 export const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
 export const etiquette = "text-sm font-bold text-loam-800";
 export const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
+
+// Le message que le modèle donne à un refus (422 avec `messages`), sinon le repli.
+export function raison(x: unknown, repli: string) {
+  if (x instanceof ApiError) {
+    const m = (x.details as { error?: { messages?: string[] } }).error?.messages;
+    if (m && m.length > 0) return m.join(" ");
+  }
+  return repli;
+}
+
+// Rend le focus APRÈS le rendu qui fait réapparaître la cible (bouton « Modifier » revenu en
+// mode lecture, etc.) : un effet post-commit, déclenché par un compteur, plutôt qu'un
+// requestAnimationFrame lancé depuis le rappel d'une mutation, où la cible n'existe pas encore.
+export function useFocusApres() {
+  const [demande, setDemande] = useState<{ cible: () => HTMLElement | null; n: number } | null>(null);
+  useEffect(() => {
+    if (demande) demande.cible()?.focus();
+  }, [demande]);
+  return useCallback(
+    (cible: string | (() => HTMLElement | null)) =>
+      setDemande((d) => ({ cible: typeof cible === "string" ? () => document.getElementById(cible) : cible, n: (d?.n ?? 0) + 1 })),
+    [],
+  );
+}
+
+// Un refus d'un formulaire des Réglages. Il porte son numéro (n) : le même
+// refus répété se rejoue, et le focus part dans un effet, après le rendu qui
+// pose aria-invalid et le message. Avec un champ fautif (son id), c'est le
+// champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
+export function useRefus(idMessage: string) {
+  const [refus, set] = useState<{ texte: string; champ: string | null; n: number } | null>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const tour = refus?.n;
+  useEffect(() => {
+    if (tour === undefined) return;
+    (refus?.champ ? document.getElementById(refus.champ) : alerte.current)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
+  const poser = useCallback((texte: string | null, champ: string | null = null) => set((av) => (texte ? { texte, champ, n: (av?.n ?? 0) + 1 } : null)), []);
+  const fautif = (id: string) => refus?.champ === id;
+  // Les attributs d'un champ qui peut être fautif.
+  const marque = (id: string) => ({ "aria-invalid": fautif(id) || undefined, "aria-describedby": fautif(id) ? idMessage : undefined });
+  // Le message sous les champs (refus sur un champ) ou l'alerte (refus du serveur).
+  const message = refus ? (
+    refus.champ ? (
+      <p key={refus.n} id={idMessage} role="alert" className="m-0 basis-full text-sm font-bold text-brand-700">
+        {refus.texte}
+      </p>
+    ) : (
+      <p key={refus.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
+        {refus.texte}
+      </p>
+    )
+  ) : null;
+  return { refus, poser, fautif, marque, message };
+}
 
 // Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
 export function useAdminDuHub() {

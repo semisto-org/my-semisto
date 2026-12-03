@@ -23,7 +23,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     connecter @admin
 
     get hub_settings_root_path
-    assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", hub_settings_meeting_types_path
+    assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/reglages/types-reunion"
 
     get hub_settings_meeting_types_path
     assert_response :success

@@ -190,11 +190,12 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     assert_match(/#{Regexp.escape(I18n.t("ui.adminland_projets_compte", count: 2))}/, response.body)
   end
 
+  # v2 (C6, partie B) : la carte mène à l'écran React ; la page v1 reste en place.
   test "le tableau de bord de l'Adminland porte une carte vers la page" do
     connecte @admin
     get hub_settings_root_path
     assert_response :success
-    assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", hub_settings_projects_path
+    assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/reglages/projets"
   end
   # Régression du 500 de prod : la page doit RENDRE, et nommer le pôle avec le
   # libellé que le modèle porte réellement.

@@ -201,7 +201,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   test "l'Adminland porte la carte de l'export" do
     get hub_settings_root_path
     assert_response :success
-    assert_select "[data-testid=hub-settings-exports-link][href=?]", hub_settings_exports_path
+    assert_select "[data-testid=hub-settings-exports-link][href=?]", "/app/hub/reglages/exports"
   end
 
   # ── L'accès ─────────────────────────────────────────────────────────────────

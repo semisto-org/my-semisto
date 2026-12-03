@@ -1,0 +1,3 @@
+fr:
+  api_contacts:
+    export_trop_grand: "L'export est limité à %{max} contacts. Affine la recherche ou les filtres, puis exporte à nouveau."
