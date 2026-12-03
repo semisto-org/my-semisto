@@ -270,7 +270,7 @@ class AccountController < ApplicationController
     # pas une seconde liste qui dériverait. `network` reste hors formulaire :
     # un jeton réseau se pose depuis /network, pas depuis une page de compte.
     def grantable_scopes
-      (ApiToken::SCOPES - %w[network]).select { |scope| ApiToken.grantable?(scope, Current.user, Current.hub) }
+      ApiToken.grantable_scopes_for(Current.user, Current.hub)
     end
 
     def member_emails_return_path = account_path(anchor: "adresses")

@@ -905,7 +905,8 @@ class OpenapiGenerator
                      "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
                      "Entries are created with POST /timesheets. Requires projecto."
       } },
-      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
+                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
@@ -1327,6 +1328,20 @@ class OpenapiGenerator
                      "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back for the next slice.",
         "parameters" => [
           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/activity" => { "get" => {
+        "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
+                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "q filters on the item's title or the project's name. Requires projecto. Read only. " \
+                     "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
+                     "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
@@ -2142,6 +2157,19 @@ class OpenapiGenerator
                      "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
+      "/my/finances/overview" => {
+        "get" => {
+          "summary" => "The Finances overview screen (/financio, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+                       "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
+                       "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
+                       "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
+                       "calcul {title, open_label, lines [{op, label, value, url, hint}], more, more_text, hover_count, hover_more_text, result, note, links [{label, url}], " \
+                       "click_hint} (« D'où vient ce chiffre ? »). Amounts come formatted. Requires financio; structure_id all = every structure, " \
+                       "an unknown or foreign id = the hub's default structure.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
       "/my/administratif/budget" => {
         "get" => {

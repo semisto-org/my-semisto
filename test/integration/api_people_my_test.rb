@@ -73,7 +73,16 @@ class ApiPeopleMyTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/bookmarks", headers: @auth
     assert_response :success
-    titles = JSON.parse(response.body)["bookmarks"].map { |b| b["title"] }
-    assert_equal [ "Second", "Premier" ], titles
+    bookmarks = JSON.parse(response.body)["bookmarks"]
+    assert_equal [ "Second", "Premier" ], bookmarks.map { |b| b["title"] }
+    assert_equal "Message", bookmarks.first["type_label"]
+
+    # Un signet posé dans un autre hub ne sort pas ici (le hub du jeton).
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
+    tableau = ailleurs.install_tool!(kind: "message_board", name: "C", creator: @user).root_recording
+    loin = Recording.compose!(bucket: ailleurs, creator: @user, parent: tableau, recordable: Message.new, title: "Lointain")
+    Bookmark.create!(user: @user, bookmarkable: loin)
+    get "/api/v1/my/bookmarks", headers: @auth
+    assert_not_includes response.body, "Lointain"
   end
 end

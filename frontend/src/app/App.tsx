@@ -79,6 +79,9 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
+import { MonActivite } from "../pages/MonActivite";
+import { Signets } from "../pages/Signets";
+import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
@@ -137,6 +140,7 @@ import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
+import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
@@ -180,10 +184,14 @@ export const routes = [
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
+      { path: "my/activity", element: <MonActivite /> },
+      { path: "bookmarks", element: <Signets /> },
       { path: "account", element: <CompteProfil /> },
+      { path: "account/password", element: <CompteMotDePasse /> },
       { path: "account/language", element: <CompteLangue /> },
       { path: "account/preferences", element: <ComptePreferences /> },
       { path: "account/notifications", element: <CompteNotifications /> },
+      { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },
@@ -252,6 +260,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "finances", element: <FinancesEnBref /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

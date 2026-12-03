@@ -14,8 +14,10 @@ import {
 } from "../api/myNotes";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
+import { RichText } from "../components/RichText";
 import { EditeurRiche } from "./messagerie/EditeurRiche";
 import { bouton, carte, focus } from "./academy/CadreAcademy";
+import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // « Mes notes », après la v1 `NotesController` (`/my/notes`) : le carnet
 // personnel de ce hub, en onglets. On écrit, c'est enregistré (pause de 800 ms,
@@ -321,7 +323,11 @@ export function MesNotes() {
       </div>
 
       <section id="note-panel" role="tabpanel" aria-labelledby={tabId(active.id)} className={`${carte} min-w-0 p-1`}>
-        <Pad key={active.id} tab={active} discarded={discarded} />
+        {active.editable_here === false ? (
+          <ReadOnlyPad key={active.id} tab={active} />
+        ) : (
+          <Pad key={active.id} tab={active} discarded={discarded} />
+        )}
       </section>
     </Page>
   );
@@ -329,10 +335,14 @@ export function MesNotes() {
 
 const actionClass = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-50`;
 
+// Arrivé par un lien, le focus ne reste pas sur BODY : le H1 le prend (une
+// fois, la page garde le même cadre du chargement au contenu).
 function Page({ children }: { children: ReactNode }) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useFocusALArrivee("notes", h1);
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5">
-      <h1 tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
         Mes notes
       </h1>
       {children}
@@ -401,6 +411,38 @@ function RenameForm({
         </p>
       )}
     </form>
+  );
+}
+
+// A v1 checklist keeps its ticks in `aria-checked`, which the sanitizer drops:
+// the read-only render writes them out as text first.
+export function withCheckMarks(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  doc.body.querySelectorAll("li[aria-checked]").forEach((li) => {
+    li.prepend(doc.createTextNode(li.getAttribute("aria-checked") === "true" ? "☑ " : "☐ "));
+  });
+  return doc.body.innerHTML;
+}
+
+// A note the app's editor cannot keep whole (anything outside its allow-list): it is
+// read here and written in the v1 screen. No editor, so nothing is ever saved.
+function ReadOnlyPad({ tab }: { tab: NoteTab }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
+      <p className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800" id={`note-${tab.id}-why`}>
+        Cette note contient une mise en forme que l'éditeur de l'app ne sait pas encore garder (cases à cocher, pièces jointes, tableaux,
+        surlignage…) : tu la lis ici et tu la modifies dans l'ancienne version.
+      </p>
+      <a
+        href={`/my/notes?tab=${tab.id}`}
+        className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800`}
+        aria-describedby={`note-${tab.id}-why`}
+        data-testid="notes-edit-in-v1"
+      >
+        Modifier dans l'ancienne version
+      </a>
+      <RichText html={withCheckMarks(tab.html ?? tab.body)} className="min-h-[50vh]" data-testid="notes-readonly-body" />
+    </div>
   );
 }
 

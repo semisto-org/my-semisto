@@ -50,20 +50,13 @@ class MyActivityController < ApplicationController
   PAGE_LIMIT = 100
   TRAY_LIMIT = 25
 
-  # MES événements, dans le hub courant, l'accès projet honoré. `visible_to`
-  # d'abord et pas seulement `actor` : un projet `invite_only` que j'ai quitté
-  # garde mes anciens événements, et les relire serait une porte dérobée vers un
-  # projet dont je n'ai plus la clé.
+  # MES événements, dans le hub courant, l'accès projet honoré : le périmètre
+  # est écrit une fois (`MonActivite.evenements`), lu aussi par l'écran v2.
   def mes_evenements(limite, cursor: false)
-    scope = Event.visible_to(Current.user, current_hub).where(actor_id: Current.user.id)
-    scope = scope.where(FILTER_SQL, q: "%#{Event.sanitize_sql_like(@q)}%") if @q.present?
+    scope = MonActivite.evenements(Current.user, current_hub, q: @q)
     # #802 — le curseur vient APRÈS les filtres : la suite d'un fil filtré doit
     # être la suite de CE fil-là.
     scope = after_event_cursor(scope) if cursor
-    # `id` en second critère de tri : deux événements de la même microseconde
-    # (une fournée créée dans la même transaction) doivent avoir un ordre STABLE,
-    # sinon la frontière entre deux tranches en perd un.
-    scope.includes(:actor, :bucket, target: :recordable)
-         .order(created_at: :desc, id: :desc).limit(limite).to_a
+    scope.limit(limite).to_a
   end
 end
