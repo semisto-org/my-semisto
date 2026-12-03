@@ -37,13 +37,17 @@ const WALLET: MesSemos = {
 };
 
 type Reply = { status: number; body: unknown };
+// The Idempotency-Key of each POST, in order.
+let sentKeys: (string | null)[] = [];
 const SENT: Reply = {
   status: 201,
   body: { my_semos_transfer: { entry_id: 9, amount_cents: 250, recipient_name: "Noé Fictif", message: "C'est envoyé : 2,5 Semos à Noé Fictif. Un email l'a prévenu·e." } },
 };
 
-function stub({ form = { status: 200, body: { my_semos_transfer: structuredClone(FORM) } } as Reply, send = SENT } = {}) {
+function stub({ form = { status: 200, body: { my_semos_transfer: structuredClone(FORM) } } as Reply, send = SENT as Reply | Reply[] } = {}) {
   const posts: unknown[] = [];
+  const replies = Array.isArray(send) ? [...send] : null;
+  sentKeys = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -53,7 +57,8 @@ function stub({ form = { status: 200, body: { my_semos_transfer: structuredClone
       if (sommaire) return sommaire;
       if (url.includes("/my/semos/transfers") && init.method === "POST") {
         posts.push(JSON.parse(String(init.body)));
-        return reply(send);
+        sentKeys.push((init.headers as Record<string, string>)["Idempotency-Key"] ?? null);
+        return reply(replies ? (replies.shift() ?? SENT) : (send as Reply));
       }
       if (url.includes("/my/semos/transfer")) return reply(form);
       if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } });
@@ -110,6 +115,67 @@ describe("Envoyer des Semos", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
     expect(posts).toEqual([{ recipient_id: 22, amount: "2.50", memo: "Greffe de pommiers", confirm: true }]);
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("C'est envoyé : 2,5 Semos à Noé Fictif."));
+    // Arriving on Mes Semos, the focus is on its title, never left on <body>.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Mes Semos" })).toHaveFocus());
+  });
+
+  it("arriving on the page, the focus is on its title", async () => {
+    stub();
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Envoyer des Semos" })).toHaveFocus());
+  });
+
+  it("one key per filled form: a retry after a lost answer sends the same key, so it cannot pay twice", async () => {
+    const posts = stub({ send: [{ status: 502, body: {} }, SENT] });
+    const router = renderPage();
+    await screen.findByTestId("semos-transfer-form");
+    fill({ who: "Noé Fictif", amount: "2", memo: "Greffe" });
+    submit();
+    await within(form()).findByRole("alert");
+    submit();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
+    expect(posts).toHaveLength(2);
+    expect(sentKeys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sentKeys[1]).toBe(sentKeys[0]);
+  });
+
+  it("a field error already read is not read again after the server answers; sending has its own status", async () => {
+    stub({ send: { status: 500, body: {} } });
+    renderPage();
+    await screen.findByTestId("semos-transfer-form");
+    fill({ who: "Noé Fictif", amount: "2", confirm: false });
+    submit();
+    await waitFor(() => expect(screen.getByTestId("semos-transfer-announce")).toHaveTextContent("Dis pour quoi tu envoies ces Semos."));
+    fill({ memo: "Greffe" });
+    submit();
+    await within(form()).findByRole("alert");
+    expect(screen.getByTestId("semos-transfer-announce")).toHaveTextContent("");
+    expect(screen.getByTestId("semos-transfer-pending")).toHaveTextContent("");
+  });
+
+  it("a server failure moves the focus to the alert, not left on the button", async () => {
+    stub({ send: { status: 500, body: {} } });
+    renderPage();
+    await screen.findByTestId("semos-transfer-form");
+    fill({ who: "Noé Fictif", amount: "2", memo: "Greffe" });
+    submit();
+    const alert = await within(form()).findByRole("alert");
+    await waitFor(() => expect(alert).toHaveFocus());
+    submit();
+    // The same failure again: a new alert (new key), and the focus follows it.
+    await waitFor(() => expect(within(form()).getByRole("alert")).not.toBe(alert));
+    await waitFor(() => expect(within(form()).getByRole("alert")).toHaveFocus());
+  });
+
+  it("the first radio is described by the hint and by the error", async () => {
+    stub();
+    renderPage();
+    await screen.findByTestId("semos-transfer-form");
+    const first = within(form()).getAllByRole("radio")[0];
+    expect(first).toHaveAttribute("aria-describedby", "semos-transfer-recipient-hint");
+    submit();
+    await waitFor(() => expect(first).toHaveAttribute("aria-describedby", "semos-transfer-recipient-hint semos-transfer-error-recipient"));
+    expect(first).toHaveAccessibleDescription(/Choisis un membre dont le portefeuille est ouvert\./);
   });
 
   it("the amount travels as the server reads it, whatever was typed", () => {
@@ -154,7 +220,7 @@ describe("Envoyer des Semos", () => {
     stub();
     renderPage();
     await screen.findByTestId("semos-transfer-form");
-    const status = within(form()).getByRole("status");
+    const status = screen.getByTestId("semos-transfer-announce");
     const heard: string[] = [];
     new MutationObserver(() => {
       const t = status.textContent ?? "";

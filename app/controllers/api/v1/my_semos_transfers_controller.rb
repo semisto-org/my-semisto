@@ -19,8 +19,13 @@ module Api
     #   · en prise d'identité, on voit la page mais on n'envoie pas (P50) ;
     #   · l'argent qui part est un geste de l'ÉCRAN : refusé à un jeton Bearer
     #     (`require_screen!`, 403 `screen_only`), comme le dit déjà l'API Semos
-    #     en lecture (`SemosWalletsController`).
+    #     en lecture (`SemosWalletsController`) ;
+    #   · un envoi ne part qu'une fois : l'écran envoie une clé `Idempotency-Key`
+    #     par formulaire rempli ; la rejouer (double appui, nouvel essai après une
+    #     réponse perdue) rend le premier résultat sans rien écrire
+    #     (`SemosTransferRequest`).
     class MySemosTransfersController < BaseController
+      before_action -> { require_scope!(:projecto) }
       before_action :load_context
 
       def show
@@ -40,15 +45,23 @@ module Api
         unless ActiveModel::Type::Boolean.new.cast(params[:confirm])
           return render_error("confirm_required", :unprocessable_content, message: t("confirm_required"))
         end
+        key = request.headers["Idempotency-Key"].to_s
+        unless key.match?(SemosTransferRequest::KEY_FORMAT)
+          return render_error("idempotency_key_required", :unprocessable_content, message: t("idempotency_key_required"))
+        end
+        replayed = previous_request(key)
+        return render_sent(replayed.semos_entry, status: :ok) if replayed
 
         recipient = @recipients.find { _1.id == params[:recipient_id].to_i }
-        entry = ::Semos::Transfer.transfer!(from: @member, to: recipient, amount: params[:amount].to_s, memo: params[:memo].to_s)
-        render json: { my_semos_transfer: {
-          entry_id: entry.id,
-          amount_cents: entry.amount_cents,
-          recipient_name: recipient.name,
-          message: t("sent", amount: ::Semos.amount(entry.amount_cents), name: recipient.name)
-        } }, status: :created
+        entry = ActiveRecord::Base.transaction do
+          ::Semos::Transfer.transfer!(from: @member, to: recipient, amount: params[:amount].to_s, memo: params[:memo].to_s).tap do |posted|
+            SemosTransferRequest.create!(member: @member, key: key, semos_entry: posted)
+          end
+        end
+        render_sent(entry, status: :created)
+      rescue ActiveRecord::RecordNotUnique
+        # A concurrent replay of the same key committed first: its entry is the answer.
+        render_sent(previous_request(key).semos_entry, status: :ok)
       rescue ::Semos::Ledger::Error => e
         render_error("transfer_refused", :unprocessable_content, message: e.message.upcase_first)
       end
@@ -64,6 +77,18 @@ module Api
         return render_error("no_wallet", :not_found) unless @wallet
 
         @recipients = ::Semos::Transfer.recipients_for(@member).with_attached_avatar_image.to_a
+      end
+
+      def previous_request(key) = SemosTransferRequest.includes(semos_entry: :credit_account).find_by(member: @member, key: key)
+
+      def render_sent(entry, status:)
+        recipient = entry.credit_account.member
+        render json: { my_semos_transfer: {
+          entry_id: entry.id,
+          amount_cents: entry.amount_cents,
+          recipient_name: recipient.name,
+          message: t("sent", amount: ::Semos.amount(entry.amount_cents), name: recipient.name)
+        } }, status: status
       end
 
       def recipient_json(member)

@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesSemos, useReleve, type HistoriqueReconnu, type MesSemos as Donnees, type Portefeuille } from "../../api/mySemos";
 import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
@@ -24,6 +24,13 @@ const titreSection = "m-0 text-xl font-black text-brand-800";
 export function MesSemos() {
   const requete = useMesSemos();
   const titre = useRef<HTMLHeadingElement>(null);
+  const location = useLocation();
+  // Arriving with a message (a transfer just left), focus goes to the title, so
+  // it never stays on <body>; the Shell (`MessageDeNavigation`) reads the message.
+  const arrival = useRef(Boolean((location.state as { message?: string } | null)?.message));
+  useEffect(() => {
+    if (arrival.current) titre.current?.focus();
+  }, []);
   const donnees = requete.data;
   const reserve = requete.error instanceof ApiError && requete.error.code === "asbl_members_only";
   const activation = donnees?.etat === "activation";

@@ -18,7 +18,9 @@ export type SemosTransferForm = {
 
 export type SemosTransferSent = { entry_id: number; amount_cents: number; recipient_name: string; message: string };
 
-export type SemosTransferInput = { recipientId: number; amountCents: number; memo: string };
+// `idempotencyKey`: one per filled form. A retry after a lost answer reuses it,
+// and the server answers with the first transfer instead of paying again.
+export type SemosTransferInput = { recipientId: number; amountCents: number; memo: string; idempotencyKey: string };
 
 // Le montant voyage tel que le serveur le relit (`Semos::Transfer.parse_amount`) :
 // « 2.50 », jamais une écriture locale à milliers qu'il refuserait.
@@ -34,10 +36,11 @@ export function useSemosTransferForm() {
 export function useSendSemos() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ recipientId, amountCents, memo }: SemosTransferInput) =>
+    mutationFn: ({ recipientId, amountCents, memo, idempotencyKey }: SemosTransferInput) =>
       api<{ my_semos_transfer: SemosTransferSent }>("/my/semos/transfers", {
         method: "POST",
         body: { recipient_id: recipientId, amount: amountParam(amountCents), memo, confirm: true },
+        idempotencyKey,
       }).then((r) => r.my_semos_transfer),
     // Le solde et le relevé ont bougé, ou peut-être bougé (une réponse perdue).
     onSettled: () => client.invalidateQueries({ queryKey: ["my-semos"] }),

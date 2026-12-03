@@ -22,6 +22,9 @@ export type ApiOptions = {
   signal?: AbortSignal;
   // La requête survit à la page qu'on quitte (marquer lu en ouvrant un lien).
   keepalive?: boolean;
+  // A gesture that must not happen twice (money leaving): the same key, sent
+  // again, makes the server answer with the first result.
+  idempotencyKey?: string;
 };
 
 // Sans session valide, on recharge la page : Rails (qui sert /app derrière la
@@ -42,6 +45,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.hubId) headers["X-Hub-Id"] = String(options.hubId);
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   const response = await fetch(`/api/v1${path}`, {
     method: options.method ?? "GET",

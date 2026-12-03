@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useSemosTransferForm, useSendSemos, type SemosRecipient, type SemosTransferForm } from "../../api/mySemosTransfer";
@@ -33,6 +33,10 @@ export function SendSemos() {
   const title = useRef<HTMLHeadingElement>(null);
   const reserved = form.error instanceof ApiError && form.error.code === "asbl_members_only";
   const noWallet = form.error instanceof ApiError && form.error.code === "no_wallet";
+  // Arriving on the page, focus goes to its title.
+  useEffect(() => {
+    title.current?.focus();
+  }, []);
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
@@ -116,6 +120,8 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
   const [memo, setMemo] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // One key for this filled form: a retry after a lost answer cannot pay twice.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   // Le même refus deux fois se relit : l'annonce se vide puis se remplit, et
   // l'alerte du formulaire se remonte (`key`).
   const [announcement, announce] = useAnnouncer();
@@ -133,8 +139,13 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
   const refuse = (field: Field, text: string) => {
     setProblem((p) => ({ field, text, n: (p?.n ?? 0) + 1 }));
     if (field !== "form") announce(text);
-    requestAnimationFrame(() => refs[field].current?.focus());
   };
+  // Focus moves once React has committed the refusal: the form alert remounts
+  // under its new key, so a focus asked earlier would land on a node already gone.
+  const problemN = problem?.n ?? 0;
+  useEffect(() => {
+    if (problem) refs[problem.field].current?.focus();
+  }, [problemN]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -147,8 +158,10 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
     if (!text) return refuse("memo", "Dis pour quoi tu envoies ces Semos.");
     if (!confirmed) return refuse("confirm", "Coche la case de confirmation avant d'envoyer.");
     setProblem(null);
+    // A field error already read must not be read again after the answer.
+    announce("");
     send.mutate(
-      { recipientId: recipient.id, amountCents: cents, memo: text },
+      { recipientId: recipient.id, amountCents: cents, memo: text, idempotencyKey },
       {
         onSuccess: (r) => void navigate("/semos", { state: { message: r.message } }),
         onError: (x) => {
@@ -180,6 +193,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
               r={r}
               checked={r.id === recipientId}
               inputRef={(recipientId === null ? i === 0 : r.id === recipientId) ? refs.recipient : undefined}
+              describedBy={(recipientId === null ? i === 0 : r.id === recipientId) ? describedBy("recipient", "semos-transfer-recipient-hint") : undefined}
               onChoose={() => {
                 setRecipientId(r.id);
                 if (problem?.field === "recipient") setProblem(null);
@@ -282,8 +296,11 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
         </p>
       )}
       {/* Une erreur de champ s'annonce ici à chaque refus, le focus allant au champ. */}
-      <p role="status" className="sr-only">
-        {send.isPending ? "Envoi en cours…" : announcement}
+      <p role="status" className="sr-only" data-testid="semos-transfer-announce">
+        {announcement}
+      </p>
+      <p role="status" className="sr-only" data-testid="semos-transfer-pending">
+        {send.isPending ? "Envoi en cours…" : ""}
       </p>
 
       <p className="m-0">
@@ -299,11 +316,13 @@ function RecipientCard({
   r,
   checked,
   inputRef,
+  describedBy,
   onChoose,
 }: {
   r: SemosRecipient;
   checked: boolean;
   inputRef?: RefObject<HTMLInputElement | null>;
+  describedBy?: string;
   onChoose: () => void;
 }) {
   return (
@@ -311,7 +330,17 @@ function RecipientCard({
       className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-loam-200 bg-white p-3 has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
       data-testid="semos-transfer-recipient"
     >
-      <input ref={inputRef} type="radio" name="recipient" value={r.id} checked={checked} onChange={onChoose} className="sr-only" />
+      <input
+        ref={inputRef}
+        type="radio"
+        name="recipient"
+        value={r.id}
+        checked={checked}
+        onChange={onChoose}
+        aria-describedby={describedBy}
+        aria-invalid={(describedBy && describedBy.includes("semos-transfer-error-recipient")) || undefined}
+        className="sr-only"
+      />
       <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full text-sm font-bold text-white" style={{ background: r.color }}>
         {r.avatar_url ? <img src={r.avatar_url} alt="" className="h-full w-full object-cover" /> : r.initials}
       </span>

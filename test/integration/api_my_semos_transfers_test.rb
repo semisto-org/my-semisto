@@ -43,7 +43,9 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
   def wallet(user) = SemosAccount.wallet_of(user.member)
   def body = JSON.parse(response.body)
 
-  def send_semos(headers: ORIGIN, **params)
+  # One key per filled form, as the screen does: a fresh one unless the test replays.
+  def send_semos(headers: ORIGIN, key: SecureRandom.uuid, **params)
+    headers = headers.merge("Idempotency-Key" => key) if key
     post "/api/v1/my/semos/transfers", headers: headers, as: :json,
          params: { recipient_id: @noe.member.id, amount: "2", memo: "Greffe de pommiers", confirm: true }.merge(params)
   end
@@ -149,6 +151,72 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     assert_equal "transfer_refused", body.dig("error", "code")
+  end
+
+  test "a replay of the same form pays once and answers with the first result" do
+    sign_in_as @me
+    key = SecureRandom.uuid
+    before = wallet(@me).balance_cents
+    assert_difference -> { SemosEntry.count }, 1 do
+      assert_enqueued_emails 1 do
+        send_semos(key: key)
+        assert_response :created
+        first = body["my_semos_transfer"]
+        send_semos(key: key)
+        assert_response :ok
+        assert_equal first, body["my_semos_transfer"], "the replay gives the first entry back"
+        send_semos(key: key, amount: "5", memo: "Autre chose")
+        assert_equal first["entry_id"], body.dig("my_semos_transfer", "entry_id"), "the key decides, not the body"
+      end
+    end
+    assert_equal before - 200, wallet(@me).reload.balance_cents, "2 Semos left, once"
+
+    assert_difference -> { SemosEntry.count }, 1, "a new form is a new transfer" do
+      send_semos
+    end
+    assert_response :created
+  end
+
+  test "a refused transfer does not burn its key: the corrected form goes through" do
+    sign_in_as @me
+    key = SecureRandom.uuid
+    send_semos(key: key, memo: "")
+    assert_response :unprocessable_content
+    assert_difference -> { SemosEntry.count }, 1 do
+      send_semos(key: key)
+    end
+    assert_response :created
+  end
+
+  test "another member's key is their own: the same key from me still pays" do
+    sign_in_as @noe
+    key = SecureRandom.uuid
+    send_semos(key: key, recipient_id: @me.member.id)
+    assert_response :created
+    sign_in_as @me
+    assert_difference -> { SemosEntry.count }, 1 do
+      send_semos(key: key)
+    end
+    assert_response :created
+  end
+
+  test "without an idempotency key, nothing leaves" do
+    sign_in_as @me
+    assert_no_difference -> { SemosEntry.count } do
+      send_semos(key: nil)
+    end
+    assert_response :unprocessable_content
+    assert_equal [ "idempotency_key_required", I18n.t("my_semisto.semos_transfers.idempotency_key_required") ],
+                 body["error"].values_at("code", "message")
+    send_semos(key: "court")
+    assert_equal "idempotency_key_required", body.dig("error", "code")
+  end
+
+  test "a token without the member-space scope reads nothing" do
+    token = ApiToken.create!(user: @me, hub: @wallonie, name: "essai", scopes: [ "financio" ])
+    get "/api/v1/my/semos/transfer", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", body.dig("error", "code")
   end
 
   test "money leaves from the screen only: a Bearer token reads the form but gets 403 screen_only" do
