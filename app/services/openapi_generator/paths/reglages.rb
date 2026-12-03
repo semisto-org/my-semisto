@@ -341,10 +341,18 @@ class OpenapiGenerator
 
       def self.account
         self_only = "Always the token bearer's own account. Scope `projecto`."
+        screen = "My own account, from the screen session only (403 screen_only for a Bearer token), never while " \
+                 "impersonating (403 impersonation_refused)."
         {
           "/account" => {
             "get" => { "summary" => "The bearer's account settings: name, timezone, birthday (day and month, no year), locale, " \
-                                    "time format, background tint, away period, notification preferences. #{self_only}" },
+                                    "time format, background tint, away period (with its v1 sentence in away.text), notification preferences, " \
+                                    "notifications_silenced, avatar_url (or null). Also `choices` for the v2 « Mon compte » screen, each " \
+                                    "[{key, label}]: locales, time_formats (with preview), timezones, months, notification_scopes, " \
+                                    "notification_kinds, days (Monday first, 0 = Sunday). And `timesheet_ratio` (#747, read only; null outside a hub): " \
+                                    "my billed/volunteer hours in the current hub from January 1st to today: from, to, share (whole percent, " \
+                                    "null when there are no hours), total_hours, within_package_hours, beyond_package_hours, volunteer_hours, " \
+                                    "billable_hours, value_cents and valued_hours (both null when no hour has a rate). #{self_only}" },
             "patch" => { "summary" => "Update first_name, last_name, timezone, birthday_day + birthday_month (both or neither; " \
                                       "null clears; 29 February is shown on the 28th in non-leap years). The e-mail address is NOT settable by token " \
                                       "(403 email_not_settable); neither are the password and the avatar upload. #{self_only}" }
@@ -377,7 +385,41 @@ class OpenapiGenerator
                                       "\"\" or null resets it. 422 invalid outside the palette. #{self_only}" }
           },
           "/account/avatar" => {
-            "delete" => { "summary" => "Remove the bearer's avatar (back to initials). #{self_only}" }
+            "delete" => { "summary" => "Remove the bearer's avatar (back to initials). #{self_only}" },
+            "post" => { "summary" => "Set the avatar from a direct upload: {avatar: signed_id} reserved by me for this hub " \
+                                     "(PNG, JPEG, WebP or GIF, 5 MB). 422 invalid_avatar with messages. #{screen}" }
+          },
+          "/account/password" => {
+            "patch" => { "summary" => "Change the password: {current_password, password, password_confirmation}. 422 " \
+                                      "current_password_invalid or invalid (field, messages); 429 rate_limited after 10 tries " \
+                                      "in 3 minutes. The current session stays open; every OTHER session of mine is closed. #{screen}" }
+          },
+          "/account/email" => {
+            "patch" => { "summary" => "Change the main e-mail address: {email_address, current_password}. Answers {email, " \
+                                      "secondary_emails}. 422 current_password_invalid or invalid (field, messages); shares the " \
+                                      "password's 429. #{screen}" }
+          },
+          "/account/emails" => {
+            "post" => { "summary" => "Add a secondary address {email} and send its confirmation link. Answers {email, " \
+                                     "secondary_emails}. #{screen}" }
+          },
+          "/account/emails/{id}" => {
+            "delete" => { "summary" => "Remove one of my secondary addresses. #{screen}" }
+          },
+          "/account/emails/{id}/resend" => {
+            "post" => { "summary" => "Send the confirmation link again (nothing if already confirmed). #{screen}" }
+          },
+          "/account/emails/{id}/primary" => {
+            "post" => { "summary" => "Make a CONFIRMED secondary address the main one (422 not_confirmed otherwise). #{screen}" }
+          },
+          "/account/api_tokens" => {
+            "get" => { "summary" => "My personal API tokens (name, scopes, revoked, last_used), the scopes I can grant, and " \
+                                    "those out of my reach. Screen session only (403 screen_only)." },
+            "post" => { "summary" => "Issue a token: {name, scopes}. Scopes are cut to what I hold (422 no_scope if none is " \
+                                     "left). The secret is in raw_token, shown this once only (Cache-Control: no-store). #{screen}" }
+          },
+          "/account/api_tokens/{id}" => {
+            "delete" => { "summary" => "Revoke one of my tokens. #{screen}" }
           }
         }
       end

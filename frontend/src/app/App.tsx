@@ -78,6 +78,10 @@ import { ExperienceConvention as AcademyExperienceConvention } from "../pages/ac
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
+import { MonActivite } from "../pages/MonActivite";
+import { Signets } from "../pages/Signets";
+import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
+import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
@@ -122,8 +126,11 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
+import { ModifierDossier, NouveauDossier } from "../pages/projet/DossierEcrire";
 import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
 import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
+import { LienCloud } from "../pages/projet/LienCloud";
+import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
@@ -133,6 +140,7 @@ import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
+import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
@@ -170,8 +178,20 @@ export const routes = [
       { path: "projets/:id/documents/document/:documentId/modifier", element: <ModifierDocument /> },
       { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
+      { path: "projets/:id/documents/lien/:linkId", element: <LienCloud /> },
+      { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
+      { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
+      { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "my/activity", element: <MonActivite /> },
+      { path: "bookmarks", element: <Signets /> },
+      { path: "account", element: <CompteProfil /> },
+      { path: "account/password", element: <CompteMotDePasse /> },
+      { path: "account/language", element: <CompteLangue /> },
+      { path: "account/preferences", element: <ComptePreferences /> },
+      { path: "account/notifications", element: <CompteNotifications /> },
+      { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },
@@ -240,6 +260,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "finances", element: <FinancesEnBref /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

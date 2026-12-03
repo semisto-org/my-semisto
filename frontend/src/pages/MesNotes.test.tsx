@@ -16,13 +16,19 @@ const ME = {
   },
 };
 
-const tab = (id: number, title: string, position: number, body = ""): NoteTab => ({ id, title, position, body, updated_at: null });
+const tab = (id: number, title: string, position: number, body = ""): NoteTab => ({ id, title, position, body, updated_at: null, editable_here: true });
+
+// A v1 note: a Lexxy checklist and an attachment, which the app's editor would strip.
+const V1_HTML =
+  '<p>Avant l\'hiver</p><ul><li role="checkbox" aria-checked="true">Pailler les buttes</li><li role="checkbox" aria-checked="false">Tailler les haies</li></ul>' +
+  '<figure class="attachment"><img src="/rails/active_storage/blobs/plan.png" alt="plan"></figure>';
+const v1Tab = (): NoteTab => ({ ...tab(1, "Mes notes", 0, V1_HTML), editable_here: false, html: V1_HTML });
 
 type Call = { url: string; method: string; body: unknown };
 
 // A small server: it keeps the tabs and answers each gesture as the API does.
-function serve(fail: Record<string, [number, unknown]> = {}) {
-  let tabs = [tab(1, "Mes notes", 0, "<p>Commander du BRF</p>"), tab(2, "Pépinière", 1, "<p>Bouturer le sureau</p>")];
+function serve(fail: Record<string, [number, unknown]> = {}, first = tab(1, "Mes notes", 0, "<p>Commander du BRF</p>")) {
+  let tabs = [first, tab(2, "Pépinière", 1, "<p>Bouturer le sureau</p>")];
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -95,6 +101,8 @@ describe("Mes notes", () => {
     const router = renderPage();
     const first = await screen.findByRole("tab", { name: "Mes notes" });
     expect(first).toHaveAttribute("aria-selected", "true");
+    // Arrivé sur la page, le focus est au titre, pas sur BODY.
+    expect(screen.getByRole("heading", { level: 1, name: "Mes notes" })).toHaveFocus();
     expect(screen.getByRole("tablist", { name: "Mes notes, par onglet" })).toBeInTheDocument();
     const panel = screen.getByRole("tabpanel", { name: "Mes notes" });
     expect(within(panel).getByRole("textbox", { name: "Mes notes" })).toHaveTextContent("Commander du BRF");
@@ -126,6 +134,28 @@ describe("Mes notes", () => {
     // Coming back, the tab shows what was written.
     fireEvent.click(screen.getByRole("tab", { name: "Mes notes" }));
     expect(await screen.findByRole("textbox", { name: "Mes notes" })).toHaveTextContent("Tout de suite");
+  });
+
+  it("a v1 note with a checklist and an attachment opens read-only, sends nothing, and points to the v1 screen", async () => {
+    const calls = serve({}, v1Tab());
+    renderPage();
+    const panel = await screen.findByRole("tabpanel", { name: "Mes notes" });
+    const body = await within(panel).findByTestId("notes-readonly-body");
+    expect(body).toHaveTextContent("☑ Pailler les buttes");
+    expect(body).toHaveTextContent("☐ Tailler les haies");
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+    const link = within(panel).getByRole("link", { name: "Modifier dans l'ancienne version" });
+    expect(link).toHaveAttribute("href", "/my/notes?tab=1");
+    expect(link).toHaveAccessibleDescription(/mise en forme que l'éditeur de l'app ne sait pas encore garder/);
+
+    // Typing anywhere, then leaving the tab and coming back: nothing is written.
+    fireEvent.input(body);
+    fireEvent.click(screen.getByRole("tab", { name: "Pépinière" }));
+    await screen.findByRole("textbox", { name: "Pépinière" });
+    fireEvent.click(screen.getByRole("tab", { name: "Mes notes" }));
+    await screen.findByTestId("notes-readonly-body");
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(writes(calls)).toEqual([]);
   });
 
   it("a new tab opens ready to be named; a blank name is refused on the field, then the name is saved", async () => {

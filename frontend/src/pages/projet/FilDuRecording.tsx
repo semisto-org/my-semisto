@@ -13,8 +13,8 @@ export type Cible = FilDuRecording & {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
   cles: readonly QueryKey[];
-  // « Suivre ce message », « Suivre ce document », « Suivre cette liste ».
-  genre: "message" | "document" | "fichier" | "liste";
+  // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste ».
+  genre: "message" | "document" | "fichier" | "lien" | "liste";
 };
 
 // « ce message », « cette liste ».

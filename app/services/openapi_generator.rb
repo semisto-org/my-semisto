@@ -140,7 +140,7 @@ class OpenapiGenerator
               "description" => "Todo only. A Todo posted with parent_id = a Retrospective is a DECIDED ACTION (step 4): it is filed in " \
                                "the retrospective's own to-do list « Actions — <title> » (created on first use, a To-dos tool is " \
                                "installed if the project has none), with title, assignee_ids and due_on. " \
-                               "At most #{Retrospective::MAX_ACTIONS} per retrospective (422 retro_actions_full)."
+                               "At most #{Retrospective::MAX_ACTIONS} per retrospective (422 retro_actions_full); its assignees must be able to see the project (422 not_project_members)."
             },
             # #1139 — la note courte de la ligne d'heures. Elle s'écrivait déjà,
             # sans être documentée nulle part ; elle se relit maintenant dans
@@ -874,7 +874,8 @@ class OpenapiGenerator
       "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
-      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
+                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
@@ -1212,6 +1213,80 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
         } } } }
       } },
+      "/my/projects/{project_id}/cloud_links/new" => { "get" => {
+        "summary" => "The « Lien cloud » form of a folder (v1 cloud_links#new), resolved like the other project tabs: project " \
+                     "{id, name, hub_id}, vault {id, title} (the folder; default: the first vault's root), subscribers and people (who " \
+                     "notify can warn), services [{cle, libelle}] (v1's list; none means « deduced from the address »). 403 " \
+                     "read_only_project; 404 for a folder outside the project's visible vaults.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/cloud_links" => { "post" => {
+        "summary" => "Add a cloud link to a folder (v1 cloud_links#create, CloudLink.post!), warning subscribers, chosen people " \
+                     "or no one. A title left empty falls back to the address. 201 {cloud_link {id}}; 403 read_only_project; 422 " \
+                     "url_required, url_invalid (not an http(s) address), invalid (field service).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => {
+            "vault_id" => { "type" => "integer" }, "url" => { "type" => "string" }, "title" => { "type" => "string" },
+            "service" => { "type" => "string" }, "notes" => { "type" => "string" },
+            "notify" => { "type" => "string", "enum" => %w[subscribers selected none] },
+            "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } }
+          }
+        } } } }
+      } },
+      "/my/projects/{project_id}/cloud_links/{id}" => {
+        "get" => {
+          "summary" => "One cloud link of a project's vault (the v1 link page), resolved like the other project tabs (404 when the " \
+                       "project cannot be opened, or when the link is trashed or outside the project's visible vaults): projet {id, " \
+                       "name, hub_id, archived, writable}, dossier {id, title}, lien {id, title, status, auteur, created_at, url, " \
+                       "url_sure (the address when it is http(s), else null), service, service_effectif, service_libelle, notes_html}, " \
+                       "commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can write; else {notes_editable, " \
+                       "notes_source_html, services}). Gestures stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Edit a cloud link (v1 cloud_links#update, CloudLink#revise!): url, title, service, notes; absent keys keep " \
+                       "their value. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable. " \
+                       "Answers the link page, as GET.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => { "url" => { "type" => "string" }, "title" => { "type" => "string" }, "service" => { "type" => "string" }, "notes" => { "type" => "string" } }
+          } } } }
+        }
+      },
+      "/my/projects/{project_id}/folders" => { "post" => {
+        "summary" => "Create a folder in a folder of a project's vault (v1 vault_folders#create). 201 {folder {id, title}}; 403 " \
+                     "read_only_project; 404 for a folder outside the project's visible vaults; 422 title_required.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "properties" => { "vault_id" => { "type" => "integer" }, "title" => { "type" => "string" } }
+        } } } }
+      } },
+      "/my/projects/{project_id}/folders/{id}" => { "patch" => {
+        "summary" => "Rename a folder (the v1 selection bar's rename). 403 read_only_project; 422 title_required, root_folder (a " \
+                     "vault's root is the tool itself). Answers {folder {id, title, parent_id}}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "title" ], "properties" => { "title" => { "type" => "string" } }
+        } } } }
+      } },
+      "/my/projects/{project_id}/folders/{id}/destinations" => { "get" => {
+        "summary" => "Where a folder can be moved, as with the v1 selection bar: the folder above its own (when that is not the " \
+                     "vault's root it already sits in), then its sibling folders. {folder {id, title, parent_id}, destinations [{id, " \
+                     "title, plus_haut (true for the folder above)}]}. 403 read_only_project; 422 root_folder.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/folders/{id}/move" => { "patch" => {
+        "summary" => "Move a folder to one of its destinations (the v1 selection bar's move). 403 read_only_project; 422 " \
+                     "root_folder, invalid_destination (target_id is not one of the destinations). Answers {folder {id, title, parent_id}}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "target_id" ], "properties" => { "target_id" => { "type" => "integer" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
@@ -1233,6 +1308,20 @@ class OpenapiGenerator
                      "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back for the next slice.",
         "parameters" => [
           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/activity" => { "get" => {
+        "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
+                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "q filters on the item's title or the project's name. Requires projecto. Read only. " \
+                     "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
+                     "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
@@ -2048,6 +2137,19 @@ class OpenapiGenerator
                      "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
+      "/my/finances/overview" => {
+        "get" => {
+          "summary" => "The Finances overview screen (/financio, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+                       "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
+                       "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
+                       "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
+                       "calcul {title, open_label, lines [{op, label, value, url, hint}], more, more_text, hover_count, hover_more_text, result, note, links [{label, url}], " \
+                       "click_hint} (« D'où vient ce chiffre ? »). Amounts come formatted. Requires financio; structure_id all = every structure, " \
+                       "an unknown or foreign id = the hub's default structure.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
       "/my/administratif/budget" => {
         "get" => {

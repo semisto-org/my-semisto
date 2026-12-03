@@ -11,12 +11,18 @@ const PATHS = {
   academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",
   contacts: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M16 6.5a2.5 2.5 0 0 1 0 5M17.5 14c1.7.6 2.7 2.5 3 5",
   administratif: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  // Finances : une courbe qui monte sur ses axes.
+  finances: "M4 4v16h16M7.5 15l3.5-4 3 2.5 4.5-5.5",
   recherche: "M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 20l-4.5-4.5",
   // Les Sondages : des barres de résultats. La case cochée de la v1
   // (`cadre_icone(:sondages)`) se confondait, dans la barre, avec « Mes tâches ».
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  // « Plus » de la barre mobile : trois points.
+  plus: "M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
+  // « Mon compte ».
+  compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
 } as const;
 
 export type IconName = keyof typeof PATHS;

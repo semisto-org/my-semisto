@@ -1,0 +1,418 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { ApiError } from "../../api/client";
+import { useAddAction, useCompleteAction, useStartFollowUp, type RetrospectivePage } from "../../api/projectRetrospectives";
+import { ouvrirRecording } from "../../lib/v1";
+import { ListeCherchable } from "../../ui/ListeCherchable";
+import { focus } from "../academy/CadreAcademy";
+import { useRefocus, type Feedback } from "../meetings/Common";
+import { lien, primaire, retrosPath, useBoardId } from "./Retrospectives";
+import { champ, etiquette, TextField, type Autosave } from "./retroFields";
+
+// The end of the retro, after the v1 partials `_decisions`, `_follow` and
+// `_observations`: step 4, where the actions decided become to-dos of the
+// project (three at most, each with someone and a date); « Suivi », the
+// checklist that makes the lessons travel, the date of the follow-up visit and
+// « Préparer la rétro de suivi »; and, on a follow-up retro, what was seen
+// back on the ground. Fields save themselves as they are written; an action
+// goes through POST /recordings (type Todo, parent the retro) and its
+// completion through PATCH /recordings/:id.
+
+const secondaire = `${focus} inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-brand-600 bg-white px-4 font-bold text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const sous = "m-0 text-base font-extrabold text-loam-800";
+
+type Props = { data: RetrospectivePage; autosave: Autosave; feedback: Feedback };
+
+function Intro({ children, minutes }: { children: string; minutes?: number }) {
+  return (
+    <p className="m-0 max-w-3xl text-loam-700">
+      {minutes && <span className="mr-2 inline-block rounded-full bg-loam-100 px-2 py-0.5 text-sm font-semibold text-loam-700">{minutes} min</span>}
+      {children}
+    </p>
+  );
+}
+
+function actionRefusal(e: unknown, max: number, fallback: string) {
+  if (e instanceof ApiError && e.code === "retro_actions_full") return `${max} tâches au plus : c'est la règle de la trame. La page vient d'être relue.`;
+  if (e instanceof ApiError && e.code === "read_only_project") return "Tu lis ce projet sans pouvoir y écrire : la rétro ne se change pas d'ici.";
+  if (e instanceof ApiError && e.status === 404) return "Cette tâche n'est plus là : la page vient d'être relue.";
+  return fallback;
+}
+
+// ── Observations (a follow-up retro only) ─────────────────────────────────────
+
+const OBSERVATIONS: [string, string][] = [
+  ["survival", "Taux de reprise des plants, espèces qui ont souffert"],
+  ["ownership", "Appropriation du lieu par le client, entretien réellement fait"],
+  ["differently", "Ce qu'on concevrait différemment aujourd'hui"],
+];
+
+export function Observations({ data, autosave }: Omit<Props, "feedback">) {
+  const r = data.retrospective;
+  return (
+    <>
+      <Intro>Ce qu'on a vu en revenant sur le terrain ; c'est la matière de cette rétro de suivi.</Intro>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-3">
+        {OBSERVATIONS.map(([key, label]) => (
+          <TextField
+            key={key}
+            id={`retro-observation-${key}`}
+            label={label}
+            value={r.follow_up_observations[key] ?? ""}
+            rows={4}
+            field={(v) => ({ follow_up_observations: { [key]: v } })}
+            autosave={autosave}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ── 4. Décisions ──────────────────────────────────────────────────────────────
+
+export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
+  const r = data.retrospective;
+  const projectId = data.project.id;
+  const complete = useCompleteAction(projectId, r.id, data.project.hub_id);
+  const refocus = useRefocus();
+  const full = r.actions.length >= r.max_actions;
+
+  const toggle = (id: number, title: string, completed: boolean) => {
+    if (complete.isPending) return;
+    complete.mutate(
+      { id, completed },
+      {
+        onSuccess: () => feedback.announce(completed ? `« ${title} » est faite.` : `« ${title} » est à refaire.`),
+        onError: (e) => feedback.refuse(actionRefusal(e, r.max_actions, "La tâche n'a pas pu être cochée. Réessaie dans un instant.")),
+      },
+    );
+  };
+
+  return (
+    <>
+      <Intro minutes={10}>
+        On choisit 3 tâches maximum parmi les pistes KISS, par vote (3 gommettes par personne). Une tâche sans responsable ni échéance n'est pas une
+        tâche.
+      </Intro>
+      <p className="m-0 text-sm text-loam-700">
+        {r.actions_list ? (
+          <>
+            Chaque tâche rejoint le projet, dans la liste « {r.actions_list.title} » : elle arrive dans « Mes tâches » de la personne responsable.{" "}
+            {/* The list itself, as v1 `todolist_path` (the Tasks tab links its lists the same way). */}
+            <a href={ouvrirRecording(r.actions_list.id)} className={lien}>
+              Voir la liste de tâches
+            </a>
+          </>
+        ) : (
+          "Chaque tâche rejoint le projet, dans une liste à son nom ; elle arrive dans « Mes tâches » de la personne responsable."
+        )}
+      </p>
+
+      <h3 id="retro-actions-heading" data-focus="retro-actions" tabIndex={-1} className={`${sous} outline-none`}>
+        Tâches décidées{" "}
+        <span className="font-semibold text-loam-600">
+          ({r.actions.length} sur {r.max_actions})
+        </span>
+      </h3>
+      {r.actions.length === 0 ? (
+        <p className="m-0 text-loam-600">Aucune tâche décidée pour l'instant.</p>
+      ) : (
+        <ul aria-labelledby="retro-actions-heading" className="m-0 flex list-none flex-col gap-2 p-0" data-testid="retro-actions">
+          {r.actions.map((a) => (
+            <li key={a.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-loam-200 bg-white px-3 py-2" data-testid="retro-action">
+              <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                <input
+                  type="checkbox"
+                  checked={a.completed}
+                  disabled={!data.project.writable}
+                  aria-disabled={complete.isPending || undefined}
+                  onChange={(e) => toggle(a.id, a.title, e.target.checked)}
+                  className={`h-5 w-5 accent-brand-600 ${focus}`}
+                />
+                <span className="sr-only">Fait : {a.title}</span>
+              </label>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <Link
+                  to={`/projets/${projectId}/todos/${a.id}`}
+                  className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${a.completed ? "text-loam-500 line-through" : "text-loam-900"} hover:underline`}
+                >
+                  {a.title}
+                </Link>
+                <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+                  Responsable : {a.assignees.length ? a.assignees.join(", ") : "personne"} · Échéance : {a.due_on_label ?? "aucune"}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {data.project.writable &&
+        (full ? (
+          <p className="m-0 font-semibold text-feuille-800" data-testid="retro-actions-full">
+            Les {r.max_actions} tâches sont décidées.
+          </p>
+        ) : (
+          <ActionForm data={data} feedback={feedback} refocus={refocus} />
+        ))}
+      <p className="m-0 text-sm text-loam-700">Le point est fait à la réunion d'équipe suivante.</p>
+    </>
+  );
+}
+
+type Missing = { title: boolean; due: boolean; n: number };
+
+function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feedback: Feedback; refocus: (name: string) => void }) {
+  const r = data.retrospective;
+  const add = useAddAction(data.project.id, r.id, data.project.hub_id);
+  const [title, setTitle] = useState("");
+  const [assignee, setAssignee] = useState("");
+  const [due, setDue] = useState("");
+  // Each refusal has its number: the same refusal, repeated, is said again.
+  const [missing, setMissing] = useState<Missing | null>(null);
+  // The server refused the person (they cannot see the project): numbered too.
+  const [foreign, setForeign] = useState(0);
+  // The KISS tracks with votes, the most voted first (v1 shows five).
+  const tracks = r.notes
+    .filter((n) => ["keep", "improve", "start", "stop"].includes(n.kind) && n.votes_count > 0)
+    .sort((a, b) => b.votes_count - a.votes_count || a.id - b.id)
+    .slice(0, 5);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (add.isPending) return;
+    const t = title.trim();
+    if (!t || !due) {
+      setMissing((m) => ({ title: !t, due: !due, n: (m?.n ?? 0) + 1 }));
+      refocus(!t ? "retro-action-title" : "retro-action-due");
+      return;
+    }
+    setMissing(null);
+    add.mutate(
+      { title: t, assignee_id: assignee ? Number(assignee) : null, due_on: due },
+      {
+        onSuccess: () => {
+          setTitle("");
+          setAssignee("");
+          setDue("");
+          feedback.announce(`Tâche ajoutée au projet : « ${t} ».`);
+          // The third one closes the form: the focus goes to the list.
+          refocus(r.actions.length + 1 >= r.max_actions ? "retro-actions" : "retro-action-title");
+        },
+        onError: (x) => {
+          // The person chosen is the field at fault: said on it, and the focus goes there.
+          if (x instanceof ApiError && x.code === "not_project_members") {
+            setForeign((n) => n + 1);
+            refocus("retro-action-assignee");
+            return;
+          }
+          feedback.refuse(actionRefusal(x, r.max_actions, "La tâche n'a pas pu être ajoutée. Ce que tu as écrit est gardé : réessaie dans un instant."));
+        },
+      },
+    );
+  };
+
+  const message = missing && (missing.title && missing.due ? "Donne un intitulé et une échéance à la tâche." : missing.title ? "Donne un intitulé à la tâche." : "Donne une échéance à la tâche.");
+
+  return (
+    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-3 rounded-xl bg-loam-50 p-3" aria-labelledby="retro-action-form-title" data-testid="retro-action-form">
+      <h3 id="retro-action-form-title" className={sous}>
+        Décider une tâche
+      </h3>
+      {tracks.length > 0 && (
+        <div className="flex min-w-0 flex-col gap-1">
+          <p id="retro-tracks" className="m-0 text-sm text-loam-700">
+            Pistes les plus votées : choisis-en une pour la reprendre comme intitulé.
+          </p>
+          <ul aria-labelledby="retro-tracks" className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {tracks.map((n) => (
+              <li key={n.id} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitle(n.text);
+                    setMissing((m) => (m ? { ...m, title: false } : m));
+                    refocus("retro-action-title");
+                  }}
+                  className={`${focus} inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-3 text-left text-sm font-semibold text-loam-800 ring-1 ring-inset ring-loam-200 hover:ring-brand-400`}
+                >
+                  <span className="[overflow-wrap:anywhere]">{n.text}</span>
+                  <span className="shrink-0 text-loam-600">
+                    · {n.votes_count} vote{n.votes_count > 1 ? "s" : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="grid min-w-0 gap-3 md:grid-cols-[1fr_14rem_11rem]">
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor="retro-action-title" className={etiquette}>
+            Tâche
+          </label>
+          <input
+            id="retro-action-title"
+            data-focus="retro-action-title"
+            value={title}
+            autoComplete="off"
+            placeholder="Commencer par un verbe…"
+            aria-invalid={missing?.title || undefined}
+            aria-describedby={missing?.title ? "retro-action-error" : undefined}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setMissing((m) => (m ? { ...m, title: false } : m));
+            }}
+            className={`${champ} min-h-11`}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className={etiquette} aria-hidden="true">
+            Responsable
+          </span>
+          <div data-focus="retro-action-assignee" className="min-w-0">
+            <ListeCherchable
+              etiquette="Responsable"
+              inputId="retro-action-assignee"
+              options={[{ valeur: "", libelle: "Personne" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
+              valeur={assignee}
+              onChoisir={(v) => {
+                setAssignee(v);
+                setForeign(0);
+              }}
+              invalid={foreign > 0 || undefined}
+              describedBy={foreign > 0 ? "retro-action-assignee-error" : undefined}
+              testId="retro-action-assignee"
+            />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor="retro-action-due" className={etiquette}>
+            Échéance
+          </label>
+          <input
+            id="retro-action-due"
+            data-focus="retro-action-due"
+            type="date"
+            value={due}
+            aria-invalid={missing?.due || undefined}
+            aria-describedby={missing?.due ? "retro-action-error" : undefined}
+            onChange={(e) => {
+              setDue(e.target.value);
+              setMissing((m) => (m ? { ...m, due: false } : m));
+            }}
+            className={`${champ} min-h-11`}
+          />
+        </div>
+      </div>
+      {foreign > 0 && (
+        <p key={`foreign-${foreign}`} id="retro-action-assignee-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+          Cette personne ne voit pas ce projet : choisis un autre responsable.
+        </p>
+      )}
+      {missing && (missing.title || missing.due) && (
+        <p key={missing.n} id="retro-action-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {message}
+        </p>
+      )}
+      <div>
+        <button type="submit" aria-disabled={add.isPending || undefined} className={primaire}>
+          {add.isPending ? "Ajout…" : "Ajouter la tâche"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ── Suivi ─────────────────────────────────────────────────────────────────────
+
+const CHECKLIST: [string, string][] = [
+  ["archive", "Archiver cette rétro avec le projet, dans sa carte Semisto Designer"],
+  ["templates", "Mettre à jour les modèles concernés (devis, checklist de visite, trame de présentation client)"],
+  ["playbook", "Ajouter les leçons transversales au Playbook"],
+  ["thanks", "Envoyer un mot de remerciement au client avec la suite prévue"],
+  ["follow_up_visit", "Programmer la visite de suivi à 1 an (et idéalement à 3 ans)"],
+];
+
+export function Follow({ data, autosave, feedback }: Props) {
+  const r = data.retrospective;
+  const navigate = useNavigate();
+  const start = useStartFollowUp(data.project.id, data.project.hub_id, data.board.id);
+  const [checked, setChecked] = useState(r.checklist);
+  const [followUpOn, setFollowUpOn] = useState(r.follow_up_on ?? "");
+  const boardId = useBoardId();
+
+  const prepare = () => {
+    if (start.isPending) return;
+    start.mutate(
+      { held_on: followUpOn || null, facilitator_id: r.facilitator?.id ?? null },
+      {
+        onSuccess: (x) =>
+          navigate(retrosPath(data.project.id, boardId, `/${x.recording.id}`), {
+            state: { annonce: "Rétro de suivi créée, avec la même trame." },
+          }),
+        onError: (e) => feedback.refuse(actionRefusal(e, r.max_actions, "La rétro de suivi n'a pas pu être créée. Réessaie dans un instant.")),
+      },
+    );
+  };
+
+  return (
+    <>
+      <Intro>
+        La rétro n'a de valeur que si les leçons changent la façon de travailler sur le projet suivant. Une personne désignée s'en charge dans la
+        semaine.
+      </Intro>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" data-testid="retro-checklist">
+        <legend className={`${sous} mb-1 p-0`}>À faire dans la semaine</legend>
+        {CHECKLIST.map(([item, label]) => (
+          <label key={item} className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] text-loam-800">
+            <input
+              type="checkbox"
+              checked={!!checked[item]}
+              disabled={autosave.readOnly}
+              onChange={(e) => {
+                setChecked((c) => ({ ...c, [item]: e.target.checked }));
+                autosave.now(`checklist-${item}`, { checklist: { [item]: e.target.checked } });
+              }}
+              className={`mt-0.5 h-5 w-5 shrink-0 accent-brand-600 ${focus}`}
+            />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex max-w-xs min-w-0 flex-col gap-1">
+        <label htmlFor="retro-follow-up-on" className={etiquette}>
+          Date de la visite de suivi
+        </label>
+        <input
+          id="retro-follow-up-on"
+          type="date"
+          value={followUpOn}
+          readOnly={autosave.readOnly}
+          onChange={(e) => {
+            setFollowUpOn(e.target.value);
+            autosave.now("follow_up_on", { follow_up_on: e.target.value });
+          }}
+          className={`${champ} min-h-11`}
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className={sous}>Lors de la visite de suivi, on observe :</h3>
+        <ul className="m-0 list-disc pl-5 text-[15px] text-loam-700">
+          <li>le taux de reprise des plants et les espèces qui ont souffert ;</li>
+          <li>l'appropriation du lieu par le client et l'entretien réellement fait ;</li>
+          <li>ce qu'on concevrait différemment aujourd'hui.</li>
+        </ul>
+        <p className="m-0 text-sm text-loam-700">Ces observations alimentent une courte rétro de suivi (30 min) avec la même trame.</p>
+      </div>
+      {data.project.writable && r.kind !== "follow_up" && (
+        <div>
+          <button type="button" onClick={prepare} aria-disabled={start.isPending || undefined} className={secondaire} data-testid="retro-start-follow-up">
+            {start.isPending ? "Création…" : "Préparer la rétro de suivi"}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

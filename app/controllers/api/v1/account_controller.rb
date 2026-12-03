@@ -21,12 +21,18 @@ module Api
     # (des portes d'authentification), le dépôt d'un avatar (un fichier), et
     # l'ADRESSE E-MAIL — la changer par jeton suffirait à prendre le compte,
     # puisque le lien de réinitialisation partirait à la nouvelle adresse. Un
-    # jeton volé ne doit pas pouvoir se convertir en compte volé.
+    # jeton volé ne doit pas pouvoir se convertir en compte volé. Ces gestes-là
+    # vivent dans `AccountSecurityController`, à l'écran seulement.
     class AccountController < BaseController
+      CHEMINS = Rails.application.routes.url_helpers
+
       before_action { require_scope!(:projecto) }
 
+      # La lecture porte aussi les choix de l'écran v2 « Mon compte », avec
+      # leurs libellés (langues, formats d'heure, fuseaux, mois, portée, types
+      # de notification, jours) : rien de plus que ce que montre l'écran v1.
       def show
-        render json: { account: account_json }
+        render json: { account: account_json, choices: choices, timesheet_ratio: timesheet_ratio }
       end
 
       def update
@@ -103,9 +109,65 @@ module Api
 
       private
 
+      # #747 : le ratio facturé/bénévole du profil v1, sur l'année en cours, en
+      # lecture seule : la même requête que l'écran (`Reports::TimesheetQuery`,
+      # mêmes droits, heures de démo et projets sans suivi du temps exclus).
+      # Hors d'un hub, pas de périmètre où compter : `nil`, comme la v1 qui ne
+      # rend pas la section.
+      def timesheet_ratio
+        return nil if Current.hub.nil?
+
+        today = Time.use_zone(user.timezone.presence || Time.zone) { Date.current }
+        from = today.beginning_of_year
+        q = Reports::TimesheetQuery.new(user: user, hub: Current.hub, from: from, to: today, person: user, tracked_only: true)
+        {
+          from: from.iso8601, to: today.iso8601,
+          share: q.billable_share,
+          total_hours: q.total_hours,
+          within_package_hours: q.within_package_hours,
+          beyond_package_hours: q.beyond_package_hours,
+          volunteer_hours: q.volunteer_hours,
+          billable_hours: q.billable_hours,
+          # Pas de « 0 € » sur du travail non chiffré : la valorisation n'existe que s'il y a un taux.
+          value_cents: q.valued? ? q.billable_value_cents : nil,
+          valued_hours: q.valued? ? q.valued_hours : nil
+        }
+      end
+
       def user = Current.user
 
       def boolean(value) = ActiveModel::Type::Boolean.new.cast(value) ? true : false
+
+      def choices
+        # L'aperçu à l'heure de la personne (son fuseau), pas à celle de la requête.
+        now = user.timezone.present? ? Time.current.in_time_zone(user.timezone) : Time.current
+        {
+          locales: User::LOCALES.map { |code| { key: code, label: I18n.t("account.locales.#{code}") } },
+          time_formats: User::TIME_FORMATS.map do |code|
+            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(User.new(time_format: code).time_format_pattern) }
+          end,
+          timezones: ActiveSupport::TimeZone.all.map { |z| { key: z.name, label: z.to_s } },
+          months: (1..12).map { |m| { key: m, label: I18n.t("date.month_names")[m].capitalize } },
+          notification_scopes: User::NOTIFICATION_SCOPES.map { |k| { key: k, label: I18n.t("account.notifications.scope.#{k}") } },
+          notification_kinds: User::MUTABLE_NOTIFICATION_KINDS.map { |k| { key: k, label: I18n.t("account.notifications.kinds.#{k}") } },
+          days: [ 1, 2, 3, 4, 5, 6, 0 ].map { |d| { key: d, label: I18n.t("account.notifications.days.#{d}") } }
+        }
+      end
+
+      def avatar_url(u)
+        return nil unless u.avatar.attached?
+        return CHEMINS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
+
+        CHEMINS.rails_representation_path(u.avatar_variant, only_path: true)
+      end
+
+      # La phrase v1 de l'absence : en cours, ou prévue.
+      def away_text(u)
+        return nil unless u.away_from.present? && u.away_until.present?
+
+        I18n.t(u.away? ? "account.away.current" : "account.away.planned",
+               from: I18n.l(u.away_from, format: :long), until: I18n.l(u.away_until, format: :long))
+      end
 
       def account_json
         u = user.reload
@@ -119,8 +181,9 @@ module Api
           secondary_emails: (u.member&.secondary_emails || []).map { |me| { id: me.id, email: me.email, confirmed: me.confirmed? } },
           available_locales: User::LOCALES,
           time_format: u.time_format, background_tint: u.background_tint,
-          background_tints: User::BACKGROUND_TINT_KEYS, avatar: u.avatar.attached?,
-          away: { from: u.away_from, until: u.away_until, message: u.away_message },
+          background_tints: User::BACKGROUND_TINT_KEYS, avatar: u.avatar.attached?, avatar_url: avatar_url(u),
+          away: { from: u.away_from, until: u.away_until, message: u.away_message, text: away_text(u) },
+          notifications_silenced: u.notifications_silenced?,
           notifications: {
             boost_notifications: u.boost_notifications, web_push_enabled: u.web_push_enabled,
             notification_scope: u.notification_scope,
