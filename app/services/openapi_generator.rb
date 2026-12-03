@@ -2220,12 +2220,7 @@ class OpenapiGenerator
         "get" => { "summary" => "List the hub's legal structures (name, VAT regime, default) — structure_id for pieces" }
       },
       # Administratio — grand livre + rapprochement (mandat autonomie 2026-07-22).
-      "/administratio/transactions" => {
-        "get" => { "summary" => "List ledger transactions (filter by status, cash_account_id, q, from, to, limit, offset)" }
-      },
-      "/administratio/transactions/{id}" => {
-        "get" => { "summary" => "Show a ledger transaction" }
-      },
+      # La liste et la fiche (le tableau des Mouvements, A5) : Paths::Administratio.
       "/administratio/transactions/{id}/reconcile" => {
         "post" => { "summary" => "Reconcile with a document (document_type: Expense|Revenue|VatDeclaration, document_id) — marks the piece paid/received; a VAT filing gets the movement's date as its payment date (paying VAT settles a debt: no expense)" },
         "delete" => { "summary" => "Undo the reconciliation" }
