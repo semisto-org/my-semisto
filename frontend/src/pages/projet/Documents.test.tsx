@@ -161,7 +161,7 @@ describe("Documents d'un projet", () => {
 
     expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
     expect(screen.getByRole("link", { name: "Compte rendu de visite" })).toHaveAttribute("href", "/projets/7/documents/document/201");
-    expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/ouvrir/recording/202");
+    expect(screen.getByRole("link", { name: "Bilan 2026.pdf" })).toHaveAttribute("href", "/projets/7/documents/fichier/202");
     expect(screen.getByRole("link", { name: "Tableau des semis" })).toHaveAttribute("href", "/ouvrir/recording/203");
 
     const dossiers = [...document.querySelectorAll('li[data-type="Vault"] p:nth-of-type(2)')].map((p) => p.firstChild?.textContent);
@@ -183,7 +183,7 @@ describe("Documents d'un projet", () => {
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
   });
 
-  it("le menu « + Nouveau » : le composeur v2 pour un document, la v1 pour le reste, dans ce dossier", async () => {
+  it("le menu « + Nouveau » : le composeur v2 pour un document et des fichiers, la v1 pour un lien ou un dossier, dans ce dossier", async () => {
     stub();
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
@@ -192,8 +192,9 @@ describe("Documents d'un projet", () => {
     const menu = bascule.closest("details") as HTMLElement;
     expect(within(menu).getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=100");
     expect(within(menu).getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau_lien");
-    expect(within(menu).getByRole("link", { name: "Fichier ou dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
-    expect(within(menu).getAllByRole("link")).toHaveLength(3);
+    expect(within(menu).getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projets/7/documents/fichiers/nouveau?dossier=100");
+    expect(within(menu).getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=nouveau");
+    expect(within(menu).getAllByRole("link")).toHaveLength(4);
   });
 
   it("le menu se ferme à Échap et rend le focus à son bouton", async () => {

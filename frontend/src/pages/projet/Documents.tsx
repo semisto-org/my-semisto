@@ -14,6 +14,7 @@ import {
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
 import { lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
+import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { ouvrirBrouillon, ouvrirProjet, ouvrirRecording } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -21,8 +22,9 @@ import { DocumentsEnTete } from "./DocumentsEnTete";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
 // l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un, comme les
-// documents (leur page et « Nouveau document ») ; un fichier ou un lien cloud
-// s'ouvre dans la v1, comme les autres entrées du menu « + Nouveau ». Les quatre tris de la v1, « Par type »
+// documents et les fichiers (leur page, « Nouveau document » et « Envoyer des
+// fichiers ») ; un lien cloud s'ouvre dans la v1, comme les entrées « Lien
+// cloud » et « Dossier » du menu « + Nouveau ». Les quatre tris de la v1, « Par type »
 // par défaut : l'ordre rendu par le serveur.
 
 const bouton =
@@ -354,7 +356,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         ) : (
           <ul className="m-0 list-none border-t border-loam-900/10 p-0">
             {lignes.map((l) => (
-              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} lienDocument={(d) => lienDuDocument(projetId, d)} ouvrirDossier={viderFiltre} />
+              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} lienDocument={(d) => lienDuDocument(projetId, d)} lienFichier={(f) => lienDuFichier(projetId, f)} ouvrirDossier={viderFiltre} />
             ))}
           </ul>
         )}
@@ -390,9 +392,9 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   );
 }
 
-// Le menu « + Nouveau » de la v1. « Document » ouvre le composeur v2 dans ce
-// dossier ; les autres entrées ouvrent le formulaire v1, par la porte /ouvrir
-// (hub du dossier, écriture vérifiée).
+// Le menu « + Nouveau » de la v1. « Document » et « Fichiers » ouvrent leurs
+// écrans v2 dans ce dossier ; « Lien cloud » et « Dossier » ouvrent le
+// formulaire v1, par la porte /ouvrir (hub du dossier, écriture vérifiée).
 // Sous sm, le panneau s'insère dans la page (jamais hors écran à 320 px) ;
 // au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
 // bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
@@ -440,13 +442,18 @@ function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: num
           </Link>
         </li>
         <li>
+          <Link to={lienEnvoyerFichiers(projetId, dossierId)} className={entree}>
+            Fichiers
+          </Link>
+        </li>
+        <li>
           <a href={porte("nouveau_lien")} className={entree}>
             Lien cloud
           </a>
         </li>
         <li>
           <a href={porte("nouveau")} className={entree}>
-            Fichier ou dossier
+            Dossier
           </a>
         </li>
       </ul>
@@ -492,9 +499,15 @@ function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
 const etire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
 
-type PropsLigne = { ligne: Ligne; lienDossier: (d: Dossier) => string; lienDocument: (id: number) => string; ouvrirDossier: () => void };
+type PropsLigne = {
+  ligne: Ligne;
+  lienDossier: (d: Dossier) => string;
+  lienDocument: (id: number) => string;
+  lienFichier: (id: number) => string;
+  ouvrirDossier: () => void;
+};
 
-function LigneCoffre({ ligne, lienDossier, lienDocument, ouvrirDossier }: PropsLigne) {
+function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, ouvrirDossier }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -524,8 +537,8 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, ouvrirDossier }: PropsL
             <Link to={lienDossier(ligne.r)} onClick={ouvrirDossier} className={etire}>
               {r.title}
             </Link>
-          ) : r.recordable_type === "Document" ? (
-            <Link to={lienDocument(r.id)} className={etire}>
+          ) : r.recordable_type === "Document" || r.recordable_type === "Upload" ? (
+            <Link to={r.recordable_type === "Document" ? lienDocument(r.id) : lienFichier(r.id)} className={etire}>
               {r.title}
             </Link>
           ) : (
