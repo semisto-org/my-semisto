@@ -168,7 +168,7 @@ function stub({
   return appels;
 }
 
-function renderPage(entree: string) {
+function renderPage(entree: string | { pathname: string; search?: string; state?: unknown }) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -623,5 +623,12 @@ describe("Administratif, Dépenses", () => {
     renderPage("/administratif/depenses");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+  });
+
+  it("arrivée depuis un autre écran (Peppol, « Créer la dépense ») : son message est dit, une fois la liste là", async () => {
+    stub();
+    renderPage({ pathname: "/administratif/depenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
+    await screen.findByTestId("tableau");
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
   });
 });
