@@ -27,6 +27,9 @@ const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
 const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
 
+// Contacts, de même, à qui a la lentille `contacto` dans ce hub.
+const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
+
 // Des cibles de 44 px (7 entrées tiennent à 320 px : 7 × 44 = 308).
 const itemClass =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
@@ -39,6 +42,7 @@ export function Shell() {
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
+    ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
   ];
   const entrees = [...ENTRIES.slice(0, 7), ...lentilles, ...ENTRIES.slice(7)];
 

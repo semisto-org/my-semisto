@@ -86,9 +86,10 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   # cadre — repasse au rouge ici, ce qui est exactement le retour en arrière que
   # cette issue interdit.
   #
-  # La carte se reconnaît à son `.shadow-card`, la seule classe que
-  # `sessions/new` porte et qu'aucun échafaudage ne pose (application.css).
-  CARTE = "div.shadow-card".freeze
+  # C10 : la carte blanche est devenue la colonne de la maquette
+  # ActivationCompte, sans cadre ; elle se reconnaît à son `data-testid`, que
+  # seule la coquille `passwords/_screen` pose.
+  CARTE = "[data-testid=ecran-compte]".freeze
 
   test "l'écran « mot de passe oublié » porte la carte, et son formulaire est dedans" do
     get new_password_path
@@ -105,10 +106,12 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get edit_password_path(@user.password_reset_token)
     assert_select CARTE, 1
     assert_select "#{CARTE} form" do
-      assert_select "label.form-label", 2
+      assert_select "label.form-label", 3
       assert_select "input.input[type=password]", 2
+      assert_select "input.input[type=email][readonly][autocomplete=username]:not([name])", 1
     end
     assert_select "h1", I18n.t("ui.update_your_password")
+    assert_select "[data-testid=aide-compte]", /15 minutes/
     assert_no_scaffolding
   end
 
@@ -122,7 +125,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get edit_password_path(jeton)
     assert_response :success
     assert_select CARTE, 1
-    assert_select "#{CARTE} [data-testid=resend-invitation]", 1
+    assert_select "#{CARTE} button[autofocus][data-testid=resend-invitation]", 1
     assert_select "#{CARTE} form[method=post][action=?]", resend_password_path(jeton)
     assert_select "h1", I18n.t("ui.invitation_expired_title")
     assert_select "a[href=?]", new_session_path, { count: 1 }, "l'écran offre un retour vers la connexion (ISC-1231)"
@@ -144,6 +147,42 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#alert", 1
     assert_select "#{CARTE} #alert", 1
+  end
+
+  # ── C10 : l'activation, d'après la maquette ActivationCompte ────────────────
+  test "un lien d'invitation valide accueille par le prénom et active le compte" do
+    get edit_password_path(@user.invitation_token)
+    assert_response :success
+    @user.update_columns(first_name: "Léa")
+    get edit_password_path(@user.invitation_token)
+    assert_select "h1", "Bonjour Léa !"
+    assert_select "#{CARTE} [data-testid=adresse-compte][value=?]", @user.email_address
+    assert_select "#{CARTE} button[type=submit]", /#{I18n.t("ui.compte.activer")}/
+    assert_select "[data-testid=aide-compte]", /10 jours/
+    assert_select "input[aria-describedby=conseil_mot_de_passe]"
+    assert_select "#conseil_mot_de_passe"
+  end
+
+  test "sans prénom, l'accueil ne recopie pas le nom complet" do
+    @user.update_columns(first_name: nil)
+    get edit_password_path(@user.invitation_token)
+    assert_select "h1", "Bonjour !"
+  end
+
+  test "l'adresse montrée n'est pas lue : seul le mot de passe change" do
+    token = @user.invitation_token
+    adresse = @user.email_address
+    put password_path(token), params: { email_address: "autre@exemple.org", password: "une phrase solide", password_confirmation: "une phrase solide" }
+    assert_redirected_to new_session_path
+    assert_equal adresse, @user.reload.email_address
+    assert @user.authenticate("une phrase solide")
+  end
+
+  test "les écrans du compte n'ont ni barre de l'app ni message flottant" do
+    get new_password_path
+    assert_select "#shell_messages", 0
+    assert_select "footer.tn-my-bar", 0
+    assert_select "header[data-tn-entete]", 0
   end
 
   private

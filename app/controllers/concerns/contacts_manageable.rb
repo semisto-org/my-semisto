@@ -30,11 +30,8 @@ module ContactsManageable
   # Design : « pas de tri pour le tri » — un CRM ne se parcourt ni par e-mail ni par
   # téléphone). Deux tris seulement : le Nom (personnes ET organisations d'une même
   # main) et la fraîcheur (Mise à jour). `maj` desc est le tri par DÉFAUT.
-  CONTACT_SORTS = {
-    "nom" => "LOWER(COALESCE(NULLIF(contacts.organisation_name, ''), contacts.last_name, contacts.first_name, contacts.email))",
-    "maj" => "contacts.updated_at"
-  }.freeze
-  DEFAULT_CONTACT_SORT = "maj".freeze
+  CONTACT_SORTS = ContactsListe::TRIS
+  DEFAULT_CONTACT_SORT = ContactsListe::TRI_DEFAUT
 
   included do
     before_action :set_contact, only: %i[show edit update destroy comment impersonate portal_access]
@@ -171,19 +168,7 @@ module ContactsManageable
   # (par lien ou par e-mail) ; `off` = tout le reste. Sous-requêtes sur members
   # (portée globale) — jamais de fuite inter-hubs, le scope reste hub.
   def filter_by_portal(scope, value)
-    enabled        = Member.where(id: MemberEnrollment.select(:member_id))
-    enabled_ids    = enabled.select(:id).to_sql
-    enabled_emails = enabled.select(:email).to_sql # members.email est normalisé (downcase)
-    case value
-    when "on"
-      scope.where("contacts.member_id IN (#{enabled_ids}) OR LOWER(contacts.email) IN (#{enabled_emails})")
-    when "off"
-      scope.where(
-        "(contacts.member_id IS NULL OR contacts.member_id NOT IN (#{enabled_ids})) " \
-        "AND (contacts.email IS NULL OR LOWER(contacts.email) NOT IN (#{enabled_emails}))"
-      )
-    else scope
-    end
+    ContactsListe.filtrer_acces(scope, value) # la v2 (C1) filtre par le même code
   end
 
   # Résout par E-MAIL les Members des contacts dont `member_id` n'est pas (encore) posé
@@ -199,12 +184,7 @@ module ContactsManageable
   # Clause de tri du tableau (colonne cliquable). Sans paramètre, tri par DÉFAUT =
   # Mise à jour décroissante (fraîcheur). NULLS LAST pour ne pas remonter les vides.
   def contacts_order_clause
-    if params[:sort].present? && CONTACT_SORTS.key?(params[:sort])
-      dir = params[:dir] == "desc" ? "DESC" : "ASC"
-      Arel.sql("#{CONTACT_SORTS[params[:sort]]} #{dir} NULLS LAST")
-    else
-      Arel.sql("#{CONTACT_SORTS[DEFAULT_CONTACT_SORT]} DESC NULLS LAST")
-    end
+    ContactsListe.ordre(params[:sort].presence, params[:dir]) # la v2 (C1) trie par le même code
   end
 
   # Recherche dans TOUS les champs texte du contact (2026-10-06) — la même que

@@ -1,0 +1,253 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { LigneContact, ListeContacts } from "../../api/contacts";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1,
+    name: "Léa Martin",
+    first_name: "Léa",
+    last_name: "Martin",
+    email: "lea@exemple.org",
+    kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
+    grants,
+  },
+});
+
+const ligne = (id: number, nom: string, reste: Partial<LigneContact> = {}): LigneContact => ({
+  id,
+  nom,
+  initiales: nom
+    .split(" ")
+    .map((m) => m[0])
+    .join(""),
+  organisation: false,
+  ligne: null,
+  url: `/contacto/contacts/${id}`,
+  organisations: [],
+  etiquettes: [],
+  acces: null,
+  derniere_visite: null,
+  jamais_venu: false,
+  mis_a_jour: new Date().toISOString(),
+  ...reste,
+});
+
+function liste(p: URLSearchParams, { admin = true, promue = false }: { admin?: boolean; promue?: boolean } = {}): ListeContacts {
+  const type = p.get("type") === "organisation" ? "organisation" : "person";
+  const q = p.get("q") ?? "";
+  const tri = p.get("tri") === "nom" ? "nom" : "maj";
+  const lignes =
+    type === "organisation"
+      ? [ligne(20, "Coopérative Exemple", { organisation: true, etiquettes: ["fournisseur"] })]
+      : [
+          ligne(5, "Alice EXEMPLE", {
+            ligne: "alice@exemple.org",
+            organisations: ["Coopérative Exemple"],
+            etiquettes: ["bénévole", "forêt comestible", "pépinière", "presse"],
+            acces: admin ? "membre" : null,
+            derniere_visite: new Date(Date.now() - 2 * 86400000).toISOString(),
+          }),
+          ligne(6, "Bruno EXEMPLE", { ligne: "bruno@exemple.org", acces: admin ? (promue ? "membre" : "promouvoir") : null, jamais_venu: false }),
+          ligne(7, "Chloé EXEMPLE", { acces: admin ? "sans_email" : null }),
+        ];
+  return {
+    type,
+    filtres: {
+      q,
+      tag_id: p.get("tag_id") ? Number(p.get("tag_id")) : null,
+      acces: (p.get("acces") as "on" | "off" | null) ?? null,
+      tri,
+      sens: p.get("sens") === "asc" ? "asc" : "desc",
+    },
+    etiquettes: [
+      { id: 3, nom: "bénévole" },
+      { id: 4, nom: "fournisseur" },
+    ],
+    total: lignes.length,
+    page: Number(p.get("page") ?? 1),
+    pages: 2,
+    par_page: 60,
+    autre_famille: q ? 2 : null,
+    admin,
+    liens: {
+      nouveau: type === "organisation" ? "/contacto/contacts/new?kind=organisation" : "/contacto/contacts/new",
+      doublons: "/app/contacts/doublons",
+      fusion: "/app/contacts/fusion",
+    },
+    lignes,
+  };
+}
+
+function stub({ grants = ["contacto"], admin = true, promotion = 200 }: { grants?: string[]; admin?: boolean; promotion?: number } = {}) {
+  const appels: { url: string; method: string }[] = [];
+  let promue = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      appels.push({ url, method: init?.method ?? "GET" });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/portal_access")) {
+        if (promotion !== 200) return ok({ error: { code: promotion === 422 ? "email_required" : "forbidden" } }, promotion);
+        promue = true;
+        return ok({ id: 6, already_member: false });
+      }
+      if (url.includes("/my/contacts")) return ok({ contacts_liste: liste(new URL(url, "http://x").searchParams, { admin, promue }) });
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("Contacts, la liste", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("les personnes : les champs de la v1 sur chaque ligne, les liens de la lentille et l'entrée du shell", async () => {
+    stub();
+    renderPage("/contacts");
+    const lignes = await screen.findAllByTestId("contacts-ligne");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Contacts (CRM)");
+    expect(screen.getAllByRole("link", { name: "Contacts" })[0]).toHaveAttribute("href", "/contacts");
+    expect(within(screen.getByRole("navigation", { name: "Type de contact" })).getByRole("link", { name: "Personnes" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    const alice = lignes[0]!;
+    expect(within(alice).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/contacto/contacts/5");
+    expect(alice).toHaveTextContent("alice@exemple.org");
+    expect(within(alice).getByTestId("contact-organisations")).toHaveTextContent("Coopérative Exemple");
+    const etiquettes = within(alice).getByTestId("contact-etiquettes");
+    expect(etiquettes).toHaveTextContent("bénévole");
+    expect(etiquettes).toHaveTextContent("+2");
+    expect(etiquettes).toHaveTextContent("pépinière, presse");
+    expect(within(alice).getByTestId("contact-acces")).toHaveTextContent("Membre ASBL");
+    expect(within(alice).getByTestId("contact-connexion")).toHaveTextContent("il y a 2 jours");
+    expect(within(lignes[1]!).getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ })).toBeInTheDocument();
+    expect(within(lignes[2]!).getByTestId("contact-acces")).toHaveTextContent("Pas d'e-mail");
+
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacto/contacts/new");
+    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacts/doublons");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
+    expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
+    expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
+    expect(document.body.textContent).not.toContain("\u2014");
+  });
+
+  it("une personne qui n'est pas admin du hub ne voit pas la cellule Accès", async () => {
+    stub({ admin: false });
+    renderPage("/contacts");
+    const lignes = await screen.findAllByTestId("contacts-ligne");
+    expect(within(lignes[0]!).getByTestId("contact-acces")).toHaveTextContent("réservé aux admins du hub");
+    expect(screen.queryByRole("button", { name: /Promouvoir/ })).toBeNull();
+  });
+
+  it("sans la lentille contacto : accès réservé, aucune requête, pas d'entrée dans le shell", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/contacts");
+    expect(await screen.findByText("Accès réservé")).toBeInTheDocument();
+    expect(appels.some((a) => a.url.includes("/my/contacts"))).toBe(false);
+    expect(screen.queryByRole("link", { name: "Contacts" })).toBeNull();
+  });
+
+  it("les organisations : la famille change dans l'adresse, le filtre Accès disparaît, les colonnes suivent", async () => {
+    stub();
+    const router = renderPage("/contacts?acces=on&q=exemple");
+    await screen.findAllByTestId("contacts-ligne");
+    expect(screen.getByRole("combobox", { name: "Filtrer par accès à My Semisto" })).toHaveValue("Accès activé");
+    const autre = screen.getByTestId("contacts-autre-famille");
+    expect(autre).toHaveTextContent("2 organisations correspondent aussi à « exemple »");
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Type de contact" })).getByRole("link", { name: "Organisations" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=exemple&type=organisation"));
+    await screen.findByText("Coopérative Exemple");
+    expect(screen.queryByRole("combobox", { name: "Filtrer par accès à My Semisto" })).toBeNull();
+    const entetes = within(screen.getByRole("region", { name: "Organisations" }))
+      .getAllByRole("columnheader")
+      .map((t) => t.textContent);
+    expect(entetes).toEqual(["Contact", "Étiquettes", "Mise à jour▾"]);
+    expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacto/contacts/new?kind=organisation");
+    expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export?q=exemple&type=organisation");
+  });
+
+  it("les filtres partent dans la requête ; Réinitialiser garde la famille et rend le focus à la recherche", async () => {
+    const appels = stub();
+    const router = renderPage("/contacts?type=organisation&page=2");
+    await screen.findAllByTestId("contacts-ligne");
+    const champ = screen.getByRole("combobox", { name: "Filtrer par étiquette" });
+    champ.focus();
+    fireEvent.change(champ, { target: { value: "fourn" } });
+    fireEvent.keyDown(champ, { key: "Enter" });
+    await waitFor(() => expect(router.state.location.search).toBe("?type=organisation&tag_id=4"));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/my/contacts?type=organisation&tag_id=4"))).toBe(true));
+    expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export?type=organisation&tag_id=4");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Réinitialiser" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?type=organisation"));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Rechercher dans tous les champs" }));
+  });
+
+  it("deux tris : l'en-tête dit son ordre (aria-sort) et le lien inverse le sens", async () => {
+    stub();
+    const router = renderPage("/contacts");
+    await screen.findAllByTestId("contacts-ligne");
+    const [contact, , , , , maj] = within(screen.getByRole("region", { name: "Personnes" })).getAllByRole("columnheader");
+    expect(maj).toHaveAttribute("aria-sort", "descending");
+    expect(contact).toHaveAttribute("aria-sort", "none");
+    fireEvent.click(within(contact!).getByRole("link", { name: "Contact" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?tri=nom&sens=asc"));
+    await waitFor(() =>
+      expect(within(screen.getByRole("region", { name: "Personnes" })).getAllByRole("columnheader")[0]).toHaveAttribute("aria-sort", "ascending"),
+    );
+    expect(screen.getByTestId("contacts-tri-nom")).toHaveAttribute("href", "/contacts?tri=nom&sens=desc");
+  });
+
+  it("promouvoir en membre : confirmation, appel, liste relue, annonce, focus sur la personne", async () => {
+    const appels = stub();
+    renderPage("/contacts");
+    await screen.findAllByTestId("contacts-ligne");
+    const confirmer = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const bouton = screen.getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ });
+    fireEvent.click(bouton);
+    expect(appels.some((a) => a.url.includes("/portal_access"))).toBe(false);
+    fireEvent.click(bouton);
+    expect(confirmer).toHaveBeenLastCalledWith(expect.stringContaining("Promouvoir Bruno EXEMPLE en membre adhérent ?"));
+    await waitFor(() => expect(appels.some((a) => a.url === "/api/v1/contacto/contacts/6/portal_access" && a.method === "POST")).toBe(true));
+    expect(await screen.findByTestId("contacts-annonce")).toHaveTextContent("Bruno EXEMPLE est maintenant membre de l'ASBL.");
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getAllByTestId("contacts-ligne")[1]!).getByRole("link", { name: "Bruno EXEMPLE" })));
+    expect(within(screen.getAllByTestId("contacts-ligne")[1]!).getByTestId("contact-acces")).toHaveTextContent("Membre ASBL");
+  });
+
+  it("une promotion refusée le dit dans une alerte qui prend le focus", async () => {
+    stub({ promotion: 422 });
+    renderPage("/contacts");
+    await screen.findAllByTestId("contacts-ligne");
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: /Promouvoir en membre.*Bruno EXEMPLE/ }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Bruno EXEMPLE n'a pas d'e-mail");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+  });
+});

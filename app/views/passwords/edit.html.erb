@@ -1,22 +1,45 @@
-<% content_for :message_in_view, "1" %><%# #1187 c — le message va DANS la carte ; le layout se tait. %>
+<%# C10 : l'écran où l'on choisit son mot de passe, d'après ActivationCompte.
+
+    Deux jetons y mènent (#1187) : l'invitation (10 jours, quelqu'un d'autre a
+    agi : on ACCUEILLE, « Bonjour Léa ! ») et le reset self-service (15 min,
+    la personne vient de le demander : on MODIFIE). Même formulaire, mêmes
+    champs, même PUT : seuls le titre, le bouton et l'encart d'aide changent.
+
+    L'adresse est montrée en lecture seule, dans un champ `autocomplete=username`
+    du formulaire : c'est ce qui permet au gestionnaire de mots de passe
+    d'enregistrer le couple. Le contrôleur ne la lit pas (`params.permit`
+    n'accepte que les deux mots de passe). %>
+<% activation = @activation %>
+<%# Le prénom seul ; sans prénom, « Bonjour ! » plutôt qu'un nom complet qui
+    peut n'être qu'une adresse e-mail. %>
+<% prenom = @user.first_name.to_s.strip.presence %>
+<% bonjour = prenom ? t("ui.compte.bonjour", prenom: prenom) : t("ui.compte.bonjour_sans_prenom") %>
+<% duree = distance_of_time_in_words(0, activation ? User::INVITATION_TOKEN_EXPIRES_IN : @user.password_reset_token_expires_in) %>
 <%= render layout: "screen",
-           locals: { title: t("ui.update_your_password"),
-                     subtitle: t("ui.update_your_password_subtitle") } do %>
-  <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |form| %>
+           locals: { title: activation ? bonjour : t("ui.update_your_password"),
+                     subtitle: activation ? t("ui.compte.activation_sous_titre") : t("ui.update_your_password_subtitle"),
+                     aside: { titre: t("ui.compte.lien_expire_titre"),
+                              corps: activation ? t("ui.compte.lien_activation_corps", duree: duree) : t("ui.compte.lien_reset_corps", duree: duree) } } do %>
+  <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-5" do |form| %>
+    <div>
+      <%= label_tag "compte_adresse", t("ui.enter_your_email_address"), class: "form-label" %>
+      <%= email_field_tag nil, @user.email_address, id: "compte_adresse", readonly: true, autocomplete: "username",
+            class: "input rounded-2xl bg-loam-100 text-loam-600", data: { testid: "adresse-compte" } %>
+    </div>
+
     <div>
       <%= form.label :password, t("ui.enter_new_password"), class: "form-label" %>
       <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password",
-            placeholder: t("ui.enter_new_password"), maxlength: 72,
-            class: "input" %>
+            maxlength: 72, class: "input rounded-2xl", aria: { describedby: "conseil_mot_de_passe" } %>
+      <p class="form-help" id="conseil_mot_de_passe"><%= t("ui.compte.conseil_mot_de_passe") %></p>
     </div>
 
     <div>
       <%= form.label :password_confirmation, t("ui.repeat_new_password"), class: "form-label" %>
       <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password",
-            placeholder: t("ui.repeat_new_password"), maxlength: 72,
-            class: "input" %>
+            maxlength: 72, class: "input rounded-2xl" %>
     </div>
 
-    <%= form.submit t("ui.save"), class: "btn btn-primary w-full" %>
+    <%= render "passwords/gros_bouton", libelle: activation ? t("ui.compte.activer") : t("ui.compte.enregistrer") %>
   <% end %>
 <% end %>

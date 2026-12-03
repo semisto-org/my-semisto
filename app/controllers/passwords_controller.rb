@@ -1,5 +1,9 @@
 class PasswordsController < ApplicationController
   allow_unauthenticated_access
+  # C10 : les écrans du compte (activation, mot de passe oublié, lien périmé)
+  # ont leur coquille à eux, d'après la maquette ActivationCompte : pas de
+  # chrome de l'app, une illustration à côté du formulaire sur grand écran.
+  layout "compte"
   before_action :set_user_by_token, only: %i[ edit update ]
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_password_path, alert: t("flash.passwords.retry_later") }
   rate_limit to: 5, within: 3.minutes, only: :resend, with: -> { redirect_to new_password_path, alert: t("flash.passwords.retry_later") }
@@ -64,7 +68,7 @@ class PasswordsController < ApplicationController
 
       @user, etat = User.resolve_invitation_token(params[:token])
       case etat
-      when :valid then nil
+      when :valid then @activation = true # l'écran accueille au lieu de « modifier »
       when :expired then render :expired
       when :used then redirect_to new_session_path, notice: t("flash.passwords.already_active")
       else redirect_to new_password_path, alert: t("flash.passwords.invalid_link")

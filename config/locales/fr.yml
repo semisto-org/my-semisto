@@ -4257,7 +4257,7 @@ fr:
       mismatch: "Les mots de passe ne correspondent pas."
       invalid_link: "Le lien de réinitialisation est invalide ou a expiré."
       # #1187 b — les deux sorties de l'écran « ce lien a expiré ».
-      invitation_resent: "Un nouveau lien vient de partir vers %{email}. Ouvre-le pour choisir ton mot de passe — il est valable %{duration}."
+      invitation_resent: "Un nouveau lien vient de partir vers %{email}. Ouvre-le pour choisir ton mot de passe : il est valable %{duration}."
       already_active: "Ton compte est déjà actif : connecte-toi ci-dessous."
     folders:
       created: "Dossier créé."
@@ -5455,8 +5455,8 @@ fr:
       greeting: "Bonjour %{name},"
       intro: "%{inviter} t'a invité·e à rejoindre « %{hub} » sur My Semisto."
       what_it_is: "My Semisto, c'est là où l'équipe range son travail : ses projets, ses tâches, ses documents et ses échanges. Pour entrer, choisis ton mot de passe."
-      link_label: "Choisir mon mot de passe et entrer"
-      expiry: "Ce lien reste valable %{duration}. Passé ce délai, demande-en un nouveau depuis la page de connexion."
+      link_label: "Activer mon compte"
+      expiry: "Ce lien reste valable %{duration}. Passé ce délai, ouvre-le quand même : un bouton t'en envoie un nouveau."
     project_invitation:
       subject: "Tu rejoins « %{project} » sur My Semisto"
       intro: "%{inviter} t'a invité·e à rejoindre le projet « %{project} » sur My Semisto."

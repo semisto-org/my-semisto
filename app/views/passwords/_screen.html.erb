@@ -1,49 +1,66 @@
-<%# #1206 — LA COQUILLE DES ÉCRANS DE MOT DE PASSE.
+<%# C10 : LA COQUILLE DES ÉCRANS DU COMPTE, d'après la maquette ActivationCompte.
 
-    Elle reprend celle de `sessions/new`, trait pour trait : logo, nom de l'app,
-    titre, sous-titre, puis la carte blanche `max-w-sm`. Écrite UNE fois et
-    partagée par les trois vues — trois copies d'un même habit dérivent au
-    premier changement, et c'est précisément le défaut que cette issue solde.
+    Trois écrans la portent : l'activation (et la modification) du mot de
+    passe, « mot de passe oublié » (où retombe aussi un lien illisible) et
+    « ce lien a expiré ». Écrite UNE fois : trois copies d'un même habit
+    dérivent au premier changement (#1206).
 
-    UN SEUL `h1`, ET C'EST LE TITRE DE L'ÉCRAN. Chez `sessions/new`, la grande
-    ligne porte le nom de l'app : il n'y a rien d'autre à annoncer. Ici chaque
-    écran a son propre titre — les bancs l'épinglent (« Ce lien a expiré »,
-    « Modifier ton mot de passe ») — et c'est lui qui prend la place de la
-    grande ligne. Le nom de l'app reste au-dessus, en retrait : il situe, il
-    n'annonce pas.
+    Téléphone d'abord : une seule colonne, la marque en haut, le formulaire,
+    le pied. À partir de `lg`, l'illustration prend la moitié gauche. Elle est
+    décorative (`alt` vide) : elle n'apprend rien que le titre ne dise.
 
-    Le message vit DANS la carte (#1187 c) : la vue appelante pose
-    `content_for :message_in_view` et le layout se tait, sinon le même texte
-    paraît deux fois.
+    UN SEUL `h1`, le titre de l'écran. Les messages (`alert`, `notice`) vivent
+    dans la colonne, au-dessus du geste, en `role=status` / `role=alert`.
 
     S'emploie EN LAYOUT : `render layout: "screen", locals: { … } do … end`,
-    le bloc étant le contenu de la carte. %>
+    le bloc étant le contenu sous le titre. `back: true` ajoute le retour vers
+    la connexion ; `aside:` un encart d'aide sous le geste. %>
 <% back = local_assigns.fetch(:back, false) %>
-<div class="mx-auto mt-10 w-full max-w-sm sm:mt-20">
-  <div class="mb-6 flex flex-col items-center text-center">
-    <%= image_tag "/my-semisto.svg", alt: t("app.name"), class: "h-12 w-12" %>
-    <p class="mt-3 text-sm font-medium tracking-wide text-loam-400"><%= t("app.name") %></p>
-    <h1 class="mt-1 text-2xl font-semibold tracking-tight text-loam-900"><%= title %></h1>
-    <p class="mt-1 text-sm text-loam-500"><%= subtitle %></p>
+<% aside = local_assigns[:aside] %>
+<div class="mx-auto flex min-h-dvh w-full max-w-7xl flex-col lg:grid lg:grid-cols-2 lg:gap-4 lg:p-4">
+  <div class="relative hidden overflow-hidden rounded-[30px] bg-humus-50 lg:block" aria-hidden="true">
+    <%= image_tag "compte/sol.webp", alt: "", class: "absolute inset-0 h-full w-full object-cover", width: 900, height: 1200 %>
+    <span class="absolute left-6 top-6 inline-flex items-center gap-2.5 rounded-full bg-white/95 py-1.5 pl-1.5 pr-4 text-lg font-black tracking-tight text-brand-900">
+      <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-xl font-semibold text-canvas">S</span>
+      <%= t("ui.compte.marque") %>
+    </span>
   </div>
 
-  <div class="rounded-2xl border border-loam-200/80 bg-white p-6 shadow-card sm:p-8">
-    <% if alert = flash[:alert] %>
-      <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 ring-1 ring-inset ring-red-100" id="alert"><%= alert %></p>
-    <% end %>
-    <% if notice = flash[:notice] %>
-      <p class="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 ring-1 ring-inset ring-brand-100" id="notice"><%= notice %></p>
-    <% end %>
-
-    <%= yield %>
-  </div>
-
-  <%# Le retour vers la connexion, au même endroit et dans le même traitement
-      que le « Mot de passe oublié ? » de `sessions/new`. `passwords/edit` ne le
-      porte pas : on y vient pour finir un geste, pas pour hésiter. %>
-  <% if back %>
-    <p class="mt-5 text-center text-sm text-loam-500">
-      <%= link_to t("ui.back_to_sign_in"), new_session_path, class: "font-medium text-brand-700 underline-offset-2 hover:underline" %>
+  <div class="flex min-w-0 flex-1 flex-col px-4 pt-6 sm:px-10 lg:px-14">
+    <p class="inline-flex min-h-11 items-center gap-2.5 self-start text-lg font-black tracking-tight text-brand-900 lg:hidden">
+      <span aria-hidden="true" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-900 text-xl font-semibold text-canvas">S</span>
+      <%= t("ui.compte.marque") %>
     </p>
-  <% end %>
+
+    <main class="mx-auto w-full max-w-md py-10 lg:my-auto" data-testid="ecran-compte">
+      <h1 class="mb-3 text-3xl font-black leading-tight tracking-tight text-brand-900 sm:text-4xl"><%= title %></h1>
+      <p class="mb-7 text-base leading-relaxed text-loam-500"><%= subtitle %></p>
+
+      <% if alert = flash[:alert] %>
+        <p class="mb-5 rounded-2xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" id="alert" role="alert"><%= alert %></p>
+      <% end %>
+      <% if notice = flash[:notice] %>
+        <p class="mb-5 rounded-2xl bg-feuille-50 px-4 py-3 text-sm font-semibold text-feuille-700" id="notice" role="status"><%= notice %></p>
+      <% end %>
+
+      <%= yield %>
+
+      <% if aside %>
+        <div class="mt-7 rounded-[20px] bg-loam-100 px-5 py-4 text-sm leading-relaxed text-brand-800" data-testid="aide-compte">
+          <p class="mb-1 font-bold text-brand-900"><%= aside[:titre] %></p>
+          <p><%= aside[:corps] %></p>
+        </div>
+      <% end %>
+
+      <% if back %>
+        <p class="mt-6 text-center text-sm">
+          <%= link_to t("ui.back_to_sign_in"), new_session_path, class: "inline-flex min-h-11 items-center font-bold text-brand-600 underline-offset-2 hover:underline" %>
+        </p>
+      <% end %>
+    </main>
+
+    <footer class="flex flex-wrap justify-center gap-x-5 py-6 text-sm text-loam-400">
+      <%= link_to t("ui.compte.pied_site"), "https://www.semisto.org", class: "inline-flex min-h-11 items-center text-loam-500 no-underline hover:underline" %>
+    </footer>
+  </div>
 </div>

@@ -2870,6 +2870,13 @@ end
       post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
+      # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.
+      get "my/contacts", to: "my_contacts#index"
+      get "my/contacts/export", to: "my_contacts#export"
+      # v2 (C3) : les doublons et la fusion de contacts.
+      get "my/contacts/doublons", to: "my_contacts#doublons"
+      get "my/contacts/fusion", to: "my_contacts#comparaison"
+      post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

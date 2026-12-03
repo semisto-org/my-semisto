@@ -10,6 +10,10 @@ module AdministratioHelper
       fy = args.first
       return "/app/administratif/exercices?#{{ structure_id: fy.structure_id, fiche: fy.id }.to_query}"
     end
+    if route == :administratio_subsidy_path && args.first.is_a?(Subsidy)
+      subsidy = args.first
+      return "/app/administratif/subsides?#{{ structure_id: subsidy.structure_id, piece: subsidy.id }.to_query}"
+    end
     if route == :administratio_budget_path && args.first.is_a?(Hash)
       p = args.first
       return "/app/administratif/budget?#{{ structure_id: p[:structure_id], annee: p[:year] }.compact.to_query}"
