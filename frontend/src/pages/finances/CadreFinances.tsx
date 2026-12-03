@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
-import type { FinancesFrame } from "../../api/finances";
+import type { FinancesFrame, Periods } from "../../api/finances";
 import { useMe } from "../../api/me";
 import { useAnnouncer } from "../../lib/announce";
 import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -108,7 +108,7 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
 function Navigation({ frame }: { frame: FinancesFrame }) {
   return (
-    <nav aria-label="Sections de la lentille Finances" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
+    <nav aria-label="Sections de la lentille Finances" className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
       <ul className="m-0 flex list-none gap-1.5 p-0 sm:flex-wrap">
         {frame.nav.map((entry) => (
           <li key={entry.key} className="flex-none">
@@ -193,4 +193,49 @@ function Fraicheur({ frame }: { frame: FinancesFrame }) {
       </p>
     );
   return null;
+}
+
+// Le choix de la période (v1 `financio/_period_switcher`) : des liens qui
+// gardent la structure et les filtres, et ramènent à la première page.
+export function Periodes({ periods }: { periods: Periods }) {
+  const { pathname, search } = useLocation();
+  // Une autre période est dite quand ses chiffres sont arrivés (les données
+  // précédentes restent affichées jusque-là), jamais à l'arrivée sur l'écran.
+  const courante = periods.items.find((p) => p.current);
+  const precedente = useRef(courante?.key);
+  const [dit, annoncer] = useAnnouncer();
+  useEffect(() => {
+    if (!courante || precedente.current === courante.key) return;
+    precedente.current = courante.key;
+    annoncer(`${periods.label} : ${courante.label}`);
+  }, [courante, periods.label, annoncer]);
+  const vers = (key: string) => {
+    const params = new URLSearchParams(search);
+    params.set("period", key);
+    params.delete("page");
+    return `${pathname}?${params}`;
+  };
+  return (
+    <div role="group" aria-labelledby="finances-period-label" className="flex flex-wrap items-center gap-2" data-testid="finances-periods">
+      <span id="finances-period-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+        {periods.label}
+      </span>
+      {periods.items.map((p) => (
+        <Link
+          key={p.key}
+          to={vers(p.key)}
+          aria-current={p.current ? "true" : undefined}
+          className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-semibold no-underline ${focus} ${
+            p.current ? "border-brand-800 bg-brand-800 text-white" : "border-loam-200 bg-white text-loam-700 hover:border-brand-300"
+          }`}
+          data-testid={`finances-period-${p.key}`}
+        >
+          {p.label}
+        </Link>
+      ))}
+      <span role="status" className="sr-only" data-testid="finances-periods-status">
+        {dit}
+      </span>
+    </div>
+  );
 }

@@ -20,6 +20,25 @@ module Api
         render json: { finances_treasury: page.as_json }
       end
 
+      # GET /my/finances/ledger?structure_id=&period= (F3)
+      def ledger
+        page = ::Financio::LedgerPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period])
+        render json: { finances_ledger: page.as_json }
+      end
+
+      # GET /my/finances/pieces?structure_id=&period=&kind=&category=&pole=&common=&page= (F3)
+      def pieces
+        page = ::Financio::PiecesPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period], kind: params[:kind],
+                                          category: params[:category], pole: params[:pole], common: params[:common], page: params[:page])
+        render json: { finances_pieces: page.as_json }
+      end
+
+      # GET /my/finances/poles?structure_id=&period= (F4)
+      def poles
+        page = ::Financio::PolesPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period])
+        render json: { finances_poles: page.as_json }
+      end
+
       # GET /my/finances/planned_expense_form?structure_id= (F2) : ce que le
       # formulaire « Signaler une dépense prévue » propose. L'envoi passe par
       # POST /financio/planned_expenses.

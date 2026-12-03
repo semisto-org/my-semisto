@@ -33,12 +33,18 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 
-// « Mon compte » : l'écran v1 du compte (rechargement complet).
-const COMPTE: Entry = { label: "Mon compte", icon: "compte", href: "/account" };
+// « Mon compte » : l'écran v2 « Compte et réglages ».
+const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
+// Mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
+// et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
+const PERSONNELLES: Entry[] = [
+  { label: "Signets", icon: "signets", to: "/bookmarks" },
+  { label: "Mon activité", icon: "activite", to: "/my/activity" },
+];
 
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
-// tiennent à 320 px sans défiler. Le reste (lentilles comprises) et « Mon
-// compte » vivent dans la feuille « Plus ».
+// tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
+// mon activité et « Mon compte » vivent dans la feuille « Plus ».
 const PRIMAIRES_MOBILE = ["/", "/messagerie", "/taches", "/projets"];
 const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
 
@@ -127,7 +133,7 @@ export function Shell() {
             </NavLink>
           ) : null,
         )}
-        <MenuPlus entrees={[...entrees.filter((e) => !estPrimaire(e)), COMPTE]} actif={actif} />
+        <MenuPlus entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, COMPTE]} actif={actif} />
       </nav>
 
       <AnnonceEcritEntree barre={barre} />

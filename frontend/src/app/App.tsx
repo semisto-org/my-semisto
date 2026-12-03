@@ -107,6 +107,7 @@ import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academ
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
+import { EventEdit, EventNew } from "../pages/events/Events";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
@@ -144,6 +145,9 @@ import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
+import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
+import { Poles as FinancesPoles } from "../pages/finances/Poles";
+import { RecettesDepenses } from "../pages/finances/RecettesDepenses";
 import { Tresorerie as FinancesTresorerie } from "../pages/finances/Tresorerie";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
@@ -164,6 +168,8 @@ export const routes = [
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
       { path: "meetings/:id", element: <Meeting /> },
+      { path: "events/new", element: <EventNew /> },
+      { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
@@ -269,6 +275,9 @@ export const routes = [
       { path: "finances", element: <FinancesEnBref /> },
       { path: "finances/treasury", element: <FinancesTresorerie /> },
       { path: "finances/planned-expenses/new", element: <NouvelleDepensePrevue /> },
+      { path: "finances/ledger", element: <RecettesDepenses /> },
+      { path: "finances/pieces", element: <FinancesPieces /> },
+      { path: "finances/poles", element: <FinancesPoles /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

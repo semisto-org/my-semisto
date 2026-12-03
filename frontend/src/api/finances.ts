@@ -218,3 +218,161 @@ export function useWithdrawPlannedExpense() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["finances"] }),
   });
 }
+
+// ── Recettes et dépenses, et les pièces (F3) ────────────────────────────────
+
+export type Periods = { label: string; items: { key: string; label: string; current: boolean }[] };
+
+export type FinancesLedger = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  periods: Periods;
+  totals?: { key: "revenues" | "expenses" | "result"; label: string; value: string; negative: boolean; sub: string; calcul: Calcul | null }[];
+  hundred?: { key: "revenues" | "expenses"; title: string; empty: string; parts: { label: string; share: number; unclassified: boolean }[] }[];
+  lines?: {
+    key: "revenues" | "expenses";
+    title: string;
+    previous: string;
+    all_pieces: string;
+    all_pieces_url: string;
+    coverage: string | null;
+    items: {
+      label: string;
+      unclassified: boolean;
+      url: string;
+      delta: string | null;
+      delta_tone: "good" | "bad" | "neutral" | null;
+      value: string;
+      calcul: Calcul | null;
+      bar: number;
+      previous_bar: number;
+    }[];
+  }[];
+  team?: {
+    title: string;
+    hint: string;
+    empty: string;
+    columns: Record<"person" | "paid" | "billable" | "semos", string>;
+    not_member: string;
+    rows: { name: string; member: boolean; paid: string; paid_calcul: Calcul | null; billable: string; semos: string }[];
+  };
+};
+
+type Filtre = { label: string; all: string; current: string; options: { value: string; label: string }[] };
+
+export type FinancesPieces = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  periods: Periods;
+  kinds: { key: "expenses" | "revenues"; label: string; current: boolean }[];
+  filters: { category: Filtre; pole: Filtre; clear: string };
+  summary: string;
+  columns: Record<"date" | "label" | "who" | "pole" | "category" | "amount" | "document", string>;
+  empty: string;
+  pieces: {
+    id: number;
+    date: string;
+    name: string;
+    who: string;
+    poles: string;
+    category: string;
+    amount: string;
+    document: { label: string; url: string } | null;
+    missing: string | null;
+  }[];
+  pagination: { label: string; page: number; pages: number; text: string };
+};
+
+// Les paramètres de l'adresse de l'écran, passés tels quels à l'API.
+const LEDGER_PARAMS = ["structure_id", "period"];
+const PIECES_PARAMS = ["structure_id", "period", "kind", "category", "pole", "common", "page"];
+const choisis = (search: URLSearchParams, keys: string[]) => {
+  const out = new URLSearchParams();
+  for (const k of keys) {
+    const v = search.get(k);
+    if (v) out.set(k, v);
+  }
+  return out.toString();
+};
+
+export function useFinancesLedger(search: URLSearchParams, enabled: boolean) {
+  const q = choisis(search, LEDGER_PARAMS);
+  return useQuery<FinancesLedger>({
+    queryKey: ["finances", "ledger", q],
+    queryFn: ({ signal }) => api<{ finances_ledger: FinancesLedger }>(`/my/finances/ledger${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_ledger),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useFinancesPieces(search: URLSearchParams, enabled: boolean) {
+  const q = choisis(search, PIECES_PARAMS);
+  return useQuery<FinancesPieces>({
+    queryKey: ["finances", "pieces", q],
+    queryFn: ({ signal }) => api<{ finances_pieces: FinancesPieces }>(`/my/finances/pieces${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_pieces),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ── Qui fait vivre quoi (F4) ────────────────────────────────────────────────
+
+export type FinancesPoles = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  periods: Periods;
+  pots: {
+    title: string;
+    hint: string;
+    empty: string;
+    any: boolean;
+    items: { kind: "common" | "pole" | "project"; label: string; value: string; negative: boolean; closings: string }[];
+  };
+  waterfall?: {
+    title: string;
+    hint: string;
+    height: number;
+    zero: number;
+    coverage: string[];
+    bars: {
+      label: string;
+      kind: "pole" | "outside" | "common" | "result";
+      value: string;
+      negative: boolean;
+      bottom: number;
+      height: number;
+      value_bottom: number;
+      calcul: Calcul | null;
+    }[];
+  };
+  cards?: {
+    id: number;
+    label: string;
+    unlinked: boolean;
+    unlinked_text: string | null;
+    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calcul: Calcul | null }[];
+    hours: {
+      text: string;
+      split: string;
+      billable_bar: number;
+      semos_bar: number;
+      per_hour_label: string;
+      per_hour: string;
+      per_hour_calcul: Calcul | null;
+    } | null;
+  }[];
+  common?: { title: string; hint: string; total: string; items: { label: string; value: string; share: string; url: string }[] };
+};
+
+export function useFinancesPoles(search: URLSearchParams, enabled: boolean) {
+  const q = choisis(search, LEDGER_PARAMS);
+  return useQuery<FinancesPoles>({
+    queryKey: ["finances", "poles", q],
+    queryFn: ({ signal }) => api<{ finances_poles: FinancesPoles }>(`/my/finances/poles${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_poles),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
