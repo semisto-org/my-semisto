@@ -40,7 +40,7 @@ const PAGE: PageSession = {
   onglets: [
     onglet("overview", "Aperçu", "/app/academy/sessions/4/apercu"),
     onglet("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
-    onglet("tasks", "Tâches", "/participant_lists/4/tasks", 3),
+    onglet("tasks", "Tâches", "/app/academy/sessions/4/taches", 3),
     onglet("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
   ],
   reglages: "/app/academy/sessions/4/reglages",

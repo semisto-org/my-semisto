@@ -40,7 +40,7 @@ class AcademyTachesResource
   # outil Tâches (l'onglet v2 du projet).
   def self.ouvrir(projet, racine, taches)
     if racine
-      { libelle: I18n.t("academio.tasks.open_session"), url: CHEMINS.participant_list_tasks_path(racine) }
+      { libelle: I18n.t("academio.tasks.open_session"), url: "/app/academy/sessions/#{racine.id}/taches" }
     elsif taches[:todoset]
       { libelle: I18n.t("academio.tasks.open_project"), url: "/app/projets/#{projet.id}/taches" }
     end
