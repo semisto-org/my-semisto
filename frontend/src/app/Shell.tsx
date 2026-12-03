@@ -15,6 +15,7 @@ const ENTRIES: Entry[] = [
   { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
+  { label: "Mes notes", icon: "notes", to: "/notes" },
   { label: "Projets", icon: "projets", to: "/projets" },
   // Les Sondages des Outils d'équipe, ouverts à tout membre (v1 : « Outils d'équipe »).
   { label: "Sondages", icon: "sondages", to: "/outils/sondages" },
@@ -44,7 +45,7 @@ export function Shell() {
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
   ];
-  const entrees = [...ENTRIES.slice(0, 7), ...lentilles, ...ENTRIES.slice(7)];
+  const entrees = [...ENTRIES.slice(0, 8), ...lentilles, ...ENTRIES.slice(8)];
 
   return (
     <div className="flex min-h-full">

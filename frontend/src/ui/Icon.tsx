@@ -4,6 +4,8 @@ const PATHS = {
   messagerie: "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   agenda: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4",
   taches: "M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5",
+  // « Mes notes » : une feuille aux lignes, coin corné.
+  notes: "M6 4h9l3 3v13H6zM15 4v3h3M9 11h6M9 14.5h6M9 18h4",
   projets: "M4 7a1 1 0 0 1 1-1h4l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z",
   cloche: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
   academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",

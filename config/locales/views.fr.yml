@@ -1977,7 +1977,14 @@ fr:
     reassign_target_hint: Inutile si l'on choisit de libérer les tâches.
     # `scope` est un mot réservé d'I18n (il change la clé cherchée) : le nommer
     # ainsi faisait chercher « fr.<valeur>.ui.reassign_counts ».
-    reassign_counts: "%{todos} tâche(s) et %{cards} carte(s) sont assignées à %{person} dans %{perimetre}."
+    # `todos` et `cards` arrivent déjà accordés (reassign_counts_todos / _cards).
+    reassign_counts: "%{todos} et %{cards} sont assignées à %{person} dans %{perimetre}."
+    reassign_counts_todos:
+      one: "%{count} tâche"
+      other: "%{count} tâches"
+    reassign_counts_cards:
+      one: "%{count} carte"
+      other: "%{count} cartes"
     reassign_nothing: Rien à réassigner ici.
     reassign_action_reassign: Transférer à quelqu'un d'autre
     reassign_action_reassign_hint: La personne cesse d'être assignée ; la nouvelle prend sa place.
@@ -1986,9 +1993,13 @@ fr:
     reassign_action_add: Ajouter quelqu'un à côté
     reassign_action_add_hint: La personne reste assignée ; on lui adjoint quelqu'un.
     reassign_apply: Appliquer
-    reassign_confirm: "Cette action touche %{count} élément(s) et ne s'annule pas. Continuer ?"
+    reassign_confirm:
+      one: "Cette action touche %{count} élément et ne s'annule pas. Continuer ?"
+      other: "Cette action touche %{count} éléments et ne s'annule pas. Continuer ?"
     reassign_invalid: Il manque une information pour appliquer ce changement.
-    reassign_done: "%{count} élément(s) mis à jour pour %{person}."
+    reassign_done:
+      one: "%{count} élément mis à jour pour %{person}."
+      other: "%{count} éléments mis à jour pour %{person}."
     # Fusion de deux comptes (Adminland) — leur « Merge people » (#549). Définitif.
     merge_people_title: Fusionner deux personnes
     merge_people_subtitle: "Réunir deux comptes en double en un seul : tout l'historique du second passe au premier, et le second disparaît. À utiliser quand la même personne existe deux fois."

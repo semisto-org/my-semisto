@@ -154,7 +154,7 @@
     <div class="text-loam-700"><%= nav_icon("template", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.tools_title") %></div>
   <% end %>
-  <%= link_to hub_settings_new_reassignment_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-reassign-link" } do %>
+  <%= link_to "/app/hub/settings/reassign", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-reassign-link" } do %>
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.reassign_title") %></div>
   <% end %>

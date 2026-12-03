@@ -47,6 +47,8 @@ type Props = {
   sansBarre?: boolean;
   // Des fichiers collés (une capture d'écran) : ils rejoignent les pièces jointes.
   onFichiers?: (fichiers: File[]) => void;
+  // The height of the writing area (classes); a composer stays small by default.
+  hauteur?: string;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -84,7 +86,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, hauteur },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -572,7 +574,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
             }}
             onPaste={coller}
-            className={`block max-h-48 min-h-11 w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
+            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
           />
           {ouverte && (
             <ul
