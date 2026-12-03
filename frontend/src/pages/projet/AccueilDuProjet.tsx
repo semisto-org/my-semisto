@@ -195,6 +195,7 @@ function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible 
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
     if (o.kind === "todoset" && premier) return { to: `${base}/taches` };
+    if (o.kind === "retrospective") return { to: premier ? `${base}/retrospectives` : `${base}/retrospectives?board=${o.racine}` };
     return { href: ouvrirRecording(o.racine), externe: false };
   }
   if (o.url) return { href: o.url, externe: true };

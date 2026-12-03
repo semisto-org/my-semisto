@@ -22,7 +22,7 @@ class HubReglagesVue
       hub: { id: hub.id, nom: hub.name },
       navigation: [
         groupe("hub", [
-          entree("general", CHEMINS.hub_settings_root_path),
+          entree("general", "/app/hub/settings"),
           entree("language", "/app/hub/settings/language"),
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
@@ -40,7 +40,7 @@ class HubReglagesVue
           entree("personnes", "/app/hub/reglages/personnes"),
           entree("groupes", "/app/hub/reglages/groupes"),
           entree("welcome_screen", "/app/hub/settings/welcome-screen"),
-          entree("reaffecter", CHEMINS.hub_settings_new_reassignment_path)
+          entree("reaffecter", "/app/hub/settings/reassign")
         ]),
         groupe("semos", [
           entree("debouches", "/app/hub/reglages/semos-outlets"),

@@ -113,3 +113,7 @@ post   "my/boost_notifications",  to: "contenu/preferences#enable_boost_notifica
 delete "my/boost_notifications",  to: "contenu/preferences#disable_boost_notifications"
 get    "my/notes",                to: "contenu/preferences#notes"
 put    "my/notes",                to: "contenu/preferences#update_notes"
+post   "my/notes/tabs",           to: "contenu/preferences#create_note_tab"
+patch  "my/notes/tabs/:id",       to: "contenu/preferences#update_note_tab", constraints: { id: /\d+/ }
+delete "my/notes/tabs/:id",       to: "contenu/preferences#destroy_note_tab", constraints: { id: /\d+/ }
+patch  "my/notes/tabs/:id/move",  to: "contenu/preferences#move_note_tab", constraints: { id: /\d+/ }

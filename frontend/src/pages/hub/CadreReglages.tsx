@@ -123,9 +123,9 @@ export function CadreReglages<T extends Cadre>({
               </li>
             )}
             <li>
-              <a href="/hub_settings" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                 Réglages du hub
-              </a>
+              </Lien>
             </li>
             <li className="flex items-center gap-x-2">
               <span aria-hidden="true">›</span>

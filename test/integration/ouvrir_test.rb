@@ -199,4 +199,24 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/brouillon/#{sien.id}"
     assert_response :not_found
   end
+  # #154 : l'écran v2 renvoie vers la v1 sur l'étape où l'on est. Seule une
+  # étape de la rétro passe ; le reste retombe sur sa page, comme avant.
+  test "une rétrospective s'ouvre sur l'étape demandée, et seulement sur une étape qu'elle a" do
+    retro = Current.set(user: @moi, hub: @hub) do
+      projet = Project.create!(hub: @hub, name: "Verger rétro", kind: "circle", creator: @moi)
+      projet.project_memberships.create!(user: @moi)
+      board = projet.install_tool!(kind: "retrospective", name: "Rétrospectives", creator: @moi).root_recording
+      Retrospective.start!(board, creator: @moi, title: "Rétro de fin de projet", kind: "end_of_project")
+    end
+
+    get "/ouvrir/recording/#{retro.id}?step=kiss"
+    assert_redirected_to "/retrospectives/#{retro.id}?step=kiss"
+    assert_equal @hub.id, session[:hub_id]
+
+    get "/ouvrir/recording/#{retro.id}?step=observations"
+    assert_redirected_to "/retrospectives/#{retro.id}"
+
+    get "/ouvrir/recording/#{retro.id}?step=//ailleurs.exemple.org"
+    assert_redirected_to "/retrospectives/#{retro.id}"
+  end
 end
