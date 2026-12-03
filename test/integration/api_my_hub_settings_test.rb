@@ -1,11 +1,11 @@
 require "test_helper"
 
 # v2 (C7) : les réglages simples et les intégrations du hub en React
-# (`/api/v1/my/hub/reglages/{simples,nova,jetons}`). Garde admin partout,
+# (`/api/v1/my/hub/settings/{simple,nova,api_tokens}`). Garde admin partout,
 # lecture dans le hub courant seulement, et la révocation d'un jeton (qui
 # n'avait pas d'API) par `ApiToken#revoke!`.
-class ApiMyHubSimplesTest < ActionDispatch::IntegrationTest
-  BASE = "/api/v1/my/hub/reglages".freeze
+class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
+  BASE = "/api/v1/my/hub/settings".freeze
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -23,58 +23,58 @@ class ApiMyHubSimplesTest < ActionDispatch::IntegrationTest
     jeton = ApiToken.create!(user: @admin, hub: @hub, name: "outil (essai)")
     sign_in_as @membre
     post switch_hub_path(@hub)
-    %w[simples nova jetons].each do |ecran|
+    %w[simple nova api_tokens].each do |ecran|
       get "#{BASE}/#{ecran}"
       assert_response :forbidden, ecran
     end
-    delete "#{BASE}/jetons/#{jeton.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{jeton.id}", headers: MEME_ORIGINE
     assert_response :forbidden
     assert_nil jeton.reload.revoked_at
   end
 
-  test "simples : la navigation et l'état des cinq réglages, comme les écrans v1" do
+  test "simple : la navigation et l'état des cinq réglages, comme les écrans v1" do
     @hub.update!(default_locale: "fr", vat_rates_text: "0, 6, 21", mileage_rate_euros: "0,40")
     ::Financio::Settings.update!(@hub, "safety_months" => "4", "reference_hourly_rate_cents" => 8500)
     WelcomeScreen.store!(@hub, true)
 
-    get "#{BASE}/simples"
+    get "#{BASE}/simple"
     assert_response :success
-    s = corps["hub_reglages_simples"]
+    s = corps["hub_simple_settings"]
     entrees = s["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/reglages/langue", entrees["langue"]
-    assert_equal "/app/hub/reglages/finances", entrees["finances"]
-    assert_equal "/app/hub/reglages/fiscalite", entrees["fiscalite"]
-    assert_equal "/app/hub/reglages/accueil", entrees["accueil"]
-    assert_equal "/app/hub/reglages/google", entrees["google"]
-    assert_equal "/app/hub/reglages/nova", entrees["nova"]
-    assert_equal "/app/hub/reglages/jetons", entrees["jetons"]
+    assert_equal "/app/hub/settings/language", entrees["language"]
+    assert_equal "/app/hub/settings/finances", entrees["finances"]
+    assert_equal "/app/hub/settings/taxes", entrees["taxes"]
+    assert_equal "/app/hub/settings/welcome-screen", entrees["welcome_screen"]
+    assert_equal "/app/hub/settings/google-calendar", entrees["google"]
+    assert_equal "/app/hub/settings/nova", entrees["nova"]
+    assert_equal "/app/hub/settings/api-tokens", entrees["jetons"]
     assert_equal "/app/conges-scolaires", entrees["conges"]
-    assert_equal "/app/administratif/categories", entrees["categories_comptables"]
+    assert_equal "/app/administratif/categories", entrees["finance_categories"]
 
-    assert_equal "fr", s["langue"]["actuelle"]
-    assert_includes s["langue"]["choix"].map { |c| c["cle"] }, "fr"
-    assert_equal 4.0, s["finances"]["mois_securite"].to_f
-    assert_equal "85,00", s["finances"]["taux_horaire"]
-    assert_equal "0, 6, 21", s["fiscalite"]["taux_tva"]
-    assert_equal "0,40", s["fiscalite"]["tarif_km"]
-    assert_equal false, s["google"]["allume"]
-    assert s["google"].key?("compte")
-    assert_equal true, s["accueil"]["allume"]
-    assert_equal "http://www.example.com/welcome", s["accueil"]["adresse"]
+    assert_equal "fr", s["language"]["current"]
+    assert_includes s["language"]["choices"].map { |c| c["key"] }, "fr"
+    assert_equal 4.0, s["finances"]["safety_months"].to_f
+    assert_equal "85,00", s["finances"]["hourly_rate"]
+    assert_equal "0, 6, 21", s["taxes"]["vat_rates"]
+    assert_equal "0,40", s["taxes"]["mileage_rate"]
+    assert_equal false, s["google_calendar"]["enabled"]
+    assert s["google_calendar"].key?("account")
+    assert_equal true, s["welcome_screen"]["enabled"]
+    assert_equal "http://www.example.com/welcome", s["welcome_screen"]["address"]
   end
 
-  test "simples : l'écran d'accueil éteint ne donne pas d'adresse" do
+  test "simple : l'écran d'accueil éteint ne donne pas d'adresse" do
     WelcomeScreen.store!(@hub, false)
-    get "#{BASE}/simples"
-    assert_nil corps["hub_reglages_simples"]["accueil"]["adresse"]
+    get "#{BASE}/simple"
+    assert_nil corps["hub_simple_settings"]["welcome_screen"]["address"]
   end
 
-  test "simples : les écritures passent par /hub_settings, comme avant" do
+  test "simple : les écritures passent par /hub_settings, comme avant" do
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 21", mileage_rate_euros: "0,38" }, headers: MEME_ORIGINE, as: :json
     assert_response :success
-    get "#{BASE}/simples"
-    assert_equal "0, 21", corps["hub_reglages_simples"]["fiscalite"]["taux_tva"]
-    assert_equal "0,38", corps["hub_reglages_simples"]["fiscalite"]["tarif_km"]
+    get "#{BASE}/simple"
+    assert_equal "0, 21", corps["hub_simple_settings"]["taxes"]["vat_rates"]
+    assert_equal "0,38", corps["hub_simple_settings"]["taxes"]["mileage_rate"]
   end
 
   test "nova : propositions, savoirs, gabarits et dépôts du hub ; rien d'un autre hub ; jamais le jeton d'un dépôt" do
@@ -87,47 +87,47 @@ class ApiMyHubSimplesTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/nova"
     assert_response :success
-    n = corps["hub_reglages_nova"]
-    assert_equal [ propose.id ], n["propositions"].map { |x| x["id"] }
-    assert_equal @membre.display_name, n["propositions"].first["propose_par"]
-    assert_equal [ "Horaires" ], n["savoirs"].map { |x| x["titre"] }
-    assert_includes n["savoirs"].first["corps_html"], "9 h"
-    assert_equal({ "id" => type.id, "nom" => "Semisto Day (essai)" }, n["gabarits"].first["type_reunion"])
+    n = corps["hub_nova_settings"]
+    assert_equal [ propose.id ], n["proposals"].map { |x| x["id"] }
+    assert_equal @membre.display_name, n["proposals"].first["proposed_by"]
+    assert_equal [ "Horaires" ], n["skills"].map { |x| x["title"] }
+    assert_includes n["skills"].first["body_html"], "9 h"
+    assert_equal({ "id" => type.id, "name" => "Semisto Day (essai)" }, n["templates"].first["meeting_type"])
     assert_not_includes response.body, "Ailleurs"
-    assert_equal true, n["depots"].first["jeton"]
+    assert_equal true, n["repos"].first["has_token"]
     assert_not_includes response.body, "secret-essai"
-    assert_includes n["types_reunion"].map { |t| t["nom"] }, "Semisto Day (essai)"
+    assert_includes n["meeting_types"].map { |t| t["name"] }, "Semisto Day (essai)"
   end
 
-  test "jetons : ceux du hub seulement, sans secret ; la révocation marche, dans le hub seulement" do
+  test "api_tokens : ceux du hub seulement, sans secret ; la révocation marche, dans le hub seulement" do
     jeton = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
     ailleurs = ApiToken.create!(user: @membre, hub: @autre_hub, name: "ailleurs (essai)")
 
-    get "#{BASE}/jetons"
+    get "#{BASE}/api_tokens"
     assert_response :success
-    j = corps["hub_reglages_jetons"]
-    noms = j["jetons"].map { |x| x["nom"] }
+    j = corps["hub_api_tokens"]
+    noms = j["tokens"].map { |x| x["name"] }
     assert_includes noms, "outil (essai)"
     assert_not_includes noms, "ailleurs (essai)"
     assert_not_includes response.body, jeton.token_digest
-    ligne = j["jetons"].find { |x| x["id"] == jeton.id }
-    assert_equal @membre.full_name, ligne["personne"]
-    assert_equal "Jamais utilisé", ligne["dernier_usage"]
-    assert_equal false, ligne["revoque"]
+    ligne = j["tokens"].find { |x| x["id"] == jeton.id }
+    assert_equal @membre.full_name, ligne["owner"]
+    assert_equal "Jamais utilisé", ligne["last_used"]
+    assert_equal false, ligne["revoked"]
 
-    delete "#{BASE}/jetons/#{jeton.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{jeton.id}", headers: MEME_ORIGINE
     assert_response :success
-    assert_equal true, corps["jeton"]["revoque"]
+    assert_equal true, corps["token"]["revoked"]
     assert jeton.reload.revoked_at.present?
 
-    delete "#{BASE}/jetons/#{ailleurs.id}", headers: MEME_ORIGINE
+    delete "#{BASE}/api_tokens/#{ailleurs.id}", headers: MEME_ORIGINE
     assert_response :not_found
     assert_nil ailleurs.reload.revoked_at
   end
 
   test "révoquer : une requête d'une autre origine avec le cookie est refusée" do
     jeton = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
-    delete "#{BASE}/jetons/#{jeton.id}", headers: { "Origin" => "https://ailleurs.example" }
+    delete "#{BASE}/api_tokens/#{jeton.id}", headers: { "Origin" => "https://ailleurs.example" }
     assert_response :forbidden
     assert_nil jeton.reload.revoked_at
   end

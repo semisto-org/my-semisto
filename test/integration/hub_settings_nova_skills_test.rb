@@ -207,7 +207,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     connecter @admin
     get hub_settings_root_path
     assert_response :success
-    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/reglages/nova"
+    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/settings/nova"
   end
 
   # LA SONDE qui prouve que l'écran pilote Nova, et pas seulement une table :

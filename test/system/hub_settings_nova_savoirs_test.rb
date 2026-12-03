@@ -34,7 +34,7 @@ class HubSettingsNovaSavoirsTest < ApplicationSystemTestCase
     bascule_sur_le_hub!
 
     # ── L'entrée : l'écran v1, ouvert directement. Depuis C7 (v2), la carte du
-    # tableau de bord mène à l'écran Nova de l'app React (test/system/hub_reglages_nova_test.rb).
+    # tableau de bord mène à l'écran Nova de l'app React (test/system/hub_settings_v2_test.rb).
     visit hub_settings_nova_skills_path
     assert_selector "h1", text: I18n.t("nova_skills.titre"), wait: ATTENTE_SERVEUR
 

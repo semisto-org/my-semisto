@@ -69,9 +69,9 @@ import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
-import { Accueil as HubReglagesAccueil, Finances as HubReglagesFinances, Fiscalite as HubReglagesFiscalite, Google as HubReglagesGoogle, Langue as HubReglagesLangue } from "../pages/hub/Simples";
-import { Nova as HubReglagesNova } from "../pages/hub/Nova";
-import { Jetons as HubReglagesJetons } from "../pages/hub/Jetons";
+import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
+import { NovaSettings } from "../pages/hub/NovaSettings";
+import { ApiTokens } from "../pages/hub/ApiTokens";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -192,13 +192,13 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
-      { path: "hub/reglages/langue", element: <HubReglagesLangue /> },
-      { path: "hub/reglages/finances", element: <HubReglagesFinances /> },
-      { path: "hub/reglages/fiscalite", element: <HubReglagesFiscalite /> },
-      { path: "hub/reglages/accueil", element: <HubReglagesAccueil /> },
-      { path: "hub/reglages/google", element: <HubReglagesGoogle /> },
-      { path: "hub/reglages/nova", element: <HubReglagesNova /> },
-      { path: "hub/reglages/jetons", element: <HubReglagesJetons /> },
+      { path: "hub/settings/language", element: <LanguageSettings /> },
+      { path: "hub/settings/finances", element: <FinancesSettings /> },
+      { path: "hub/settings/taxes", element: <TaxSettings /> },
+      { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
+      { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
+      { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

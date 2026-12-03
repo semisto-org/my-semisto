@@ -2840,10 +2840,10 @@ end
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
-      get "my/hub/reglages/simples", to: "my_hub_simples#simples"
-      get "my/hub/reglages/nova", to: "my_hub_simples#nova"
-      get "my/hub/reglages/jetons", to: "my_hub_simples#jetons"
-      delete "my/hub/reglages/jetons/:id", to: "my_hub_simples#revoquer_jeton", constraints: { id: /\d+/ }
+      get "my/hub/settings/simple", to: "my_hub_settings#simple"
+      get "my/hub/settings/nova", to: "my_hub_settings#nova"
+      get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
+      delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
