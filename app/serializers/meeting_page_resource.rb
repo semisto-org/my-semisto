@@ -52,7 +52,20 @@ class MeetingPageResource
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
         # participants (organisateurs, sur un compte rendu de Nova). Les gardes
         # restent au modèle ; ceci n'est que l'affordance.
-        minutes_gestures: (gestes_compte_rendu(entry, viewer) if reunion && ecrit && entry.meeting_ended?)
+        minutes_gestures: (gestes_compte_rendu(entry, viewer) if reunion && ecrit && entry.meeting_ended?),
+        # La ligne sous le titre (v1 `show`) : « Ajouté par », masqué pendant la
+        # réunion, la récurrence, et l'heure de fin d'une réunion terminée.
+        creator: (recording.creator&.display_name unless entry.meeting_running?),
+        recurrence_label: (entry.recurrence_label if entry.recurring?),
+        ended_times: (HELPERS.meeting_ended_times(entry) if reunion && entry.meeting_ended?),
+        # Les liens utiles du type, lus en mode réunion seulement (ISC-1257).
+        type_links: reunion && entry.meeting_type ? entry.meeting_type.links.map { |l| Api::V1::MeetingTypeLinksController.serialize(l) } : [],
+        # « La dernière fois » : le même calcul que l'écran (`MeetingRecap`),
+        # borné à ce que CE lecteur voit. La reprise s'offre à qui écrit au projet.
+        last_time: derniere_fois(entry, viewer, tient),
+        # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
+        # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
+        transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript))
       }
     end
 
@@ -185,6 +198,59 @@ class MeetingPageResource
     def travail(texte)
       contenu = texte&.body
       contenu ? HELPERS.sanitize_action_text_content(contenu).to_s : ""
+    end
+
+    def derniere_fois(entry, viewer, reprend)
+      recap = MeetingRecap.for(entry: entry, viewer: viewer)
+      return nil unless recap
+
+      precedente = recap.previous
+      {
+        previous: { id: recap.previous_recording.id, label: HELPERS.meeting_neighbor_label(precedente, :next), url: "/app/meetings/#{recap.previous_recording.id}" },
+        summary_paragraphs: recap.summary_paragraphs,
+        minutes: recap.minutes?,
+        total: recap.total,
+        tallies_title: (I18n.t("meeting_recap.par_personne", quand: I18n.l(precedente.starts_at.to_date, format: "%B %Y")) if recap.total.positive?),
+        tallies: recap.tallies.map { |t| bilan(recap, t) },
+        outstanding: recap.outstanding_actions.map { |a| { id: a.id, body: a.body, owner: a.owner&.display_name, carried: recap.carried?(a) } },
+        can_carry: reprend
+      }
+    end
+
+    def bilan(recap, t)
+      {
+        owner_id: t.owner&.id,
+        owner: t.owner&.display_name,
+        total: t.total,
+        settled: t.settled,
+        outstanding: t.outstanding,
+        percent: t.percent,
+        count_label: I18n.t("meeting_recap.faites", count: t.settled, total: t.total),
+        open_label: (I18n.t("meeting_recap.ouvertes", count: t.outstanding) unless t.complete?),
+        # Le détail par personne (v1 : la modale D14), chaque action et son état en un mot.
+        actions: t.owner ? recap.actions_for(t.owner).map { |a| { id: a.id, body: a.body, settled: a.settled?, state_label: I18n.t("meeting_recap.etats.#{a.state}") } } : []
+      }
+    end
+
+    def transcript(entry, recording)
+      tr = entry.meeting_transcript
+      return { present: false } unless tr
+
+      {
+        present: true,
+        status: tr.status,
+        status_label: HELPERS.transcript_status_label(tr),
+        ready: tr.ready?,
+        audio_name: (tr.audio.filename.to_s if tr.audio.attached?),
+        duration_label: HELPERS.transcript_duration(tr.duration_seconds),
+        voices_total: tr.voices_total,
+        voices_attributed: tr.voices_attributed,
+        processing_since: (HELPERS.transcript_duration(tr.processing_elapsed_seconds) if tr.processing?),
+        unavailable: tr.unavailable?,
+        failure: (I18n.t(tr.failure_key) if tr.failed?),
+        voices_url: "/schedule_entries/#{recording.id}/transcript/voices",
+        download_url: ("/schedule_entries/#{recording.id}/transcript/download" if tr.ready?)
+      }
     end
 
     def date(t) = t && I18n.l(t.to_date, format: "%-d %B %Y")

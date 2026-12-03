@@ -220,6 +220,66 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the creator line, the type links, the last time and the transcript, as on the v1 screen" do
+    Current.set(user: @orga) do
+      @avant.recordable.meeting_actions.create!(body: "Relire le budget", created_by: @orga, owner: @orga).settle!
+      @ouverte = @avant.recordable.meeting_actions.create!(body: "Écrire le protocole d'accueil", created_by: @orga, owner: @membre)
+      @avant.recordable.update!(minutes: "<div>Le cursus est lancé.</div>")
+      @type.links.create!(label: "Le tableau de bord", url: "/app/projets")
+      @type.links.create!(label: "Le dossier partagé", url: "https://drive.exemple.org/dossier")
+      @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9, min: 30), meeting_ended_at: 2.days.ago.change(hour: 11, min: 5))
+      @entry.update_columns(recurrence: "weekly")
+    end
+
+    m = lire
+    assert_equal @orga.display_name, m["creator"]
+    assert_equal "Toutes les semaines", m["recurrence_label"]
+    assert_equal "Réunion terminée, de 09:30 à 11:05", m["ended_times"]
+    assert_equal [ [ "Le tableau de bord", true ], [ "Le dossier partagé", false ] ], m["type_links"].map { |l| l.values_at("label", "internal") }
+
+    dernier = m["last_time"]
+    assert_equal "/app/meetings/#{@avant.id}", dernier.dig("previous", "url")
+    assert_equal [ "Le cursus est lancé." ], dernier["summary_paragraphs"]
+    assert dernier["minutes"]
+    assert dernier["can_carry"], "whoever writes in the project carries an open task forward"
+    assert_equal 2, dernier["total"]
+    bilans = dernier["tallies"].index_by { |t| t["owner"] }
+    assert_equal "1 faite sur 1", bilans[@orga.display_name]["count_label"]
+    assert_nil bilans[@orga.display_name]["open_label"]
+    assert_equal "aucune faite sur 1", bilans[@membre.display_name]["count_label"]
+    assert_equal "1 ouverte", bilans[@membre.display_name]["open_label"]
+    assert_equal [ [ "Écrire le protocole d'accueil", "Encore ouverte" ] ], bilans[@membre.display_name]["actions"].map { |a| a.values_at("body", "state_label") }
+    assert_equal [ [ @ouverte.id, @membre.display_name, false ] ], dernier["outstanding"].map { |a| a.values_at("id", "owner", "carried") }
+
+    post "/api/v1/recordings/#{@rec.id}/last_time/carry/#{@ouverte.id}", headers: { "Origin" => "http://www.example.com" }, as: :json
+    assert_response :created
+    m = lire
+    assert m.dig("last_time", "outstanding", 0, "carried")
+    assert_includes m["actions"].map { |a| a["body"] }, "Écrire le protocole d'accueil"
+
+    assert_equal({ "present" => false }, m["transcript"], "an ended meeting offers the transcript section, empty")
+    Current.set(user: @orga) { MeetingTranscript.create!(schedule_entry: @entry, created_by: @orga, status: "processing") }
+    t = lire["transcript"]
+    assert_equal [ true, "processing", false ], t.values_at("present", "status", "ready")
+    assert_nil t["download_url"]
+  end
+
+  test "running, the creator line hides; without a previous edition or outside the meeting mode, nothing more" do
+    Current.set(user: @orga) { @entry.update!(meeting_started_at: 1.minute.ago) }
+    m = lire
+    assert_nil m["creator"]
+    assert_nil m["ended_times"]
+    assert_nil m["recurrence_label"]
+
+    m = lire(@avant.id)
+    assert_nil m["last_time"], "the first edition has no last time"
+    assert_nil m["transcript"], "an upcoming meeting without a transcript has no transcript section"
+    assert_equal @orga.display_name, m["creator"]
+
+    Current.set(user: @orga) { @type.links.create!(label: "Lien", url: "/app/projets"); @avant.recordable.update!(meeting_type: nil) }
+    assert_equal [], lire(@avant.id)["type_links"]
+  end
+
   test "outside the hub, a calendar off in the hub, or not an event: 404" do
     far = Current.set(user: users(:one), hub: hubs(:catalunya)) do
       p = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: users(:one))

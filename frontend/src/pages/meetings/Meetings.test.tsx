@@ -50,6 +50,7 @@ const MEETING: MeetingPage = {
   task_targets: null,
   minutes: null,
   minutes_gestures: null,
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
 };
 
 const TYPE: MeetingTypeDetail = {
