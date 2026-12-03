@@ -17,6 +17,15 @@ export const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-wh
 export const etiquette = "text-sm font-bold text-loam-800";
 export const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
 
+// Le message que le modèle donne à un refus (422 avec `messages`), sinon le repli.
+export function raison(x: unknown, repli: string) {
+  if (x instanceof ApiError) {
+    const m = (x.details as { error?: { messages?: string[] } }).error?.messages;
+    if (m && m.length > 0) return m.join(" ");
+  }
+  return repli;
+}
+
 // Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
 export function useAdminDuHub() {
   const me = useMe();

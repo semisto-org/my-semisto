@@ -10,6 +10,7 @@ fr:
     entrees:
       general: "Général"
       poles: "Pôles"
+      outils: "Outils"
       categories_messages: "Catégories de messages"
       types_reunion: "Types de réunion"
       modeles: "Modèles"

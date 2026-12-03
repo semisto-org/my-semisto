@@ -2835,6 +2835,10 @@ end
       # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
       get "my/hub/reglages/personnes", to: "my_hub_reglages#personnes"
       get "my/hub/reglages/groupes", to: "my_hub_reglages#groupes"
+      get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
+      get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
+      get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
+      get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }

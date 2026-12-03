@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ApiError } from "../../api/client";
 import {
   useAjouterMembres,
   useCreerGroupe,
@@ -10,7 +9,7 @@ import {
   type Groupe,
   type PersonneCourte,
 } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub } from "./CadreReglages";
 
 // Les Groupes des Réglages du hub, d'après l'écran v1 `/hub_settings/groups` :
 // un groupe rassemble des personnes du hub pour les mentionner (@poignée) et
@@ -23,15 +22,6 @@ const sansAccents = (t: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
-
-// Le message que le modèle donne à un refus (422 avec `messages`), sinon le repli.
-function raison(x: unknown, repli: string) {
-  if (x instanceof ApiError) {
-    const m = (x.details as { error?: { messages?: string[] } }).error?.messages;
-    if (m && m.length > 0) return m.join(" ");
-  }
-  return repli;
-}
 
 export function Groupes() {
   const admin = useAdminDuHub();

@@ -10,7 +10,7 @@
     <div class="text-3xl font-bold"><%= @members_count %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.personnes_roles") %></div>
   <% end %>
-  <%= link_to hub_settings_poles_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
+  <%= link_to "/app/hub/reglages/poles", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
     <div class="text-loam-700"><%= nav_icon("compass", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.poles") %></div>
   <% end %>
@@ -102,7 +102,7 @@
   <% end %>
   <%# ISC-1567 — les types de réunion du hub et leurs « Liens utiles ». Voisine
       de Google Agenda : les deux règlent ce qui accompagne un événement. %>
-  <%= link_to hub_settings_meeting_types_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-meeting-types-link" } do %>
+  <%= link_to "/app/hub/reglages/types-reunion", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-meeting-types-link" } do %>
     <div class="text-loam-700"><%= nav_icon("calendar", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("meeting_type_links.admin.tuile") %></div>
   <% end %>
@@ -143,13 +143,13 @@
     <div class="text-loam-700"><%= nav_icon("inbox", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("email_deliveries.title") %></div>
   <% end %>
-  <%= link_to hub_settings_message_categories_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-message-categories-link" } do %>
+  <%= link_to "/app/hub/reglages/categories-messages", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-message-categories-link" } do %>
     <div class="text-loam-700"><%= nav_icon("message_board", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.message_categories_title") %></div>
   <% end %>
   <%# #1025 — « Renommer les outils » est devenu « Outils du hub » : on y renomme
       ET on y active/désactive. Le lien suit le nouveau nom de l'écran. %>
-  <%= link_to hub_settings_tools_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-tools-link" } do %>
+  <%= link_to "/app/hub/reglages/outils", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-tools-link" } do %>
     <div class="text-loam-700"><%= nav_icon("template", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.tools_title") %></div>
   <% end %>
