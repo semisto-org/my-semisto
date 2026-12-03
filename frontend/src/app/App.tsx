@@ -61,6 +61,7 @@ import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
@@ -166,6 +167,7 @@ export const routes = [
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
+      { path: "academy/sessions/:id/registrations/:registrationId", element: <AcademyRegistration /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },

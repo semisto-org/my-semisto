@@ -17,7 +17,7 @@ export { dates, euros } from "./EnteteSession";
 // un statut, encaisser un paiement, cocher une échéance, relancer l'acompte. Ils
 // passent par les points d'API existants et ne s'offrent qu'à qui écrit dans la
 // session. L'échéancier se pose, se modifie, s'envoie et se retire dans
-// « Encaisser » (`PaymentPlan`) ; seule la fiche ouvre encore l'écran v1.
+// « Encaisser » (`PaymentPlan`) ; la fiche de chaque personne s'ouvre en v2.
 // `?collect=<inscription>` (la fiche d'une personne, les e-mails) ouvre
 // « Encaisser » sur cette ligne et y met le focus.
 // Après un geste, le focus va là où la ligne se trouve maintenant (elle change
@@ -416,9 +416,9 @@ function Ligne({ l }: { l: Inscription }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <a href={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
               {l.nom}
-            </a>
+            </Lien>
             {l.email && (
               <a href={`mailto:${l.email}`} className={iconeLien} aria-label={`Écrire à ${l.email}`} title={l.email}>
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

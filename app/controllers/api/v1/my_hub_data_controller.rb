@@ -99,10 +99,6 @@ module Api
 
       def view = @view ||= HubDataView.new(hub: current_hub, reader: Current.user)
 
-      def require_screen!
-        render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
-      end
-
       def set_export
         @export = current_hub.hub_exports.find(params[:id])
       end
