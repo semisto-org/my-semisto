@@ -127,6 +127,10 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
     r = creer
     assert_equal "budget_approved", r.dig("error", "code")
     assert BudgetLine.exists?(ligne.id)
+    r = creer(preremplir: false)
+    assert_response :unprocessable_content
+    assert_equal "already_exists", r.dig("error", "code")
+    assert_not_includes response.body, "Budget créé."
 
     r = geste(:delete, "/#{budget.id}/approbation")
     assert_response :success
@@ -169,6 +173,9 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
 
     l = lire(structure_id: structure.id)
     assert_equal @structure.id, l.dig("structure", "id")
+    geste(:post, "", { structure_id: structure.id, annee: @annee, preremplir: true })
+    assert_response :not_found
+    assert_nil @hub.budgets.find_by(year: @annee), "la structure par défaut n'est pas touchée"
 
     creer(preremplir: false)
     geste(:post, "/#{budget.id}/lignes", { sens: "expense", pole_id: pole_etranger.id, montant: "1" })

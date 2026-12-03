@@ -176,22 +176,27 @@ export function Budget() {
 // Un refus dit à l'endroit du geste, qui prend le focus.
 // Dans une rangée, le refus d'un montant enregistré en quittant le champ ne
 // reprend pas le focus (la personne est déjà ailleurs) : il est annoncé.
+// `tour` change à chaque refus, même quand le texte est le même : le message
+// est remis dans la page (donc relu par un lecteur d'écran) et reprend le focus.
 function Refus({
   id,
   message,
+  tour = 0,
   prendFocus = true,
 }: {
   id: string;
   message: string | null;
+  tour?: number;
   prendFocus?: boolean;
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (message && prendFocus) ref.current?.focus();
-  }, [message, prendFocus]);
+  }, [message, prendFocus, tour]);
   if (!message) return null;
   return (
     <p
+      key={tour}
       ref={ref}
       id={id}
       role="alert"
@@ -206,7 +211,15 @@ function Refus({
 // Un geste qui part au serveur : un seul à la fois, son refus gardé.
 function useEnvoi() {
   const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, poserErreur] = useState<string | null>(null);
+  // Chaque refus compte, et dit s'il prend le focus (un champ fautif le garde).
+  const [tour, setTour] = useState(0);
+  const [focusRefus, setFocusRefus] = useState(true);
+  const setErreur = (message: string | null, { focus = true } = {}) => {
+    poserErreur(message);
+    setFocusRefus(focus);
+    if (message) setTour((n) => n + 1);
+  };
   const lancer = (
     promesse: () => Promise<ResultatBudget>,
     reussi: (r: ResultatBudget) => void,
@@ -226,13 +239,13 @@ function useEnvoi() {
       },
     );
   };
-  return { envoi, erreur, setErreur, lancer };
+  return { envoi, erreur, tour, focusRefus, setErreur, lancer };
 }
 
 // ── Pas encore de budget ────────────────────────────────────────────────────
 
 function Vide({ ecran, poser }: { ecran: EcranBudget; poser: Poser }) {
-  const { envoi, erreur, lancer } = useEnvoi();
+  const { envoi, erreur, tour, focusRefus, lancer } = useEnvoi();
   const id = useId();
   const v = ecran.vide!;
   const creer = (preremplir: boolean) =>
@@ -248,7 +261,12 @@ function Vide({ ecran, poser }: { ecran: EcranBudget; poser: Poser }) {
     >
       <h2 className="m-0 text-base font-black text-loam-900">{v.titre}</h2>
       <p className="m-0 max-w-2xl text-sm text-loam-700">{v.aide}</p>
-      <Refus id={`${id}-erreur`} message={erreur} />
+      <Refus
+        id={`${id}-erreur`}
+        message={erreur}
+        tour={tour}
+        prendFocus={focusRefus}
+      />
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -508,7 +526,7 @@ function Rangee({
   const id = useId();
   const [valeur, setValeur] = useState(enEuros(r.budget_cents));
   const [confirmer, setConfirmer] = useState(false);
-  const { envoi, erreur, setErreur, lancer } = useEnvoi();
+  const { envoi, erreur, tour, focusRefus, setErreur, lancer } = useEnvoi();
   const declencheur = useRef<HTMLButtonElement>(null);
   const oui = useRef<HTMLButtonElement>(null);
   useEffect(() => setValeur(enEuros(r.budget_cents)), [r.budget_cents]);
@@ -603,7 +621,12 @@ function Rangee({
             </div>
           </div>
         )}
-        <Refus id={`${id}-erreur`} message={erreur} prendFocus={confirmer} />
+        <Refus
+          id={`${id}-erreur`}
+          message={erreur}
+          tour={tour}
+          prendFocus={confirmer && focusRefus}
+        />
       </th>
       <td className="whitespace-nowrap px-3 py-2 text-right">
         {editable && r.ligne_id ? (
@@ -703,14 +726,15 @@ function NouvelleLigne({
   const [pole, setPole] = useState("");
   const [categorie, setCategorie] = useState("");
   const [somme, setSomme] = useState("");
-  const { envoi, erreur, setErreur, lancer } = useEnvoi();
+  const { envoi, erreur, tour, focusRefus, setErreur, lancer } = useEnvoi();
   const montantRef = useRef<HTMLInputElement>(null);
   const libellePole = budget.poles.find((p) => p.cle === pole)?.libelle ?? null;
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (!somme.trim()) {
-      setErreur("Indique le montant budgété, en euros.");
+      // Le champ fautif prend le focus, à chaque fois ; le refus est annoncé.
+      setErreur("Indique le montant budgété, en euros.", { focus: false });
       montantRef.current?.focus();
       return;
     }
@@ -805,7 +829,12 @@ function NouvelleLigne({
             />
           </label>
         </div>
-        <Refus id={`${id}-erreur`} message={erreur} />
+        <Refus
+          id={`${id}-erreur`}
+          message={erreur}
+          tour={tour}
+          prendFocus={focusRefus}
+        />
         <div>
           <button
             type="submit"
@@ -836,7 +865,7 @@ function Approbation({
   const id = useId();
   const [assemblee, setAssemblee] = useState("");
   const [confirmer, setConfirmer] = useState(false);
-  const { envoi, erreur, setErreur, lancer } = useEnvoi();
+  const { envoi, erreur, tour, focusRefus, setErreur, lancer } = useEnvoi();
   const declencheur = useRef<HTMLButtonElement>(null);
   const oui = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -868,7 +897,10 @@ function Approbation({
                 a.assemblees.find((o) => o.cle === assemblee)?.libelle ?? null
               }
               chercher={filtrer(a.assemblees)}
-              onChoisir={(cle) => setAssemblee(cle)}
+              onChoisir={(cle) => {
+                setAssemblee(cle);
+                if (cle) setErreur(null);
+              }}
               etiquette="L'AG qui l'a approuvé"
               invalide={Boolean(erreur)}
               decritPar={erreur ? `${id}-erreur` : undefined}
@@ -886,7 +918,12 @@ function Approbation({
               </a>
             </p>
           )}
-          <Refus id={`${id}-erreur`} message={erreur} />
+          <Refus
+            id={`${id}-erreur`}
+            message={erreur}
+            tour={tour}
+            prendFocus={focusRefus}
+          />
           <div>
             <button
               type="submit"
@@ -915,7 +952,12 @@ function Approbation({
             <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
               {budget.confirmations.retirer}
             </p>
-            <Refus id={`${id}-erreur`} message={erreur} />
+            <Refus
+              id={`${id}-erreur`}
+              message={erreur}
+              tour={tour}
+              prendFocus={focusRefus}
+            />
             <div className="flex flex-wrap gap-2">
               <button
                 ref={oui}
@@ -1001,7 +1043,11 @@ function Notes({
             className={`max-w-3xl rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 read-only:bg-loam-50 ${focus}`}
           />
         </label>
-        <Refus id={`${id}-erreur`} message={enregistrement.erreur} />
+        <Refus
+          id={`${id}-erreur`}
+          message={enregistrement.erreur}
+          tour={enregistrement.tour}
+        />
         {budget.gestes.notes && (
           <div>
             <button
@@ -1031,7 +1077,11 @@ function Notes({
             <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
               {budget.confirmations.preremplir}
             </p>
-            <Refus id={`${id}-refus`} message={remplissage.erreur} />
+            <Refus
+              id={`${id}-refus`}
+              message={remplissage.erreur}
+              tour={remplissage.tour}
+            />
             <div className="flex flex-wrap gap-2">
               <button
                 ref={oui}

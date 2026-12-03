@@ -185,8 +185,14 @@ describe("Administratif, budget", () => {
     const form = await screen.findByTestId("nouvelle-ligne");
     fireEvent.click(within(form).getByRole("radio", { name: "Recette" }));
     fireEvent.change(within(form).getByLabelText("Catégorie"), { target: { value: "Formations" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Ajouter la ligne" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent("Indique le montant");
+    const champ = within(form).getByLabelText("Budget, en euros");
+    for (const _ of [1, 2]) {
+      within(form).getByRole("button", { name: "Ajouter la ligne" }).focus();
+      fireEvent.click(within(form).getByRole("button", { name: "Ajouter la ligne" }));
+      expect(await within(form).findByRole("alert")).toHaveTextContent("Indique le montant");
+      await waitFor(() => expect(champ).toHaveFocus());
+      expect(champ).toHaveAccessibleDescription("Indique le montant budgété, en euros.");
+    }
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.change(within(form).getByLabelText("Budget, en euros"), { target: { value: "1.234,50" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la ligne" }));
@@ -200,12 +206,23 @@ describe("Administratif, budget", () => {
     const appels = stub({ geste: () => reponse(APPROUVE, "Budget approuvé : il est figé.") });
     renderPage();
     const bloc = await screen.findByTestId("approbation");
-    fireEvent.click(within(bloc).getByRole("button", { name: "Approuvé par cette AG" }));
-    expect(await within(bloc).findByRole("alert")).toHaveTextContent("Choisis l'AG");
+    const bouton = within(bloc).getByRole("button", { name: "Approuvé par cette AG" });
+    fireEvent.click(bouton);
+    const premiere = await within(bloc).findByRole("alert");
+    expect(premiere).toHaveTextContent("Choisis l'AG");
+    await waitFor(() => expect(premiere).toHaveFocus());
+    // Une seconde fois : le refus revient dans la page et reprend le focus.
+    bouton.focus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(within(bloc).getByRole("alert")).toHaveFocus());
+    expect(within(bloc).getByRole("alert")).not.toBe(premiere);
     const choix = within(bloc).getByRole("combobox", { name: "L'AG qui l'a approuvé" });
+    expect(choix).toHaveAttribute("aria-invalid", "true");
     fireEvent.focus(choix);
     fireEvent.change(choix, { target: { value: "ordinaire" } });
     fireEvent.click(await within(bloc).findByRole("option", { name: "AG ordinaire" }));
+    expect(within(bloc).queryByRole("alert")).not.toBeInTheDocument();
+    expect(choix).not.toHaveAttribute("aria-invalid", "true");
     fireEvent.click(within(bloc).getByRole("button", { name: "Approuvé par cette AG" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget approuvé"));
     expect(JSON.parse(appels.find((a) => a.method === "PATCH")!.body!)).toEqual({ assemblee_id: "5" });

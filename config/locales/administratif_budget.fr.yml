@@ -3,3 +3,4 @@ fr:
   administratif:
     budget:
       montant_illisible: "Ce montant ne se lit pas : écris-le en euros, avec deux décimales au plus (1.234,56)."
+      existe_deja: "Le budget %{annee} existe déjà pour cette structure."

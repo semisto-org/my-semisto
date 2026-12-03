@@ -35,13 +35,19 @@ module Api
       # POST /my/administratif/budget {structure_id, annee, preremplir}
       # Créer le budget de l'année : vide, ou pré-rempli du réalisé de l'année
       # d'avant. Sur un brouillon existant, `preremplir` remplace ses lignes.
+      # Écrire vise la structure nommée : une structure inconnue de ce hub donne
+      # 404 (jamais la structure par défaut, dont on écraserait le brouillon).
+      # Un budget qui existe déjà ne se « crée » pas une seconde fois.
       def creer
-        structure = structure_demandee || ::Structure.default_for(current_hub)
-        return render_error("no_structure", :not_found) unless structure
+        structure = params[:structure_id].present? ? structure_demandee : ::Structure.default_for(current_hub)
+        return render_error("not_found", :not_found) unless structure
         @budget = ::Budget.for(structure, annee_du_budget)
         if ActiveModel::Type::Boolean.new.cast(params[:preremplir])
           @budget.prefill!
           repondre(t("prefilled", year: @budget.year - 1))
+        elsif @budget.persisted?
+          render_error("already_exists", :unprocessable_content, budget_id: @budget.id,
+                       messages: [ I18n.t("administratif.budget.existe_deja", annee: @budget.year) ])
         else
           @budget.save!
           repondre(t("created"))

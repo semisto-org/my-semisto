@@ -1145,7 +1145,8 @@ class OpenapiGenerator
         },
         "post" => {
           "summary" => "Create the year's budget {structure_id, annee, preremplir}: blank, or prefilled with the previous year's actuals (on an existing draft, " \
-                       "preremplir replaces its lines). {budget, message}; 422 budget_approved on an approved budget."
+                       "preremplir replaces its lines). {budget, message}; 404 not_found for a structure_id that is not of this hub; 422 budget_approved on an approved budget, " \
+                       "already_exists {budget_id} without preremplir when the budget exists."
         }
       },
       "/my/administratif/budget/{id}" => { "patch" => {
