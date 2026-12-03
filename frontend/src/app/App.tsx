@@ -74,6 +74,8 @@ import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
+import { SemosOutlets as HubSettingsSemosOutlets } from "../pages/hub/SemosOutlets";
+import { Marketplace as HubSettingsMarketplace } from "../pages/hub/Marketplace";
 import { Outils as HubReglagesOutils } from "../pages/hub/Outils";
 import { Poles as HubReglagesPoles } from "../pages/hub/Poles";
 import { ProjetsHub as HubReglagesProjets } from "../pages/hub/ProjetsHub";
@@ -208,6 +210,8 @@ export const routes = [
       { path: "hub/reglages/projets", element: <HubReglagesProjets /> },
       { path: "hub/reglages/modeles", element: <HubReglagesModeles /> },
       { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
+      { path: "hub/reglages/semos-outlets", element: <HubSettingsSemosOutlets /> },
+      { path: "hub/reglages/marketplace", element: <HubSettingsMarketplace /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },
