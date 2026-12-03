@@ -3,7 +3,8 @@ import { ApiError } from "../../api/client";
 import { useBoostMeeting, useCommentMeeting, useUnboostMeeting, type MeetingComment, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
-import { Avatar } from "../../ui/Avatar";
+import { CommentCard } from "../../components/CommentCard";
+import { SubscriptionBlock } from "../../components/SubscriptionBlock";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
@@ -253,7 +254,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
 
   return (
     <section aria-labelledby="meeting-comments" className="flex flex-col gap-3 border-t border-loam-200 pt-6">
-      <h2 id="meeting-comments" className="m-0 text-xl font-extrabold text-loam-800">
+      <h2 id="meeting-comments" data-focus="meeting-comments" tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
         Commentaires
       </h2>
       {m.comments.length === 0 ? (
@@ -262,15 +263,15 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
           {avecSeparateurs(m.comments, m.thread_separators).map((x) =>
             x.kind === "separator" ? (
-              // A presentational li keeps the separator out of the comment count; the
-              // named hr inside it is what a screen reader meets.
+              // A presentational li keeps the separator out of the comment count;
+              // its visible label is read as it is shown, the lines are decoration.
               <li key={`s-${x.label}`} role="presentation" className="flex items-center gap-3" data-testid="thread-separator">
-                <hr aria-label={x.label} className="m-0 h-px flex-1 border-0 bg-loam-200" />
-                <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
+                <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
+                <span className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
               </li>
             ) : (
-              <Comment key={x.c.id} c={x.c} />
+              <Comment key={x.c.id} c={x.c} meetingId={m.id} announce={feedback.announce} />
             ),
           )}
         </ol>
@@ -307,25 +308,25 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
           </form>
         )
       )}
+      <SubscriptionBlock recordingId={m.id} s={m.subscription} queryKey={["meetings", "page", String(m.id)]} announce={feedback.announce} />
     </section>
   );
 }
 
-function Comment({ c }: { c: MeetingComment }) {
+function Comment({ c, meetingId, announce }: { c: MeetingComment; meetingId: number; announce: (t: string) => void }) {
+  const refocus = useRefocus();
   const auteur = c.author ?? "Quelqu'un";
   return (
-    <li data-comment tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
-      <span aria-hidden="true" className="flex-none">
-        <Avatar name={auteur} size={32} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
-          <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={c.created_at}>{c.created_label}</time>
-        </p>
-        {c.body_html && <RichText html={c.body_html} className="mt-1 break-words" />}
-        {c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
-      </div>
-    </li>
+    <CommentCard
+      c={c}
+      author={auteur}
+      meta={<time dateTime={c.created_at}>{c.created_label}</time>}
+      body={c.body_html && <RichText html={c.body_html} className="mt-1 break-words" />}
+      extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
+      queryKey={["meetings", "page", String(meetingId)]}
+      announce={announce}
+      onTrashed={() => refocus("meeting-comments")}
+    />
   );
 }
 

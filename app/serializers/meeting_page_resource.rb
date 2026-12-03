@@ -70,7 +70,8 @@ class MeetingPageResource
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos. Les séparateurs « Pendant /
         # Après la réunion » se dérivent des horodatages, comme en v1.
-        comments: recording.comments.includes(:creator, :recordable).map { |c| commentaire(c) },
+        # Chaque commentaire porte ce que lit son ••• (v1 `shared/_comment_menu`).
+        comments: commentaires(recording, viewer, ecrit),
         comments_closed: recording.comments_closed?,
         can_comment: ecrit && !recording.comments_closed?,
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
@@ -80,7 +81,9 @@ class MeetingPageResource
         can_boost: ecrit,
         # Les propositions de points (v1 `agenda_proposals/_section`), en mode
         # réunion : rendues s'il y en a ou si ce lecteur peut proposer.
-        proposals: (propositions(entry, viewer) if reunion)
+        proposals: (propositions(entry, viewer) if reunion),
+        # Le bloc d'abonnés sous le fil (v1 `shared/_subscription_block`).
+        subscription: abonnement(recording, viewer, ecrit)
       }
     end
 
@@ -248,6 +251,30 @@ class MeetingPageResource
       return I18n.t("agenda_proposals.report_sans_type") unless entry.meeting_type
 
       I18n.t("agenda_proposals.report_impossible", type: entry.meeting_type.name)
+    end
+
+    def commentaires(recording, viewer, ecrit)
+      liste = recording.comments.includes(:creator, :recordable).to_a
+      menu = CommentMenuFields.new(liste, viewer: viewer, writable: ecrit)
+      liste.map { |c| commentaire(c).merge(menu.for(c)) }
+    end
+
+    # Qui sera prévenu, et les deux gestes de v1 : « Ne pas me notifier / Me
+    # notifier » sur sa propre souscription, et « Ajouter/retirer des
+    # personnes… » parmi qui peut voir la réunion (`mentionable_users`, la même
+    # pièce fermée que l'API applique). Les candidats ne partent qu'à qui écrit
+    # au projet : un lecteur n'abonne personne.
+    def abonnement(recording, viewer, ecrit)
+      abonnes = recording.subscriptions.includes(:user).order(:created_at).filter_map(&:user)
+      projet = recording.bucket
+      candidats = ecrit && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a : []
+      {
+        sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: abonnes.size),
+        subscribers: abonnes.map { |u| { id: u.id, name: u.display_name } },
+        subscribed: abonnes.include?(viewer),
+        can_subscribe: ecrit,
+        candidates: candidats.map { |u| { id: u.id, name: u.display_name, subscribed: abonnes.include?(u) } }
+      }
     end
 
     def commentaire(c)

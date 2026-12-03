@@ -30,6 +30,7 @@ const BASE: MeetingPage = {
   minutes_gestures: null,
   creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
 type Call = { method: string; path: string; body: unknown };
@@ -53,7 +54,7 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
       if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
       if (method === "POST" && path === "/recordings/40/comments") {
-        state.comments.push({ id: n++, author: "Léa Martin", created_at: "2026-12-03T15:00:00+01:00", created_label: "3 décembre 2026 à 15:00", body_html: body.body, voice_note: false });
+        state.comments.push({ id: n++, author: "Léa Martin", created_at: "2026-12-03T15:00:00+01:00", created_label: "3 décembre 2026 à 15:00", body_html: body.body, voice_note: false, ...MENU });
         return ok({}, 201);
       }
       if (method === "POST" && path === "/recordings/40/boost") {
@@ -86,10 +87,11 @@ function press(el: HTMLElement) {
 
 const said = () => screen.getByTestId("meeting-announce");
 
+const MENU = { boosts: [], can_boost: false, can_edit: false, can_trash: false, bookmarked: false, notified: [] };
 const COMMENTS: MeetingPage["comments"] = [
-  { id: 1, author: "Tom Exemple", created_at: "2026-12-01T08:30:00+01:00", created_label: "1 décembre 2026 à 08:30", body_html: "<p>Je serai en retard.</p>", voice_note: false },
-  { id: 2, author: "Léa Martin", created_at: "2026-12-01T09:40:00+01:00", created_label: "1 décembre 2026 à 09:40", body_html: "<p>Le lien du tableau.</p>", voice_note: false },
-  { id: 3, author: null, created_at: "2026-12-01T12:00:00+01:00", created_label: "1 décembre 2026 à 12:00", body_html: null, voice_note: true },
+  { id: 1, author: "Tom Exemple", created_at: "2026-12-01T08:30:00+01:00", created_label: "1 décembre 2026 à 08:30", body_html: "<p>Je serai en retard.</p>", voice_note: false, ...MENU },
+  { id: 2, author: "Léa Martin", created_at: "2026-12-01T09:40:00+01:00", created_label: "1 décembre 2026 à 09:40", body_html: "<p>Le lien du tableau.</p>", voice_note: false, ...MENU },
+  { id: 3, author: null, created_at: "2026-12-01T12:00:00+01:00", created_label: "1 décembre 2026 à 12:00", body_html: null, voice_note: true, ...MENU },
 ];
 const SEPARATORS = [
   { label: "Pendant la réunion", at: "2026-12-01T09:00:00+01:00" },
@@ -112,13 +114,16 @@ describe("Meeting thread and boosts", () => {
     expect(items[0]).toContain("Je serai en retard.");
     expect(items[1]).toContain("Le lien du tableau.");
     expect(items[2]).toContain("note vocale");
-    const seps = fil.getAllByRole("separator");
-    expect(seps.map((x) => x.getAttribute("aria-label"))).toEqual(["Pendant la réunion", "Après la réunion"]);
+    // Each comment has its ••• menu, and the subscribers block closes the thread.
+    expect(fil.getByRole("button", { name: "Actions sur le commentaire de Tom Exemple" })).toHaveAttribute("aria-expanded", "false");
+    expect(fil.getByRole("region", { name: "Abonnés" })).toHaveTextContent("Personne ne sera prévenu quand quelqu'un commentera.");
+    const seps = fil.getAllByTestId("thread-separator");
+    expect(seps.map((x) => x.textContent)).toEqual(["Pendant la réunion", "Après la réunion"]);
     for (const sep of seps) {
-      expect(sep.tagName).toBe("HR");
-      expect(sep.closest("li")).toHaveAttribute("role", "presentation");
+      expect(sep).toHaveAttribute("role", "presentation");
+      expect(within(sep).getByText(sep.textContent ?? "")).not.toHaveAttribute("aria-hidden");
     }
-    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => (li.querySelector("hr") ? "separator" : "comment"));
+    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => (li.getAttribute("role") === "presentation" ? "separator" : "comment"));
     expect(ordre).toEqual(["comment", "separator", "comment", "separator", "comment"]);
 
     press(fil.getByRole("button", { name: "Commenter" }));

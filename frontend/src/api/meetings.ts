@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CommentMenuData } from "../components/CommentCard";
+import type { SubscriptionData } from "../components/SubscriptionBlock";
 import { api } from "./client";
 
 // Meetings. The page of one meeting (GET /my/meetings/:id, v1
@@ -158,6 +160,7 @@ export type MeetingPage = {
   boosts: { id: number; content: string; author: string | null; mine: boolean }[];
   can_boost: boolean;
   proposals: MeetingProposals | null;
+  subscription: SubscriptionData;
 };
 
 export type MeetingProposals = {
@@ -172,7 +175,7 @@ export type MeetingProposals = {
   description_max: number;
 };
 
-export type MeetingComment = { id: number; author: string | null; created_at: string; created_label: string; body_html: string | null; voice_note: boolean };
+export type MeetingComment = CommentMenuData & { author: string | null; created_at: string; created_label: string; voice_note: boolean };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 

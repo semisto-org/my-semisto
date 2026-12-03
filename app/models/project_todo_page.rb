@@ -111,16 +111,20 @@ class ProjectTodoPage
     end
   end
 
+  # Each comment carries what its ••• menu reads (`CommentMenuFields`, shared
+  # with the meeting page).
   def comments
-    todo.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
+    list = todo.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
+    menu = CommentMenuFields.new(list, viewer: user, writable: project.writable_by?(user))
+    list.map do |c|
       comment = c.recordable
       {
         id: c.id,
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
-        created_at: c.created_at.iso8601,
+        created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
         voice_note: comment.voice_note.attached?
-      }
+      }.merge(menu.for(c))
     end
   end
 
