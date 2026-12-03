@@ -75,6 +75,8 @@ class OpenapiGenerator
                            "optional `advance_revenue_id` (a revenue of the same hub and client, see `advances`; otherwise 422 invalid); on Peppol it travels as a negative quantity and " \
                            "cites the advance invoice in `invoiceReferences`. Issuing is refused while a VAT base would be negative, or when an advance " \
                            "is already deducted by an issued invoice beyond what remains. " \
+                           "`unit_price_euros` is read like the screen (\"1 234,56\", \"1.234,56\", at most 2 decimals): an unreadable price " \
+                           "(\"1.234\", \"douze\") is refused with 422 montant_illisible, never saved as 0. " \
                            "`from_revenue_id` prefills client, title and one line per VAT rate from a revenue already in the books (its amounts never change)",
               "parameters" => [ param("from_revenue_id", "integer", "invoice a revenue already in the books") ]
             }
@@ -103,8 +105,9 @@ class OpenapiGenerator
           "/administratio/sales_invoices/{id}/issue" => {
             "post" => { "summary" => "Issue a draft: legal number, frozen client, revenue created (or the linked one completed), PDF attached to both. " \
                                      "422 not_issuable with `blockers` (named: not_draft, no_lines, no_total, no_client, no_address, no_credited_invoice, " \
-                                     "exceeds_credited, no_iban, advance_exceeds, advance_already_deducted) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
-                                     "in a closed fiscal year of the structure: nothing is numbered" }
+                                     "exceeds_credited, no_iban, advance_exceeds, advance_already_deducted, date_anterieure: the issue date is earlier than the structure's last issued invoice or credit " \
+                                     "note, numbering follows dates; date_future: an issue date after today) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
+                                     "in a closed fiscal year of the structure: nothing is numbered. The screen and the API share these checks" }
           },
           "/administratio/sales_invoices/{id}/deliver" => {
             "post" => { "summary" => "Send an issued invoice to the client through Recommand.eu: over Peppol when the client's enterprise/VAT number is " \

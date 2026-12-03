@@ -125,6 +125,11 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   rescue SalesInvoice::NotIssuable => e
     redirect_to administratio_sales_invoice_path(@invoice),
                 alert: t("administratio.sales_invoices.flash.not_issuable", reasons: e.reasons.to_sentence)
+  rescue ActiveRecord::RecordInvalid => e
+    # La recette ou la facture refusée en cours d'émission (verrou d'exercice
+    # posé entre-temps…) : tout est annulé, le numéro n'est pas pris.
+    redirect_to administratio_sales_invoice_path(@invoice),
+                alert: t("administratio.sales_invoices.flash.not_issuable", reasons: e.record.errors.full_messages.to_sentence)
   end
 
   # « Créer une note de crédit » — un brouillon qui reprend la facture émise.

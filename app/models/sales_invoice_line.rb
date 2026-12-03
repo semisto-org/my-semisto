@@ -22,6 +22,7 @@
 class SalesInvoiceLine < ApplicationRecord
   require "bigdecimal"
   require "bigdecimal/util"
+  include MontantsSaisis
 
   KINDS = %w[item section advance].freeze
 
@@ -51,11 +52,13 @@ class SalesInvoiceLine < ApplicationRecord
     unit_price_cents && unit_price_cents / 100.0
   end
 
+  # Lu par `MontantSaisi` via `MontantsSaisis` (« 1 234,56 », « 1.234,56 »,
+  # « 12 € ») : deux décimales au plus. Une saisie illisible (« 1.234 »,
+  # « douze ») garde l'ancien prix et refuse la ligne (`montant_illisible`),
+  # elle ne vaut jamais 0 ni 1,23 €.
   def unit_price_euros=(value)
-    text = value.to_s.gsub(/[\s €]/, "").tr(",", ".")
-    self.unit_price_cents = text.blank? ? 0 : (BigDecimal(text) * 100).round
-  rescue ArgumentError
-    self.unit_price_cents = 0
+    cents = lire_montant(:unit_price_euros, value)
+    self.unit_price_cents = cents if cents
   end
 
   def quantity=(value)

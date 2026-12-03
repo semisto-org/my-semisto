@@ -66,7 +66,7 @@ module Api
           if invoice.save
             render json: SalesInvoiceResource.new(invoice).serialize, status: :created
           else
-            render_error("invalid", :unprocessable_content, messages: invoice.errors.full_messages)
+            render_error(code_invalide(invoice), :unprocessable_content, messages: invoice.errors.full_messages)
           end
         end
 
@@ -74,7 +74,7 @@ module Api
           if @invoice.update(invoice_params)
             render json: SalesInvoiceResource.new(@invoice).serialize
           else
-            render_error("invalid", :unprocessable_content, messages: @invoice.errors.full_messages)
+            render_error(code_invalide(@invoice), :unprocessable_content, messages: @invoice.errors.full_messages)
           end
         end
 
@@ -84,10 +84,10 @@ module Api
         end
 
         def issue
-          if @invoice.draft? && (exercice = exercice_clos(@invoice.structure_id, @invoice.issue_date || Date.current))
-            return render_error("fiscal_year_closed", :unprocessable_content, messages: [ message_exercice(exercice) ])
-          end
           entrees = @invoice.issue_blocker_entries
+          if (exercice = entrees.find { |code, _| code == "fiscal_year_closed" })
+            return render_error("fiscal_year_closed", :unprocessable_content, messages: [ exercice.last ])
+          end
           if entrees.any?
             return render_error("not_issuable", :unprocessable_content, blockers: entrees.map(&:first), messages: entrees.map(&:last))
           end
@@ -96,6 +96,8 @@ module Api
           render json: SalesInvoiceResource.new(@invoice.reload).serialize
         rescue SalesInvoice::NotIssuable => e
           render_error("not_issuable", :unprocessable_content, messages: e.reasons)
+        rescue ActiveRecord::RecordInvalid => e
+          render_invalid(e)
         end
 
         # Une note de crédit en brouillon, qui reprend la facture émise.
@@ -198,10 +200,7 @@ module Api
         def fiche_json(invoice, clotures)
           routes = Rails.application.routes.url_helpers
           verrou = verrouillee?(invoice, clotures)
-          date_emission = invoice.issue_date || Date.current
-          exercice = invoice.draft? && exercice_clos(invoice.structure_id, date_emission)
           bloquants = invoice.draft? ? invoice.issue_blocker_entries.map(&:first) : []
-          bloquants += [ "fiscal_year_closed" ] if exercice
           envoi = SalesInvoiceDelivery.new(invoice)
           envoi_bloquants = invoice.issued? ? envoi.blocker_entries.map(&:first) : []
           {
@@ -241,11 +240,10 @@ module Api
             clotures.fetch(invoice.structure_id, []).any? { |r| r.cover?(invoice.issue_date) }
         end
 
-        def exercice_clos(structure_id, date) = FiscalYear.closed_covering(structure_id, date)
-
-        def message_exercice(exercice)
-          I18n.t("activerecord.errors.messages.fiscal_year_closed", label: exercice.label, structure: exercice.structure.name,
-                                                                     default: "#{exercice.label} : exercice clôturé")
+        # Un prix de ligne illisible a son code nommé ; le reste est `invalid`.
+        def code_invalide(invoice)
+          illisible = invoice.errors.details.values.flatten.any? { |d| d[:error] == :montant_illisible }
+          illisible ? "montant_illisible" : "invalid"
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
