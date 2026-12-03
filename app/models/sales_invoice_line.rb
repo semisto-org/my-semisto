@@ -47,11 +47,6 @@ class SalesInvoiceLine < ApplicationRecord
     self.unit_price_cents = cents if cents
   end
 
-  # Une saisie illisible ne change aucune colonne : sans ceci, la facture qui
-  # enregistre ses lignes (autosave) sauterait la ligne sans la valider, et le
-  # prix refusé passerait en silence pour un succès.
-  def changed_for_autosave? = super || @montants_illisibles.present?
-
   def quantity=(value)
     super(value.is_a?(String) ? value.tr(",", ".").strip : value)
   end
