@@ -65,7 +65,15 @@ export function AccueilDuProjet() {
         )}
         {donnees && <Onglets donnees={donnees} />}
         {donnees && (
-          <p className="m-0 flex justify-end">
+          <p className="m-0 flex flex-wrap justify-end gap-x-2">
+            {donnees.projet.gerer && (
+              <Link
+                to={`/projets/${donnees.projet.id}/reglages`}
+                className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              >
+                Réglages du projet
+              </Link>
+            )}
             <a href={ouvrirProjet(donnees.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
               Ouvrir dans l'ancienne version
             </a>

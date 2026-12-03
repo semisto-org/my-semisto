@@ -36,6 +36,7 @@ export type AccueilDuProjet = {
     read_only: boolean;
     access: "invite_only" | "all_access";
     demande_acces: string | null; // le mailto pré-rédigé du bandeau de lecture seule
+    gerer?: boolean; // « Réglages du projet » s'ouvre (admin du projet ou du hub)
   };
   outils: OutilAccueil[];
   mis_en_avant: { id: number; title: string | null; type: string }[];

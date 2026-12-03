@@ -60,7 +60,9 @@ class AccueilDuProjet
         archived: projet.status == "archived",
         read_only: read_only,
         access: projet.access,
-        demande_acces: read_only ? demande_acces : nil
+        demande_acces: read_only ? demande_acces : nil,
+        # « Réglages du projet » s'ouvre aux admins du projet et du hub.
+        gerer: projet.manageable_by?(user)
       },
       outils: outils.filter_map { |t| outil(t) },
       mis_en_avant: mis_en_avant,
