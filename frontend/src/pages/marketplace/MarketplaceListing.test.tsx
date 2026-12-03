@@ -172,6 +172,12 @@ describe("Marketplace listing page", () => {
     await waitFor(() => expect(alert).toHaveFocus());
   });
 
+  it("arriving from the grid, without a message: the title takes the focus, never <body>", async () => {
+    stub();
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Figuier greffé" })).toHaveFocus());
+  });
+
   it("arriving from the form with its message: the title takes the focus", async () => {
     stub({ page: { ...PAGE, mine: true, can_request: false } });
     renderPage({ pathname: "/marketplace/5", state: { message: "Ton annonce est à jour." } });

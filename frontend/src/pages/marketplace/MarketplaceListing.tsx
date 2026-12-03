@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { V1Marketplace } from "../../api/myMarketplace";
 import { useListingStatus, useMarketplaceListing, type ListingPage } from "../../api/myMarketplaceListing";
@@ -24,17 +24,16 @@ export function MarketplaceListing() {
   const id = Number(useParams().id);
   const query = useMarketplaceListing(id);
   const title = useRef<HTMLHeadingElement>(null);
-  const location = useLocation();
-  // Arriving from the form (with its message) or from the grid, focus goes to
-  // the title once it is there; the Shell (`MessageDeNavigation`) reads the message.
+  // Arriving from the grid or from the form, the focus goes to the title once
+  // the listing is there, never left on <body>; the Shell
+  // (`MessageDeNavigation`) reads the form's message.
   const focused = useRef(false);
-  const [arrivedWithMessage] = useState(() => Boolean((location.state as { message?: string } | null)?.message));
   const data = query.data;
   useEffect(() => {
     if (!data || focused.current) return;
     focused.current = true;
-    if (arrivedWithMessage) title.current?.focus();
-  }, [data, arrivedWithMessage]);
+    title.current?.focus();
+  }, [data]);
 
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   const notMember = query.error instanceof ApiError && query.error.code === "not_a_member";

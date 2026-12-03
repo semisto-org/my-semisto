@@ -10,7 +10,8 @@ vi.mock("../../api/envoiDirect", async (original) => ({
   ...(await original<typeof import("../../api/envoiDirect")>()),
   envoyerFichier: vi.fn((file: File, { progres }: { progres?: (f: number) => void }) => {
     progres?.(0.5);
-    return new Promise((ok) => setTimeout(() => ok(`signed-${file.name}`), 5));
+    // A file named « lost… » never arrives: the upload fails.
+    return new Promise((ok, ko) => setTimeout(() => (file.name.startsWith("lost") ? ko(new Error("network")) : ok(`signed-${file.name}`)), 5));
   }),
 }));
 
@@ -168,7 +169,50 @@ describe("Marketplace listing form", () => {
     expect(text("Titre")).toHaveAccessibleDescription("Titre doit être rempli(e)");
     expect(within(form()).getByRole("group", { name: "Le prix" })).toHaveAccessibleDescription(/Indique un prix en Semos ou un don à Semisto/);
     expect(within(form()).getByRole("checkbox", { name: "Mon annonce est en lien avec le jardin-forêt" })).toHaveAttribute("aria-invalid", "true");
-    expect(within(form()).queryByRole("alert")).not.toBeInTheDocument();
+    // Each field error is said (a keyed alert), and no general alert is added.
+    expect(within(form()).getAllByRole("alert").map((a) => a.textContent)).toEqual([
+      "Titre doit être rempli(e)",
+      "Indique un prix en Semos ou un don à Semisto",
+      "Le lien avec le jardin-forêt doit être coché",
+    ]);
+  });
+
+  it("the same refusal again, the focus already on its field: the error is said again (a new alert)", async () => {
+    const refused = { status: 422, body: { error: { code: "invalid", message: "…", fields: { base: ["Indique un prix en Semos ou un don à Semisto"] } } } };
+    stub({ save: [refused, refused] });
+    renderPage();
+    await screen.findByTestId("marketplace-form");
+    submit();
+    const first = await within(form()).findByRole("alert");
+    await waitFor(() => expect(first).toHaveFocus());
+    fireEvent.submit(form());
+    await waitFor(() => expect(within(form()).getByRole("alert")).not.toBe(first));
+    expect(within(form()).getByRole("alert")).toHaveTextContent("Indique un prix en Semos ou un don à Semisto");
+    await waitFor(() => expect(within(form()).getByRole("alert")).toHaveFocus());
+  });
+
+  it("a photo problem keeps the other fields' errors; a failed upload is said without taking the focus", async () => {
+    stub({ save: { status: 422, body: { error: { code: "invalid", message: "…", fields: { title: ["Titre doit être rempli(e)"] } } } } });
+    renderPage();
+    await screen.findByTestId("marketplace-form");
+    submit();
+    await waitFor(() => expect(text("Titre")).toHaveFocus());
+    const input = screen.getByTestId("marketplace-photos");
+    const pdf = new File(["x"], "notes.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [pdf] } });
+    const wrong = await screen.findByText("notes.pdf n'est pas une photo (JPEG, PNG, WebP ou HEIC).");
+    expect(wrong).toHaveAttribute("role", "alert");
+    expect(text("Titre")).toHaveAccessibleDescription("Titre doit être rempli(e)");
+    // The same wrong file again, the focus already on the field: a new alert.
+    fireEvent.change(input, { target: { files: [pdf] } });
+    await waitFor(() => expect(screen.getByText("notes.pdf n'est pas une photo (JPEG, PNG, WebP ou HEIC).")).not.toBe(wrong));
+
+    text("Titre").focus();
+    fireEvent.change(input, { target: { files: [new File(["x"], "lost.png", { type: "image/png" })] } });
+    const failed = await screen.findByText("lost.png n'a pas pu être envoyée. Réessaie.");
+    expect(failed).toHaveAttribute("role", "alert");
+    expect(text("Titre")).toHaveFocus();
+    expect(text("Titre")).toHaveAccessibleDescription("Titre doit être rempli(e)");
   });
 
   it("the same failure twice: a new alert each time, and it takes the focus", async () => {
@@ -200,6 +244,7 @@ describe("Marketplace listing form", () => {
 
     fireEvent.click(within(screen.getByTestId("marketplace-new-photos")).getByRole("button", { name: "Retirer c.png" }));
     expect(input).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId("marketplace-form-announce")).toHaveTextContent("c.png est retirée."));
     submit();
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.body.photos).toEqual(["signed-a.png", "signed-b.png", "signed-d.png", "signed-e.png"]);
