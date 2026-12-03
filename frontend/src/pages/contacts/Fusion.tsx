@@ -230,7 +230,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
     <>
       <section aria-labelledby="perdant-titre" className="rounded-[22px] border-2 border-danger-500/30 bg-danger-50 p-4 sm:p-5" data-testid="fusion-perdant">
         <h2 id="perdant-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wider text-danger-700 focus:outline-none">
-          Fiche fusionnée puis supprimée : <span className="normal-case">{perdant.nom}</span>
+          Fiche fusionnée puis supprimée : <span className="normal-case [overflow-wrap:anywhere]">{perdant.nom}</span>
         </h2>
         <div className="mt-2 flex">
           <FicheResume fiche={perdant} />
