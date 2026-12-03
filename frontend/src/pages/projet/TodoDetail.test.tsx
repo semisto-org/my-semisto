@@ -101,6 +101,10 @@ function stub(depart: ProjectTodo | number = DONNEES, { refus }: { refus?: { sta
       if (url.endsWith("/move")) return json({ id: 101 });
       if (method === "DELETE" && url.endsWith("/recordings/101")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/my/projects/7/todos/101")) return json({ project_todo: structuredClone(etat) });
+      if (url.endsWith("/my/projects/8/todos/101"))
+        return json({
+          project_todo: { ...structuredClone(etat), project: { ...etat.project, id: 8, name: "Verger de Namur" }, list: { id: 81, title: "Greffes" } },
+        });
       return json({});
     }),
   );
@@ -193,6 +197,8 @@ describe("Page d'une tâche", () => {
       ).toBe(true),
     );
     expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ assignee_ids: [2, 4] });
+    // Focus comes back to the field's button, never left on <body>.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Modifier : Assignée à" })));
   });
 
   it("ajouter une sous-tâche, puis la cocher par son propre PATCH", async () => {
@@ -200,7 +206,12 @@ describe("Page d'une tâche", () => {
     renderPage("/projets/7/todos/101");
     const champ = await screen.findByLabelText("Nouvelle sous-tâche");
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    const premiere = screen.getByRole("alert");
+    expect(premiere).toHaveTextContent("Écris le titre de la sous-tâche.");
+    // The same refusal again is a new alert, so it is read again.
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Écris le titre de la sous-tâche.");
+    expect(screen.getByRole("alert")).not.toBe(premiere);
     fireEvent.change(champ, { target: { value: "Appeler la pépinière" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await annonce("Sous-tâche « Appeler la pépinière » ajoutée.");
@@ -219,9 +230,16 @@ describe("Page d'une tâche", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Déplacer" }));
     const liste = await screen.findByLabelText("Déplacer vers");
     expect(within(liste).getByRole("group", { name: "Verger de Namur" })).toBeInTheDocument();
+    fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
+    const refus = screen.getByRole("alert");
+    expect(refus).toHaveTextContent("Choisis une liste.");
+    expect(liste).toHaveAttribute("aria-invalid", "true");
+    expect(liste.getAttribute("aria-describedby")).toBe(refus.id);
     fireEvent.change(liste, { target: { value: "81" } });
     fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/8/todos/101"));
+    await annonce("Tâche déplacée dans Greffes (Verger de Namur).");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Commander les plants" })));
     expect(appels.find((a) => a.url.endsWith("/recordings/101/move"))).toMatchObject({ method: "PATCH", hub: "3", body: { destination_parent_id: 81 } });
   });
 

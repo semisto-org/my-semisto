@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -29,8 +29,31 @@ import { texteDe } from "../messagerie/riche";
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
 // boosts, subscribers and comments; then move, copy and trash. Here everything
-// is read and written except the recurrence rule, boosting and voice notes,
-// which stay in the old version (one link at the foot of the page).
+// is read and written except what stays in the old version (one link at the
+// foot of the page): the recurrence rule, notes holding attachments, boosting,
+// voice notes, and editing, trashing or reacting to a comment.
+
+// An alert remounts on each refusal (key `n`), so the same sentence twice in a
+// row is read again.
+function useAlertText() {
+  const [state, setState] = useState<{ text: string | null; n: number }>({ text: null, n: 0 });
+  const set = useCallback((text: string | null) => setState((s) => ({ text, n: text ? s.n + 1 : s.n })), []);
+  return [state.text, set, state.n] as const;
+}
+
+// Focus moves once React has committed: a trigger swapped by the reload is the
+// new one, never a node already gone (focus would fall to <body>).
+function useFocusAfterRender() {
+  const [n, setN] = useState(0);
+  const target = useRef<() => HTMLElement | null | undefined>(() => null);
+  useEffect(() => {
+    if (n) target.current()?.focus();
+  }, [n]);
+  return (get: () => HTMLElement | null | undefined) => {
+    target.current = get;
+    setN((x) => x + 1);
+  };
+}
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const button = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
@@ -67,7 +90,7 @@ function failure(e: unknown, fallback: string) {
 }
 
 type Announce = (t: string) => void;
-type Ctx = { data: ProjectTodo; announce: Announce; writable: boolean; hubId: number };
+type Ctx = { data: ProjectTodo; announce: Announce; writable: boolean; hubId: number; heading: React.RefObject<HTMLHeadingElement | null> };
 
 export function TodoDetail() {
   const { id, todoId } = useParams();
@@ -89,11 +112,16 @@ export function TodoDetail() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // Arriving from a move to another project: say where the to-do went.
+  // Once the page is there, focus goes to its title (not left on <body>).
   const location = useLocation();
+  const arrived = useRef<string | null>(null);
   useEffect(() => {
     const said = (location.state as { annonce?: string } | null)?.annonce;
-    if (said) announce(said);
-  }, [location.key]);
+    if (!said || !data || arrived.current === location.key) return;
+    arrived.current = location.key;
+    announce(said);
+    heading.current?.focus();
+  }, [location.key, location.state, data]);
 
   // Data already shown stays if a reload fails.
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
@@ -165,7 +193,7 @@ export function TodoDetail() {
 }
 
 function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id };
+  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading };
   const { todo } = data;
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
@@ -315,10 +343,11 @@ function useSave(ctx: Ctx) {
 }
 
 function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadingElement | null> }) {
+  const focusLater = useFocusAfterRender();
   const { todo } = ctx.data;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(todo.title);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const { save, pending } = useSave(ctx);
@@ -329,7 +358,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
   const close = (toHeading = false) => {
     setEditing(false);
     setError(null);
-    window.setTimeout(() => (toHeading ? heading.current : trigger.current)?.focus());
+    focusLater(() => (toHeading ? heading.current : (trigger.current ?? heading.current)));
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -361,7 +390,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           className={`${field} text-lg font-bold`}
         />
         {error && (
-          <p id="todo-title-error" role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
             {error}
           </p>
         )}
@@ -412,7 +441,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
 function Completion({ ctx }: { ctx: Ctx }) {
   const { todo } = ctx.data;
   const { save, pending } = useSave(ctx);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const box = (
     <span
       aria-hidden="true"
@@ -459,7 +488,7 @@ function Completion({ ctx }: { ctx: Ctx }) {
         {todo.completed ? "Tâche accomplie" : "Marquer comme accomplie"}
       </button>
       {error && (
-        <span id="todo-completion-error" role="alert" className="text-sm font-bold text-red-700">
+        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-red-700">
           {error}
         </span>
       )}
@@ -487,11 +516,12 @@ const PEOPLE_FIELDS = {
 } as const;
 
 function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_watchers" }) {
+  const focusLater = useFocusAfterRender();
   const words = PEOPLE_FIELDS[kind];
   const current = ctx.data.todo[kind];
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<number[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const trigger = useRef<HTMLButtonElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const { save, pending } = useSave(ctx);
@@ -505,7 +535,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
   const close = () => {
     setEditing(false);
     setError(null);
-    window.setTimeout(() => trigger.current?.focus());
+    focusLater(() => trigger.current ?? ctx.heading.current);
   };
 
   return (
@@ -535,7 +565,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               onChange={setChosen}
             />
             {error && (
-              <p role="alert" className="m-0 text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
                 {error}
               </p>
             )}
@@ -581,10 +611,11 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
 }
 
 function DueDate({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
   const { todo } = ctx.data;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(todo.due_on ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const { save, pending } = useSave(ctx);
@@ -594,12 +625,12 @@ function DueDate({ ctx }: { ctx: Ctx }) {
   const close = () => {
     setEditing(false);
     setError(null);
-    window.setTimeout(() => trigger.current?.focus());
+    focusLater(() => trigger.current ?? ctx.heading.current);
   };
   const send = (due: string) => {
     if (pending) return;
     setError(null);
-    save({ due_on: due }, due ? `Échéance : ${dateLongue(due)}.` : "Échéance retirée.", close, setError);
+    save({ due_on: due }, due ? `Échéance : ${dateLongue(due).toLowerCase()}.` : "Échéance retirée.", close, setError);
   };
 
   return (
@@ -643,7 +674,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
                 {error}
               </p>
             )}
@@ -672,9 +703,10 @@ function DueDate({ ctx }: { ctx: Ctx }) {
 }
 
 function Notes({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
   const { todo } = ctx.data;
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const editor = useRef<EditeurHandle>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const { save, pending } = useSave(ctx);
@@ -684,7 +716,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
   const close = () => {
     setEditing(false);
     setError(null);
-    window.setTimeout(() => trigger.current?.focus());
+    focusLater(() => trigger.current ?? ctx.heading.current);
   };
 
   return (
@@ -710,7 +742,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-notes-error" role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
               {error}
             </p>
           )}
@@ -760,13 +792,14 @@ function Notes({ ctx }: { ctx: Ctx }) {
 }
 
 function Subtasks({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
   const { data } = ctx;
   const projectId = data.project.id;
   const add = useAddSubtask(projectId, data.todo.id);
   const trash = useTrashSubtask(projectId, data.todo.id);
   const update = useUpdateTodo(projectId, data.todo.id);
   const [title, setTitle] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const [failed, setFailed] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -806,7 +839,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
       {
         onSuccess: () => {
           ctx.announce(`Sous-tâche « ${s.title} » mise à la corbeille.`);
-          window.setTimeout(() => (input.current ?? heading.current)?.focus());
+          focusLater(() => input.current ?? heading.current);
         },
         onError: () => setFailed(s.id),
       },
@@ -889,7 +922,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
             Ajouter
           </button>
           {error && (
-            <p id="subtask-add-error" role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
               {error}
             </p>
           )}
@@ -918,7 +951,7 @@ const notified = (n: number) =>
 function Subscribers({ ctx }: { ctx: Ctx }) {
   const { data } = ctx;
   const follow = useFollowTodo(data.project.id, data.todo.id);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   return (
     <div className="mt-6 flex flex-col gap-2 border-t border-loam-900/10 pt-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -954,7 +987,7 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
         </details>
       )}
       {error && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
           {error}
         </p>
       )}
@@ -964,16 +997,17 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
 
 // Move, copy, trash: v1's « ··· » of the to-do page, as plain buttons.
 function Gestures({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
   const { data } = ctx;
   const navigate = useNavigate();
   const [open, setOpen] = useState<"move" | "copy" | "trash" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const trash = useTrashTodo(data.project.id);
   const close = (which: string) => {
     setOpen(null);
     setError(null);
-    window.setTimeout(() => triggers.current[which]?.focus());
+    focusLater(() => triggers.current[which] ?? ctx.heading.current);
   };
 
   return (
@@ -1023,7 +1057,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
           {error}
         </p>
       )}
@@ -1040,7 +1074,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
   const navigate = useNavigate();
   const [target, setTarget] = useState("");
   const [withComments, setWithComments] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const select = useRef<HTMLSelectElement>(null);
   const groups = query.data?.[mode] ?? [];
   const pending = move.isPending || copy.isPending;
@@ -1099,6 +1133,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
             className={`${field} sm:max-w-md`}
           >
             <option value="">Choisis une liste</option>
@@ -1121,7 +1156,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
         </>
       )}
       {error && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
           {error}
         </p>
       )}
@@ -1144,7 +1179,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const comment = useCommentTodo(data.project.id, data.todo.id);
   const editor = useRef<EditeurHandle>(null);
   const list = useRef<HTMLOListElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, alertKey] = useAlertText();
   const [focusLast, setFocusLast] = useState(false);
 
   // The comment just posted, once the page has reloaded: focus goes to it.
@@ -1221,7 +1256,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-comment-error" role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
               {error}
             </p>
           )}

@@ -260,7 +260,7 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "destinations: move leaves the current list out, copy offers it; loose list, read-only and other hubs never" do
+  test "destinations: move leaves the current list out, copy offers it; loose list, read-only, archived, templates and other hubs never" do
     autumn = list("Automne")
     group = backstage { Recording.compose!(bucket: @project, creator: @other, parent: autumn, recordable: TodoGroup.new, title: "Bulbes") }
     backstage { @todoset.loose_todolist!(creator: @other) }
@@ -268,6 +268,12 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     list("Pas à moi", todoset: closed_set, project: _closed)
     cat, cat_set = project("Huerta", member: true, hub: hubs(:catalunya))
     list("Otro hub", todoset: cat_set, project: cat)
+    archived, archived_set = project("Rangé", member: true)
+    list("Archivée", todoset: archived_set, project: archived)
+    archived.update_columns(status: "archived")
+    template, template_set = project("Modèle", member: true)
+    list("Gabarit", todoset: template_set, project: template)
+    template.update_columns(is_template: true)
     t = todo(@list, "Tailler")
 
     get "/api/v1/my/projects/#{@project.id}/todos/#{t.id}/destinations"
