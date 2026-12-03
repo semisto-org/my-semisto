@@ -24,8 +24,9 @@ class HubExportTest < ApplicationSystemTestCase
   end
 
   test "lancer un export depuis l'Adminland, et le voir prêt" do
-    visit hub_settings_root_path
-    js_click "[data-testid=hub-settings-exports-link]"
+    # v2 (C9) : la carte du tableau de bord mène à l'écran React ; l'écran v1
+    # reste servi à son adresse.
+    visit hub_settings_exports_path
 
     assert_selector "[data-testid=export-start]"
     js_submit "[data-testid=export-start]"
