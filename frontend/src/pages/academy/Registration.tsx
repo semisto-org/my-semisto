@@ -18,7 +18,7 @@ import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { useFocusApres, useRefus } from "../hub/CadreReglages";
 import { bouton, carte, focus } from "./CadreAcademy";
-import { euros } from "./EnteteSession";
+import { Lien, euros } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { notesEditables } from "./TypeFiche";
 
@@ -576,9 +576,9 @@ function Emails({ fiche, ecrit, annoncer }: Section) {
     <Carte titre="E-mails reçus" id="emails-titre" testId="emails">
       {e.journal_url && (
         <p className="m-0">
-          <a href={e.journal_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-            Voir le journal de la formation
-          </a>
+          <Lien url={e.journal_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            Voir ses e-mails dans le journal de la formation
+          </Lien>
         </p>
       )}
       {e.sent.length === 0 ? (

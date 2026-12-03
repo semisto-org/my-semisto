@@ -104,6 +104,11 @@ module Api
           return render json: { sent_count: 0, dismissed: true }
         end
         render json: { sent_count: ::Academio::TrainingMessages.catch_up!(activity, participant) }
+      rescue GmailAcademy::Error, Net::SMTPError, IOError, SystemCallError => e
+        # Comme l'écran v1 : l'échec se dit, et ne se perd pas. Le détail technique
+        # reste au journal ; la réponse dit seulement que rien n'est parti.
+        Rails.error.report(e, handled: true)
+        render_error("send_failed", :bad_gateway, message: I18n.t("training_messages.catch_up.failed_generic"))
       end
     end
   end

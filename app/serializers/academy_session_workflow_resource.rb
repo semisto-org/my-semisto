@@ -109,7 +109,7 @@ class AcademySessionWorkflowResource
       remarque: remarque(run),
       apercu: (apercu(run) if run.review? && action),
       tache_id: tache&.id,
-      message_url: message && CHEMINS.participant_list_message_path(h[:list], message),
+      message_url: message && "/app/academy/sessions/#{h[:list].id}/messages/#{message.id}",
       gestes: {
         envoyer: (if run.review? then "send" elsif run.failed? then "retry" end),
         decaler: (run.planned? || run.review? || run.blocked?) && run.due_at.present?,

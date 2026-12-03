@@ -48,7 +48,7 @@ const FICHE: Registration = {
   ],
   pending_payment: null,
   emails: {
-    journal_url: "/participant_lists/4/emails",
+    journal_url: "/app/academy/sessions/4/emails?participant=101",
     can_resend: true,
     sent: [{ id: 9, kind: "confirmation", label: "Confirmation d'inscription", seance: null, manual: false, sent_at: "2027-01-01T09:00:00Z" }],
   },
@@ -127,7 +127,7 @@ describe("Academy, la fiche d'une inscription", () => {
     expect(within(paiements).getByRole("button", { name: "Marquer remboursé" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Créer un lien de paiement" })).toBeInTheDocument();
     expect(within(screen.getByTestId("emails")).getByText("Confirmation d'inscription")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir le journal de la formation" })).toHaveAttribute("href", "/participant_lists/4/emails");
+    expect(screen.getByRole("link", { name: "Voir ses e-mails dans le journal de la formation" })).toHaveAttribute("href", "/academy/sessions/4/emails?participant=101");
     const reponses = screen.getByTestId("reponses");
     expect(within(reponses).getByText("Formulaire public")).toBeInTheDocument();
     expect(within(reponses).getByText("Un verger")).toBeInTheDocument();

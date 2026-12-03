@@ -55,7 +55,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     apercu = a.dig("entete", "onglets").find { |o| o["cle"] == "overview" }
     assert_equal [ "Aperçu", "/app/academy/sessions/#{@liste.id}/apercu" ], apercu.values_at("libelle", "url")
     assert_equal "/app/academy/sessions/#{@liste.id}/reglages", a.dig("entete", "reglages")
-    assert_equal "/participant_lists/#{@liste.id}/emails", a.dig("emails_auto", "url")
+    assert_equal "/app/academy/sessions/#{@liste.id}/emails", a.dig("emails_auto", "url"), "the e-mails tab is in v2"
   end
 
   test "les séances : annulées comprises, par date, lieu, rendez-vous, logistique, journée entière" do

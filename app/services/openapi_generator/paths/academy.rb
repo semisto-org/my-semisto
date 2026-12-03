@@ -407,7 +407,7 @@ class OpenapiGenerator
                                          ContactAttributesWritable::COORDINATE_FIELDS.map { |f| param(f.to_s) } }
           },
           "/participants/{id}/catch_up_messages" => {
-            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead.",
+            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead. 502 send_failed (generic message, the detail stays in the log) when the mail could not leave.",
                         "parameters" => [ participant, param("dismiss", type: "boolean") ] }
           },
           "/participants/{participant_id}/payment_plan" => {

@@ -2322,10 +2322,29 @@ class OpenapiGenerator
                      "roles [{cle, libelle, titulaire, choisi_id, defaut}], personnes [{id, nom}] (hub people, empty when lecture), " \
                      "phases [{cle, libelle, echeances [{id, genre, genre_libelle, titre, quand, echeance, en_retard, statut, statut_libelle, detail, decale, remarque, " \
                      "apercu {sujet, corps_html (sanitized, example first name)} or null (emails in review), tache_id (the active task's recording) or null, " \
-                     "message_url (v1, sent email) or null, gestes {envoyer (send|retry|null), decaler, passer, retablir}}]}]. " \
+                     "message_url (/app page of the sent email) or null, gestes {envoyer (send|retry|null), decaler, passer, retablir}}]}]. " \
                      "Gestures go through POST /participant_lists/{id}/workflow/start, /publish, PATCH /roles, POST /workflow/runs/{run_id}/deliver, /skip, /restore " \
                      "and PATCH /workflow/runs/{run_id}/shift.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/emails" => { "get" => {
+        "summary" => "The « E-mails » tab of an Academy session, as the v1 /participant_lists/{id}/emails screen reads it ({id} = the ParticipantList recording; " \
+                     "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Read only. " \
+                     "id, entete {session, onglets, reglages}, can_write, write_url (v1 compose screen) or null, " \
+                     "messages [{id, subject, status (sending|sent|failed), status_label, meta, url}] (written emails, newest first), " \
+                     "catch_ups [{registration_id, name, count, missed, send_label}] (people who registered after a written email; send or dismiss with POST /participants/{id}/catch_up_messages), " \
+                     "journal {kinds [{value, label}], participants [{id, name}], rows [{id, sent_at, sent_at_label, registration_id, name, url, kind, kind_label, seance, manual}]} (newest first, unfiltered), " \
+                     "matrix {kinds [{value, label, short}], rows [{registration_id, name, url, cells [{sent_at, label} or null]}]} (last send per person and kind, on the whole journal), " \
+                     "upcoming {type {name, url (only with the academio grant) or null} or null, settings [{kind, label, enabled, off}], hint, " \
+                     "sessions [{id, label, cells [{kind (reminder|balance|feedback), date or null, label}]}]} (dates from AcademyLifecycleEmailsJob).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/messages/{message_id}" => { "get" => {
+        "summary" => "One email written to the participants of an Academy session, as it left (v1 /participant_lists/{id}/messages/{id}). Same guard as the « E-mails » tab; " \
+                     "a message of another session is a 404. id, entete, emails_url, can_retry (failed and the bearer can write: POST /participant_lists/{id}/messages/{id}/retry), " \
+                     "subject, status, status_label, by, error, from, mode, cc [], files [{name, url}], body_html, delivered [{name, email, catch_up (label) or null}], excluded [names].",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "message_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
       "/my/academy/reporting/finances" => { "get" => {

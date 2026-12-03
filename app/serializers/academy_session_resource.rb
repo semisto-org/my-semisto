@@ -94,7 +94,7 @@ class AcademySessionResource
       prevus: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
-      url: CHEMINS.participant_list_emails_path(p.list)
+      url: "/app/academy/sessions/#{p.list.id}/emails"
     }
   end
 
@@ -118,7 +118,7 @@ class AcademySessionResource
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
-  # « Aperçu », « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
+  # « Aperçu », « Inscrit·es », « Workflow », « Présences » et « E-mails » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
@@ -130,7 +130,7 @@ class AcademySessionResource
       onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
-      onglet(:emails, I18n.t("training.emails.link"), CHEMINS.participant_list_emails_path(l), compte: h.emails_count)
+      onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
     answers = h.answers_count
     o << onglet(:answers, I18n.t("training.answers.link"), CHEMINS.participant_list_answers_path(l), compte: answers) if answers
