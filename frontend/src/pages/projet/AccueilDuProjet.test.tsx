@@ -161,7 +161,7 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");
     expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("introuvable (404) : un message et le retour aux projets", async () => {

@@ -290,8 +290,17 @@ module Api
           retro = parent.recordable
           return render_error("retro_actions_full", :unprocessable_content, max: Retrospective::MAX_ACTIONS) if retro.actions_full?
 
-          recording = retro.add_action!(title: params[:title], due_on: params[:due_on], assignee_ids: params[:assignee_ids],
-                                        creator: Current.user)
+          # La même borne que l'assignation d'une tâche (`assign`) : qui ne peut
+          # pas voir le projet ne reçoit pas d'action (ni sa notification).
+          intrus = retro.foreign_assignee_ids(params[:assignee_ids])
+          return render_error("not_project_members", :unprocessable_content, user_ids: intrus) if intrus.any?
+
+          begin
+            recording = retro.add_action!(title: params[:title], due_on: params[:due_on], assignee_ids: params[:assignee_ids],
+                                          creator: Current.user)
+          rescue Retrospective::ActionsFull
+            return render_error("retro_actions_full", :unprocessable_content, max: Retrospective::MAX_ACTIONS)
+          end
           recording.subscribe!(Current.user)
           return render json: RecordingResource.new(recording).serialize, status: :created
         end

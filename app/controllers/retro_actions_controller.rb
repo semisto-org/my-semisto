@@ -11,9 +11,17 @@ class RetroActionsController < ApplicationController
       flash[:alert] = t("retrospectives.flash.actions_full", count: Retrospective::MAX_ACTIONS)
     elsif p[:title].blank?
       flash[:alert] = t("retrospectives.flash.action_title_required")
+    elsif retro.foreign_assignee_ids(p[:assignee_ids]).any?
+      # Le menu n'offre que les personnes du projet : un autre identifiant est
+      # un formulaire forgé, refusé comme par l'API.
+      flash[:alert] = t("retrospectives.flash.action_assignee_not_member")
     else
-      retro.add_action!(title: p[:title], due_on: p[:due_on], assignee_ids: p[:assignee_ids], creator: Current.user)
-      flash[:notice] = t("retrospectives.flash.action_added")
+      begin
+        retro.add_action!(title: p[:title], due_on: p[:due_on], assignee_ids: p[:assignee_ids], creator: Current.user)
+        flash[:notice] = t("retrospectives.flash.action_added")
+      rescue Retrospective::ActionsFull
+        flash[:alert] = t("retrospectives.flash.actions_full", count: Retrospective::MAX_ACTIONS)
+      end
     end
     redirect_to retrospective_path(recording, step: "decisions")
   end

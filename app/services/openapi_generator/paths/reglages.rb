@@ -344,7 +344,10 @@ class OpenapiGenerator
         {
           "/account" => {
             "get" => { "summary" => "The bearer's account settings: name, timezone, birthday (day and month, no year), locale, " \
-                                    "time format, background tint, away period, notification preferences. #{self_only}" },
+                                    "time format, background tint, away period (with its v1 sentence in away.text), notification preferences, " \
+                                    "notifications_silenced, avatar_url (or null). Also `choices` for the v2 « Mon compte » screen, each " \
+                                    "[{key, label}]: locales, time_formats (with preview), timezones, months, notification_scopes, " \
+                                    "notification_kinds, days (Monday first, 0 = Sunday). #{self_only}" },
             "patch" => { "summary" => "Update first_name, last_name, timezone, birthday_day + birthday_month (both or neither; " \
                                       "null clears; 29 February is shown on the 28th in non-leap years). The e-mail address is NOT settable by token " \
                                       "(403 email_not_settable); neither are the password and the avatar upload. #{self_only}" }

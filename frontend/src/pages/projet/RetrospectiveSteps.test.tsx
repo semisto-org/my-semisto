@@ -65,6 +65,12 @@ const PAGE: RetrospectivePage = {
     votes_per_person: 3,
     max_actions: 3,
     actions: [],
+    comments: [],
+    comments_closed: false,
+    can_comment: true,
+    boosts: [],
+    can_boost: true,
+    subscription: { sentence: "Personne n'est prévenu.", subscribers: [], subscribed: false, can_subscribe: true, candidates: [] },
     actions_list: null,
   },
 };
