@@ -45,8 +45,12 @@ module Api
 
           ::Financio::Settings.update!(current_hub, attrs)
           render json: { hub_settings: settings_json }
+        rescue ::Financio::Settings::Invalid => e
+          render_error(e.code, :unprocessable_content, messages: [ e.message ])
         end
 
+        # Un refus du modèle (taux illisible, taux retiré qu'une pièce porte
+        # encore) sort en 422 `invalid` avec ses `messages`, que l'écran montre.
         def fiscality
           current_hub.update!(params.permit(:vat_rates_text, :mileage_rate_euros))
           render json: { hub_settings: settings_json }

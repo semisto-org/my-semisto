@@ -10,6 +10,11 @@ import {
   type SimpleSettings,
 } from "../../api/hubSettings";
 import { bouton, CadreReglages, carte, champ, etiquette, useAdminDuHub } from "./CadreReglages";
+import { lireMontantPositif, versSaisie } from "../../lib/montantSaisi";
+
+// Les bornes du taux horaire de référence (`Financio::Settings::BOUNDS`).
+const HOURLY_RATE_MIN_CENTS = 100;
+const HOURLY_RATE_MAX_CENTS = 100_000;
 
 // Les réglages simples du hub (C7), d'après les écrans v1 `/hub_settings/…` :
 // la langue par défaut, les deux réglages Finances, la fiscalité (taux de TVA
@@ -143,10 +148,16 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
-    const m = Number(months.replace(",", "."));
-    if (!Number.isFinite(m) || m < 0.5 || m > 24) return announce("Le seuil de sécurité va de 0,5 à 24 mois.", true);
+    const m = Number(months.trim().replace(",", "."));
+    if (!months.trim() || !Number.isFinite(m) || m < 0.5 || m > 24 || !Number.isInteger(m * 2))
+      return announce("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", true);
+    // Vide : le taux redevient « non fixé ». Sinon un montant en euros, lu
+    // comme le serveur le lit (`MontantSaisi`), de 1 € à 1 000 €.
+    const cents = rate.trim() ? lireMontantPositif(rate) : null;
+    if (rate.trim() && (cents === null || cents < HOURLY_RATE_MIN_CENTS || cents > HOURLY_RATE_MAX_CENTS))
+      return announce("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", true);
     update.mutate(
-      { safety_months: String(m), reference_hourly_rate_euros: rate.trim() },
+      { safety_months: String(m), reference_hourly_rate_euros: cents === null ? "" : versSaisie(cents) },
       {
         onSuccess: () => announce("Réglages des Finances enregistrés."),
         onError: (x) => announce(errorReason(x, "Les réglages n'ont pas été enregistrés. Réessaie."), true),
@@ -159,7 +170,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
       <Field
         id="finances-months"
         label="Seuil de sécurité (mois de charges courantes)"
-        help="En dessous, la trésorerie est « tendue » ; la projection qui passe sous ce seuil la rend « à surveiller ». Par défaut : 3 mois. De 0,5 à 24."
+        help="En dessous, la trésorerie est « tendue » ; la projection qui passe sous ce seuil la rend « à surveiller ». Par défaut : 3 mois. De 0,5 à 24, par demi-mois."
       >
         <input
           id="finances-months"
@@ -174,7 +185,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
       <Field
         id="finances-rate"
         label="Taux horaire de référence du Design Lab (€ HT)"
-        help="Laissé vide, aucun écran ne compare les projets à un repère ni ne valorise les heures hors forfait. À fixer quand l'équipe l'a décidé."
+        help="De 1 € à 1 000 €. Laissé vide, aucun écran ne compare les projets à un repère ni ne valorise les heures hors forfait. À fixer quand l'équipe l'a décidé."
       >
         <input
           id="finances-rate"
@@ -209,6 +220,9 @@ function TaxForm({ d }: { d: SimpleSettings }) {
     e.preventDefault();
     if (update.isPending) return;
     if (!vat.trim()) return announce("Indique au moins un taux de TVA.", true);
+    const decimalComma = vat.match(/\d+,\d+/);
+    if (decimalComma)
+      return announce(`« ${decimalComma[0]} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5).`, true);
     update.mutate(
       { vat_rates_text: vat, mileage_rate_euros: mileage },
       {

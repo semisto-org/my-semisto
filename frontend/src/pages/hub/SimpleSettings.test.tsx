@@ -39,7 +39,7 @@ describe("Réglages du hub : réglages simples", () => {
     fireEvent.change(months, { target: { value: "30" } });
     fireEvent.click(screen.getByTestId("finances-save"));
     const refusal = await screen.findByTestId("settings-refusal");
-    expect(refusal).toHaveTextContent("Le seuil de sécurité va de 0,5 à 24 mois.");
+    expect(refusal).toHaveTextContent("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.");
     await waitFor(() => expect(refusal).toHaveFocus());
     expect(writes(calls)).toHaveLength(0);
 
@@ -47,7 +47,46 @@ describe("Réglages du hub : réglages simples", () => {
     fireEvent.change(screen.getByLabelText("Taux horaire de référence du Design Lab (€ HT)"), { target: { value: "85" } });
     fireEvent.click(screen.getByTestId("finances-save"));
     await waitFor(() => expect(announcement()).toHaveTextContent("Réglages des Finances enregistrés."));
-    expect(writes(calls)[0]).toEqual({ url: "/api/v1/hub_settings/finances", method: "PATCH", body: { safety_months: "4.5", reference_hourly_rate_euros: "85" } });
+    expect(writes(calls)[0]).toEqual({ url: "/api/v1/hub_settings/finances", method: "PATCH", body: { safety_months: "4.5", reference_hourly_rate_euros: "85,00" } });
+  });
+
+  it("Finances : un taux horaire illisible, nul, négatif ou hors bornes est refusé sans appel ; vide, il redevient non fixé", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/finances");
+    const rate = await screen.findByLabelText("Taux horaire de référence du Design Lab (€ HT)");
+    for (const input of ["abc", "0", "-50", "1 250"]) {
+      fireEvent.change(rate, { target: { value: input } });
+      fireEvent.click(screen.getByTestId("finances-save"));
+      await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("de 1 € à 1 000 €"));
+    }
+    fireEvent.change(screen.getByLabelText("Seuil de sécurité (mois de charges courantes)"), { target: { value: "4,3" } });
+    fireEvent.change(rate, { target: { value: "62,5" } });
+    fireEvent.click(screen.getByTestId("finances-save"));
+    await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("par demi-mois"));
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText("Seuil de sécurité (mois de charges courantes)"), { target: { value: "3" } });
+    fireEvent.change(rate, { target: { value: "  " } });
+    fireEvent.click(screen.getByTestId("finances-save"));
+    await waitFor(() => expect(announcement()).toHaveTextContent("Réglages des Finances enregistrés."));
+    expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/finances", method: "PATCH", body: { safety_months: "3", reference_hourly_rate_euros: "" } }]);
+  });
+
+  it("Fiscalité : retirer un taux qu'une pièce porte encore est refusé, l'alerte le nomme ; « 5,5 » est refusé sans appel", async () => {
+    const message = "La liste des taux de TVA ne peut pas perdre le taux 6 % : 3 pièces du hub le portent encore";
+    const { calls } = stub({ responses: { "PATCH /api/v1/hub_settings/fiscality": [{ error: { code: "invalid", messages: [message] } }, 422] } });
+    renderPage("/hub/settings/taxes");
+    const vat = await screen.findByLabelText("Taux de TVA (%)");
+    fireEvent.change(vat, { target: { value: "0, 5,5, 21" } });
+    fireEvent.click(screen.getByTestId("taxes-save"));
+    await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("« 5,5 »"));
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.change(vat, { target: { value: "0, 12, 21" } });
+    fireEvent.click(screen.getByTestId("taxes-save"));
+    const refusal = await screen.findByText(message);
+    await waitFor(() => expect(refusal).toHaveFocus());
+    expect(writes(calls)).toHaveLength(1);
   });
 
   it("Fiscalité : le plafond légal dépassé est dit ; un refus du modèle s'affiche et prend le focus", async () => {

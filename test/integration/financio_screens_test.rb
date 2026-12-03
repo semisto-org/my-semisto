@@ -277,6 +277,18 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     assert_equal 6_250, Financio::Settings.reference_hourly_rate_cents(@hub)
   end
 
+  test "Réglages › Finances : un taux horaire illisible est refusé en alerte, jamais ramené à 1,00 €" do
+    financio_grant!(users(:one))
+    sign_in_as users(:one)
+    post switch_hub_path(@hub)
+    Financio::Settings.update!(@hub, "reference_hourly_rate_cents" => 6_500)
+    patch hub_settings_finances_path, params: { financio: { safety_months: "4", reference_hourly_rate_euros: "abc" } }
+    assert_redirected_to hub_settings_finances_path
+    assert_match "de 1 € à 1 000 €", flash[:alert]
+    assert_equal 6_500, Financio::Settings.reference_hourly_rate_cents(@hub.reload)
+    assert_equal 3.0, Financio::Settings.safety_months(@hub), "rien n'est écrit à moitié"
+  end
+
   test "Réglages › Finances est réservé aux admins" do
     patch hub_settings_finances_path, params: { financio: { safety_months: "9" } }
     assert_equal 3.0, Financio::Settings.safety_months(@hub.reload)

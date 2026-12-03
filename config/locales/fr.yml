@@ -181,6 +181,8 @@ fr:
         other: "%{count} erreurs empêchent l'enregistrement."
   activerecord:
     attributes:
+      hub:
+        vat_rates: "La liste des taux de TVA"
       transaction:
         amount_euros: "Montant"
         amount_cents: "Montant"
@@ -392,6 +394,10 @@ fr:
             vat_rates:
               empty_list: "doit contenir au moins un taux de TVA"
               invalid_rate: "contient un taux invalide : %{rate} (nombre entre 0 et 100, décimales avec un point)"
+              decimal_comma: "contient « %{text} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5)"
+              rate_in_use:
+                one: "ne peut pas perdre le taux %{rate} % : 1 pièce du hub le porte encore"
+                other: "ne peut pas perdre le taux %{rate} % : %{count} pièces du hub le portent encore"
         patch:
           attributes:
             vertices:

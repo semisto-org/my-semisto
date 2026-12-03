@@ -77,6 +77,57 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "0,38", corps["hub_simple_settings"]["taxes"]["mileage_rate"]
   end
 
+  test "finances : un taux horaire illisible, nul, négatif ou hors bornes est refusé en 422 nommé, rien n'est écrit" do
+    ::Financio::Settings.update!(@hub, "reference_hourly_rate_cents" => 8500)
+    [ "abc", "0", "-50", "1 250" ].each do |saisie|
+      patch "/api/v1/hub_settings/finances", params: { safety_months: "3", reference_hourly_rate_euros: saisie }, headers: MEME_ORIGINE, as: :json
+      assert_response :unprocessable_content, saisie
+      assert_equal "invalid_hourly_rate", corps.dig("error", "code"), saisie
+      assert_match "de 1 € à 1 000 €", corps.dig("error", "messages").first, saisie
+      assert_equal 8500, ::Financio::Settings.reference_hourly_rate_cents(@hub.reload), saisie
+    end
+
+    patch "/api/v1/hub_settings/finances", params: { safety_months: "4,5", reference_hourly_rate_euros: "1 000" }, headers: MEME_ORIGINE, as: :json
+    assert_response :success
+    assert_equal 100_000, ::Financio::Settings.reference_hourly_rate_cents(@hub.reload)
+    assert_equal 4.5, ::Financio::Settings.safety_months(@hub)
+
+    patch "/api/v1/hub_settings/finances", params: { reference_hourly_rate_euros: "" }, headers: MEME_ORIGINE, as: :json
+    assert_response :success
+    assert_nil ::Financio::Settings.reference_hourly_rate_cents(@hub.reload), "vide : non fixé"
+  end
+
+  test "finances : le seuil de sécurité se donne par demi-mois, dans les bornes ; « abc » est refusé" do
+    [ "abc", "4,3", "0", "30" ].each do |saisie|
+      patch "/api/v1/hub_settings/finances", params: { safety_months: saisie }, headers: MEME_ORIGINE, as: :json
+      assert_response :unprocessable_content, saisie
+      assert_equal "invalid_safety_months", corps.dig("error", "code"), saisie
+    end
+    assert_equal 3.0, ::Financio::Settings.safety_months(@hub.reload)
+  end
+
+  test "fiscalité : retirer un taux qu'une pièce porte encore est refusé, en le nommant ; la pièce reste modifiable" do
+    @hub.update!(vat_rates_text: "0, 6, 21")
+    piece = @hub.expenses.create!(name: "Achat de plants (essai)", amount_excl_vat_euros: "100", vat_rate: "6", status: "paid",
+                                  payment_type: "bank_transfer", invoice_date: Date.current, expense_type: "merchandise")
+
+    patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 21" }, headers: MEME_ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid", corps.dig("error", "code")
+    assert_match "le taux 6 % : 1 pièce du hub le porte encore", corps.dig("error", "messages").join(" ")
+    assert_equal %w[0 6 21], @hub.reload.vat_rates
+    assert piece.reload.update(name: "Achat de plants, corrigé (essai)"), piece.errors.full_messages.to_sentence
+
+    patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 6, 12, 21" }, headers: MEME_ORIGINE, as: :json
+    assert_response :success, "ajouter un taux reste libre"
+  end
+
+  test "fiscalité : une virgule entre deux chiffres (« 5,5 ») est refusée plutôt que lue comme deux taux" do
+    patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 5,5, 21" }, headers: MEME_ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_match "« 5,5 »", corps.dig("error", "messages").join(" ")
+  end
+
   test "nova : propositions, savoirs, gabarits et dépôts du hub ; rien d'un autre hub ; jamais le jeton d'un dépôt" do
     type = @hub.meeting_types.create!(name: "Semisto Day (essai)")
     propose = NovaSkill.create!(hub: @hub, title: "Tarif des stages", kind: NovaSkill::SAVOIR, body: "<p>45 € la journée</p>", pending: true, enabled: false, proposed_by: @membre)
