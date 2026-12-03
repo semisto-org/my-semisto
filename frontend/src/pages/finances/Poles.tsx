@@ -62,13 +62,15 @@ function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfal
           {c}
         </p>
       ))}
-      <div role="region" aria-label={`Graphique : ${waterfall.title}`} tabIndex={0} className={`mt-4 overflow-x-auto ${focus}`}>
+      <div role="region" aria-label={`Graphique : ${waterfall.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
         <ol className="m-0 flex min-w-[560px] list-none gap-3 p-0">
           {waterfall.bars.map((bar) => {
             const ton = bar.kind === "result" ? TON_BARRE.result : bar.negative ? "bg-danger-100" : TON_BARRE[bar.kind];
             const texte = bar.kind === "result" ? "text-brand-900" : bar.negative ? "text-danger-700" : "text-feuille-700";
             return (
               <li key={`${bar.kind}-${bar.label}`} className="flex min-w-0 flex-1 flex-col" data-testid={bar.kind === "result" ? "finances-step-result" : "finances-step"}>
+                {/* Le nom de la marche se lit avant son montant ; il s'affiche dessous. */}
+                <span className={`order-last mt-2 text-center text-sm font-semibold leading-tight ${bar.kind === "result" ? "text-brand-900" : "text-loam-800"}`}>{bar.label}</span>
                 <div className="relative border-b border-loam-200" style={{ height: zone }}>
                   <div aria-hidden="true" className="pointer-events-none absolute -left-3 right-0 border-t border-loam-300" style={{ bottom: waterfall.zero }} />
                   <div aria-hidden="true" className={`absolute inset-x-2 rounded-md ${ton}`} style={{ bottom: bar.bottom, height: bar.height }} />
@@ -76,7 +78,6 @@ function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfal
                     <CalculPopover calcul={bar.calcul} value={bar.value} />
                   </div>
                 </div>
-                <span className={`mt-2 text-center text-sm font-semibold leading-tight ${bar.kind === "result" ? "text-brand-900" : "text-loam-800"}`}>{bar.label}</span>
               </li>
             );
           })}
@@ -104,7 +105,14 @@ function Carte({ carte }: { carte: NonNullable<FinancesPoles["cards"]>[number] }
           <div key={f.key} className="flex min-w-0 flex-col">
             <dt className={etiquette}>{f.label}</dt>
             <dd className={`m-0 text-xl font-semibold tabular-nums ${tons[f.key]}`}>
-              <CalculPopover calcul={f.calcul} value={f.value} align="left" />
+              {f.value === "–" && !f.calcul ? (
+                <>
+                  <span aria-hidden="true">–</span>
+                  <span className="sr-only">aucun</span>
+                </>
+              ) : (
+                <CalculPopover calcul={f.calcul} value={f.value} align="left" />
+              )}
             </dd>
           </div>
         ))}
@@ -131,7 +139,14 @@ function Carte({ carte }: { carte: NonNullable<FinancesPoles["cards"]>[number] }
             <span className="text-loam-700">{carte.hours.per_hour_label}</span>
             <span className="flex-1" />
             <span className="font-bold tabular-nums text-loam-900">
-              <CalculPopover calcul={carte.hours.per_hour_calcul} value={carte.hours.per_hour} />
+              {carte.hours.per_hour === "–" && !carte.hours.per_hour_calcul ? (
+                <>
+                  <span aria-hidden="true">–</span>
+                  <span className="sr-only">aucun</span>
+                </>
+              ) : (
+                <CalculPopover calcul={carte.hours.per_hour_calcul} value={carte.hours.per_hour} />
+              )}
             </span>
           </div>
         </>

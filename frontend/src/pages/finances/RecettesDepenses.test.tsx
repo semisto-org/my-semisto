@@ -98,7 +98,10 @@ function stub() {
       if (url.endsWith("/me")) return ok(me);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.includes("/my/finances/ledger")) return ok({ finances_ledger: LEDGER });
+      if (url.includes("/my/finances/ledger")) {
+        const period = new URL(url, "http://x").searchParams.get("period") ?? "ytd";
+        return ok({ finances_ledger: { ...LEDGER, periods: { ...PERIODS, items: PERIODS.items.map((p) => ({ ...p, current: p.key === period })) } } });
+      }
       if (url.includes("/my/finances/pieces")) return ok({ finances_pieces: piecesPage(new URL(url, "http://x").searchParams) });
       return ok({});
     }),
@@ -140,6 +143,12 @@ describe("Finances, Recettes et dépenses", () => {
     expect(within(va).getByRole("link", { name: "Toutes les pièces" })).toBeInTheDocument();
     const equipe = screen.getByRole("table");
     expect(within(equipe).getByRole("rowheader", { name: "Tom Exemple" })).toBeInTheDocument();
+
+    // Une autre période est dite une fois ses chiffres arrivés.
+    expect(screen.getByTestId("finances-periods-status")).toHaveTextContent("");
+    fireEvent.click(within(periodes).getByRole("link", { name: "2025" }));
+    await waitFor(() => expect(screen.getByTestId("finances-periods-status")).toHaveTextContent("Période : 2025"));
+    expect(within(periodes).getByRole("link", { name: "2025" })).toHaveAttribute("aria-current", "true");
   });
 });
 
@@ -166,6 +175,9 @@ describe("Finances, Les pièces", () => {
     expect(urls.some((u) => u.includes("category=Plants"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre" }));
     await waitFor(() => expect(router.state.location.search).toBe("?structure_id=1&kind=expenses&period=ytd"));
+    // Le bouton a disparu avec le filtre : le focus va aux résultats, jamais sur BODY.
+    expect(screen.queryByRole("button", { name: "Retirer le filtre" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "31 pièces · 3 100 €" })).toHaveFocus());
   });
 
   it("pagination: the next page moves the focus to the results and says them", async () => {

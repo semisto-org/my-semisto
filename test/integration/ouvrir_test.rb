@@ -105,6 +105,29 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_nil sienne.reload.read_at
   end
 
+  test "une liste archivée s'ouvre dans la v1, qui la sert avec son bouton Restaurer" do
+    ailleurs = hubs(:catalunya)
+    _, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Pailler")
+    liste = tache.parent
+    liste.archive!
+
+    get "/ouvrir/recording/#{liste.id}"
+    assert_response :redirect
+    assert_equal ailleurs.id, session[:hub_id]
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "une liste à la corbeille : 404, comme un objet absent" do
+    ailleurs = hubs(:catalunya)
+    _, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Bouturer")
+    liste = tache.parent
+    liste.trash!
+
+    get "/ouvrir/recording/#{liste.id}"
+    assert_response :not_found
+  end
+
   test "un identifiant inconnu : 404" do
     get "/ouvrir/recording/0"
     assert_response :not_found

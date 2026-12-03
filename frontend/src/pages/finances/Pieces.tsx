@@ -103,7 +103,11 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
         {actif && (
           <button
             type="button"
-            onClick={() => changer({ category: null, pole: null })}
+            onClick={() => {
+              // Le bouton disparaît avec le filtre : le focus ira aux résultats.
+              changer({ category: null, pole: null });
+              attendu.current = "page";
+            }}
             className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-loam-700 hover:text-loam-900 ${focus}`}
           >
             {filters.clear}
@@ -136,7 +140,7 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
                 </li>
               ))}
             </ul>
-            <div role="region" aria-label={`Tableau : ${page.title}`} tabIndex={0} className={`hidden overflow-x-auto sm:block ${focus}`}>
+            <div role="region" aria-label={`Tableau : ${page.title}`} tabIndex={0} className={`relative hidden overflow-x-auto sm:block ${focus}`}>
               <table className="w-full min-w-[760px] border-collapse text-sm" data-testid="finances-pieces">
                 <thead>
                   <tr className="border-b border-loam-200 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
@@ -223,7 +227,7 @@ function Justificatif({ piece }: { piece: FinancesPieces["pieces"][number] }) {
         href={piece.document.url}
         target="_blank"
         rel="noopener"
-        className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}
+        className={`inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}
       >
         {piece.document.label}
         <span className="sr-only">

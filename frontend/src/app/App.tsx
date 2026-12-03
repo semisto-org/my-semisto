@@ -78,6 +78,7 @@ import { ExperienceConvention as AcademyExperienceConvention } from "../pages/ac
 import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/academy/ExperienceFormateurs";
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
+import { MesHeures } from "../pages/MesHeures";
 import { MonActivite } from "../pages/MonActivite";
 import { Signets } from "../pages/Signets";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
@@ -135,6 +136,7 @@ import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
+import { TodolistPage } from "../pages/projet/TodolistPage";
 import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
@@ -173,6 +175,7 @@ export const routes = [
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
+      { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
       { path: "projets/:id/retrospectives", element: <Retrospectives /> },
       { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
       { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },
@@ -188,6 +191,7 @@ export const routes = [
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "account", element: <CompteProfil /> },

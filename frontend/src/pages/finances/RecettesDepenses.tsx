@@ -127,7 +127,7 @@ function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[n
         {lignes.items.map((item) => (
           <li key={item.label}>
             <div className="flex items-center gap-3 text-sm">
-              <Lien url={item.url} className={`inline-flex min-h-11 min-w-0 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
+              <Lien url={item.url} className={`inline-flex min-h-11 min-w-11 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
                 {item.label}
               </Lien>
               <div className="flex-1" />
@@ -164,7 +164,7 @@ function Equipe({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
       </h2>
       <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{team.hint}</p>
       {team.rows.length > 0 ? (
-        <div role="region" aria-label={`Tableau : ${team.title}`} tabIndex={0} className={`mt-4 overflow-x-auto ${focus}`}>
+        <div role="region" aria-label={`Tableau : ${team.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
           <table className="w-full min-w-[560px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">

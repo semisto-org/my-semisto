@@ -108,7 +108,7 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
 function Navigation({ frame }: { frame: FinancesFrame }) {
   return (
-    <nav aria-label="Sections de la lentille Finances" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
+    <nav aria-label="Sections de la lentille Finances" className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
       <ul className="m-0 flex list-none gap-1.5 p-0 sm:flex-wrap">
         {frame.nav.map((entry) => (
           <li key={entry.key} className="flex-none">
@@ -199,6 +199,16 @@ function Fraicheur({ frame }: { frame: FinancesFrame }) {
 // gardent la structure et les filtres, et ramènent à la première page.
 export function Periodes({ periods }: { periods: Periods }) {
   const { pathname, search } = useLocation();
+  // Une autre période est dite quand ses chiffres sont arrivés (les données
+  // précédentes restent affichées jusque-là), jamais à l'arrivée sur l'écran.
+  const courante = periods.items.find((p) => p.current);
+  const precedente = useRef(courante?.key);
+  const [dit, annoncer] = useAnnouncer();
+  useEffect(() => {
+    if (!courante || precedente.current === courante.key) return;
+    precedente.current = courante.key;
+    annoncer(`${periods.label} : ${courante.label}`);
+  }, [courante, periods.label, annoncer]);
   const vers = (key: string) => {
     const params = new URLSearchParams(search);
     params.set("period", key);
@@ -223,6 +233,9 @@ export function Periodes({ periods }: { periods: Periods }) {
           {p.label}
         </Link>
       ))}
+      <span role="status" className="sr-only" data-testid="finances-periods-status">
+        {dit}
+      </span>
     </div>
   );
 }
