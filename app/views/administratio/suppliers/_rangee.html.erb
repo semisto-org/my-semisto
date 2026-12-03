@@ -56,7 +56,7 @@
           td_class: "#{td} max-w-48 text-xs #{champ == "vat_number" ? "font-mono" : ""} text-loam-700", valeur: c.public_send(champ), testid: "fournisseur-cell-#{champ}",
           affichage: (c.public_send(champ).present? ? tag.span(c.public_send(champ), class: "block truncate") : empty)) %>
   <% else %>
-    <% cells[champ] = tag.td(empty, class: "#{td} text-xs", title: t("administratio.fournisseurs.tiroir.sans_contact_cellule"), data: { col: champ }) %>
+    <% cells[champ] = tag.td(empty_cell(:no_record), class: "#{td} text-xs", title: t("administratio.fournisseurs.tiroir.sans_contact_cellule"), data: { col: champ }) %>
   <% end %>
 <% end %>
 <% cells["city"] = tag.td((c&.city.presence || empty), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "city" }) %>

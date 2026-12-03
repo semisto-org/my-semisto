@@ -270,7 +270,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
 const soldeOuTiret = (cents: number | null) => (cents === null ? <Empty /> : euros(cents));
 
 function PastilleControle({ c }: { c: Controle | null }) {
-  if (!c || c.etat === "inconnu") return <Empty className="text-loam-600" />;
+  if (!c || c.etat === "inconnu") return <Empty label="pas de contrôle" className="text-loam-600" />;
   return c.etat === "ok" ? (
     <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Tombe juste</span>
   ) : (

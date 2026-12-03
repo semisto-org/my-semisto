@@ -563,7 +563,8 @@ function affichage(p: Piece, champ: string): ReactNode {
     case "billing_zone":
       return <span className="text-xs">{d?.zone_libelle}</span>;
     case "supply_nature":
-      return d && d.zone !== "belgium" ? <span className="text-xs">{d.nature_libelle ?? "À choisir"}</span> : empty;
+      if (d?.zone === "belgium") return <Empty label="sans objet" />;
+      return d ? <span className="text-xs">{d.nature_libelle ?? "À choisir"}</span> : empty;
     case "eu_vat_rate":
       if (d?.autoliquidation) return <span className="text-xs tabular-nums">{d.autoliquidation} %</span>;
       return d?.zone === "belgium" ? <span className="text-xs text-loam-600">Aucune</span> : aCorriger("À vérifier");

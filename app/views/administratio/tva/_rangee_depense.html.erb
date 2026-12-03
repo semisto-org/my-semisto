@@ -57,7 +57,7 @@
   <% else %>
     <%# Belgique : pas de nature ; l'autoliquidation reste ouverte pour le
         cocontractant (travaux immobiliers facturés sans TVA), vide par défaut. %>
-    <td class="<%= td %> text-xs" title="<%= t("administratio.tva.pieces.belgique_titre") %>"><%= empty %></td>
+    <td class="<%= td %> text-xs" title="<%= t("administratio.tva.pieces.belgique_titre") %>"><%= empty_cell(:not_applicable) %></td>
     <%= cellule.("eu_vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: ex.eu_vat_rate,
           options: [ [ t("administratio.expenses.none"), "" ] ] + ex.hub.vat_rates.map { |r| [ "#{r} %", r ] },
           affichage: (ex.eu_vat_rate.present? ? "#{ex.eu_vat_rate} %" : empty)) %>
