@@ -25,9 +25,14 @@ export type Ecran = {
   recherche: string;
   // La liste vide d'un hub qui n'a encore aucune pièce.
   vide: string;
+  // « mouvement » : « le », « supprimé ».
+  masculin?: boolean;
   // Le côté des ventilations, pour le filtre « Projet ventilé ».
   ventiles?: "depenses" | "recettes";
 };
+
+// Ce que l'écran attend d'une liste : ses rangées et ses colonnes.
+type ListeRangees<L> = { lignes: L[]; colonnes: Colonnes };
 
 export const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
@@ -77,15 +82,18 @@ export type Cellules<L, O> = {
 // d'une cellule (la rangée à jour tout de suite, les totaux relus derrière),
 // et le focus quand une pièce quitte la liste (sortie du filtre par une
 // cellule, ou supprimée depuis le tiroir) : à sa voisine, sinon au titre.
-export function useTableauPieces<L extends { id: number; name: string | null }>({
+export function useTableauPieces<L extends { id: number; name?: string | null }>({
   ecran,
   liste,
   cle,
   cleFiche,
   enregistrerChamp,
+  nom = (l) => l.name ?? null,
 }: {
   ecran: Ecran;
-  liste: ListePieces<L> | undefined;
+  liste: ListeRangees<L> | undefined;
+  // Le nom d'une rangée dans les annonces (le libellé, le tiers…).
+  nom?: (l: L) => string | null;
   // La clé des listes (« depenses ») et de la fiche (« depense ») dans le cache.
   cle: string;
   cleFiche: string;
@@ -114,7 +122,7 @@ export function useTableauPieces<L extends { id: number; name: string | null }>(
   const cleListes = ["administratif", cle];
 
   // Le choix de colonnes suit tout de suite, sans relire la liste.
-  const poserColonnes = (c: Colonnes) => client.setQueriesData<ListePieces<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
+  const poserColonnes = (c: Colonnes) => client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
   const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null }), { replace: true });
 
   const cellule: Omit<Cellules<L, never>, "options"> = {
@@ -128,16 +136,16 @@ export function useTableauPieces<L extends { id: number; name: string | null }>(
     enregistrer: (d, champ, colonne, valeur) => {
       const avant = liste?.lignes ?? [];
       return enregistrerChamp(d.id, champ, valeur).then((ligne) => {
-        client.setQueriesData<ListePieces<L>>({ queryKey: cleListes }, (x) => (x ? { ...x, lignes: x.lignes.map((r) => (r.id === ligne.id ? ligne : r)) } : x));
+        client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (x) => (x ? { ...x, lignes: x.lignes.map((r) => (r.id === ligne.id ? ligne : r)) } : x));
         client.invalidateQueries({ queryKey: ["administratif", cleFiche, d.id] });
-        const texte = `Modification enregistrée (${colonne.toLowerCase()}) pour « ${ligne.name ?? "Sans libellé"} ».`;
+        const texte = `Modification enregistrée (${colonne.toLowerCase()}) pour « ${nom(ligne) ?? "Sans libellé"} ».`;
         // Les totaux et les onglets se relisent. Une pièce qui ne correspond
         // plus au filtre quitte la liste : le focus passe à la rangée voisine,
         // sinon au titre, et l'écran le dit.
         return client.invalidateQueries({ queryKey: cleListes }).then(() => {
-          const reste = client.getQueriesData<ListePieces<L>>({ queryKey: cleListes, type: "active" }).some(([, x]) => x?.lignes.some((r) => r.id === ligne.id));
+          const reste = client.getQueriesData<ListeRangees<L>>({ queryKey: cleListes, type: "active" }).some(([, x]) => x?.lignes.some((r) => r.id === ligne.id));
           if (reste) return setAnnonce(texte);
-          setAnnonce(`${texte} Elle ne correspond plus au filtre et quitte la liste.`);
+          setAnnonce(`${texte} ${ecran.masculin ? "Il" : "Elle"} ne correspond plus au filtre et quitte la liste.`);
           setSortie({ id: ligne.id, cible: voisine(avant, ligne.id) });
         });
       });
@@ -148,7 +156,7 @@ export function useTableauPieces<L extends { id: number; name: string | null }>(
   // rend le focus à sa voisine.
   const supprimee = (id: number) => {
     retourApres.current = voisine(liste?.lignes ?? [], id);
-    client.setQueriesData<ListePieces<L>>({ queryKey: cleListes }, (x) => (x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x));
+    client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (x) => (x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x));
     fermerTiroir();
   };
   const retour = () => {
@@ -239,7 +247,7 @@ export function OuvrirDetail({ to, nom }: { to: string; nom: string | null }) {
 
 // ── Onglets, filtres, liste vide ─────────────────────────────────────────────
 
-export function Onglets({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknown> }) {
+export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePieces<unknown>, "onglets"> & { filtres: { status: string | null } } }) {
   const [params] = useSearchParams();
   return (
     <nav aria-label={`Statut des ${ecran.pluriel}`} className="-mx-1 overflow-x-auto px-1">
@@ -706,8 +714,15 @@ export function Suppression({
   supprimer,
   annoncer,
   onSupprimee,
+  refus = REFUS,
+  explication = "La pièce quitte les comptes ; ses justificatifs restent lisibles depuis le journal.",
+  libelleMotif = "Motif de la suppression (la pièce est numérotée)",
 }: {
   ecran: Ecran;
+  // Pourquoi elle ne se supprime pas, par code de refus.
+  refus?: Record<string, string>;
+  explication?: string;
+  libelleMotif?: string;
   fiche: { id: number; libelle: string | null; suppression: { possible: boolean; motif_requis: boolean; refus: string | null } };
   supprimer: (id: number, motif: string) => Promise<unknown>;
   annoncer: (texte: string) => void;
@@ -734,7 +749,7 @@ export function Suppression({
     return (
       <section>
         <h3 className="m-0 text-sm font-black text-loam-900">Supprimer</h3>
-        <p className="m-0 mt-1 text-sm text-loam-700">{REFUS[s.refus ?? ""] ?? REFUS.exercice_cloture}</p>
+        <p className="m-0 mt-1 text-sm text-loam-700">{refus[s.refus ?? ""] ?? REFUS.exercice_cloture}</p>
       </section>
     );
 
@@ -751,7 +766,7 @@ export function Suppression({
     supprimer(fiche.id, motif.trim()).then(
       () => {
         client.invalidateQueries({ queryKey: ["administratif"] });
-        annoncer(`${ecran.Nom} « ${fiche.libelle ?? "Sans libellé"} » supprimée.`);
+        annoncer(`${ecran.Nom} « ${fiche.libelle ?? "Sans libellé"} » ${ecran.masculin ? "supprimé" : "supprimée"}.`);
         onSupprimee();
       },
       (err) => {
@@ -771,14 +786,14 @@ export function Suppression({
           onClick={() => setOuvert(true)}
           className={`mt-2 inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
         >
-          Supprimer la {ecran.singulier}
+          Supprimer {ecran.masculin ? "le" : "la"} {ecran.singulier}
         </button>
       ) : (
         <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-          <p className="m-0 text-sm text-loam-800">La pièce quitte les comptes ; ses justificatifs restent lisibles depuis le journal.</p>
+          <p className="m-0 text-sm text-loam-800">{explication}</p>
           {s.motif_requis && (
             <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
-              Motif de la suppression (la pièce est numérotée)
+              {libelleMotif}
               <textarea
                 ref={champMotif}
                 value={motif}

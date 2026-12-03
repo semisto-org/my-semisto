@@ -6,6 +6,7 @@ import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil"
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
+import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
@@ -133,6 +134,7 @@ export const routes = [
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
+      { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },

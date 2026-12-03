@@ -49,7 +49,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_equal({ "cle" => "overview", "libelle" => "Accueil", "url" => "/app/administratif" }, a.dig("barre", "accueil"))
     mouvements = a.dig("barre", "groupes", 0, "entrees", 0)
     assert_equal [ "transactions", "Mouvements" ], mouvements.values_at("cle", "libelle")
-    assert_equal "/administratio/transactions?exercice=#{Date.current.year}", mouvements["url"]
+    assert_equal "/app/administratif/mouvements?exercice=#{Date.current.year}", mouvements["url"]
     assert_equal [ "Réglages", "Catégories" ], a.dig("barre", "reglages").map { |e| e["libelle"] }
     assert_equal [ @asbl.name, @yggdrasil.name ], a.dig("contexte", "structures").map { |s| s["nom"] }
     assert_nil a.dig("contexte", "structure")

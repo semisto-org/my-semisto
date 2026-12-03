@@ -162,8 +162,9 @@ module Api
           case champ
           when "credit", "debit"
             # Lu par `MontantSaisi`, comme toute saisie de montant : « 1 234,56 »
-            # se lit, « 12,345 » ne se lit pas (jamais arrondi en silence).
-            texte = brut.to_s.strip.delete_prefix("-").delete_prefix("−")
+            # et « 12.345,67 » se lisent, « 12,345 », « 1.234 » ou « abc » ne se
+            # lisent pas (jamais arrondi en silence), zéro non plus.
+            texte = brut.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
             cents = MontantSaisi.cents(texte)
             unless cents&.positive?
               return render_error("invalid", :unprocessable_content, field: champ, value: brut.to_s,

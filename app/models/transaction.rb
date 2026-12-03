@@ -25,7 +25,6 @@ class Transaction < ApplicationRecord
   # Audit comptable (priorité 2) — un mouvement d'un exercice clôturé est figé ;
   # seuls son rapprochement et sa note restent libres.
   include FiscalYearGuarded
-  include MontantsSaisis
   FISCAL_FREE_ATTRIBUTES = %w[status reconciled_document_type reconciled_document_id memo bank_ref coda_import_id].freeze
 
   # `direction` (in/out) : la saisie UI porte un montant POSITIF + un sens ; le signe
@@ -33,6 +32,9 @@ class Transaction < ApplicationRecord
   # que l'édition ré-affiche le bon sens sans le stocker en base).
   attr_writer :direction
   before_validation :apply_direction
+  # « 1 234,56 », « 12.345,67 » se lisent ; « 1.234 » ou « abc » ne se lisent
+  # pas et refusent le mouvement (`montant_illisible`), jamais un montant arrondi.
+  include MontantsSaisis
 
   def direction
     return @direction if @direction.present?
