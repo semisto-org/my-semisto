@@ -23,7 +23,7 @@ class PasswordScreensTest < ApplicationSystemTestCase
   MESURE = <<~JS.freeze
     (() => {
       const d = document.documentElement
-      const carte = document.querySelector('div.shadow-card')
+      const carte = document.querySelector('[data-testid=ecran-compte]')
       const r = carte.getBoundingClientRect()
       return { scroll: d.scrollWidth, client: d.clientWidth, viewport: window.innerWidth,
                carte_gauche: r.left, carte_droite: r.right, carte_scroll: carte.scrollWidth,
@@ -33,7 +33,7 @@ class PasswordScreensTest < ApplicationSystemTestCase
 
   def assert_tient_a_390(ecran)
     en_mobile do
-      assert_selector "div.shadow-card", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
       m = page.evaluate_script(MESURE)
 
       assert_equal 390, m["viewport"], "l'émulation CDP n'a pas pris"
@@ -69,11 +69,11 @@ class PasswordScreensTest < ApplicationSystemTestCase
     visit new_password_path
 
     en_mobile do
-      assert_selector "div.shadow-card", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
       avant = page.evaluate_script(MESURE)
       assert_operator avant["scroll"], :<=, avant["client"], "l'écran livré tient — c'est le point de départ"
 
-      page.execute_script("document.querySelector('div.shadow-card').style.minWidth = '600px'")
+      page.execute_script("document.querySelector('[data-testid=ecran-compte]').style.minWidth = '600px'")
       apres = page.evaluate_script(MESURE)
 
       assert_operator apres["scroll"], :>, apres["client"],

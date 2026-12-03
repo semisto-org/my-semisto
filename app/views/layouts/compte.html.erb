@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("app.name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <link rel="icon" href="/my-semisto.svg" type="image/svg+xml">
+    <link rel="icon" type="image/png" sizes="32x32" href="/my-semisto-32.png">
+    <link rel="apple-touch-icon" href="/my-semisto-192.png">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <%# C10 : LA COQUILLE DES ÉCRANS DU COMPTE (maquette ActivationCompte).
+
+      On y arrive depuis un e-mail, sans être connecté : ni barre de l'app, ni
+      My Bar, ni message flottant. Chaque vue pose ses messages DANS sa colonne
+      (`passwords/_screen`), à côté du geste qu'ils concernent. %>
+  <body class="min-h-dvh bg-canvas text-brand-900 antialiased">
+    <%= yield %>
+  </body>
+</html>
