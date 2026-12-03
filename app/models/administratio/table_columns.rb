@@ -32,6 +32,19 @@ class Administratio::TableColumns
       hidden: [],
       required: %w[repere name]
     },
+    # v2 (A11) : les factures d'achat Peppol, la file à traiter et ce qui a été
+    # traité (v1 `administratio/peppol_invoices`) ; le fournisseur (qui ouvre la
+    # facture) et, une fois traitée, son nom restent affichés.
+    "peppol_a_traiter" => {
+      columns: %w[date fournisseur tva numero objet paiement pdf ttc],
+      hidden: %w[tva],
+      required: %w[fournisseur]
+    },
+    "peppol_traitees" => {
+      columns: %w[date nom statut par traitee_le depense ttc],
+      hidden: [],
+      required: %w[nom]
+    },
     "tva_recettes" => {
       columns: %w[repere date name contrepartie vat_number vat_rate legal_rubric category pole status piece ht tva ttc numero],
       hidden: [],
@@ -41,6 +54,14 @@ class Administratio::TableColumns
     # Entrée et sortie en deux colonnes, comme un extrait : chacune a son total.
     "transactions" => {
       columns: %w[date account counterpart memo category reconciliation source credit debit],
+      hidden: %w[source],
+      required: %w[counterpart]
+    },
+    # v2 (A7) : les mouvements de la Caisse, au même tableau que le grand
+    # livre, sans la colonne du compte (c'est toujours la caisse). L'entrée et
+    # la sortie avant le rapprochement : les montants restent à l'écran.
+    "caisse" => {
+      columns: %w[date counterpart memo category credit debit reconciliation source],
       hidden: %w[source],
       required: %w[counterpart]
     },

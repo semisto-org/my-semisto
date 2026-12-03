@@ -109,10 +109,11 @@ module Api
         @budget = @ligne.budget
       end
 
-      # L'année du budget : `annee` quand elle est valable, sinon l'exercice
-      # regardé, sinon l'année en cours (comme `set_budget` en v1).
+      # L'année du budget : `annee` (ou `year`, le nom v1 que portent les liens de
+      # l'échéancier) quand elle est valable, sinon l'exercice regardé, sinon
+      # l'année en cours (comme `set_budget` en v1).
       def annee_du_budget
-        annee = params[:annee].to_i
+        annee = (params[:annee].presence || params[:year]).to_i
         annee.between?(2001, 2199) ? annee : (exercice_demande || Date.current.year)
       end
 

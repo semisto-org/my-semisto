@@ -1,6 +1,22 @@
 # Administratio (finances) — présentation monétaire (format FR) et rendu des montants
 # signés du grand livre (entrée verte / sortie rouge).
 module AdministratioHelper
+  # Le lien d'une échéance (`AdministrativeCalendar`) : un exercice s'ouvre dans
+  # l'écran v2 des Exercices (sa fiche dans le tiroir), le budget de l'année dans
+  # l'écran v2 du Budget, le reste dans son écran v1.
+  def deadline_link_path(link)
+    route, *args = link
+    if route == :administratio_fiscal_year_path && args.first.is_a?(FiscalYear)
+      fy = args.first
+      return "/app/administratif/exercices?#{{ structure_id: fy.structure_id, fiche: fy.id }.to_query}"
+    end
+    if route == :administratio_budget_path && args.first.is_a?(Hash)
+      p = args.first
+      return "/app/administratif/budget?#{{ structure_id: p[:structure_id], annee: p[:year] }.compact.to_query}"
+    end
+    send(route, *args)
+  end
+
   # Cents entiers → « 1 234,56 € » (format belge/FR). nil → « — ».
   def eur_cents(cents)
     return "—" if cents.nil?

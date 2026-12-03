@@ -34,6 +34,7 @@ import {
   type SectionBudget,
   type Sens,
 } from "../../api/administratifBudget";
+import { versSaisieCourte } from "../../lib/montantSaisi";
 import { carte, focus } from "../academy/CadreAcademy";
 import {
   CadreAdministratif,
@@ -63,11 +64,6 @@ const montant = (cents: number, defavorable = false) => (
   </span>
 );
 
-// Un montant en cents tel qu'on le retape (« 1234,50 », « 1200 »).
-const enEuros = (cents: number) =>
-  cents % 100
-    ? (cents / 100).toFixed(2).replace(".", ",")
-    : String(cents / 100);
 
 // Une liste locale se cherche comme les autres (ChoixCherche) : on filtre ici.
 const filtrer =
@@ -524,12 +520,12 @@ function Rangee({
   budgetee: Poser;
 }) {
   const id = useId();
-  const [valeur, setValeur] = useState(enEuros(r.budget_cents));
+  const [valeur, setValeur] = useState(versSaisieCourte(r.budget_cents));
   const [confirmer, setConfirmer] = useState(false);
   const { envoi, erreur, tour, focusRefus, setErreur, lancer } = useEnvoi();
   const declencheur = useRef<HTMLButtonElement>(null);
   const oui = useRef<HTMLButtonElement>(null);
-  useEffect(() => setValeur(enEuros(r.budget_cents)), [r.budget_cents]);
+  useEffect(() => setValeur(versSaisieCourte(r.budget_cents)), [r.budget_cents]);
   useEffect(() => {
     if (confirmer) oui.current?.focus();
   }, [confirmer]);
@@ -543,7 +539,7 @@ function Rangee({
   const enregistrer = () => {
     if (
       !r.ligne_id ||
-      valeur.trim() === enEuros(r.budget_cents) ||
+      valeur.trim() === versSaisieCourte(r.budget_cents) ||
       valeur === envoye.current
     )
       return;
@@ -659,7 +655,7 @@ function Rangee({
                     sens: r.sens,
                     pole_id: r.pole?.cle ?? null,
                     categorie: r.categorie,
-                    montant: enEuros(r.budgeter_cents!),
+                    montant: versSaisieCourte(r.budgeter_cents!),
                   }),
                 budgetee,
               )

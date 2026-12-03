@@ -5,7 +5,6 @@ import {
   euros,
   lignesPacks,
   lignesTarifs,
-  montantSaisi,
   useCreerType,
   useFicheType,
   useModifierType,
@@ -15,6 +14,7 @@ import {
   type ModeleCouts,
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
+import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
@@ -184,21 +184,21 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   const [couleur, setCouleur] = useState(fiche.couleur);
   const [prixBase, setPrixBase] = useState({
     libelle: base?.libelle || "Participation",
-    prix: montantSaisi(base?.prix_cents),
-    acompte: montantSaisi(base?.acompte_cents),
+    prix: versSaisieCourte(base?.prix_cents),
+    acompte: versSaisieCourte(base?.acompte_cents),
     places: String(base?.places ?? ""),
   });
   const [autres, setAutres] = useState<LigneTarif[]>(() =>
     fiche.tarifs.slice(1).map((t) => ({
       cle: nouvelleCle(),
       libelle: t.libelle,
-      prix: montantSaisi(t.prix_cents),
-      acompte: montantSaisi(t.acompte_cents),
+      prix: versSaisieCourte(t.prix_cents),
+      acompte: versSaisieCourte(t.acompte_cents),
       places: String(t.places ?? ""),
     })),
   );
   const [packs, setPacks] = useState<LignePack[]>(() =>
-    fiche.packs.map((p) => ({ cle: nouvelleCle(), nom: p.nom, prix: montantSaisi(p.prix_cents), acompte: montantSaisi(p.acompte_cents) })),
+    fiche.packs.map((p) => ({ cle: nouvelleCle(), nom: p.nom, prix: versSaisieCourte(p.prix_cents), acompte: versSaisieCourte(p.acompte_cents) })),
   );
   const [formateurs, setFormateurs] = useState<number[]>(fiche.formateurs);
   const [filtre, setFiltre] = useState("");

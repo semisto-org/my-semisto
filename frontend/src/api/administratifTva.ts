@@ -211,12 +211,3 @@ export function ajouterRegularisation(corps: { structure_id: number | null; quar
 export function retirerRegularisation(id: number) {
   return api<void>(`/administratio/vat-adjustments/${id}`, { method: "DELETE" });
 }
-
-// Un montant tapé à la française (« 1 234,50 », « 29.5 ») en cents ; null s'il
-// n'en est pas un, ou s'il n'est pas positif.
-export function centsDe(texte: string): number | null {
-  const net = texte.replace(/[\s  €]/g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(net)) return null;
-  const cents = Math.round(Number(net) * 100);
-  return cents > 0 ? cents : null;
-}

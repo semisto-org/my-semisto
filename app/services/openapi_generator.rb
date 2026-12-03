@@ -1119,6 +1119,12 @@ class OpenapiGenerator
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
         } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
+      "/my/administratif/rapprochement" => { "get" => {
+        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
+                     "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
+                     "/administratio/transactions/{id}. Requires administratio (403 insufficient_scope otherwise).",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/mouvements" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
                      "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
@@ -1128,6 +1134,209 @@ class OpenapiGenerator
       "/my/administratif/mouvements/{id}" => { "get" => {
         "summary" => "What the movements drawer shows besides the row (/administratio/transactions/{id}): mouvement {id, exercice_cloture (label or null), journal, " \
                      "suppression {possible, motif_requis, refus (exercice_cloture|piece_especes|rapprochee|null)}}. Requires administratio; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : les Membres de l'ASBL ; les gestes de la fiche passent par /administratio/members/{id}/….
+      "/my/administratif/membres" => { "get" => {
+        "summary" => "The members of the hub's ASBL (v1 /administratio/members): every enrollment of the hub (of the structure when structure_id is given), sorted by " \
+                     "name, filtered by membership_type (adherent|effectif) and fee_status (current|offered|pending|overdue|none), same parameter names as v1. " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_membres {contexte, barre, colonnes {table: members, …}, filtres, " \
+                     "compteurs {types, cotisations}, lignes [{id, member, autres_adresses, email, type {cle, libelle}, joined_on, effectif_since, " \
+                     "fee {cle, libelle, demande_le, payee_le, rappel_le}, fee_due (cents or null), account, address, address_multiligne, left_on, valeurs}], " \
+                     "total, totaux {fee_due}, aucun, options {types, cotisations, sorties}, liens {nouveau, promouvoir, bareme, envois}}.",
+        "parameters" => %w[structure_id exercice membership_type fee_status].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/membres/{id}" => { "get" => {
+        "summary" => "The member drawer (v1 /administratio/members/:id): membre {id, nom, email, type, cotisation, joined_on, effectif_since, compte, compte_en_silence, structure, " \
+                     "registre {address, left_on, leave_reason, raison}, journal_types [{type, effective_on}] (the dated type journal, read only: a type change " \
+                     "is PATCH /administratio/members/{id}/change_type, which appends a line), cotisations [{id, du, au, montant_cents, statut, payee_le}], " \
+                     "a_regler {id, montant_cents, du, au, demande_le, rappel_le, rappel_possible} or null, adresses {principale, secondaires [{id, email, confirmee}]}}. " \
+                     "Requires administratio; 404 for an enrollment of another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/membres/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the members table (v1 PATCH /administratio/members/:id/champ, same whitelist): field joined_on (ISO date) or " \
+                     "address (a multi-line address is edited in the registry instead). Requires administratio. ligne (the row as in the list). " \
+                     "422 {error {code invalid, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => { "type" => "string" } }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/membres/{id}/adresses" => { "post" => {
+        "summary" => "Add a secondary e-mail address to the member (v1 edit_emails): it receives a confirmation link and only counts once confirmed. " \
+                     "Requires administratio. 201 membre (as GET); 422 {error {code invalid, messages, champs {email}}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "email" => { "type" => "string" } }, "required" => [ "email" ] } } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}" => { "delete" => {
+        "summary" => "Remove a secondary address of the member. Requires administratio. membre (as GET); 404 for an address of another member.",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}/renvoyer" => { "post" => {
+        "summary" => "Send the confirmation link of an unconfirmed secondary address again. Requires administratio. membre (as GET).",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}/principale" => { "patch" => {
+        "summary" => "Make a confirmed secondary address the member's primary one (the former primary becomes secondary). Requires administratio. " \
+                     "membre (as GET); 422 {error {code not_confirmed}} for an unconfirmed address.",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      # v2 (A15) : le Comptoir d'Administratif, ses produits et ses ventes.
+      "/my/administratif/produits" => {
+        "get" => {
+          "summary" => "The counter products of the current hub (v1 /administratio/products): administratif_produits {contexte, barre, colonnes {table: products, …}, " \
+                       "lignes [{id, name, sku, vat_rate (label), price (cents, VAT included), stock, en_stock, value (stock value at price, cents), stock_kind (label), " \
+                       "active, description, valeurs {name, sku, price_euros, vat_rate, stock_quantity, stock_kind, active, description}}], total, totaux {stock, value}, " \
+                       "options {taux, types_stock, etats, taux_defaut}}. Requires administratio (403 insufficient_scope otherwise).",
+          "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Create a counter product: name, sku, description, price_euros (VAT included; « 1 234,56 » reads, an unreadable price is a 422, never 0), " \
+                       "vat_rate (a rate configured on the hub), stock_quantity (a whole number), stock_kind (owned|consignment), active. Requires administratio. " \
+                       "201 produit (the row); 422 {error {code invalid, messages, champs}}."
+        }
+      },
+      "/my/administratif/produits/{id}" => {
+        "patch" => {
+          "summary" => "Update a counter product (same fields as the creation). Requires administratio. produit (the row); 422 invalid; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a counter product; its sale lines keep the name, price and rate frozen at the sale. 422 blocked if the database refuses. Requires administratio. 204; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/produits/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the products table (v1 PATCH /administratio/products/:id/champ, same whitelist): field in name, sku, price_euros, vat_rate, " \
+                     "stock_quantity, stock_kind, active; value as typed. Requires administratio. ligne (the row). 422 {error {code invalid, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/ventes" => {
+        "get" => {
+          "summary" => "The counter sales of the fiscal year (v1 /administratio/sales, by sale date): administratif_ventes {contexte, barre, colonnes {table: sales, …}, " \
+                       "lignes [{id, date, articles (summary), buyer {contact, nom, url}, payment_method (label), note, total (cents), figee (the closed fiscal year message or null), " \
+                       "note_multiligne, valeurs {sold_at, payment_method, note}}], total, plafond, tronque, totaux {total}, aucune, options {paiements}}. " \
+                       "Requires administratio (403 insufficient_scope otherwise).",
+          "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Record a counter sale as on the v1 screen: items_attributes [{shop_product_id, quantity (a whole number)}] (name, price and rate are taken from the " \
+                       "product), sold_at, payment_method (cash|bank_transfer|bank_card|other), acheteur (comptoir|contact), contact_id or customer_label, note. " \
+                       "The model generates one revenue per VAT rate, lowers the stock and, in cash, credits the till. Requires administratio. 201 vente (the fiche); " \
+                       "422 {error {code invalid|fiscal_year_closed, messages}}; 404 for a product or contact of another hub."
+        }
+      },
+      "/my/administratif/ventes/formulaire" => { "get" => {
+        "summary" => "What the sale entry and correction offer: formulaire {produits [{id, nom, prix_cents, prix, taux, taux_libelle, stock}] (active products), taux, " \
+                     "taux_defaut, paiements, date (today)}. Contacts are searched at /my/administratif/contacts. Requires administratio."
+      } },
+      "/my/administratif/ventes/{id}" => {
+        "get" => {
+          "summary" => "The fiche of a counter sale: vente {id, date, articles, paiement {cle, libelle}, acheteur, note, total_cents, lignes [{id, produit, prix_cents, quantite, " \
+                       "taux, total_cents}], ventilation [{taux, ht_cents, tva_cents, ttc_cents}] (by VAT rate, HT deduced from TTC), recettes [{id, numero, taux, total_cents, " \
+                       "rapprochee}], exercice_cloture (message or null), rapprochee, suppression {possible, motif_requis, refus (exercice_cloture|rapprochee|null)}, formulaire {sold_at, payment_method, contact_id, contact, customer_label, note, lignes}}. " \
+                       "Requires administratio; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Correct a counter sale (v1 correction): items_attributes [{id, shop_product_id, product_name, quantity, unit_price_euros (« 1 234,56 »; unreadable: 422), " \
+                       "vat_rate, _destroy}], sold_at, payment_method, acheteur, contact_id or customer_label, note. Revenues, stock and till follow. 422 fiscal_year_closed in a " \
+                       "closed fiscal year; 422 invalid when a reconciled revenue would change amount, rate or payment. Requires administratio. vente (the fiche).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a counter sale: its revenues go with a reason in the ledger journal, the stock comes back. 422 fiscal_year_closed in a closed fiscal year, " \
+                       "422 undeletable when a revenue is reconciled. Requires administratio. 204; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/ventes/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the sales table (v1 champ, same whitelist): field in sold_at (YYYY-MM-DD), payment_method, note (a multi-line note is " \
+                     "corrected in the fiche). Requires administratio. ligne (the row). 422 {error {code invalid|fiscal_year_closed, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
+      "/my/administratif/peppol" => { "get" => {
+        "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administratif/accueil), vue (a_traiter|traitees), " \
+                     "compteurs {a_traiter, traitees}, colonnes {table (peppol_a_traiter|peppol_traitees), ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes (a_traiter: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
+                     "traitees: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
+                     "total, plafond, tronque, totaux {ttc_cents}, liens}.",
+        "parameters" => [ { "name" => "vue", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[a_traiter traitees] } } ]
+      } },
+      "/my/administratif/peppol/{id}" => { "get" => {
+        "summary" => "One purchase invoice of the current hub for the drawer; 404 for another hub or a sales invoice. facture {id, nom, statut, date, numero, objet, communication, " \
+                     "fournisseur {nom, tva, email, pays}, ht_cents, tva_cents, ttc_cents, groupes_tva [{taux, ht_cents, tva_cents}], note_de_credit, recue, paiement, pdf {nom, url} or null, " \
+                     "traitement {par, le, depense} or null, gestes {creer, rattacher, ecarter, remettre}; while pending: verrou_creation (the closed fiscal year message, or null), " \
+                     "propositions [{id, nom, date, ecart, fournisseur, reference, statut, ttc_cents, ecart_cents, justifiee, url, verrou, niveau {cle, libelle}, raisons, alertes, meilleure}] " \
+                     "(BillitInvoice::Propositions, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/peppol/relever" => { "post" => {
+        "summary" => "Fetch the Recommand inbox now (the job does it hourly). Requires administratio. releve {recuperees, erreurs, message, a_traiter}; " \
+                     "422 recommand_not_configured; 502 recommand_unreachable (nothing is changed)."
+      } },
+      "/my/administratif/peppol/{id}/creer" => { "post" => {
+        "summary" => "Create the expense from a pending purchase invoice, at its amounts and rates, with its PDF (v1 convert). 201 {facture, depense {id, nom, url}, message}; " \
+                     "422 already_processed, fiscal_year_closed (the invoice date falls in a closed fiscal year) or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/rattacher" => { "post" => {
+        "summary" => "Attach a pending purchase invoice to an expense of the hub (v1 attach): the expense gets the PDF, and the VAT and supplier of the invoice. " \
+                     "{facture, depense, message}; 404 for an expense of another hub; 422 already_processed, expense_taken, fiscal_year_closed or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[expense_id],
+                           "properties" => { "expense_id" => { "type" => "integer" } } } } } }
+      } },
+      "/my/administratif/peppol/{id}/ecarter" => { "post" => {
+        "summary" => "Set a pending purchase invoice aside: already in the books otherwise; nothing is created. {facture, message}; 422 already_processed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/remettre" => { "post" => {
+        "summary" => "Put an invoice set aside back in the queue. {facture, message}; 422 already_processed when it was not set aside.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 (A21) : les exercices d'une structure (lentille administratio ; gestes réservés aux admins du hub).
+      "/my/administratif/exercices" => { "get" => {
+        "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
+                     "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
+                     "administratif_exercices {contexte, barre, structure {id, nom}, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
+                     "recettes_cents, depenses_cents, resultat_cents}]}.",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/exercices/{id}" => { "get" => {
+        "summary" => "One fiscal year of the current hub for the drawer (404 for another hub): the list row plus structure, cloture {texte, effet, sceau} or null, base, " \
+                     "chiffres, controles [{cle, bloquant, niveau, libelle, aide, nombre, elements [{libelle, detail, url, exercice_id}], plus}] (null once closed), cloturable, " \
+                     "categories, tresorerie, dettes, creances, pieces, comptes_annuels {etats, patrimoine, pdf {libelle, url}}, annexe {figee, patrimoine, textes}, " \
+                     "approbation {etape, en_retard, texte, decharge, assemblee_id, decharge_accordee, depose_le, assemblees [{cle, libelle}]}, " \
+                     "gestes {cloturer, rouvrir, annexe, approbation} (hub admins only), confirmations {cloturer, rouvrir}, journal.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/cloturer" => { "post" => {
+        "summary" => "Close the fiscal year (freezes its figures and locks its pieces), as the v1 screen. Hub admins only (403 forbidden). {exercice, message}; " \
+                     "422 fiscal_year_not_closable while a blocking check stays open, already_closed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/rouvrir" => { "post" => {
+        "summary" => "Reopen a closed fiscal year with a reason (motif), kept in the piece journal. Hub admins only. {exercice, message}; 422 reopen_reason_required, " \
+                     "reopen_approved (the AG approved it), reopen_following_closed, not_closed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "motif", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/exercices/{id}/annexe" => { "patch" => {
+        "summary" => "Save the annex of an open fiscal year: annexe {regles_evaluation, droits_engagements, informations, patrimoine {key: euros « 1.234,56 »}}. " \
+                     "Hub admins only. {exercice, message}; 422 fiscal_year_closed_annex once closed, invalid_amount {champs} for an unreadable amount (two decimals at most).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/exercices/{id}/approbation" => { "patch" => {
+        "summary" => "Record the general assembly approval of a closed fiscal year: approbation {assemblee_id (null withdraws it), decharge_accordee, depose_le}; only the keys sent change. " \
+                     "Hub admins only. {exercice, message}; 422 fiscal_year_approve_open for an open year, invalid (assembly of another structure or before the year end, " \
+                     "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
@@ -1241,6 +1450,21 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 (A7) : la Caisse d'Administratif (lentille administratio).
+      "/my/administratif/caisse" => { "get" => {
+        "summary" => "The cash box (caisse) of ONE structure of the current hub, like the v1 /administratio/cash screen: structure_id (the hub's default " \
+                     "structure when absent or not in this hub), exercice (a year, or tous). The caisse is created on demand as in v1. Requires administratio " \
+                     "(403 insufficient_scope otherwise). administratif_caisse {contexte, barre (as /my/administratif/accueil), caisse {id, nom, structure_id}, " \
+                     "solde {cents, entrees, sorties, negatif} (all dates, signed sum in cents), periode {du, au} or null, " \
+                     "totaux {nombre, entrees, sorties, net} (the exercice), colonnes {table: caisse, ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes [movement rows as /administratio/transactions: amount_cents signed, direction, source_kind, reconciled_document {type, id, name, url}, " \
+                     "frozen, fiscal_locked, edit_fields, deletable] (newest first, at most plafond), plafond, tronque, " \
+                     "clotures [{du, au, libelle}] (closed fiscal years of the structure: no movement is written there), categories, grand_livre_url}. " \
+                     "Writes go through /administratio/transactions (cash_account_id = caisse.id): amounts read strictly (1 234,56; 12,345 is refused).",
+        "parameters" => %w[structure_id exercice].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
       # v2 : les Frais kilométriques d'Administratif (A12, lentille administratio).
       "/my/administratif/frais-km" => { "get" => {
         "summary" => "The Administratif mileage claims of the current hub as the v1 /administratio/mileage_claims table shows them: an admin of the hub sees every " \
@@ -1254,6 +1478,60 @@ class OpenapiGenerator
         "parameters" => %w[structure_id exercice status].map do |nom|
           { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         end
+      } },
+      # v2 : les Subsides d'Administratif (A23, lentille administratio).
+      "/my/administratif/subsides" => {
+        "get" => {
+          "summary" => "The subsidies of ONE structure of the current hub, as the v1 /administratio/subsidies table: structure_id (the hub's default structure " \
+                       "when absent or not in this hub). Requires administratio (403 insufficient_scope otherwise). administratif_subsides {contexte, barre " \
+                       "(as /my/administratif/accueil), sous_titre, en_cours {granted_cents, received_cents, to_receive_cents} (granted subsidies only), " \
+                       "colonnes {table: subsidies, ordre, masquees, requises, defaut, libelles}, lignes [{id, title, funder, reference, project {id, name}, pole, " \
+                       "status {cle, libelle}, granted_cents, received_cents, to_receive_cents, justified_cents, to_justify_cents, decided_on, report_due_on, " \
+                       "report {etat: done|late|soon|later, libelle} or null}], totaux {nombre, granted_cents, received_cents, to_receive_cents, justified_cents, " \
+                       "to_justify_cents}, options {structures, statuts, poles}, vide, aide}.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                            { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+        },
+        "post" => {
+          "summary" => "Create a subsidy as the v1 form: title, structure_id, funder_id or funder_name, reference, status (requested, granted, refused, closed), " \
+                       "granted_euros (read strictly: 12,345 or abc is refused under montant_illisible, never rounded), decided_on, period_starts_on, " \
+                       "period_ends_on, report_due_on, reported_on, project_id, pole_id, notes. Anything from another hub is a 404. Requires administratio. " \
+                       "201 {subside (as GET /my/administratif/subsides/{id}), message}; 422 invalid {messages, champs}."
+        }
+      },
+      "/my/administratif/subsides/{id}" => {
+        "get" => {
+          "summary" => "One subsidy for the drawer: the list row plus structure, funder_id, funder_name, project_id, pole_id, announced_cents, period_starts_on, " \
+                       "period_ends_on, reported_on, notes, tranches [{id, nom, reference, date, montant_cents, recue, rubrique_subsides, categorie}] (linked " \
+                       "revenues), depenses [{id, nom, reference, date, montant_cents (excl. VAT), categorie}] (linked expenses), candidats {tranches, depenses} " \
+                       "(pieces of the structure that can still be linked, as v1). Requires administratio; 404 outside the current hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a subsidy with the fields of POST /my/administratif/subsides. 200 {subside, message}; 422 invalid {messages, champs}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a subsidy as v1: its linked revenues and expenses stay, without subsidy. 200 {message}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/subsides/{id}/champ" => { "patch" => {
+        "summary" => "Edit ONE table cell, as the v1 inline cell: field (title, reference, status, granted, decided_on, report_due_on) and value (granted " \
+                     "read strictly, dates in ISO 8601). 200 {ligne}; 422 invalid {messages, field, champs}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/subsides/{id}/pieces" => { "post" => {
+        "summary" => "Link pieces to the subsidy as v1: sorte (tranches = revenues, depenses = expenses) and ids[]; only pieces of the subsidy's structure " \
+                     "without a subsidy are linked. 200 {subside, message, refus [{nom, messages}]} (pieces that refused the link).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/subsides/{id}/pieces/{sorte}/{piece_id}" => { "delete" => {
+        "summary" => "Unlink one piece (sorte: tranches or depenses) from the subsidy; the piece stays in the books. 200 {subside, message}; " \
+                     "404 when it is not linked to this subsidy. The link is analytic: it stays free in a closed fiscal year, as v1.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[tranches depenses] } },
+                          { "name" => "piece_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
@@ -1663,6 +1941,79 @@ class OpenapiGenerator
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
         ]
       } },
+      # v2 : les Volontaires d'Administratif (A19), lentille administratio.
+      "/my/administratif/volontaires" => { "get" => {
+        "summary" => "The yearly nominative list of volunteer allowances, as the v1 /administratio/volunteers screen (VolontariatAnnuel, BaremeVolontariat). " \
+                     "Requires administratio (403 insufficient_scope otherwise). A hub admin sees every person; a member only their own mileage claims and allowances. " \
+                     "structure_id (another hub's is ignored), exercice (a year; tous: the current year). administratif_volontaires {contexte, barre, annee, sous_titre, " \
+                     "bareme {km_voiture, km_voiture_du, km_voiture_au, taux_hub_cents, taux_hub_au_dessus, forfait {jour_cents, an_cents, an_majore_cents, velo} or null, " \
+                     "forfait_inconnu, km_cumul_max, cumul}, obligations [text], totaux {personnes, km, montant_cents, forfait_cents, paiements}, colonnes {table: volunteers, ...}, " \
+                     "lignes [{cle, nom, email, paiements, forfait_cents, km, montant_cents, controles [{cle (tarif|plafond_annuel|cumul|km|ok), libelle, ton}]}], vide, csv (v1 export), " \
+                     "gestes {ajouter (hub admin)}, formulaire {membres [{id, nom}], structures [{id, nom}], structure_id, jour_cents} or null (non-admins)}.",
+        "parameters" => %w[structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/volontaires/personne" => { "get" => {
+        "summary" => "One person of that list, for the drawer: volontaire {cle, nom, email, annee, faits {km, montant_cents, forfait_cents, paiements}, controles, " \
+                     "paiements [{date, reference, regime (km|forfait), jours, km, taux_cents, montant_cents, au_dessus, objet, categorie_speciale, forfait_id, retirable}]}. " \
+                     "404 when the person is not in the list the viewer may see. Requires administratio.",
+        "parameters" => %w[cle structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => n == "cle", "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/volontaires/forfaits" => { "post" => {
+        "summary" => "Record a flat volunteer allowance (hub admins only, 403 forbidden): user_id (a member of this hub) or volunteer_name (and volunteer_email, " \
+                     "lowercased: an external person is the same person by e-mail alone when given), " \
+                     "on, days, amount_euros (« 44,02 »; unreadable amounts are refused, never rounded), special_category, purpose, structure_id. The legal ceilings " \
+                     "are enforced exactly as v1 (per day x days, per year for the same person, raised for special categories, none after 2 000 km of real travel); " \
+                     "its expense « prête au paiement » is created with it. 201 {forfait {id, cle, annee}, message}; 422 invalid {messages, champs}; " \
+                     "422 fiscal_year_closed when its date falls in a closed fiscal year.",
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+          %w[user_id volunteer_name volunteer_email on days amount_euros special_category purpose structure_id].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+      } },
+      "/my/administratif/volontaires/forfaits/{id}" => { "delete" => {
+        "summary" => "Remove a flat allowance of this hub (hub admins only, 403 forbidden; 404 for another hub) and its unpaid expense, logged with a reason. " \
+                     "422 allowance_paid {messages} once its expense is paid or reconciled; 422 fiscal_year_closed in a closed fiscal year. 200 {message}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
+      "/my/administratif/echeancier" => {
+        "get" => {
+          "summary" => "The administrative deadlines of ONE structure for ONE fiscal year, as the v1 /administratio/deadlines screen computes them " \
+                       "(AdministrativeCalendar). Requires administratio (403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's " \
+                       "default structure), exercice (a year; tous or none: the remembered one, else the current year). echeancier {contexte, barre (the " \
+                       "Administratif shell), structure {id, nom} or null, exercice {annee, libelle, du, au}, sous_titre, aucune_structure (message when the hub " \
+                       "has no structure, else null), franchise (VAT exemption note) or null, compteurs {faites, a_faire, en_retard, sans_objet, progression}, " \
+                       "prochaine {id, titre, echeance} or null, mois [{cle (YYYY-MM or sans-date), libelle, echeances [{id, cle, periode, titre, detail, aide, " \
+                       "echeance, etat (done|late|soon|todo|not_applicable), etat_libelle, source (data|manual|null), provenance, fait_le, fait_par, note, propre " \
+                       "(custom deadline), ligne_id (the AdministrativeDeadline row, if any), lien (screen to open, v2 when rebuilt), gestes {fait, sans_objet, " \
+                       "ecarter, rouvrir, supprimer, modifier}}]}], ecartees [{cle, libelle, ligne_id}] (obligations excluded for the structure, every year)}.",
+          "parameters" => %w[structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Set the state of a catalogue obligation (key, year, period, status done|not_applicable, done_on, notes; year 0 with not_applicable " \
+                       "excludes it for the structure, every year; the same key/year/period updates the existing row) or add a custom deadline " \
+                       "(key custom, year, title, due_on, notes; starts todo). structure_id of the current hub (404 otherwise). exercice: the year to " \
+                       "recompute after an exclusion. Returns {echeancier (as GET, without contexte and barre), message}; 201 when a row is created; " \
+                       "422 invalid {messages, champs}. Requires administratio.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+            %w[structure_id key year period status done_on notes title due_on exercice].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+        }
+      },
+      "/my/administratif/echeancier/{id}" => {
+        "patch" => {
+          "summary" => "Change a row of this hub (404 otherwise): a custom deadline done (status done, done_on), back to todo, or its title, due_on, " \
+                       "notes; a catalogue row its done_on or notes. key, year and period do not change. Returns {echeancier, message}; 422 invalid " \
+                       "{messages, champs}. Requires administratio.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
+            %w[status done_on notes title due_on].to_h { |k| [ k, { "type" => "string" } ] } } } } }
+        },
+        "delete" => {
+          "summary" => "Remove a row of this hub (404 otherwise): a catalogue obligation goes back to what the records say (reopened, or an " \
+                       "exclusion lifted), a custom deadline is deleted. exercice: the year to recompute after lifting an exclusion. Returns " \
+                       "{echeancier, message}. Requires administratio.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                            { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/sondages" => {
         "get" => {
           "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \

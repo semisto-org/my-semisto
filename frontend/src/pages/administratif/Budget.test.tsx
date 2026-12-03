@@ -107,6 +107,8 @@ describe("Administratif, budget", () => {
 
   it("la requête garde la structure, l'exercice et l'année", () => {
     expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2025&annee=2027&x=1"))).toBe("/my/administratif/budget?structure_id=2&exercice=2025&annee=2027");
+    // Le lien de l'échéancier porte `year` (le nom v1) : il devient l'année du budget.
+    expect(requeteBudget(new URLSearchParams("structure_id=2&exercice=2026&year=2027"))).toBe("/my/administratif/budget?structure_id=2&exercice=2026&annee=2027");
   });
 
   it("le budget contre le réalisé : indicateurs, lignes, hors budget", async () => {

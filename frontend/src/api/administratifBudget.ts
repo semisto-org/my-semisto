@@ -76,6 +76,9 @@ export function requeteBudget(params: URLSearchParams): string {
     const v = params.get(cle);
     if (v) p.set(cle, v);
   }
+  // `year` : le nom v1 que portent les liens de l'échéancier.
+  const year = params.get("year");
+  if (year && !p.has("annee")) p.set("annee", year);
   const q = p.toString();
   return `/my/administratif/budget${q ? `?${q}` : ""}`;
 }

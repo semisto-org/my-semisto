@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { lireMontantPositif } from "../../lib/montantSaisi";
 import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 
@@ -804,8 +805,9 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (encaisser.isPending) return;
-    const cents = Math.round(Number(montant.replace(/\s/g, "").replace(",", ".")) * 100);
-    if (!Number.isFinite(cents) || cents <= 0) {
+    // Lu comme partout (`lireMontant`) : « 1.234 » ne devient plus 1,23 €, « 1.234,50 » se lit.
+    const cents = lireMontantPositif(montant);
+    if (cents === null) {
       setErreurMontant(true);
       champMontant.current?.focus();
       return;

@@ -56,6 +56,17 @@ class ApiMyAdministratifBudgetTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "—"
   end
 
+  test "l'échéancier ouvre le budget de l'année dans l'écran v2 ; l'API lit aussi `year`" do
+    connecter
+    get "/api/v1/my/administratif/echeancier", params: { structure_id: @structure.id, exercice: @annee }
+    assert_response :success
+    liens = response.body.scan(%r{"lien":"(/app/administratif/budget\?[^"]*)"}).flatten
+    assert liens.any?, "un lien d'échéance vers le budget v2"
+    assert_match(/year=#{@annee + 1}/, liens.first)
+    get "/api/v1/my/administratif/budget", params: { structure_id: @structure.id, year: @annee + 1 }
+    assert_equal @annee + 1, JSON.parse(response.body).dig("administratif_budget", "annee")
+  end
+
   test "pré-remplir, puis le suivi contre le réalisé et le hors budget" do
     connecter
     r = creer

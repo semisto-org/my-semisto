@@ -42,7 +42,7 @@ class Administratio::DepensesVue
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.expenses.exists?,
       peppol_a_traiter: hub.billit_invoices.cost.pending.count,
-      liens: { nouvelle: CHEMINS.new_administratio_expense_path, peppol: CHEMINS.administratio_peppol_invoices_path }
+      liens: { nouvelle: CHEMINS.new_administratio_expense_path, peppol: "/app/administratif/peppol" }
     }
   end
 

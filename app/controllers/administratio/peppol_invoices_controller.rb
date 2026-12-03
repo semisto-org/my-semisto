@@ -12,8 +12,6 @@
 # dit dans un message, sans rien casser. Billit est retiré depuis le 2026-10-29.
 class Administratio::PeppolInvoicesController < Administratio::BaseController
   VUES = %w[a_traiter traitees].freeze
-  ERREURS_RESEAU = [ RecommandClient::Error, SocketError, Timeout::Error, IOError, SystemCallError,
-                     Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError ].freeze
 
   before_action :set_invoice, only: %i[convert attach ignore restore]
 
@@ -36,13 +34,14 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
     end
   end
 
-  # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant.
+  # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant
+  # (`Administratio::RelevePeppol`, commun avec l'API de l'écran v2).
   def recuperer
-    message = recuperer_recommand
-    if message
-      redirect_to administratio_peppol_invoices_path, notice: message
+    releve = Administratio::RelevePeppol.call(current_hub)
+    if releve.etat == :non_configure
+      redirect_to administratio_peppol_invoices_path, alert: releve.message
     else
-      redirect_to administratio_peppol_invoices_path, alert: t("flash.administratio_peppol_invoices.non_configure")
+      redirect_to administratio_peppol_invoices_path, notice: releve.message
     end
   end
 
@@ -79,24 +78,6 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
   end
 
   private
-
-  # La boîte Recommand de la structure par défaut du hub : un message, ou nil
-  # quand Recommand n'est pas configuré.
-  def recuperer_recommand
-    return nil unless RecommandConfig.configured?
-
-    structure = Structure.default_for(current_hub)
-    company_id = SalesInvoiceDelivery.company_id_for(structure)
-    return nil if company_id.blank?
-
-    report = RecommandInbox.sync!(hub: current_hub, client: RecommandClient.from_config(company_id: company_id))
-    message = t("flash.administratio_peppol_invoices.recommand_recuperees", count: report.staged.size)
-    message += " #{t("flash.administratio_peppol_invoices.erreurs", count: report.errors.size)}" if report.errors.any?
-    message
-  rescue *ERREURS_RESEAU => e
-    Rails.logger.warn("[recommand] boîte de réception illisible : #{e.class} #{e.message}")
-    t("flash.administratio_peppol_invoices.recommand_injoignable")
-  end
 
   def set_invoice
     @invoice = current_hub.billit_invoices.cost.find(params[:id])
